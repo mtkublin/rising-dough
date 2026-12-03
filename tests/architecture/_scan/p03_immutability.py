@@ -149,7 +149,7 @@ def main() -> None:
                             )
     write(
         "p03-immutability",
-        "P3 immutability. Script: repro/inventory/p03_immutability.py\n"
+        "P3 immutability. Scanner: p03_immutability.py\n"
         "Local accumulators are allowed (not listed). Listed: in-place mutation of parameters, module-level mutable\n"
         "state, setattr bypass of frozen dataclasses.",
         rows,
