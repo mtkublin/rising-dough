@@ -6,12 +6,12 @@ light and dark, at desktop and phone width. T-UR87: the afford field holds "12,3
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
+from budget_planner import clock
 from tests.e2e import db_probe
 from tests.ui_map import today
 from tests.ui_map.locator import to_playwright
@@ -77,7 +77,7 @@ def test_legend_glyphs_follow_the_over_budget_bar(
     spend = page.request.post(
         f"{base_url}/transactions",
         form={
-            "operation_date": date.today().isoformat(),  # noqa: DTZ011 - tests may read the clock
+            "operation_date": clock.today(clock.DEFAULT_DISPLAY_TIMEZONE).isoformat(),
             "category_id": str(category_id),
             "account_id": str(account_id),
             "amount": "900.00",

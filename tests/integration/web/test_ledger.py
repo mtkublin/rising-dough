@@ -24,6 +24,7 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
     transactions as transactions_repo,
 )
+from tests.auth_support import seed_login_user
 from tests.ui_map import _html, ledger
 from tests.ui_map.locator import by_id
 
@@ -438,3 +439,63 @@ def test_actual_render_never_fetches_fx_and_hides_net_on_cache_miss(
     r = client.get("/ledger?view=actual")
     assert r.status_code == 200
     assert _day_net_text(r.text, "MON 02 NOV") == ""
+
+
+LONG_CATEGORY = "Reconciliation and household utilities"
+
+
+def test_ledger_category_chip_carries_full_name_as_title(
+    _migrated: Settings, client: TestClient, seeded: dict[str, int]
+) -> None:
+    """The chip truncates on narrow screens, so its full category name rides in ``title``.
+
+    A second user's transaction (same month, own category) must not appear on the page.
+    """
+    conn = get_connection(_migrated)
+    try:
+        seed_login_user(conn, user_id=2, email="second@example.test")
+        acc = accounts_repo.create(
+            conn, USER_ID, NewAccount(name="Long", currency="PLN", opening_balance=0)
+        )
+        cat = categories_repo.create(
+            conn, USER_ID, NewCategory(name=LONG_CATEGORY, direction=Direction.EXPENSE)
+        )
+        own = transactions_repo.create(
+            conn,
+            USER_ID,
+            NewTransaction(
+                operation_date=date(2026, 10, 2),
+                category_id=cat.id,
+                account_id=acc.id,
+                amount=700,
+                description="Water bill",
+            ),
+        )
+        other_acc = accounts_repo.create(
+            conn, 2, NewAccount(name="Theirs", currency="PLN", opening_balance=0)
+        )
+        other_cat = categories_repo.create(
+            conn, 2, NewCategory(name="Their chip", direction=Direction.EXPENSE)
+        )
+        theirs = transactions_repo.create(
+            conn,
+            2,
+            NewTransaction(
+                operation_date=date(2026, 10, 2),
+                category_id=other_cat.id,
+                account_id=other_acc.id,
+                amount=900,
+                description="Second user row",
+            ),
+        )
+    finally:
+        conn.close()
+    r = client.get("/ledger?view=actual")
+    assert r.status_code == 200
+    row_tag = _html.resolve_one(r.text, ledger.row(own.id))
+    chip = row_tag.find(class_="rd-chip")
+    assert chip is not None
+    assert chip.get_text(strip=True) == LONG_CATEGORY
+    assert chip.get("title") == LONG_CATEGORY
+    assert not _html.exists(r.text, ledger.row(theirs.id))
+    assert "Second user row" not in r.text

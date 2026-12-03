@@ -16,6 +16,7 @@
   </td>
   <td class="rd-row__cat">
     <span class="rd-chip"
+          title="{{ row.category_name }}"
           {% if row.category_hue %} data-color="{{ row.category_hue }}"{% endif %}>{{ row.category_name }}</span>
   </td>
   <td class="rd-row__amount">
