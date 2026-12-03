@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-10-27
-- **Amends**: [ADR-0013](historical/0013-recurring-virtual-occurrences-and-overrides.md), [ADR-0038](0038-recurring-standalone-lifecycle.md). Does not supersede either — the override + promotion lifecycle is unchanged.
+- **Amends**: [ADR-0013](historical/0013-recurring-virtual-occurrences-and-overrides.md), [ADR-0038](historical/0038-recurring-standalone-lifecycle.md). Does not supersede either — the override + promotion lifecycle is unchanged.
 
 ## Context
 

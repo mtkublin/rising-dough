@@ -73,6 +73,6 @@ Explicit non-goals:
 ## References
 
 - Amends: [ADR-0031](historical/0031-budget-page-composition-v2.md) §Monthly summary (table surface extended; Rules + Yearly unchanged).
-- Related: [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (budget-as-hub IA scope), [ADR-0014](0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged), [ADR-0041](0041-budget-period-anchor-window.md) (per-category `spent_minor` is paycheck-window; the three new analytics windows stay calendar-month per F4.6).
+- Related: [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (budget-as-hub IA scope), [ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged), [ADR-0041](0041-budget-period-anchor-window.md) (per-category `spent_minor` is paycheck-window; the three new analytics windows stay calendar-month per F4.6).
 - Requirements: [§2.4 F4.5](../requirements.md#24-monthly-budget) (analytical values list — this ADR is the surface for the already-documented values).
 - Task breakdown: T-133 in Phase 12.

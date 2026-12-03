@@ -1,6 +1,6 @@
 # ADR-0014: Budget Model — Flat Categories, No Rollover, Three-Tier Resolution
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
 - **Date**: 2026-10-23
 
 ## Decision

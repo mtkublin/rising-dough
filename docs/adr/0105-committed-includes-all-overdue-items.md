@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-16
-- **Amends**: [ADR-0039](0039-budget-daily-spend-includes-recurring.md) (lower bound of the committed window)
+- **Amends**: [ADR-0039](historical/0039-budget-daily-spend-includes-recurring.md) (lower bound of the committed window)
 - **Relates to**: [ADR-0043](0043-forecast-tab-monthly-horizon-and-table.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md), [ADR-0087](0087-forecast-honours-recurring-next-due.md), [ADR-0089](0089-accounts-planned-net-per-account.md)
 
 ## Context

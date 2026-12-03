@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-10-30
-- **Amends**: [ADR-0038](0038-recurring-standalone-lifecycle.md) (surfaces the existing `end_date` column as a first-class user-facing field)
+- **Amends**: [ADR-0038](historical/0038-recurring-standalone-lifecycle.md) (surfaces the existing `end_date` column as a first-class user-facing field)
 
 ## Context
 
