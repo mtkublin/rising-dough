@@ -2,7 +2,7 @@
 
 PROPOSAL for operator approval; no ADR has been moved or edited. Rule (T-DD11): an ADR is warranted only for structure, stack, cross-cutting policy, infra or security model, or development process.
 
-Counts (79 rows, one per file; `ls docs/adr | awk -F- '$1>=78 && $1<=154' | wc -l` = 79; per class from this table: `rg -c '^\| 0.*\| KEEP \|' docs/plans/docs-diet/adr-triage-b.md`, same for each class): KEEP 36, REQ 14, CONFIG 11, REF 13, HIST 5.
+Counts (79 rows, one per file; `ls docs/adr | awk -F- '$1>=78 && $1<=154' | wc -l` = 79; per class from this table: `rg -c '^\| 0.*\| KEEP \|' docs/plans/docs-diet/adr-triage-b.md`, same for each class): KEEP 36, REQ 14, CONFIG 12, REF 13, HIST 4.
 
 Classes: KEEP = decision still in force. REQ = product rule, goes to `docs/requirements.md`. CONFIG = ops/config choice, goes to a comment at the config. REF = living policy, current rules go to `docs/reference/<name>.md`, the ADR is frozen. HIST = superseded, one-off or outdated, goes to `adr/historical/`. REQ, CONFIG and REF rows move to `adr/historical/` too once their rules are copied out (nothing deleted).
 
@@ -11,7 +11,7 @@ Notes: (1) Stale statuses seen: 0147, 0148, 0151 say "implementation pending" th
 ## Duplicate numbers
 
 - 0105: keep `0105-committed-includes-all-overdue-items` (4 inbound files; `src/budget_planner/services/budget.py`, `budget_batch.py`, `recurring.py`, `forecast_events.py` cite "ADR-0105" meaning it). Renumber `0105-ci-principals-in-durability-bucket-policies` (2 inbound files).
-- 0121: keep `0121-drill-gate-skip-for-non-deploy-prs` (CLAUDE.md and 0149 cite it). Renumber `0121-path-filtered-workflows-are-not-required-checks` (cited by 0099 status, 0132, 0154: needs a link rewrite).
+- 0121: keep `0121-drill-gate-skip-for-non-deploy-prs` (cited by slug in `docs/adr/0099` (status), `docs/adr/0149`, `docs/adr/0154`, `docs/adr/README.md`, `docs/plans/quality-audit/tracks/G-drift.md`; CLAUDE.md cites it only as "ADR-0121", which the number keeps valid). Renumber `0121-path-filtered-workflows-are-not-required-checks` (cited by slug in `docs/adr/0099` (status), `docs/adr/0132`, `docs/adr/README.md`, `docs/plans/ci-speed/README.md`, `docs/plans/v3/runbooks/github-settings.md`, `docs/plans/quality-audit/tracks/G-drift.md`: needs a link rewrite). Verified: `rg -l '0121-path-filtered' docs CLAUDE.md`, `rg -l '0121-drill-gate' docs CLAUDE.md` (this file excluded as the self-reference).
 - Both renumbers use the next free numbers at merge (T-DD11 numbering step).
 
 ## Table
@@ -55,14 +55,14 @@ Notes: (1) Stale statuses seen: 0147, 0148, 0151 say "implementation pending" th
 | 0111 | Terraform-declared host state, host agent | KEEP | - | Infra structure; cited by CLAUDE.md |
 | 0112 | Prod-gated cleanup of plaintext Litestream objects | HIST | - | One-off operation; mechanics live in .github/workflows/litestream-plaintext-cleanup.yml |
 | 0113 | CSP-compatible frontend | KEEP | - | Security model, cross-cutting (no inline script) |
-| 0114 | Litestream replicate identity, one forced generation | HIST | - | One-time migration; the identity rule is in 0078 §3 |
+| 0114 | Litestream replicate identity, one forced generation | CONFIG | comment at the litestream replicate config (the identities rule) + entrypoint script header (`terraform/cloud-init/compose/litestream-entrypoint.sh`) | ADR-0114 Decision 1-2 (Decision 1 adds `identities` to the replicate config; Decision 2 is the one-off forced generation) |
 | 0115 | Drill VM exclusive, drill lock | KEEP | - | Infra process rule; CLAUDE.md "drill concurrency group" |
 | 0116 | Drill tailnet name unique per run | CONFIG | .github/workflows/drill.yml (comment where the name is built) | Workflow detail, 1 amendment |
 | 0117 | One source for shared workflow logic | KEEP | - | Development-process policy (DRY workflows) |
 | 0118 | VM root volume local SSD | CONFIG | terraform/ root volume type (comment) | Resource choice; "implemented, was Proposed" |
 | 0119 | Replication freshness health path | CONFIG | health route docstring in src/ plus a requirements §6.6 line | Ops endpoint; could fold into the planned observability ADR (T-DD11 gaps) |
 | 0120 | Pre-commit is the local gate | REF | reference/local-gate-and-ci.md | 6 amendments; cited by CLAUDE.md |
-| 0121-drill-gate-skip | Drill-gate skip for non-deploy PRs | KEEP | - | Amends 0099; gate policy (rule also copied into reference/release-and-environments.md). Keeps number 0121 (CLAUDE.md and 0149 cite it) |
+| 0121-drill-gate-skip | Drill-gate skip for non-deploy PRs | KEEP | - | Amends 0099; gate policy (rule also copied into reference/release-and-environments.md). Keeps number 0121 (cited by slug in 0149, 0154, 0099; CLAUDE.md cites "ADR-0121") |
 | 0121-path-filtered | Path-filtered workflows are not required checks | KEEP | - | CI merge-gate policy. RENUMBER this one (cited by 0099 status and 0132; renumber needs a link rewrite) |
 | 0122 | Domain audit rows record owner and actor | KEEP | - | Cross-cutting audit policy |
 | 0123 | Frontend server-rendered, no SPA | KEEP | - | Stack; cited by CLAUDE.md |
