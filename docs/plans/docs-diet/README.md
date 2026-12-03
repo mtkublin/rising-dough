@@ -2,7 +2,7 @@
 
 > **What**: cut `docs/` from ~817k words (~1.1M tokens, more than one context window) to the set an agent or the operator actually needs, give it a fixed structure, and stop the process from regrowing it.
 > **Why**: search hits land in closed plans that read as authoritative (operator problem a); agents spend context on them (problem b).
-> **Status**: inventory done, D1..D4 decided, ADR triage scoped (T-DD11) (2026-12-03); nothing moved or deleted yet. Next: T-DD01. GitHub Wiki considered and skipped (would split the source of truth; revisit as a publish-only view after T-DD06 if browsing is still clumsy).
+> **Status**: 2026-12-03 run: see tasks.md marks; open items are operator-gated (T-DD05 `--apply`, T-DD09, T-DD11, `.github` patch in operator-patch-workflows.md).
 > **Inventory**: [`inventory.md`](inventory.md). **Tasks**: [`tasks.md`](tasks.md).
 
 ## Principles
