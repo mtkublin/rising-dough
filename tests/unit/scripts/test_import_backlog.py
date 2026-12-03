@@ -1,0 +1,184 @@
+"""Backlog import (T-DD05): parse_tasks, issue_plan, preview. Pure functions, no gh."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location(
+    "import_backlog", ROOT / "scripts/issues/import_backlog.py"
+)
+assert _spec is not None and _spec.loader is not None
+ib = importlib.util.module_from_spec(_spec)
+sys.modules["import_backlog"] = ib
+_spec.loader.exec_module(ib)
+ci = sys.modules["check_issue"]
+
+DETAILED = """# Plan — Tasks
+
+### ✅ T-XX01 [S] Already done
+- **Acceptance**: it works
+
+### ◻ T-XX02 [P] Split the fixture → T-XX01
+- **Context**: Fixtures are duplicated.
+- **Deliverables**: `src/budget_planner/services/split.py`, `tests/unit/test_split.py`
+- **Acceptance**:
+  - total is 1200 minor units
+  - audit row written
+- **References**: ADR-0019.
+
+### ◻ T-XX03 [S] Thin row → T-XX02
+Just a paragraph.
+
+### ◻ T-XX04 [P] Needs sweep → T-XX02..T-XX03
+- **Acceptance**: ok
+"""
+
+
+def _by_id(specs: list[Any]) -> dict[str, Any]:
+    return {s.id: s for s in specs}
+
+
+def test_parse_marks_done_and_titles_without_tags_or_deps() -> None:
+    specs = ib.parse_tasks(DETAILED, "xx")
+    assert [(s.id, s.title, s.done) for s in specs] == [
+        ("T-XX01", "Already done", True),
+        ("T-XX02", "Split the fixture", False),
+        ("T-XX03", "Thin row", False),
+        ("T-XX04", "Needs sweep", False),
+    ]
+
+
+def test_deps_from_arrow_with_range_expansion() -> None:
+    specs = _by_id(ib.parse_tasks(DETAILED, "xx"))
+    assert specs["T-XX02"].deps == ("T-XX01",)
+    assert specs["T-XX04"].deps == ("T-XX02", "T-XX03")
+
+
+def test_title_with_inner_arrow_keeps_it() -> None:
+    specs = ib.parse_tasks("### ◻ T-GS06 [P] Plan → Goals tab → T-GS05\n", "gs")
+    assert specs[0].title == "Plan → Goals tab"
+    assert specs[0].deps == ("T-GS05",)
+
+
+def test_sub_range_heading_maps_to_one_id() -> None:
+    specs = ib.parse_tasks("### ◻ T-E09a..e [P] Sweep → T-E08\n- x\n", "v4")
+    assert specs[0].id == "T-E09"
+    assert specs[0].title == "Sweep (a..e)"
+    assert ib.expand_deps("T-E09a..e, T-E02") == ("T-E09", "T-E02")
+
+
+def test_fields_map_to_form_sections() -> None:
+    fields = ib.parse_tasks(DETAILED, "xx")[1].fields
+    assert fields["why"] == "Context: Fixtures are duplicated."
+    assert fields["acceptance_criteria"] == (
+        "- [ ] total is 1200 minor units\n- [ ] audit row written"
+    )
+    assert fields["owned_files"] == (
+        "- `src/budget_planner/services/split.py`\n- `tests/unit/test_split.py`"
+    )
+    assert fields["links"] == "ADR-0019.\nBlocked by T-XX01"
+    assert fields["docs_impact"] == "none"
+
+
+def test_docs_impact_guesses() -> None:
+    assert ib.guess_docs_impact("Amend ADR-0048 with the rule") == "adr-amend"
+    assert ib.guess_docs_impact("Capture in a new ADR") == "adr-new"
+    assert ib.guess_docs_impact("update docs/requirements.md section 3") == "requirements"
+    assert ib.guess_docs_impact("Refactor the loader") == "none"
+
+
+def test_plan_has_feature_and_only_open_tasks() -> None:
+    issues = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"), {"xx": "Plan xx"})
+    assert [(i.kind, i.title) for i in issues] == [
+        ("Feature", "Plan xx"),
+        ("Task", "T-XX02 Split the fixture"),
+        ("Task", "T-XX03 Thin row"),
+        ("Task", "T-XX04 Needs sweep"),
+    ]
+    assert issues[0].labels == ("plan:xx", "status:triage")
+    assert issues[3].blocked_by == ("T-XX02", "T-XX03")
+
+
+def test_done_dependency_is_not_a_blocker_and_row_is_ready() -> None:
+    issues = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"))
+    task = next(i for i in issues if i.task_id == "T-XX02")
+    assert task.blocked_by == ()
+    assert task.labels == ("plan:xx", "status:ready")
+    assert task.problems == ()
+
+
+def test_rendered_body_passes_dor_for_detailed_row() -> None:
+    issues = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"))
+    task = next(i for i in issues if i.task_id == "T-XX02")
+    fields = ci.parse_form(task.body)
+    assert fields["acceptance_criteria"].splitlines() == [
+        "- [ ] total is 1200 minor units",
+        "- [ ] audit row written",
+    ]
+    assert fields["docs_impact"] == "none"
+    assert ci.dor_problems("Task", task.title, fields, 1, ()) == []
+
+
+def test_thin_row_is_triage_with_missing_fields() -> None:
+    issues = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"))
+    task = next(i for i in issues if i.task_id == "T-XX03")
+    assert "status:triage" in task.labels
+    assert "missing field: acceptance_criteria" in task.problems
+    assert "missing field: owned_files" in task.problems
+    assert "blocked by open T-XX02" in task.problems
+    assert ci.parse_form(task.body)["acceptance_criteria"] == "_No response_"
+
+
+def test_external_dependency_forces_triage() -> None:
+    md = (
+        "### ◻ T-YY01 [S] Design round → PR #59 merged\n"
+        "- **Context**: c\n- **Deliverables**: `a/b.py`\n- **Acceptance**: ok\n"
+    )
+    task = ib.issue_plan(ib.parse_tasks(md, "yy"))[1]
+    assert task.labels == ("plan:yy", "status:triage")
+    assert task.problems == ("external dependency: PR #59 merged",)
+    assert "Depends on: PR #59 merged" in task.body
+
+
+def test_adr_only_tail_is_not_an_external_blocker() -> None:
+    md = (
+        "### ◻ T-YY02 [S] Measure → ADR-0151\n"
+        "- **Context**: c\n- **Deliverables**: `a/b.py`\n- **Acceptance**: ok\n"
+    )
+    task = ib.issue_plan(ib.parse_tasks(md, "yy"))[1]
+    assert task.problems == ()
+    assert "ADR-0151" in task.body
+
+
+def test_feature_body_has_form_headings() -> None:
+    feature = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"))[0]
+    assert list(ci.parse_form(feature.body)) == [
+        "why",
+        "acceptance_criteria",
+        "scope_out",
+        "docs_impact",
+        "links",
+        "status_section",
+    ]
+
+
+def test_unmapped_headings_lists_open_headings_that_do_not_match() -> None:
+    md = "### ◻ T-OK01 fine\n### ◻ not a task row\n### ✅ T-OK02 done\n"
+    assert ib.unmapped_headings(md) == ["### ◻ not a task row"]
+
+
+def test_preview_counts_and_table_row() -> None:
+    issues = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"), {"xx": "Plan xx"})
+    text = ib.render_preview(issues, ["xx: ### ◻ odd"], {"xx": "docs/plans/xx/tasks.md"})
+    assert "| xx | docs/plans/xx/tasks.md | 3 | 1 | 2 |" in text
+    assert "| T-XX02 | Split the fixture | Task | plan:xx, status:ready | - | yes |" in text
+    assert "| T-XX04 | Needs sweep | Task | plan:xx, status:triage | T-XX02, T-XX03 | no |" in text
+    assert "- xx: ### ◻ odd" in text
+
+
+def test_apply_is_operator_gated() -> None:
+    assert ib.main(["--apply"]) == 2
