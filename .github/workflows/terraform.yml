@@ -37,6 +37,20 @@ on:
         type: boolean
         required: false
         default: false
+      force_unlock_lock_id:
+        description: >-
+          Drill destroy only (ADR-0101 amendment 2026-12-03) - UUID of a state lock left by a
+          cancelled apply; runs `terraform force-unlock -force` after init. Ignored otherwise.
+        type: string
+        required: false
+        default: ""
+      sweep_orphans:
+        description: >-
+          Drill destroy only (ADR-0101 amendment 2026-12-03) - terminate drill servers that are
+          not in state before the destroy, and verify none remain after. Ignored otherwise.
+        type: boolean
+        required: false
+        default: false
       drill_expires_at:
         description: Drill only (T-D90) - RFC3339 UTC expiry recorded as the server tag expires-at=<value> (read by the sweeper). Ignored for prod.
         type: string
@@ -376,6 +390,7 @@ jobs:
       TF_VAR_app_image_ref: ""
       TF_REPLACE: ${{ inputs.replace }}
       TF_DESTROY: ${{ inputs.destroy }}
+      FORCE_UNLOCK_LOCK_ID: ${{ inputs.destroy && inputs.env == 'drill' && inputs.force_unlock_lock_id || '' }}
       DRILL_RUN_ID_OVERRIDE: ${{ inputs.env == 'drill' && inputs.drill_run_id || '' }}
       # T-D90: drill-only knobs, forced to their prod-safe values otherwise.
       TF_VAR_drill_expires_at: ${{ inputs.env == 'drill' && inputs.drill_expires_at || '' }}
@@ -487,6 +502,31 @@ jobs:
       - name: terraform init (${{ inputs.env }})
         run: terraform init -input=false -backend-config=envs/${{ inputs.env }}/backend.hcl -reconfigure
 
+      # ADR-0101 amendment 2026-12-03 (T-PR15): drill destroy only (never prod). The caller
+      # holds the `drill` concurrency group and drill-lock found no other drill run, so a
+      # lock still held is a leftover of a cancelled run. The ID reaches the shell through
+      # env only and is validated as a UUID.
+      - name: Force-unlock the drill state (cancelled run)
+        if: ${{ inputs.destroy && inputs.env == 'drill' && inputs.force_unlock_lock_id != '' }}
+        run: |
+          set -euo pipefail
+          if ! [[ "${FORCE_UNLOCK_LOCK_ID}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+            echo "::error::force_unlock_lock_id is not a UUID"
+            exit 1
+          fi
+          terraform force-unlock -force "${FORCE_UNLOCK_LOCK_ID}" \
+            || echo "::warning::force-unlock failed (lock may already be released); the plan fails if it is still held"
+
+      # ADR-0101 amendment 2026-12-03 (T-PR15): a cancelled run can leave a server that
+      # never reached state. Terminate drill servers (budget-planner-drill*, drill project)
+      # that state does not hold, before the destroy plan. The state JSON goes straight into
+      # the script, which prints only counts and server ids.
+      - name: Terminate orphan drill servers (not in state)
+        if: ${{ inputs.destroy && inputs.env == 'drill' && inputs.sweep_orphans }}
+        run: |
+          set -euo pipefail
+          terraform show -json | python3 ../scripts/ci/drill_orphans.py sweep
+
       # T-D139 / ADR-0116: an apply on an existing drill keeps its run id (the
       # host name is built from it). Overrides the TF_VAR_ the action exported;
       # fails rather than minting a new id.
@@ -584,6 +624,11 @@ jobs:
         env:
           SERVER_ID: ${{ steps.replace.outputs.server_id }}
         run: python3 ../scripts/ci/scw_user_data.py delete --server "${SERVER_ID}"
+
+      # ADR-0101 amendment 2026-12-03 (T-PR15): fail loudly while a drill server remains.
+      - name: Verify no drill server remains
+        if: ${{ !cancelled() && inputs.destroy && inputs.env == 'drill' && inputs.sweep_orphans }}
+        run: python3 ../scripts/ci/drill_orphans.py verify
 
       - name: Record host state outputs (ADR-0111)
         id: host

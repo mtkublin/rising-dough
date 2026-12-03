@@ -7,7 +7,15 @@
 name: drill-destroy
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force_unlock_lock_id:
+        description: >-
+          Recovery (ADR-0101 amendment 2026-12-03): Terraform state lock ID (UUID) left by a
+          cancelled apply, from the failed run's "Error acquiring the state lock". Empty = none.
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: drill
@@ -58,6 +66,8 @@ jobs:
     with:
       env: drill
       destroy: true
+      sweep_orphans: true
+      force_unlock_lock_id: ${{ inputs.force_unlock_lock_id }}
     secrets: inherit  # pragma: allowlist secret
 
   # T-D124 (ADR-0101), T-D133: one reusable workflow removes the node the destroyed

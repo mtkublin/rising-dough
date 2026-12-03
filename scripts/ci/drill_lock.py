@@ -78,21 +78,31 @@ def _parse_time(value: str) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
-def _http_get(url: str, headers: Mapping[str, str]) -> Any:
-    req = urllib.request.Request(url, headers=dict(headers), method="GET")  # noqa: S310
+def http_request(
+    method: str, url: str, headers: Mapping[str, str], payload: Mapping[str, Any] | None = None
+) -> Any:
+    """One JSON request; any failure raises `LockError` (fail closed). Shared with drill_orphans."""
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, headers=dict(headers), method=method, data=data)  # noqa: S310
+    where = f"{method} {url.split('?', maxsplit=1)[0]}"
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:  # noqa: S310
             body = resp.read()
     except urllib.error.HTTPError as exc:
-        raise LockError(f"GET {url.split('?', maxsplit=1)[0]} failed: HTTP {exc.code}") from exc
+        raise LockError(f"{where} failed: HTTP {exc.code}") from exc
     except (urllib.error.URLError, OSError) as exc:
-        raise LockError(
-            f"GET {url.split('?', maxsplit=1)[0]} failed: {type(exc).__name__}"
-        ) from exc
+        raise LockError(f"{where} failed: {type(exc).__name__}") from exc
     try:
         return json.loads(body) if body else {}
     except ValueError as exc:
-        raise LockError(f"GET {url.split('?', maxsplit=1)[0]} returned invalid JSON") from exc
+        raise LockError(f"{where} returned invalid JSON") from exc
+
+
+def http_get(url: str, headers: Mapping[str, str]) -> Any:
+    return http_request("GET", url, headers)
+
+
+_http_get = http_get
 
 
 # --- a. other drill-group runs -------------------------------------------------------
@@ -202,6 +212,11 @@ def evaluate_servers(servers: Sequence[Mapping[str, Any]], *, now: datetime) -> 
 
 
 def check_servers(env: Mapping[str, str], get: Getter, now: datetime) -> list[str]:
+    return evaluate_servers(list_drill_servers(env, get), now=now)
+
+
+def list_drill_servers(env: Mapping[str, str], get: Getter) -> list[Mapping[str, Any]]:
+    """Servers named `budget-planner-drill*` in the drill project (never another project)."""
     secret = env.get("SCW_SECRET_KEY", "")
     project = env.get("SCW_DEFAULT_PROJECT_ID", "")
     if not secret or not project:
@@ -209,7 +224,11 @@ def check_servers(env: Mapping[str, str], get: Getter, now: datetime) -> list[st
     zone = env.get("SCW_ZONE") or DEFAULT_ZONE
     url = f"{SCW_API}/zones/{zone}/servers?project={project}&per_page=100"
     payload = get(url, {"X-Auth-Token": secret})
-    return evaluate_servers(payload.get("servers", []), now=now)
+    return [
+        server
+        for server in payload.get("servers", [])
+        if str(server.get("name") or "").startswith(SERVER_PREFIX)
+    ]
 
 
 # --- c. tailnet cross-check --------------------------------------------------------------

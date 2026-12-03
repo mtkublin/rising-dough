@@ -48,3 +48,7 @@
 ### ✅ T-PR14 [S] Bound the drill SSH setup (SSHTIMEOUT)
 - Scope: every step using `./.github/actions/drill-ssh` (drill.yml x6, replace-rehearsal.yml x5) sets `timeout-minutes: 10`, so a runner hang fails in 10 min, not the job's 30. Guard: `tests/architecture/test_drill_ssh_timeout.py`. ADR-0094 amendment 2026-12-03.
 - Source: gate drill run 47117379942 (hung about 23 min in the tailscale action's cache extract).
+
+### ✅ T-PR15 [S] drill-destroy recovers a cancelled apply (DRILLRECOVER)
+- Scope: `drill-destroy.yml` input `force_unlock_lock_id` (UUID-validated, drill destroy only, `terraform force-unlock -force` after init) and an orphan sweep (`scripts/ci/drill_orphans.py`: terminate `budget-planner-drill*` servers not in state, verify none remain after the destroy). No new secret, no new environment. ADR-0101 amendment 2026-12-03; runbook "Stuck lock".
+- Source: gate drill 47139237523 (cancelled during apply), 47144938592 (teardown: state lock; next drill lock held by the orphan VM).
