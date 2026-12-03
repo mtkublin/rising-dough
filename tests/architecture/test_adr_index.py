@@ -35,6 +35,8 @@ ADR_DIR = REPO_ROOT / "docs" / "adr"
 FILE = re.compile(r"^(\d{4}|NNNN)-.+\.md$")
 ROW = re.compile(r"^\|\s*(\d{4}|NNNN)\s*\|.*?\(([^)]+\.md)\)")
 STATUS = re.compile(r"^-?\s*\**Status\**\s*:", re.I | re.M)
+STATUS_LINE = re.compile(r"^.*status.*$", re.I | re.M)
+STATUS_FORMAT = re.compile(r"^- \*\*Status\*\*: (Accepted|Proposed|Superseded|Deprecated)\b")
 TEACH = (
     "G14 ADR index: every ADR needs a unique number, a Status line and a row in docs/adr/README.md with a working "
     "link, in ascending order. 0105 and 0121 are grandfathered duplicates (ADR-0130 section 10; Q-051)."
@@ -65,6 +67,8 @@ def scan(files: dict[str, str], readme: str, *, on_main: bool = False) -> list[V
             found.append(Violation(rel + name, 0, "not-in-index", name))
         if not STATUS.search(text):
             found.append(Violation(rel + name, 0, "no-status", name))
+        elif (first := STATUS_LINE.search(text)) and not STATUS_FORMAT.match(first.group(0)):
+            found.append(Violation(rel + name, 0, "status-format", first.group(0)))
         if on_main and name.startswith(DRAFT):
             found.append(
                 Violation(rel + name, 0, "draft-on-main", "run `just adr-number` before merge")
@@ -100,6 +104,7 @@ def test_adr_index_detects_fixture_violations() -> None:
     readme = "| 0003 | [C](0003-c.md) |\n| 0001 | [A](0001-a.md) |\n| 0002 | [X](0002-x.md) |\n"
     rules = {v.rule for v in scan(files, readme)}
     assert rules == {
+        "status-format",
         "duplicate-number",
         "number-gap",
         "not-in-index",
@@ -111,10 +116,10 @@ def test_adr_index_detects_fixture_violations() -> None:
 
 def test_adr_index_accepts_grandfathered_duplicate_and_gap() -> None:
     files = {
-        "0043-a.md": "Status: x\n",
-        "0045-b.md": "Status: x\n",
-        "0105-a.md": "Status: x\n",
-        "0105-b.md": "Status: x\n",
+        "0043-a.md": "- **Status**: Accepted\n",
+        "0045-b.md": "- **Status**: Accepted\n",
+        "0105-a.md": "- **Status**: Accepted\n",
+        "0105-b.md": "- **Status**: Accepted\n",
     }
     readme = "".join(f"| {n} | [T]({f}) |\n" for n, f in sorted((f[:4], f) for f in files))
     found = scan(files, readme)
@@ -123,15 +128,32 @@ def test_adr_index_accepts_grandfathered_duplicate_and_gap() -> None:
 
 
 def test_adr_index_accepts_numberless_draft_off_main() -> None:
-    files = {"0001-a.md": "Status: x\n", "NNNN-d.md": "Status: Proposed\n"}
+    files = {"0001-a.md": "- **Status**: Accepted\n", "NNNN-d.md": "- **Status**: Proposed\n"}
     readme = "| 0001 | [A](0001-a.md) |\n| NNNN | [D](NNNN-d.md) |\n"
     assert scan(files, readme) == []
 
 
 def test_adr_index_draft_needs_status_and_row_and_fails_on_main() -> None:
-    files = {"0001-a.md": "Status: x\n", "NNNN-d.md": "no status\n"}
+    files = {"0001-a.md": "- **Status**: Accepted\n", "NNNN-d.md": "no status\n"}
     readme = "| 0001 | [A](0001-a.md) |\n"
     off = {(v.rule, v.path) for v in scan(files, readme)}
     assert off == {("not-in-index", "docs/adr/NNNN-d.md"), ("no-status", "docs/adr/NNNN-d.md")}
     on = {v.rule for v in scan(files, readme, on_main=True)}
     assert "draft-on-main" in on
+
+
+def test_adr_status_format_reports_exact_violation() -> None:
+    readme = "| 0001 | [A](0001-a.md) |\n"
+    bad = {"0001-a.md": "# T\n\n**Status**: accepted (2026-10-27)\n"}
+    found = scan(bad, readme)
+    assert [(v.path, v.rule, v.detail) for v in found] == [
+        ("docs/adr/0001-a.md", "status-format", "**Status**: accepted (2026-10-27)")
+    ]
+    for ok in (
+        "- **Status**: Accepted",
+        "- **Status**: Superseded by ADR-0107 (2026-11-25)",
+        "- **Status**: Proposed",
+    ):
+        assert scan({"0001-a.md": f"# T\n\n{ok}\n"}, readme) == []
+    assert scan({"0001-a.md": "- **Status**: accepted\n"}, readme)[0].rule == "status-format"
+    assert scan({"0001-a.md": "- **Status**: Draft\n"}, readme)[0].rule == "status-format"

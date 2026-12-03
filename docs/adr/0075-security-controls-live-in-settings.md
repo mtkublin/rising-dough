@@ -1,6 +1,6 @@
 # ADR-0075: Security controls live in Settings
 
-- Status: Accepted
+- **Status**: Accepted
 - Date: 2026-11-04
 - Amends: [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) (nav placement), [ADR-0074](0074-password-change-policy-and-forced-rotation.md) (page placement), [ADR-0073](0073-user-admin-panel-guard-and-one-shot-password.md) (tab strip)
 

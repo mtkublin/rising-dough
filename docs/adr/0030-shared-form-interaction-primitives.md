@@ -1,6 +1,6 @@
 # ADR-0030 — Shared Form Interaction Primitives
 
-**Status**: accepted (2026-10-27)
+- **Status**: Accepted (2026-10-27)
 
 **Context**
 
