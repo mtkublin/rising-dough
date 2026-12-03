@@ -28,7 +28,7 @@ import re
 import subprocess  # nosec B404
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -45,6 +45,16 @@ _CANONICAL = re.compile(
     r"convert|month|period|today|now|sign|parse|total|fx|rate|money|format|round|minor|major|balance|fortune|occurrence|tier",
     re.IGNORECASE,
 )
+FROZEN_ADRS = "tests/architecture/data/frozen_adrs.toml"
+_STATUS_LINE = re.compile(r"^\s*-\s*\*\*Status\*\*:")
+_IMPACT_GLOBS = (
+    "pyproject.toml",
+    "uv.lock",
+    ".github/workflows/*",
+    "terraform/*",
+    "src/*/ports.py",
+)
+_ADAPTERS = "src/budget_planner/adapters/*"
 _CANONICAL_TAG = " (canonical concept: check the Canonical modules table)"
 
 
@@ -175,6 +185,75 @@ def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[
     return Finding("FAIL", "docs-impact", f"{value} declared but the diff has no {need}")
 
 
+def frozen_adr_problems(frozen: set[str], changed: Mapping[str, list[str]]) -> list[str]:
+    """Frozen ADRs (docs-diet ADR section 7) may change only their status line.
+
+    ``changed`` maps a path to the added and removed lines of the item diff.
+    """
+    problems: list[str] = []
+    for path, lines in changed.items():
+        if not (path.startswith("docs/adr/") and path.endswith(".md")):
+            continue
+        if path[len("docs/adr/") : -len(".md")] not in frozen:
+            continue
+        if any(not _STATUS_LINE.match(line) for line in lines):
+            problems.append(
+                f"{path}: frozen ADR changed outside its status line "
+                "(edit docs/reference/ instead; ADR-NNNN §7)"
+            )
+    return problems
+
+
+def check_frozen_adrs(frozen: set[str], changed: Mapping[str, list[str]]) -> Finding:
+    problems = frozen_adr_problems(frozen, changed)
+    if problems:
+        return Finding("FAIL", "frozen-adrs", "; ".join(problems))
+    return Finding("PASS", "frozen-adrs", f"{len(frozen)} frozen")
+
+
+def _impact_hits(paths: Sequence[str]) -> list[str]:
+    return [p for p in paths if _matches(p, (*_IMPACT_GLOBS, _ADAPTERS))]
+
+
+def docs_impact_problems(paths: Sequence[str], impact: str | None) -> list[str]:
+    """Threshold heuristic (docs-diet ADR section 6): a structural change with impact none.
+
+    ``paths`` are the changed paths, with adapters listed only when the file is new.
+    ``impact`` is the issue's declared docs impact, or None when no issue was given.
+    """
+    hits = _impact_hits(paths)
+    if impact != "none" or not hits:
+        return []
+    return [
+        f"docs impact none but {', '.join(hits)} changed: "
+        "declare ADR new/amend or requirements, or justify in the issue"
+    ]
+
+
+def impact_paths(changed: Sequence[str], added: Sequence[str]) -> list[str]:
+    """Changed paths for the threshold heuristic: adapters count only as new files."""
+    return [p for p in changed if not fnmatch.fnmatch(p, _ADAPTERS) or p in added]
+
+
+def impact_findings(paths: Sequence[str], impact: str | None) -> list[Finding]:
+    """FAIL with a declared impact of none, WARN when no issue gave an impact."""
+    hits = _impact_hits(paths)
+    if not hits:
+        return []
+    if impact is None:
+        return [
+            Finding(
+                "WARN",
+                "docs-threshold",
+                f"{', '.join(hits)} changed: check the docs impact (run with --issue)",
+            )
+        ]
+    problems = docs_impact_problems(paths, impact)
+    if problems:
+        return [Finding("FAIL", "docs-threshold", "; ".join(problems))]
+    return [Finding("PASS", "docs-threshold", impact)]
+
+
 def check_issue_acceptance(ticks: Sequence[bool]) -> Finding:
     """Every acceptance criterion line of the issue is ticked (``ticks``: check_issue.criteria)."""
     if not ticks:
@@ -217,6 +296,9 @@ def issue_findings(number: int, work: str, item: str) -> list[Finding]:
         check_closes(messages, number),
         check_issue_acceptance(issue.criteria(fields.get("acceptance_criteria", ""))),
         check_docs_impact(fields.get("docs_impact", ""), changed, added),
+        *impact_findings(
+            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None
+        ),
     ]
 
 
@@ -251,6 +333,24 @@ def definition_findings(lines: Sequence[tuple[str, str]]) -> list[Finding]:
             tag = _CANONICAL_TAG if _CANONICAL.search(name) else ""
             found.append(Finding("WARN", "new-def", f"{path}: {name}{tag}"))
     return found
+
+
+def changed_lines(diff: str) -> dict[str, list[str]]:
+    """Path -> added and removed lines of a unified diff with ``-U0``."""
+    out: dict[str, list[str]] = {}
+    path = ""
+    for raw in diff.splitlines():
+        if raw.startswith("--- "):
+            path = raw[6:] if raw.startswith("--- a/") else ""
+        elif raw.startswith("+++ "):
+            path = raw[6:] if raw.startswith("+++ b/") else path
+        elif raw[:1] in "+-" and path:
+            out.setdefault(path, []).append(raw[1:])
+    return out
+
+
+def load_frozen(text: str) -> set[str]:
+    return set(tomllib.loads(text).get("frozen", [])) if text else set()
 
 
 def split_z(output: str) -> list[str]:
@@ -306,8 +406,11 @@ def run(
         for p in lists
     }
     lines = added_lines(_git("diff", "-U0", base, branch, "--", "*.py"))
+    frozen = load_frozen(_show(work, FROZEN_ADRS) or _show(branch, FROZEN_ADRS))
+    adr_diff = changed_lines(_git("diff", "-U0", base, branch, "--", "docs/adr/*.md"))
     return [
         check_ahead(ahead),
+        check_frozen_adrs(frozen, adr_diff),
         check_owned(changed, [*owned, *hotspots]),
         check_hotspots(changed, owned, hotspots),
         check_subjects(subjects, item),
@@ -333,6 +436,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         findings = run(args.item, work, args.owned, args.hotspots, args.allow_framework_rows)
         if args.issue:
             findings += issue_findings(args.issue, work, args.item)
+        else:
+            branch = f"wi/{work}/{args.item}"
+            base = _git("merge-base", work, branch).strip()
+            changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+            added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
+            findings += impact_findings(impact_paths(changed, added), None)
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1
