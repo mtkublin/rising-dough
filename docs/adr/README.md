@@ -144,6 +144,14 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0156 | [Docs Structure, Lean Generators and the Issue Harness](0156-docs-structure-lean-generators-and-issue-harness.md) (amends ADR-0150 scribe duties and dispatch source, ADR-0001 when to write an ADR; relates to ADR-0066, ADR-0120, ADR-0130) |
 | 0157 | [CI Identities in the Durability Bucket Policies](0157-ci-principals-in-durability-bucket-policies.md) (amends ADR-0091, ADR-0100; relates to ADR-0099, ADR-0104) |
 | 0158 | [Path-Filtered Workflows Are Not Required Checks](0158-path-filtered-workflows-are-not-required-checks.md) (amends ADR-0099; relates to ADR-0115, ADR-0120) |
+| 0159 | [FastAPI Depends as the Composition Root for Ports, Settings and DB Connections](0159-fastapi-depends-composition-root.md) (relates to ADR-0140, ADR-0021) |
+| 0160 | [Numbered SQL Migrations: Frozen Checksums, FK-Off Rebuilds, No-DROP Rule](0160-numbered-sql-migrations-frozen-checksums-fk-off-no-drop.md) (relates to ADR-0071) |
+| 0161 | [Parquet Export via pandas and pyarrow as Runtime Dependencies](0161-parquet-export-pandas-pyarrow-runtime-deps.md) (relates to ADR-0020) |
+| 0162 | [Ports Are Protocols in domain/ports.py; Adapters Are Injected at the Web Edge](0162-ports-protocols-adapters-injected-at-web-edge.md) (relates to ADR-0021, ADR-0145) |
+| 0163 | [pydantic-settings Settings with a BUDGET_ Prefix: Validation and Production Defaults](0163-pydantic-settings-budget-prefix-validation-defaults.md) (relates to ADR-0021, ADR-0069, ADR-0145) |
+| 0164 | [Structured JSON Logging to journald with Request-ID Context (structlog)](0164-structured-json-logging-journald-request-id-structlog.md) (relates to ADR-0119, ADR-0146, ADR-0078) |
+| 0165 | [Test Layers: What Each Layer Owns and What Gates It](0165-test-layers-what-each-layer-owns.md) (relates to ADR-0106, ADR-0120, ADR-0131) |
+| 0166 | [WCAG 2.1 AA as the Accessibility Target: Which Axe Gate Setting Holds](0166-wcag-aa-accessibility-target-and-axe-gate-status.md) (relates to ADR-0027) |
 
 ## Historical
 
