@@ -1,0 +1,8 @@
+# Design handoffs are kept as the harness for building new UI (docs-diet D2, D3;
+# ADR-NNNN draft, docs-diet ADR). Hidden from ripgrep so agent searches do not
+# land in handoff markup. Markdown stays searchable. Use `rg --no-ignore` to see them.
+# Harness reference: docs/reference/ui-harness.md.
+docs/design/**/*.html
+docs/design/**/*.css
+docs/design/**/*.js
+docs/design/**/*.woff2
