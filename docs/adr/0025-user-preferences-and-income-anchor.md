@@ -68,7 +68,7 @@ Three shapes were on the table:
    stale row stays — users may rebind the same key later; the service
    layer, not the repository, enforces semantic validity.
 
-3. **Scope keyed on `users.id = 1` in v1.** [ADR-0005](0005-single-user-no-auth-user-id-scaffold.md)
+3. **Scope keyed on `users.id = 1` in v1.** [ADR-0005](historical/0005-single-user-no-auth-user-id-scaffold.md)
    established the single-user scaffolding; this table extends it in the
    same shape (`user_id` FK, singleton row in v1). Future multi-user reuses
    the table verbatim.

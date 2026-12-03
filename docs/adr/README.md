@@ -7,10 +7,8 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | # | Title |
 |---|-------|
 | 0001 | [Record Architecture Decisions](0001-record-architecture-decisions.md) |
-| 0002 | [Web Stack — FastAPI + HTMX + Jinja2 + Tailwind (CDN) + Plotly](0002-web-stack-fastapi-htmx-jinja.md) | (addendum 2026-11-21: Tailwind is local, charts are server SVG; see ADR-0027, ADR-0123)
 | 0003 | [Database — SQLite Only in v1, DuckDB Attach Deferred](0003-database-sqlite-only-v1.md) |
 | 0004 | [Package Manager — uv](0004-package-manager-uv.md) |
-| 0005 | [Single User, No Auth, user_id Scaffolded](0005-single-user-no-auth-user-id-scaffold.md) (superseded by ADR-0061) |
 | 0006 | [Multi-Currency Model](0006-multi-currency-model.md) |
 | 0007 | [Timezone Handling](0007-timezone-handling.md) |
 | 0008 | [Transaction Amount Sign & Direction](0008-transaction-amount-sign-and-direction.md) |
@@ -18,7 +16,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0010 | [Account Model — Free-Text Type](0010-account-model-free-text-type.md) |
 | 0011 | [Derived Balance, Manual Snapshots, Reconciliation](0011-derived-balance-snapshots-reconciliation.md) |
 | 0012 | [Planned → Actual Promotion is Manual](0012-planned-manual-promotion.md) |
-| 0013 | [Recurring Rules — Virtual Occurrences with Sparse Overrides](0013-recurring-virtual-occurrences-and-overrides.md) |
 | 0014 | [Budget Model — Flat Categories, No Rollover, Three-Tier Resolution](0014-budget-flat-no-rollover-three-tier.md) |
 | 0015 | [Forecasting — Deterministic Projection, Live via HTMX](0015-forecast-deterministic-live-htmx.md) |
 | 0016 | [Task Runner — just](0016-task-runner-just.md) |
@@ -28,24 +25,17 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0020 | [Import Deferred to a later version, Export in v1](0020-import-deferred-export-v1.md) |
 | 0021 | [Functional Style, No Gratuitous OOP](0021-functional-style-no-oop.md) |
 | 0022 | [Repository Layer: Soft-Delete + Audit Discipline](0022-repository-layer-soft-delete-audit-discipline.md) |
-| 0023 | [UX Redesign — Information Architecture Consolidation + Interaction Model](0023-ux-redesign-information-architecture.md) | (addendum 2026-11-21: shipped nav and no FAB)
 | 0024 | [Liability Accounts and Credit Limit](0024-liability-accounts-and-credit-limit.md) |
 | 0025 | [User Preferences and Income Anchor](0025-user-preferences-and-income-anchor.md) |
-| 0026 | [Quick-add FAB Visibility Scope](0026-fab-visibility-scope.md) | (addendum 2026-11-21: FAB removed)
 | 0027 | [Frontend Toolchain Hardening — Local Tailwind, Stylelint, Partials, Visual Regression](0027-frontend-toolchain-hardening.md) |
-| 0028 | [Ledger Segmented Control — Full Navigation, Not Partial Swap](0028-ledger-segmented-full-nav.md) |
 | 0029 | [SQLite Connection Threading — `check_same_thread=False`, Per-Request Connection](0029-sqlite-connection-threading.md) |
-| 0030 | [Shared Form Interaction Primitives](0030-shared-form-interaction-primitives.md) |
-| 0031 | [Budget Page Composition v2: Income Anchor to Settings, Explicit "+ Rule" Create Affordance](0031-budget-page-composition-v2.md) |
 | 0032 | [v3 Remote Deployment — Scaleway Stardust Warsaw + Scaleway Object Storage](0032-v3-remote-deployment-scaleway-stardust-warsaw.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0033 | [v3 Authentication — Single-User Passkey (WebAuthn) + Fallback Password](0033-v3-auth-single-user-passkey.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0034 | [v3 SQLite Durability — Continuous Replication via Litestream to Scaleway Object Storage](0034-v3-sqlite-replication-litestream.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0035 | [v3 Infrastructure as Code — Terraform (Scaleway Provider) + Cloud-Init Bootstrap](0035-v3-infrastructure-as-code-terraform.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0036 | [v3 Reverse Proxy & TLS — Caddy with Automatic HTTPS](0036-v3-reverse-proxy-caddy-auto-tls.md) (renumbered v2 → v3 on 2026-10-28) | (Accepted; addendum 2026-11-21: stock caddy:2.8, rate limiting in the app per ADR-0072)
-| 0037 | [v3 Deployment Pipeline — GitHub Actions SSH Deploy with Immutable Image Tags](0037-v3-github-actions-deploy-pipeline.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0038 | [Recurring Rules — Standalone Lifecycle with `next_due` + Direct Promotion](0038-recurring-standalone-lifecycle.md) (supersedes ADR-0013; amends ADR-0012) |
 | 0039 | [Budget "Left to Spend per Day" Includes Recurring Commitments](0039-budget-daily-spend-includes-recurring.md) (amends ADR-0025 §F4.6, ADR-0038) |
-| 0040 | [Modal Dismissal Fires on Form Submit Only, Not Side-Effect HTMX Requests](0040-modal-dismissal-scope.md) (amends ADR-0030 §5) |
 | 0041 | [Budget "Period" is Last-Anchor-Income to Next-Anchor-Income, Not Calendar Month](0041-budget-period-anchor-window.md) (amends ADR-0025 §F4.6, ADR-0039) |
 | 0042 | [Forecast — Budget Overlay for Unaccounted Expected Spend](0042-forecast-budget-overlay.md) (supersedes ADR-0015 §Alternatives in part) |
 | 0043 | [Forecast Surface — Monthly Horizon + Breakdown Table](0043-forecast-tab-monthly-horizon-and-table.md) (amends ADR-0015) |
@@ -54,12 +44,8 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0047 | [Recurring Formula — Linear Combination of Terms + Chained Formulas](0047-recurring-formula-linear-combination-and-chaining.md) (supersedes ADR-0045 §Decision) |
 | 0048 | [Category Color Coding — Per-Category Override with Direction Default](0048-category-color-coding.md) (amends ADR-0023; extends F1.6) |
 | 0049 | [Budget Monthly Summary — Surface Analytics Columns (Avg/mo, YTD avg, Δ prev)](0049-budget-monthly-summary-analytics-columns.md) (amends ADR-0031 §Monthly summary; surfaces F4.5) |
-| 0050 | [v2 Rising Dough — Product Rename and Visual Direction](0050-v2-rising-dough-rename-and-visual-direction.md) (supersedes ADR-0023 §Design direction; amends ADR-0048) | (visual direction superseded by ADR-0107, 2026-11-25) |
 | 0051 | [v2 Rising Dough — Information Architecture (Today · Ledger · Plan · Accounts · Settings)](0051-v2-information-architecture-rising-dough.md) (supersedes ADR-0023 §Information architecture) |
-| 0052 | [v2 Rising Dough — Tailwind v4 Migration, `@theme` Tokens, and Self-Hosted Fonts](0052-v2-tailwind-v4-tokens-and-font-hosting.md) (amends ADR-0027) | (Superseded by ADR-0107, 2026-11-25)
-| 0053 | [v2 Rising Dough — Component System and Jinja Macro Inventory](0053-v2-component-system-and-jinja-macros.md) (Superseded by ADR-0107, 2026-11-25) |
 | 0054 | [v2 Rising Dough — Charts Move From Plotly to Server-Rendered SVG](0054-v2-charts-plotly-to-server-svg.md) (supersedes ADR-0002 §Plotly) |
-| 0055 | [v2 Rising Dough — Responsive Layer and Mobile Shell](0055-v2-responsive-layer-mobile-first.md) (supersedes ADR-0023 §"no mobile adaptive nav"; Superseded by ADR-0107, 2026-11-25) |
 | 0056 | [v2 Rising Dough — Inline Interactions, Live Previews, and Backend Additions](0056-v2-inline-interactions-and-backend-additions.md) (amends ADR-0026) |
 | 0057 | [v2 — Archived categories on recurring rules (allow, mute, block creation)](0057-v2-archived-categories-on-recurring-rules.md) (amends ADR-0048) | (addendum 2026-11-21: archived-category validation not implemented)
 | 0058 | [v2 — UI language: English chrome, user data as-typed](0058-v2-ui-language-english-chrome.md) (amends ADR-0051) |
@@ -116,7 +102,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0109 | [Prod Releases Triggered by GitHub Releases on `main`](0109-release-from-github-release-tags.md) (amends ADR-0099) |
 | 0110 | [One Prod Approval per Release](0110-single-prod-approval-per-release.md) (amends ADR-0099; relates to ADR-0100, ADR-0109) |
 | 0111 | [Terraform-Declared Host State, Pulled by a Host Agent](0111-terraform-declared-host-state.md) (supersedes ADR-0037 deploy step and ADR-0110; amends ADR-0099) |
-| 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
 | 0113 | [CSP-Compatible Frontend — No Inline Script, Vendored Assets](0113-csp-compatible-frontend.md) (amends ADR-0036 `style-src`; relates to ADR-0027, ADR-0111) |
 | 0114 | [Litestream Replicate Config Carries the Age Identity; One Forced New Generation](0114-litestream-replicate-identity-and-forced-generation.md) (amends ADR-0078 §3; relates to ADR-0111, ADR-0112) |
 | 0115 | [A Drill VM Is Exclusive; Every Drill Workflow Starts With a Drill Lock](0115-drill-vm-is-exclusive-drill-lock.md) (amends ADR-0099; relates to ADR-0101, ADR-0092) |
@@ -130,10 +115,8 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0123 | [Frontend Stays Server-Rendered (Jinja + HTMX); No SPA Framework; Animation via CSS and Web APIs](0123-frontend-stays-server-rendered-no-spa-framework.md) (renumbered from 0112; relates to ADR-0107, ADR-0027, ADR-0080, ADR-0081) |
 | 0124 | [Savings Goals — Envelope Allocations and Net-Worth Goals](0124-savings-goals-envelopes-and-net-worth.md) (relates to ADR-0006, ADR-0019, ADR-0042, ADR-0056, ADR-0061, ADR-0081, ADR-0125) |
 | 0125 | [The Sourdough Starter — Feed Signals, Health Score, Milestones, Shelf](0125-sourdough-starter-rules.md) (amended by ADR-0128; amends ADR-0011; relates to ADR-0124, ADR-0123, ADR-0041, ADR-0081) |
-| 0126 | [Goals and Starter UI Built From a Designer Handoff Extending the Redesign](0126-gamification-design-handoff.md) (amended by ADR-0129; relates to ADR-0107, ADR-0123, ADR-0113, ADR-0106) |
 | 0127 | [A Prod VM Replacement Is Safe Unattended](0127-safe-prod-vm-replacement.md) (amended 2026-11-19: drain before the replacing apply, T-D157; the drain-capable agent ships before the first replacing release, T-D158; amends ADR-0071, ADR-0094, ADR-0111, ADR-0118; relates to ADR-0034, ADR-0099, ADR-0110, ADR-0114) |
 | 0128 | [Starter Tuning From Simulation](0128-starter-tuning-from-simulation.md) (amends ADR-0125; relates to ADR-0124, ADR-0014, ADR-0041) |
-| 0129 | [The Goals and Starter Handoff Is Vendored as Its Own Folder, Delivered in One Drop](0129-goals-starter-handoff-vendored-standalone.md) (amends ADR-0126; relates to ADR-0107, ADR-0113, ADR-0123, ADR-0124, ADR-0125, ADR-0106) |
 | 0130 | [Prevention Regime and Full Architectural Compliance](0130-prevention-regime-and-full-architectural-compliance.md) (amends ADR-0007, ADR-0021, ADR-0022, ADR-0066, ADR-0120; relates to ADR-0120, ADR-0097, ADR-0108, ADR-0099, ADR-0107, ADR-0131) |
 | 0131 | [Mutation Testing Policy](0131-mutation-testing-policy.md) (relates to ADR-0130, ADR-0120, ADR-0108) |
 | 0132 | [CI Environments Are Split by Data Sensitivity; Prod Replica Read Material Lives in One Gated Environment](0132-ci-environments-split-by-data-sensitivity.md) (amends ADR-0099, ADR-0100; relates to ADR-0101, ADR-0093, ADR-0104, ADR-0111, ADR-0121, ADR-0130) |
@@ -152,7 +135,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0145 | [NBP Table A as the FX Source, Refreshed by an In-App Daily Task](0145-nbp-table-a-daily-fx-refresh-in-app-task.md) (amends ADR-0139; supersedes the frankfurter source of F7.4; relates to ADR-0021, ADR-0078, ADR-0099, ADR-0140) |
 | 0146 | [An FX Freshness Health Path for the External Monitor](0146-fx-freshness-health-path.md) (amends ADR-0145; relates to ADR-0119, ADR-0139, ADR-0033, ADR-0140) |
 | 0147 | [Handoff Parity Method: CI-Rendered References, Cluster Cap and a Data Overlay](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (amends ADR-0106 amendment 2026-11-22, ADR-0107 §1; amended 2026-11-26: operator decisions (overlay op `insert_row`, `picker-handoff-list` modifier, intended differences); relates to ADR-0027, ADR-0134, ADR-0148) |
-| 0148 | [Redesign Backend Preconditions Ship in Their Own Release, Before the Migration](0148-redesign-backend-preconditions-released-first.md) (amends ADR-0134, ADR-0107 §8–§9; relates to ADR-0099, ADR-0061, ADR-0073, ADR-0106, ADR-0147) |
 | 0149 | [The Drill Gate Upgrades a Running Host From the Prod Version](0149-drill-gate-is-an-upgrade-from-the-prod-version.md) (amends ADR-0099; relates to ADR-0071, ADR-0111, ADR-0115, ADR-0121, ADR-0127, ADR-0132, ADR-0135) |
 | 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; amended 2026-11-26: remote-session and CI lessons; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
 | 0151 | [Designer Follow-up Answers (2026-11-23) and Where Their Backend Deltas Land](0151-designer-follow-up-answers-2026-11-23.md) (amends ADR-0148, ADR-0134; relates to ADR-0147, ADR-0008, ADR-0048, ADR-0025, ADR-0139) |
@@ -162,3 +144,26 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0156 | [Docs Structure, Lean Generators and the Issue Harness](0156-docs-structure-lean-generators-and-issue-harness.md) (amends ADR-0150 scribe duties and dispatch source, ADR-0001 when to write an ADR; relates to ADR-0066, ADR-0120, ADR-0130) |
 | 0157 | [CI Identities in the Durability Bucket Policies](0157-ci-principals-in-durability-bucket-policies.md) (amends ADR-0091, ADR-0100; relates to ADR-0099, ADR-0104) |
 | 0158 | [Path-Filtered Workflows Are Not Required Checks](0158-path-filtered-workflows-are-not-required-checks.md) (amends ADR-0099; relates to ADR-0115, ADR-0120) |
+
+## Historical
+
+| # | Title |
+|---|-------|
+| 0002 | [Web Stack — FastAPI + HTMX + Jinja2 + Tailwind (CDN) + Plotly](historical/0002-web-stack-fastapi-htmx-jinja.md) | (addendum 2026-11-21: Tailwind is local, charts are server SVG; see ADR-0027, ADR-0123)
+| 0005 | [Single User, No Auth, user_id Scaffolded](historical/0005-single-user-no-auth-user-id-scaffold.md) (superseded by ADR-0061) |
+| 0013 | [Recurring Rules — Virtual Occurrences with Sparse Overrides](historical/0013-recurring-virtual-occurrences-and-overrides.md) |
+| 0023 | [UX Redesign — Information Architecture Consolidation + Interaction Model](historical/0023-ux-redesign-information-architecture.md) | (addendum 2026-11-21: shipped nav and no FAB)
+| 0026 | [Quick-add FAB Visibility Scope](historical/0026-fab-visibility-scope.md) | (addendum 2026-11-21: FAB removed)
+| 0028 | [Ledger Segmented Control — Full Navigation, Not Partial Swap](historical/0028-ledger-segmented-full-nav.md) |
+| 0030 | [Shared Form Interaction Primitives](historical/0030-shared-form-interaction-primitives.md) |
+| 0031 | [Budget Page Composition v2: Income Anchor to Settings, Explicit "+ Rule" Create Affordance](historical/0031-budget-page-composition-v2.md) |
+| 0037 | [v3 Deployment Pipeline — GitHub Actions SSH Deploy with Immutable Image Tags](historical/0037-v3-github-actions-deploy-pipeline.md) (renumbered v2 → v3 on 2026-10-28) |
+| 0040 | [Modal Dismissal Fires on Form Submit Only, Not Side-Effect HTMX Requests](historical/0040-modal-dismissal-scope.md) (amends ADR-0030 §5) |
+| 0050 | [v2 Rising Dough — Product Rename and Visual Direction](historical/0050-v2-rising-dough-rename-and-visual-direction.md) (supersedes ADR-0023 §Design direction; amends ADR-0048) | (visual direction superseded by ADR-0107, 2026-11-25) |
+| 0052 | [v2 Rising Dough — Tailwind v4 Migration, `@theme` Tokens, and Self-Hosted Fonts](historical/0052-v2-tailwind-v4-tokens-and-font-hosting.md) (amends ADR-0027) | (Superseded by ADR-0107, 2026-11-25)
+| 0053 | [v2 Rising Dough — Component System and Jinja Macro Inventory](historical/0053-v2-component-system-and-jinja-macros.md) (Superseded by ADR-0107, 2026-11-25) |
+| 0055 | [v2 Rising Dough — Responsive Layer and Mobile Shell](historical/0055-v2-responsive-layer-mobile-first.md) (supersedes ADR-0023 §"no mobile adaptive nav"; Superseded by ADR-0107, 2026-11-25) |
+| 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](historical/0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
+| 0126 | [Goals and Starter UI Built From a Designer Handoff Extending the Redesign](historical/0126-gamification-design-handoff.md) (amended by ADR-0129; relates to ADR-0107, ADR-0123, ADR-0113, ADR-0106) |
+| 0129 | [The Goals and Starter Handoff Is Vendored as Its Own Folder, Delivered in One Drop](historical/0129-goals-starter-handoff-vendored-standalone.md) (amends ADR-0126; relates to ADR-0107, ADR-0113, ADR-0123, ADR-0124, ADR-0125, ADR-0106) |
+| 0148 | [Redesign Backend Preconditions Ship in Their Own Release, Before the Migration](historical/0148-redesign-backend-preconditions-released-first.md) (amends ADR-0134, ADR-0107 §8–§9; relates to ADR-0099, ADR-0061, ADR-0073, ADR-0106, ADR-0147) |

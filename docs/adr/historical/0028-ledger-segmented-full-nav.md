@@ -1,6 +1,6 @@
 # ADR-0028: Ledger Segmented Control — Full Navigation, Not Partial Swap
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): premise was the FAB staleness bug (ADR-0026); FAB gone, ledger fragment route is hx-get /ledger/table
 - **Date**: 2026-10-27
 - **Related**: ADR-0023 (UX redesign — IA + interaction model), ADR-0026 (FAB visibility scope)
 - **Supersedes**: implementation approach in `T-092` (ledger segmented wiring) for the segmented control only. Filter form + pagination keep their htmx partial swaps.

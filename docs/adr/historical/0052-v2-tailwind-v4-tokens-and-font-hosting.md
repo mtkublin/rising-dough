@@ -1,6 +1,6 @@
 # ADR-0052: v2 Rising Dough — Tailwind v4 Migration, `@theme` Tokens, and Self-Hosted Fonts
 
-- **Status**: Superseded by ADR-0107 (2026-11-25, T-UR15: Tailwind and the old fonts are removed)
+- **Status**: Superseded by ADR-0107 (2026-11-25, T-UR15: Tailwind and the old fonts are removed); historical (T-DD11, 2026-12-03): Tailwind and old fonts removed by ADR-0107
 - **Date**: 2026-10-28
 - **Related**: ADR-0027 (frontend toolchain hardening), ADR-0050 (visual direction)
 

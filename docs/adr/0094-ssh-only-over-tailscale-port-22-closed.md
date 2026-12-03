@@ -3,7 +3,7 @@
 - **Status**: Accepted; frozen 2026-12-03 (T-DD11): current rules in [reference/prod-access.md](../reference/prod-access.md)
 - **Date**: 2026-11-06
 - **Amends**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md) (security group `22/80/443`, firewall step), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md)
-- **Related**: [ADR-0037](0037-v3-github-actions-deploy-pipeline.md) (deploy SSH), [ADR-0069](0069-admin-bootstrap-env-policy-and-operator-cli.md) (secret-file pattern), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (tailnet-global resource not owned by env state), T-D67
+- **Related**: [ADR-0037](historical/0037-v3-github-actions-deploy-pipeline.md) (deploy SSH), [ADR-0069](0069-admin-bootstrap-env-policy-and-operator-cli.md) (secret-file pattern), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (tailnet-global resource not owned by env state), T-D67
 
 ## Context
 
