@@ -39,7 +39,7 @@ _DEFAULT_HEADERS: tuple[tuple[str, str], ...] = (
 )
 
 # ADR-0036 §1 as amended by ADR-0113 (2026-12 amendment, T-UR99): strict script-src and
-# a nonce-only style-src (no 'unsafe-inline': no inline style attribute or element remains).
+# a nonce-only style-src (no inline style attribute or element remains).
 _CSP_TEMPLATE = (
     "default-src 'self'; script-src 'self' 'nonce-{nonce}'; "
     "style-src 'self' 'nonce-{nonce}'; img-src 'self' data:; font-src 'self'; "
