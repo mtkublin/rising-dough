@@ -1,5 +1,9 @@
 # Changelog
 
+2026-12-03 T-PR16 (EMPTYPLAN): host_release `replaced` accepts an empty plan.
+
+2026-12-03 T-PR15 (DRILLRECOVER): drill-destroy recovers a drill left by a cancelled apply using only the drill environment's secrets. It has a UUID-validated `force_unlock_lock_id` input (drill destroy only), and a state-aware orphan sweep that removes drill servers missing from state (terminate, delete, poweroff), records their volumes and deletes them once detached, and waits until they are gone before the destroy. Error bodies are logged (ADR-0101 amendment 2026-12-03; break-glass runbook).
+
 2026-12-03 T-PR14 (SSHTIMEOUT): every `./.github/actions/drill-ssh` step in drill.yml (6) and replace-rehearsal.yml (5) has `timeout-minutes: 10` (observed 8-11 s, worst 161 s on a fresh host), so a runner hang fails in 10 min instead of the job's 30; guard `tests/architecture/test_drill_ssh_timeout.py` (ADR-0094 amendment 2026-12-03).
 
 2026-12-03 T-PR13 (WKFLAKE): formula preview no longer answers into a closed dialog. `hx-sync="closest form:replace"` on the preview slot (new entry, edit recurring) makes Save wait for an in-flight preview, so a late preview no longer raises `htmx:oobErrorNoTarget`; deterministic e2e repro holds the preview at the network. Also the analytics range e2e waits for the swapped state before the next click (WebKit intermittent).
