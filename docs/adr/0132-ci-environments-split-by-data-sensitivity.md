@@ -3,7 +3,7 @@
 - **Status**: Accepted (code half landed with T-Q218; the GitHub settings half is the operator's, see "Operator checklist")
 - **Date**: 2026-11-21
 - **Amends**: [ADR-0099](0099-release-and-environment-policy.md), [ADR-0100](0100-least-privilege-ci-credentials.md)
-- **Relates to**: [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0093](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0121](0121-path-filtered-workflows-are-not-required-checks.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) section 9
+- **Relates to**: [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0093](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0158](0158-path-filtered-workflows-are-not-required-checks.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) section 9
 - **Finding**: Q-012 (H1-01, H1-06, H4-03); task T-Q218
 
 ## Context
@@ -19,7 +19,7 @@
 2. **New environment `prod-restore-read`** (gated, `main` only). It holds the prod replica read key (`PROD_REPLICA_RO_ACCESS_KEY` / `_SECRET_KEY`) and the **prod** `LITESTREAM_AGE_IDENTITY` / `LITESTREAM_AGE_RECIPIENT`, plus the drill-project secrets the same job needs (a job has exactly one environment). It is used only by the `apply` job of `terraform.yml` when called by `restore-drill.yml` with `restore_source: true` (and never for destroy). `restore-drill.yml` is scheduled (`main`) or `workflow_dispatch`; the branch policy makes a dispatch from any other ref fail to get the environment.
 3. **No prod-read material anywhere else.**
    - `drill`, `drill-plan`, `drill-teardown`: drill-project keys only; `LITESTREAM_AGE_IDENTITY` / `_RECIPIENT` are a **synthetic** pair generated for drills; no `PROD_REPLICA_RO_*`.
-   - `prod-plan`: plan-only values: the read-only `ci-plan` key, placeholder age identity and app key, **no Tailscale OAuth client** (plan does not need to join the tailnet). Residual: the plan key can read the prod Terraform state (ADR-0105); accepted, it is read-only and plan-scoped.
+   - `prod-plan`: plan-only values: the read-only `ci-plan` key, placeholder age identity and app key, **no Tailscale OAuth client** (plan does not need to join the tailnet). Residual: the plan key can read the prod Terraform state (ADR-0157); accepted, it is read-only and plan-scoped.
    - `prod`: unchanged (gated, `main` and `v*`).
    - `prod-tailnet`: unchanged (`main` and `v*` only; declared `main_only`).
 4. **Explore drills carry no restore capability (H4-03).** `scripts/ci/tf_env.py` emits `TF_VAR_scw_access_key_restore` / `_secret_key_restore` only with `--restore-source`, which only the restore drill apply passes. `terraform/main.tf` sets `enable_restore_helper = (env == "drill") && restore key present`, so an explore drill renders neither `restore-source.env` nor `/usr/local/bin/restore-from-prod`. The age identity on an explore drill is the synthetic one (point 3).

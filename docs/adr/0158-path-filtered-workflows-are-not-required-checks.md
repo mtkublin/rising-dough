@@ -1,4 +1,4 @@
-# ADR-0121: Path-Filtered Workflows Are Not Required Checks
+# ADR-0158: Path-Filtered Workflows Are Not Required Checks
 
 - **Status**: Accepted
 - **Date**: 2026-11-18

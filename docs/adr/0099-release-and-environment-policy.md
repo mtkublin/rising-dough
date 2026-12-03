@@ -1,6 +1,6 @@
 # ADR-0099: Release and Environment Policy
 
-- **Status**: Accepted; required merge checks amended by [ADR-0121](0121-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required)
+- **Status**: Accepted; required merge checks amended by [ADR-0158](0158-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required)
 - **Date**: 2026-11-07
 - **Relates to**: ADR-0035, ADR-0037, ADR-0094, ADR-0096, ADR-0097, ADR-0098; forward-references ADR-0100 (CI credentials, written by T-D92)
 
@@ -111,7 +111,7 @@ Relates to ADR-0100, ADR-0111, ADR-0120.
 
 ## Amendment 2026-11-22 (T-Q298): required status contexts on `main`
 
-Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment (T-Q239, item 2) and in ADR-0121, and both are now stale. The current required contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions), are:
+Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment (T-Q239, item 2) and in ADR-0158 (decision 2), and both are now stale. The current required contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions), are:
 
 1. `drill-gate`
 2. `just ci (Python 3.12, ubuntu-latest)`
@@ -121,7 +121,7 @@ Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment
 6. `trivy image (rising-dough:scan)`
 7. `tests/e2e (Chromium, Playwright container)` (added by T-Q297, ADR-0120 amendment 2026-11-22; the job name is the context)
 
-This list supersedes the ADR-0121 list for required contexts. Not yet required: `visual-gate` (T-Q251, ADR-0027). It becomes required when the visual baselines are committed; that is an operator repository setting, not part of this amendment. Adding a context needs an entry here and in `scripts/check_github_settings.py` `REQUIRED_CHECKS`.
+This list supersedes the ADR-0158 list for required contexts. Not yet required: `visual-gate` (T-Q251, ADR-0027). It becomes required when the visual baselines are committed; that is an operator repository setting, not part of this amendment. Adding a context needs an entry here and in `scripts/check_github_settings.py` `REQUIRED_CHECKS`.
 
 ## Amendment 2026-11-22 (T-Q305): the drill gate does not prove an in-place upgrade
 

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
 from types import ModuleType
+
+import pytest
 
 
 def _load() -> ModuleType:
@@ -96,3 +99,165 @@ def test_several_drafts_keep_bare_references_scoped_and_report_ambiguous() -> No
         "| 0101 | [A](0101-a.md) |",
         "| 0102 | [B](0102-b.md) |",
     ]
+
+
+# --- move / renumber on a throwaway repository -------------------------------------------------
+
+_FILES = {
+    "CLAUDE.md": "See [b](docs/adr/0002-b.md) and ADR-0002.\n",
+    "docs/requirements.md": "# Req\n",
+    "docs/plans/p.md": "[b](../adr/0002-b.md#why) text docs/adr/0002-b.md; [x](https://h/0002-b.md)\n",
+    "docs/plans/sub/q.md": "[b](../../adr/0002-b.md)\n",
+    "docs/design/d.md": "[b](../adr/0002-b.md)\n",
+    "src/x.py": 'PATH = "docs/adr/0002-b.md"\n',
+    "docs/adr/0001-a.md": "# ADR-0001\n- **Status**: Accepted\n[b](0002-b.md) [p](../plans/p.md)\n",
+    "docs/adr/0002-b.md": (
+        "# ADR-0002\n- **Status**: Accepted\n[a](0001-a.md#s) [r](../requirements.md) ADR-0002\n"
+    ),
+    "docs/adr/0003-c.md": "# ADR-0003\n- **Status**: Accepted\n[b](0002-b.md)\n",
+    "docs/adr/README.md": (
+        "# ADRs\n\n| # | Title |\n|---|-------|\n"
+        "| 0001 | [A](0001-a.md) |\n| 0002 | [B](0002-b.md) |\n| 0003 | [C](0003-c.md) |\n"
+    ),
+}
+
+
+def _run(*args: str) -> None:
+    subprocess.run(["git", *args], check=True, capture_output=True)  # noqa: S603, S607
+
+
+def _repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    for rel, text in _FILES.items():
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _run("init", "-q")
+    _run("add", "-A")
+    return tmp_path
+
+
+def _read(root: Path, rel: str) -> str:
+    return (root / rel).read_text(encoding="utf-8")
+
+
+def test_move_rewrites_inbound_outbound_links_and_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert not (root / "docs/adr/0002-b.md").exists()
+    assert _read(root, "docs/adr/historical/0002-b.md") == (
+        "# ADR-0002\n- **Status**: Accepted\n"
+        "[a](../0001-a.md#s) [r](../../requirements.md) ADR-0002\n"
+    )
+    assert _read(root, "docs/adr/0001-a.md").splitlines()[2] == (
+        "[b](historical/0002-b.md) [p](../plans/p.md)"
+    )
+    assert "(historical/0002-b.md)" in _read(root, "docs/adr/0003-c.md")
+    assert _read(root, "CLAUDE.md") == "See [b](docs/adr/historical/0002-b.md) and ADR-0002.\n"
+    assert _read(root, "docs/plans/p.md") == (
+        "[b](../adr/historical/0002-b.md#why) text docs/adr/historical/0002-b.md; "
+        "[x](https://h/0002-b.md)\n"
+    )
+    assert _read(root, "docs/plans/sub/q.md") == "[b](../../adr/historical/0002-b.md)\n"
+    assert _read(root, "src/x.py") == 'PATH = "docs/adr/historical/0002-b.md"\n'
+    assert _read(root, "docs/design/d.md") == _FILES["docs/design/d.md"]
+    assert _read(root, "docs/adr/README.md") == (
+        "# ADRs\n\n| # | Title |\n|---|-------|\n"
+        "| 0001 | [A](0001-a.md) |\n| 0003 | [C](0003-c.md) |\n\n"
+        "## Historical\n\n| # | Title |\n|---|-------|\n"
+        "| 0002 | [B](historical/0002-b.md) |\n"
+    )
+
+
+def test_move_is_idempotent_and_dry_run_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    assert M.main(["move", "0002-b", "--to", "historical", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "docs/adr/0002-b.md -> docs/adr/historical/0002-b.md" in out
+    assert "rewrite docs/plans/p.md" in out
+    assert _read(root, "CLAUDE.md") == _FILES["CLAUDE.md"]
+    assert (root / "docs/adr/0002-b.md").exists()
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    _run("add", "-A")
+    rels = [rel for rel in _FILES if rel != "docs/adr/0002-b.md"]
+    rels.append("docs/adr/historical/0002-b.md")
+    before = {rel: _read(root, rel) for rel in rels}
+    capsys.readouterr()
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert capsys.readouterr().out == "already historical: 0002-b\n"
+    assert {rel: _read(root, rel) for rel in rels} == before
+
+
+def test_move_keeps_historical_table_sorted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    assert M.main(["move", "0003-c", "--to", "historical"]) == 0
+    _run("add", "-A")
+    assert M.main(["move", "0001-a", "0002-b", "--to", "historical"]) == 0
+    readme = _read(root, "docs/adr/README.md")
+    head, hist = readme.split("## Historical")
+    assert [ln[2:6] for ln in head.splitlines() if ln.startswith("| 0")] == []
+    assert [ln[2:6] for ln in hist.splitlines() if ln.startswith("| 0")] == [
+        "0001",
+        "0002",
+        "0003",
+    ]
+    assert M.main(["move", "9999-nope", "--to", "historical"]) == 2
+
+
+def test_renumber_renames_file_links_row_and_reports_bare_mentions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    assert M.main(["renumber", "0002-b", "7"]) == 0
+    out = capsys.readouterr().out
+    assert "docs/adr/0002-b.md -> docs/adr/0007-b.md" in out
+    assert "UNCHANGED bare ADR-0002 (may name another ADR): CLAUDE.md:1" in out
+    assert not (root / "docs/adr/0002-b.md").exists()
+    assert _read(root, "docs/adr/0007-b.md").startswith("# ADR-0007\n")
+    assert _read(root, "docs/adr/0007-b.md").endswith("ADR-0007\n")
+    assert _read(root, "CLAUDE.md") == "See [b](docs/adr/0007-b.md) and ADR-0002.\n"
+    assert _read(root, "docs/plans/sub/q.md") == "[b](../../adr/0007-b.md)\n"
+    assert _read(root, "docs/adr/README.md").splitlines()[4:] == [
+        "| 0001 | [A](0001-a.md) |",
+        "| 0003 | [C](0003-c.md) |",
+        "| 0007 | [B](0007-b.md) |",
+    ]
+    assert M.main(["renumber", "0002-b", "7"]) == 2
+
+
+def test_renumber_link_text_names_this_adr_only() -> None:
+    files = {
+        "docs/adr/0105-a.md": "# ADR-0105\n",
+        "docs/adr/0105-b.md": "# ADR-0105\n",
+        "docs/x.md": "[ADR-0105](adr/0105-b.md) and [ADR-0105](adr/0105-a.md) and ADR-0105\n",
+    }
+    renames, texts, kept = M.apply_renumber(files, "0105-b", 158)
+    assert renames == {"docs/adr/0105-b.md": "docs/adr/0158-b.md"}
+    assert texts["docs/x.md"] == (
+        "[ADR-0158](adr/0158-b.md) and [ADR-0105](adr/0105-a.md) and ADR-0105\n"
+    )
+    assert texts["docs/adr/0158-b.md"] == "# ADR-0158\n"
+    assert "docs/adr/0105-a.md" not in texts
+    assert kept == [("docs/adr/0105-a.md", 1), ("docs/x.md", 1)]
+
+
+def test_move_rewrites_outbound_links_to_other_adrs_and_docs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    f = root / "docs/adr/0002-b.md"
+    f.write_text(
+        "# ADR-0002\n[x](0001-record-architecture-decisions.md) [y](../requirements.md)\n",
+        encoding="utf-8",
+    )
+    _run("add", "-A")
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert _read(root, "docs/adr/historical/0002-b.md") == (
+        "# ADR-0002\n[x](../0001-record-architecture-decisions.md) [y](../../requirements.md)\n"
+    )

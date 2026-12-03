@@ -199,7 +199,7 @@ def frozen_adr_problems(frozen: set[str], changed: Mapping[str, list[str]]) -> l
         if any(not _STATUS_LINE.match(line) for line in lines):
             problems.append(
                 f"{path}: frozen ADR changed outside its status line "
-                "(edit docs/reference/ instead; ADR-NNNN §7)"
+                "(edit docs/reference/ instead; ADR-0156 §7)"
             )
     return problems
 

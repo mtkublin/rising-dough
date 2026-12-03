@@ -31,9 +31,9 @@ Same names in every environment, different values (ADR-0093). The three drill en
 | `GHCR_PULL_PAT` | x | x | x | read:packages only |
 | `LITESTREAM_AGE_IDENTITY`, `LITESTREAM_AGE_RECIPIENT` | x | x (placeholder pair) | | prod pair only (ADR-0135). Drill environments (`drill`, `drill-plan`, `drill-teardown`) hold **no age key**: each drill generates its own pair in Terraform state. `prod-restore-read` holds `LITESTREAM_AGE_IDENTITY` (prod) only, no recipient. |
 | `BUCKET_ADMIN_PRINCIPALS`, `BUCKET_READONLY_PRINCIPALS` (optional) | x | x | x | |
-| `BUCKET_PLAN_PRINCIPALS` (ADR-0105: `["application_id:<ci-plan>"]`) | x | x | | |
+| `BUCKET_PLAN_PRINCIPALS` (ADR-0157: `["application_id:<ci-plan>"]`) | x | x | | |
 
-ADR-0105: `BUCKET_ADMIN_PRINCIPALS` holds the operator **and** the env's apply identity: prod/prod-plan add `application_id:<ci-prod>`, drill envs add `application_id:<ci-drill>` (`terraform -chdir=terraform/bootstrap/ci output ci_application_ids`).
+ADR-0157: `BUCKET_ADMIN_PRINCIPALS` holds the operator **and** the env's apply identity: prod/prod-plan add `application_id:<ci-prod>`, drill envs add `application_id:<ci-drill>` (`terraform -chdir=terraform/bootstrap/ci output ci_application_ids`).
 | `PROD_REPLICA_RO_ACCESS_KEY`, `PROD_REPLICA_RO_SECRET_KEY` | | | x | restore-reader of prod replica; drill only |
 | `APP_APPLICATION_ID` | prod app | prod app | drill app | `bootstrap/ci` output `app_application_ids` (ADR-0104) |
 | `APP_SCW_ACCESS_KEY`, `APP_SCW_SECRET_KEY` | prod app key | prod app key | drill app key | Litestream identity; prod values read once from prod state, then from `bootstrap/ci` after a rotation (`key-rotation.md`) |
@@ -55,7 +55,7 @@ Unused since ADR-0111, deleted 2026-11-18 (user-approved; no workflow read them,
 ## 3. Branch protection on `main` (Settings > Branches / Rules)
 
 - [ ] Require a pull request before merging; dismiss stale approvals; no bypass for admins (so break-glass changes also land via PR afterwards).
-- [x] Require status checks (ruleset `protect-main`): `just ci (Python 3.12, ubuntu-latest)`, **`drill-gate`** (commit status posted by `drill.yml` mode=gate on the exact head SHA, T-D98; add it by name once it has been posted at least once), `uv lock --check`, `pip-audit (uv.lock)`, `trivy fs (repo)`, `trivy image (rising-dough:scan)`. **Not** `fmt + validate + lint` / `plan (drill)` / `plan (prod)`: `terraform.yml` is path-filtered, so a PR without Terraform changes never posts them and stays blocked. Removed 2026-11-18 ([ADR-0121](../../adr/0121-path-filtered-workflows-are-not-required-checks.md)); the drill gate covers fmt/validate and the drill apply, and the release plans prod before the approved apply.
+- [x] Require status checks (ruleset `protect-main`): `just ci (Python 3.12, ubuntu-latest)`, **`drill-gate`** (commit status posted by `drill.yml` mode=gate on the exact head SHA, T-D98; add it by name once it has been posted at least once), `uv lock --check`, `pip-audit (uv.lock)`, `trivy fs (repo)`, `trivy image (rising-dough:scan)`. **Not** `fmt + validate + lint` / `plan (drill)` / `plan (prod)`: `terraform.yml` is path-filtered, so a PR without Terraform changes never posts them and stays blocked. Removed 2026-11-18 ([ADR-0158](../../adr/0158-path-filtered-workflows-are-not-required-checks.md)); the drill gate covers fmt/validate and the drill apply, and the release plans prod before the approved apply.
 - [ ] "Require branches to be up to date before merging" is optional: `drill-gate` is already tied to the head SHA, so a new push (including merging `main` into the branch) needs a fresh gate run anyway.
 - [ ] Require linked conversation resolution; block force pushes and deletions.
 - [ ] Restrict who can push to matching branches (operator only).
