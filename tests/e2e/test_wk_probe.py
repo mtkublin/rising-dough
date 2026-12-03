@@ -63,9 +63,28 @@ def _run(
         pg.route(pat, lambda r: r.abort())
     pg.goto(f"{base_url}{path}")
     pg.wait_for_timeout(800)
-    if path == "/ledger":
-        pg.set_viewport_size({"width": 375, "height": 800})
+    msgs.append("--- baseline done")
+    cases = {
+        "bare select+opts": "<select><option>a</option><option>b</option></select>",
+        "bare select no opts": "<select></select>",
+        "rd-select+opts": "<select class='rd-select'><option>a</option></select>",
+        "wrap+rd-select": "<span class='rd-select-wrap'><select class='rd-select'>"
+        "<option>a</option></select></span>",
+        "plain input": "<input type='text' class='rd-text'>",
+        "select size": "<select size='3'><option>a</option></select>",
+        "multi": "<select multiple><option>a</option></select>",
+    }
+    for name, html in cases.items():
+        msgs.append(f"--- {name}")
+        pg.evaluate(
+            "(h) => { const d = document.createElement('div'); d.innerHTML = h;"
+            " document.body.append(d); }",
+            html,
+        )
         pg.wait_for_timeout(300)
+    pg.evaluate("() => { document.querySelectorAll('option').forEach(o => o.remove()); }")
+    msgs.append("--- options removed (ui)")
+    pg.wait_for_timeout(300)
     out = list(msgs)
     ctx.close()
     return out
@@ -80,9 +99,6 @@ def test_probe(
     report = []
     cases: list[tuple[str, dict[str, Any]]] = [
         ("plain", {}),
-        ("no htmx core", {"abort": ("**/htmx-2*.js",)}),
-        ("no htmx-csrf", {"abort": ("**/htmx-csrf.js",)}),
-        ("no csrf.js", {"abort": ("**/rd/js/csrf.js",)}),
     ]
     for label, kw in cases:
         for path in ("/ledger",):
