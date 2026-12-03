@@ -8,6 +8,7 @@ holds 3:1 contrast on the light panel colour. Pure: no I/O, no clock.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
@@ -15,6 +16,7 @@ from typing import Final
 PANEL_BACKGROUND: Final = "#faf7f3"
 """``--color-panel`` (light theme): the surface the edge must hold ``MIN_EDGE_CONTRAST`` on."""
 MIN_EDGE_CONTRAST: Final = 3.0
+_HEX: Final = re.compile(r"#?[0-9a-f]{6}")
 _SCALE_BITS: Final = 7
 _SCALE_STEPS: Final = 1 << _SCALE_BITS
 _CHANNEL_MAX: Final = 255
@@ -181,6 +183,9 @@ def category_color(color: str | None) -> CategoryColor:
 
 
 def color_rules(colors: Iterable[str | None]) -> str:
-    """One style rule per distinct custom hue among stored ``colors`` (presets need none)."""
-    rules = (category_color(c).rule for c in colors if c)
+    """One style rule per distinct custom hue among stored ``colors`` (presets need none).
+
+    A value that is not a 6-digit hex gets no rule: the text lands in a style block.
+    """
+    rules = (category_color(c).rule for c in colors if c and _HEX.fullmatch(c.lower()))
     return "".join(dict.fromkeys(rule for rule in rules if rule))
