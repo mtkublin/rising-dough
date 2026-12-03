@@ -1,6 +1,6 @@
 # ADR-0031 — Budget Page Composition v2: Income Anchor to Settings, Rules Row Override Popup, Yearly Grid
 
-**Status**: accepted (2026-10-27)
+- **Status**: Accepted (2026-10-27)
 
 **Context**
 

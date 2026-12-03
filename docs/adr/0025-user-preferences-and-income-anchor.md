@@ -1,6 +1,6 @@
 # ADR-0025 — User Preferences Table and Income Anchor Category
 
-**Status**: accepted (2026-10-25)
+- **Status**: Accepted (2026-10-25)
 
 **Context**
 

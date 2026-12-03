@@ -1,6 +1,6 @@
 # ADR-0024 — Liability Accounts and Credit-Card Modelling
 
-**Status**: accepted (2026-10-25)
+- **Status**: Accepted (2026-10-25)
 
 **Context**
 
