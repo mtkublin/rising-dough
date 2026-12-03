@@ -390,6 +390,6 @@ tf-plan-safe env:
     terraform init -input=false -backend-config=envs/{{env}}/backend.hcl -reconfigure >/dev/null
     terraform plan -no-color -input=false -var-file=envs/{{env}}/terraform.tfvars | python3 scripts/mask_plan.py
 
-# Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number (ADR-NNNN). Pass --dry-run to plan.
+# Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number. Pass --dry-run to plan.
 adr-number *ARGS:
     uv run python scripts/adr_number.py {{ARGS}}
