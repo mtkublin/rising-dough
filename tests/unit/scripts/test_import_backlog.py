@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -180,5 +182,150 @@ def test_preview_counts_and_table_row() -> None:
     assert "- xx: ### ◻ odd" in text
 
 
-def test_apply_is_operator_gated() -> None:
-    assert ib.main(["--apply"]) == 2
+class FakeGh:
+    """Records argv; serves issue list, label list, issue create and id lookups."""
+
+    def __init__(self, issues: list[dict[str, Any]], labels: list[str]) -> None:
+        self.calls: list[list[str]] = []
+        self.issues = list(issues)
+        self.labels = labels
+        self.next_number = 100
+        self.fail_on = ""
+
+    def __call__(self, argv: Sequence[str]) -> str:
+        args = list(argv)
+        self.calls.append(args)
+        if self.fail_on and self.fail_on in args:
+            raise RuntimeError("boom")
+        if args[:2] == ["issue", "list"]:
+            return json.dumps(self.issues)
+        if args[:2] == ["label", "list"]:
+            return json.dumps([{"name": n} for n in self.labels])
+        if args[:2] == ["issue", "create"]:
+            self.next_number += 1
+            title = args[args.index("--title") + 1]
+            self.issues.append({"number": self.next_number, "title": title})
+            return f"https://github.com/mtkublin/rising-dough/issues/{self.next_number}\n"
+        if args[0] == "api" and args[-1] == ".id":
+            return str(int(args[1].rsplit("/", 1)[1]) * 10) + "\n"
+        return ""
+
+    def writes(self) -> list[list[str]]:
+        reads = (["issue", "list"], ["label", "list"])
+        return [c for c in self.calls if c[:2] not in reads and c[-1] != ".id"]
+
+
+def _selected() -> list[Any]:
+    issues: list[Any] = ib.issue_plan(ib.parse_tasks(DETAILED, "xx"), {"xx": "Plan xx"})
+    return issues
+
+
+def _apply(fake: FakeGh, issues: list[Any], tmp_path: Path) -> tuple[int, list[str]]:
+    out: list[str] = []
+    rc = ib.apply_import(issues, fake, tmp_path / "map.tsv", out=out.append)
+    return rc, out
+
+
+def _all_labels() -> list[str]:
+    return [*ib.LABEL_COLORS, "plan:xx"]
+
+
+def test_labels_created_only_when_missing(tmp_path: Path) -> None:
+    fake = FakeGh([], ["status:triage", "type:task", "bug"])
+    _apply(fake, _selected(), tmp_path)
+    created = {c[2] for c in fake.calls if c[:2] == ["label", "create"]}
+    assert created == {
+        "status:ready",
+        "status:in-progress",
+        "status:in-review",
+        "status:blocked",
+        "needs-info",
+        "type:feature",
+        "type:bug",
+        "plan:xx",
+    }
+
+
+def test_issues_are_created_attached_then_blocked_in_order(tmp_path: Path) -> None:
+    fake = FakeGh([], _all_labels())
+    rc, out = _apply(fake, _selected(), tmp_path)
+    assert rc == 0
+    flat = [c[1] if c[0] == "issue" else c[3] for c in fake.writes()]
+    repo = "repos/mtkublin/rising-dough/issues"
+    assert flat == [
+        "create",  # Feature #101
+        "create",  # T-XX02 #102
+        f"{repo}/101/sub_issues",
+        "create",  # T-XX03 #103
+        f"{repo}/101/sub_issues",
+        "create",  # T-XX04 #104
+        f"{repo}/101/sub_issues",
+        f"{repo}/103/dependencies/blocked_by",
+        f"{repo}/104/dependencies/blocked_by",
+        f"{repo}/104/dependencies/blocked_by",
+    ]
+    posts = [c[-1] for c in fake.calls if "POST" in c]
+    assert posts[0] == "sub_issue_id=1020"  # database id of #102
+    assert posts[3:] == ["issue_id=1020", "issue_id=1020", "issue_id=1030"]
+    assert out[1:4] == ["T-XX02\t102", "T-XX03\t103", "T-XX04\t104"]
+    assert (tmp_path / "map.tsv").read_text() == "T-XX02\t102\nT-XX03\t103\nT-XX04\t104\n"
+
+
+def test_create_argv_carries_labels_title_and_dor_status(tmp_path: Path) -> None:
+    fake = FakeGh([], _all_labels())
+    _apply(fake, _selected(), tmp_path)
+    creates = {
+        c[c.index("--title") + 1]: [c[i + 1] for i, a in enumerate(c) if a == "--label"]
+        for c in fake.calls
+        if c[:2] == ["issue", "create"]
+    }
+    assert creates["T-XX02 Split the fixture"] == ["plan:xx", "status:ready", "type:task"]
+    assert creates["T-XX03 Thin row"] == ["plan:xx", "status:triage", "type:task"]
+    assert creates["Plan xx"] == ["plan:xx", "status:triage", "type:feature"]
+
+
+def test_second_run_creates_nothing(tmp_path: Path) -> None:
+    fake = FakeGh([], _all_labels())
+    _apply(fake, _selected(), tmp_path)
+    assert len(fake.writes()) == 10
+    fake.calls.clear()
+    rc, out = _apply(fake, _selected(), tmp_path)
+    assert rc == 0
+    assert fake.writes() == []
+    assert "created 0 issues" in out[-1]
+
+
+def test_failure_stops_reports_and_rerun_resumes(tmp_path: Path) -> None:
+    fake = FakeGh([], _all_labels())
+    fake.fail_on = "T-XX03 Thin row"
+    rc, out = _apply(fake, _selected(), tmp_path)
+    assert rc == 1
+    assert [i["title"] for i in fake.issues] == ["Plan xx", "T-XX02 Split the fixture"]
+    assert any(line.startswith("FAILED: boom") for line in out)
+    fake.fail_on = ""
+    rc, _ = _apply(fake, _selected(), tmp_path)
+    assert rc == 0
+    assert [i["title"] for i in fake.issues] == [
+        "Plan xx",
+        "T-XX02 Split the fixture",
+        "T-XX03 Thin row",
+        "T-XX04 Needs sweep",
+    ]
+
+
+def test_dry_plan_runs_no_write(tmp_path: Path) -> None:
+    fake = FakeGh([], [])
+    out: list[str] = []
+    rc = ib.apply_import(_selected(), fake, tmp_path / "m.tsv", dry_plan=True, out=out.append)
+    assert rc == 0
+    assert fake.writes() == []
+    assert out[-1] == "20 planned calls (4 issues)"
+    assert not (tmp_path / "m.tsv").exists()
+
+
+def test_select_plan_and_limit() -> None:
+    both = _selected() + ib.issue_plan(ib.parse_tasks(DETAILED, "zz"))
+    assert {i.plan for i in ib.select(both, plan="zz")} == {"zz"}
+    first = ib.select(both, limit=1)
+    assert [i.title for i in first] == ["Plan xx", "T-XX02 Split the fixture"]
+    assert ib.select(both, plan="none") == []
