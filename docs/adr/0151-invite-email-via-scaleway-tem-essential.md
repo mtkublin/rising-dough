@@ -4,7 +4,7 @@
 - **Date**: 2026-11-26
 - **Amends**: [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md) section 1 (the switch may be turned on in prod once this plan lands; the 2026-11-25 NO-GO on `ui/sourdough` is superseded)
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md) (port and adapter), [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (zone ownership), [ADR-0096](0096-terraform-state-bootstrap-stack.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0100](0100-least-privilege-ci-credentials.md), [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0148](0148-redesign-backend-preconditions-released-first.md)
-- **Plan**: [docs/plans/invite-email/](../plans/invite-email/implementation_plan.md), tasks T-IE01..T-IE07
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/91](https://github.com/mtkublin/rising-dough/issues/91), tasks T-IE01..T-IE07
 
 ## Context
 
