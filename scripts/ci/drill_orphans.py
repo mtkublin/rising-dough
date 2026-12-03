@@ -66,6 +66,12 @@ def _module_resources(module: Mapping[str, Any]) -> Iterable[Mapping[str, Any]]:
         yield from _module_resources(child)
 
 
+def state_addresses(show_json: Mapping[str, Any]) -> list[str]:
+    """Resource addresses (no attribute values) of a `terraform show -json` state document."""
+    root = (show_json.get("values") or {}).get("root_module") or {}
+    return sorted(str(res["address"]) for res in _module_resources(root) if res.get("address"))
+
+
 def state_server_ids(show_json: Mapping[str, Any]) -> set[str]:
     """Server ids recorded in a `terraform show -json` state document."""
     root = (show_json.get("values") or {}).get("root_module") or {}
@@ -247,7 +253,12 @@ def sweep(
     servers = lock.list_drill_servers(env, lock.http_get)
     ids = orphan_ids(servers, state_server_ids(show_json), lock.SERVER_PREFIX)
     orphans = [s for s in servers if _bare_id(s.get("id")) in ids]
-    lines = [f"{len(servers)} drill server(s) in the project, {len(ids)} not in state"]
+    addresses = state_addresses(show_json)
+    lines = [
+        f"stored state: {len(addresses)} resource(s)"
+        + (f": {', '.join(addresses)}" if addresses else ""),
+        f"{len(servers)} drill server(s) in the project, {len(ids)} not in state",
+    ]
     volumes = [vol for s in orphans for vol in _volumes(s)]
     for server in orphans:
         lines.append(
