@@ -187,9 +187,10 @@ def converged(
 
 def server_replaced(plan: Mapping[str, object]) -> bool:
     """True when the plan deletes and recreates SERVER_ADDRESS (`terraform show -json`)."""
-    changes = plan.get("resource_changes")
+    # Terraform omits `resource_changes` entirely when the plan has no changes.
+    changes = plan.get("resource_changes", [])
     if not isinstance(changes, list):
-        raise ReleaseError("plan JSON has no resource_changes list")
+        raise ReleaseError("plan JSON resource_changes is not a list")
     for change in changes:
         if not isinstance(change, Mapping) or change.get("address") != SERVER_ADDRESS:
             continue
