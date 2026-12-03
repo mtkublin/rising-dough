@@ -61,7 +61,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 1. Read the request, the relevant `docs/requirements.md` parts, the plan's ready tasks
    (`gh issue list --label plan:<name> --label status:ready`; `gh issue view N`), the CLAUDE.md
    Canonical modules table and the covering ADRs. Delegate wide reading to an `explorer` with
-   numbered questions. Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported) keep tasks.md, scribe ✅ marks and a `docs/runs/` log until import.
+   numbered questions. Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported) keep tasks.md and scribe ✅ marks until import (the run narrative goes to the PR description).
 2. **Docs first, by the threshold table** (ADR-NNNN §6). The ADR / requirement text the issue's
    docs-impact field names is the first item (an `implementer`) or the first step of its item.
 3. **Items.** One coherent change, under ~1 h, at least one commit of real content. Not finer
