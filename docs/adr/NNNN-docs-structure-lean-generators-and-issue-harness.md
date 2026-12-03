@@ -1,4 +1,4 @@
-# ADR-0156: Docs Structure, Lean Generators and the Issue Harness
+# ADR-NNNN: Docs Structure, Lean Generators and the Issue Harness
 
 - **Status**: Accepted (operator decisions D1..D4, 2026-12-03; implementation T-DD02..T-DD12, [docs-diet plan](../plans/docs-diet/README.md))
 - **Date**: 2026-12-03

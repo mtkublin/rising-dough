@@ -9,7 +9,11 @@ Rules (one violation per finding, keyed by the offending file):
 * ``not-in-index``: an ADR file has no row in ``docs/adr/README.md``;
 * ``dead-link``: an index link does not resolve to a file;
 * ``index-unsorted``: index rows are not in ascending number order;
-* ``no-status``: the ADR has no ``Status`` line.
+* ``no-status``: the ADR has no ``Status`` line;
+* ``draft-on-main``: a numberless draft ``NNNN-<slug>.md`` exists on ``main`` (numbers are assigned at merge, ADR-NNNN).
+
+Draft ADRs are named ``NNNN-<slug>.md`` (literal ``NNNN``): exempt from the number, gap and duplicate checks, but
+they still need a Status line and an index row whose number cell is ``NNNN`` linking the file.
 
 The grandfathered sets below (``GRANDFATHERED_DUPLICATES``, ``GRANDFATHERED_GAPS``) are the only exceptions; there
 is no allowlist file (T-Q245 deleted ``adr_index.toml``): any other violation fails the test.
@@ -17,6 +21,7 @@ is no allowlist file (T-Q245 deleted ``adr_index.toml``): any other violation fa
 
 from __future__ import annotations
 
+import os
 import re
 from collections import Counter
 
@@ -25,9 +30,10 @@ from tests.architecture._ratchet import REPO_ROOT, Violation
 # Not renumbered, because renumbering would break references (ADR-0130 section 10; OQ-23 default).
 GRANDFATHERED_DUPLICATES = frozenset({"0105", "0121"})
 GRANDFATHERED_GAPS = frozenset({44})
+DRAFT = "NNNN"
 ADR_DIR = REPO_ROOT / "docs" / "adr"
-FILE = re.compile(r"^(\d{4})-.+\.md$")
-ROW = re.compile(r"^\|\s*(\d{4})\s*\|.*?\(([^)]+\.md)\)")
+FILE = re.compile(r"^(\d{4}|NNNN)-.+\.md$")
+ROW = re.compile(r"^\|\s*(\d{4}|NNNN)\s*\|.*?\(([^)]+\.md)\)")
 STATUS = re.compile(r"^-?\s*\**Status\**\s*:", re.I | re.M)
 TEACH = (
     "G14 ADR index: every ADR needs a unique number, a Status line and a row in docs/adr/README.md with a working "
@@ -35,11 +41,13 @@ TEACH = (
 )
 
 
-def scan(files: dict[str, str], readme: str) -> list[Violation]:
+def scan(files: dict[str, str], readme: str, *, on_main: bool = False) -> list[Violation]:
     """``files``: ADR file name -> text. ``readme``: text of the index."""
     rel = "docs/adr/"
     found: list[Violation] = []
-    numbers = Counter(m.group(1) for name in files if (m := FILE.match(name)))
+    numbers = Counter(
+        m.group(1) for name in files if (m := FILE.match(name)) and m.group(1) != DRAFT
+    )
     for number, n in sorted(numbers.items()):
         if n > 1 and number not in GRANDFATHERED_DUPLICATES:
             found.append(Violation(f"{rel}{number}", 0, "duplicate-number", f"{n} files"))
@@ -57,10 +65,14 @@ def scan(files: dict[str, str], readme: str) -> list[Violation]:
             found.append(Violation(rel + name, 0, "not-in-index", name))
         if not STATUS.search(text):
             found.append(Violation(rel + name, 0, "no-status", name))
+        if on_main and name.startswith(DRAFT):
+            found.append(
+                Violation(rel + name, 0, "draft-on-main", "run `just adr-number` before merge")
+            )
     for _n, link in rows:
         if link not in files:
             found.append(Violation(f"{rel}README.md", 0, "dead-link", link))
-    order = [n for n, _l in rows]
+    order = [n for n, _l in rows if n != DRAFT]
     if order != sorted(order):
         found.append(Violation(f"{rel}README.md", 0, "index-unsorted", "rows not ascending"))
     return found
@@ -70,7 +82,8 @@ def collect() -> list[Violation]:
     files = {
         p.name: p.read_text(encoding="utf-8") for p in ADR_DIR.glob("*.md") if p.name != "README.md"
     }
-    return scan(files, (ADR_DIR / "README.md").read_text(encoding="utf-8"))
+    on_main = os.environ.get("GITHUB_REF") == "refs/heads/main"
+    return scan(files, (ADR_DIR / "README.md").read_text(encoding="utf-8"), on_main=on_main)
 
 
 def test_adr_index_has_no_violations() -> None:
@@ -107,3 +120,18 @@ def test_adr_index_accepts_grandfathered_duplicate_and_gap() -> None:
     found = scan(files, readme)
     assert "duplicate-number" not in {v.rule for v in found}
     assert "docs/adr/0044" not in {v.path for v in found}
+
+
+def test_adr_index_accepts_numberless_draft_off_main() -> None:
+    files = {"0001-a.md": "Status: x\n", "NNNN-d.md": "Status: Proposed\n"}
+    readme = "| 0001 | [A](0001-a.md) |\n| NNNN | [D](NNNN-d.md) |\n"
+    assert scan(files, readme) == []
+
+
+def test_adr_index_draft_needs_status_and_row_and_fails_on_main() -> None:
+    files = {"0001-a.md": "Status: x\n", "NNNN-d.md": "no status\n"}
+    readme = "| 0001 | [A](0001-a.md) |\n"
+    off = {(v.rule, v.path) for v in scan(files, readme)}
+    assert off == {("not-in-index", "docs/adr/NNNN-d.md"), ("no-status", "docs/adr/NNNN-d.md")}
+    on = {v.rule for v in scan(files, readme, on_main=True)}
+    assert "draft-on-main" in on
