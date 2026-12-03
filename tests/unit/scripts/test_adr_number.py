@@ -261,3 +261,23 @@ def test_move_rewrites_outbound_links_to_other_adrs_and_docs(
     assert _read(root, "docs/adr/historical/0002-b.md") == (
         "# ADR-0002\n[x](../0001-record-architecture-decisions.md) [y](../../requirements.md)\n"
     )
+
+
+def test_move_rerun_repairs_links_left_by_a_partial_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    stale = root / "docs/late.md"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text("[b](adr/0002-b.md#why) docs/adr/0002-b.md\n", encoding="utf-8")
+    _run("add", "-A")
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert _read(root, "docs/late.md") == (
+        "[b](adr/historical/0002-b.md#why) docs/adr/historical/0002-b.md\n"
+    )
+    _run("add", "-A")
+    before = _read(root, "docs/adr/README.md")
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert _read(root, "docs/late.md").count("historical") == 2
+    assert _read(root, "docs/adr/README.md") == before
