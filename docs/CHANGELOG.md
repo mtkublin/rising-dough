@@ -1,5 +1,19 @@
 # Changelog
 
+2026-12-03 T-UR105: category colours on every Plan tab, one owner `category_colors.color_rules` (751d0662).
+
+2026-12-03 T-UR106 and T-UR107: analytics tooltips always on top; the spend table no longer scrolls (bf5640f2).
+
+2026-12-03 T-UR100: Today and the forecast leave out an account with no FX rate and show a note; ADR-0139 amendment (e404d48b).
+
+2026-12-03 T-UR99: nonce-only style-src; colour rules delivered via CSSOM; ADR-0107 and ADR-0113 amendments (c51ef933).
+
+2026-12-03 CIFIX: full-suite fixes (browser test moved to e2e, FX expectations, overlay tooltip layer) (1e8deb80).
+
+2026-12-03 T-UR110: custom colours in re-rendered settings rows and dialog pickers (eefb0516).
+
+2026-12-03 FX503: the budget page still answers 503 on a missing rate without network (3204406c).
+
 2026-12-03 T-PR01/T-PR02: host agent image prune after a successful converge, low-disk guard before pull, full-disk status write (ADR-0111 amendment) (4b8fd39c).
 
 2026-12-03 T-PR03: replication probe timeout, tolerant status write, compose healthcheck (ADR-0119 amendment) (5160058a).
