@@ -1,4 +1,6 @@
 # Pre-commit hook stack. Pinned revs; bump via `pre-commit autoupdate` quarterly.
+# ruff + ruff-format replace black, flake8 and isort: one Rust tool, black-compatible output,
+# faster hooks (ADR-0017, historical; gate policy: ADR-0120).
 default_language_version:
   python: python3.12
 
