@@ -210,8 +210,8 @@ def issue_findings(number: int, work: str, item: str) -> list[Finding]:
     fields: dict[str, str] = issue.issue_fields(number, "")
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
-    changed = _git("diff", "--name-only", base, branch).split()
-    added = _git("diff", "--name-only", "--diff-filter=A", base, branch).split()
+    changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+    added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
     messages = _git("log", "--no-merges", "--format=%B", f"{base}..{branch}")
     return [
         check_closes(messages, number),
@@ -253,6 +253,11 @@ def definition_findings(lines: Sequence[tuple[str, str]]) -> list[Finding]:
     return found
 
 
+def split_z(output: str) -> list[str]:
+    """Split NUL-separated output of a `-z` command; paths may contain spaces."""
+    return [p for p in output.split("\0") if p]
+
+
 def _git(*args: str) -> str:
     proc = subprocess.run(["git", *args], capture_output=True, text=True, check=False)  # noqa: S603, S607  # nosec B603 B607 (fixed git argv, no shell)
     if proc.returncode != 0:
@@ -285,8 +290,8 @@ def run(
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
     rng = f"{base}..{branch}"
-    changed = _git("diff", "--name-only", base, branch).split()
-    added = _git("diff", "--name-only", "--diff-filter=A", base, branch).split()
+    changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+    added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
     subjects = _git("log", "--no-merges", "--format=%s", rng).splitlines()
     ahead = int(_git("rev-list", "--count", f"{work}..{branch}").strip())
     lists = [p for p in changed if p.startswith(ALLOWLISTS) and p.endswith(".toml")]
