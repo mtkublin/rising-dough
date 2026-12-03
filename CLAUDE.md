@@ -68,11 +68,11 @@ just worktree-init | merge-item | mutate | demo-build | dev-demo | set-password 
 just db-reset | migrate | seed   # destructive by default on prod: see Databases
 ```
 
-The pre-commit hooks are the local gate (ADR-0120); orchestrated item agents skip the pytest hook (ADR-0150 §5, §6).
+The pre-commit hooks are the local gate (`docs/reference/local-gate-and-ci.md`); orchestrated item agents skip the pytest hook (`docs/reference/orchestration.md`).
 
 ## Multi-agent work
 
-For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, ADR-0066, ADR-0150): the main agent plans, dispatches only `status:ready` issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<ID>`; conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits.
+For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only `status:ready` issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<ID>`; conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits.
 
 ## Frontend validation (MANDATORY)
 
@@ -89,7 +89,7 @@ Toolchain: [ADR-0027](docs/adr/0027-frontend-toolchain-hardening.md) (Tailwind p
 
 ## Releases & environments (MANDATORY)
 
-Policy: [ADR-0099](docs/adr/0099-release-and-environment-policy.md).
+Policy: `docs/reference/release-and-environments.md`.
 
 - Prod is released **only** by GitHub Actions from `main` (ci, build, terraform apply prod with approval, deploy prod, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
 - Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=gate` (default; the PR merge gate, posts the `drill-gate` commit status, always torn down) or `mode=explore` (`ttl_minutes`, default 60). Every PR to `main` needs a passing `drill-gate` on its head SHA (ADR-0099, ADR-0121). Agent-driven local drill work only with explicit user go.

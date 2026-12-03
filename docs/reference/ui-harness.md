@@ -37,6 +37,16 @@ Locators come from `tests/ui_map/locator.py` (`role`, `label`, `by_id`, `testid`
 - The handoff-vs-app comparison is retired. Kept as a manual tool for a new designer delivery: `just visual-reference [surface]` renders the overlaid handoff (`tests/visual/handoff.py`, `handoff_overlay.toml`, `overlay.py`) for side-by-side review.
 - Details and history: `tests/visual/README.md`.
 
+## Handoff comparison rules (ADR-0147, frozen; current rules)
+
+Apply to the manual `just visual-reference` render (ADR-0154 retired the per-PR handoff comparison).
+
+- References are rendered in the pinned Playwright container, never on the host; `tests/visual/reference/` is gitignored and a guard fails on a committed PNG (`test_no_committed_reference_png.py`) (ADR-0147 §1).
+- Tolerance is two limits: `MAX_DIFF_PIXEL_RATIO = 0.001` and a cluster cap `MAX_DIFF_CLUSTER_PX = 52` (largest 8-connected differing region); a comparison fails on either (`tests/visual/handoff.py`). Changing the cap needs an ADR-0147 amendment; a per-surface exception needs a `derived.md` "Tolerance exceptions" row with the reason and operator sign-off (ADR-0147 §2).
+- Handoff values the seed cannot produce are corrected on the handoff side only, as one reasoned row each in `tests/visual/handoff_overlay.toml`; the app's logic is never bent. The vendored handoff stays byte-identical (`docs/design/rising-dough-frontend.sha256`); an overlay row whose `old` value no longer matches fails `test_handoff_overlay.py`. The only structural overlay op is `insert_row` (same parent, text and allowed attributes only) (ADR-0147 §3, amendment 2026-11-26).
+- State variants (`--empty`, `--no-matches`, `--long`, `--over-limit`, error states) are named modifiers of the one base seed at 2026-10-31, not separate datasets (ADR-0147 §3).
+- Today's keyboard shortcut is `g t` (markup `aria-keyshortcuts`); bulk select ships as delivered (ADR-0147 §5).
+
 ## Contract tests
 
 - ADR-0106 and ADR-0152: contract tests under `tests/contract/` pin behaviour (status, headers, body or DB state), not the dialog transport. `tests/contract/routes.md` is regenerated with `uv run python -m tests.contract.routes_md` when routes change.
