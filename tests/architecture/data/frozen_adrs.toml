@@ -1,0 +1,4 @@
+# Frozen ADRs (docs-diet ADR section 7). Filled by T-DD11 when a living policy's rules move to
+# docs/reference/; a frozen ADR may change only its `- **Status**:` line. List file stems
+# (docs/adr/<stem>.md without the extension), for example "0130-prevention-regime-...".
+frozen = []

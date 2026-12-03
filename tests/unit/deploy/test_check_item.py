@@ -218,3 +218,58 @@ def test_nul_separated_paths_keep_spaces() -> None:
     names = check_item.split_z(f"{path}\0src/a.py\0")
     assert names == [path, "src/a.py"]
     assert check_item.check_owned(names, [path, "src/a.py"]).line().startswith("PASS owned")
+
+
+_STATUS = "- **Status**: Accepted"
+_ADR = "docs/adr/0130-prevention.md"
+
+
+def test_frozen_adr_may_change_only_its_status_line() -> None:
+    f = check_item.frozen_adr_problems
+    frozen = {"0130-prevention"}
+    assert f(frozen, {_ADR: ["- **Status**: Accepted", "- **Status**: Superseded"]}) == []
+    assert f(frozen, {_ADR: [_STATUS, "a new rule"]}) == [
+        f"{_ADR}: frozen ADR changed outside its status line "
+        "(edit docs/reference/ instead; ADR-NNNN §7)"
+    ]
+    assert f(frozen, {"docs/adr/0001-other.md": ["anything"]}) == []
+    assert f(set(), {_ADR: ["anything"]}) == []
+    assert check_item.check_frozen_adrs(frozen, {_ADR: ["x"]}).level == "FAIL"
+    assert check_item.check_frozen_adrs(set(), {_ADR: ["x"]}).line() == "PASS frozen-adrs: 0 frozen"
+
+
+def test_changed_lines_collects_added_and_removed_per_path() -> None:
+    diff = "--- a/docs/adr/a.md\n+++ b/docs/adr/a.md\n@@ -1 +1 @@\n-old\n+new\n"
+    assert check_item.changed_lines(diff) == {"docs/adr/a.md": ["old", "new"]}
+
+
+def test_load_frozen_reads_stems() -> None:
+    assert check_item.load_frozen('frozen = ["0130-x"]') == {"0130-x"}
+    assert check_item.load_frozen("") == set()
+
+
+def test_docs_threshold_needs_a_declared_impact() -> None:
+    f = check_item.docs_impact_problems
+    assert f(["uv.lock", "src/a.py"], "none") == [
+        "docs impact none but uv.lock changed: "
+        "declare ADR new/amend or requirements, or justify in the issue"
+    ]
+    assert f(["uv.lock"], "requirements") == []
+    assert f(["src/a.py"], "none") == []
+    assert f([".github/workflows/ci.yml", "terraform/main.tf"], "none")
+    assert f(["src/budget_planner/domain/ports.py"], "none")
+    assert f(["pyproject.toml"], None) == []
+
+
+def test_adapters_count_only_when_the_file_is_new() -> None:
+    adapter = "src/budget_planner/adapters/mail/x.py"
+    assert check_item.impact_paths([adapter, "uv.lock"], []) == ["uv.lock"]
+    assert check_item.impact_paths([adapter], [adapter]) == [adapter]
+
+
+def test_threshold_findings_warn_without_issue_and_pass_with_impact() -> None:
+    f = check_item.impact_findings
+    assert f(["uv.lock"], None)[0].level == "WARN"
+    assert f(["src/a.py"], None) == []
+    assert f(["uv.lock"], "requirements")[0].line() == "PASS docs-threshold: requirements"
+    assert f(["uv.lock"], "none")[0].level == "FAIL"
