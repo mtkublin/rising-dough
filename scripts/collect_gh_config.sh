@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # H1 repro: read-only GETs of the repository's own GitHub configuration.
-# No writes, no secret values. Outputs are saved to gh_api/ (recorded 2026-11-19).
+# No writes to the repository, no secret values. Outputs go to $OUT (default /tmp/gh-config).
 set -u
-cd "$(dirname "$0")"
-mkdir -p gh_api
+OUT="${OUT:-/tmp/gh-config}"
+mkdir -p "$OUT"
 R=repos/mtkublin/rising-dough
 get() { # name path
-  gh api "$R$2" > "gh_api/$1.json" 2> "gh_api/$1.err" || echo "  ($1: GET failed, see gh_api/$1.err)"
+  gh api "$R$2" > "$OUT/$1.json" 2> "$OUT/$1.err" || echo "  ($1: GET failed, see $OUT/$1.err)"
 }
 get repo ""
 get actions_permissions /actions/permissions
@@ -26,4 +26,4 @@ get secrets_prod_plan /environments/prod-plan/secrets
 get secrets_drill_teardown /environments/drill-teardown/secrets
 get secrets_drill /environments/drill/secrets
 get repo_secrets /actions/secrets
-ls -la gh_api
+ls -la "$OUT"
