@@ -389,3 +389,19 @@ def test_retired_doc_anchored_to_this_repo(path: str, cwd: str, denied: bool) ->
     assert (guard.decide_write("Write", {"file_path": path}, cwd).reason is not None) is denied
     assert (guard.bash_retired_write(f"echo x > {path}", cwd) is not None) is denied
     assert (guard.bash_retired_write(f"echo x | tee {path}", cwd) is not None) is denied
+
+
+@pytest.mark.parametrize(
+    ("path", "cwd", "project", "denied"),
+    [
+        ("/repo/docs/runs/x.md", "/repo/src", "/repo", True),
+        ("/repo/docs/runs/x.md", "/repo/src", "", False),
+        ("/other/docs/runs/x.md", "/repo/src", "/repo", False),
+        ("/repo/.claude/worktrees/a/docs/runs/x.md", "/repo/src", "/repo", True),
+        ("/home/budget_planner-wt-a/docs/runs/x.md", "/repo/src", "/repo", True),
+    ],
+)
+def test_retired_doc_uses_project_dir(path: str, cwd: str, project: str, denied: bool) -> None:
+    got = guard.decide_write("Write", {"file_path": path}, cwd, project).reason
+    assert (got is not None) is denied
+    assert (guard.bash_retired_write(f"echo x > {path}", cwd, project) is not None) is denied

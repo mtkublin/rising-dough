@@ -326,40 +326,53 @@ def retired_doc(path: str) -> str | None:
 _WORKTREES = "/.claude/worktrees/"
 
 
-def _repo_relative(path: str, cwd: str) -> str | None:
+def project_dir() -> str:
+    """The project dir Claude Code sets for hooks; empty when unset."""
+    return os.environ.get("CLAUDE_PROJECT_DIR", "")
+
+
+def _repo_relative(path: str, cwd: str, project: str = "") -> str | None:
     """Path relative to the cwd; None when an absolute path lies outside this repo.
 
-    Inside means under the cwd, under the repo root a worktree cwd belongs to, or inside a
-    worktree. Relative paths keep their text.
+    Inside means under the project dir (`CLAUDE_PROJECT_DIR`, else the repo root a worktree cwd
+    belongs to, else the cwd), inside any worktree, or inside a sibling `budget_planner-wt-*`
+    dir. Relative paths keep their text.
     """
     if not (Path(path).is_absolute() and cwd):
         return path
-    rel = os.path.relpath(path, cwd)
-    if not rel.startswith(".."):
-        return rel
     norm = os.path.normpath(path)
-    root = cwd.split(_WORKTREES, maxsplit=1)[0] if _WORKTREES in cwd else ""
-    if _WORKTREES in norm or (root and norm.startswith(root.rstrip("/") + "/")):
-        return norm
-    return None
+    root = project or (cwd.split(_WORKTREES, maxsplit=1)[0] if _WORKTREES in cwd else cwd)
+    root = os.path.normpath(root)
+    inside = (
+        norm == root
+        or norm.startswith(root.rstrip("/") + "/")
+        or _WORKTREES in norm
+        or "/budget_planner-wt-" in norm
+    )
+    if not inside:
+        return None
+    rel = os.path.relpath(path, cwd)
+    return norm if rel.startswith("..") else rel
 
 
-def _retired_at(path: str, cwd: str) -> str | None:
-    rel = _repo_relative(path, cwd)
+def _retired_at(path: str, cwd: str, project: str = "") -> str | None:
+    rel = _repo_relative(path, cwd, project)
     return None if rel is None else retired_doc(rel)
 
 
-def decide_write(tool_name: str, tool_input: Mapping[str, object], cwd: str = "") -> Decision:
+def decide_write(
+    tool_name: str, tool_input: Mapping[str, object], cwd: str = "", project: str = ""
+) -> Decision:
     """PreToolUse decision for a Write/Edit/NotebookEdit call, for every agent."""
     if tool_name not in WRITE_TOOLS:
         return Decision(None)
     raw = tool_input.get("file_path") or tool_input.get("notebook_path")
     if not isinstance(raw, str) or not raw:
         return Decision(None)
-    return Decision(_retired_at(raw, cwd))
+    return Decision(_retired_at(raw, cwd, project))
 
 
-def bash_retired_write(command: str, cwd: str = "") -> str | None:
+def bash_retired_write(command: str, cwd: str = "", project: str = "") -> str | None:
     """Deny reason when a Bash segment redirects or tees into a retired doc path."""
     for part in segments(strip_heredocs(command)):
         words = _raw_words(part)
@@ -373,7 +386,7 @@ def bash_retired_write(command: str, cwd: str = "") -> str | None:
         if "tee" in tokens:
             targets.extend(t for t in tokens[tokens.index("tee") + 1 :] if not t.startswith("-"))
         for target in targets:
-            reason = _retired_at(_unquote(target), cwd)
+            reason = _retired_at(_unquote(target), cwd, project)
             if reason is not None:
                 return reason
     return None
@@ -490,11 +503,13 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
     tool = payload.get("tool_name")
     if isinstance(tool_input, dict) and isinstance(tool, str):
         if tool in WRITE_TOOLS:
-            reason = decide_write(tool, tool_input, str(payload.get("cwd") or "")).reason
+            reason = decide_write(
+                tool, tool_input, str(payload.get("cwd") or ""), project_dir()
+            ).reason
             return None if reason is None else _deny(reason)
         if tool == "Bash":
             reason = bash_retired_write(
-                str(tool_input.get("command", "")), str(payload.get("cwd") or "")
+                str(tool_input.get("command", "")), str(payload.get("cwd") or ""), project_dir()
             )
             if reason is not None:
                 return _deny(reason)

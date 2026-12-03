@@ -27,7 +27,6 @@ TARGET_TOP_LEVEL = frozenset(
 # Current extras, each deleted by the named task; a stale entry fails the guard.
 TRANSITIONAL_TOP_LEVEL = {
     "runs": "removed by T-DD06",
-    "initial_reqirements.txt": "removed by T-DD05",
 }
 
 # Readers that exist today. Each is retired with its task; a stale entry fails the guard.
@@ -36,13 +35,7 @@ TRANSITIONAL_TOP_LEVEL = {
 PLAN_READERS: dict[str, str] = {}
 
 # Closed plans that still exist; each is deleted by the named task. Stale entry = fail.
-TRANSITIONAL_CLOSED_PLANS = {
-    "ci-speed": "removed by T-DD05",
-    "quality-audit": "removed by T-DD05",
-    "ui-test-harness": "removed by T-DD05",
-    "v1": "removed by T-DD05",
-    "v3": "removed by T-DD05",
-}
+TRANSITIONAL_CLOSED_PLANS: dict[str, str] = {}
 
 RGIGNORE_LINES = (
     "docs/design/**/*.html",
