@@ -196,3 +196,52 @@ def test_bcrypt_rounds_floor_in_production(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setenv("BUDGET_BCRYPT_ROUNDS", "4")
     with pytest.raises(ValueError, match="bcrypt_rounds must be >= 12"):
         Settings(_env_file=None)
+
+
+def test_host_health_defaults_adr_0155() -> None:
+    s = Settings(_env_file=None)
+    assert s.host_health_enabled is None
+    assert s.host_disk_path == "/data"
+    assert (s.host_disk_warn_pct, s.host_disk_crit_pct) == (80.0, 90.0)
+    assert (s.host_mem_avail_warn_pct, s.host_mem_avail_crit_pct) == (15.0, 5.0)
+    assert (s.host_load_warn_ratio, s.host_load_crit_ratio) == (1.5, 3.0)
+
+
+def test_host_health_active_derives_from_env_and_override() -> None:
+    assert Settings(_env_file=None, env="test").host_health_active() is False
+    prod = Settings(
+        _env_file=None,
+        env="production",
+        cookie_secret="x" * 32,
+        webauthn_rp_id="example.org",
+        webauthn_origin="https://example.org",
+    )
+    assert prod.host_health_active() is True
+    assert Settings(_env_file=None, env="test", host_health_enabled=True).host_health_active()
+    assert not Settings(_env_file=None, env="test", host_health_enabled=False).host_health_active()
+
+
+def test_host_health_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BUDGET_HOST_HEALTH_ENABLED", "true")
+    monkeypatch.setenv("BUDGET_HOST_DISK_WARN_PCT", "70")
+    monkeypatch.setenv("BUDGET_HOST_DISK_PATH", "/srv")
+    s = Settings(_env_file=None)
+    assert s.host_health_enabled is True
+    assert s.host_disk_warn_pct == 70.0
+    assert s.host_disk_path == "/srv"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"host_disk_warn_pct": 90.0},
+        {"host_disk_warn_pct": 95.0},
+        {"host_mem_avail_warn_pct": 5.0},
+        {"host_mem_avail_warn_pct": 2.0},
+        {"host_load_warn_ratio": 3.0},
+        {"host_load_warn_ratio": 4.0},
+    ],
+)
+def test_host_health_warn_must_be_less_strict_than_crit(bad: dict[str, float]) -> None:
+    with pytest.raises(ValueError, match="less strict"):
+        Settings(_env_file=None, **bad)  # type: ignore[arg-type]  # test: float dict into typed kwargs

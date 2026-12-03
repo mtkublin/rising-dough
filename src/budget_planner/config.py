@@ -111,6 +111,15 @@ class Settings(BaseSettings):
     replication_status_file: str = Field(default="")
     # ADR-0119: newest replica object must be younger than this (24 h snapshot + margin).
     replication_max_age_hours: int = Field(default=26, ge=2, le=720)
+    # ADR-0155: host resource health paths. ``None`` = on in production, off in dev/test.
+    host_health_enabled: bool | None = Field(default=None)
+    host_disk_path: str = Field(default="/data", min_length=1)
+    host_disk_warn_pct: float = Field(default=80.0, gt=0, le=100)
+    host_disk_crit_pct: float = Field(default=90.0, gt=0, le=100)
+    host_mem_avail_warn_pct: float = Field(default=15.0, ge=0, lt=100)
+    host_mem_avail_crit_pct: float = Field(default=5.0, ge=0, lt=100)
+    host_load_warn_ratio: float = Field(default=1.5, gt=0, le=100)
+    host_load_crit_ratio: float = Field(default=3.0, gt=0, le=100)
     # ADR-0067 §1: WebAuthn relying-party identity. Production must set
     # these to the deployed hostname and its ``https://`` origin; the
     # defaults only work for ``just dev`` on localhost.
@@ -249,6 +258,16 @@ class Settings(BaseSettings):
                 "(T-Q291, ADR-0033 §2)."
             )
 
+    def _require_host_threshold_order(self) -> None:
+        if not (
+            self.host_disk_warn_pct < self.host_disk_crit_pct
+            and self.host_mem_avail_warn_pct > self.host_mem_avail_crit_pct
+            and self.host_load_warn_ratio < self.host_load_crit_ratio
+        ):
+            raise ValueError(
+                "host health warning thresholds must be less strict than critical (ADR-0155 §2)."
+            )
+
     @model_validator(mode="after")
     def _finalise(self) -> Settings:
         if self.session_absolute_lifetime_days < self.session_lifetime_days:
@@ -271,6 +290,8 @@ class Settings(BaseSettings):
                     "Set BUDGET_COOKIE_SECRET to silence this warning.",
                     stacklevel=2,
                 )
+
+        self._require_host_threshold_order()
 
         if self.env == "production" and not self.fx_api_url.startswith("https://"):
             raise ValueError("fx_api_url must be https in production (ADR-0145).")
@@ -298,6 +319,12 @@ class Settings(BaseSettings):
         if self.fx_refresh_enabled is None:
             return self.env == "production"
         return self.fx_refresh_enabled
+
+    def host_health_active(self) -> bool:
+        """Whether ``/health/host*`` measure the host (explicit setting, else production only)."""
+        if self.host_health_enabled is None:
+            return self.env == "production"
+        return self.host_health_enabled
 
     def resolve(self) -> ResolvedSettings:
         """Return the derived values: prod DB default and dev cookie-secret fallback.
