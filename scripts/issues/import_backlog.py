@@ -28,7 +28,7 @@ import re
 import subprocess  # nosec B404
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -522,12 +522,17 @@ def plan_steps(
     issues: Sequence[IssueSpec],
     existing_titles: Sequence[str],
     existing_labels: Sequence[str],
+    *,
     repo: str = REPO,
+    attached: Collection[str] = (),
+    blocked: Collection[tuple[str, str]] = (),
 ) -> list[Step]:
     """Ordered calls: missing labels, create (+ attach) per issue not yet there, then blocks.
 
     Creating an issue prints its URL (the number); ``attach`` and ``block`` are resolved by
-    title at execution, once the numbers are known.
+    title at execution, once the numbers are known. Repair: an existing task not in
+    ``attached`` (titles already sub-issues) is attached, and an edge (title, blocker title)
+    not in ``blocked`` is added, so a half-finished run completes.
     """
     steps = [
         Step("label", name, ("label", "create", name, "--color", color, "--repo", repo))
@@ -538,6 +543,8 @@ def plan_steps(
     parents = {i.plan: i.title for i in issues if i.kind == "Feature"}
     for issue in issues:
         if issue.title in present:
+            if issue.kind == "Task" and issue.title not in attached:
+                steps.append(Step("attach", issue.title, (), parents.get(issue.plan, "")))
             continue
         argv = ["issue", "create", "--repo", repo, "--title", issue.title, "--body", issue.body]
         for label in (*issue.labels, type_label(issue.kind)):
@@ -547,12 +554,34 @@ def plan_steps(
             steps.append(Step("attach", issue.title, (), parents.get(issue.plan, "")))
     titles = {i.task_id: i.title for i in issues if i.kind == "Task"}
     for issue in issues:
-        if issue.title in present:
-            continue
         steps += [
-            Step("block", issue.title, (), titles[b]) for b in issue.blocked_by if b in titles
+            Step("block", issue.title, (), titles[b])
+            for b in issue.blocked_by
+            if b in titles and (issue.title, titles[b]) not in blocked
         ]
     return steps
+
+
+def existing_edges(
+    issues: Sequence[IssueSpec], numbers: dict[str, int], run: Runner, repo: str = REPO
+) -> tuple[set[str], set[tuple[str, str]]]:
+    """Read-only: titles already sub-issues of their parent, and (title, blocker) edges.
+
+    One GET of ``sub_issues`` per existing parent, one GET of ``blocked_by`` per existing
+    selected task with blockers.
+    """
+    attached: set[str] = set()
+    blocked: set[tuple[str, str]] = set()
+    for issue in issues:
+        if issue.kind == "Feature" and issue.title in numbers:
+            path = f"repos/{repo}/issues/{numbers[issue.title]}/sub_issues?per_page=100"
+            attached |= {row["title"] for row in json.loads(run(["api", path]))}
+        elif issue.kind == "Task" and issue.blocked_by and issue.title in numbers:
+            path = (
+                f"repos/{repo}/issues/{numbers[issue.title]}/dependencies/blocked_by?per_page=100"
+            )
+            blocked |= {(issue.title, row["title"]) for row in json.loads(run(["api", path]))}
+    return attached, blocked
 
 
 def _number(url: str) -> int:
@@ -655,7 +684,10 @@ def apply_import(
     numbers: dict[str, int] = {row["title"]: row["number"] for row in listing}
     before = set(numbers)
     rows = json.loads(run(["label", "list", "--repo", REPO, "--limit", "500", "--json", "name"]))
-    steps = plan_steps(issues, list(numbers), [row["name"] for row in rows])
+    attached, blocked = existing_edges(issues, numbers, run)
+    steps = plan_steps(
+        issues, list(numbers), [row["name"] for row in rows], attached=attached, blocked=blocked
+    )
     if dry_plan:
         for step in steps:
             out(describe(step))

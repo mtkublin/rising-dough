@@ -191,6 +191,8 @@ class FakeGh:
         self.labels = labels
         self.next_number = 100
         self.fail_on = ""
+        self.subs: dict[int, list[int]] = {}
+        self.deps: dict[int, list[int]] = {}
 
     def __call__(self, argv: Sequence[str]) -> str:
         args = list(argv)
@@ -208,11 +210,27 @@ class FakeGh:
             return f"https://github.com/mtkublin/rising-dough/issues/{self.next_number}\n"
         if args[0] == "api" and args[-1] == ".id":
             return str(int(args[1].rsplit("/", 1)[1]) * 10) + "\n"
+        if args[0] == "api" and "POST" not in args:
+            number = int(args[1].split("/")[4])
+            edges = self.subs if "/sub_issues" in args[1] else self.deps
+            return json.dumps([self._row(n) for n in edges.get(number, [])])
+        if args[0] == "api":
+            parts = args[3].split("/")
+            number, kind = int(parts[4]), parts[5]
+            other = int(args[-1].split("=")[1]) // 10
+            (self.subs if kind == "sub_issues" else self.deps).setdefault(number, []).append(other)
         return ""
+
+    def _row(self, number: int) -> dict[str, Any]:
+        return next(i for i in self.issues if i["number"] == number)
 
     def writes(self) -> list[list[str]]:
         reads = (["issue", "list"], ["label", "list"])
-        return [c for c in self.calls if c[:2] not in reads and c[-1] != ".id"]
+        return [
+            c
+            for c in self.calls
+            if c[:2] not in reads and c[-1] != ".id" and (c[0] != "api" or "POST" in c)
+        ]
 
 
 def _selected() -> list[Any]:
@@ -293,6 +311,39 @@ def test_second_run_creates_nothing(tmp_path: Path) -> None:
     assert rc == 0
     assert fake.writes() == []
     assert "created 0 issues" in out[-1]
+
+
+def test_rerun_repairs_missing_sub_issue_and_blocked_by_edges(tmp_path: Path) -> None:
+    existing = [
+        {"number": 7, "title": "Plan xx"},
+        {"number": 8, "title": "T-XX02 Split the fixture"},
+        {"number": 9, "title": "T-XX03 Thin row"},
+        {"number": 10, "title": "T-XX04 Needs sweep"},
+    ]
+    fake = FakeGh(existing, _all_labels())
+    fake.subs[7] = [8]  # only T-XX02 is attached
+    fake.deps[10] = [8]  # T-XX04 already blocked by T-XX02
+    rc, out = _apply(fake, _selected(), tmp_path)
+    assert rc == 0
+    repo = "repos/mtkublin/rising-dough/issues"
+    posted = [(c[3], c[-1]) for c in fake.calls if "POST" in c]
+    assert posted == [
+        (f"{repo}/7/sub_issues", "sub_issue_id=90"),
+        (f"{repo}/7/sub_issues", "sub_issue_id=100"),
+        (f"{repo}/9/dependencies/blocked_by", "issue_id=80"),
+        (f"{repo}/10/dependencies/blocked_by", "issue_id=90"),
+    ]
+    assert not [c for c in fake.calls if c[:2] == ["issue", "create"]]
+    gets = [c[1] for c in fake.calls if c[0] == "api" and "POST" not in c and c[-1] != ".id"]
+    assert gets == [
+        f"{repo}/7/sub_issues?per_page=100",
+        f"{repo}/9/dependencies/blocked_by?per_page=100",
+        f"{repo}/10/dependencies/blocked_by?per_page=100",
+    ]
+    fake.calls.clear()
+    _apply(fake, _selected(), tmp_path)
+    assert fake.writes() == []
+    assert out[-1].startswith("created 0 issues")
 
 
 def test_failure_stops_reports_and_rerun_resumes(tmp_path: Path) -> None:
