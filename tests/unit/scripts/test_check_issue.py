@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location(
@@ -188,3 +191,29 @@ def test_edit_args_swap_status_label_or_close() -> None:
         ]
     ]
     assert ci.edit_args(7, "closed", ["status:in-review"]) == [["issue", "close", "7"]]
+
+
+def test_move_with_problems_makes_no_gh_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, ...]] = []
+
+    def fake_gh(*args: str) -> str:
+        calls.append(args)
+        if args[:2] == ("issue", "view"):
+            return json.dumps(
+                {
+                    "title": TITLE,
+                    "body": TASK_BODY,
+                    "labels": [{"name": "status:triage"}],
+                    "assignees": [],
+                    "issueType": {"name": "Task"},
+                }
+            )
+        return "null"
+
+    monkeypatch.setattr(ci, "_gh", fake_gh)
+    problems = ci.move(7, "o/r", "blocked", "", "evidence")
+    assert problems == ["blocked needs the blocker issue or question"]
+    assert calls
+    writes = {"edit", "comment", "close"}
+    assert not [c for c in calls if c[0] == "issue" and c[1] in writes]
+    assert all(c[0] == "api" or c[:2] == ("issue", "view") for c in calls)

@@ -211,3 +211,10 @@ def test_closes_keyword_names_the_issue() -> None:
     assert (
         check_item.check_closes("refs #12", 12).line() == "FAIL closes: no commit says 'Closes #12'"
     )
+
+
+def test_nul_separated_paths_keep_spaces() -> None:
+    path = "docs/application_redesign_handoff/mockups/Rising Dough Redesign.dc.html"
+    names = check_item.split_z(f"{path}\0src/a.py\0")
+    assert names == [path, "src/a.py"]
+    assert check_item.check_owned(names, [path, "src/a.py"]).line().startswith("PASS owned")
