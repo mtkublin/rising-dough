@@ -1,4 +1,5 @@
 # Word budgets (docs-diet ADR section 1 principle e). Ratchet: fails when current is over, or
 # more than 5% under (lower the baseline then). Counted with str.split().
 claude_md_words = 1994
-searchable_docs_words = 153538
+# 2026-12-03 T-DD11 DD11REF: +986 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
+searchable_docs_words = 154524

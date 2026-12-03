@@ -1,6 +1,6 @@
 # ADR-0099: Release and Environment Policy
 
-- **Status**: Accepted; required merge checks amended by [ADR-0158](0158-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required)
+- **Status**: Accepted; required merge checks amended by [ADR-0158](0158-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required); frozen 2026-12-03 (T-DD11): current rules in [reference/release-and-environments.md](../reference/release-and-environments.md)
 - **Date**: 2026-11-07
 - **Relates to**: ADR-0035, ADR-0037, ADR-0094, ADR-0096, ADR-0097, ADR-0098; forward-references ADR-0100 (CI credentials, written by T-D92)
 
