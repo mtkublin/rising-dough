@@ -47,3 +47,25 @@ Note text: `rate unavailable for USD: left out of totals` present with no rate o
 `/tmp/fe-audit-ur100/norate/desktop___today.png` (note under assets/liabilities, readable),
 `/tmp/fe-audit-ur100/norate/mobile___plan?tab=forecast.png` (note in the hero, wraps cleanly),
 `/tmp/fe-audit-ur100/norate/mobile___today.png` (no note: finding 1). Full set under `/tmp/fe-audit-ur100/{norate,rate}/`.
+
+## Re-audit at 1cf6ba4e (Today note moved into the hero)
+
+Same scratch DB, skill diagnostics, login per viewport. Note now `p.rd-hero__note#today-rate-note[role=status]` in `fragments/today/hero.html`.
+
+| Route | Viewport | State | Status | Note | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|---|---|---|---|---|---|---|---|---|---|
+| /today | 1440, 1024, 375 | no rate | 200 | visible, 1 element, class `rd-hero__note` | false | 0 | 0 | 0 | 0 |
+| /today | 1440, 1024, 375 | rate | 200 | absent | false | 0 | 0 | 0 | 0 |
+| /plan?tab=forecast | 375 | no rate | 200 | visible (unchanged) | false | 0 | 0 | 0 | 0 |
+
+- Hero refresh: `htmx.trigger(body, 'today-stale')` at each width fired the hero and refresher requests (server log); afterwards
+  `#today-rate-note` count stayed 1, still visible, no duplicate ids. With the rate: stays absent after the refresh.
+- No 5xx in the server log.
+
+### Finding (blocking, layout) at 375
+
+Today @ 375, no rate: the note text wraps into two lines (`rate unavailable for USD: left out of` / `totals`) and its first line
+runs under the ASCII sun decoration at the right of the hero, so "USD: left out of" collides with the art and is hard to read.
+At 1024 and 1440 the note is clear of the decoration. Screenshot: `/tmp/fe-audit-ur100/re-norate/mobile___today.png`
+(crop `/tmp/fe-audit-ur100/crop-mobile-hero.png`). Fix: keep hero notes clear of the decoration at narrow widths (limit the note
+width or lay it out above the art; the same applies to the long `note_long` line). Forecast and Accounts heroes at 375 have no such art.
