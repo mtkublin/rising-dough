@@ -245,7 +245,7 @@ Named maximums live in `domain/limits.py`: ledger `page_size` is clamped to 500 
 
 ## 5. v2 — Rising Dough Redesign Scope (added 2026-10-28)
 
-v2 keeps v1's functional surface and data model unchanged and layers a full UI/UX redesign on top, codenamed **Rising Dough**. The product is renamed Rising Dough and adopts the editorial / Swiss design system defined in `docs/application_redesign_handoff/`. Full plan: `docs/plans/v2/`. Decisions: ADR-0050..ADR-0056 (to be minted — see the plan).
+v2 keeps v1's functional surface and data model unchanged and layers a full UI/UX redesign on top, codenamed **Rising Dough**. The product is renamed Rising Dough and adopts the editorial / Swiss design system defined in `docs/application_redesign_handoff/`. Full plan: https://github.com/mtkublin/rising-dough/issues/75. Decisions: ADR-0050..ADR-0056 (to be minted — see the plan).
 
 ### 5.1 Scope
 
@@ -293,7 +293,7 @@ All endpoints follow the existing router → service → repository → SQL stac
 ### 5.5 Deliverables
 
 - All v2 ADRs (0050..0056) Accepted.
-- `docs/plans/v2/` phases 1–7 complete with `✅` on every task (see `tasks.md`).
+- https://github.com/mtkublin/rising-dough/issues/75 phases 1–7 complete with `✅` on every task.
 - `/today`, `/ledger`, `/plan`, `/accounts`, `/settings` all render the Rising Dough design at desktop + tablet + mobile viewports with no `horizontalScroll` / overflow findings from `frontend-visual-audit`.
 - Visual-regression baselines regenerated and committed.
 - The wordmark "Rising Dough" shipping in the header; `budget_planner` package name retained.
@@ -442,7 +442,7 @@ v3-scope hardening ahead of the v4 data-protection design (§7). Tasks T-D54..T-
 
 ## 7. v4 — Data Protection Scope (added 2026-11-04)
 
-v4 keeps the v3 functional surface and deployment, and makes per-user data **cryptographically** inaccessible to anyone who is not logged in as that user. That includes the admin, the operator at rest, backup holders and infrastructure-credential holders. It also adds the right to be forgotten and data portability. Plan: `docs/plans/v4/`. Decisions: [ADR-0079](adr/0079-v4-threat-model-and-data-protection-goals.md) (threat model, option choice), [ADR-0080](adr/0080-v4-envelope-encryption-key-hierarchy-and-sessions.md) (keys and sessions), [ADR-0081](adr/0081-v4-field-level-encryption-scope-and-query-model.md) (columns and queries), [ADR-0082](adr/0082-v4-account-lifecycle-recovery-and-migration.md) (lifecycle and recovery), [ADR-0083](adr/0083-v4-right-to-be-forgotten-portability-and-retention.md) (erasure, export, retention).
+v4 keeps the v3 functional surface and deployment, and makes per-user data **cryptographically** inaccessible to anyone who is not logged in as that user. That includes the admin, the operator at rest, backup holders and infrastructure-credential holders. It also adds the right to be forgotten and data portability. Plan: https://github.com/mtkublin/rising-dough/issues/135. Decisions: [ADR-0079](adr/0079-v4-threat-model-and-data-protection-goals.md) (threat model, option choice), [ADR-0080](adr/0080-v4-envelope-encryption-key-hierarchy-and-sessions.md) (keys and sessions), [ADR-0081](adr/0081-v4-field-level-encryption-scope-and-query-model.md) (columns and queries), [ADR-0082](adr/0082-v4-account-lifecycle-recovery-and-migration.md) (lifecycle and recovery), [ADR-0083](adr/0083-v4-right-to-be-forgotten-portability-and-retention.md) (erasure, export, retention).
 
 ### 7.1 Hard requirements
 
@@ -491,7 +491,7 @@ v4 keeps the v3 functional surface and deployment, and makes per-user data **cry
 ### 7.7 Deliverables
 
 - ADR-0079..ADR-0083 Accepted.
-- `docs/plans/v4/` phases complete with `✅` on every task.
+- https://github.com/mtkublin/rising-dough/issues/135 phases complete with `✅` on every task.
 - No user in `plaintext` state on prod; contract migration released; byte-scan of the live DB finds no plaintext sentinel.
 - Restore drill passes with the decrypt canary.
 - `/privacy` published; dated v4 go-live entry in `docs/CHANGELOG.md`.
@@ -547,7 +547,7 @@ Tests that pin the app's UI behaviour independently of today's markup, built bef
 
 ## 10. Sourdough Redesign (added 2026-11-16)
 
-The whole presentation layer is replaced by the designer's handoff "Rising Dough · Sourdough redesign". Plan: `docs/plans/ui-redesign/` (T-UR00..T-UR17). Decision: ADR-0107.
+The whole presentation layer is replaced by the designer's handoff "Rising Dough · Sourdough redesign". Plan: https://github.com/mtkublin/rising-dough/issues/123 (T-UR00..T-UR17). Decision: ADR-0107.
 
 ### 10.1 Scope
 
@@ -605,7 +605,7 @@ Shorter CI and local check times without weakening the gates. Plan: `docs/plans/
 
 ## 12. Savings Goals + Sourdough Starter (added 2026-11-17; scoped 2026-11-18)
 
-Two features in two releases: savings goals first (useful on their own), then a sourdough-starter layer that rewards good money habits. Plan: `docs/plans/gamification/` (T-GS00..). Decisions: [ADR-0124](adr/0124-savings-goals-envelopes-and-net-worth.md) (goals), [ADR-0125](adr/0125-sourdough-starter-rules.md) (starter), [ADR-0126](adr/historical/0126-gamification-design-handoff.md) (designer handoff), [ADR-0123](adr/0123-frontend-stays-server-rendered-no-spa-framework.md) (stack). Designer brief: `docs/design/gamification-brief.md`. Designer handoff: `docs/design/rising-dough-goals-starter/` ([ADR-0129](adr/historical/0129-goals-starter-handoff-vendored-standalone.md)).
+Two features in two releases: savings goals first (useful on their own), then a sourdough-starter layer that rewards good money habits. Plan: https://github.com/mtkublin/rising-dough/issues/163 (T-GS00..). Decisions: [ADR-0124](adr/0124-savings-goals-envelopes-and-net-worth.md) (goals), [ADR-0125](adr/0125-sourdough-starter-rules.md) (starter), [ADR-0126](adr/historical/0126-gamification-design-handoff.md) (designer handoff), [ADR-0123](adr/0123-frontend-stays-server-rendered-no-spa-framework.md) (stack). Designer brief: `docs/design/gamification-brief.md`. Designer handoff: `docs/design/rising-dough-goals-starter/` ([ADR-0129](adr/historical/0129-goals-starter-handoff-vendored-standalone.md)).
 
 ### 12.1 Savings goals (release 1, ADR-0124)
 

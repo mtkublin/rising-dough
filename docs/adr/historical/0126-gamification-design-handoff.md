@@ -19,7 +19,7 @@
 5. **Copy**: the brief supplies functional draft copy. The designer proposes the voice, the final strings and the starter's default name, delivered in the handoff.
 6. **Two handoff drops**, matching the releases: drop 1 (goals) before goals UI work starts; drop 2 (starter, shelf, motion, copy) before starter UI work starts. An early character-direction sketch round is requested before drop 2 production.
 7. **Gating**: backend tasks (schema, services, scoring, routes with contract tests) are **not** gated on the handoff. Template, CSS and motion tasks are gated on the relevant drop being accepted (checked into `docs/design/rising-dough-frontend/`, validator and axe clean).
-8. **Per-surface loop**: the redesign's test-first loop applies (`docs/plans/ui-redesign/README.md`): UI-map module against the handoff, confirmed with `--target=mockup`, then red, green, visual diff, `frontend-visual-audit` at 1440 / 1024 / 375.
+8. **Per-surface loop**: the redesign's test-first loop applies (https://github.com/mtkublin/rising-dough/issues/123): UI-map module against the handoff, confirmed with `--target=mockup`, then red, green, visual diff, `frontend-visual-audit` at 1440 / 1024 / 375.
 
 ## Rationale
 
