@@ -1,6 +1,6 @@
 """App route -> handoff page (target ``mockup``; ADR-0106 sections 2 and 5).
 
-Seeded from ``docs/plans/ui-test-harness/parity.md``: for every ``mapped`` row
+Route map described in ``docs/reference/ui-harness.md``: for every ``mapped`` row
 with a ``GET`` route, the primary handoff page for that route (the first
 state listed). Paths are relative to ``docs/design/rising-dough-frontend/``.
 Path templates keep the app's ``{param}`` placeholders; the mockup has fixed
