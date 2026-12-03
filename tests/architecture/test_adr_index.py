@@ -37,7 +37,7 @@ ADR_DIR = REPO_ROOT / "docs" / "adr"
 FILE = re.compile(r"^(\d{4}|NNNN)-.+\.md$")
 ROW = re.compile(r"^\|\s*(\d{4}|NNNN)\s*\|.*?\(([^)]+\.md)\)")
 STATUS = re.compile(r"^-?\s*\**Status\**\s*:", re.I | re.M)
-STATUS_LINE = re.compile(r"^.*status.*$", re.I | re.M)
+STATUS_LINE = re.compile(r"^[ \t]*-?[ \t]*\**Status\**[ \t]*:.*$", re.I | re.M)
 STATUS_FORMAT = re.compile(r"^- \*\*Status\*\*: (Accepted|Proposed|Superseded|Deprecated)\b")
 TEACH = (
     "G14 ADR index: every ADR needs a unique number, a Status line and a row in docs/adr/README.md with a working "
@@ -243,3 +243,9 @@ def test_adr_index_flags_stale_grandfathered_gap() -> None:
             "ADR-0155 exists now: delete it from GRANDFATHERED_GAPS",
         )
     ]
+
+
+def test_adr_title_containing_status_is_not_a_status_line() -> None:
+    readme = "| 0001 | [A](0001-a.md) |\n"
+    text = "# ADR-0001: Status line format\n\n- **Status**: Accepted\n"
+    assert scan({"0001-a.md": text}, readme) == []
