@@ -5759,6 +5759,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-analytics__card {
+  container-type: inline-size;
   margin: 0;
 }
 
@@ -5928,6 +5929,32 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 @media (width >= 48rem) {
+  .rd-ledger.rd-ledger--spend {
+    min-width: 0;
+  }
+}
+
+/* The spend table lays out by the width of its card, not the viewport: beside the chart (1024) the
+   card is narrow, so the stacked layout holds until the four columns fit (T-UR107). */
+@container (width < 44rem) {
+  .rd-spend__cat {
+    grid-area: cat !important;
+  }
+
+  .rd-spend__bar {
+    grid-area: bar !important;
+  }
+
+  .rd-spend__period {
+    grid-area: period !important;
+  }
+
+  .rd-spend__delta {
+    grid-area: delta !important;
+  }
+}
+
+@container (width >= 44rem) {
   .rd-row--spend,
   .rd-ledger--spend .rd-row--head {
     grid-template-columns: var(--track-spend-cat) minmax(0, 1fr) var(--track-spend-period) var(--track-spend-delta);
@@ -5974,6 +6001,39 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border-radius: var(--radius-lg);
   white-space: normal;
   text-align: center;
+}
+
+/* Income vs expense tooltips live in one layer after every month (painted last, T-UR106); the month
+   in hover or focus reveals the tooltip of the same position. */
+.rd-chart__tips {
+  pointer-events: none;
+}
+
+.rd-chart__pt:nth-of-type(1):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(1),
+.rd-chart__pt:nth-of-type(1):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(1),
+.rd-chart__pt:nth-of-type(2):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(2),
+.rd-chart__pt:nth-of-type(2):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(2),
+.rd-chart__pt:nth-of-type(3):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(3),
+.rd-chart__pt:nth-of-type(3):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(3),
+.rd-chart__pt:nth-of-type(4):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(4),
+.rd-chart__pt:nth-of-type(4):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(4),
+.rd-chart__pt:nth-of-type(5):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(5),
+.rd-chart__pt:nth-of-type(5):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(5),
+.rd-chart__pt:nth-of-type(6):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(6),
+.rd-chart__pt:nth-of-type(6):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(6),
+.rd-chart__pt:nth-of-type(7):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(7),
+.rd-chart__pt:nth-of-type(7):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(7),
+.rd-chart__pt:nth-of-type(8):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(8),
+.rd-chart__pt:nth-of-type(8):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(8),
+.rd-chart__pt:nth-of-type(9):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(9),
+.rd-chart__pt:nth-of-type(9):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(9),
+.rd-chart__pt:nth-of-type(10):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(10),
+.rd-chart__pt:nth-of-type(10):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(10),
+.rd-chart__pt:nth-of-type(11):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(11),
+.rd-chart__pt:nth-of-type(11):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(11),
+.rd-chart__pt:nth-of-type(12):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(12),
+.rd-chart__pt:nth-of-type(12):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(12) {
+  opacity: 1;
 }
 }
 
