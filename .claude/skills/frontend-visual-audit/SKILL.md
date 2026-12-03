@@ -217,7 +217,7 @@ Commit `docs/audits/<YYYY-MM-DD>-<slug>.md` in the same change (guard G31, `test
 - **Diagnostics**: for each row the five signals `horizontalScroll`, `overflowingElements`, `duplicateIds`, `consoleErrors`, `requestFailures` (value, or 0/false), plus findings fixed or triaged.
 - **Screenshots**: paths of the captured PNGs (viewed by you; say what you checked).
 
-Ad-hoc Playwright scripts do not replace the skill run; the record must come from it.
+Ad-hoc Playwright scripts do not replace the skill run; the record must come from it. The record is kept for the current release cycle only; the release bookkeeping step deletes it (ADR-NNNN).
 
 ## Common gotchas
 
