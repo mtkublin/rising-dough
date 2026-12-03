@@ -16,7 +16,8 @@ Two more subcommands share the rewrite machinery (T-DD11 triage):
 * ``move <stem>... --to historical``: ``git mv`` each ADR into ``docs/adr/historical/``, rewrite
   every inbound relative link and ``docs/adr/<stem>.md`` path in tracked text files, fix the moved
   file's own outbound relative links and move its index row into the ``## Historical`` table.
-  Idempotent: a stem already in ``historical/`` is skipped.
+  Idempotent: a stem already in ``historical/`` is not moved again, but the inbound-link rewrite
+  and the index-row placement still run for it, so a rerun repairs a partial run.
 * ``renumber <stem> <new-number>``: rename the ADR, rewrite every mention of its full stem
   (links, slugs), its own ``ADR-<old>`` and the ``[ADR-<old>](<stem>.md)`` link text, renumber its
   index row. A bare ``ADR-<old>`` elsewhere is not guessed: it is listed (a duplicate number
@@ -242,13 +243,17 @@ def apply_move(
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Pure core of ``move``. Returns (renames, new texts keyed by final path)."""
     moves = {
-        f"{ADR_DIR}/{s}.md": f"{HISTORICAL}/{s}.md" for s in stems if f"{ADR_DIR}/{s}.md" in files
+        f"{ADR_DIR}/{s}.md": f"{HISTORICAL}/{s}.md"
+        for s in stems
+        if f"{ADR_DIR}/{s}.md" in files or f"{HISTORICAL}/{s}.md" in files
     }
+    # Only stems whose file is still at the old path are renamed; the rest just get links repaired.
+    pending = {src for src in moves if src in files}
     texts: dict[str, str] = {}
     for path, old in files.items():
         if _skipped(path):
             continue
-        final = moves.get(path, path)
+        final = moves.get(path, path) if path in pending else path
         base_old, base_new = posixpath.dirname(path), posixpath.dirname(final)
 
         def fix(m: re.Match[str], base_old: str = base_old, base_new: str = base_new) -> str:
@@ -272,7 +277,7 @@ def apply_move(
                     text = place_row(text, row, historical=True)
         if text != old:
             texts[final] = text
-    return moves, texts
+    return {src: dst for src, dst in moves.items() if src in pending}, texts
 
 
 def apply_renumber(
@@ -337,7 +342,8 @@ def run_move(stems: Sequence[str], dry_run: bool) -> int:
             print(f"no such ADR: {s}")
             return 2
     files = tracked_texts(stems, always=[README, *(f"{ADR_DIR}/{s}.md" for s in todo)])
-    renames, texts = apply_move(files, todo)
+    files |= tracked_texts((), always=[f"{HISTORICAL}/{s}.md" for s in stems if s not in todo])
+    renames, texts = apply_move(files, list(stems))
     for old, new in sorted(renames.items()):
         print(f"{old} -> {new}")
     for path in sorted(texts):
