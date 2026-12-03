@@ -80,6 +80,7 @@
          data-show-when="amount_source=formula"
          {% if amount_source != "formula" %}hidden{% endif %}
          hx-post="/recurring/formula/preview"
+         hx-sync="closest form:replace"
          hx-trigger="change, keyup changed delay:400ms, change from:#field-start_date"
          hx-include="closest form"
          hx-target="find .rd-formula__result"

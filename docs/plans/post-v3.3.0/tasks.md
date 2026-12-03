@@ -40,3 +40,7 @@
 ### ◻ T-PR12 [S] Gate drill and PR for this plan (operator approval) → T-PR01, T-PR02, T-PR03, T-PR10
 - Scope: operator-approved gate drill and PR to `main`.
 - Source: HANDOFF §D.
+
+### ◻ T-PR13 [S] Formula preview vs Save race (WKFLAKE)
+- Scope: a formula preview answering after Save closed the dialog hit a gone `#field-formula-error` (htmx `oobErrorNoTarget`, WebKit e2e flake). The preview slot gets `hx-sync="closest form:replace"` (new-entry and edit-recurring): a newer preview replaces an older one and the form's submit waits for the in-flight preview. Regression: `test_save_while_a_preview_is_in_flight_leaves_no_htmx_target_error`.
+- Source: e2e.yml run 47106925846.
