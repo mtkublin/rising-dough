@@ -1,6 +1,6 @@
 # Savings Goals + Sourdough Starter — Tasks
 
-> Plan: [README.md](README.md). Decisions: [ADR-0124](../../adr/0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](../../adr/0125-sourdough-starter-rules.md), [ADR-0126](../../adr/0126-gamification-design-handoff.md), [ADR-0129](../../adr/0129-goals-starter-handoff-vendored-standalone.md). Handoff: [`docs/design/rising-dough-goals-starter/`](../../design/rising-dough-goals-starter/index.html) (paths below are relative to it). Requirements: §12 (G1.x, S1.x).
+> Plan: [README.md](README.md). Decisions: [ADR-0124](../../adr/0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](../../adr/0125-sourdough-starter-rules.md), [ADR-0126](../../adr/historical/0126-gamification-design-handoff.md), [ADR-0129](../../adr/historical/0129-goals-starter-handoff-vendored-standalone.md). Handoff: [`docs/design/rising-dough-goals-starter/`](../../design/rising-dough-goals-starter/index.html) (paths below are relative to it). Requirements: §12 (G1.x, S1.x).
 > Legend: `[P]` parallel-safe within its phase, `[S]` sequential, `→ T-GSxx` depends on upstream task.
 > Acceptance = ADR referenced in the commit + tests (TDD, coverage gate 90 %) + pre-commit green + `✅` prefix here + dated `docs/CHANGELOG.md` line. Templates, CSS or HTMX swaps touched → `frontend-visual-audit` at 1440 / 1024 / 375, both themes, before ✅.
 
