@@ -1,6 +1,6 @@
 # Guard docstrings, messages and divider comments are prose; long lines are intentional.
 # ruff: noqa: E501
-"""T-UR00: the old-frontend removal ledger (``docs/plans/ui-redesign/removal.md``) is honest (ADR-0107 §8).
+"""T-UR00: the old-frontend removal ledger (``tests/architecture/data/old_frontend_removal.toml``) is honest (ADR-0107 §8).
 
 * a row marked ``deleted`` must not exist on disk (a deleted file reappeared);
 * a row marked ``delete`` or ``keep: ...`` must exist on disk (a typo or a deletion that forgot to flip the row);
@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 from tests.architecture._ratchet import REPO_ROOT
 
-LEDGER = REPO_ROOT / "docs" / "plans" / "ui-redesign" / "removal.md"
+LEDGER = REPO_ROOT / "tests" / "architecture" / "data" / "old_frontend_removal.toml"
 BRANCH_POINT = (
     "bd3c1b0a"  # `ui/sourdough` creation commit (T-UR00); the ledger is generated from its tree
 )
@@ -56,22 +57,11 @@ class Row:
 
 
 def parse_ledger(text: str) -> list[Row]:
-    """Rows of every table whose header starts with ``| Path |`` (file tables); other tables are not read."""
-    rows: list[Row] = []
-    in_file_table = False
-    for line in text.splitlines():
-        if not line.startswith("|"):
-            in_file_table = False
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if cells[0] == "Path":
-            in_file_table = True
-            continue
-        if not in_file_table or set(cells[0]) <= {"-", ":", " "}:
-            continue
-        path = cells[0].strip("`")
-        rows.append(Row(path, cells[1], cells[2], cells[3] if len(cells) > 3 else ""))
-    return rows
+    """Rows of the TOML ledger (``[[row]]`` tables with path, owner, status)."""
+    return [
+        Row(r["path"], r["owner"], r["status"], r.get("note", ""))
+        for r in tomllib.loads(text).get("row", [])
+    ]
 
 
 def row_problems(rows: list[Row]) -> list[str]:
@@ -169,7 +159,7 @@ def ledger_problems(rows: list[Row], root: Path) -> list[str]:
 
 def test_ledger_is_consistent_with_the_tree() -> None:
     rows = parse_ledger(LEDGER.read_text(encoding="utf-8"))
-    assert rows, "removal.md has no file rows"
+    assert rows, "old_frontend_removal.toml has no rows"
     problems = ledger_problems(rows, REPO_ROOT)
     assert not problems, "old-frontend removal ledger (ADR-0107 §8):\n" + "\n".join(problems)
 
@@ -199,20 +189,19 @@ def _tree(tmp_path: Path, files: list[str], ledger: str) -> tuple[list[Row], Pat
     return parse_ledger(ledger), tmp_path
 
 
-def _table(*rows: str) -> str:
-    return "| Path | Owner | Status | Note |\n|---|---|---|---|\n" + "\n".join(rows) + "\n"
+def _table(*rows: tuple[str, str, str]) -> str:
+    return "".join(
+        f'[[row]]\npath = "{path}"\nowner = "{owner}"\nstatus = "{status}"\n'
+        for path, owner, status in rows
+    )
 
 
 OLD = f"{WEB}/templates/partials/_nav.html"
-LISTED = f"| `{OLD}` | T-UR15 | delete | |"
+LISTED = (OLD, "T-UR15", "delete")
 
 
-def test_parser_reads_only_file_tables() -> None:
-    text = (
-        _table(LISTED)
-        + "\n| Item | Where | Owner | Status |\n|---|---|---|---|\n| `x` | `y` | T-UR15 | delete |\n"
-    )
-    assert parse_ledger(text) == [Row(OLD, "T-UR15", "delete", "")]
+def test_parser_reads_row_tables() -> None:
+    assert parse_ledger(_table(LISTED)) == [Row(OLD, "T-UR15", "delete", "")]
 
 
 def test_clean_tree_has_no_problems(tmp_path: Path) -> None:
@@ -221,14 +210,14 @@ def test_clean_tree_has_no_problems(tmp_path: Path) -> None:
 
 
 def test_deleted_row_that_exists_fails(tmp_path: Path) -> None:
-    rows, root = _tree(tmp_path, [OLD], _table(f"| `{OLD}` | T-UR15 | deleted | |"))
+    rows, root = _tree(tmp_path, [OLD], _table((OLD, "T-UR15", "deleted")))
     problems = ledger_problems(rows, root)
     assert len(problems) == 1
     assert "marked deleted but still exists" in problems[0]
 
 
 def test_deleted_row_that_is_gone_passes(tmp_path: Path) -> None:
-    rows, root = _tree(tmp_path, [], _table(f"| `{OLD}` | T-UR15 | deleted | |"))
+    rows, root = _tree(tmp_path, [], _table((OLD, "T-UR15", "deleted")))
     assert ledger_problems(rows, root) == []
 
 
@@ -266,7 +255,7 @@ def test_old_snapshot_directory_is_recursive(tmp_path: Path) -> None:
 
 def test_row_for_a_missing_file_fails(tmp_path: Path) -> None:
     typo = f"{WEB}/templates/partials/_nvav.html"
-    rows, root = _tree(tmp_path, [OLD], _table(LISTED, f"| `{typo}` | T-UR15 | delete | |"))
+    rows, root = _tree(tmp_path, [OLD], _table(LISTED, (typo, "T-UR15", "delete")))
     problems = ledger_problems(rows, root)
     assert len(problems) == 1
     assert problems[0].startswith(typo)
