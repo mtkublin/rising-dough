@@ -4,7 +4,7 @@
 - **Date**: 2026-11-26
 - **Amends**: `requirements.md` §3.1 (stack) once accepted
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md) §3, [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0131](0131-mutation-testing-policy.md), [ADR-0151](0151-capacity-and-scaling-strategy-per-distribution-stage.md), [ADR-0152](0152-python-upgrade-and-native-arm64-dev-interpreter.md)
-- **Plan**: [`docs/plans/scaling/tasks.md`](../plans/scaling/tasks.md) T-SC13, T-SC14
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) T-SC13, T-SC14
 
 ## Context
 

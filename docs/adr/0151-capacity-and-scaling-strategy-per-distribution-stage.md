@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-26
 - **Relates to**: [ADR-0003](0003-database-sqlite-only-v1.md), [ADR-0029](0029-sqlite-connection-threading.md), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md), [ADR-0034](0034-v3-sqlite-replication-litestream.md), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0068](0068-user-scoping-static-check-policy.md), [ADR-0071](0071-production-startup-migrations.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0118](0118-local-ssd-root-volume.md), [ADR-0145](0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0152](0152-python-upgrade-and-native-arm64-dev-interpreter.md), [ADR-0153](0153-native-hot-paths-via-pyo3.md)
-- **Plan**: [`docs/plans/scaling/`](../plans/scaling/README.md) (T-SC01..T-SC16). Requirements: [`requirements.md` §13](../requirements.md#13-capacity-and-performance-added-2026-11-26).
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) (T-SC01..T-SC16). Requirements: [`requirements.md` §13](../requirements.md#13-capacity-and-performance-added-2026-11-26).
 - **Origin**: operator discussion 2026-11-26 (performance only; sign-up, email and GDPR are out of this ADR's scope and stay deferred).
 
 ## Context

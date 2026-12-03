@@ -4,7 +4,7 @@
 - **Date**: 2026-11-26
 - **Amends**: `requirements.md` §3.1 ("Python 3.12") and §3.6 (CI matrix row) once accepted; [ADR-0018](0018-ci-single-matrix-row.md) (Python version of the single row); [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) (macOS x86_64 dependency caps)
 - **Relates to**: [ADR-0004](0004-package-manager-uv.md), [ADR-0151](0151-capacity-and-scaling-strategy-per-distribution-stage.md) §3, [ADR-0153](0153-native-hot-paths-via-pyo3.md)
-- **Plan**: [`docs/plans/scaling/tasks.md`](../plans/scaling/tasks.md) T-SC07, T-SC08
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) T-SC07, T-SC08
 
 ## Context
 
