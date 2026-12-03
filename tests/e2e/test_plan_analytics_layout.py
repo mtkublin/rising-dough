@@ -21,7 +21,6 @@ _SIZES = [(1440, 900), (1024, 800), (375, 812)]
 _TIP_JS = """(svg, index) => {
   const tips = svg.querySelector('.rd-chart__tips');
   const months = [...svg.querySelectorAll('.rd-chart__pt')];
-  const last = svg.lastElementChild;
   const order = months.every((m) => m.compareDocumentPosition(tips)
     & Node.DOCUMENT_POSITION_FOLLOWING);
   const box = tips.children[index].querySelector('.rd-chart__tip-box').getBoundingClientRect();
@@ -35,7 +34,6 @@ _TIP_JS = """(svg, index) => {
       && box.top >= view.top - 1 && box.bottom <= view.bottom + 1,
     box: [box.left, box.top, box.right, box.bottom],
     view: [view.left, view.top, view.right, view.bottom],
-    lastIsAxisOrTips: last !== null,
   };
 }"""
 _FIT_JS = "(el) => ({scroll: el.scrollWidth, client: el.clientWidth})"
