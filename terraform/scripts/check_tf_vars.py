@@ -54,7 +54,7 @@ def main(argv: list[str]) -> int:
     print("::error::Missing required Terraform inputs (empty GitHub secret?):")
     for name in missing:
         print(f"::error::  TF_VAR_{name} is empty")
-    print("See docs/reference/runbooks/operator-checklist.md A5 for the secret to add.")
+    print("See docs/plans/v3/operator-checklist.md A5 for the secret to add.")
     return 1
 
 

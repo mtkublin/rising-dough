@@ -71,7 +71,7 @@ terraform plan  -var-file=envs/drill/terraform.tfvars
 # No local drill apply: dispatch drill.yml instead (ADR-0099, runbooks/drill.md).
 ```
 
-CI (`terraform.yml`, `restore-drill.yml`) never uses a tfvars file: every input is a `TF_VAR_<name>` env var from GitHub secrets, scoped by the `drill` / `prod` / `prod-plan` environments (ADR-0093; secret table in `docs/reference/runbooks/operator-checklist.md` A5). `scripts/check_tf_vars.py` fails fast on any empty required input. List inputs are passed as HCL/JSON strings, e.g. `TF_VAR_bucket_admin_principals='["user_id:<uuid>"]'`.
+CI (`terraform.yml`, `restore-drill.yml`) never uses a tfvars file: every input is a `TF_VAR_<name>` env var from GitHub secrets, scoped by the `drill` / `prod` / `prod-plan` environments (ADR-0093; secret table in `docs/plans/v3/operator-checklist.md` A5). `scripts/check_tf_vars.py` fails fast on any empty required input. List inputs are passed as HCL/JSON strings, e.g. `TF_VAR_bucket_admin_principals='["user_id:<uuid>"]'`.
 
 For `prod`, do not apply from a laptop: per [ADR-0099](../docs/adr/0099-release-and-environment-policy.md) prod is applied only by GitHub Actions from `main` (environment `prod`, reviewer approval). The only exceptions are the 2026-11-07 initial bring-up, the bootstrap stack and the break-glass runbook. The pipelines landed with T-D89 (release) and T-D90 (drill). Locally, use the drill commands above for `plan` only; drill applies go through `drill.yml`.
 
