@@ -1,6 +1,8 @@
 """overflowingElements skips descendants of x-axis scroll containers (T-UR101).
 
 Runs the real JS predicate in Chromium (Playwright, as the audit script does).
+Lives in tests/e2e: the unit suite runs inside an asyncio loop and has no browser;
+``e2e.yml`` (Playwright container) runs it with the other browser tests.
 """
 
 from __future__ import annotations
@@ -11,17 +13,19 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Browser, Page
 
 
 def _load() -> ModuleType:
-    path = Path(__file__).resolve().parents[3] / "scripts" / "audit_frontend.py"
+    path = Path(__file__).resolve().parents[2] / "scripts" / "audit_frontend.py"
     spec = importlib.util.spec_from_file_location("audit_frontend", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
+
+pytestmark = pytest.mark.e2e
 
 audit_frontend = _load()
 
@@ -35,12 +39,10 @@ _CASES = {
 
 
 @pytest.fixture(scope="module")
-def page() -> Iterator[Page]:
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        pg = browser.new_page(viewport={"width": 400, "height": 300})
-        yield pg
-        browser.close()
+def page(_browser: Browser) -> Iterator[Page]:
+    pg = _browser.new_page(viewport={"width": 400, "height": 300})
+    yield pg
+    pg.close()
 
 
 def _reported_ids(page: Page, body: str) -> list[str]:

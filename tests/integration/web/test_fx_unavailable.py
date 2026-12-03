@@ -1,4 +1,8 @@
-"""ADR-0139: a missing FX rate is a visible 503, never a wrong number; renders never fetch."""
+"""ADR-0139: a missing FX rate never fetches on render; unrated accounts are left out or 503.
+
+T-UR100 (ADR-0139 amendment 2026-12-03, F7.4): Today and the forecast pages leave the
+unrated account out of totals with a note; pages that still need the rate answer 503.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ def _eur_account(settings: Settings) -> None:
 
 
 @pytest.mark.parametrize("route", ["/today", "/forecast", "/plan?tab=forecast"])
-def test_page_with_foreign_account_and_no_rate_is_503_without_network(
+def test_page_with_foreign_account_and_no_rate_is_left_out_without_network(
     client: TestClient,
     _migrated: Settings,
     monkeypatch: pytest.MonkeyPatch,
@@ -42,8 +46,8 @@ def test_page_with_foreign_account_and_no_rate_is_503_without_network(
     monkeypatch.setattr(nbp, "make_client", _boom)
     _eur_account(_migrated)
     response = client.get(route)
-    assert response.status_code == 503
-    assert "EUR->PLN" in _html.page_text(response.text)
+    assert response.status_code == 200
+    assert "rate unavailable for EUR: left out of totals" in _html.page_text(response.text)
 
 
 def test_refresh_cli_caches_rate_and_page_then_renders(
