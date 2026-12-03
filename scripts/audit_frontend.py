@@ -25,11 +25,26 @@ VIEWPORTS = [
     {"label": "mobile", "width": 375, "height": 812},
 ]
 
+# An element past the viewport edge counts only when no ancestor up to <body>
+# clips or scrolls it on the x axis (T-UR101); real page overflow still shows.
+OVERFLOW_PREDICATE_JS = """
+el => {
+  if (el.getBoundingClientRect().right <= window.innerWidth + 1) return false;
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(a).overflowX)) {
+      return false;
+    }
+  }
+  return true;
+}
+"""
+
 DIAGNOSTIC_JS = """
 () => {
   const q = sel => Array.from(document.querySelectorAll(sel));
+  const isOverflowing = PREDICATE;
   const overflowing = q('body *')
-    .filter(el => el.getBoundingClientRect().right > window.innerWidth + 1)
+    .filter(isOverflowing)
     .slice(0, 20)
     .map(el => ({
       tag: el.tagName.toLowerCase(),
@@ -60,7 +75,7 @@ DIAGNOSTIC_JS = """
     },
   };
 }
-"""
+""".replace("PREDICATE", OVERFLOW_PREDICATE_JS.strip())
 
 
 def audit_route(
