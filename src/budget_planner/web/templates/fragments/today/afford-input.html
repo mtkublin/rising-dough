@@ -10,4 +10,5 @@
        autocomplete="off"
        value="{{ afford.input_text }}"
        data-js="amount-input"
+       {% if oob is defined and oob %} data-keep-caret {% endif %}
        {% if afford.invalid %}aria-invalid="true" aria-describedby="afford-error"{% endif %}><span class="rd-input__suffix">{{ base_ccy }}</span></span>

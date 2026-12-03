@@ -149,12 +149,24 @@ def test_afford_invalid_keeps_typed_value_and_shows_error(client: TestClient) ->
         assert "HX-Retarget" not in r.headers
 
 
+def test_afford_422_carries_the_field_out_of_band_and_200_does_not(client: TestClient) -> None:
+    bad = client.get("/today/afford", params={"amount": "abc"}).text
+    assert _html.exists(bad, by_id("afford-field"))
+    assert _html.resolve_one(bad, by_id("afford-field")).get("hx-swap-oob") == "outerHTML"
+    assert _html.resolve_one(bad, by_id("afford")).has_attr("data-keep-caret")
+    good = client.get("/today/afford", params={"amount": "100.00"}).text
+    assert not _html.exists(good, by_id("afford-field"))
+    assert not _html.exists(good, by_id("afford"))
+    assert "hx-swap-oob" not in good
+
+
 def test_afford_valid_clears_invalid_state(client: TestClient) -> None:
     r = client.get("/today/afford", params={"amount": "100.00"})
     assert r.status_code == 200
-    field = _html.resolve_one(r.text, by_id("afford"))
-    assert field.get("value") == "100.00"
-    assert not field.has_attr("aria-invalid")
+    page = client.get("/today", params={"amount": "100.00"}).text
+    page_field = _html.resolve_one(page, by_id("afford"))
+    assert not page_field.has_attr("aria-invalid")
+    assert not page_field.has_attr("data-keep-caret")
     assert not _html.exists(r.text, by_id("afford-error"))
 
 

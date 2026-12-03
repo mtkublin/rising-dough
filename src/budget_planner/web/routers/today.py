@@ -150,7 +150,7 @@ def afford(
         200 if state.result is not None else 422,
         afford=today_data.afford_panel(state, settings.base_currency, typed=amount, answering=True),
         base_ccy=settings.base_currency,
-        oob=True,
+        oob=state.result is None,
     )
 
 
