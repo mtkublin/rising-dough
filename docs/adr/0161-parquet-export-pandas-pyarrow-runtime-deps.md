@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-03
-- **Relates to**: [ADR-0020](0020-import-deferred-export-v1.md)
+- **Relates to**: [ADR-0020](historical/0020-import-deferred-export-v1.md)
 
 Retrospective: records why two heavy libraries are runtime dependencies.
 
