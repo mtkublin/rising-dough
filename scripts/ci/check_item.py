@@ -185,26 +185,44 @@ def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[
     return Finding("FAIL", "docs-impact", f"{value} declared but the diff has no {need}")
 
 
-def frozen_adr_problems(frozen: set[str], changed: Mapping[str, list[str]]) -> list[str]:
-    """Frozen ADRs (docs-diet ADR section 7) may change only their status line.
+_LINK_TARGET = re.compile(r"\]\([^)]*\)")
 
-    ``changed`` maps a path to the added and removed lines of the item diff.
+
+def _strip_targets(line: str) -> str:
+    return _LINK_TARGET.sub("]()", line)
+
+
+def _hunk_is_status_or_links(hunk: Sequence[str]) -> bool:
+    """A hunk of signed lines changes only status lines or markdown link targets."""
+    removed = [line[1:] for line in hunk if line.startswith("-")]
+    added = [line[1:] for line in hunk if line.startswith("+")]
+    if all(_STATUS_LINE.match(line) for line in (*removed, *added)):
+        return True
+    if len(removed) != len(added):
+        return False
+    return all(_strip_targets(o) == _strip_targets(n) for o, n in zip(removed, added, strict=True))
+
+
+def frozen_adr_problems(frozen: set[str], changed: Mapping[str, list[list[str]]]) -> list[str]:
+    """Frozen ADRs (docs-diet ADR section 7) change only the status line or link targets.
+
+    ``changed`` maps a path to its hunks; a hunk is its ``+``/``-`` prefixed lines.
     """
     problems: list[str] = []
-    for path, lines in changed.items():
+    for path, hunks in changed.items():
         if not (path.startswith("docs/adr/") and path.endswith(".md")):
             continue
         if path[len("docs/adr/") : -len(".md")] not in frozen:
             continue
-        if any(not _STATUS_LINE.match(line) for line in lines):
+        if not all(_hunk_is_status_or_links(h) for h in hunks):
             problems.append(
-                f"{path}: frozen ADR changed outside its status line "
+                f"{path}: frozen ADR changed outside its status line and link targets "
                 "(edit docs/reference/ instead; ADR-0156 §7)"
             )
     return problems
 
 
-def check_frozen_adrs(frozen: set[str], changed: Mapping[str, list[str]]) -> Finding:
+def check_frozen_adrs(frozen: set[str], changed: Mapping[str, list[list[str]]]) -> Finding:
     problems = frozen_adr_problems(frozen, changed)
     if problems:
         return Finding("FAIL", "frozen-adrs", "; ".join(problems))
@@ -335,17 +353,19 @@ def definition_findings(lines: Sequence[tuple[str, str]]) -> list[Finding]:
     return found
 
 
-def changed_lines(diff: str) -> dict[str, list[str]]:
-    """Path -> added and removed lines of a unified diff with ``-U0``."""
-    out: dict[str, list[str]] = {}
+def changed_hunks(diff: str) -> dict[str, list[list[str]]]:
+    """Path -> hunks (``+``/``-`` prefixed lines) of a unified diff with ``-U0``."""
+    out: dict[str, list[list[str]]] = {}
     path = ""
     for raw in diff.splitlines():
         if raw.startswith("--- "):
             path = raw[6:] if raw.startswith("--- a/") else ""
         elif raw.startswith("+++ "):
             path = raw[6:] if raw.startswith("+++ b/") else path
-        elif raw[:1] in "+-" and path:
-            out.setdefault(path, []).append(raw[1:])
+        elif raw.startswith("@@") and path:
+            out.setdefault(path, []).append([])
+        elif raw[:1] in "+-" and path and out.get(path):
+            out[path][-1].append(raw)
     return out
 
 
@@ -407,7 +427,7 @@ def run(
     }
     lines = added_lines(_git("diff", "-U0", base, branch, "--", "*.py"))
     frozen = load_frozen(_show(work, FROZEN_ADRS) or _show(branch, FROZEN_ADRS))
-    adr_diff = changed_lines(_git("diff", "-U0", base, branch, "--", "docs/adr/*.md"))
+    adr_diff = changed_hunks(_git("diff", "-U0", base, branch, "--", "docs/adr/*.md"))
     return [
         check_ahead(ahead),
         check_frozen_adrs(frozen, adr_diff),
