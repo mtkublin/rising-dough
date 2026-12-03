@@ -69,3 +69,22 @@ runs under the ASCII sun decoration at the right of the hero, so "USD: left out 
 At 1024 and 1440 the note is clear of the decoration. Screenshot: `/tmp/fe-audit-ur100/re-norate/mobile___today.png`
 (crop `/tmp/fe-audit-ur100/crop-mobile-hero.png`). Fix: keep hero notes clear of the decoration at narrow widths (limit the note
 width or lay it out above the art; the same applies to the long `note_long` line). Forecast and Accounts heroes at 375 have no such art.
+
+## Re-audit at e2b4f4e5 (Today hero art clearance below 48rem)
+
+Same scratch DB and skill diagnostics; `.rd-hero--tall` now has `padding-block-end: calc(var(--space-16) + var(--space-8))` below 48rem.
+
+| Route | Viewport | State | Status | Note | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|---|---|---|---|---|---|---|---|---|---|
+| /today | 1440, 1024, 375 | no rate | 200 | visible, 1 element | false | 0 | 0 | 0 | 0 |
+| /today | 1440, 1024, 375 | rate | 200 | absent | false | 0 | 0 | 0 | 0 |
+
+- Collision: at 375 the note (two lines) ends above the ASCII loaf with clear space; no overlap. Crop `/tmp/fe-audit-ur100/crop2-item.png`
+  (full `/tmp/fe-audit-ur100/re2-norate/mobile___today.png`). With the rate the hero shows only `note_short`, clear of the art
+  (`/tmp/fe-audit-ur100/crop2-rate.png`).
+- Look: the extra space reads as intentional, the loaf sits in its own band under the text, the panel overlap is unchanged.
+  Compared with MAIN bf5640f2 at 375 (extracted source run on a DB copy, rate present, `/tmp/fe-audit-ur100/crop2-main.png`):
+  MAIN's `94 days until salary (7 mar)` line itself runs into the art, so this change also fixes a pre-existing collision.
+- 1024 and 1440: diagnostics 0, full-page screenshot sizes identical to the previous audit (no layout change); the hero-refresh
+  check (`today-stale`) still keeps the note once, no duplicate ids.
+- Result: CLEAN.
