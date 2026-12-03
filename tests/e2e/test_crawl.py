@@ -111,7 +111,7 @@ NOT_PAGES: dict[str, str] = {
 }
 
 # Real app bugs found by the crawl (not fixed here, ADR-0106 / T-UT07 notes).
-# (Empty today: T-D-UT07-1 was a crawler artefact, see docs/audits/2026-11-21-plan-year-crawl.md.)
+# (Empty today: T-D-UT07-1 was a crawler artefact, see ADR-0106.)
 # route -> (task id, substring identifying the problem, reason). The page test
 # ignores matching problems; ``test_known_bug`` re-crawls and xfails strictly,
 # so the day the bug is fixed the xfail turns into a failure and the entry must go.
