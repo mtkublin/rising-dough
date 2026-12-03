@@ -711,3 +711,15 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 ### ◻ T-UR104 [S] Ledger category chip has no title when truncated
 - Scope: the ledger category chip is truncated below 48rem with no `title` attribute, so sighted users cannot read long names (for example Reconciliation at 320 px); add `title` with the category name.
 - Source: POLISH review 2026-11-28.
+
+### ◻ T-UR105 [S] Category colours are missing on every Plan tab
+- Scope: category colours (preset `data-color` and custom colour rules, ADR-0107 §5, `domain/category_colors.py`) are not shown on any Plan tab (`/plan` budget, year, forecast, analytics); show them as on the ledger.
+- Source: operator 2026-12-03.
+
+### ◻ T-UR106 [S] Analytics income-vs-expense tooltips hidden behind bars
+- Scope: on Plan › Analytics, the income-vs-expense chart tooltip is drawn under some neighbouring bars; the tooltip must always be top-most.
+- Source: operator 2026-12-03.
+
+### ◻ T-UR107 [S] Analytics spend-by-category table scrolls horizontally
+- Scope: on Plan › Analytics, the spend-by-category table has a horizontal scroll; it must fit its card without horizontal scroll at 1440/1024/375.
+- Source: operator 2026-12-03.
