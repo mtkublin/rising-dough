@@ -25,9 +25,7 @@ TARGET_TOP_LEVEL = frozenset(
     {"requirements.md", "adr", "reference", "plans", "audits", "design", "CHANGELOG.md"}
 )
 # Current extras, each deleted by the named task; a stale entry fails the guard.
-TRANSITIONAL_TOP_LEVEL = {
-    "runs": "removed by T-DD06",
-}
+TRANSITIONAL_TOP_LEVEL: dict[str, str] = {}
 
 # Readers that exist today. Each is retired with its task; a stale entry fails the guard.
 # (scripts/issues/import_backlog.py reads plans through module constants, not literals in the
