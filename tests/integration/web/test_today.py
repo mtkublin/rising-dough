@@ -24,6 +24,7 @@ from budget_planner.repositories import (
 )
 from tests.auth_support import seed_login_user
 from tests.ui_map import _html, today
+from tests.ui_map.locator import by_id
 
 USER_ID = 1
 
@@ -121,11 +122,46 @@ def test_today_upcoming_row_prints_the_account_currency(
     assert "\N{MINUS SIGN}40.00 PLN" in zloty
 
 
+_AFFORD_MESSAGE = "Enter an amount, like 250.00"
+
+
 def test_afford_endpoint_zero_and_blank_are_invalid(client: TestClient) -> None:
     for amount in ("0", ""):
         r = client.get("/today/afford", params={"amount": amount})
         assert r.status_code == 422
-        assert r.text == "Enter an amount, like 250.00"
+        assert _AFFORD_MESSAGE in _html.text_of(r.text, today.afford_per_day)
+        field = _html.resolve_one(r.text, by_id("afford"))
+        assert field.get("value") == amount
+        assert field.get("aria-invalid") == "true"
+        assert field.get("aria-describedby") == "afford-error"
+
+
+def test_afford_invalid_keeps_typed_value_and_shows_error(client: TestClient) -> None:
+    for typed in ("abc", "-5"):
+        r = client.get("/today/afford", params={"amount": typed})
+        assert r.status_code == 422
+        field = _html.resolve_one(r.text, by_id("afford"))
+        assert field.get("value") == typed
+        assert field.get("aria-invalid") == "true"
+        assert field.get("aria-describedby") == "afford-error"
+        error = _html.resolve_one(r.text, by_id("afford-error"))
+        assert _AFFORD_MESSAGE in error.get_text()
+        assert "HX-Retarget" not in r.headers
+
+
+def test_afford_valid_clears_invalid_state(client: TestClient) -> None:
+    r = client.get("/today/afford", params={"amount": "100.00"})
+    assert r.status_code == 200
+    field = _html.resolve_one(r.text, by_id("afford"))
+    assert field.get("value") == "100.00"
+    assert not field.has_attr("aria-invalid")
+    assert not _html.exists(r.text, by_id("afford-error"))
+
+
+def test_today_page_invalid_amount_shows_one_error(client: TestClient) -> None:
+    html = client.get("/today", params={"amount": "abc"}).text
+    assert _html.count(html, by_id("afford-error")) == 1
+    assert _html.resolve_one(html, today.afford_amount).get("value") == "abc"
 
 
 def test_afford_endpoint_major_units_fallback(client: TestClient) -> None:
@@ -207,3 +243,9 @@ def test_today_stat_labels_carry_their_bar_glyph(client: TestClient) -> None:
     assert "spent █" in stats_text
     assert "committed ▒" in stats_text
     assert "left ░" in stats_text
+
+
+def test_today_page_without_amount_shows_no_afford_error(client: TestClient) -> None:
+    html = client.get("/today").text
+    assert not _html.exists(html, by_id("afford-error"))
+    assert _html.resolve_one(html, today.afford_amount).get("value") == ""

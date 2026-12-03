@@ -1,0 +1,13 @@
+{# fragment: today/afford-input
+   Inputs: afford (view_models.AffordPanel), base_ccy; oob (optional): swap the field out of band.
+   The Can-I-afford field. A 422 answer carries it with the typed text and the error link (T-UR103). #}
+<span class="rd-input rd-input--afford"
+      id="afford-field"
+      {% if oob %} hx-swap-oob="outerHTML"{% endif %}><input class="rd-input__control rd-input__control--end"
+       id="afford"
+       name="amount"
+       inputmode="decimal"
+       autocomplete="off"
+       value="{{ afford.input_text }}"
+       data-js="amount-input"
+       {% if afford.invalid %}aria-invalid="true" aria-describedby="afford-error"{% endif %}><span class="rd-input__suffix">{{ base_ccy }}</span></span>

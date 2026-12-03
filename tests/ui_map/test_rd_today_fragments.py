@@ -72,7 +72,9 @@ def test_afford_panel_invalid_state_has_message_and_no_result() -> None:
         "Enter an amount, like 250.00",
         "",
     )
-    assert _html.text_of(_render("today/afford-result", afford=panel), by_id("afford-result")) == ""
+    html = _render("today/afford-result", afford=panel)
+    assert _html.text_of(html, by_id("afford-result")) == "▲ Enter an amount, like 250.00"
+    assert _html.text_of(html, by_id("afford-error")) == "▲ Enter an amount, like 250.00"
 
 
 def test_afford_panel_groups_the_typed_amount_like_the_handoff() -> None:
