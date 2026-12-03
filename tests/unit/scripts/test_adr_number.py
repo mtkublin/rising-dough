@@ -281,3 +281,35 @@ def test_move_rerun_repairs_links_left_by_a_partial_run(
     assert M.main(["move", "0002-b", "--to", "historical"]) == 0
     assert _read(root, "docs/late.md").count("historical") == 2
     assert _read(root, "docs/adr/README.md") == before
+
+
+def test_numbered_drafts_land_in_main_table_not_historical() -> None:
+    readme = (
+        "| # | Title |\n|---|---|\n"
+        "| 0001 | [A](0001-a.md) |\n| NNNN | [D](NNNN-d.md) |\n| NNNN | [E](NNNN-e.md) |\n\n"
+        "## Historical\n\n| # | Title |\n|---|---|\n| 0002 | [B](historical/0002-b.md) |\n"
+    )
+    files = {
+        "docs/adr/README.md": readme,
+        "docs/adr/NNNN-d.md": "# ADR-NNNN\n",
+        "docs/adr/NNNN-e.md": "# ADR-NNNN\n",
+    }
+    _, texts, ambiguous = M.apply(files, [("NNNN-d.md", 3), ("NNNN-e.md", 4)])
+    assert ambiguous == []
+    main_tbl, hist = texts["docs/adr/README.md"].split("## Historical")
+    assert [ln[:6] for ln in main_tbl.splitlines() if ln.startswith("| 0")] == [
+        "| 0001",
+        "| 0003",
+        "| 0004",
+    ]
+    assert [ln[:6] for ln in hist.splitlines() if ln.startswith("| 0")] == ["| 0002"]
+
+
+def test_untracked_draft_is_renamed_without_git_mv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    (root / "docs/adr/NNNN-new.md").write_text("# ADR-NNNN\n", encoding="utf-8")
+    assert M.main([]) == 0
+    assert not (root / "docs/adr/NNNN-new.md").exists()
+    assert (root / "docs/adr/0004-new.md").read_text(encoding="utf-8") == "# ADR-NNNN\n"
