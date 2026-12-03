@@ -287,3 +287,87 @@ def test_main_fails_open(
 def test_chain_kind(command: str, kind: str) -> None:
     parts = guard.segments(command)
     assert guard.worst(k for k in (guard.run_kind(p) for p in parts) if k) == kind
+
+
+_RETIRED_CASES = [
+    "docs/runs/2026-12-01-run.md",
+    "docs/runs/sub/x.md",
+    "docs/plans/docs-diet/HANDOFF.md",
+    "docs/plans/a/b/HANDOFF-2.md",
+    "docs/plans/docs-diet/operator-decisions-2026-12-01.md",
+    "docs/plans/docs-diet/operator-options.md",
+    "docs/plans/docs-diet/operator-options-2026.txt",
+    "docs/plans/docs-diet/operator-review-2026-12-01.md",
+]
+_ALLOWED_DOCS = [
+    "docs/plans/docs-diet/README.md",
+    "docs/reference/x.md",
+    "docs/adr/NNNN-x.md",
+    "docs/runs.md",
+    "docs/plans/docs-diet/tasks.md",
+]
+
+
+@pytest.mark.parametrize("path", _RETIRED_CASES)
+def test_retired_doc_denies_with_reason(path: str) -> None:
+    reason = guard.retired_doc(path)
+    assert reason == guard.RETIRED_REASON.format(path=path)
+    assert "parent issue Status section" in reason
+
+
+@pytest.mark.parametrize("path", _ALLOWED_DOCS)
+def test_retired_doc_allows_neighbours(path: str) -> None:
+    assert guard.retired_doc(path) is None
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit", "NotebookEdit"])
+def test_decide_write_normalises_absolute_path(tool: str) -> None:
+    key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+    cwd = "/repo/wt"
+    denied = guard.decide_write(tool, {key: f"{cwd}/docs/runs/a.md"}, cwd)
+    assert denied.reason == guard.RETIRED_REASON.format(path="docs/runs/a.md")
+    assert guard.decide_write(tool, {key: f"{cwd}/docs/adr/x.md"}, cwd).reason is None
+    assert guard.decide_write("Read", {"file_path": f"{cwd}/docs/runs/a.md"}, cwd).reason is None
+
+
+def test_run_pre_denies_write_for_main_session_without_role() -> None:
+    payload = {
+        "tool_name": "Write",
+        "cwd": "/repo",
+        "tool_input": {"file_path": "/repo/docs/plans/p/HANDOFF.md"},
+    }
+    out = guard.run_pre(payload, 1.0)
+    assert out is not None
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    ok = {**payload, "tool_input": {"file_path": "/repo/docs/plans/p/README.md"}}
+    assert guard.run_pre(ok, 1.0) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo x > docs/runs/a.md",
+        "echo x >> docs/plans/p/HANDOFF.md",
+        "echo x | tee docs/plans/p/operator-decisions-2026-12-01.md",
+        "echo x | tee -a docs/runs/a.md",
+        "echo x >docs/plans/p/operator-options.md",
+        "cat > docs/runs/a.md <<'EOF'\nbody\nEOF",
+    ],
+)
+def test_bash_redirect_into_retired_path_denied_for_any_agent(command: str) -> None:
+    assert guard.bash_retired_write(command) is not None
+    out = guard.run_pre({"tool_name": "Bash", "tool_input": {"command": command}}, 1.0)
+    assert out is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo x > docs/plans/p/README.md",
+        "cat docs/runs/a.md",
+        "echo 'docs/runs/a.md' > /dev/null",
+        "cat > f <<'EOF'\n> docs/runs/a.md\nEOF",
+    ],
+)
+def test_bash_other_commands_allowed(command: str) -> None:
+    assert guard.bash_retired_write(command) is None
