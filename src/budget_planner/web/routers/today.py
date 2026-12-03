@@ -76,10 +76,7 @@ def today(
         "pages/today/index.html",
         nav_current="today",
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
-        afford=today_data.afford_panel(
-            afford_state, base_ccy, typed=None if afford_state.result else amount
-        ),
-        oob=False,
+        afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,
             today_d,

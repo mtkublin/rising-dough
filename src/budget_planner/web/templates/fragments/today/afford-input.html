@@ -3,7 +3,7 @@
    The Can-I-afford field. A 422 answer carries it with the typed text and the error link (T-UR103). #}
 <span class="rd-input rd-input--afford"
       id="afford-field"
-      {% if oob %} hx-swap-oob="outerHTML"{% endif %}><input class="rd-input__control rd-input__control--end"
+      {% if oob is defined and oob %} hx-swap-oob="outerHTML"{% endif %}><input class="rd-input__control rd-input__control--end"
        id="afford"
        name="amount"
        inputmode="decimal"
