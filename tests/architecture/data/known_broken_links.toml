@@ -54,28 +54,3 @@ reason = "pre-existing, T-DD11 cleanup"
 file = "docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md"
 target = "0066-multi-agent-orchestration.md"
 reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/plans/ui-redesign/operator-decisions-2026-11-26.md"
-target = "../../runs/2026-11-24-ui-sourdough.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/plans/ui-redesign/operator-decisions-2026-11-26.md"
-target = "../../runs/2026-11-26-handoff-reference-comparison.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/plans/ui-redesign/operator-options-2026-11-26.md"
-target = "../../adr/0151-designer-followup-answers-2026-11-23.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/plans/ui-redesign/tasks.md"
-target = "../../audits/2026-11-25-t-ur10b-planned-recurring-dialogs.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/plans/ui-redesign/tasks.md"
-target = "../../runs/2026-11-26-handoff-reference-comparison.md"
-reason = "pre-existing, T-DD11 cleanup"

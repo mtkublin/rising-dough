@@ -85,7 +85,7 @@ Amendment 2026-11-26 (T-UR00b, operator option D1-a): `placeholder` is an allowe
 
 ## Amendment 2026-11-26 (operator decisions 2026-11-26)
 
-Source: [operator-decisions-2026-11-26.md](../plans/ui-redesign/operator-decisions-2026-11-26.md).
+Source: [operator-decisions-2026-11-26.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-26.md).
 
 - **Overlay op `insert_row` (D8-E).** Copies an existing element's markup within the same parent and changes text and allowed attributes only. Tags, classes, ids, CSS and JS of the copy are those of the source element. `test_handoff_overlay.py` accepts only that and rejects any other structural op. First use: the 11th account row of the `delete-account` backdrop.
 - **Seed modifier "archive after seeding" (D1-c(i)).** Modifier `picker-handoff-list` archives the four extra categories after seeding, for the two category-picker pages (`category-picker`, `category-picker--no-match`), so the count rows read 20 as in the handoff.

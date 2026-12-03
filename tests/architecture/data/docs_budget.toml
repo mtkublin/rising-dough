@@ -2,4 +2,5 @@
 # more than 5% under (lower the baseline then). Counted with str.split().
 claude_md_words = 1994
 # 2026-12-03 T-DD11 DD11REF: +3770 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
-searchable_docs_words = 157308
+# 2026-12-03 T-DD06 DD06C: imported plans deleted (157308 -> 59410)
+searchable_docs_words = 59410

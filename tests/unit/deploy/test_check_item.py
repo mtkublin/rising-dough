@@ -224,23 +224,52 @@ _STATUS = "- **Status**: Accepted"
 _ADR = "docs/adr/0130-prevention.md"
 
 
-def test_frozen_adr_may_change_only_its_status_line() -> None:
-    f = check_item.frozen_adr_problems
-    frozen = {"0130-prevention"}
-    assert f(frozen, {_ADR: ["- **Status**: Accepted", "- **Status**: Superseded"]}) == []
-    assert f(frozen, {_ADR: [_STATUS, "a new rule"]}) == [
-        f"{_ADR}: frozen ADR changed outside its status line "
+def _fail(path: str = _ADR) -> list[str]:
+    return [
+        f"{path}: frozen ADR changed outside its status line and link targets "
         "(edit docs/reference/ instead; ADR-0156 §7)"
     ]
-    assert f(frozen, {"docs/adr/0001-other.md": ["anything"]}) == []
-    assert f(set(), {_ADR: ["anything"]}) == []
-    assert check_item.check_frozen_adrs(frozen, {_ADR: ["x"]}).level == "FAIL"
-    assert check_item.check_frozen_adrs(set(), {_ADR: ["x"]}).line() == "PASS frozen-adrs: 0 frozen"
 
 
-def test_changed_lines_collects_added_and_removed_per_path() -> None:
-    diff = "--- a/docs/adr/a.md\n+++ b/docs/adr/a.md\n@@ -1 +1 @@\n-old\n+new\n"
-    assert check_item.changed_lines(diff) == {"docs/adr/a.md": ["old", "new"]}
+def test_frozen_adr_status_line_change_passes() -> None:
+    f = check_item.frozen_adr_problems
+    hunk = ["-- **Status**: Accepted", "+- **Status**: Superseded"]
+    assert f({"0130-prevention"}, {_ADR: [hunk]}) == []
+    assert f({"0130-prevention"}, {"docs/adr/0001-other.md": [["+anything"]]}) == []
+    assert f(set(), {_ADR: [["+anything"]]}) == []
+
+
+def test_frozen_adr_link_target_only_change_passes() -> None:
+    hunk = ["-See [a](../plans/x.md) and [b](y.md).", "+See [a](https://h/x.md) and [b](z.md)."]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == []
+
+
+def test_frozen_adr_link_text_change_fails() -> None:
+    hunk = ["-See [a](x.md).", "+See [renamed](y.md)."]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+
+
+def test_frozen_adr_prose_change_fails() -> None:
+    hunk = ["-See [a](x.md) now.", "+See [a](y.md) later."]
+    f = check_item.frozen_adr_problems
+    assert f({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+    assert check_item.check_frozen_adrs({"0130-prevention"}, {_ADR: [hunk]}).level == "FAIL"
+    assert (
+        check_item.check_frozen_adrs(set(), {_ADR: [hunk]}).line() == "PASS frozen-adrs: 0 frozen"
+    )
+
+
+def test_frozen_adr_unequal_line_count_fails() -> None:
+    hunk = ["-[a](x.md)", "+[a](y.md)", "+a new rule"]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [["+[a](y.md)"]]}) == _fail()
+
+
+def test_changed_hunks_splits_signed_lines_per_hunk() -> None:
+    diff = (
+        "--- a/docs/adr/a.md\n+++ b/docs/adr/a.md\n@@ -1 +1 @@\n-old\n+new\n@@ -5 +5 @@\n-x\n+y\n"
+    )
+    assert check_item.changed_hunks(diff) == {"docs/adr/a.md": [["-old", "+new"], ["-x", "+y"]]}
 
 
 def test_load_frozen_reads_stems() -> None:

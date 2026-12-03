@@ -25,7 +25,7 @@ Open: `--apply`, D4 PR slimming.
 ### ◻ T-DD06 [S] Delete closed docs → T-DD02, T-DD03, T-DD04, T-DD05, T-DD10
 Per inventory: v1, v2, v3 rest, quality-audit rest, ci-speed, ui-test-harness, ui-redesign, gamification plan, v4, `runs/`, pre-v3.3.0 `audits/`, `initial_reqirements.txt`. Compress CHANGELOG to release lines. Fix broken doc links (link checker over `docs/`, ADRs included).
 
-Open: ui-redesign, v2, v4, gamification after T-DD05 `--apply`.
+Open: none (imported plans deleted, DD06C).
 
 ### ✅ T-DD07 [P] Structure guard and ADR status format → T-DD06
 Architecture test: `docs/` top level matches the target structure; every ADR has `- **Status**: <Accepted|Proposed|Superseded|Deprecated>`; a plan dir whose tasks are all ✅ fails; no test reads `docs/plans/**`.

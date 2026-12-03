@@ -6,7 +6,7 @@ Amends: ADR-0038 (Recurring form field order), ADR-0047 (Recurring formula UI ch
 
 ## Context
 
-Manual visual-audit `docs/plans/v2/manual-audit.md` ids #15, #16, #17, #20, #21 flagged
+Manual visual-audit `https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v2/manual-audit.md` ids #15, #16, #17, #20, #21 flagged
 that the Add-entry modal still diverged from the designer handoff:
 
 - Add Planned + Add Recurring overlays still carried the legacy `.form-stack`
