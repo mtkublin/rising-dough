@@ -171,7 +171,7 @@ The "cyclomatic-complexity gate: deferred" alternative above is superseded. `xen
 
 ## Amendment 2026-11-22 (T-Q232): closing gate, final allowlist inventory
 
-- **Gate.** `tests/architecture/test_closing_gate.py` (G32) fails when any allowlist file other than `template_logic.toml` has an `[[entry]]` row or a non-zero `[ceilings]` value, when a `[[permanent]]` / `[[framework]]` row has no `reason` or its path is not named in this ADR, and when `template_logic.toml` holds more than 83 entries or an entry without a `T-UR` owner (`owner = "T-URnn"`, a task of https://github.com/mtkublin/rising-dough/issues/123). T-UR15 deletes the carve-out with the last entry.
+- **Gate.** `tests/architecture/test_closing_gate.py` (G32) fails when any allowlist file other than `template_logic.toml` has an `[[entry]]` row or a non-zero `[ceilings]` value, when a `[[permanent]]` / `[[framework]]` row has no `reason` or its path is not named in this ADR, and when `template_logic.toml` holds more than 83 entries or an entry without a `T-UR` owner (`owner = "T-URnn"`, a task of `docs/plans/ui-redesign/tasks.md`). T-UR15 deletes the carve-out with the last entry.
 - **Carve-out (operator, 2026-11-22).** `template_logic.toml`: 83 `[[entry]]` rows over 51 old templates, tagged by owner: T-UR02 3, T-UR04 1, T-UR06 4, T-UR08 11, T-UR09 9, T-UR10 11, T-UR13 6, T-UR14 7, T-UR24 4, T-UR15 27 (shared components, deleted in the final sweep).
 - **Kept rows, named here (reason is in each TOML row; none is burn-down debt).**
   - `functional_first.toml` `[[permanent]]` (2): `src/budget_planner/config.py [hidden-cache]`, `src/budget_planner/clock.py [module-state]`
