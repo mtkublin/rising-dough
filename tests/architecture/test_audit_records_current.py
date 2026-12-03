@@ -2,21 +2,25 @@
 # ruff: noqa: E501
 """ADR docs-structure §3: frontend audit records are kept for the current release cycle only (T-DD06, T-DD12).
 
-No ``docs/audits/<date>-*.md`` may be dated before the latest release tag; release bookkeeping deletes them.
+No ``docs/audits/<date>-*.md`` may be dated before the latest release; release bookkeeping deletes them.
 """
 
 from __future__ import annotations
 
 import re
-import subprocess
+from datetime import date
+
+import pytest
 
 from tests.architecture._ratchet import REPO_ROOT
 
 AUDITS = REPO_ROOT / "docs" / "audits"
+CHANGELOG = REPO_ROOT / "docs" / "CHANGELOG.md"
+RELEASE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) v\d+\.\d+\.\d+: ")
 RECORD = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
 TEACH = (
     "Audit records are kept for the current release cycle only: remove docs/audits/<date>-*.md dated before "
-    "the latest release tag during release bookkeeping."
+    "the latest release during release bookkeeping."
 )
 
 
@@ -30,27 +34,31 @@ def stale_records(names: list[str], release_date: str) -> list[str]:
     return stale
 
 
-def _git(*args: str) -> str:
-    done = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        ["git", *args],  # noqa: S607 - git from PATH
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
+def latest_release_date(text: str) -> date:
+    """Date of the first (newest) ``- YYYY-MM-DD vX.Y.Z:`` line of a CHANGELOG body."""
+    for line in text.splitlines():
+        match = RELEASE.match(line)
+        if match:
+            return date.fromisoformat(match.group(1))
+    raise AssertionError(
+        "no release line in docs/CHANGELOG.md: the audit-currency guard cannot run"
     )
-    return done.stdout.strip()
 
 
 def test_no_audit_record_predates_the_latest_release() -> None:
-    tag = _git("describe", "--tags", "--abbrev=0")
-    assert tag, "no release tag reachable from HEAD: the audit-currency guard cannot run"
-    release_date = _git("log", "-1", "--format=%cs", tag)
+    release_date = latest_release_date(CHANGELOG.read_text(encoding="utf-8")).isoformat()
     names = [p.name for p in AUDITS.glob("*.md")]
     stale = stale_records(names, release_date)
-    assert not stale, f"\n{TEACH} (latest release {tag}, {release_date})\n" + "\n".join(
+    assert not stale, f"\n{TEACH} (latest release {release_date})\n" + "\n".join(
         f"  - {s}" for s in stale
     )
+
+
+def test_latest_release_date_is_first_release_line() -> None:
+    text = "# C\n\n- Unreleased: x.\n- 2026-11-28 v3.3.0: a.\n- 2026-11-24 v3.2.1: b.\n"
+    assert latest_release_date(text) == date(2026, 11, 28)
+    with pytest.raises(AssertionError):
+        latest_release_date("- Unreleased: x.\n")
 
 
 def test_stale_records_by_date() -> None:
