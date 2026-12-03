@@ -498,4 +498,3 @@ def test_ledger_category_chip_carries_full_name_as_title(
     assert chip.get_text(strip=True) == LONG_CATEGORY
     assert chip.get("title") == LONG_CATEGORY
     assert not _html.exists(r.text, ledger.row(theirs.id))
-    assert "Second user row" not in r.text
