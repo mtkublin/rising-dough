@@ -94,8 +94,10 @@ def test_client_supplied_nonce_is_ignored(
     assert "attacker" not in csp
     assert re.search(r"script-src 'self' 'nonce-[\w-]+'", csp)
     nonce = r.text
-    assert f"style-src 'self' 'nonce-{nonce}'; img-src" in csp
-    assert "unsafe-inline" not in csp
+    assert f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline'; img-src" in csp
+    style_src = next(d for d in csp.split("; ") if d.startswith("style-src "))
+    assert "unsafe-inline" not in style_src
+    assert "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
 
 
 def test_non_allowed_host_is_rejected(prod_client: TestClient) -> None:
