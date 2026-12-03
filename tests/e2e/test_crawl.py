@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control
+from tests.e2e.crawl.dom import Control, normalise_name
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -182,7 +182,7 @@ def crawl_page(
         # run but not inventoried per page: whether a page activates the shell
         # control depends on run order, and the inventory must not.
         if via is None or not via.shell:
-            entry = control.inventory(via.name if via else None)
+            entry = control.inventory(normalise_name(via.name) if via else None)
             reason = skip_reason(control)
             if reason:
                 entry["skipped"] = reason
@@ -274,6 +274,13 @@ def test_known_bug(
     )
     needle = KNOWN_BUGS[route_template][1]
     assert not [p for p in problems if needle in p]
+
+
+def test_normalise_month_label() -> None:
+    """The period-picker trigger label must not leak the current month (T-UR108)."""
+    assert normalise_name("December 2026 \u25be") == "{month} \u25be"
+    assert normalise_name("2026 \u25be") == "2026 \u25be"
+    assert normalise_name("Jan") == "Jan"
 
 
 def test_inventory_covers_exactly_the_pages() -> None:
