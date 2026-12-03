@@ -26,6 +26,7 @@ from budget_planner.web.view_models import (
     BudgetPeriod,
     bar_cells,
     day_month,
+    hue_rules,
     month_period,
     period_note,
 )
@@ -244,6 +245,8 @@ class AnalyticsPageView:
     has_flow: bool
     largest: tuple[LargestItemView, ...]
     period: BudgetPeriod
+    color_rules: str = ""
+    """Nonce'd style rules for the custom hues of the spend rows (presets need none)."""
 
 
 def analytics_period(
@@ -303,4 +306,5 @@ def analytics_page(
             for item in bundle.largest_items
         ),
         period=analytics_period(picked, bundle, view_year),
+        color_rules=hue_rules(colors.get(row.category_id) for row in bundle.spend_by_category),
     )

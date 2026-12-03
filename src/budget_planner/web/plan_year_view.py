@@ -20,6 +20,7 @@ from budget_planner.web.view_models import (
     BudgetPeriod,
     PeriodPicker,
     PickerCell,
+    hue_rules,
     month_name,
 )
 
@@ -164,6 +165,7 @@ class YearPage:
     scope_labels: Mapping[
         str, str
     ]  # the editor's chip texts (``tier_labels``, one source with the dialog)
+    color_rules: str = ""  # nonce'd style rules for custom category hues (presets need none)
 
 
 def _cell(
@@ -269,6 +271,9 @@ def year_page(
         period=year_period(selected),
         reload_url=f"{YEAR_TAB_URL}{selected}",
         scope_labels=tier_labels(current_month),
+        color_rules=hue_rules(
+            (*(r.category_color for r in budgeted), *(u.category_color for u in unset))
+        ),
     )
 
 

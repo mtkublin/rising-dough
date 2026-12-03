@@ -9,12 +9,13 @@ this module does no I/O and reads no clock (``today`` comes in as an argument).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
@@ -277,6 +278,14 @@ class BudgetView:
     left_text: str = ""
     no_budgets: bool = False
     """True while no listed category has a budget (the tab then prints the "set budget" hint)."""
+    color_rules: str = ""
+    """Nonce'd style rules for the custom category hues of the rows (presets need none)."""
+
+
+def hue_rules(colors: Iterable[str | None]) -> str:
+    """One style rule per distinct custom hue among stored ``colors`` (presets need none)."""
+    rules = (category_colors.category_color(c).rule for c in colors if c)
+    return "".join(dict.fromkeys(rule for rule in rules if rule))
 
 
 def _delta_kind(delta_minor: int) -> DeltaKind:
@@ -355,6 +364,7 @@ def budget_view(
         period_total_days=(summary.next_income_date - summary.period_start).days or 1,
         left_text=(format_figure(totals.remaining_minor, base_currency) if base_currency else ""),
         no_budgets=not lines,
+        color_rules=hue_rules(line.line.category_color for line in every),
     )
 
 

@@ -39,6 +39,11 @@
       <li>• one-off override</li>
       <li>– unset</li>
     </ul>
+    {% if year_page.color_rules %}
+      <style nonce="{{ csp_nonce }}">
+          {{ year_page.color_rules|safe }}
+      </style>
+    {% endif %}
     <div class="rd-table-scroll rd-year__scroll"
          tabindex="0"
          role="region"
