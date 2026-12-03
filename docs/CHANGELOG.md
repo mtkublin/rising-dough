@@ -1,5 +1,21 @@
 # Changelog
 
+2026-12-03 T-PR01/T-PR02: host agent image prune after a successful converge, low-disk guard before pull, full-disk status write (ADR-0111 amendment) (4b8fd39c).
+
+2026-12-03 T-PR03: replication probe timeout, tolerant status write, compose healthcheck (ADR-0119 amendment) (5160058a).
+
+2026-12-03 T-PR10: /health/host and /health/host/warning (ADR-0155) (c7adc531).
+
+2026-12-03 T-UR101: audit overflow check skips scroll containers (113a05e4).
+
+2026-12-03 T-UR102: legend e2e uses the clock seam (1e390647).
+
+2026-12-03 T-UR103: invalid afford input keeps the typed value (5780b846).
+
+2026-12-03 T-UR104: ledger category chip title (1e390647).
+
+2026-12-03 T-UR108: crawl inventory month-agnostic (621016de).
+
 2026-11-28 BASELINES (T-UR65): accepted-UI visual baselines; ADR-0154 amendment: the baseline root is not old frontend (6671480b).
 
 2026-11-28 POLISH (T-UR16): recently-deleted tables fit at 1024, ledger kebabs align at 320, retired visual harness code removed (c1042302).

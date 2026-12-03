@@ -5,17 +5,20 @@
 
 ---
 
-### ◻ T-PR01 [P] Host agent prunes unused images after a successful converge
+### ✅ T-PR01 [P] Host agent prunes unused images after a successful converge
 - Scope: after a successful converge (and after the no-op "already converged" success), run `docker image prune -af`; a prune failure is logged and never fails the converge. Rollback to `previous_ref` then re-pulls (accepted).
 - Source: HANDOFF A1; ADR-0111 amendment 2026-12-03.
+- Done 2026-12-03: merge 4b8fd39c.
 
-### ◻ T-PR02 [P] Agent refuses to pull on low disk and reports failure on a full disk
+### ✅ T-PR02 [P] Agent refuses to pull on low disk and reports failure on a full disk
 - Scope: before `compose pull`, if free space on the Docker data filesystem is under 1.5 GiB, first prune unused images, re-check, and if still low fail with status error code `disk_low` (back-off as other failures). Status writes: when the atomic tmp+rename write fails with `OSError` (ENOSPC), fall back to rewriting the existing status file in place, padded with JSON whitespace to a fixed size (pre-allocated by every successful write), so `release.yml` sees `failed` / `disk_low` instead of timing out.
 - Source: HANDOFF A2; ADR-0111 amendment 2026-12-03.
+- Done 2026-12-03: merge 4b8fd39c.
 
-### ◻ T-PR03 [P] Harden the replication probe
+### ✅ T-PR03 [P] Harden the replication probe
 - Scope: wrap `litestream generations` in `timeout` (60 s; on timeout report error code `generations_timeout`); a failed `write_status` logs to stderr and the loop continues (no exit under `set -eu`, no hang); compose `healthcheck` on the status file's age (unhealthy when older than 15 min, matching ADR-0119's probe heartbeat limit). `restart: unless-stopped` does not restart an unhealthy container by itself, so the healthcheck makes the state visible in `docker ps` and to the host agent and diagnostics; no autoheal tooling.
 - Source: HANDOFF A3; ADR-0119 amendment 2026-12-03.
+- Done 2026-12-03: merge 5160058a.
 
 ### ◻ T-PR04 [S] Find the rest of the disk use (operator)
 - Scope: operator-run, needs sudo on prod. Find what else fills the root filesystem beyond old images.
@@ -25,9 +28,10 @@
 - Scope: operator decision pending: journal group on the host versus a `workflow_dispatch` diagnostics workflow.
 - Source: HANDOFF A5.
 
-### ◻ T-PR10 [P] Host resource health path
+### ✅ T-PR10 [P] Host resource health path
 - Scope: `/health/host` (critical) and `/health/host/warning`, thresholds and behaviour per ADR-0155.
 - Source: ADR-0155.
+- Done 2026-12-03: merge c7adc531.
 
 ### ◻ T-PR11 [S] Add the two UptimeRobot monitors after the release (operator) → T-PR10
 - Scope: operator adds the monitors for `/health/host` and `/health/host/warning` after the release (ADR-0155 §7).
