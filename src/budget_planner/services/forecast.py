@@ -300,6 +300,7 @@ def _current_month_budget_totals(
         today=today,
         base_currency=base_currency,
         display_timezone=display_timezone,
+        skip_unconvertible=True,
     )
     return summary.totals
 

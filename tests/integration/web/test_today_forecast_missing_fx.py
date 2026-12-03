@@ -8,10 +8,22 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.domain.accounts import NewAccount
-from budget_planner.repositories import accounts as accounts_repo
+from budget_planner.domain.budgets import NewBudgetDefault
+from budget_planner.domain.categories import NewCategory
+from budget_planner.domain.enums import Direction
+from budget_planner.domain.planned import NewPlannedTransaction
+from budget_planner.domain.transactions import NewTransaction
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    budgets as budgets_repo,
+    categories as categories_repo,
+    planned as planned_repo,
+    transactions as transactions_repo,
+)
 from tests.ui_map import _html, plan_forecast, today
 
 NOTE = "rate unavailable for USD: left out of totals"
@@ -93,3 +105,50 @@ def test_other_users_unconvertible_account_is_absent(
     assert today_page.status_code == forecast_page.status_code == 200
     assert not _html.exists(today_page.text, today.rate_note)
     assert not _html.exists(forecast_page.text, plan_forecast.rate_note)
+
+
+def _spend_and_plan(
+    db: sqlite3.Connection, account_id: int, category_id: int, spent: int, planned: int
+) -> None:
+    today_d = clock.today_local(Settings())
+    transactions_repo.create(
+        db,
+        1,
+        NewTransaction(
+            operation_date=today_d, category_id=category_id, account_id=account_id, amount=spent
+        ),
+    )
+    planned_repo.create(
+        db,
+        1,
+        NewPlannedTransaction(
+            operation_date=today_d, category_id=category_id, account_id=account_id, amount=planned
+        ),
+    )
+    db.commit()
+
+
+def test_unrated_accounts_transactions_and_planned_rows_leave_the_budget_out(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    food = categories_repo.create(db, 1, NewCategory(name="Food", direction=Direction.EXPENSE)).id
+    budgets_repo.set_default(db, 1, NewBudgetDefault(category_id=food, amount=100000))
+    zloty = accounts_repo.create(
+        db, 1, NewAccount(name="Zloty", currency="PLN", opening_balance=100000)
+    ).id
+    dollars = accounts_repo.create(
+        db, 1, NewAccount(name="Dollars", currency="USD", opening_balance=100000)
+    ).id
+    _spend_and_plan(db, zloty, food, 3000, 2000)
+    stats = _html.text_of(client.get("/today").text, today.stats)
+    assert "30.00" in stats  # spent: the PLN transaction only
+    _spend_and_plan(db, dollars, food, 5000, 4000)
+    forecast_before = _hero(client)
+    page = client.get("/today")
+    assert page.status_code == 200
+    assert _html.text_of(page.text, today.stats) == stats
+    assert _html.text_of(page.text, today.rate_note) == NOTE
+    forecast = client.get("/plan?tab=forecast")
+    assert forecast.status_code == 200
+    assert _html.text_of(forecast.text, plan_forecast.hero) == forecast_before
+    assert _html.text_of(forecast.text, plan_forecast.rate_note) == NOTE

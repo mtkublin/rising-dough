@@ -18,6 +18,7 @@ from typing import Final, Literal
 
 from fastapi import Request
 
+from budget_planner.config import Settings
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.category_colors import category_color
@@ -26,6 +27,7 @@ from budget_planner.domain.money import divide_minor_units, format_figure
 from budget_planner.repositories import accounts as accounts_repo
 from budget_planner.services import (
     balance as balance_service,
+    budget as budget_service,
     categories as categories_service,
     fortune as fortune_service,
     fx as fx_service,
@@ -132,6 +134,28 @@ def collect_account_rows(
         CurrencyTotal(currency=ccy, total_minor=total) for ccy, total in sorted(per_ccy.items())
     )
     return rows, totals
+
+
+def budget_summary(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    year: int,
+    month: int,
+    today: date,
+    settings: Settings,
+) -> budget_service.MonthSummary:
+    """The month summary behind the hero; an unrated currency is left out (T-UR100)."""
+    return budget_service.month_summary(
+        conn,
+        user_id,
+        year,
+        month,
+        today=today,
+        base_currency=settings.base_currency,
+        display_timezone=settings.display_timezone,
+        skip_unconvertible=True,
+    )
 
 
 def pace_tag(spent: int, budgeted: int, today: date, year: int, month: int) -> PaceTag:

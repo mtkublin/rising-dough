@@ -118,6 +118,7 @@ def month_inputs(
         ],
         today=today,
         base_currency=fx.base_currency,
+        skip_unconvertible=True,
     )
     return list(zip(spent, committed, strict=True))
 

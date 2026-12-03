@@ -44,8 +44,10 @@ def _stub_summary(monkeypatch: pytest.MonkeyPatch, *, remaining: int, days_left:
         today: date,
         base_currency: str,
         display_timezone: str,
+        skip_unconvertible: bool,
     ) -> SimpleNamespace:
         assert display_timezone == "Europe/Warsaw"
+        assert skip_unconvertible  # Today leaves unrated currencies out (T-UR100)
         calls.summary.append((user_id, year, month, today, base_currency))
         return SimpleNamespace(
             days_until_next_income=days_left, totals=SimpleNamespace(remaining_minor=remaining)
