@@ -9,24 +9,29 @@ added suppressions and new top-level definitions (canonical-concept names flagge
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
 Usage: check_item.py --item <ID> [--work <branch>] [--owned <glob> ...]
-                     [--hotspots <glob> ...] [--allow-framework-rows]
+                     [--hotspots <glob> ...] [--allow-framework-rows] [--issue <n>]
        --work defaults to the current branch; when that is already ``wi/<work>/<ID>``
        the work branch is taken from it (never ``wi/wi/...``).
        --hotspots: scribe-owned files this item may touch (merged into the allowed set,
        reported separately). --allow-framework-rows: growth of ``[[framework]]``
        allowlist rows (permanent, ADR-0130 list) is WARN instead of FAIL.
+       --issue: also check the GitHub issue (T-DD10, docs-diet): a commit says
+       ``Closes #n``, every acceptance criterion is ticked, the declared docs impact is present.
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import importlib.util
 import re
 import subprocess  # nosec B404
 import sys
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
 
 HOTSPOTS = ("docs/CHANGELOG.md", "docs/adr/README.md", "docs/plans/*/tasks.md")
 ALLOWLISTS = "tests/architecture/allowlists/"
@@ -142,6 +147,79 @@ def check_audit(changed: Sequence[str], added: Sequence[str]) -> Finding:
     return Finding("FAIL", "audit", detail)
 
 
+_ADR_NEW = re.compile(r"^docs/adr/\d{4}-.+\.md$")
+
+
+def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[str]) -> Finding:
+    """The issue's declared docs impact is present in the diff."""
+    rules = {
+        "adr-new": ("a new docs/adr/NNNN-*.md", any(_ADR_NEW.match(p) for p in added)),
+        "adr-amend": (
+            "a changed docs/adr/*.md",
+            any(fnmatch.fnmatch(p, "docs/adr/*.md") for p in changed),
+        ),
+        "requirements": ("a changed docs/requirements.md", "docs/requirements.md" in changed),
+        "reference": (
+            "a changed docs/reference/**",
+            any(p.startswith("docs/reference/") for p in changed),
+        ),
+    }
+    value = docs_impact.strip()
+    if value == "none":
+        return Finding("PASS", "docs-impact", "none declared")
+    if value not in rules:
+        return Finding("FAIL", "docs-impact", f"unknown docs impact: {value or '(empty)'}")
+    need, present = rules[value]
+    if present:
+        return Finding("PASS", "docs-impact", value)
+    return Finding("FAIL", "docs-impact", f"{value} declared but the diff has no {need}")
+
+
+def check_issue_acceptance(ticks: Sequence[bool]) -> Finding:
+    """Every acceptance criterion line of the issue is ticked (``ticks``: check_issue.criteria)."""
+    if not ticks:
+        return Finding("FAIL", "issue-ac", "the issue has no acceptance criteria checklist")
+    open_n = list(ticks).count(False)
+    if open_n:
+        return Finding("FAIL", "issue-ac", f"{open_n} of {len(ticks)} criteria not ticked")
+    return Finding("PASS", "issue-ac", f"{len(ticks)} criteria ticked")
+
+
+def check_closes(messages: str, number: int) -> Finding:
+    """A commit message of the branch says ``Closes #n`` (also Fixes, Resolves)."""
+    pattern = re.compile(rf"(?i)\b(?:closes|fixes|resolves)\s+#{number}\b")
+    if pattern.search(messages):
+        return Finding("PASS", "closes", f"#{number}")
+    return Finding("FAIL", "closes", f"no commit says 'Closes #{number}'")
+
+
+def _issue_module() -> ModuleType:
+    """scripts/issues/check_issue.py (not a package): load it by path."""
+    path = Path(__file__).resolve().parents[1] / "issues" / "check_issue.py"
+    spec = importlib.util.spec_from_file_location("check_issue", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("check_issue", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def issue_findings(number: int, work: str, item: str) -> list[Finding]:
+    issue = _issue_module()
+    fields: dict[str, str] = issue.issue_fields(number, "")
+    branch = f"wi/{work}/{item}"
+    base = _git("merge-base", work, branch).strip()
+    changed = _git("diff", "--name-only", base, branch).split()
+    added = _git("diff", "--name-only", "--diff-filter=A", base, branch).split()
+    messages = _git("log", "--no-merges", "--format=%B", f"{base}..{branch}")
+    return [
+        check_closes(messages, number),
+        check_issue_acceptance(issue.criteria(fields.get("acceptance_criteria", ""))),
+        check_docs_impact(fields.get("docs_impact", ""), changed, added),
+    ]
+
+
 def added_lines(diff: str) -> list[tuple[str, str]]:
     """(path, text) for each added line of a unified diff with ``-U0``."""
     out: list[tuple[str, str]] = []
@@ -242,11 +320,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--owned", nargs="*", default=[])
     parser.add_argument("--hotspots", nargs="*", default=[])
     parser.add_argument("--allow-framework-rows", action="store_true")
+    parser.add_argument("--issue", type=int, default=0)
     args = parser.parse_args(argv)
     try:
         current = args.work or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
         work = resolve_work(current, args.item)
         findings = run(args.item, work, args.owned, args.hotspots, args.allow_framework_rows)
+        if args.issue:
+            findings += issue_findings(args.issue, work, args.item)
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1
