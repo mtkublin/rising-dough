@@ -11,12 +11,26 @@ slug (``NNNN-<slug>.md``, the index row) and the bare ``ADR-NNNN`` inside the dr
 rewritten; a bare ``ADR-NNNN`` anywhere else is ambiguous, is reported, and the script exits 1
 (nothing is written; name the slug in the reference, or number the drafts one at a time).
 
+Two more subcommands share the rewrite machinery (T-DD11 triage):
+
+* ``move <stem>... --to historical``: ``git mv`` each ADR into ``docs/adr/historical/``, rewrite
+  every inbound relative link and ``docs/adr/<stem>.md`` path in tracked text files, fix the moved
+  file's own outbound relative links and move its index row into the ``## Historical`` table.
+  Idempotent: a stem already in ``historical/`` is skipped.
+* ``renumber <stem> <new-number>``: rename the ADR, rewrite every mention of its full stem
+  (links, slugs), its own ``ADR-<old>`` and the ``[ADR-<old>](<stem>.md)`` link text, renumber its
+  index row. A bare ``ADR-<old>`` elsewhere is not guessed: it is listed (a duplicate number
+  means it may name the other ADR).
+
 Usage: adr_number.py [--dry-run]
+       adr_number.py move <stem>... --to historical [--dry-run]
+       adr_number.py renumber <stem> <new-number> [--dry-run]
 """
 
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import subprocess  # nosec B404
 import sys
@@ -25,7 +39,8 @@ from pathlib import Path
 
 ADR_DIR = "docs/adr"
 README = f"{ADR_DIR}/README.md"
-SKIP_PREFIXES = ("docs/design/",)
+# The triage records name old stems on purpose: they document the moves and renames.
+SKIP_PREFIXES = ("docs/design/", "docs/plans/docs-diet/adr-triage-")
 # Files that spell the placeholder as documentation or fixtures, never as a reference.
 SKIP_FILES = frozenset(
     {
@@ -151,8 +166,8 @@ def apply(
     return renames, texts, ambiguous
 
 
-def tracked_texts() -> dict[str, str]:
-    """Tracked text files that mention the placeholder (binaries and undecodable files skipped)."""
+def tracked_texts(needles: Sequence[str] = ("NNNN",), always: Sequence[str] = ()) -> dict[str, str]:
+    """Tracked text files with a needle, plus ``always`` (binary and undecodable skipped)."""
     out: dict[str, str] = {}
     for rel in _git("ls-files", "-z").split("\0"):
         path = Path(rel)
@@ -165,15 +180,212 @@ def tracked_texts() -> dict[str, str]:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        if "NNNN" in text:
+        if rel in always or any(n in text for n in needles):
             out[rel] = text
     return out
 
 
+HISTORICAL = f"{ADR_DIR}/historical"
+HISTORICAL_DIR = "historical"
+HISTORICAL_HEADING = "## Historical"
+_LINK = re.compile(r"(\]\()([^)\s#]+)((?:#[^)\s]*)?\))")
+_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+_LINK_TARGET = re.compile(r"\(([^)]+\.md)\)")
+
+
+def _skipped(path: str) -> bool:
+    return path in SKIP_FILES or path.startswith(SKIP_PREFIXES)
+
+
+def _is_relative(target: str) -> bool:
+    return not (_SCHEME.match(target) or target.startswith(("/", "#")))
+
+
+def _row_key(line: str) -> tuple[str, str]:
+    m = _ROW.match(line)
+    link = _LINK_TARGET.search(line)
+    return (m.group(1) if m else "9999", link.group(1).rsplit("/", 1)[-1] if link else "")
+
+
+def place_row(text: str, row: str, historical: bool) -> str:
+    """Insert ``row`` (no newline) at its sorted place in the main or the Historical table."""
+    lines = text.split("\n")
+    if historical and HISTORICAL_HEADING not in lines:
+        while lines and lines[-1] == "":
+            lines.pop()
+        lines += ["", HISTORICAL_HEADING, "", "| # | Title |", "|---|-------|", ""]
+    h = lines.index(HISTORICAL_HEADING) if HISTORICAL_HEADING in lines else len(lines)
+    rows = [
+        i for i, ln in enumerate(lines) if _ROW.match(ln) and ((i > h) if historical else (i < h))
+    ]
+    key = _row_key(row)
+    at = next((i for i in rows if _row_key(lines[i]) > key), None)
+    if at is None:
+        at = rows[-1] + 1 if rows else (h + 4 if historical else h)
+    lines.insert(at, row)
+    return "\n".join(lines)
+
+
+def _take_row(text: str, needle: str, main_table: bool) -> tuple[str, str | None]:
+    """Remove and return the index row containing ``needle`` from the main or Historical table."""
+    lines = text.split("\n")
+    h = lines.index(HISTORICAL_HEADING) if HISTORICAL_HEADING in lines else len(lines)
+    for i, ln in enumerate(lines):
+        if _ROW.match(ln) and needle in ln and ((i < h) == main_table):
+            row = lines.pop(i)
+            return "\n".join(lines), row
+    return text, None
+
+
+def apply_move(
+    files: Mapping[str, str], stems: Sequence[str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Pure core of ``move``. Returns (renames, new texts keyed by final path)."""
+    moves = {
+        f"{ADR_DIR}/{s}.md": f"{HISTORICAL}/{s}.md" for s in stems if f"{ADR_DIR}/{s}.md" in files
+    }
+    texts: dict[str, str] = {}
+    for path, old in files.items():
+        if _skipped(path):
+            continue
+        final = moves.get(path, path)
+        base_old, base_new = posixpath.dirname(path), posixpath.dirname(final)
+
+        def fix(m: re.Match[str], base_old: str = base_old, base_new: str = base_new) -> str:
+            target = m.group(2)
+            if not _is_relative(target):
+                return m.group(0)
+            resolved = posixpath.normpath(posixpath.join(base_old, target))
+            dest = moves.get(resolved, resolved)
+            if dest == resolved and base_old == base_new:
+                return m.group(0)
+            return f"{m.group(1)}{posixpath.relpath(dest, base_new)}{m.group(3)}"
+
+        text = _LINK.sub(fix, old)
+        for src, dst in moves.items():
+            text = re.sub(rf"(?<![A-Za-z0-9_./-]){re.escape(src)}", dst, text)
+        if final == README:
+            for src in moves:
+                needle = f"({HISTORICAL_DIR}/{posixpath.basename(src)})"
+                text, row = _take_row(text, needle, main_table=True)
+                if row is not None:
+                    text = place_row(text, row, historical=True)
+        if text != old:
+            texts[final] = text
+    return moves, texts
+
+
+def apply_renumber(
+    files: Mapping[str, str], stem: str, new_number: int
+) -> tuple[dict[str, str], dict[str, str], list[tuple[str, int]]]:
+    """Pure core of ``renumber``. Returns (renames, new texts, bare old-number mentions kept)."""
+    old, new = stem[:4], f"{new_number:04d}"
+    new_stem = f"{new}{stem[4:]}"
+    own = next((p for p in files if posixpath.basename(p) == f"{stem}.md"), None)
+    if own is None:
+        return {}, {}, []
+    own_final = f"{posixpath.dirname(own)}/{new_stem}.md"
+    bare = re.compile(rf"ADR-{old}(?![A-Za-z0-9])")
+    texts: dict[str, str] = {}
+    kept: list[tuple[str, int]] = []
+    for path, text0 in files.items():
+        if _skipped(path):
+            continue
+        final = own_final if path == own else path
+        text = re.sub(rf"(?<![A-Za-z0-9-]){re.escape(stem)}(?![A-Za-z0-9-])", new_stem, text0)
+        text = re.sub(
+            rf"\[ADR-{old}\](\([^)]*{re.escape(new_stem)}\.md[^)]*\))", rf"[ADR-{new}]\1", text
+        )
+        if path == own:
+            text = bare.sub(f"ADR-{new}", text)
+        if final == README:
+            for needle, main_table in (
+                (f"({new_stem}.md)", True),
+                (f"({HISTORICAL_DIR}/{new_stem}.md)", False),
+            ):
+                text, row = _take_row(text, needle, main_table)
+                if row is not None:
+                    row = re.sub(rf"^(\|\s*){old}(\s*\|)", rf"\g<1>{new}\g<2>", row)
+                    text = place_row(text, row, historical=not main_table)
+        if path != own:
+            kept += [(final, n) for n, ln in enumerate(text.split("\n"), 1) if bare.search(ln)]
+        if text != text0:
+            texts[final] = text
+    return {own: own_final}, texts, kept
+
+
+def _stem(arg: str) -> str:
+    return Path(arg).name.removesuffix(".md")
+
+
+def _write(renames: Mapping[str, str], texts: Mapping[str, str]) -> None:
+    for old, new in renames.items():
+        Path(new).parent.mkdir(parents=True, exist_ok=True)
+        _git("mv", old, new)
+    for path, text in texts.items():
+        Path(path).write_text(text, encoding="utf-8")
+
+
+def run_move(stems: Sequence[str], dry_run: bool) -> int:
+    todo = []
+    for s in stems:
+        if Path(f"{ADR_DIR}/{s}.md").is_file():
+            todo.append(s)
+        elif Path(f"{HISTORICAL}/{s}.md").is_file():
+            print(f"already historical: {s}")
+        else:
+            print(f"no such ADR: {s}")
+            return 2
+    files = tracked_texts(stems, always=[README, *(f"{ADR_DIR}/{s}.md" for s in todo)])
+    renames, texts = apply_move(files, todo)
+    for old, new in sorted(renames.items()):
+        print(f"{old} -> {new}")
+    for path in sorted(texts):
+        print(f"rewrite {path}")
+    if not dry_run:
+        _write(renames, texts)
+    return 0
+
+
+def run_renumber(stem: str, number: int, dry_run: bool) -> int:
+    own = next(
+        (p for p in (f"{ADR_DIR}/{stem}.md", f"{HISTORICAL}/{stem}.md") if Path(p).is_file()), ""
+    )
+    files = tracked_texts((stem, f"ADR-{stem[:4]}"), always=[README, own])
+    renames, texts, kept = apply_renumber(files, stem, number)
+    if not renames:
+        print(f"no such ADR: {stem}")
+        return 2
+    for old, new in renames.items():
+        print(f"{old} -> {new}")
+    for path in sorted(texts):
+        print(f"rewrite {path}")
+    for path, line in kept:
+        print(f"UNCHANGED bare ADR-{stem[:4]} (may name another ADR): {path}:{line}")
+    if not dry_run:
+        _write(renames, texts)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    args_in = list(sys.argv[1:] if argv is None else argv)
+    if args_in[:1] == ["move"]:
+        mv = argparse.ArgumentParser(prog="adr_number.py move")
+        mv.add_argument("stems", nargs="+")
+        mv.add_argument("--to", required=True, choices=["historical"])
+        mv.add_argument("--dry-run", action="store_true")
+        a = mv.parse_args(args_in[1:])
+        return run_move([_stem(x) for x in a.stems], a.dry_run)
+    if args_in[:1] == ["renumber"]:
+        rn = argparse.ArgumentParser(prog="adr_number.py renumber")
+        rn.add_argument("stem")
+        rn.add_argument("number", type=int)
+        rn.add_argument("--dry-run", action="store_true")
+        b = rn.parse_args(args_in[1:])
+        return run_renumber(_stem(b.stem), b.number, b.dry_run)
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args(argv)
+    args = ap.parse_args(args_in)
     names = [p.name for p in Path(ADR_DIR).glob("*.md")]
     drafts = [n for n in names if _DRAFT.match(n)]
     if not drafts:
