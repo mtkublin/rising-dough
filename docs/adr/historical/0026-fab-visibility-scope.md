@@ -1,6 +1,6 @@
 # ADR-0026: Quick-add FAB visibility scope
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): FAB removed by ADR-0051; + Add moved to top bar and centre tab
 - **Date**: 2026-10-27
 - **Related**: ADR-0023 (UX redesign — IA + interaction model)
 - **Supersedes**: nothing (narrows ADR-0023 affordance #4 only)

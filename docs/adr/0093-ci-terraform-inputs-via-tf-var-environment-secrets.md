@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-06
 - **Amends**: [ADR-0092](0092-drill-in-separate-scaleway-project.md) §4 (repo secret `SCW_DRILL_PROJECT_ID` replaced), [ADR-0078](0078-v3-data-protection-quick-wins.md) §3 (`LITESTREAM_AGE_RECIPIENT` becomes a secret)
-- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0037](0037-v3-github-actions-deploy-pipeline.md), T-D70
+- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0037](historical/0037-v3-github-actions-deploy-pipeline.md), T-D70
 
 ## Context
 

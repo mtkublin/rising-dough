@@ -61,7 +61,7 @@ In the same commit, delete the three "Transition (DD04)" entries from `REFERENCE
 
 After applying, in the same commit, update the `restore-log.md` links in `docs/reference/runbooks/*.md` from `../../plans/v3/runbooks/restore-log.md` to `restore-log.md`.
 
-The same commit also moves the restore-log references that name the old path, verified with `rg -n 'restore-log'`: `docs/requirements.md:419` (plain path), `docs/adr/0112-prod-gated-litestream-plaintext-cleanup.md:22` (plain path), `docs/adr/0121-drill-gate-skip-for-non-deploy-prs.md:42` (plain path), and `docs/reference/runbooks/disaster-recovery.md:130` (relative link becomes `restore-log.md`). Each `docs/plans/v3/runbooks/restore-log.md` there becomes `docs/reference/runbooks/restore-log.md`. Historical ADR mentions of past state stay.
+The same commit also moves the restore-log references that name the old path, verified with `rg -n 'restore-log'`: `docs/requirements.md:419` (plain path), `docs/adr/historical/0112-prod-gated-litestream-plaintext-cleanup.md:22` (plain path), `docs/adr/0121-drill-gate-skip-for-non-deploy-prs.md:42` (plain path), and `docs/reference/runbooks/disaster-recovery.md:130` (relative link becomes `restore-log.md`). Each `docs/plans/v3/runbooks/restore-log.md` there becomes `docs/reference/runbooks/restore-log.md`. Historical ADR mentions of past state stay.
 
 ## Issue workflow (T-DD12)
 

@@ -1,9 +1,9 @@
 # ADR-0129: The Goals and Starter Handoff Is Vendored as Its Own Folder, Delivered in One Drop
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): delivery record; vendored at docs/design/rising-dough-goals-starter
 - **Date**: 2026-11-19
 - **Amends**: [ADR-0126](0126-gamification-design-handoff.md) §1, §6, §7
-- **Relates to**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (handoff-only UI, vendored byte-identical), [ADR-0113](0113-csp-compatible-frontend.md) (vendored assets, no inline style or script), [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md), [ADR-0124](0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](0125-sourdough-starter-rules.md), [ADR-0106](0106-ui-behaviour-test-harness.md), requirements §12
+- **Relates to**: [ADR-0107](../0107-sourdough-redesign-from-designer-handoff.md) (handoff-only UI, vendored byte-identical), [ADR-0113](../0113-csp-compatible-frontend.md) (vendored assets, no inline style or script), [ADR-0123](../0123-frontend-stays-server-rendered-no-spa-framework.md), [ADR-0124](../0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](../0125-sourdough-starter-rules.md), [ADR-0106](../0106-ui-behaviour-test-harness.md), requirements §12
 
 ## Context
 

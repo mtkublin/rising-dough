@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - Date: 2026-11-04
-- Amends: [ADR-0051](0051-v2-information-architecture-rising-dough.md) (retires the `/` shim), [ADR-0023](0023-ux-redesign-information-architecture.md) (Overview `/`), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §4 (`next` fallback)
+- Amends: [ADR-0051](0051-v2-information-architecture-rising-dough.md) (retires the `/` shim), [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (Overview `/`), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §4 (`next` fallback)
 
 ## Context
 

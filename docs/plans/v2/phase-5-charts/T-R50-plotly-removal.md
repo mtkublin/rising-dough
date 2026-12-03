@@ -42,4 +42,4 @@ just ci
 ## Handoff notes
 
 - Follow-up: a later task may add `sparkline()` to `charts.py` for the Accounts trend column; this gate stays unchanged for that work.
-- The ADR history (`docs/adr/0002-web-stack-fastapi-htmx-jinja.md` names Plotly) stays untouched — ADRs are append-only; ADR-0054 supersedes it.
+- The ADR history (`docs/adr/historical/0002-web-stack-fastapi-htmx-jinja.md` names Plotly) stays untouched — ADRs are append-only; ADR-0054 supersedes it.

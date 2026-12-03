@@ -1,6 +1,6 @@
 # ADR-0023: UX Redesign — Information Architecture Consolidation + Interaction Model
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): IA superseded by ADR-0051, Overview removed by ADR-0077
 - **Date**: 2026-10-25
 - **Related**: ADR-0002 (web stack), ADR-0021 (functional style), ADR-0022 (repository discipline)
 - **Supersedes**: nothing

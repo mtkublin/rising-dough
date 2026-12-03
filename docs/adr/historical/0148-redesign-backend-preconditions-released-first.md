@@ -1,9 +1,9 @@
 # ADR-0148: Redesign Backend Preconditions Ship in Their Own Release, Before the Migration
 
-- **Status**: Accepted (implementation pending, T-UR29..T-UR35)
+- **Status**: Accepted (implementation pending, T-UR29..T-UR35); historical (T-DD11, 2026-12-03): one-off release ordering; redesign is released
 - **Date**: 2026-11-22
-- **Amends**: [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md) (Context and Consequences: "land in the redesign release"); [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) §8 (rollout) and §9 (sequencing)
-- **Relates to**: [ADR-0099](0099-release-and-environment-policy.md) (release pipeline), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0073](0073-user-admin-panel-guard-and-one-shot-password.md) (admin guards), [ADR-0021](0021-functional-style-no-oop.md) (injected ports), [ADR-0106](0106-ui-behaviour-test-harness.md) (contract tests), [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (value inventory)
+- **Amends**: [ADR-0134](../0134-redesign-scope-decisions-from-the-designer-change-request.md) (Context and Consequences: "land in the redesign release"); [ADR-0107](../0107-sourdough-redesign-from-designer-handoff.md) §8 (rollout) and §9 (sequencing)
+- **Relates to**: [ADR-0099](../0099-release-and-environment-policy.md) (release pipeline), [ADR-0061](../0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0073](../0073-user-admin-panel-guard-and-one-shot-password.md) (admin guards), [ADR-0021](../0021-functional-style-no-oop.md) (injected ports), [ADR-0106](../0106-ui-behaviour-test-harness.md) (contract tests), [ADR-0147](../0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (value inventory)
 
 ## Context
 
@@ -14,7 +14,7 @@ ADR-0134 put the app changes from the designer answers (invites, invite email, f
 ### 1. A precondition release before T-UR00
 
 - One PR to `main` with the backend items below, released to prod through the ADR-0099 pipeline (`drill-gate`, approved apply). The redesign migration (T-UR00 onward) starts only after that release is live and its smoke passed.
-- **In scope**: schema migrations, repositories, services, injected ports, config switches, service-level guards, and view-model or service fields the handoff needs. Existing routes may change only the service call and the error they show through the existing flash ([ADR-0143](0143-htmx-event-and-error-flash-contract.md)).
+- **In scope**: schema migrations, repositories, services, injected ports, config switches, service-level guards, and view-model or service fields the handoff needs. Existing routes may change only the service call and the error they show through the existing flash ([ADR-0143](../0143-htmx-event-and-error-flash-contract.md)).
 - **Out of scope**: templates, CSS, JS, and new routes that render pages. Those stay with their page in the migration. Dormant services (invites, setup token) ship tested but unreachable from the UI until their pages land.
 
 ### 2. Items
@@ -55,4 +55,4 @@ Behaviour that changes in the precondition release (user edit guards, account de
 
 ## Amendments
 
-- 2026-11-23: [ADR-0151](0151-designer-follow-up-answers-2026-11-23.md) §3: the designer follow-up answers arrived after v3.2.0; their four backend deltas land as T-UR36, the first code item on `ui/sourdough`, and ship with the redesign release. The only backend exception to "the migration is frontend work only".
+- 2026-11-23: [ADR-0151](../0151-designer-follow-up-answers-2026-11-23.md) §3: the designer follow-up answers arrived after v3.2.0; their four backend deltas land as T-UR36, the first code item on `ui/sourdough`, and ship with the redesign release. The only backend exception to "the migration is frontend work only".

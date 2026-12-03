@@ -1,6 +1,6 @@
 # ADR-0040: Modal Dismissal Fires on Form Submit Only, Not Side-Effect HTMX Requests
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): UI behaviour of a removed listener
 - **Date**: 2026-10-27
 - **Amends**: ADR-0030 §5 (clear-on-save primitive).
 
