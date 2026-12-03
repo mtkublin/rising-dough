@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-10-27
-- **Amends**: [ADR-0015](0015-forecast-deterministic-live-htmx.md) (Forecasting — Deterministic Projection)
+- **Amends**: [ADR-0015](historical/0015-forecast-deterministic-live-htmx.md) (Forecasting — Deterministic Projection)
 
 ## Context
 

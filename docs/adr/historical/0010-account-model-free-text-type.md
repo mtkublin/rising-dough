@@ -1,6 +1,6 @@
 # ADR-0010: Account Model — Free-Text Type
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.2
 - **Date**: 2026-10-23
 
 ## Decision

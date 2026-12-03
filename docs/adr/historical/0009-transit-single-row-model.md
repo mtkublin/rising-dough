@@ -1,6 +1,6 @@
 # ADR-0009: Transit as a Single Row
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.1
 - **Date**: 2026-10-23
 
 ## Decision

@@ -1,6 +1,6 @@
 # ADR-0020: Import Deferred to a later version, Export in v1
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.8
 - **Date**: 2026-10-23 (updated 2026-10-28: deferral target was "v2" when authored; v2 was reassigned to the Rising Dough redesign, so import is now deferred — target version unassigned, remains out of scope for both v2 and v3)
 
 ## Decision

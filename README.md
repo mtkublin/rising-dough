@@ -63,11 +63,11 @@ Phase 6 ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architectur
 | Tab | Route | Collapses | Deep dive |
 |---------|-------|-----------|-----------|
 | Overview | `/` | Home + Forecast summary + Analytics headline | [`docs/requirements.md`](docs/requirements.md) §3.9 |
-| Ledger | `/ledger?view=actual\|planned\|recurring` | Transactions + Planned + Recurring | [ADR-0012](docs/adr/0012-planned-manual-promotion.md), [ADR-0013](docs/adr/historical/0013-recurring-virtual-occurrences-and-overrides.md) |
-| Accounts | `/accounts` | Balances + Snapshots + Reconcile | [ADR-0010](docs/adr/0010-account-model-free-text-type.md), [ADR-0011](docs/adr/0011-derived-balance-snapshots-reconciliation.md) |
-| Budget | `/budget` | Budget rules + Monthly summary + Breakdown charts | [ADR-0014](docs/adr/0014-budget-flat-no-rollover-three-tier.md) |
+| Ledger | `/ledger?view=actual\|planned\|recurring` | Transactions + Planned + Recurring | [ADR-0012](docs/adr/historical/0012-planned-manual-promotion.md), [ADR-0013](docs/adr/historical/0013-recurring-virtual-occurrences-and-overrides.md) |
+| Accounts | `/accounts` | Balances + Snapshots + Reconcile | [ADR-0010](docs/adr/historical/0010-account-model-free-text-type.md), [ADR-0011](docs/adr/historical/0011-derived-balance-snapshots-reconciliation.md) |
+| Budget | `/budget` | Budget rules + Monthly summary + Breakdown charts | [ADR-0014](docs/adr/historical/0014-budget-flat-no-rollover-three-tier.md) |
 | Settings (drawer) | `/settings?tab=categories\|fx\|prefs` | Categories + FX cache + Preferences | [ADR-0023](docs/adr/historical/0023-ux-redesign-information-architecture.md) |
-| Forecast (deep page) | `/forecast` | — | [ADR-0015](docs/adr/0015-forecast-deterministic-live-htmx.md) |
+| Forecast (deep page) | `/forecast` | — | [ADR-0015](docs/adr/historical/0015-forecast-deterministic-live-htmx.md) |
 
 **Interaction model** ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architecture.md)):
 

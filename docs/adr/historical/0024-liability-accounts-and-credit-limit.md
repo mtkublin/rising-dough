@@ -1,6 +1,6 @@
 # ADR-0024 — Liability Accounts and Credit-Card Modelling
 
-- **Status**: Accepted (2026-10-25)
+- **Status**: Accepted (2026-10-25); historical (T-DD11, 2026-12-03): product rule folded into requirements §2.2
 
 **Context**
 
@@ -23,7 +23,7 @@ scattered across services, fragile to typos and to future variants
 (loans, mortgages, lines of credit).
 
 The existing arithmetic already handles "negative balance subtracts from
-fortune" naturally — [ADR-0008](0008-transaction-amount-sign-and-direction.md)
+fortune" naturally — [ADR-0008](../0008-transaction-amount-sign-and-direction.md)
 makes an `expense` leg contribute `-amount` to the account, and the fortune
 aggregator in `src/budget_planner/web/routers/home.py` sums all live account
 balances. A credit-card expense therefore produces a negative balance that
@@ -70,7 +70,7 @@ reduces fortune without any new arithmetic. The real gaps are:
 
 4. **No new transaction direction.** Payments from a bank account to a
    credit-card account use the existing `transit` direction
-   ([ADR-0008](0008-transaction-amount-sign-and-direction.md),
+   ([ADR-0008](../0008-transaction-amount-sign-and-direction.md),
    [ADR-0009](0009-transit-single-row-model.md)) — the negative leg on the
    bank and the positive leg on the credit-card both fall out of
    `signed_legs(...)`. Transits are still restricted to same-currency

@@ -1,6 +1,6 @@
 # ADR-0025 — User Preferences Table and Income Anchor Category
 
-- **Status**: Accepted (2026-10-25)
+- **Status**: Accepted (2026-10-25); historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
 
 **Context**
 
@@ -13,7 +13,7 @@ host, FX API URL — but wrong for *user* preferences that need to flip
 without editing a `.env` file.
 
 The trigger for this ADR is the **"Left daily spend"** metric
-([F4.6](../requirements.md#24-monthly-budget)): the user must pick which
+([F4.6](../../requirements.md#24-monthly-budget)): the user must pick which
 INCOME-direction category represents their anchor paycheck so the metric
 knows which planned-income date to divide the remaining budget over
 (F4.7). That is a per-user preference by definition. We also expect more
@@ -55,7 +55,7 @@ Three shapes were on the table:
    No `deleted_at` column: a preference is either present or absent;
    there is no business value in a tombstone row. Clearing a preference
    deletes the row. No `audit_log` entry: preferences are UI state, not
-   domain mutations — [ADR-0022](0022-repository-layer-soft-delete-audit-discipline.md)
+   domain mutations — [ADR-0022](../0022-repository-layer-soft-delete-audit-discipline.md)
    scope is domain data and is unaffected.
 
 2. **First key: `income_anchor_category_id`.** The stored `value` is the
@@ -68,7 +68,7 @@ Three shapes were on the table:
    stale row stays — users may rebind the same key later; the service
    layer, not the repository, enforces semantic validity.
 
-3. **Scope keyed on `users.id = 1` in v1.** [ADR-0005](historical/0005-single-user-no-auth-user-id-scaffold.md)
+3. **Scope keyed on `users.id = 1` in v1.** [ADR-0005](0005-single-user-no-auth-user-id-scaffold.md)
    established the single-user scaffolding; this table extends it in the
    same shape (`user_id` FK, singleton row in v1). Future multi-user reuses
    the table verbatim.
@@ -90,7 +90,7 @@ Three shapes were on the table:
    writes an `audit_log` row inside the same transaction and the point of
    this ADR is that preferences skip audit. The functions still run
    inside an explicit `BEGIN`/`COMMIT` to keep the "repository owns the
-   transaction" invariant from [ADR-0022](0022-repository-layer-soft-delete-audit-discipline.md).
+   transaction" invariant from [ADR-0022](../0022-repository-layer-soft-delete-audit-discipline.md).
 
 **Consequences**
 
@@ -140,6 +140,6 @@ Explicit non-goals:
   ADR-0022 (repository discipline — this ADR carves out a *settings*
   exception), ADR-0024 (orthogonal classification pattern — same
   "don't glue behaviour flags onto descriptive tables" principle).
-- Requirements: [F4.6](../requirements.md#24-monthly-budget),
-  [F4.7](../requirements.md#24-monthly-budget).
+- Requirements: [F4.6](../../requirements.md#24-monthly-budget),
+  [F4.7](../../requirements.md#24-monthly-budget).
 - Task breakdown: [Phase 9 — Left Daily Spend](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v1/phase-9/README.md).
