@@ -16,7 +16,7 @@ Decisions: [ADR-0066](../../../docs/adr/0066-orchestrator-mode-skill.md),
 |---|---|---|---|
 | `explorer` | haiku | none (read-only) | planning research, `file:line` facts |
 | `implementer` | sonnet (haiku if the Haiku test passes) | own (`isolation: "worktree"`) or handover path | code, tests, ADR/requirement text, semantic conflicts, fixes |
-| `scribe` | haiku | own | per-wave tasks ✅, CHANGELOG, ADR index rows, the run log |
+| `scribe` | haiku | own | per-wave parent-issue Status section, release CHANGELOG line, ADR index rows |
 | `reviewer` | sonnet | none (read-only, main checkout) | `just check-item` + reuse, guard-gaming, brief compliance -> MERGE/RETURN |
 | `visual-auditor` | sonnet | the item's worktree | `frontend-visual-audit` skill + `docs/audits/` record |
 | `tester` | haiku | none (main checkout) | one test pass per wave, failures blamed on merges |
@@ -47,7 +47,7 @@ PR or marking it ready; GitHub settings, rulesets, secrets, or drill dispatch ou
 (prepare a reviewed command file; if the auto-mode check blocks it, do not work around it); scope
 creep into v2 / requirements §3.8; an item that failed on Opus; a decision the requirements and
 ADRs do not settle. Everything else goes into a deferred-questions list, asked at the end. Derive
-every count you report (agents, tasks, questions) from a command first.
+every count you report from a command first.
 
 ## 3. Step 0: main work branch
 
@@ -58,30 +58,33 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 
 ## 4. Step 1: plan waves and items
 
-1. Read the request, the relevant `docs/requirements.md` parts, the plan's `tasks.md` and
-   `implementation_plan.md`, the CLAUDE.md Canonical modules table and the covering ADRs. Delegate
-   wide reading to an `explorer` with numbered questions.
-2. **Docs first.** The ADR / requirement / task-entry text the change needs is the first item
-   (an `implementer`) or the first step of the item it belongs to.
-3. **Items.** One coherent change, under ~1 h, at least one commit of real content. Not finer:
-   per-agent overhead and hotspot conflicts grow with the item count. Bookkeeping is never an item
-   (the scribe does it per wave). Each item lists the files it owns, its dependencies and an
-   estimate in minutes. A frontend item covers one page, or at most two dialogs. An item that took
-   more than twice its estimate in an earlier run log is split along the same seam this time.
+1. Read the request, the relevant `docs/requirements.md` parts, the plan's ready tasks
+   (`gh issue list --label plan:<name> --label status:ready`; `gh issue view N`), the CLAUDE.md
+   Canonical modules table and the covering ADRs. Delegate wide reading to an `explorer` with
+   numbered questions. Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported) keep tasks.md, scribe ✅ marks and a `docs/runs/` log until import.
+2. **Docs first, by the threshold table** (ADR-NNNN §6). The ADR / requirement text the issue's
+   docs-impact field names is the first item (an `implementer`) or the first step of its item.
+3. **Items.** One coherent change, under ~1 h, at least one commit of real content. Not finer
+   (overhead and hotspot conflicts grow with the item count). Bookkeeping is never an item. An item is one Task issue: its ID is the T-id and the brief cites `Issue: #n`.
+   Each item lists the files it owns, its dependencies and an estimate in minutes. A frontend item covers one page, or at most two dialogs. An item that took
+   more than twice its estimate in an earlier run is split along the same seam this time.
    A GitHub workflow an item depends on that has never finished is run once first, and its
    duration checked against its `timeout-minutes`, before items are planned on it.
 4. **Parallelism.** Disjoint files share a wave; a dependency goes to a later wave or becomes a
    small earlier item. Never two agents in one function. **Shared-helper carve-out (ADR-0130 §7):**
    a helper two items need, or a Canonical modules `target` row, is its own earlier item.
-5. **Pre-assign numbers:** next free ADR (check every open branch, not just `<MAIN>`: the ADR
-   index guard fails on gaps and duplicates) and migration numbers, one per item.
-6. **Hotspots, one owner per wave:** `tasks.md`, `CHANGELOG.md`, `docs/adr/README.md` (scribe);
+5. **Numbers:** ADR drafts are `NNNN-<slug>.md`, numbered at merge (`just adr-number`, run once
+   before the PR is marked ready). Pre-assign migration numbers, one per item.
+6. **Hotspots, one owner per wave:** the plan parent issue's Status section, `CHANGELOG.md`,
+   `docs/adr/README.md` (scribe);
    each `tests/architecture/allowlists/*.toml` and `canonical_modules.toml` (burn-downs of one file
    go in different waves or one item: the ratchet fails on stale entries); `migrations/`,
    `pyproject.toml`, `uv.lock`, `justfile`, `.pre-commit-config.yaml`; `layouts/base.html`, shared
    fragments, `static/rd/css/main.css`; `tests/conftest.py`.
 7. **Steps.** Write each item's brief as numbered steps with a check command each, and acceptance
-   criteria as commands. The brief must pass the Definition of Ready in brief-common.md.
+   criteria as commands. The brief must pass the Definition of Ready in brief-common.md. Dispatch
+   only `status:ready` issues: `just issue-check N` first, then
+   `just issue-move N in-progress --evidence "<branch>"`.
 8. **Model per item (ADR-0150 §3).** `implementer` on Haiku only if: at most 2 source files plus
    their tests; no new public function, schema, SQL or migration; every step copies a named
    `file:line` pattern; acceptance is commands. Else Sonnet. Escalate: Haiku fails once ->
@@ -97,25 +100,20 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
   `isolation: "worktree"` (the worktree starts from `main`; the role resets to the brief's base
   sha). Reviewer, tester, visual-auditor: no isolation, the brief names the path. Pass `model` only
   to override the role default (Haiku implementer, escalation).
-- Background; wait for completion notifications. No polling loops. The one allowed timer is the
-  single background heartbeat (`sleep 1200; echo heartbeat`, Bash `run_in_background`; see §6).
+- Background; wait for completion notifications. No polling loops except the §6 heartbeat.
 - **The guard (ADR-0150 amendment 2026-11-25 "hook-enforced rules").** `.claude/settings.json` runs
   `scripts/ci/agent_guard.py` before every role agent's Bash call. It denies out-of-scope test
   runs per role, `-n auto`, foreground waits, implementer e2e runs past 4 per agent and heavy work
   past the role's runtime budget (implementer and tester 60, visual-auditor 45, reviewer 30,
-  scribe and explorer 20 min of active time). The deny reason names the allowed path. Do not
-  brief around it; a command reworded to pass it is guard-gaming.
-- Auto mode: agents inherit it; do not override. Briefs say "autonomous; no confirmation except
-  the prod-DB rule".
+  scribe and explorer 20 min of active time). The deny reason names the allowed path; never brief around it.
+- Auto mode: agents inherit it. Briefs say "autonomous; no confirmation except the prod-DB rule".
 
 ### Heavy locks
 
 One lock per plan, never shared with another session: `/tmp/<plan>-heavy.lock`, named in every
 brief, plus a second slot `/tmp/<plan>-heavy-2.lock` while the 5-min load stays under 2x cores
 (the brief's two-slot rule lets capacity follow load without re-briefing). Locks serialize the
-wave tester, visual audits and an implementer's local e2e file runs only; single-file pytest
-takes no lock. Agents acquire in a background Bash call (`run_in_background`; the guard denies a
-foreground wait), run, and `rmdir` in a separate call, also on failure. A stale lock may be
+wave tester, visual audits and local e2e file runs only. Agents acquire in a background Bash call, run, and `rmdir` in a separate call, also on failure. A stale lock may be
 removed only when `pgrep -fl pytest` shows no run.
 
 ### Heavy work goes to GitHub where a workflow exists
@@ -123,16 +121,14 @@ removed only when `pgrep -fl pytest` shows no run.
 More than ~2 min of local CPU and a workflow can run it: use the workflow, watched with a
 background `gh run watch`. E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
 pushes its branch when its steps are done, and the reviewer reads that run for the item's sha.
-Delete pushed `wi/**` branches after the merge. Full suite and coverage: once the operator approves the PR, open it as a draft early so
-`ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
+Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 6. Supervise
 
 - Check in on each completion notification and at natural pauses: `git -C <wt> log --oneline
-  <MAIN>..HEAD`, `git -C <wt> status --short`, newest mtime of changed files, `pgrep -fl pytest`.
-- Long-running is not stuck. Stuck = no commits, no file changes, no live processes for a long
-  stretch, or a hook waiting on a dead lock holder.
+  <MAIN>..HEAD`, `git -C <wt> status --short`, `pgrep -fl pytest`. Stuck = no commits, file
+  changes or live processes for a long stretch, or a hook waiting on a dead lock holder.
 - **Parked is not in flight.** A finished agent whose report you have not acted on, or one that
   waits for your `SendMessage`, counts as idle work. Act on every report in the turn it arrives:
   merge, return the findings, or dispatch the next step.
@@ -140,15 +136,14 @@ an agent commits it). Mutation: weekly `mutation.yml`.
   commit progress: split the rest into a new item, or `TaskStop` and hand the worktree (including
   uncommitted work) to a fresh `implementer` with the handover addition from brief-common.md.
   Never `git worktree remove`, `checkout .`, `stash` or `reset` a stopped agent's worktree.
-- Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the run log.
+- Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the PR description.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,
   independent items, scribe/test passes); (b) a background heartbeat always running:
   `sleep 1200; echo heartbeat` via Bash `run_in_background`, restarted on every heartbeat. A
-  completion notification can fail to arrive; the heartbeat re-invokes you to check worktrees
-  (above), then merge and dispatch. Never end a turn whose only in-flight work is one agent
-  waiting on its own background job. An operator question mid-run is answered and the run
-  continues in the same turn.
+  completion notification can fail to arrive; the heartbeat re-invokes you to check worktrees,
+  then merge and dispatch. Never end a turn whose only in-flight work is one agent waiting on
+  its own background job. An operator question is answered in the same turn.
 - **`RUN-STATE` line.** End every turn of a run with one line: `RUN-STATE: waiting <agents and
   jobs in flight>`, `question <for the operator>` (human contract, §2), `blocked <why>`,
   `paused` (the operator asked) or `done`. The guard's stop hook refuses, once, a turn that ends
@@ -158,8 +153,9 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 1. Read the agent's report block. `PARTIAL`/`BLOCKED`: `SendMessage` the same agent, or split.
 2. Dispatch a `reviewer` with the item brief (owned globs, steps, acceptance). It runs
-   `just check-item <ID> <owned globs>` (executable DoD: branch ahead, owned files, hotspots,
-   commit subjects, allowlist totals, audit record; WARN lists suppressions and new definitions)
+   `just check-item <ID> <owned globs> --issue N` (executable DoD: branch ahead, owned files,
+   hotspots, commit subjects, allowlist totals, audit record, AC ticked, `Closes #n`, docs impact;
+   WARN lists suppressions and new definitions)
    and checks reuse, guard-gaming, brief compliance and the `e2e.yml` run on the item's sha.
    From inside an item worktree the work branch is derived from `wi/<work>/<ID>` (or pass
    `--work`). Extra flags (run the script directly: `uv run python scripts/ci/check_item.py
@@ -170,7 +166,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    message**; audit and review run in parallel. `FINDINGS` or `RETURN` -> all findings go to the
    implementer in one `SendMessage` (or a handover implementer), then audit and review again.
 3. Only `MERGE` (and `CLEAN` for a frontend item) merges. Before merging, run
-   `just check-item <ID> <owned globs>` yourself on the final sha: it confirms the audit record
+   `just check-item <ID> <owned globs> --issue N` yourself on the final sha: it confirms the audit record
    that the reviewer may have seen as pending.
 4. In the main checkout (start each command with a `cd` there; cwd drifts):
    `just merge-item <ID> "<summary>"`. It refuses on `main`, a dirty tree or an unfinished merge;
@@ -182,6 +178,9 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    independent hunks): resolve, `git add`, `SKIP=pytest-fast git -C <wt> commit --no-edit`.
    Semantic: `SendMessage` the owner, or a handover `implementer` with the conflict context. Then
    step 4 again.
+   State moves: PR opened with `Closes #n` -> `just issue-move N in-review --evidence "<PR url>"`;
+   the merge closes the issue (evidence: the check-item verdict). Blocked:
+   `just issue-move N blocked --reason "<blocker>"`.
 6. **Prune extras:** delete local `worktree-agent-*` branches with no commits beyond `<MAIN>`,
    pushed `wi/**` branches on origin, and the finished agent's leftover shells (matched by cwd).
    `git worktree list` and `git branch` show only in-flight items.
@@ -196,31 +195,31 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    its items (disjoint files, no dependency on an unmerged item) while the tester runs, and let
    them build, audit and review. Merges into `<MAIN>` wait for `GREEN`, because the tester uses
    the main checkout.
-3. Dispatch one `scribe` for the wave: task ids to mark ✅, the CHANGELOG lines (one per item,
-   dated), ADR index rows. Review its branch with `just check-item <ID> <the literal hotspot
-   paths>`; merge.
+3. Dispatch one `scribe` for the wave: the values for the plan parent issue's Status section
+   (overwritten each wave: where we are, open items, blockers, next step) and ADR index rows; a
+   CHANGELOG line only at a release.
+   Review its branch with `just check-item <ID> <the literal hotspot paths>`; merge.
 4. Merge the next wave's finished items once the wave is `GREEN` (they merge `<MAIN>` into their
    branch first if it moved).
 
 ## 9. Finish
 
 - All items merged, every wave `GREEN`, GitHub CI green on `<MAIN>`, no stray worktrees/branches.
-- Last scribe run writes the run log `docs/runs/<date>-<slug>.md` (format: `docs/runs/README.md`):
-  one row per agent run (item, role, model, attempt, wall time from the notification, verdict),
-  wave test results, peak load, stops, escalations. Give it the values; it invents none.
+- The run log is the parent issue's Status section plus the PR description (one row per agent
+  run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops,
+  escalations). The scribe invents no values.
 - Report: items (id, merge sha, role, model), wave test results, audit summaries, escalations,
-  stopped agents and their handover, deferred or blocked items, follow-ups, then the deferred
-  questions.
+  stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
 - Push and open a PR only with the operator's approval; once approved, open it as a draft early.
+  Before marking it ready: `just adr-number`.
 - Agent quirk: agents commit with plain commands (the worktree guard refuses a chained `git commit`).
 
 ## 10. Remote-session and CI lessons
 
 Full text and reasons: [ADR-0150 amendment 2026-11-26](../../../docs/adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md).
 
-- **Merge in bursts, then read CI on the tip** (`gh run list --branch <MAIN>`) before the next merge. A cancelled run (a newer push cancels it) is no verdict on its commit.
+- **Merge in bursts, then read CI on the tip** (`gh run list --branch <MAIN>`) before the next merge. A cancelled run is no verdict.
 - **Pre-push checklist in every implementer brief** ([brief-common.md](brief-common.md)); reviewer briefs name the CI run and the e2e job to read. Reviewers cannot run tests here.
-- **One final report per subagent.** A later report in the same run is refused and lost. If an agent reports while it waits on its own background work, `SendMessage` it for the final status. `merge-item` prunes the worktree: a fix after the merge needs a new item.
-- **Lock hygiene.** A waiter for a lock the agent gave up on is stopped by that agent. A second heavy slot only while the 5-min load is under 2x `nproc`.
-- **Token limits.** No `workflow` scope: a push touching `.github/workflows/*` is rejected, so write the exact edit into a doc for the operator. No remote branch deletion: a 403 after `merge-item` does not mean the merge failed (check `git status -sb` and `git log origin/<MAIN>`). `just` may be missing (`uv tool install rust-just`).
-- **Deferred operator list.** Workflow edits, branch pruning, GitHub settings and prod steps go into one operator list in the run log, not into the run's agent work.
+- **One final report per subagent.** A later report is lost: `SendMessage` an agent that reports while waiting on background work for its final status. `merge-item` prunes the worktree: a fix after the merge needs a new item.
+- **Token limits.** No `workflow` scope: a push touching `.github/workflows/*` is rejected; put the exact edit in the PR description for the operator. No remote branch deletion: a 403 after `merge-item` does not mean the merge failed (check `git log origin/<MAIN>`). `just` may be missing (`uv tool install rust-just`).
+- **Deferred operator list.** Workflow edits, branch pruning, GitHub settings and prod steps go into one operator list in the parent issue Status, not into the run's agent work.
