@@ -6,6 +6,7 @@ command runner (docker / cosign / curl) and a fake metadata fetch.
 
 from __future__ import annotations
 
+import errno
 import grp
 import hashlib
 import importlib.util
@@ -97,7 +98,9 @@ class FakeRunner:
         compose_error: str = "",
         caddy_mode: str = "host",
         up_failures: int = 0,
+        prune_ok: bool = True,
     ) -> None:
+        self.prune_ok = prune_ok
         self.running = running
         self.verify_ok = verify_ok
         self.ready_ok = ready_ok
@@ -125,6 +128,8 @@ class FakeRunner:
             rc, out = (0, self.running + "\n") if self.running else (1, "")
         elif args[:3] == ["docker", "network", "rm"]:
             rc = 0 if self.network_rm_ok else 1
+        elif args[:3] == ["docker", "image", "prune"]:
+            rc = 0 if self.prune_ok else 1
         elif args[:3] == ["docker", "compose", "-f"] and "up" in args and self.up_failures > 0:
             self.up_failures -= 1
             return subprocess.CompletedProcess(args, 1, "", "not connected to the network")
@@ -147,6 +152,8 @@ class FakeRunner:
                 out.append("compose " + c[4])
             elif c[:3] == ["docker", "network", "rm"]:
                 out.append("network rm")
+            elif c[:3] == ["docker", "image", "prune"]:
+                out.append("image prune")
             elif "verify" in c:
                 out.append("verify")
             else:
@@ -167,6 +174,7 @@ def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Any]:
     monkeypatch.setattr(agent, "RESTORE_REPORT_FILE", tmp_path / "data" / "restore-report.json")
     monkeypatch.setattr(agent, "ensure_cosign", lambda _policy: tmp_path / "cosign")
     monkeypatch.setattr(os, "chown", lambda *_a, **_k: None)
+    monkeypatch.setattr(agent, "free_bytes", lambda: 10 * agent.MIN_FREE_BYTES_BEFORE_PULL)
 
     def converge(
         doc: dict[str, Any], runner: FakeRunner, now: float = 1000.0, drain: str | None = None
@@ -283,6 +291,7 @@ def test_fresh_host_verifies_writes_composes_and_reports_ok(
         "compose restart",
         "curl",
         "inspect",
+        "image prune",
     ]
     assert (tmp_path / "etc" / "Caddyfile").read_text() == "h.example {}\n"
     assert (tmp_path / "etc" / "docker-compose.yml").stat().st_mode & 0o777 == 0o640
@@ -300,6 +309,150 @@ def test_fresh_host_verifies_writes_composes_and_reports_ok(
         "drain": None,
         "updated_at": "",
     }
+
+
+def test_successful_converge_prunes_unused_images(tmp_path: Path, host: Callable[..., int]) -> None:
+    runner = FakeRunner()
+
+    host(_doc(tmp_path), runner)
+
+    assert ["docker", "image", "prune", "-af"] in runner.calls
+    assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
+
+
+def test_prune_failure_does_not_change_the_result(tmp_path: Path, host: Callable[..., int]) -> None:
+    runner = FakeRunner(prune_ok=False)
+
+    rc = host(_doc(tmp_path), runner)
+
+    assert rc == 0
+    assert "image prune" in runner.kinds()
+    assert _status(tmp_path)["state"] == "ok"
+    assert (tmp_path / "state" / "applied-generation").read_text() == "gen-1"
+
+
+def test_failed_converge_does_not_prune(tmp_path: Path, host: Callable[..., int]) -> None:
+    runner = FakeRunner(ready_ok=False)
+
+    assert host(_doc(tmp_path), runner) == 1
+    assert "image prune" not in runner.kinds()
+
+
+def test_already_converged_host_with_missing_status_prunes(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+    (tmp_path / "state" / "status" / "status.json").unlink()
+    runner = FakeRunner(running=REF, prune_ok=False)
+
+    assert host(_doc(tmp_path), runner) == 0
+    assert runner.kinds() == ["inspect", "image prune"]
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_enough_free_disk_pulls_without_pruning_first(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    runner = FakeRunner()
+
+    host(_doc(tmp_path), runner)
+
+    kinds = runner.kinds()
+    assert kinds.index("compose pull") < kinds.index("image prune")
+    assert kinds.count("image prune") == 1
+
+
+def test_low_disk_prunes_then_pulls_when_space_recovers(
+    tmp_path: Path, host: Callable[..., int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    low = agent.MIN_FREE_BYTES_BEFORE_PULL - 1
+    readings = iter([low, agent.MIN_FREE_BYTES_BEFORE_PULL])
+    monkeypatch.setattr(agent, "free_bytes", lambda: next(readings))
+    runner = FakeRunner()
+
+    rc = host(_doc(tmp_path), runner)
+
+    assert rc == 0
+    kinds = runner.kinds()
+    assert kinds.index("image prune") < kinds.index("compose pull")
+
+
+def test_low_disk_after_prune_fails_with_disk_low_and_backs_off(
+    tmp_path: Path, host: Callable[..., int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(agent, "free_bytes", lambda: 0)
+    runner = FakeRunner()
+
+    rc = host(_doc(tmp_path), runner)
+
+    assert rc == 1
+    assert "compose pull" not in runner.kinds()
+    assert runner.kinds().count("image prune") == 1
+    assert _status(tmp_path)["state"] == "failed"
+    assert _status(tmp_path)["error"] == "disk_low"
+    failure = json.loads((tmp_path / "state" / "failure.json").read_text())
+    assert failure["attempts"] == 1
+
+
+def test_free_bytes_measures_the_data_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(agent, "DOCKER_DATA_ROOT", tmp_path)
+
+    assert agent.free_bytes() > 0
+
+
+def test_status_is_padded_to_a_fixed_size_and_still_json(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+
+    path = tmp_path / "state" / "status" / "status.json"
+    raw = path.read_bytes()
+    assert len(raw) == agent.STATUS_SIZE
+    assert raw.endswith(b"  ")
+    assert json.loads(raw)["state"] == "ok"
+
+
+def test_status_falls_back_to_in_place_rewrite_on_enospc(
+    tmp_path: Path, host: Callable[..., int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+    path = tmp_path / "state" / "status" / "status.json"
+    inode = path.stat().st_ino
+
+    def full(*_a: object, **_k: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(agent, "write_atomic", full)
+    agent.write_status({"state": "failed", "error": "disk_low"})
+
+    assert path.stat().st_ino == inode
+    assert path.stat().st_size == agent.STATUS_SIZE
+    assert json.loads(path.read_bytes()) == {"state": "failed", "error": "disk_low"}
+
+
+def test_oversized_error_detail_is_truncated_and_json_stays_valid() -> None:
+    body = {"state": "failed", "error": "compose", "error_detail": "x" * 10_000}
+
+    data = agent.padded_status(body)
+
+    doc = json.loads(data)
+    assert len(data) == agent.STATUS_SIZE
+    assert doc["state"] == "failed"
+    assert 0 < len(doc["error_detail"]) < 10_000
+
+
+def test_status_write_failing_twice_does_not_raise(
+    tmp_path: Path, host: Callable[..., int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+
+    def full(*_a: object, **_k: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(agent, "write_atomic", full)
+    monkeypatch.setattr(agent, "write_status_in_place", full)
+
+    agent.write_status({"state": "failed"})
 
 
 def test_verify_runs_with_the_policy_and_agent_docker_config(
