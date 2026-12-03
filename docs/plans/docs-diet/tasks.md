@@ -2,31 +2,35 @@
 
 > Legend: `[P]` parallel-safe, `[S]` sequential, `→ T-DDxx` depends on upstream task. Context: [`README.md`](README.md), [`inventory.md`](inventory.md).
 
-### ◻ T-DD01 [S] ADR: docs structure and lean generators
+### ✅ T-DD01 [S] ADR: docs structure and lean generators
 Records the target structure, the principles, the generator table and the issue harness (lifecycle, gates, docs threshold) of the README. Amends ADR-0150 (scribe duties, run logs, dispatch source), CLAUDE.md change policy and handoff checklist items 6 and 8, `frontend-visual-audit` Step 6 (record lifetime). Updates `docs/requirements.md` §3.3 if it names the docs layout. Settles D1..D4 with the operator.
 
-### ◻ T-DD02 [P] Decouple tests from plan prose → T-DD01
+### ✅ T-DD02 [P] Decouple tests from plan prose → T-DD01
 `test_closing_gate.py` (owners from `ui-redesign/tasks.md` headings), `test_old_frontend_removed.py` (`removal.md`), `tests/architecture/_scan/_common.py` (`quality-audit/inventory/*.txt`, `repro/inventory/run_all.sh`), `scripts/check_github_settings.py` and drill-gate links, test and template comments citing plan paths. Each either moves its data to `tests/architecture/` or retires with an allowlist that is already empty.
 
-### ◻ T-DD03 [P] Handoffs: hide from search, drop the pre-sourdough one (D2, D3) → T-DD01
+### ✅ T-DD03 [P] Handoffs: hide from search, drop the pre-sourdough one (D2, D3) → T-DD01
 Add `.rgignore` (and the graphify exclude) for `docs/design/**/*.{html,css,js}`. Delete `application_redesign_handoff/` (repoint its `.pre-commit-config.yaml` exclude) and `.claude/plans/todo/`. Write `reference/ui-harness.md` from `ui-test-harness/parity.md` and `tests/ui_map/README.md`: how a new handoff page maps to a route and runs under `--target=mockup`. Coordinate with PR #59; it may move handoffs to a top-level `design/`.
 
-### ◻ T-DD04 [P] Create `docs/reference/` → T-DD01
+### ✅ T-DD04 [P] Create `docs/reference/` → T-DD01
 Move `plans/v3/runbooks/` to `reference/runbooks/` and `quality-audit/prevention.md` to `reference/guards.md`; repoint every code and doc reference (CLAUDE.md, workflows, justfile, scripts).
 
-### ◻ T-DD10 [S] Issue harness (D1) → T-DD01
+### ✅ T-DD10 [S] Issue harness (D1) → T-DD01
 Per README "Issue harness": issue forms, `status:*` and `plan:*` labels, `scripts/issues/check_issue.py` + unit tests, `issues.yml` workflow, orchestrator-mode skill and role agents (`scribe` stops editing `tasks.md`; dispatch reads issues; transitions with evidence comments), `brief-common.md` DoR and `check_item.py` DoD extended with AC and docs-impact checks. CLAUDE.md change policy: "issue first; docs when the threshold table says so".
 
 ### ◻ T-DD05 [P] Backlog to GitHub issues (D1, D4) → T-DD10
 Import script on the harness: a parent Feature issue per plan, Task sub-issues `T-xx <title>`, "blocked by" for `→` deps, `status:triage` (or `ready` if the row already meets DoR). Sources: v2 open decisions T-R71..T-R73, ui-redesign ◻ rows, v4, gamification, the active post-v3.3.0 plan once merged. Draft PRs #60..#65 per the D4 table: plan part to issues, lasting docs slimmed into the PR (ADR renumbered, Proposed); a branch left with nothing lasting is closed and deleted.
 
+Done: dry-run importer + preview (114 tasks). Open: operator-gated `--apply`, D4 PR slimming.
+
 ### ◻ T-DD06 [S] Delete closed docs → T-DD02, T-DD03, T-DD04, T-DD05, T-DD10
 Per inventory: v1, v2, v3 rest, quality-audit rest, ci-speed, ui-test-harness, ui-redesign, gamification plan, v4, `runs/`, pre-v3.3.0 `audits/`, `initial_reqirements.txt`. Compress CHANGELOG to release lines. Fix broken doc links (link checker over `docs/`, ADRs included).
 
-### ◻ T-DD07 [P] Structure guard and ADR status format → T-DD06
+Done: v1, v3 rest, quality-audit, ci-speed, ui-test-harness, initial_reqirements.txt, runs/, pre-v3.3.0 audits, CHANGELOG compressed. Open: ui-redesign, v2, v4, gamification wait for the T-DD05 import (operator-gated `--apply`).
+
+### ✅ T-DD07 [P] Structure guard and ADR status format → T-DD06
 Architecture test: `docs/` top level matches the target structure; every ADR has `- **Status**: <Accepted|Proposed|Superseded|Deprecated>`; a plan dir whose tasks are all ✅ fails; no test reads `docs/plans/**`.
 
-### ◻ T-DD08 [P] Slim CLAUDE.md → T-DD01
+### ✅ T-DD08 [P] Slim CLAUDE.md → T-DD01
 Canonical-modules table → pointer to `canonical_modules.toml` plus the search rule; handoff checklist to the lean generators; Databases section kept verbatim.
 
 ### ◻ T-DD11 [S] ADR triage, gap ADRs, numbering → T-DD01
@@ -62,6 +66,8 @@ Each rule this plan introduces gets (a) a deterministic check where feasible, (b
 | Searchable `docs/` stays small | ratchet on total words, outside ADRs and requirements | - |
 
 Judgement calls that cannot be checked deterministically (is this really an ADR? is the AC testable?) go to the reviewer agent's checklist, not to prose in CLAUDE.md.
+
+Done: retired-generator hook (agent_guard), docs structure + plan-reader + closed-plan + .rgignore guards, CLAUDE.md and searchable-docs word ratchets, CHANGELOG format, audit-record currency, canonical-modules pointer guard. Open: frozen-ADR and docs-threshold checks in check_item (DD12B in flight).
 
 ### ◻ T-DD09 [S] Graphify evaluation → T-DD06
 Tool: `graphifyy` on PyPI ([safishamsi/graphify](https://github.com/safishamsi/graphify)), pinned version. Adopting it is a stack change, so an ADR comes after the eval, not before.
