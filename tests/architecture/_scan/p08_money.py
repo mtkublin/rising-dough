@@ -255,7 +255,7 @@ def main() -> None:
                 )
     write(
         "p08-money",
-        "P8 money. Script: repro/inventory/p08_money.py\n"
+        "P8 money. Scanner: p08_money.py\n"
         "Rules: money-scale, money-float, money-round, money-format, money-parse, fx-def, fx-call.\n"
         "Suffix :canonical = inside the file that is the canonical home today (domain/money.py, domain/fx.py, services/fx.py, web/templating.py).",
         rows,
