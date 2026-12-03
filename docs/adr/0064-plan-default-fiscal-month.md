@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-01
 - **Amends**: [ADR-0041](0041-budget-period-anchor-window.md); surfaces [F4.6](../requirements.md)
-- **Related**: [ADR-0025](0025-user-preferences-and-income-anchor.md), [ADR-0031](0031-budget-page-composition-v2.md), [ADR-0051](0051-v2-information-architecture-rising-dough.md)
+- **Related**: [ADR-0025](0025-user-preferences-and-income-anchor.md), [ADR-0031](historical/0031-budget-page-composition-v2.md), [ADR-0051](0051-v2-information-architecture-rising-dough.md)
 
 ## Context
 

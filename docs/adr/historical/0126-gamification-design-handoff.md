@@ -1,8 +1,8 @@
 # ADR-0126: Goals and Starter UI Built From a Designer Handoff Extending the Redesign
 
-- **Status**: Accepted (amended by [ADR-0129](0129-goals-starter-handoff-vendored-standalone.md): the handoff arrived as one standalone drop, vendored at `docs/design/rising-dough-goals-starter/`)
+- **Status**: Accepted (amended by [ADR-0129](0129-goals-starter-handoff-vendored-standalone.md): the handoff arrived as one standalone drop, vendored at `docs/design/rising-dough-goals-starter/`); historical (T-DD11, 2026-12-03): handoff delivered (vendored by ADR-0129)
 - **Date**: 2026-11-18
-- **Relates to**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (handoff-only UI, extended here), [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md) (no SPA, animation via CSS/SVG/WAAPI), [ADR-0113](0113-csp-compatible-frontend.md) (no inline style or script), [ADR-0106](0106-ui-behaviour-test-harness.md) (harness, `--target=mockup`), [ADR-0124](0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](0125-sourdough-starter-rules.md), requirements §10.2, §12
+- **Relates to**: [ADR-0107](../0107-sourdough-redesign-from-designer-handoff.md) (handoff-only UI, extended here), [ADR-0123](../0123-frontend-stays-server-rendered-no-spa-framework.md) (no SPA, animation via CSS/SVG/WAAPI), [ADR-0113](../0113-csp-compatible-frontend.md) (no inline style or script), [ADR-0106](../0106-ui-behaviour-test-harness.md) (harness, `--target=mockup`), [ADR-0124](../0124-savings-goals-envelopes-and-net-worth.md), [ADR-0125](../0125-sourdough-starter-rules.md), requirements §10.2, §12
 
 ## Context
 
@@ -12,7 +12,7 @@
 
 ## Decision
 
-1. **Same process as the redesign.** Goals and starter UI is built **only** from a designer handoff that extends `docs/design/rising-dough-frontend/` with the same conventions: static HTML per page and state, `components.html`, `tokens.css`, `@layer` CSS, BEM `rd-*`, fragment boundary comments, overlays as page files, light and dark, 320–1920 px. The brief is [`docs/design/gamification-brief.md`](../design/gamification-brief.md).
+1. **Same process as the redesign.** Goals and starter UI is built **only** from a designer handoff that extends `docs/design/rising-dough-frontend/` with the same conventions: static HTML per page and state, `components.html`, `tokens.css`, `@layer` CSS, BEM `rd-*`, fragment boundary comments, overlays as page files, light and dark, 320–1920 px. The brief is [`docs/design/gamification-brief.md`](../../design/gamification-brief.md).
 2. **Character**: a jar with a subtle face. Five states (dormant, sleepy, bubbly, rising, overflowing) as **layered inline SVG** with named groups (`jar`, `jar-glass`, `lid`, `dough`, `dough-surface`, `bubbles`, `face`, `eyes`, `eyelids`, `mouth`), plus a simplified badge glyph at 24 and 32 px. Loaves come in 3–4 shapes, tinted via the category colour presets (`--cat`, `--cat-edge`).
 3. **Motion**: the designer delivers a motion spec (layer, property, keyframes, duration, easing, loop), preferably as CSS `@keyframes`. We implement it with CSS and, where sequencing needs it, a small Web Animations API module. Only `transform` and `opacity`. Under `prefers-reduced-motion: reduce`, loops and bounces are off.
 4. **No Lottie, Rive, GIF or video.** This closes ADR-0123 Decision §3 for this feature: no per-page JS budget exception is taken.

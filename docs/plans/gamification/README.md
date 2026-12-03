@@ -2,7 +2,7 @@
 
 > **What**: savings goals (envelope allocations and net-worth goals), then a sourdough starter that rewards good money habits, with a bakery shelf of reached goals.
 > **Requirements**: [`docs/requirements.md` §12](../../requirements.md#12-savings-goals--sourdough-starter-added-2026-11-17-scoped-2026-11-18).
-> **Decisions**: [ADR-0124](../../adr/0124-savings-goals-envelopes-and-net-worth.md) (goals), [ADR-0125](../../adr/0125-sourdough-starter-rules.md) (starter), [ADR-0126](../../adr/0126-gamification-design-handoff.md) (designer handoff), [ADR-0129](../../adr/0129-goals-starter-handoff-vendored-standalone.md) (handoff vendored standalone, one drop), [ADR-0123](../../adr/0123-frontend-stays-server-rendered-no-spa-framework.md) (stack, no SPA).
+> **Decisions**: [ADR-0124](../../adr/0124-savings-goals-envelopes-and-net-worth.md) (goals), [ADR-0125](../../adr/0125-sourdough-starter-rules.md) (starter), [ADR-0126](../../adr/historical/0126-gamification-design-handoff.md) (designer handoff), [ADR-0129](../../adr/historical/0129-goals-starter-handoff-vendored-standalone.md) (handoff vendored standalone, one drop), [ADR-0123](../../adr/0123-frontend-stays-server-rendered-no-spa-framework.md) (stack, no SPA).
 > **Designer brief**: [`docs/design/gamification-brief.md`](../../design/gamification-brief.md) (shared with the designer as a page).
 > **Designer handoff**: [`docs/design/rising-dough-goals-starter/`](../../design/rising-dough-goals-starter/index.html) (both drops, delivered 2026-11-19; acceptance at T-GS00 / T-GS16).
 > **Tasks**: [`tasks.md`](tasks.md) (T-GS00…T-GS21).

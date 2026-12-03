@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-21
-- **Relates to**: [ADR-0002](0002-web-stack-fastapi-htmx-jinja.md), [ADR-0113](0113-csp-compatible-frontend.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0141](0141-one-amount-parser-and-bounded-request-parameters.md)
+- **Relates to**: [ADR-0002](historical/0002-web-stack-fastapi-htmx-jinja.md), [ADR-0113](0113-csp-compatible-frontend.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0141](0141-one-amount-parser-and-bounded-request-parameters.md)
 - **Finding**: Q-037 (E-01), Q-038 (A-18, E-02, E-07); task T-Q236; resolves OQ-27 (default, pending operator confirmation)
 
 ## Context

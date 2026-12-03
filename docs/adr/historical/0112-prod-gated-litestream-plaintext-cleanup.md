@@ -1,6 +1,6 @@
 # ADR-0112: Prod-Gated Cleanup of Plaintext Litestream Objects
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): one-off operation; mechanics live in .github/workflows/litestream-plaintext-cleanup.yml
 - **Date**: 2026-11-18
 - **Relates to**: ADR-0078 §3 (age replica encryption), ADR-0099 (release and environment policy), ADR-0100 (credential split), ADR-0034 §5 (restore drill)
 - **Task**: T-D56

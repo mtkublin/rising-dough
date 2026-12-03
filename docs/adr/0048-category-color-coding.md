@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-10-28
-- **Amends**: [ADR-0023](0023-ux-redesign-information-architecture.md) (adds a visual encoding to the category identity surface); extends F1.6 in [requirements.md](../requirements.md).
+- **Amends**: [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (adds a visual encoding to the category identity surface); extends F1.6 in [requirements.md](../requirements.md).
 
 ## Context
 

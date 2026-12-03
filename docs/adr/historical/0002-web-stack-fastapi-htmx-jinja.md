@@ -1,6 +1,6 @@
 # ADR-0002: Web Stack — FastAPI + HTMX + Jinja2 + Tailwind (CDN) + Plotly
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): stack superseded (charts by ADR-0054, Tailwind by ADR-0107 §4); stack line lives in CLAUDE.md
 - **Date**: 2026-10-23
 
 ## Context
