@@ -50,6 +50,7 @@ class CategoryRowView:
     color_name: str
     colour_text: str
     is_system: bool
+    color_rules: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +73,7 @@ def category_row_view(category: Category) -> CategoryRowView:
         color_name=colour.name or "",
         colour_text="custom colour" if category.color else "default colour",
         is_system=category.is_system,
+        color_rules=category_colors.color_rules([category.color]),
     )
 
 

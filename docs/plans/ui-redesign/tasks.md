@@ -735,5 +735,5 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 - Source: CRAWLFIX review 2026-12-03.
 
 ### ✅ T-UR110 [S] Custom category colours in re-rendered settings rows and dialog pickers
-- Scope: a settings category row re-rendered after a colour edit and the category chips of the dialog pickers (ledger add/edit dialogs, Today quick-add, formula options) stay grey for custom hues that no page-level rules span covers. Every such fragment emits the `data-color-rules` span for the categories it renders, with the rule text computed by `domain/category_colors.color_rules` in the view model or service value (one shared partial `fragments/color-rules.html`), so the hue shows without a reload (ADR-0107 §5, ADR-0113).
+- Scope: a settings category row re-rendered after a colour edit and the category chips of the dialog pickers (ledger add/edit dialogs, Today quick-add) stay grey for custom hues that no page-level rules span covers. Every such fragment emits the `data-color-rules` span for the categories it renders, with the rule text computed by `domain/category_colors.color_rules` in the view model or service value (one shared partial `fragments/color-rules.html`), so the hue shows without a reload (ADR-0107 §5, ADR-0113).
 - Source: UR99 audit 2026-12-03, operator colour report (remainder of T-UR105).

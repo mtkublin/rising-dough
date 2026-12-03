@@ -11,6 +11,9 @@
           {% if anchor_id|default(none) %}id="{{ anchor_id }}"{% endif %}
           {% if error|default(none) %}aria-describedby="{{ field_id }}-error"{% endif %}>
   <legend class="rd-catfield__label">category</legend>
+  {% with rules=picker.color_rules %}
+    {% include "fragments/color-rules.html" %}
+  {% endwith %}
   <div class="rd-catfield__recent"><span class="rd-catfield__hint">recent</span>{% for c in picker.recent %}<label class="rd-chip-option"
        {% if (c.color|category_color).name %} data-color="{{ (c.color|category_color).name }}"{% endif %}><input type="radio"
        name="{{ name|default('category') }}"
