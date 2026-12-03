@@ -117,6 +117,13 @@ def test_bug_needs_repro_and_expected_actual() -> None:
     ]
 
 
+def test_issue_kind_prefers_native_type_then_type_label() -> None:
+    assert ci.issue_kind("Bug", ["type:task"]) == "Bug"
+    assert ci.issue_kind("", ["status:ready", "type:task"]) == "Task"
+    assert ci.issue_kind("", ["type:feature"]) == "Feature"
+    assert ci.issue_kind("", ["status:ready"]) == ""
+
+
 def test_unknown_type_is_a_problem() -> None:
     assert ci.dor_problems("", TITLE, good(), 7, []) == ["unknown issue type: (none)"]
 

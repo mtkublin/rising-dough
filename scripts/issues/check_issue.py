@@ -45,6 +45,17 @@ NO_RESPONSE = "_No response_"
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
 _AC_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+\S", re.MULTILINE)
 STATUS = "status:"
+TYPE_LABEL = "type:"
+
+
+def issue_kind(issue_type: str, labels: Sequence[str]) -> str:
+    """Native issue type, else the ``type:<kind>`` label (user-owned repos have no types)."""
+    if issue_type:
+        return issue_type
+    for label in labels:
+        if label.startswith(TYPE_LABEL):
+            return label.removeprefix(TYPE_LABEL).capitalize()
+    return ""
 
 
 def parse_form(body: str) -> dict[str, str]:
@@ -263,7 +274,7 @@ def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
     fields["assignees"] = ",".join(a["login"] for a in issue["assignees"])
     if reason:
         fields["blocked_reason"] = reason
-    kind = (issue.get("issueType") or {}).get("name", "")
+    kind = issue_kind((issue.get("issueType") or {}).get("name", ""), labels)
     slug = repo or "{owner}/{repo}"
     parent_json = _api_or_none(f"repos/{slug}/issues/{number}/parent")
     parent = parent_json.get("number") if isinstance(parent_json, dict) else None

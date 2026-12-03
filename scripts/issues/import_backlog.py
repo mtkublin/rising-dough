@@ -1,4 +1,4 @@
-"""Backlog-to-issues import, dry-run only (T-DD05, docs-diet D1, D4).
+"""Backlog-to-issues import, dry-run and live apply (T-DD05, docs-diet D1, D4).
 
 Reads open ``### T-xx`` rows of the plan ``tasks.md`` files and plans one parent Feature
 issue per plan (label ``plan:<name>``) plus one Task issue per open row (``T-xx <title>``),
@@ -7,13 +7,15 @@ accepts them when the source row is detailed enough. ``→ T-xx`` becomes "block
 Status label: ``status:ready`` when the body passes the DoR and no dependency is open,
 else ``status:triage``.
 
-Pure core (``parse_tasks``, ``issue_plan``, ``render_preview``) and a thin edge (``main``):
-only ``--dry-run`` exists. It reads ``docs/plans`` and, read-only, the draft PR plan files
-through ``gh api`` GET; it never creates, edits or labels anything on GitHub.
-``--apply`` is the operator-gated live import and is not implemented here.
+Pure core (``parse_tasks``, ``issue_plan``, ``render_preview``, ``plan_steps``) and a thin
+edge (``main``, ``execute``). ``--dry-run`` (default) writes the preview, creates nothing.
+``--apply`` runs the ordered ``plan_steps`` through one injected ``Runner``: missing labels,
+a parent Feature per plan, Task issues attached as sub-issues, then "blocked by" links.
+Issues whose title exists are skipped, so a rerun is safe. User-owned repos have no issue
+types: the type is the label ``type:feature|task``.
 
 Usage: import_backlog.py [--dry-run] [--preview PATH] [--no-prs]
-       import_backlog.py --apply   (exit 2: operator-gated)
+       import_backlog.py --apply [--plan NAME] [--limit N] [--map FILE] [--dry-plan]
 """
 
 from __future__ import annotations
@@ -25,7 +27,8 @@ import json
 import re
 import subprocess  # nosec B404
 import sys
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -463,18 +466,269 @@ def collect(include_prs: bool) -> tuple[list[TaskSpec], list[str], dict[str, str
     return specs, unmapped, labels, titles
 
 
+# ---------------------------------------------------------------- apply
+
+Runner = Callable[[Sequence[str]], str]
+LABEL_COLORS = {
+    "status:triage": "fbca04",
+    "status:ready": "0e8a16",
+    "status:in-progress": "1d76db",
+    "status:in-review": "5319e7",
+    "status:blocked": "b60205",
+    "needs-info": "d876e3",
+    "type:feature": "a2eeef",
+    "type:task": "c5def5",
+    "type:bug": "d73a4a",
+}
+PLAN_COLOR = "ededed"
+ARG_WIDTH = 60
+DEFAULT_MAP = str(Path(tempfile.gettempdir()) / "backlog-import-map.tsv")
+
+
+@dataclass(frozen=True)
+class Step:
+    """One planned gh call. ``op`` is label | create | attach | block; titles name issues."""
+
+    op: str
+    title: str
+    argv: tuple[str, ...]
+    other: str = ""
+
+
+def type_label(kind: str) -> str:
+    return f"type:{kind.lower()}"
+
+
+def select(issues: Sequence[IssueSpec], plan: str = "", limit: int = 0) -> list[IssueSpec]:
+    """Filter by plan, keep the first ``limit`` tasks (0 = all) and the Features they need."""
+    chosen = [i for i in issues if not plan or i.plan == plan]
+    tasks = [i for i in chosen if i.kind == "Task"]
+    if limit > 0:
+        tasks = tasks[:limit]
+    keep = {id(t) for t in tasks}
+    plans = {t.plan for t in tasks}
+    return [i for i in chosen if id(i) in keep or (i.kind == "Feature" and i.plan in plans)]
+
+
+def required_labels(issues: Sequence[IssueSpec]) -> list[tuple[str, str]]:
+    """(name, colour) of every label the selected issues use or the lifecycle needs."""
+    wanted = dict(LABEL_COLORS)
+    for issue in issues:
+        wanted.setdefault(f"plan:{issue.plan}", PLAN_COLOR)
+    return list(wanted.items())
+
+
+def plan_steps(
+    issues: Sequence[IssueSpec],
+    existing_titles: Sequence[str],
+    existing_labels: Sequence[str],
+    *,
+    repo: str = REPO,
+    attached: Collection[str] = (),
+    blocked: Collection[tuple[str, str]] = (),
+) -> list[Step]:
+    """Ordered calls: missing labels, create (+ attach) per issue not yet there, then blocks.
+
+    Creating an issue prints its URL (the number); ``attach`` and ``block`` are resolved by
+    title at execution, once the numbers are known. Repair: an existing task not in
+    ``attached`` (titles already sub-issues) is attached, and an edge (title, blocker title)
+    not in ``blocked`` is added, so a half-finished run completes.
+    """
+    steps = [
+        Step("label", name, ("label", "create", name, "--color", color, "--repo", repo))
+        for name, color in required_labels(issues)
+        if name not in existing_labels
+    ]
+    present = set(existing_titles)
+    parents = {i.plan: i.title for i in issues if i.kind == "Feature"}
+    for issue in issues:
+        if issue.title in present:
+            if issue.kind == "Task" and issue.title not in attached:
+                steps.append(Step("attach", issue.title, (), parents.get(issue.plan, "")))
+            continue
+        argv = ["issue", "create", "--repo", repo, "--title", issue.title, "--body", issue.body]
+        for label in (*issue.labels, type_label(issue.kind)):
+            argv += ["--label", label]
+        steps.append(Step("create", issue.title, tuple(argv)))
+        if issue.kind == "Task":
+            steps.append(Step("attach", issue.title, (), parents.get(issue.plan, "")))
+    titles = {i.task_id: i.title for i in issues if i.kind == "Task"}
+    for issue in issues:
+        steps += [
+            Step("block", issue.title, (), titles[b])
+            for b in issue.blocked_by
+            if b in titles and (issue.title, titles[b]) not in blocked
+        ]
+    return steps
+
+
+def existing_edges(
+    issues: Sequence[IssueSpec], numbers: dict[str, int], run: Runner, repo: str = REPO
+) -> tuple[set[str], set[tuple[str, str]]]:
+    """Read-only: titles already sub-issues of their parent, and (title, blocker) edges.
+
+    One GET of ``sub_issues`` per existing parent, one GET of ``blocked_by`` per existing
+    selected task with blockers.
+    """
+    attached: set[str] = set()
+    blocked: set[tuple[str, str]] = set()
+    for issue in issues:
+        if issue.kind == "Feature" and issue.title in numbers:
+            path = f"repos/{repo}/issues/{numbers[issue.title]}/sub_issues?per_page=100"
+            attached |= {row["title"] for row in json.loads(run(["api", path]))}
+        elif issue.kind == "Task" and issue.blocked_by and issue.title in numbers:
+            path = (
+                f"repos/{repo}/issues/{numbers[issue.title]}/dependencies/blocked_by?per_page=100"
+            )
+            blocked |= {(issue.title, row["title"]) for row in json.loads(run(["api", path]))}
+    return attached, blocked
+
+
+def _number(url: str) -> int:
+    match = re.search(r"/issues/(\d+)\s*$", url.strip())
+    if not match:
+        raise RuntimeError(f"no issue number in gh output: {url!r}")
+    return int(match.group(1))
+
+
+def execute(
+    steps: Sequence[Step], run: Runner, numbers: dict[str, int], repo: str = REPO
+) -> dict[str, int]:
+    """Run ``steps``; ``numbers`` (title -> number, existing issues) is extended in place.
+
+    Returns the titles created now. A RuntimeError from ``run`` propagates, with what was
+    created so far already recorded in ``numbers``.
+    """
+    ids: dict[int, int] = {}
+    created: dict[str, int] = {}
+
+    def db_id(number: int) -> int:
+        if number not in ids:
+            ids[number] = int(run(["api", f"repos/{repo}/issues/{number}", "--jq", ".id"]).strip())
+        return ids[number]
+
+    for step in steps:
+        if step.op == "label":
+            run(step.argv)
+        elif step.op == "create":
+            numbers[step.title] = created[step.title] = _number(run(step.argv))
+        elif step.op == "attach" and step.other in numbers:
+            run(
+                [
+                    "api",
+                    "--method",
+                    "POST",
+                    f"repos/{repo}/issues/{numbers[step.other]}/sub_issues",
+                    "-F",
+                    f"sub_issue_id={db_id(numbers[step.title])}",
+                ]
+            )
+        elif step.op == "block" and step.other in numbers:
+            run(
+                [
+                    "api",
+                    "--method",
+                    "POST",
+                    f"repos/{repo}/issues/{numbers[step.title]}/dependencies/blocked_by",
+                    "-F",
+                    f"issue_id={db_id(numbers[step.other])}",
+                ]
+            )
+    return created
+
+
+def describe(step: Step, repo: str = REPO) -> str:
+    """A printable line for a planned step (``--dry-plan``)."""
+    if step.op == "attach":
+        return f"gh api POST repos/{repo}/issues/<{step.other}>/sub_issues <{step.title}>"
+    if step.op == "block":
+        return (
+            f"gh api POST repos/{repo}/issues/<{step.title}>/dependencies/blocked_by <{step.other}>"
+        )
+    flat = [" ".join(a.split()) for a in step.argv]
+    shown = [a if len(a) < ARG_WIDTH else a[: ARG_WIDTH - 3] + "..." for a in flat]
+    return "gh " + " ".join(shown)
+
+
+def mapping_table(issues: Sequence[IssueSpec], numbers: dict[str, int]) -> list[str]:
+    """``T-id<TAB>number`` lines for every selected task whose issue exists."""
+    return [
+        f"{i.task_id}\t{numbers[i.title]}"
+        for i in issues
+        if i.kind == "Task" and i.title in numbers
+    ]
+
+
+def gh_runner(argv: Sequence[str]) -> str:
+    proc = subprocess.run(  # noqa: S603  # nosec B603 B607 (gh argv built here)
+        ["gh", *argv],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(argv[:3])}: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def apply_import(
+    issues: Sequence[IssueSpec],
+    run: Runner,
+    map_path: Path,
+    dry_plan: bool = False,
+    out: Callable[[str], None] = print,
+) -> int:
+    """Read existing issues and labels, plan, then print (dry) or execute. 0 ok, 1 failed."""
+    list_args = ["issue", "list", "--repo", REPO, "--state", "all", "--limit", "1000"]
+    listing = json.loads(run([*list_args, "--json", "number,title"]))
+    numbers: dict[str, int] = {row["title"]: row["number"] for row in listing}
+    before = set(numbers)
+    rows = json.loads(run(["label", "list", "--repo", REPO, "--limit", "500", "--json", "name"]))
+    attached, blocked = existing_edges(issues, numbers, run)
+    steps = plan_steps(
+        issues, list(numbers), [row["name"] for row in rows], attached=attached, blocked=blocked
+    )
+    if dry_plan:
+        for step in steps:
+            out(describe(step))
+        out(f"{len(steps)} planned calls ({sum(s.op == 'create' for s in steps)} issues)")
+        return 0
+    failure = ""
+    try:
+        execute(steps, run, numbers)
+    except RuntimeError as exc:
+        failure = str(exc)
+    lines = mapping_table(issues, numbers)
+    map_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out("T-id\tissue")
+    for line in lines:
+        out(line)
+    out(f"created {len(set(numbers) - before)} issues; map written to {map_path}")
+    if failure:
+        out(f"FAILED: {failure}; rerun is safe (existing titles are skipped)")
+        return 1
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dry-run", action="store_true", help="default and only mode")
-    parser.add_argument("--apply", action="store_true", help="operator-gated, not implemented")
+    parser.add_argument("--dry-run", action="store_true", help="default: write the preview")
+    parser.add_argument("--apply", action="store_true", help="create the issues on GitHub")
+    parser.add_argument("--dry-plan", action="store_true", help="with --apply: print the calls")
+    parser.add_argument("--plan", default="", help="with --apply: only this plan")
+    parser.add_argument("--limit", type=int, default=0, help="with --apply: first N tasks")
+    parser.add_argument("--map", default=DEFAULT_MAP, help="with --apply: T-id -> number file")
     parser.add_argument("--preview", default=PREVIEW)
     parser.add_argument("--no-prs", action="store_true", help="skip the draft PR plan files")
     args = parser.parse_args(argv)
-    if args.apply:
-        print("operator-gated: not implemented in DD05A", file=sys.stderr)
-        return 2
     specs, unmapped, labels, titles = collect(not args.no_prs)
     issues = issue_plan(specs, titles)
+    if args.apply:
+        chosen = select(issues, args.plan, args.limit)
+        if not chosen:
+            print(f"nothing selected (plan={args.plan!r})", file=sys.stderr)
+            return 2
+        return apply_import(chosen, gh_runner, Path(args.map), args.dry_plan)
     payload = [
         {
             "kind": i.kind,
