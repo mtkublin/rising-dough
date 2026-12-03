@@ -38,9 +38,7 @@
       {% endfor %}
     </div>
     {% if analytics.color_rules %}
-      <style nonce="{{ csp_nonce }}">
-          {{ analytics.color_rules|safe }}
-      </style>
+      <span hidden data-color-rules="{{ analytics.color_rules }}"></span>
     {% endif %}
     <div class="rd-analytics">
       <section class="rd-chart-card rd-analytics__card"

@@ -171,7 +171,8 @@ def category_color(color: str | None) -> CategoryColor:
     """Map a stored 6-digit hex (``categories.color``) to a ``data-color`` choice.
 
     ``None``/empty -> neutral default (no ``data-color``). Preset hex -> its name.
-    Other hex -> ``c-<hex>`` with a computed edge (rendered in a nonce'd rule).
+    Other hex -> ``c-<hex>`` with a computed edge; its rule travels as inert
+    ``data-color-rules`` data (ADR-0113).
     """
     if not color:
         return CategoryColor(name=None, cat=None, edge=None, custom=False)
@@ -185,7 +186,8 @@ def category_color(color: str | None) -> CategoryColor:
 def color_rules(colors: Iterable[str | None]) -> str:
     """One style rule per distinct custom hue among stored ``colors`` (presets need none).
 
-    A value that is not a 6-digit hex gets no rule: the text lands in a style block.
+    A value that is not a 6-digit hex gets no rule: the text lands in a ``data-color-rules``
+    attribute that is fed to a stylesheet.
     """
     rules = (category_color(c).rule for c in colors if c and _HEX.fullmatch(c.lower()))
     return "".join(dict.fromkeys(rule for rule in rules if rule))
