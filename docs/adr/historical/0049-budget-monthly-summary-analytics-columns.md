@@ -1,8 +1,8 @@
 # ADR-0049: Budget Monthly Summary — Surface Analytics Columns (Avg/mo, YTD avg, Δ prev)
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
 - **Date**: 2026-10-28
-- **Amends**: [ADR-0031](historical/0031-budget-page-composition-v2.md) §Monthly summary (extends the Section 1 table surface); surfaces values already computed per F4.5 in [requirements.md](../requirements.md).
+- **Amends**: [ADR-0031](0031-budget-page-composition-v2.md) §Monthly summary (extends the Section 1 table surface); surfaces values already computed per F4.5 in [requirements.md](../../requirements.md).
 
 ## Context
 
@@ -72,7 +72,7 @@ Explicit non-goals:
 
 ## References
 
-- Amends: [ADR-0031](historical/0031-budget-page-composition-v2.md) §Monthly summary (table surface extended; Rules + Yearly unchanged).
-- Related: [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (budget-as-hub IA scope), [ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged), [ADR-0041](0041-budget-period-anchor-window.md) (per-category `spent_minor` is paycheck-window; the three new analytics windows stay calendar-month per F4.6).
-- Requirements: [§2.4 F4.5](../requirements.md#24-monthly-budget) (analytical values list — this ADR is the surface for the already-documented values).
+- Amends: [ADR-0031](0031-budget-page-composition-v2.md) §Monthly summary (table surface extended; Rules + Yearly unchanged).
+- Related: [ADR-0023](0023-ux-redesign-information-architecture.md) (budget-as-hub IA scope), [ADR-0014](0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged), [ADR-0041](0041-budget-period-anchor-window.md) (per-category `spent_minor` is paycheck-window; the three new analytics windows stay calendar-month per F4.6).
+- Requirements: [§2.4 F4.5](../../requirements.md#24-monthly-budget) (analytical values list — this ADR is the surface for the already-documented values).
 - Task breakdown: T-133 in Phase 12.

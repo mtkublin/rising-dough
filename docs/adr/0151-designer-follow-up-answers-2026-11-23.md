@@ -3,7 +3,7 @@
 - **Status**: Accepted (implementation pending, T-UR36)
 - **Date**: 2026-11-23
 - **Amends**: [ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md) ("the migration is frontend work only"); [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md) (adds the follow-up answers)
-- **Relates to**: [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (value inventory, data overlay), [ADR-0008](0008-transaction-amount-sign-and-direction.md) and [ADR-0048](0048-category-color-coding.md) (category direction immutable), [ADR-0025](historical/0025-user-preferences-and-income-anchor.md) (pay-period window), [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (fortune converter), [ADR-0106](0106-ui-behaviour-test-harness.md) (contract tests)
+- **Relates to**: [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (value inventory, data overlay), [ADR-0008](0008-transaction-amount-sign-and-direction.md) and [ADR-0048](historical/0048-category-color-coding.md) (category direction immutable), [ADR-0025](historical/0025-user-preferences-and-income-anchor.md) (pay-period window), [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (fortune converter), [ADR-0106](0106-ui-behaviour-test-harness.md) (contract tests)
 
 ## Context
 

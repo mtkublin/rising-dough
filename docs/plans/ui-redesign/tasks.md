@@ -403,7 +403,7 @@ Server-side parts moved to Phase P and ship first ([ADR-0148](../../adr/historic
 - Progress (2026-11-26): Done by T-UR13 (6edbed8c, a57630ce); verified 2026-11-26. The table lives at `/settings?tab=fx` (see [derived.md](derived.md), Currency & FX row).
 
 ### ✅ T-UR43a [S] Stored formula cycle: 0.00 with a warning, saves must remove it (Q25)
-- Operator decision Q25 ([operator-decisions-2026-11-25.md](operator-decisions-2026-11-25.md)); rule and exact wording in the [ADR-0047](../../adr/0047-recurring-formula-linear-combination-and-chaining.md) amendment 2026-11-25.
+- Operator decision Q25 ([operator-decisions-2026-11-25.md](operator-decisions-2026-11-25.md)); rule and exact wording in the [ADR-0047](../../adr/historical/0047-recurring-formula-linear-combination-and-chaining.md) amendment 2026-11-25.
 - `live_rule_amount` (services/recurring_formula.py) returns `(0, True)` for a stored cycle, replacing the web `live_amount` fallback to the saved snapshot, so the expansion (`rt_expand`), the ledger recurring row and the promote prefill agree (handover follow-up "live_amount vs rt_expand"). The ledger recurring view no longer 500s on a stored cycle and marks it `formula cycle`.
 - Saves that keep or create a cycle are 422 with the cycle error and write nothing; an edit that removes it succeeds.
 

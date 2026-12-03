@@ -25,25 +25,8 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0034 | [v3 SQLite Durability — Continuous Replication via Litestream to Scaleway Object Storage](0034-v3-sqlite-replication-litestream.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0035 | [v3 Infrastructure as Code — Terraform (Scaleway Provider) + Cloud-Init Bootstrap](0035-v3-infrastructure-as-code-terraform.md) (renumbered v2 → v3 on 2026-10-28) |
 | 0036 | [v3 Reverse Proxy & TLS — Caddy with Automatic HTTPS](0036-v3-reverse-proxy-caddy-auto-tls.md) (renumbered v2 → v3 on 2026-10-28) | (Accepted; addendum 2026-11-21: stock caddy:2.8, rate limiting in the app per ADR-0072)
-| 0041 | [Budget "Period" is Last-Anchor-Income to Next-Anchor-Income, Not Calendar Month](0041-budget-period-anchor-window.md) (amends ADR-0025 §F4.6, ADR-0039) |
-| 0042 | [Forecast — Budget Overlay for Unaccounted Expected Spend](0042-forecast-budget-overlay.md) (supersedes ADR-0015 §Alternatives in part) |
-| 0043 | [Forecast Surface — Monthly Horizon + Breakdown Table](0043-forecast-tab-monthly-horizon-and-table.md) (amends ADR-0015) |
-| 0045 | [Recurring Rules — Formula-Derived Amount (Percentage of Other Rules)](0045-recurring-formula-amount.md) (amends ADR-0013, ADR-0038) |
-| 0046 | [Recurring Overrides — Soft-Consume on Promotion (Not Delete)](0046-recurring-override-soft-consume.md) (amends ADR-0038 §Promotion-flow step 6e) |
-| 0047 | [Recurring Formula — Linear Combination of Terms + Chained Formulas](0047-recurring-formula-linear-combination-and-chaining.md) (supersedes ADR-0045 §Decision) |
-| 0048 | [Category Color Coding — Per-Category Override with Direction Default](0048-category-color-coding.md) (amends ADR-0023; extends F1.6) |
-| 0049 | [Budget Monthly Summary — Surface Analytics Columns (Avg/mo, YTD avg, Δ prev)](0049-budget-monthly-summary-analytics-columns.md) (amends ADR-0031 §Monthly summary; surfaces F4.5) |
-| 0051 | [v2 Rising Dough — Information Architecture (Today · Ledger · Plan · Accounts · Settings)](0051-v2-information-architecture-rising-dough.md) (supersedes ADR-0023 §Information architecture) |
 | 0054 | [v2 Rising Dough — Charts Move From Plotly to Server-Rendered SVG](0054-v2-charts-plotly-to-server-svg.md) (supersedes ADR-0002 §Plotly) |
-| 0056 | [v2 Rising Dough — Inline Interactions, Live Previews, and Backend Additions](0056-v2-inline-interactions-and-backend-additions.md) (amends ADR-0026) |
-| 0057 | [v2 — Archived categories on recurring rules (allow, mute, block creation)](0057-v2-archived-categories-on-recurring-rules.md) (amends ADR-0048) | (addendum 2026-11-21: archived-category validation not implemented)
-| 0058 | [v2 — UI language: English chrome, user data as-typed](0058-v2-ui-language-english-chrome.md) (amends ADR-0051) |
-| 0059 | [v2 — Pace-tag rule for Today hero and pace_tag macro](0059-v2-pace-tag-rule.md) (amends ADR-0041) |
-| 0060 | [v2 — Unified Entry Modal (Happened / Planned / Repeats)](0060-v2-unified-entry-modal.md) (supersedes ADR-0030 §4 per-mode chrome; amends ADR-0047 formula UI) |
 | 0061 | [v3 Multi-User — Admin Bootstrap, User Admin Panel, Per-User Data Isolation](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (supersedes ADR-0005; amends ADR-0033, ADR-0022, ADR-0019) |
-| 0062 | [Recurring Override Overlay — Align With Plan/Budget `rd-override` Card](0062-recurring-override-overlay-alignment.md) (amends ADR-0031, ADR-0030) |
-| 0063 | [Recurring Rules — User-Facing Stop Date](0063-recurring-stop-date.md) (amends ADR-0038) |
-| 0064 | [Plan / Today / Overview Default Landing Month Follows the Fiscal Cycle](0064-plan-default-fiscal-month.md) (amends ADR-0041; surfaces F4.6) |
 | 0065 | [CSRF Cookie Name Is Env-Dependent; HTMX Reads the Token From a `<meta>` Tag](0065-csrf-dev-cookie-name-and-meta-token.md) (amends ADR-0033 §4) |
 | 0066 | [Orchestrator Mode Skill for Parallel Multi-Agent Work](0066-orchestrator-mode-skill.md) |
 | 0067 | [Auth Backend — Opaque Server-Side Sessions, Caller-Held Passkey Challenges](0067-auth-backend-sessions-and-passkey-challenges.md) (amends ADR-0033 §1, §3, §6; amended 2026-11-21 T-Q253) |
@@ -53,10 +36,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0071 | [Production Startup Migrations — Container Entrypoint, Restore-Before-Start, N-1 Rollback Policy](0071-production-startup-migrations.md) (extends ADR-0069, ADR-0034, ADR-0037 §3) |
 | 0072 | [Auth Rate Limiting — In-House Fixed-Window Counters on `auth_rate_limit`](0072-auth-rate-limit-sqlite-fixed-window.md) (amends ADR-0033 §2) |
 | 0073 | [User Admin Panel — 404 Guard, One-Shot Password Delivery, Invariant Errors, Audit Attribution](0073-user-admin-panel-guard-and-one-shot-password.md) (amends ADR-0061 §4, §5) |
-| 0074 | [Password Change — Policy, Audit Shape, and Forced-Rotation Responses](0074-password-change-policy-and-forced-rotation.md) (amends ADR-0061 §4) |
-| 0075 | [Security Controls Live in Settings — Security Tab, Redirects, Forced-Rotation Page](0075-security-controls-live-in-settings.md) (amends ADR-0070, ADR-0073, ADR-0074) |
 | 0076 | [Session Hardening — Absolute Lifetime Cap, Step-Up Re-Auth, Hashed Session Ids](0076-session-hardening-absolute-cap-step-up-hashed-ids.md) (amends ADR-0067 §2, ADR-0070 §2–§3) |
-| 0077 | [Retire Legacy Home Page; Today Is the Landing Page](0077-retire-legacy-home-page.md) (amends ADR-0051, ADR-0023, ADR-0070 §4) |
 | 0078 | [v3 Data-Protection Quick Wins — Close Cross-User Leaks, Bound Copies, Encrypt Backups](0078-v3-data-protection-quick-wins.md) (amends ADR-0034 §3, ADR-0071) |
 | 0079 | [v4 Threat Model and Data-Protection Approach](0079-v4-threat-model-and-data-protection-goals.md) (amends ADR-0061; lifts v3 non-goals "admin visibility" / "hard delete") |
 | 0080 | [v4 Envelope Encryption — Key Hierarchy, Server Secrets, Session Binding](0080-v4-envelope-encryption-key-hierarchy-and-sessions.md) (amends ADR-0067, ADR-0070 §2, ADR-0076, ADR-0019) |
@@ -167,10 +147,30 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0038 | [Recurring Rules — Standalone Lifecycle with `next_due` + Direct Promotion](historical/0038-recurring-standalone-lifecycle.md) (supersedes ADR-0013; amends ADR-0012) |
 | 0039 | [Budget "Left to Spend per Day" Includes Recurring Commitments](historical/0039-budget-daily-spend-includes-recurring.md) (amends ADR-0025 §F4.6, ADR-0038) |
 | 0040 | [Modal Dismissal Fires on Form Submit Only, Not Side-Effect HTMX Requests](historical/0040-modal-dismissal-scope.md) (amends ADR-0030 §5) |
+| 0041 | [Budget "Period" is Last-Anchor-Income to Next-Anchor-Income, Not Calendar Month](historical/0041-budget-period-anchor-window.md) (amends ADR-0025 §F4.6, ADR-0039) |
+| 0042 | [Forecast — Budget Overlay for Unaccounted Expected Spend](historical/0042-forecast-budget-overlay.md) (supersedes ADR-0015 §Alternatives in part) |
+| 0043 | [Forecast Surface — Monthly Horizon + Breakdown Table](historical/0043-forecast-tab-monthly-horizon-and-table.md) (amends ADR-0015) |
+| 0045 | [Recurring Rules — Formula-Derived Amount (Percentage of Other Rules)](historical/0045-recurring-formula-amount.md) (amends ADR-0013, ADR-0038) |
+| 0046 | [Recurring Overrides — Soft-Consume on Promotion (Not Delete)](historical/0046-recurring-override-soft-consume.md) (amends ADR-0038 §Promotion-flow step 6e) |
+| 0047 | [Recurring Formula — Linear Combination of Terms + Chained Formulas](historical/0047-recurring-formula-linear-combination-and-chaining.md) (supersedes ADR-0045 §Decision) |
+| 0048 | [Category Color Coding — Per-Category Override with Direction Default](historical/0048-category-color-coding.md) (amends ADR-0023; extends F1.6) |
+| 0049 | [Budget Monthly Summary — Surface Analytics Columns (Avg/mo, YTD avg, Δ prev)](historical/0049-budget-monthly-summary-analytics-columns.md) (amends ADR-0031 §Monthly summary; surfaces F4.5) |
 | 0050 | [v2 Rising Dough — Product Rename and Visual Direction](historical/0050-v2-rising-dough-rename-and-visual-direction.md) (supersedes ADR-0023 §Design direction; amends ADR-0048) | (visual direction superseded by ADR-0107, 2026-11-25) |
+| 0051 | [v2 Rising Dough — Information Architecture (Today · Ledger · Plan · Accounts · Settings)](historical/0051-v2-information-architecture-rising-dough.md) (supersedes ADR-0023 §Information architecture) |
 | 0052 | [v2 Rising Dough — Tailwind v4 Migration, `@theme` Tokens, and Self-Hosted Fonts](historical/0052-v2-tailwind-v4-tokens-and-font-hosting.md) (amends ADR-0027) | (Superseded by ADR-0107, 2026-11-25)
 | 0053 | [v2 Rising Dough — Component System and Jinja Macro Inventory](historical/0053-v2-component-system-and-jinja-macros.md) (Superseded by ADR-0107, 2026-11-25) |
 | 0055 | [v2 Rising Dough — Responsive Layer and Mobile Shell](historical/0055-v2-responsive-layer-mobile-first.md) (supersedes ADR-0023 §"no mobile adaptive nav"; Superseded by ADR-0107, 2026-11-25) |
+| 0056 | [v2 Rising Dough — Inline Interactions, Live Previews, and Backend Additions](historical/0056-v2-inline-interactions-and-backend-additions.md) (amends ADR-0026) |
+| 0057 | [v2 — Archived categories on recurring rules (allow, mute, block creation)](historical/0057-v2-archived-categories-on-recurring-rules.md) (amends ADR-0048) | (addendum 2026-11-21: archived-category validation not implemented)
+| 0058 | [v2 — UI language: English chrome, user data as-typed](historical/0058-v2-ui-language-english-chrome.md) (amends ADR-0051) |
+| 0059 | [v2 — Pace-tag rule for Today hero and pace_tag macro](historical/0059-v2-pace-tag-rule.md) (amends ADR-0041) |
+| 0060 | [v2 — Unified Entry Modal (Happened / Planned / Repeats)](historical/0060-v2-unified-entry-modal.md) (supersedes ADR-0030 §4 per-mode chrome; amends ADR-0047 formula UI) |
+| 0062 | [Recurring Override Overlay — Align With Plan/Budget `rd-override` Card](historical/0062-recurring-override-overlay-alignment.md) (amends ADR-0031, ADR-0030) |
+| 0063 | [Recurring Rules — User-Facing Stop Date](historical/0063-recurring-stop-date.md) (amends ADR-0038) |
+| 0064 | [Plan / Today / Overview Default Landing Month Follows the Fiscal Cycle](historical/0064-plan-default-fiscal-month.md) (amends ADR-0041; surfaces F4.6) |
+| 0074 | [Password Change — Policy, Audit Shape, and Forced-Rotation Responses](historical/0074-password-change-policy-and-forced-rotation.md) (amends ADR-0061 §4) |
+| 0075 | [Security Controls Live in Settings — Security Tab, Redirects, Forced-Rotation Page](historical/0075-security-controls-live-in-settings.md) (amends ADR-0070, ADR-0073, ADR-0074) |
+| 0077 | [Retire Legacy Home Page; Today Is the Landing Page](historical/0077-retire-legacy-home-page.md) (amends ADR-0051, ADR-0023, ADR-0070 §4) |
 | 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](historical/0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
 | 0126 | [Goals and Starter UI Built From a Designer Handoff Extending the Redesign](historical/0126-gamification-design-handoff.md) (amended by ADR-0129; relates to ADR-0107, ADR-0123, ADR-0113, ADR-0106) |
 | 0129 | [The Goals and Starter Handoff Is Vendored as Its Own Folder, Delivered in One Drop](historical/0129-goals-starter-handoff-vendored-standalone.md) (amends ADR-0126; relates to ADR-0107, ADR-0113, ADR-0123, ADR-0124, ADR-0125, ADR-0106) |

@@ -1,8 +1,8 @@
 # ADR-0077: Retire legacy home page; Today is the landing page
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.9
 - Date: 2026-11-04
-- Amends: [ADR-0051](0051-v2-information-architecture-rising-dough.md) (retires the `/` shim), [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (Overview `/`), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §4 (`next` fallback)
+- Amends: [ADR-0051](0051-v2-information-architecture-rising-dough.md) (retires the `/` shim), [ADR-0023](0023-ux-redesign-information-architecture.md) (Overview `/`), [ADR-0070](../0070-auth-web-layer-cookies-middleware-order.md) §4 (`next` fallback)
 
 ## Context
 

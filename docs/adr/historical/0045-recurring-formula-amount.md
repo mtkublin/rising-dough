@@ -1,8 +1,8 @@
 # ADR-0045: Recurring Rules — Formula-Derived Amount (Percentage of Other Rules)
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.3
 - **Date**: 2026-10-27
-- **Amends**: [ADR-0013](historical/0013-recurring-virtual-occurrences-and-overrides.md), [ADR-0038](historical/0038-recurring-standalone-lifecycle.md). Does not supersede either — the override + promotion lifecycle is unchanged.
+- **Amends**: [ADR-0013](0013-recurring-virtual-occurrences-and-overrides.md), [ADR-0038](0038-recurring-standalone-lifecycle.md). Does not supersede either — the override + promotion lifecycle is unchanged.
 
 ## Context
 

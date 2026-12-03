@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-06
-- **Clarifies**: [ADR-0047](0047-recurring-formula-linear-combination-and-chaining.md) (chaining), [ADR-0046](0046-recurring-override-soft-consume.md) (soft-consume visibility)
+- **Clarifies**: [ADR-0047](historical/0047-recurring-formula-linear-combination-and-chaining.md) (chaining), [ADR-0046](historical/0046-recurring-override-soft-consume.md) (soft-consume visibility)
 
 ## Context
 

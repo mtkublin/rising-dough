@@ -1,6 +1,6 @@
 # ADR-0062: Recurring Override Overlay — Align With Plan/Budget `rd-override` Card
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.9
 - **Date**: 2026-10-30
 - **Related**: ADR-0031 (budget page composition), ADR-0030 (shared form interaction primitives), ADR-0050 (visual direction), ADR-0060 (unified entry modal)
 

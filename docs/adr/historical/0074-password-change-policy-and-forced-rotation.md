@@ -1,9 +1,9 @@
 # ADR-0074: Password Change — Policy, Audit Shape, and Forced-Rotation Responses
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §6.7
 - **Date**: 2026-11-03
-- **Amends**: [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) §4 (`/settings/password`, `must_change_password` redirect); the T-D18 task file's "new == old allowed" note
-- **Related**: T-D18, [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) (sessions), [ADR-0069](0069-admin-bootstrap-env-policy-and-operator-cli.md) (`update_credentials`), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) (middleware order), T-D09 (rate limiting)
+- **Amends**: [ADR-0061](../0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) §4 (`/settings/password`, `must_change_password` redirect); the T-D18 task file's "new == old allowed" note
+- **Related**: T-D18, [ADR-0067](../0067-auth-backend-sessions-and-passkey-challenges.md) (sessions), [ADR-0069](../0069-admin-bootstrap-env-policy-and-operator-cli.md) (`update_credentials`), [ADR-0070](../0070-auth-web-layer-cookies-middleware-order.md) (middleware order), T-D09 (rate limiting)
 
 ## Context
 

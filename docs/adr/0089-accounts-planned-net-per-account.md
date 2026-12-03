@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-06
-- **Relates to**: [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md), [ADR-0087](0087-forecast-honours-recurring-next-due.md), [ADR-0041](0041-budget-period-anchor-window.md), [ADR-0024](historical/0024-liability-accounts-and-credit-limit.md)
+- **Relates to**: [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md), [ADR-0087](0087-forecast-honours-recurring-next-due.md), [ADR-0041](historical/0041-budget-period-anchor-window.md), [ADR-0024](historical/0024-liability-accounts-and-credit-limit.md)
 
 ## Context
 

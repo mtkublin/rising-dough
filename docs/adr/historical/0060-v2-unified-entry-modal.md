@@ -1,6 +1,6 @@
 # ADR-0060 — v2 Unified Entry Modal (Happened / Planned / Repeats)
 
-- **Status**: Accepted — 2026-10-29
+- **Status**: Accepted — 2026-10-29; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.9
 Supersedes: parts of ADR-0030 §4 (per-mode form chrome), ADR-0051 §4 (Add Planned / Recurring overlays as separate forms).
 Amends: ADR-0038 (Recurring form field order), ADR-0047 (Recurring formula UI chrome).
 

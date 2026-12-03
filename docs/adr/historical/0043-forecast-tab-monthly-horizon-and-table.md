@@ -1,8 +1,8 @@
 # ADR-0043: Forecast Surface — Monthly Horizon + Breakdown Table
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.5
 - **Date**: 2026-10-27
-- **Amends**: [ADR-0015](historical/0015-forecast-deterministic-live-htmx.md) (Forecasting — Deterministic Projection)
+- **Amends**: [ADR-0015](0015-forecast-deterministic-live-htmx.md) (Forecasting — Deterministic Projection)
 
 ## Context
 

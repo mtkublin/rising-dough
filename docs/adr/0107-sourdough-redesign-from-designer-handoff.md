@@ -4,8 +4,8 @@
 - **Date**: 2026-11-16
 - **Supersedes**: [ADR-0052](historical/0052-v2-tailwind-v4-tokens-and-font-hosting.md) (Tailwind v4 `@theme` tokens; font self-hosting continues under §4), [ADR-0053](historical/0053-v2-component-system-and-jinja-macros.md) (component and macro inventory), [ADR-0055](historical/0055-v2-responsive-layer-mobile-first.md) (breakpoints and mobile shell)
 - **Supersedes (visual direction only)**: [ADR-0050](historical/0050-v2-rising-dough-rename-and-visual-direction.md) palette, typography and elevation. The product name stays.
-- **Amends**: [ADR-0027](0027-frontend-toolchain-hardening.md) §1 (Tailwind build removed), §2 (stylelint config), §3 (partials directory); [ADR-0054](0054-v2-charts-plotly-to-server-svg.md) (chart geometry follows the handoff's `charts/`); [ADR-0056](0056-v2-inline-interactions-and-backend-additions.md) (dialogs in `#modal-root`, row menus as popovers)
-- **Keeps**: [ADR-0051](0051-v2-information-architecture-rising-dough.md) (Today · Ledger · Plan · Accounts · Settings), [ADR-0048](0048-category-color-coding.md) (per-category hue)
+- **Amends**: [ADR-0027](0027-frontend-toolchain-hardening.md) §1 (Tailwind build removed), §2 (stylelint config), §3 (partials directory); [ADR-0054](0054-v2-charts-plotly-to-server-svg.md) (chart geometry follows the handoff's `charts/`); [ADR-0056](historical/0056-v2-inline-interactions-and-backend-additions.md) (dialogs in `#modal-root`, row menus as popovers)
+- **Keeps**: [ADR-0051](historical/0051-v2-information-architecture-rising-dough.md) (Today · Ledger · Plan · Accounts · Settings), [ADR-0048](historical/0048-category-color-coding.md) (per-category hue)
 - **Relates to**: [ADR-0106](0106-ui-behaviour-test-harness.md) (precondition), [ADR-0099](0099-release-and-environment-policy.md) (release), [ADR-0079](0079-v4-threat-model-and-data-protection-goals.md) (v4 adds screens)
 
 ## Context

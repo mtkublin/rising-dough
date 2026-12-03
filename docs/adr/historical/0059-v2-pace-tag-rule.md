@@ -1,6 +1,6 @@
 # ADR-0059 — v2: Pace-tag rule for Today hero + pace_tag macro
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
 - **Date**: 2026-10-28
 - **Amends**: ADR-0041 (budget period anchor window), ADR-0051 (v2 IA).
 - **Related**: handoff `docs/application_redesign_handoff/docs/07-open-items.md`.

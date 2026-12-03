@@ -1,8 +1,8 @@
 # ADR-0048: Category Color Coding — Per-Category Override with Direction Default
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.1
 - **Date**: 2026-10-28
-- **Amends**: [ADR-0023](historical/0023-ux-redesign-information-architecture.md) (adds a visual encoding to the category identity surface); extends F1.6 in [requirements.md](../requirements.md).
+- **Amends**: [ADR-0023](0023-ux-redesign-information-architecture.md) (adds a visual encoding to the category identity surface); extends F1.6 in [requirements.md](../../requirements.md).
 
 ## Context
 
