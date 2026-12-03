@@ -5,7 +5,10 @@ Checks the issue-side fields only; the brief-side DoR stays in
 Pure core (``parse_form``, ``dor_problems``, ``transition_problems``) and a thin ``gh`` edge.
 
 Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] [--reason TEXT]
+                      [--move <state>] [--evidence TEXT]
        Prints one problem per line, exit 1 if any. Without --transition: the DoR check.
+       --move <state>: run the transition gate, then relabel (closed: close) and post one
+       evidence comment (check output plus --evidence); on problems nothing is edited.
        States: ready, in-progress, in-review, closed, blocked.
 """
 
@@ -17,6 +20,7 @@ import re
 import subprocess  # nosec B404
 import sys
 from collections.abc import Sequence
+from typing import Any
 
 # Form label (as GitHub renders the section heading) -> stable field id.
 LABELS = {
@@ -198,11 +202,62 @@ def _linked_pr_state(number: int, repo: str) -> str:
     return "open" if "OPEN" in states else "none"
 
 
-def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
+def _view(number: int, repo: str) -> dict[str, Any]:
     flag = ["--repo", repo] if repo else []
-    issue = json.loads(
-        _gh("issue", "view", str(number), *flag, "--json", "title,body,labels,assignees,issueType")
+    out = _gh(
+        "issue", "view", str(number), *flag, "--json", "title,body,labels,assignees,issueType"
     )
+    issue: dict[str, Any] = json.loads(out)
+    return issue
+
+
+def issue_fields(number: int, repo: str) -> dict[str, str]:
+    """Parsed form fields of a live issue (``gh`` edge), for the Definition of Done."""
+    return parse_form(_view(number, repo)["body"] or "")
+
+
+def evidence_comment(state: str, check_output: str, evidence: str) -> str:
+    """The one comment a lifecycle move leaves on the issue."""
+    parts = [
+        f"Moved to `{STATUS}{state}`.",
+        "",
+        "Check output:",
+        "```",
+        check_output.strip(),
+        "```",
+    ]
+    if evidence.strip():
+        parts += ["", "Evidence:", evidence.strip()]
+    return "\n".join(parts)
+
+
+def edit_args(number: int, state: str, labels: Sequence[str]) -> list[list[str]]:
+    """The gh argv lists that apply a move (pure; the edge runs them)."""
+    if state == "closed":
+        return [["issue", "close", str(number)]]
+    old = [label for label in labels if label.startswith(STATUS) and label != f"{STATUS}{state}"]
+    cmd = ["issue", "edit", str(number), "--add-label", f"{STATUS}{state}"]
+    for label in old:
+        cmd += ["--remove-label", label]
+    return [cmd]
+
+
+def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list[str]:
+    """Gate, then relabel and comment. Returns the problems; nothing is edited when any."""
+    problems = run(number, repo, state, reason)
+    if problems:
+        return problems
+    flag = ["--repo", repo] if repo else []
+    labels = [label["name"] for label in _view(number, repo)["labels"]]
+    body = evidence_comment(state, f"PASS issue #{number} -> {state}", evidence)
+    for args in edit_args(number, state, labels):
+        _gh(*args, *flag)
+    _gh("issue", "comment", str(number), *flag, "--body", body)
+    return []
+
+
+def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
+    issue = _view(number, repo)
     labels = [label["name"] for label in issue["labels"]]
     fields = parse_form(issue["body"] or "")
     fields["assignees"] = ",".join(a["login"] for a in issue["assignees"])
@@ -231,9 +286,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--transition", default="")
     parser.add_argument("--repo", default="")
     parser.add_argument("--reason", default="")
+    parser.add_argument("--move", default="")
+    parser.add_argument("--evidence", default="")
     args = parser.parse_args(argv)
     try:
-        problems = run(args.number, args.repo, args.transition, args.reason)
+        if args.move:
+            problems = move(args.number, args.repo, args.move, args.reason, args.evidence)
+            args.transition = args.move
+        else:
+            problems = run(args.number, args.repo, args.transition, args.reason)
     except RuntimeError as exc:
         print(f"FAIL gh: {exc}")
         return 1

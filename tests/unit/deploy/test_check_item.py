@@ -176,3 +176,38 @@ def test_allowed_framework_flag_does_not_hide_other_growth() -> None:
     path = "tests/architecture/allowlists/functional_first.toml"
     finding = check_item.check_allowlists({path: (4, 7)}, {path: (1, 3)}, allow_framework=True)
     assert finding.line() == f"FAIL allowlists: rose: {path} 3->4"
+
+
+def test_docs_impact_values_pass_and_fail() -> None:
+    f = check_item.check_docs_impact
+    assert f("none", [], []).line() == "PASS docs-impact: none declared"
+    assert f("adr-new", ["docs/adr/0160-x.md"], ["docs/adr/0160-x.md"]).level == "PASS"
+    assert f("adr-new", ["docs/adr/0150-x.md"], []).line() == (
+        "FAIL docs-impact: adr-new declared but the diff has no a new docs/adr/NNNN-*.md"
+    )
+    assert f("adr-new", ["docs/adr/README.md"], ["docs/adr/README.md"]).level == "FAIL"
+    assert f("adr-amend", ["docs/adr/0150-x.md"], []).level == "PASS"
+    assert f("adr-amend", ["src/a.py"], []).level == "FAIL"
+    assert f("requirements", ["docs/requirements.md"], []).level == "PASS"
+    assert f("requirements", ["docs/other.md"], []).level == "FAIL"
+    assert f("reference", ["docs/reference/a/b.md"], []).level == "PASS"
+    assert f("reference", ["docs/guide.md"], []).level == "FAIL"
+    assert f("bogus", [], []).line() == "FAIL docs-impact: unknown docs impact: bogus"
+
+
+def test_issue_acceptance_needs_every_criterion_ticked() -> None:
+    assert check_item.check_issue_acceptance([True, True]).line() == (
+        "PASS issue-ac: 2 criteria ticked"
+    )
+    assert check_item.check_issue_acceptance([True, False, False]).line() == (
+        "FAIL issue-ac: 2 of 3 criteria not ticked"
+    )
+    assert check_item.check_issue_acceptance([]).level == "FAIL"
+
+
+def test_closes_keyword_names_the_issue() -> None:
+    assert check_item.check_closes("feat(X): y\n\nCloses #12\n", 12).line() == "PASS closes: #12"
+    assert check_item.check_closes("Closes #123", 12).level == "FAIL"
+    assert (
+        check_item.check_closes("refs #12", 12).line() == "FAIL closes: no commit says 'Closes #12'"
+    )
