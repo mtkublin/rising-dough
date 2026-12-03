@@ -36,7 +36,6 @@ from budget_planner.repositories import (
 )
 from budget_planner.repositories._unaudited import set_next_due
 from budget_planner.services import forecast as fc, forecast_events, forecast_overlay, fx as fx_svc
-from budget_planner.services.fx import FxUnavailableError
 from tests.unit.services.conftest import (
     OTHER_ID,
     OWNER_ID,
@@ -353,13 +352,15 @@ def test_foreign_currency_account_uses_rate_on_or_before_today(conn: sqlite3.Con
     assert s.days[1].totals_base_minor == OPENING + 37_800
 
 
-def test_missing_rate_raises_fx_unavailable(conn: sqlite3.Connection) -> None:
+def test_missing_rate_leaves_the_account_out(conn: sqlite3.Connection) -> None:
+    """T-UR100: an account with no rate is skipped, never raised and never rate 1."""
     _env(conn)
-    accounts_repo.create(
+    eur = accounts_repo.create(
         conn, OWNER_ID, NewAccount(name="eur", currency="EUR", opening_balance=10_000)
     )
-    with pytest.raises(FxUnavailableError):
-        _run(conn, 2)
+    s = _run(conn, 2)
+    assert eur.id not in {p.account_id for p in s.days[0].by_account}
+    assert s.days[0].totals_base_minor == OPENING
 
 
 def test_negative_horizon_rejected(conn: sqlite3.Connection) -> None:

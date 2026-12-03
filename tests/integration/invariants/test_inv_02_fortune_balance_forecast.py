@@ -46,7 +46,7 @@ def totals(conn: sqlite3.Connection, today: date) -> dict[str, int]:
     converter = fx.converter_for(conn, s, today)
     fortune_result = fortune.compute_fortune(conn, U, converter)
     rows, _ = today_data.collect_account_rows(conn, U, converter)
-    fortune_base = sum(r.balance_base_minor for r in rows)
+    fortune_base = sum(r.balance_base_minor for r in rows if r.balance_base_minor is not None)
     series = forecast.forecast(
         conn,
         U,

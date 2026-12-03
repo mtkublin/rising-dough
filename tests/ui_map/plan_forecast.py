@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from tests.ui_map.locator import Locator, label, role
+from tests.ui_map.locator import Locator, by_id, label, role
 
 hero = role("region", re.compile(r"^projected balance"))
 heading = role("heading", re.compile(r"^projected balance"), level=1)
@@ -44,3 +44,6 @@ def row(month_label: str) -> Locator:
 
 def row_cells(month_label: str) -> Locator:
     return role("cell").inside(row(month_label))
+
+
+rate_note = by_id("forecast-rate-note")  # left-out currencies note (T-UR100)
