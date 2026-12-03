@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-16
-- **Relates to**: ADR-0032 (compute), ADR-0094 (Tailscale-only SSH), ADR-0098 (cloud-init runs once), ADR-0099 (release policy), ADR-0100 (credential split), ADR-0109 (release trigger), T-D127, T-D129
+- **Relates to**: ADR-0155 (host resource health path), ADR-0032 (compute), ADR-0094 (Tailscale-only SSH), ADR-0098 (cloud-init runs once), ADR-0099 (release policy), ADR-0100 (credential split), ADR-0109 (release trigger), T-D127, T-D129
 - **Supersedes**: ADR-0037 §deploy step (SSH forced-command deploy); ADR-0110 (the `prod-deploy` environment is no longer needed: there is no deploy job)
 - **Amends**: ADR-0099 (a release is one approved `terraform apply`)
 
@@ -60,3 +60,11 @@ Terraform declares the complete host state; a small agent on the host converges 
 - `status.json` (public at `/.well-known/bp-deploy-status.json`) gains `error_detail`: for a `compose` failure only, one line of the compose stderr (the first line that looks like an error, else the last line), every `NAME=value` pair redacted to `NAME=<redacted>`, at most 200 characters. All other error codes carry an empty detail. Reason: v3.1.0 failed with the bare `"error": "compose"` and nobody could diagnose it without the host journal. The full stderr stays in the journal.
 - After a successful `compose up` the agent removes the legacy network `budget-planner_edge` (`docker network rm`), best effort: any failure is ignored, because the network may be gone already or still in use. It never runs `down`, never uses `-v`, and never touches volumes. See the ADR-0133 amendment of the same date.
 - Before `compose up` the agent removes a `budget-planner-caddy` container that is not on the host network (frees 80/443 for the host-networked Caddy). If `up` fails it runs `compose rm --force --stop` once and retries `up`; a second failure is reported as `compose`. Volumes are never removed.
+
+## Amendment 2026-12-03 (T-PR01, T-PR02): image prune and low-disk guard
+
+Context: the v3.3.0 release (attempt 1) was rolled back because the 10 GB root filesystem was at 95%, with 7 old images still on disk. The agent could not pull the new image, and the failure write itself needed disk, so `status.json` stayed at `applying` and `release.yml` timed out instead of seeing a failure (HANDOFF "What went wrong" 1).
+
+- **T-PR01, image prune.** After a successful converge, and after the no-op "already converged" success, the agent runs `docker image prune -af`. A prune failure is logged and never fails the converge. A rollback to `previous_ref` then re-pulls that image (accepted: one pull on a rare path).
+- **T-PR02, low-disk guard.** Before `compose pull`, if free space on the Docker data filesystem is under 1.5 GiB, the agent first prunes unused images and re-checks. If the space is still low it fails with the status error code `disk_low` (back-off as for other failures). The threshold sits between the 80% (warning) and 90% (critical) disk alerts of [ADR-0155](0155-host-resource-health-path.md) on the 10 GB disk: the alerts fire first, the guard is the last line of defence before a pull that cannot fit.
+- **Status writes on a full disk.** The atomic tmp+rename write needs free blocks. When it fails with `OSError` (ENOSPC), the agent falls back to rewriting the existing status file in place, padded with JSON whitespace to a fixed size. Every successful write pre-allocates that size, so the in-place rewrite needs no new blocks. `release.yml` then sees `failed` / `disk_low` instead of timing out.

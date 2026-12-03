@@ -40,6 +40,8 @@ Facts used for the decision:
 
 **Amendment 2026-11-18 (T-D146):** the routes answer `HEAD` as well as `GET` with the same status code and no body (the free UptimeRobot plan monitors with HEAD and cannot change the method). The same applies to `/health` and `/ready`.
 
+**Amendment 2026-12-03 (T-PR03):** the probe is hardened after an incident where the probe container was up but its status file had been stale since 14:27:44Z (a hung `litestream generations`, fixed by `docker restart`; HANDOFF "What went wrong" 2). (1) `litestream generations` runs under `timeout 60`; on timeout the probe reports the error code `generations_timeout`. (2) A failed `write_status` logs to stderr and the loop continues: no exit under `set -eu`, no hang. (3) The compose service gets a `healthcheck` on the status file's age: unhealthy when older than 15 min, matching the probe heartbeat limit above. `restart: unless-stopped` does not restart an unhealthy container by itself, so the healthcheck makes the state visible in `docker ps` and to the host agent and diagnostics; no autoheal tooling is added.
+
 ## Consequences
 
 - A stall is visible within the threshold plus one monitor interval (about 26 h worst case, instead of 11 days). It is not a tight alarm: a stall that starts right after a snapshot, with an idle DB, shows up after about 26 h. A tighter rule (compare the DB WAL mtime with the newest object) was rejected for now: Litestream itself touches the WAL, so it would flap. Follow-up if the delay proves too long.
