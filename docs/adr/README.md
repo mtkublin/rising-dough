@@ -161,3 +161,4 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0152 | [Contract Tests Pin Behaviour, Not Dialog Transport](0152-contract-tests-pin-behaviour-not-dialog-transport.md) (amends ADR-0107 guardrail; relates to ADR-0143, ADR-0120) |
 | 0153 | [Pillow as a Dev-Only Dependency for the Visual Compare Decode](0153-pillow-dev-dependency-for-visual-compare-decode.md) (amends ADR-0107; relates to ADR-0130, ADR-0027) |
 | 0154 | [Accepted UI Screenshots Replace the Handoff References](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (accepted 2026-11-27 on operator UI acceptance, implementation T-UR65; supersedes in part ADR-0147; relates to ADR-0027, ADR-0106, ADR-0121) |
+| NNNN | [Docs Structure, Lean Generators and the Issue Harness](NNNN-docs-structure-lean-generators-and-issue-harness.md) (amends ADR-0150 scribe duties and dispatch source, ADR-0001 when to write an ADR; relates to ADR-0066, ADR-0120, ADR-0130) |
