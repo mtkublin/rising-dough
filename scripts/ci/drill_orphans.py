@@ -7,13 +7,13 @@ runs, inside the drill concurrency group (no apply can be live):
 
   sweep   stdin = `terraform show -json` (state). Lists servers named `budget-planner-drill*`
           in SCW_DEFAULT_PROJECT_ID and terminates those whose id is NOT in state.
-          Transitional servers are awaited; a refused `terminate` falls back to `poweroff`
-          then `terminate`; an API error warns and continues. Then it waits (--wait) until
+          By state: running -> `terminate`; stopped -> DELETE the server; starting/stopping
+          is awaited; locked, stuck or a refused terminate -> `poweroff`, then DELETE. An API
+          error warns (with the response body) and continues. Then it waits (--wait) until
           the orphans are gone (the destroy needs their IP and security group), exit 1 if not.
-          `terminate` deletes the server and its l_ssd volumes only; Block (sbs_volume) root
-          volumes the orphan had are then deleted when `available` (detached). Volumes are
-          identified by the orphan's own attachment, not by name. Flexible IPs stay and the
-          destroy removes the ones in state.
+          Volumes the orphan leaves (l_ssd after a DELETE, sbs_volume after either) are
+          deleted when unused, identified by the orphan's own attachment, not by name.
+          Flexible IPs stay and the destroy removes the ones in state.
   verify  after the destroy: fails (exit 1) while any prefixed server remains, polling up
           to --wait seconds (terminate is asynchronous).
 
@@ -41,6 +41,7 @@ EXIT_ERROR = 2
 POLL_SECONDS = 10
 SETTLE_SECONDS = 180
 TRANSITIONAL = frozenset({"starting", "stopping"})
+STOPPED = frozenset({"stopped", "stopped in place"})
 
 
 def _load_lock() -> ModuleType:
@@ -99,12 +100,19 @@ def _action(lock: ModuleType, env: Mapping[str, str], server_id: str, action: st
     lock.http_request("POST", url, _headers(env), {"action": action})
 
 
-def _server_state(lock: ModuleType, env: Mapping[str, str], server_id: str) -> str:
+def _server_info(lock: ModuleType, env: Mapping[str, str], server_id: str) -> Mapping[str, Any]:
     url = f"{lock.SCW_API}/zones/{_zone(env, lock)}/servers/{server_id}"
-    return str(lock.http_get(url, _headers(env)).get("server", {}).get("state") or "")
+    info: Mapping[str, Any] = lock.http_get(url, _headers(env)).get("server") or {}
+    return info
 
 
-def _wait_state(
+def _delete_server(lock: ModuleType, env: Mapping[str, str], server_id: str) -> None:
+    lock.http_request(
+        "DELETE", f"{lock.SCW_API}/zones/{_zone(env, lock)}/servers/{server_id}", _headers(env)
+    )
+
+
+def _settle(
     lock: ModuleType,
     env: Mapping[str, str],
     server_id: str,
@@ -114,7 +122,7 @@ def _wait_state(
     sleep: Callable[[float], None],
 ) -> bool:
     waited = 0
-    while not done(_server_state(lock, env, server_id)):
+    while not done(str(_server_info(lock, env, server_id).get("state") or "")):
         if waited >= wait:
             return False
         sleep(POLL_SECONDS)
@@ -127,70 +135,102 @@ def remove_server(
     env: Mapping[str, str],
     server: Mapping[str, Any],
     *,
+    wait: int = SETTLE_SECONDS,
     sleep: Callable[[float], None],
 ) -> list[str]:
-    """Terminate one orphan; on refusal poweroff then terminate; never raises (warns).
+    """Remove one orphan by its state; never raises (an API error is a warning).
 
-    Source: scaleway-sdk-go api/instance/v1/instance_sdk.go (and the Instance API reference
-    "Perform action on a server"): ServerState is running | stopped | stopped in place |
-    starting | stopping | locked; ServerAction includes poweroff and terminate, posted to
-    /instance/v1/zones/{zone}/servers/{id}/action. `terminate` is asynchronous, deletes the
-    server and its l_ssd (local) volumes; Block (sbs_volume) volumes are detached and kept.
-    A transitional state (starting, stopping) is awaited before terminating.
+    Sources: scaleway-sdk-go api/instance/v1/instance_sdk.go (ServerState running | stopped |
+    stopped in place | starting | stopping | locked; ServerAction poweroff, terminate) and
+    scaleway-cli internal/namespaces/instance/v1/custom_server_delete.go (`server delete`:
+    optional poweroff, then DELETE /servers/{id}, then each volume deleted on its own;
+    `server terminate` is the POST action, valid on a running server only).
+
+      running           POST terminate (async; deletes the server and its l_ssd volumes)
+      stopped variants  DELETE the server (volumes stay; the sweep deletes them after)
+      starting/stopping wait up to `wait`, then re-evaluate; still transitional -> poweroff
+      locked / unknown / a refused terminate -> poweroff, wait for stopped, then DELETE
     """
     sid = _bare_id(server.get("id"))
+    lines: list[str] = []
     try:
-        if str(server.get("state")) in TRANSITIONAL:
-            _wait_state(
-                lock, env, sid, lambda st: st not in TRANSITIONAL, wait=SETTLE_SECONDS, sleep=sleep
-            )
-        try:
-            _action(lock, env, sid, "terminate")
-        except lock.LockError as first:
-            lines = [f"::warning::terminate {sid} refused ({first}); trying poweroff first"]
-            _action(lock, env, sid, "poweroff")
-            _wait_state(
-                lock,
-                env,
-                sid,
-                lambda st: st.startswith("stopped"),
-                wait=SETTLE_SECONDS,
-                sleep=sleep,
-            )
-            _action(lock, env, sid, "terminate")
-            return lines
+        waited = 0
+        seen = ""
+        while True:
+            info = _server_info(lock, env, sid)
+            state = str(info.get("state") or "")
+            if state != seen:
+                detail = info.get("state_detail") or "-"
+                lines.append(f"orphan drill server {sid}: state={state} state_detail={detail}")
+                seen = state
+            if state == "running":
+                try:
+                    _action(lock, env, sid, "terminate")
+                except lock.LockError as exc:
+                    lines.append(f"::warning::terminate {sid} refused ({exc}); trying poweroff")
+                    break
+                return lines
+            if state in STOPPED:
+                _delete_server(lock, env, sid)
+                return lines
+            if state in TRANSITIONAL and waited < wait:
+                sleep(POLL_SECONDS)
+                waited += POLL_SECONDS
+                continue
+            break  # locked, unknown, or transitional for too long
+        _action(lock, env, sid, "poweroff")
+        if _settle(lock, env, sid, lambda st: st in STOPPED, wait=wait, sleep=sleep):
+            _delete_server(lock, env, sid)
+        else:
+            lines.append(f"::warning::orphan drill server {sid} did not stop after poweroff")
     except lock.LockError as exc:
-        return [f"::warning::could not terminate orphan drill server {sid}: {exc}; continuing"]
-    return []
+        if "HTTP 404" not in str(exc):  # 404 = already gone
+            lines.append(
+                f"::warning::could not remove orphan drill server {sid}: {exc}; continuing"
+            )
+    return lines
 
 
-def _block_volume_ids(server: Mapping[str, Any]) -> list[str]:
-    volumes = server.get("volumes") or {}
-    return [
-        str(vol["id"])
-        for vol in volumes.values()
-        if vol.get("id") and vol.get("volume_type") == "sbs_volume"
+def _volumes(server: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """(id, type) of the volumes attached to a server, scratch excluded."""
+    found = [
+        (str(vol["id"]), str(vol.get("volume_type") or ""))
+        for vol in (server.get("volumes") or {}).values()
+        if vol.get("id") and vol.get("volume_type") != "scratch"
     ]
+    return sorted(found)
 
 
-def delete_detached_volume(lock: ModuleType, env: Mapping[str, str], volume_id: str) -> str:
-    """Delete one Block volume that belonged to an orphan, only when it is `available`.
+def delete_detached_volume(
+    lock: ModuleType, env: Mapping[str, str], volume_id: str, volume_type: str
+) -> str:
+    """Delete one volume that belonged to an orphan, only when nothing uses it.
 
-    Source: scaleway-sdk-go api/block/v1/block_sdk.go: VolumeStatus available | in_use |
-    deleting | ...; GET and DELETE /block/v1/zones/{zone}/volumes/{id}.
+    Source: scaleway-cli `serverDeleteVolume`: sbs_volume via the Block API (wait `available`,
+    DELETE /block/v1/zones/{zone}/volumes/{id}); other types via the Instance API
+    (DELETE /instance/v1/zones/{zone}/volumes/{id}). A volume the terminate action already
+    removed answers 404.
     """
-    url = f"{lock.SCW_BLOCK_API}/zones/{_zone(env, lock)}/volumes/{volume_id}"
+    block = volume_type == "sbs_volume"
+    base = lock.SCW_BLOCK_API if block else lock.SCW_API
+    url = f"{base}/zones/{_zone(env, lock)}/volumes/{volume_id}"
+    kind = "Block" if block else "local"
     try:
         volume = lock.http_get(url, _headers(env)).get("volume") or {}
-        status = str(volume.get("status") or "")
-        if status in ("deleting", "deleted"):
-            return f"Block volume {volume_id} already {status}"
-        if status != "available" or volume.get("references"):
-            return f"::warning::Block volume {volume_id} is {status} or attached; left alone"
+        if block:
+            status = str(volume.get("status") or "")
+            free = status == "available" and not volume.get("references")
+        else:
+            status = str(volume.get("state") or "")
+            free = not volume.get("server")
+        if not free:
+            return f"::warning::{kind} volume {volume_id} is {status} or attached; left alone"
         lock.http_request("DELETE", url, _headers(env))
     except lock.LockError as exc:
-        return f"::warning::Block volume {volume_id} not deleted: {exc}"
-    return f"deleted detached Block volume {volume_id} of an orphan server"
+        if "HTTP 404" in str(exc):
+            return f"{kind} volume {volume_id} already gone"
+        return f"::warning::{kind} volume {volume_id} not deleted: {exc}"
+    return f"deleted detached {kind} volume {volume_id} of an orphan server"
 
 
 def sweep(
@@ -201,19 +241,19 @@ def sweep(
     wait: int = SETTLE_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[int, list[str]]:
-    """Terminate orphans, wait until they are gone (the destroy needs their IP and security
-    group free), then delete the Block volumes they leave behind (only those attached to an
-    orphan, only while `available`). Exit 1 while an orphan remains."""
+    """Remove orphans (see `remove_server`), wait until they are gone (the destroy needs their
+    IP and security group free), then delete the volumes they leave behind (only those attached
+    to an orphan, only when unused). Exit 1 while an orphan remains."""
     servers = lock.list_drill_servers(env, lock.http_get)
     ids = orphan_ids(servers, state_server_ids(show_json), lock.SERVER_PREFIX)
     orphans = [s for s in servers if _bare_id(s.get("id")) in ids]
     lines = [f"{len(servers)} drill server(s) in the project, {len(ids)} not in state"]
-    volumes = [vol for s in orphans for vol in _block_volume_ids(s)]
+    volumes = [vol for s in orphans for vol in _volumes(s)]
     for server in orphans:
         lines.append(
             f"::warning::terminating orphan drill server {_bare_id(server.get('id'))} (no state)"
         )
-        lines.extend(remove_server(lock, env, server, sleep=sleep))
+        lines.extend(remove_server(lock, env, server, wait=wait, sleep=sleep))
     waited = 0
     while ids:
         present = {_bare_id(s.get("id")) for s in lock.list_drill_servers(env, lock.http_get)}
@@ -225,7 +265,7 @@ def sweep(
             return EXIT_REMAIN, lines
         sleep(POLL_SECONDS)
         waited += POLL_SECONDS
-    lines.extend(delete_detached_volume(lock, env, vol) for vol in volumes)
+    lines.extend(delete_detached_volume(lock, env, vid, vtype) for vid, vtype in volumes)
     return EXIT_OK, lines
 
 

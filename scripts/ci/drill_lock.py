@@ -79,6 +79,15 @@ def _parse_time(value: str) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def _error_body(exc: urllib.error.HTTPError) -> str:
+    """The API's error message, first 300 chars, for diagnostics (no secret in such bodies)."""
+    try:
+        text = exc.read(300).decode("utf-8", "replace").strip()
+    except OSError:
+        return ""
+    return f": {text}" if text else ""
+
+
 def http_request(
     method: str, url: str, headers: Mapping[str, str], payload: Mapping[str, Any] | None = None
 ) -> Any:
@@ -90,7 +99,7 @@ def http_request(
         with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:  # noqa: S310
             body = resp.read()
     except urllib.error.HTTPError as exc:
-        raise LockError(f"{where} failed: HTTP {exc.code}") from exc
+        raise LockError(f"{where} failed: HTTP {exc.code}{_error_body(exc)}") from exc
     except (urllib.error.URLError, OSError) as exc:
         raise LockError(f"{where} failed: {type(exc).__name__}") from exc
     try:
