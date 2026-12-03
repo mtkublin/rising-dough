@@ -44,3 +44,7 @@
 ### ✅ T-PR13 [S] Formula preview vs Save race (WKFLAKE)
 - Scope: a formula preview answering after Save closed the dialog hit a gone `#field-formula-error` (htmx `oobErrorNoTarget`, WebKit e2e flake). The preview slot gets `hx-sync="closest form:replace"` (new-entry and edit-recurring): a newer preview replaces an older one and the form's submit waits for the in-flight preview. Regression: `test_save_while_a_preview_is_in_flight_leaves_no_htmx_target_error`.
 - Source: e2e.yml run 47106925846.
+
+### ✅ T-PR14 [S] Bound the drill SSH setup (SSHTIMEOUT)
+- Scope: every step using `./.github/actions/drill-ssh` (drill.yml x6, replace-rehearsal.yml x5) sets `timeout-minutes: 10`, so a runner hang fails in 10 min, not the job's 30. Guard: `tests/architecture/test_drill_ssh_timeout.py`. ADR-0094 amendment 2026-12-03.
+- Source: gate drill run 47117379942 (hung about 23 min in the tailscale action's cache extract).
