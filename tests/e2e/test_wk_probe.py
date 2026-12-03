@@ -11,9 +11,24 @@ from budget_planner.web.middleware.csrf import CSRF_DEV_COOKIE_NAME, CSRF_FORM_F
 from tests.auth_support import TEST_EMAIL, TEST_PASSWORD
 
 _EV = """
+const ST = () => new Error().stack.split(String.fromCharCode(10)).slice(1, 4).join(' | ');
+const _sa = Element.prototype.setAttribute;
+Element.prototype.setAttribute = function (n, v) {
+  if (String(n).toLowerCase() === 'style') {
+    console.error('SETATTR style ' + this.tagName + '#' + this.id + ' ' + ST());
+  }
+  return _sa.call(this, n, v);
+};
+const _sp = CSSStyleDeclaration.prototype.setProperty;
+CSSStyleDeclaration.prototype.setProperty = function (n, v, i) {
+  console.error('SETPROP ' + n + ' ' + ST());
+  return _sp.call(this, n, v, i);
+};
+new MutationObserver((ms) => ms.forEach((m) => {
+  console.error('MUT style ' + m.target.tagName + '#' + m.target.id);
+})).observe(document, {attributes: true, attributeFilter: ['style'], subtree: true});
 document.addEventListener('securitypolicyviolation', (e) => {
-  console.error('EV ' + e.effectiveDirective + ' line=' + e.lineNumber + ' tag=' +
-    (e.target && e.target.tagName) + ' src=' + e.sourceFile + ' blocked=' + e.blockedURI);
+  console.error('EV ' + e.effectiveDirective + ' line=' + e.lineNumber + ' ' + e.target.tagName);
 });
 """
 
@@ -63,13 +78,14 @@ def test_probe(
         pytest.skip("webkit only")
     base_url, _ = live_server
     report = []
-    for label, kw in (
+    cases: list[tuple[str, dict[str, Any]]] = [
         ("plain", {}),
-        ("no color-rules.js", {"abort": ("**/color-rules.js",)}),
-        ("no htmx", {"abort": ("**/htmx*.js",)}),
-        ("no js", {"js": False}),
-    ):
-        for path in ("/ledger", "/accounts", "/settings?tab=categories"):
+        ("no htmx core", {"abort": ("**/htmx-2*.js",)}),
+        ("no htmx-csrf", {"abort": ("**/htmx-csrf.js",)}),
+        ("no csrf.js", {"abort": ("**/rd/js/csrf.js",)}),
+    ]
+    for label, kw in cases:
+        for path in ("/ledger",):
             report.append(f"== {label} {path}")
             report += _run(_browser, base_url, path, **kw)
     pytest.fail("\n".join(report))
