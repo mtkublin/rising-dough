@@ -546,12 +546,21 @@ class AffordPanel:
     result: AffordView | None
 
 
-def afford_panel(state: AffordState, base_currency: str) -> AffordPanel:
-    """Input text (grouped, as the handoff shows ``1,800.00``) and the result for ``state``."""
+def afford_panel(
+    state: AffordState, base_currency: str, *, typed: str = "", answering: bool = False
+) -> AffordPanel:
+    """Input text and the result for ``state``.
+
+    An invalid amount keeps exactly the ``typed`` text (T-UR103). A valid one shows grouped (the
+    handoff's ``1,800.00``) on the page; ``answering`` (the /today/afford endpoint) keeps the typed
+    text there too and makes an empty amount invalid as well.
+    """
     if state.result is None or state.amount_minor is None:
-        return AffordPanel("", state.invalid, today_service.AFFORD_INVALID_MESSAGE, None)
+        return AffordPanel(
+            typed, state.invalid or answering, today_service.AFFORD_INVALID_MESSAGE, None
+        )
     return AffordPanel(
-        format_figure(state.amount_minor, base_currency),
+        typed if answering else format_figure(state.amount_minor, base_currency),
         False,
         "",
         afford_view(state.result, base_currency),
