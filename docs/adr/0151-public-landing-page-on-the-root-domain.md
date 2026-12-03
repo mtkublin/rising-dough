@@ -5,7 +5,7 @@
 - **Amends**: none. Leaves [ADR-0101](0101-drill-environment-is-tailnet-only.md) (prod answers on `<subdomain>.<domain>`) and [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) §1 (WebAuthn RP ID = the app hostname) as they are.
 - **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0036](0036-v3-reverse-proxy-caddy-auto-tls.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md), [ADR-0092](0092-drill-in-separate-scaleway-project.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0113](0113-csp-compatible-frontend.md); design gate ADR-0154 / ADR-0155 (open PR #59, `chore/designer-handoff`)
 - **Requirements**: [`docs/requirements.md` §13](../requirements.md#13-public-landing-page-added-2026-11-26)
-- **Tasks**: T-LP01 to T-LP07 (`docs/plans/landing-page/tasks.md`)
+- **Tasks**: T-LP01 to T-LP07 (https://github.com/mtkublin/rising-dough/issues/98)
 
 > ADR number: 0151 is the next number on `main` (G14 forbids gaps). Open PRs #54, #59 and #60 also claim 0151 and up; whichever merges later renumbers.
 

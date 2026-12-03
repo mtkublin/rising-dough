@@ -638,7 +638,7 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ## 13. Public Landing Page (added 2026-11-26)
 
-> Decision: [ADR-0151](adr/0151-public-landing-page-on-the-root-domain.md) (Proposed; hosting and app subdomain open). Plan: [`docs/plans/landing-page/`](plans/landing-page/README.md).
+> Decision: [ADR-0151](adr/0151-public-landing-page-on-the-root-domain.md) (Proposed; hosting and app subdomain open). Plan: [https://github.com/mtkublin/rising-dough/issues/98](https://github.com/mtkublin/rising-dough/issues/98).
 
 ### 13.1 Scope
 
