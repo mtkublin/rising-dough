@@ -164,3 +164,27 @@ def test_blocked_needs_a_reason_and_unknown_target_fails() -> None:
         "blocked needs the blocker issue or question"
     ]
     assert ci.transition_problems([], "done", {}, "none") == ["unknown target state: done"]
+
+
+def test_evidence_comment_text() -> None:
+    text = ci.evidence_comment("in-review", "PASS issue #7 -> in-review\n", "PR https://x/pull/3")
+    assert text == (
+        "Moved to `status:in-review`.\n\nCheck output:\n```\nPASS issue #7 -> in-review\n```"
+        "\n\nEvidence:\nPR https://x/pull/3"
+    )
+    assert "Evidence" not in ci.evidence_comment("ready", "PASS", "  ")
+
+
+def test_edit_args_swap_status_label_or_close() -> None:
+    assert ci.edit_args(7, "in-review", ["bug", "status:in-progress"]) == [
+        [
+            "issue",
+            "edit",
+            "7",
+            "--add-label",
+            "status:in-review",
+            "--remove-label",
+            "status:in-progress",
+        ]
+    ]
+    assert ci.edit_args(7, "closed", ["status:in-review"]) == [["issue", "close", "7"]]

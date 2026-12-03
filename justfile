@@ -163,6 +163,14 @@ merge-item ID MSG:
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
+# Issue definition of ready (ADR-NNNN docs-diet draft, T-DD10).
+issue-check N:
+    uv run python scripts/issues/check_issue.py {{N}}
+
+# Issue lifecycle move with gate and evidence comment (ADR-NNNN docs-diet draft, T-DD10).
+issue-move N STATE *ARGS:
+    uv run python scripts/issues/check_issue.py {{N}} --move {{STATE}} {{ARGS}}
+
 # Architecture guards (tests/architecture). Run in the pytest suite and CI.
 guards:
     uv run pytest tests/architecture tests/unit/services/test_user_isolation.py -q --no-cov
