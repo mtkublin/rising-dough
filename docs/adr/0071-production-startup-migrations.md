@@ -53,7 +53,7 @@ The service then runs `chown 10001:10001` on `/data` and the restored files (Lit
 ### 4. Rollback policy (N-1 schema compatibility)
 
 - Every migration must leave the schema **readable and writable by the previous released image** (expand-only). Add columns as nullable or with defaults, add tables, and add indexes. Drop or rename only in a *later* release, once no image that relies on the old shape is in the rollback window.
-- A migration that cannot meet N-1 compatibility must be called out in its `docs/CHANGELOG.md` entry as **"rollback requires restore"**. For that release, rollback means [`restore.md`](../plans/v3/runbooks/restore.md) (pre-migration backup or Litestream PITR to just before the deploy), followed by the older image. `rollback.yml` alone is not enough.
+- A migration that cannot meet N-1 compatibility must be called out in its `docs/CHANGELOG.md` entry as **"rollback requires restore"**. For that release, rollback means [`restore.md`](../reference/runbooks/restore.md) (pre-migration backup or Litestream PITR to just before the deploy), followed by the older image. `rollback.yml` alone is not enough.
 - Down scripts (`migrations/down/`) remain CI-only smoke tests and are never run against production.
 
 ### 5. Restore drill

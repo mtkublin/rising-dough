@@ -7,7 +7,7 @@
 # prod_grade = false declares that the environment holds NO prod-read or prod-write material (ADR-0132): drill-project
 #           keys, synthetic age identity, placeholder values, plan-only read keys. Such an environment may stay ungated
 #           (teardown and plan must never wait for approval). Omitted = true: an ungated environment is then a violation.
-#           The live values are the operator's to keep that way (docs/plans/v3/runbooks/github-settings.md, ADR-0132).
+#           The live values are the operator's to keep that way (docs/reference/runbooks/github-settings.md, ADR-0132).
 # main_only = no reviewers, but a `main` (and `v*` tag) only deployment-branch policy is configured (prod-tailnet: the
 #           release apply that triggers it was already approved).
 # only_workflows = the environment may be referenced only from these workflow files.

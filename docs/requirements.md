@@ -432,7 +432,7 @@ v3-scope hardening ahead of the v4 data-protection design (§7). Tasks T-D54..T-
 - SQLite `secure_delete = ON`.
 - Logs carry no user values: structlog redaction processor; Caddy access log drops query strings; Caddy log rotation 14 days.
 - `audit_log.ip` / `user_agent` nulled and ended `sessions` deleted after 90 days.
-- `docs/plans/v3/runbooks/data-inventory.md` lists where user data lives, and states plainly what the operator can see in v3.
+- `docs/reference/runbooks/data-inventory.md` lists where user data lives, and states plainly what the operator can see in v3.
 
 ---
 
@@ -506,7 +506,7 @@ This is a read-only audit of the whole repository at a pinned commit, run **afte
   - one best mitigation;
   - severity (Critical / High / Medium / Low);
   - confidence and effort.
-- **Prevention pass** (`docs/plans/quality-audit/prevention.md`). Starts only after the register is frozen. `CLAUDE.md`, repo skills, agent briefs, ADRs, plans and the lint/test/CI config are audited against the root causes of Critical/High findings, then corrected. Duplicated domain logic is always in scope. Automated guards land in allowlist mode.
+- **Prevention pass** (`docs/reference/guards.md`). Starts only after the register is frozen. `CLAUDE.md`, repo skills, agent briefs, ADRs, plans and the lint/test/CI config are audited against the root causes of Critical/High findings, then corrected. Duplicated domain logic is always in scope. Automated guards land in allowlist mode.
 - **Remediation backlog** (T-Q2xx). Fixes are executed later and are not part of the audit.
 
 ### 8.2 Constraints

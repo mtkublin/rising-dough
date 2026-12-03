@@ -1,8 +1,8 @@
 # Prevention — gap analysis, control design, apply plan, dry-run design
 
 > Deliverable 2, part 1 (T-Q13 §1, T-Q14 §2, plus §3 apply plan and §4 dry-run design as input for T-Q15 and T-Q16).
-> Method: [implementation_plan.md §7](implementation_plan.md#7--phase-4--prevention-t-q13--t-q16--sequential-starts-only-after-phase-3-is-frozen).
-> Inputs: [findings.md](findings.md) (80 Q-ids, frozen by the operator review T-Q12 on 2026-11-20; severities used here are the consolidated ones), `baseline/*`, `tracks/F-tests.md`, `tracks/G-drift.md`.
+> Method: [implementation_plan.md §7](../plans/quality-audit/implementation_plan.md#7--phase-4--prevention-t-q13--t-q16--sequential-starts-only-after-phase-3-is-frozen).
+> Inputs: [findings.md](../plans/quality-audit/findings.md) (80 Q-ids, frozen by the operator review T-Q12 on 2026-11-20; severities used here are the consolidated ones), `baseline/*`, `tracks/F-tests.md`, `tracks/G-drift.md`.
 > Status: DOCS ONLY. Nothing in `CLAUDE.md`, `.claude/skills/**`, ADRs, config or code is changed by this file. T-Q15 applies §3 after operator review.
 > References like `Q-007` are findings; `G1`…`G17` are guards, `S1`…`S4` structural controls, `R1`…`R8` written rules (defined in §2).
 
@@ -282,7 +282,7 @@ Verification of T-Q15: `just ci` green with all guards in enforcing (allowlist) 
 
 ## 5. Operator decisions (T-Q12 review, 2026-11-20)
 
-Decisions marked **decided** were given by the operator; **accepted by default** means the orchestrator proposed it and the operator did not object. Recorded in [ADR-0130](../../adr/0130-prevention-regime-and-full-architectural-compliance.md) and [ADR-0131](../../adr/0131-mutation-testing-policy.md).
+Decisions marked **decided** were given by the operator; **accepted by default** means the orchestrator proposed it and the operator did not object. Recorded in [ADR-0130](../adr/0130-prevention-regime-and-full-architectural-compliance.md) and [ADR-0131](../adr/0131-mutation-testing-policy.md).
 
 1. **OQ-22 / G16: decided, yes (revised 2026-11-20; first answer was no).** CI runs `pre-commit run --all-files` with `SKIP=pytest-fast` (CI keeps the full pytest suite and coverage), so ruff format, bandit, detect-secrets, sqlfluff, djlint and the Tailwind check run in CI as locally. ADR-0130 amends ADR-0120 only to add the CI-side hook run. Parity is CI-side only: local pre-commit speed must not regress; any new local hook (import-linter, architecture guards) must be fast, and T-Q15 measures local `pre-commit run` wall time before/after on a docs-only and a src-only change, otherwise the guard runs in CI only. G16 shrinks to a small guard: `ci.yml` keeps invoking pre-commit and the tool versions in `.pre-commit-config.yaml` match `uv.lock` (G-06 drift).
 2. **Mutation job: decided.** Weekly scheduled job, fails only if a score drops more than 2 points below baseline; mutmut 3.7.0 and `libcst<1.9`; scope domain and services; not a merge gate.
@@ -300,7 +300,7 @@ Decisions marked **decided** were given by the operator; **accepted by default**
 
 The operator directed that the plan also converge the architecture to **full compliance** with the assumed principles (DRY, functional paradigm, no side effects and the rest): no violations, not only the ones that caused bugs, and development rules tightened against future drift.
 
-- The complete inventory of violations is [compliance-inventory.md](compliance-inventory.md). Each guard's allowlist starts as that inventory.
+- The complete inventory of violations is [compliance-inventory.md](../plans/quality-audit/compliance-inventory.md). Each guard's allowlist starts as that inventory.
 - **Zero-violation policy** (ADR-0130 §1): every principle in `CLAUDE.md` and requirements §3 has an automated guard where feasible; every allowlist must reach zero; no new allowlist entry without an ADR amendment.
 - The remediation backlog (T-Q2xx) is extended to burn each allowlist down; T-Q16 (dry run) also checks that the tightened rules (search-before-write, handoff checks, merge-step duplication check) change agent behaviour.
 - The controls in §2 are unchanged in design; what changes is the target state of their allowlists (zero) and the breadth of the initial inventory.
