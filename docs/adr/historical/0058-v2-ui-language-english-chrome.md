@@ -1,6 +1,6 @@
 # ADR-0058 — v2: UI language — English chrome, user data as-typed
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.9
 - **Date**: 2026-10-28
 - **Amends**: ADR-0051 (v2 information architecture).
 - **Related**: handoff `docs/application_redesign_handoff/docs/07-open-items.md`.

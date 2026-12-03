@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-21
-- **Amends**: [ADR-0041](0041-budget-period-anchor-window.md), [ADR-0064](0064-plan-default-fiscal-month.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md)
+- **Amends**: [ADR-0041](historical/0041-budget-period-anchor-window.md), [ADR-0064](historical/0064-plan-default-fiscal-month.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md)
 - **Related**: T-Q208, Q-003 (A-05, A-14, B-05), OQ-14 (answered 2026-11-21), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md)
 
 ## Context

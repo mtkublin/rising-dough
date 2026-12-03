@@ -1,8 +1,8 @@
 # ADR-0063: Recurring Rules — User-Facing Stop Date
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.3
 - **Date**: 2026-10-30
-- **Amends**: [ADR-0038](historical/0038-recurring-standalone-lifecycle.md) (surfaces the existing `end_date` column as a first-class user-facing field)
+- **Amends**: [ADR-0038](0038-recurring-standalone-lifecycle.md) (surfaces the existing `end_date` column as a first-class user-facing field)
 
 ## Context
 

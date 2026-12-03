@@ -1,6 +1,6 @@
 # ADR-0057 — v2: Archived categories on existing recurring rules
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.1
 - **Date**: 2026-10-28
 - **Supersedes/Amends**: Amends ADR-0048 (category color coding), extends ADR-0038 (recurring standalone lifecycle).
 - **Related**: ADR-0022 (soft-delete audit), ADR-0051 (v2 IA), handoff `docs/application_redesign_handoff/docs/07-open-items.md`.

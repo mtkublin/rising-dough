@@ -1,6 +1,6 @@
 # ADR-0041: Budget "Period" is Last-Anchor-Income → Next-Anchor-Income, Not Calendar Month
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
 - **Date**: 2026-10-27
 - **Amends**: ADR-0025 §F4.6, ADR-0039
 - **Related**: ADR-0038 (`next_due`), ADR-0014 (budget tiers)
@@ -26,7 +26,7 @@ Shift the per-category `spent_minor` window from the calendar month `[month_star
 
 ### What stays on the calendar month
 
-- `budgeted_minor` — one budget per paycheck cycle *is* the user's mental model, but a cycle may span two calendar months, and the budget tiers (default / recurring / one-off) are keyed on `(year, month)` by [ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md). Prorating would introduce ambiguity on cycle-straddling months and complicate the Yearly grid (F4.8). The resolved monthly budget is treated as the budget *for the cycle anchored in that month*.
+- `budgeted_minor` — one budget per paycheck cycle *is* the user's mental model, but a cycle may span two calendar months, and the budget tiers (default / recurring / one-off) are keyed on `(year, month)` by [ADR-0014](0014-budget-flat-no-rollover-three-tier.md). Prorating would introduce ambiguity on cycle-straddling months and complicate the Yearly grid (F4.8). The resolved monthly budget is treated as the budget *for the cycle anchored in that month*.
 - `remaining_minor = budgeted_minor - spent_minor` — formula unchanged, numerator now uses anchor-window spent.
 - `committed_in_window` — already uses `[today, next_income_date)`, unchanged.
 - `next_income_date`, `days_until_next_income`, `left_daily_spend_minor` — unchanged.
@@ -71,5 +71,5 @@ The helper reads promoted actuals (not planned, not virtual recurring) via `tran
 
 - Changing analytics windows (`avg_*`, `delta_vs_prev_month`).
 - Changing committed-window math.
-- Changing budget tier resolution ([ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md)).
+- Changing budget tier resolution ([ADR-0014](0014-budget-flat-no-rollover-three-tier.md)).
 - Changing how the Yearly grid resolves cells (F4.8).

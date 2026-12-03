@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-06
-- **Amends**: [ADR-0043](0043-forecast-tab-monthly-horizon-and-table.md)
+- **Amends**: [ADR-0043](historical/0043-forecast-tab-monthly-horizon-and-table.md)
 
 ## Context
 

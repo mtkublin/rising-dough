@@ -1,8 +1,8 @@
 # ADR-0046: Recurring Overrides — Soft-Consume on Promotion (Not Delete)
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.3
 - **Date**: 2026-10-28
-- **Amends**: [ADR-0038](historical/0038-recurring-standalone-lifecycle.md) §Promotion-flow step 6e; cross-references [ADR-0045](0045-recurring-formula-amount.md) (formula amounts depend on this).
+- **Amends**: [ADR-0038](0038-recurring-standalone-lifecycle.md) §Promotion-flow step 6e; cross-references [ADR-0045](0045-recurring-formula-amount.md) (formula amounts depend on this).
 
 ## Context
 
