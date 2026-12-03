@@ -144,7 +144,7 @@ def remove_server(
     stopped in place | starting | stopping | locked; ServerAction poweroff, terminate) and
     scaleway-cli internal/namespaces/instance/v1/custom_server_delete.go (`server delete`:
     optional poweroff, then DELETE /servers/{id}, then each volume deleted on its own;
-    `server terminate` is the POST action, valid on a running server only).
+    `server terminate` is the POST action, intended for a running server).
 
       running           POST terminate (async; deletes the server and its l_ssd volumes)
       stopped variants  DELETE the server (volumes stay; the sweep deletes them after)
