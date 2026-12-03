@@ -323,7 +323,7 @@
     padding: 0;
   }
 
-  .rd-row > * {
+  .rd-row:not(.rd-row--spend) > * {
     grid-area: auto !important;
   }
 

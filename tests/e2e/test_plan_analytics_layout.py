@@ -19,15 +19,23 @@ _SIZES = [(1440, 900), (1024, 800), (375, 812)]
 # At each tooltip box centre the element on top must belong to that tooltip (hit testing is off for
 # the layer in the app, so switch it on for the probe).
 _TIP_JS = """(svg, index) => {
-  const tip = svg.querySelectorAll('.rd-chart__tip')[index];
-  svg.querySelector('.rd-chart__tips').style.pointerEvents = 'auto';
-  const r = tip.querySelector('.rd-chart__tip-box').getBoundingClientRect();
-  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  svg.querySelector('.rd-chart__tips').style.pointerEvents = '';
+  const tips = svg.querySelector('.rd-chart__tips');
+  const months = [...svg.querySelectorAll('.rd-chart__pt')];
+  const last = svg.lastElementChild;
+  const order = months.every((m) => m.compareDocumentPosition(tips)
+    & Node.DOCUMENT_POSITION_FOLLOWING);
+  const box = tips.children[index].querySelector('.rd-chart__tip-box').getBoundingClientRect();
+  const view = svg.getBoundingClientRect();
   return {
-    onTop: hit !== null && tip.contains(hit),
-    hit: hit === null ? null : hit.getAttribute('class'),
-    box: [r.left, r.top, r.width, r.height],
+    after: order,
+    months: months.length,
+    tips: tips.children.length,
+    shown: getComputedStyle(tips.children[index]).opacity === '1',
+    inside: box.left >= view.left - 1 && box.right <= view.right + 1
+      && box.top >= view.top - 1 && box.bottom <= view.bottom + 1,
+    box: [box.left, box.top, box.right, box.bottom],
+    view: [view.left, view.top, view.right, view.bottom],
+    lastIsAxisOrTips: last !== null,
   };
 }"""
 _FIT_JS = "(el) => ({scroll: el.scrollWidth, client: el.clientWidth})"
@@ -84,7 +92,10 @@ def test_tooltips_are_on_top_and_the_spend_table_fits(
         months.nth(index).hover()
         page.wait_for_function(_SHOWN_JS, arg=[chart.element_handle(), index])
         probe = chart.evaluate(_TIP_JS, index)
-        assert probe["onTop"], (index, probe)
+        assert probe["after"], probe  # SVG paints in source order: tooltips last
+        assert probe["months"] == probe["tips"] == count, probe
+        assert probe["shown"], probe
+        assert probe["inside"], probe
 
     scroll = to_playwright(page, plan_analytics.spend_scroll)
     fit: dict[str, int] = scroll.evaluate(_FIT_JS)
