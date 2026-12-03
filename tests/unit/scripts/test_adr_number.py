@@ -245,3 +245,19 @@ def test_renumber_link_text_names_this_adr_only() -> None:
     assert texts["docs/adr/0158-b.md"] == "# ADR-0158\n"
     assert "docs/adr/0105-a.md" not in texts
     assert kept == [("docs/adr/0105-a.md", 1), ("docs/x.md", 1)]
+
+
+def test_move_rewrites_outbound_links_to_other_adrs_and_docs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, monkeypatch)
+    f = root / "docs/adr/0002-b.md"
+    f.write_text(
+        "# ADR-0002\n[x](0001-record-architecture-decisions.md) [y](../requirements.md)\n",
+        encoding="utf-8",
+    )
+    _run("add", "-A")
+    assert M.main(["move", "0002-b", "--to", "historical"]) == 0
+    assert _read(root, "docs/adr/historical/0002-b.md") == (
+        "# ADR-0002\n[x](../0001-record-architecture-decisions.md) [y](../../requirements.md)\n"
+    )

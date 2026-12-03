@@ -81,6 +81,15 @@ def _number_findings(names: list[str]) -> list[Violation]:
     found += [
         Violation(f"docs/adr/{g:04d}", 0, "number-gap", "missing number") for g in sorted(gaps)
     ]
+    found += [
+        Violation(
+            f"docs/adr/{g:04d}",
+            0,
+            "stale-grandfathered-gap",
+            f"ADR-{g:04d} exists now: delete it from GRANDFATHERED_GAPS",
+        )
+        for g in sorted(GRANDFATHERED_GAPS & set(present))
+    ]
     return found
 
 
@@ -221,3 +230,16 @@ def test_adr_status_format_reports_exact_violation() -> None:
         assert scan({"0001-a.md": f"# T\n\n{ok}\n"}, readme) == []
     assert scan({"0001-a.md": "- **Status**: accepted\n"}, readme)[0].rule == "status-format"
     assert scan({"0001-a.md": "- **Status**: Draft\n"}, readme)[0].rule == "status-format"
+
+
+def test_adr_index_flags_stale_grandfathered_gap() -> None:
+    ok = "- **Status**: Accepted\n"
+    files = {f"{n:04d}-x.md": ok for n in [*range(1, 44), *range(45, 156)]}
+    readme = "".join(f"| {n} | [T]({f}) |\n" for n, f in sorted((f[:4], f) for f in files))
+    assert [(v.path, v.rule, v.detail) for v in scan(files, readme)] == [
+        (
+            "docs/adr/0155",
+            "stale-grandfathered-gap",
+            "ADR-0155 exists now: delete it from GRANDFATHERED_GAPS",
+        )
+    ]
