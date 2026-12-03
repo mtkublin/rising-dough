@@ -12,7 +12,7 @@ import json
 import re
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Route, expect
 
 from tests.e2e.journeys._world import World, days_from_today
 from tests.e2e.ui_actions import choose_account, choose_category, open_new_entry
@@ -263,3 +263,44 @@ def test_edit_dialog_formula_without_terms_sends_no_preview(world: World) -> Non
     world.find(edit_dialogs.formula_percent(dialog)).press("Tab")
     world.page.wait_for_timeout(800)
     assert len(watch.posts) == posted  # a partial term may answer 422; no terms never posts
+
+
+def test_save_while_a_preview_is_in_flight_leaves_no_htmx_target_error(world: World) -> None:
+    """A preview answering after Save closed the dialog hit a gone #field-formula-error (WKFLAKE).
+
+    The preview is held at the network while Save is clicked. ``hx-sync="closest form:replace"``
+    makes the form's submit wait for the in-flight preview, so its out-of-band swap lands on the
+    open dialog and not on a missing target (the ``world`` page fixture fails the test at teardown
+    on any htmx target error).
+    """
+    account = world.account("Checking")
+    salary = world.category("Salary", "income")
+    world.category("Savings", "expense")
+    world.rule(account, salary, "1000.00", "salary-rule")
+    world.goto(LEDGER_ALL_TIME)
+    open_new_entry(world.page)
+    world.find(entries.tab_repeats).click()
+    expect(world.find(entries.tab_repeats)).to_have_attribute("aria-current", "page")
+    choose_category(world.page, "Savings")
+    choose_account(world.page, "Checking")
+    world.find(entries.amount_formula).check(force=True)
+    world.find(entries.formula_pick).click()
+    world.find(label("Salary", exact=True).inside(entries.formula_group)).check(force=True)
+    world.find(entries.formula_percent).press_sequentially("5")
+    expect(world.find(entries.formula_result)).to_contain_text("50.00")
+    world.find(entries.field_note.inside(entries.dialog)).fill("race-check")
+
+    held: list[Route] = []
+
+    def hold(route: Route) -> None:
+        held.append(route)
+
+    world.page.route(f"**{PREVIEW_URL}", hold)
+    with world.page.expect_request(f"**{PREVIEW_URL}", timeout=5000):
+        world.find(entries.formula_percent).press_sequentially("0")  # 50%: a preview is now due
+    world.find(entries.save).click()
+    assert world.scalar("SELECT COUNT(*) FROM recurring_rules") == 1  # Save waits
+    for route in held:
+        route.continue_()
+    expect(world.find(entries.dialog)).to_be_hidden()
+    assert world.scalar("SELECT COUNT(*) FROM recurring_rules") == 2
