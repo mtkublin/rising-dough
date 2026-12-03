@@ -33,3 +33,36 @@ consoleErrors excludes the browser's "Failed to load resource" lines for the int
 Overflowing element at 375 (`pre.rd-hero__loaf`) was not checked on `<MAIN>`; no horizontal scroll results and it is outside this change.
 
 Screenshots viewed: `/tmp/ur103-shots/375_2_invalid.png` (error visible under the field, "abc" kept and selected, no overlap), plus the 1440/1024/375 valid, empty and full-page captures' diagnostics.
+
+## Re-audit after fix (item branch at `b405cb10`)
+
+Fix under test: only a 422 sends the field out of band (with `data-keep-caret`, so `amount-input.js` skips select-all and puts the caret at the end); a 200 sends no field; an `htmx:afterRequest` handler in `amount-input.js` clears `aria-invalid`, `aria-describedby` and `data-keep-caret` on 200. Same scratch DB `/tmp/ur103-audit.sqlite`, uvicorn on 127.0.0.1:8765, Playwright driver `/tmp/ur103-scripts/run2.py`, screenshots and raw results in `/tmp/ur103-shots2/` (`<width>_<n>_<state>.png`, `results.json`). Route `/today` at 1440, 1024, 375.
+
+| check | 1440 | 1024 | 375 |
+|---|---|---|---|
+| (1) "1234", pause 1.2 s, "5678" | value `12345678`, focus on `#afford`, caret 8/8, result `12,345,678.00 over` | same | same |
+| (2) "123456789" at 120 ms/key, endpoint slowed 400 ms | `123456789`, focus kept, result renders | same | same |
+| (3) "abc" set by JS + input event | 422, value `abc` kept, one visible `#afford-error` ("Enter an amount, like 250.00"), `aria-invalid=true`, `aria-describedby=afford-error`, caret 3/3, `data-keep-caret` present; next keystroke "1" gives `abc1` (appends) | same | same |
+| (4) then valid "20" | 200, error removed, `aria-invalid` and `aria-describedby` cleared, `data-keep-caret` gone, input kept `20` (not replaced), result `per day becomes −19.38 · 20.00 over` | same | same |
+| (5) empty submit (Enter) | 422, one visible `#afford-error`, `aria-invalid=true` | same | same |
+| (6) `/today?amount=abc` full page | one `#afford-error`, value `abc` kept, `aria-invalid=true` | same | same |
+
+Regression from the first audit (finding 1, lost keystrokes after a pause) is fixed at all three widths.
+
+### Diagnostics (all states per width)
+
+| route | width | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|---|---|---|---|---|---|---|
+| /today | 1440 | false | 0 | 0 | 0 | 0 |
+| /today | 1024 | false | 0 | 0 | 0 | 0 |
+| /today | 375 | false | 1 (`pre.rd-hero__loaf`, known pre-existing hero ASCII art, present on initial load, no horizontal scroll; not blocking) | 0 | 0 | 0 |
+
+consoleErrors excludes the browser's "Failed to load resource ... 422" lines for the intentional 422 responses (5 per width, all of that single message). `#afford-field` and `#afford-result` match exactly one element in every state.
+
+### Step 3b
+
+ok. Failing save (422) is visible next to the input; the forced 404/409/500 flash check and the template-logic `rg` from the first audit are unchanged by this fix (no template change in the fix besides `data-keep-caret` on the OOB field). Rendered number `−19.38 · 20.00 over` equals the service value from the first audit.
+
+Screenshots viewed: `/tmp/ur103-shots2/375_3_invalid.png` (error visible under the kept "abc", no overlap).
+
+Result: CLEAN.
