@@ -1,6 +1,6 @@
 # ADR-0154: Accepted UI Screenshots Replace the Handoff References
 
-- **Status**: Accepted (2026-11-27: operator accepted the UI on `ui/sourdough` tip `3df85e88`, [operator-decisions-2026-11-27.md](../plans/ui-redesign/operator-decisions-2026-11-27.md); implementation pending, T-UR65)
+- **Status**: Accepted (2026-11-27: operator accepted the UI on `ui/sourdough` tip `3df85e88`, [operator-decisions-2026-11-27.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-27.md); implementation pending, T-UR65)
 - **Date**: 2026-11-26
 - **Supersedes (in part, on acceptance)**: [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) §1 (CI-rendered handoff references), the data overlay and the cluster-cap comparison against the handoff
 - **Relates to**: [ADR-0027](0027-frontend-toolchain-hardening.md) (visual suite, baselines), [ADR-0106](0106-ui-behaviour-test-harness.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md) (gate skip pattern)
@@ -32,7 +32,7 @@ Per frontend PR: `changes` + `visual` + `visual-gate` (one container job, about 
 - Regression becomes "did this PR change an accepted pixel", with no overlay workarounds or xfails.
 - A deliberate visual change needs an operator-dispatched baseline update and a baseline commit in the same PR; reviewers see the image diff.
 - Baselines are Linux-container only; the pin test (`test_visual_image_pin.py`) still applies.
-- Operator patches to `.github/workflows/visual.yml` are needed (agents lack the workflow scope): [q-visual-reference-trigger.md](../plans/ui-redesign/q-visual-reference-trigger.md).
+- Operator patches to `.github/workflows/visual.yml` are needed (agents lack the workflow scope): [q-visual-reference-trigger.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/q-visual-reference-trigger.md).
 
 ## Amendment 2026-11-28 (T-UR65): the baseline root is not old frontend
 

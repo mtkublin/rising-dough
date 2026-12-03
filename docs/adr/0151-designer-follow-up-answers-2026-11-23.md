@@ -7,7 +7,7 @@
 
 ## Context
 
-While building the Phase P data (T-UR34), seven board values could not be reproduced from the boards' own data or had two readings. The orchestrator picked an option for each and asked the designer (T-UR34n, `docs/plans/ui-redesign/designer-change-request.md`, follow-up 2026-11-23). The designer answered on 2026-11-23: three agreed, four changed. v3.2.0 (Phase P) is already live, so the four changes cannot ride the precondition release.
+While building the Phase P data (T-UR34), seven board values could not be reproduced from the boards' own data or had two readings. The orchestrator picked an option for each and asked the designer (T-UR34n, `https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/designer-change-request.md`, follow-up 2026-11-23). The designer answered on 2026-11-23: three agreed, four changed. v3.2.0 (Phase P) is already live, so the four changes cannot ride the precondition release.
 
 The designer also wrote "board updated" for items 1, 3 and 7. The operator decided (2026-11-23) not to vendor updated boards: the vendored handoff stays as is, and the data overlay (ADR-0147 §4) corrects those values.
 

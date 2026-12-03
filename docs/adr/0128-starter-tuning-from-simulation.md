@@ -17,7 +17,7 @@
   - After a 2-week break, a returning user took up to a month to reach rising.
   - A new user's first month could never be "within budget": the first budget, set after the period started, wrote a 0 baseline.
   - A "point farmer" (daily "nothing to log" plus daily zero-delta reconciles, no real data) reached rising or higher.
-- Simulator, scenarios, targets and results: [docs/plans/gamification/starter-sim/](../plans/gamification/starter-sim/README.md).
+- Simulator, scenarios, targets and results: [starter-sim/README.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/gamification/starter-sim/README.md).
 
 ## Decision
 

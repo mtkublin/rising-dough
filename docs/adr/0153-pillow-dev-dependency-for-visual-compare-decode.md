@@ -1,6 +1,6 @@
 # ADR-0153: Pillow as a Dev-Only Dependency for the Visual Compare Decode
 
-- **Status**: Accepted (orchestrator, 2026-11-25; operator decision Q14, `docs/plans/ui-redesign/operator-decisions-2026-11-25.md`)
+- **Status**: Accepted (orchestrator, 2026-11-25; operator decision Q14, `https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-25.md`)
 - **Date**: 2026-11-25
 - **Amends**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (visual compare harness: "stdlib-only PNG diff, no Pillow; a stack change needs an ADR")
 - **Related**: [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0027](0027-frontend-toolchain-hardening.md)

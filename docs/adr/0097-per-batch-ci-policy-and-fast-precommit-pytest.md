@@ -31,7 +31,7 @@ In orchestrator mode every change was tested three times: full `just ci` in the 
 - Only `tests/e2e` runs locally. GitHub runners have no Playwright browser and skip those tests, so the local run is the only place they execute.
 - Rule 2 (batch `just ci` on the main work branch) is replaced for the pre-PR step by the note above. Items 1, 3 and 6 are unchanged.
 - Rule 5 (single-agent work keeps `just ci` green before handoff) is not changed by this note. The `CLAUDE.md` handoff checklist still says that.
-- Other `docs/` text that still describes a local per-batch full `just ci` (for example the `docs/adr/0108` orchestrator row and the `docs/plans/ui-redesign` and `docs/plans/ui-test-harness` READMEs) is read through this amendment.
+- Other `docs/` text that still describes a local per-batch full `just ci` (for example the `docs/adr/0108` orchestrator row and the https://github.com/mtkublin/rising-dough/issues/123 and `docs/plans/ui-test-harness` READMEs) is read through this amendment.
 
 ## Amendment 2026-11-22
 

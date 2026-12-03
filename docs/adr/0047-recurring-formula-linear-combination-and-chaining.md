@@ -134,7 +134,7 @@ The `ƒ` chip retains its tooltip but now summarises multi-term: `"+12% Salary A
 
 ## Amendment 2026-11-25: stored formula cycles (operator decision Q25, T-UR43a)
 
-Source: `docs/plans/ui-redesign/operator-decisions-2026-11-25.md` Q25. A rule saved before the create-time cycle check can still hold a cyclic formula. The rule is:
+Source: `https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-25.md` Q25. A rule saved before the create-time cycle check can still hold a cyclic formula. The rule is:
 
 1. **Display.** A rule whose stored formula is cyclic posts **0.00**, on every surface alike: the occurrence expansion (`rt_expand`), the ledger recurring row and the promote dialog prefill (`live_rule_amount`, which replaces the old fallback to the saved `default_amount` snapshot). Its dates are kept and nothing raises.
 2. **Warning wording.** The visible warning is the text `formula cycle`: appended to the description as `<description> · formula cycle` (just `formula cycle` when the description is empty) on the Today and ledger rows, and as the promote dialog note `formula cycle: the amount shows 0.00 until the formula is edited to remove the cycle.`
