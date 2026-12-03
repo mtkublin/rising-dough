@@ -50,8 +50,10 @@ jobs:
           uv run --no-project python scripts/issues/check_issue.py "$ISSUE_NUMBER" > check.txt || rc=$?
           cat check.txt
           has_label="$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("needs-info") != null')"
+          existing="$(gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/comments" --jq '.[]|select(.body|contains("<!-- issue-dor-check -->"))|.id' | head -1)"
           if [ "$rc" -ne 0 ]; then
             {
+              echo "<!-- issue-dor-check -->"
               echo "The issue is not ready yet. Fix these and edit the issue:"
               echo
               echo '```'
@@ -59,7 +61,16 @@ jobs:
               echo '```'
             } > comment.md
             gh issue edit "$ISSUE_NUMBER" --add-label needs-info
-            gh issue comment "$ISSUE_NUMBER" --body-file comment.md
-          elif [ "$has_label" = "true" ]; then
-            gh issue edit "$ISSUE_NUMBER" --remove-label needs-info
+            if [ -n "$existing" ]; then
+              gh api --method PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comment.md
+            else
+              gh issue comment "$ISSUE_NUMBER" --body-file comment.md
+            fi
+          else
+            if [ "$has_label" = "true" ]; then
+              gh issue edit "$ISSUE_NUMBER" --remove-label needs-info
+            fi
+            if [ -n "$existing" ]; then
+              gh api --method DELETE "repos/$GH_REPO/issues/comments/$existing"
+            fi
           fi
