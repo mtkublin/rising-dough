@@ -204,7 +204,7 @@ Short plan is enough — one bullet per finding with the file to edit and the on
 
 If findings are many or interact, write a plan file:
 
-- Layout / behavior fixes: `.claude/plans/todo/frontend-visual-fixes.md`
+- Layout / behavior fixes: a plan file under `docs/plans/<plan>/` (or an issue)
 
 Format each entry: *Route — viewport — one-line symptom — suggested fix (path:line).*
 
