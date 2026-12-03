@@ -372,11 +372,12 @@ Server-side parts moved to Phase P and ship first ([ADR-0148](../../adr/0148-red
 - 2026-11-28 sweep follow-ups merged: DUPERR 1fe3cc2c (one message for a failing save in a dialog, ADR-0143 amendment; base showed 2 only for an error-variant toast with a dialog open), SWEEPCSS f8b78ce8 (tables fit at 768, recurring own tracks, phone 320 overlaps, forecast phone chart scrolls in card at 11px labels, auth loaf hidden <22rem); CSP hardening stays post-release (T-UR99).
 - Done 2026-11-28: validation complete — release sweep + follow-ups DUPERR 1fe3cc2c, SWEEPCSS f8b78ce8, POLISH c1042302, A11YHERO 7ac72bea; CSP style-src hardening deferred to T-UR99 per operator rule (release keeps 'unsafe-inline').
 
-### ◻ T-UR17 [S] Release → T-UR16
+### ✅ T-UR17 [S] Release → T-UR16
 - PR `ui/sourdough` → integration branch, then to `main` with a green `drill-gate` on its head SHA (ADR-0099). Smoke on drill (`mode=explore`) with the operator clicking through.
 - ADR-0107 flipped to Accepted (if not already), `docs/CHANGELOG.md` entry, `derived.md` final.
 - Operator 2026-11-25 (Q11): the run stops at a ready PR; the operator dispatches the explore drill and clicks through.
 - Progress (2026-11-28): docs done (ADR-0107 status, CHANGELOG, derived.md); drill-gate and PR #54 ready next
+- Done 2026-11-28: released v3.3.0; gate drill only, no explore drill (operator skipped it).
 
 ---
 
@@ -696,19 +697,19 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 - Scope: Today and forecast raise or answer 503 when an FX rate is missing; extend the T-UR69 `skip_unconvertible` approach.
 - Source: pre-release run 2026-11-27.
 
-### ◻ T-UR101 [S] audit_frontend overflowingElements skips scroll-container descendants
+### ✅ T-UR101 [S] audit_frontend overflowingElements skips scroll-container descendants
 - Scope: `scripts/audit_frontend.py` overflowingElements should skip descendants of `overflow: auto` / `hidden` scroll containers (plan year cells, `rd-tabs` strip, hero loaf).
 - Source: pre-release run 2026-11-27.
 
-### ◻ T-UR102 [S] tests/e2e/test_today_legend.py uses date.today()
+### ✅ T-UR102 [S] tests/e2e/test_today_legend.py uses date.today()
 - Scope: `tests/e2e/test_today_legend.py` uses `date.today()` with `noqa DTZ011`; use the clock seam (`budget_planner.clock`).
 - Source: pre-release run 2026-11-27.
 
-### ◻ T-UR103 [S] Invalid afford input re-renders empty
+### ✅ T-UR103 [S] Invalid afford input re-renders empty
 - Scope: an invalid afford input re-renders empty; keep the typed value.
 - Source: pre-release run 2026-11-27.
 
-### ◻ T-UR104 [S] Ledger category chip has no title when truncated
+### ✅ T-UR104 [S] Ledger category chip has no title when truncated
 - Scope: the ledger category chip is truncated below 48rem with no `title` attribute, so sighted users cannot read long names (for example Reconciliation at 320 px); add `title` with the category name.
 - Source: POLISH review 2026-11-28.
 
@@ -723,3 +724,12 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 ### ◻ T-UR107 [S] Analytics spend-by-category table scrolls horizontally
 - Scope: on Plan › Analytics, the spend-by-category table has a horizontal scroll; it must fit its card without horizontal scroll at 1440/1024/375.
 - Source: operator 2026-12-03.
+
+### ✅ T-UR108 [S] e2e crawl inventory carries the current month label
+- Scope: `tests/e2e/test_crawl.py` stored the raw period-picker label ("November 2026 ▾") in `via`, so every e2e run failed after the month changed; `via` now goes through `normalise_name` (`{month}`).
+- Source: found 2026-12-03 in this run.
+- Done 2026-12-03: merge 621016de.
+
+### ◻ T-UR109 [S] Crawl inventory year-picker label carries the current year
+- Scope: the year-picker label "2026 ▾" and its `via` entries in `tests/e2e/crawl_inventory.json` (~:752, :770-784) will drift in January 2027; normalise the year label like the month label.
+- Source: CRAWLFIX review 2026-12-03.

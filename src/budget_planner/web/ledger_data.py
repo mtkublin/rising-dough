@@ -19,6 +19,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 
 from budget_planner.config import Settings
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
@@ -486,7 +487,7 @@ def _actual_keys(
     return {
         "days": ledger_view.actual_days(rows, day_nets, settings.base_currency),
         "links": ledger_view.page_links(filters, has_next=has_next),
-        "color_rules": ledger_view.category_rules(rows),
+        "color_rules": category_colors.color_rules(r.category.color for r in rows if r.category),
         "no_matches": not rows and (summary.is_active or filters.page > 1),
         "summary_text": ledger_view.no_matches_text(summary),
     }
@@ -506,7 +507,7 @@ def _sched_keys(
     summary = filter_summary(filters, cats, accts)
     shown = [c for r in rows if isinstance(c := r.get("category"), Category)]
     keys: dict[str, object] = {
-        "color_rules": ledger_view.hue_rules(shown),
+        "color_rules": category_colors.color_rules(c.color for c in shown),
         "no_matches": not rows and summary.is_active,
         "summary_text": ledger_view.no_matches_text(summary),
     }
@@ -591,6 +592,11 @@ def _deleted_stamp(deleted_at: datetime | None, tz_name: str) -> str:
     return aware.astimezone(ZoneInfo(tz_name)).strftime("%d %b %H:%M").upper()
 
 
+def _hues(*groups: Sequence[Category | None]) -> list[str | None]:
+    """The stored colours of the categories in ``groups`` (a missing category has none)."""
+    return [c.color if c else None for group in groups for c in group]
+
+
 def deleted_context(
     conn: sqlite3.Connection, user_id: int, settings: Settings
 ) -> dict[str, object]:
@@ -632,10 +638,12 @@ def deleted_context(
             ledger_view.deleted_category_row(c, deleted_at=_deleted_stamp(c.deleted_at, tz))
             for c in archived
         ),
-        "color_rules": ledger_view.hue_rules(
-            [cats.get(t.category_id) for t in txns]
-            + [cats.get(p.category_id) for p in planned]
-            + list(archived)
+        "color_rules": category_colors.color_rules(
+            _hues(
+                [cats.get(t.category_id) for t in txns],
+                [cats.get(p.category_id) for p in planned],
+                archived,
+            )
         ),
     }
 

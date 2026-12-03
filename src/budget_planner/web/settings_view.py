@@ -96,12 +96,6 @@ def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, .
     )
 
 
-def category_color_rules(categories: Sequence[Category]) -> str:
-    """Style rules for stored hues outside the presets (one per distinct hue)."""
-    rules = (category_colors.category_color(c.color).rule for c in categories if c.color)
-    return "".join(dict.fromkeys(rule for rule in rules if rule))
-
-
 @dataclass(frozen=True, slots=True)
 class SwatchView:
     """One colour swatch of the category dialog."""
@@ -196,8 +190,8 @@ def settings_page_context(raw: Mapping[str, object]) -> dict[str, object]:
     categories = context.get("categories")
     if isinstance(categories, list):
         context["groups"] = category_groups(context)
-        context["color_rules"] = category_color_rules(
-            [c for c in categories if isinstance(c, Category)]
+        context["color_rules"] = category_colors.color_rules(
+            c.color for c in categories if isinstance(c, Category)
         )
     rates = context.get("fx_rates")
     if isinstance(rates, list):
