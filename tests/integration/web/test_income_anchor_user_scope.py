@@ -1,6 +1,6 @@
 """T-Q201 (Q-001): the income-anchor endpoint writes the signed-in user's preference only.
 
-Ported from ``docs/plans/quality-audit/repro/H2/h2_01_anchor_oracle.py``: the endpoint used to be
+Ported from the quality-audit H2 anchor-oracle repro (T-Q201): the endpoint used to be
 bound to user 1, so any other user got a 200/422 oracle on user 1's category ids and could set
 user 1's anchor (ADR-0025, ADR-0061, ADR-0022).
 """

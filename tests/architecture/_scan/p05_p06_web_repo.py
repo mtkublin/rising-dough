@@ -181,7 +181,7 @@ def p05() -> None:
                 thin.append((f"{rel(p)}:{fn.lineno}", "thin", f"{q}: {tag}"))
     write(
         "p05-thin-web",
-        "P5 thin web. Script: repro/inventory/p05_p06_web_repo.py. Rows: router functions with a business-logic signal\n"
+        "P5 thin web. Scanner: p05_p06_web_repo.py. Rows: router functions with a business-logic signal\n"
         "(logic-in-router) or a private helper that is not a route and has no other signal (helper-in-router).\n"
         "Signals: R repo call, S SQL, A arithmetic, G aggregation, D domain branch, T txn control, F fx/money call, C date arithmetic, P non-route helper.",
         rows,

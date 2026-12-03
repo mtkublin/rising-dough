@@ -72,7 +72,7 @@ def main() -> None:
             totals[k] += v
     write(
         "p12-templates",
-        "P12 template logic: per-file COUNTS (rule<TAB>count). Script: repro/inventory/p12_templates.py\n"
+        "P12 template logic: per-file COUNTS (rule<TAB>count). Scanner: p12_templates.py\n"
         "All templates are replaced by ADR-0107; count only. Totals: "
         + ", ".join(f"{k}={v}" for k, v in sorted(totals.items())),
         per_file,

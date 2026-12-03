@@ -41,7 +41,7 @@ IGNORED_PATH_PARTS = (
 )
 TEACH = (
     "G15 guidance paths: the path or `just` recipe named in CLAUDE.md or a skill does not exist. Fix the guidance "
-    "(docs/plans/<plan>/tasks.md, justfile recipe names) so agents are not sent to nothing (Q-053)."
+    "(plan task paths, justfile recipe names) so agents are not sent to nothing (Q-053)."
 )
 
 
