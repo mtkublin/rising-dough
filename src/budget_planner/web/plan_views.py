@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.money import format_figure, percent_of
 from budget_planner.services import (
     analytics as analytics_service,
@@ -244,6 +245,8 @@ class AnalyticsPageView:
     has_flow: bool
     largest: tuple[LargestItemView, ...]
     period: BudgetPeriod
+    color_rules: str = ""
+    """Nonce'd style rules for the custom hues of the spend rows (presets need none)."""
 
 
 def analytics_period(
@@ -303,4 +306,7 @@ def analytics_page(
             for item in bundle.largest_items
         ),
         period=analytics_period(picked, bundle, view_year),
+        color_rules=category_colors.color_rules(
+            colors.get(row.category_id) for row in bundle.spend_by_category
+        ),
     )

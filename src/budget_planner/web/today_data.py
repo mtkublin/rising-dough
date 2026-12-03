@@ -8,9 +8,8 @@ rows). No business logic: services only; arithmetic stays out of the templates.
 from __future__ import annotations
 
 import calendar
-import re
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
@@ -21,7 +20,7 @@ from fastapi import Request
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
-from budget_planner.domain.category_colors import category_color
+from budget_planner.domain.category_colors import category_color, color_rules
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import divide_minor_units, format_figure
 from budget_planner.repositories import accounts as accounts_repo
@@ -256,7 +255,6 @@ def afford_state(
 
 # --- Today page view values (T-UR07, ADR-0107 section 5) --------------------------
 
-_HEX_COLOR: Final = re.compile(r"#[0-9a-f]{6}")
 _LEFT_CLASS: Final = "rd-bar__left"  # the bar remainder run and its legend glyph share it
 _INK_GLYPH: Final = "rd-stats__glyph"  # legend glyph in the bar ink (spent, committed)
 
@@ -444,7 +442,6 @@ class UpcomingRowView:
     amount_text: str
     currency: str
     cat_color: str
-    color_rule: str
     menu_title: str
     menu_sub: str
     occurrence: str
@@ -477,13 +474,11 @@ def _status_key(item: vm.UpcomingItem) -> str:
     return "due" if item.is_due_today else "upcoming"
 
 
-def _category_hue(category: Category | None) -> tuple[str, str]:
-    """(named hue, custom colour rule) of a category chip; empty when it has no colour."""
+def _category_hue(category: Category | None) -> str:
+    """Named hue of a category chip; empty when it has no colour."""
     if category is None or not category.color:
-        return "", ""
-    colour = category_color(category.color)
-    rule = colour.rule if colour.custom and _HEX_COLOR.fullmatch(category.color.lower()) else ""
-    return colour.name or "", rule
+        return ""
+    return category_color(category.color).name or ""
 
 
 def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> UpcomingRowView:
@@ -497,7 +492,7 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
         currency,
         plus=item.is_income,
     )
-    cat_color, color_rule = _category_hue(item.category)
+    cat_color = _category_hue(item.category)
     account = item.account.name if item.account else ""
     return UpcomingRowView(
         item=item,
@@ -508,7 +503,6 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
         amount_text=amount,
         currency=currency,
         cat_color=cat_color,
-        color_rule=color_rule,
         menu_title=f"{item.row.description} · {amount} {currency}",
         menu_sub=f"{date_text} · {account}" if account else date_text,
         occurrence=item.row.operation_date.isoformat(),
@@ -518,6 +512,12 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
 def categories_with_archived(conn: sqlite3.Connection, user_id: int) -> dict[int, Category]:
     """Every category by id, archived included: a planned item keeps its category name."""
     return {c.id: c for c in categories_service.list_all(conn, user_id, include_deleted=True)}
+
+
+def _upcoming_rules(categories_by_id: Mapping[int, Category], rows: Sequence[UpcomingRow]) -> str:
+    """Custom-hue rules of the categories of the listed rows (the canonical owner builds them)."""
+    cats = (categories_by_id.get(r.category_id) for r in rows)
+    return color_rules(c.color for c in cats if c)
 
 
 def today_upcoming(
@@ -559,7 +559,7 @@ def today_upcoming(
         shown_count=len(later),
         has_more=len(upcoming) > len(shown),
         has_due=any(row.operation_date <= today for row in upcoming),
-        color_rules="".join(dict.fromkeys(r.color_rule for r in shown if r.color_rule)),
+        color_rules=_upcoming_rules(categories_by_id, (*flagged, *later)),
     )
 
 
