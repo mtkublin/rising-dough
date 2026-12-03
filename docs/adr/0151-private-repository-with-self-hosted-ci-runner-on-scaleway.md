@@ -4,7 +4,7 @@
 - **Date**: 2026-11-27
 - **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (environments need GitHub Pro once private), [ADR-0120](0120-pre-commit-is-the-local-gate.md) (where the PR CI gate runs)
 - **Relates to**: [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md) (Scaleway `pl-waw`, cost model), [ADR-0100](0100-least-privilege-ci-credentials.md), [ADR-0108](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md), [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md)
-- **Tasks**: T-CS20..T-CS24 (`docs/plans/ci-speed/tasks.md`)
+- **Tasks**: T-CS20..T-CS24 (https://github.com/mtkublin/rising-dough/issues/79)
 
 ## Context
 
