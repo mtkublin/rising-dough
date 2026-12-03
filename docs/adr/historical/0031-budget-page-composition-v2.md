@@ -4,7 +4,7 @@
 
 **Context**
 
-Phase 6 ([ADR-0023](0023-ux-redesign-information-architecture.md)) consolidated the Budget surface into three stacked sections: Monthly summary, Rules editor, Breakdown. Phase 9 ([ADR-0025](../0025-user-preferences-and-income-anchor.md)) added a "Left to spend per day" hero at the top of `/budget` and a sibling "Income anchor" preference section (currently rendered as section 2b of `/budget`). Phase 8 ([ADR-0026](0026-fab-visibility-scope.md), T-094) narrowed the Rules editor to inline-only editing with a copy hint ("Rules are per category — edit any row inline"), explicitly ruling out a create affordance.
+Phase 6 ([ADR-0023](0023-ux-redesign-information-architecture.md)) consolidated the Budget surface into three stacked sections: Monthly summary, Rules editor, Breakdown. Phase 9 ([ADR-0025](0025-user-preferences-and-income-anchor.md)) added a "Left to spend per day" hero at the top of `/budget` and a sibling "Income anchor" preference section (currently rendered as section 2b of `/budget`). Phase 8 ([ADR-0026](0026-fab-visibility-scope.md), T-094) narrowed the Rules editor to inline-only editing with a copy hint ("Rules are per category — edit any row inline"), explicitly ruling out a create affordance.
 
 Field use after Phase 9 surfaces four frictions on `/budget`:
 
@@ -77,7 +77,7 @@ Cons / costs:
 
 Explicit non-goals:
 
-- **No new preference storage.** The anchor already lives in `user_preferences` per [ADR-0025](../0025-user-preferences-and-income-anchor.md); only its UI location moves.
+- **No new preference storage.** The anchor already lives in `user_preferences` per [ADR-0025](0025-user-preferences-and-income-anchor.md); only its UI location moves.
 - **No change to `MonthSummary` / `services.budget.month_summary`.** The hero card arithmetic stays identical.
 - **No tier-aware edits on Yearly cells.** One-off only. Recurring overrides use the Rules row Override button.
 - **No deletion flow for rules outside the inline-clear path.** Setting an empty value in the inline default / Override form / Yearly cell is the delete path; `POST` with empty amount is treated as "clear this tier" by the existing repository functions (preserved behaviour).
@@ -94,7 +94,7 @@ Explicit non-goals:
 
 **References**
 
-- Amends / narrows: [ADR-0025](../0025-user-preferences-and-income-anchor.md) §UI placement (anchor moves to Settings drawer; data model + endpoint unchanged); [ADR-0023](0023-ux-redesign-information-architecture.md) §Budget composition (Rules redesigned; Yearly added; section 2b removed); supersedes T-094 "inline-edit hint only" scope for the Rules section.
-- Related: [ADR-0026](0026-fab-visibility-scope.md) (FAB stays off `/budget`; row Override button is per-section, not a FAB expansion), [ADR-0030](0030-shared-form-interaction-primitives.md) (slide-over + combobox + digit-only + clear-on-save + conditional fields reused), [ADR-0014](../0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged).
+- Amends / narrows: [ADR-0025](0025-user-preferences-and-income-anchor.md) §UI placement (anchor moves to Settings drawer; data model + endpoint unchanged); [ADR-0023](0023-ux-redesign-information-architecture.md) §Budget composition (Rules redesigned; Yearly added; section 2b removed); supersedes T-094 "inline-edit hint only" scope for the Rules section.
+- Related: [ADR-0026](0026-fab-visibility-scope.md) (FAB stays off `/budget`; row Override button is per-section, not a FAB expansion), [ADR-0030](0030-shared-form-interaction-primitives.md) (slide-over + combobox + digit-only + clear-on-save + conditional fields reused), [ADR-0014](0014-budget-flat-no-rollover-three-tier.md) (three-tier resolution — unchanged).
 - Requirements: [§2.4](../../requirements.md#24-monthly-budget) (F4.5 rewritten, F4.6/F4.7 placement, F4.8 Yearly table), [§3.9](../../requirements.md#39-ui--interaction-model) (Settings drawer gains Preferences subsections).
 - Task breakdown: [Phase 11 — Shared Form Primitives + Overview Enhancements + Budget Page v2 + Fixes](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v1/phase-11/README.md).

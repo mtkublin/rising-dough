@@ -70,7 +70,7 @@ Explicit non-goals:
 
 **References**
 
-- Supersedes nothing. Amends: [ADR-0023](0023-ux-redesign-information-architecture.md) (overlay stack now includes Reconcile; close affordance is universal), [ADR-0024](../0024-liability-accounts-and-credit-limit.md) (label is "Credit (liability)" — behavioural scope unchanged).
+- Supersedes nothing. Amends: [ADR-0023](0023-ux-redesign-information-architecture.md) (overlay stack now includes Reconcile; close affordance is universal), [ADR-0024](0024-liability-accounts-and-credit-limit.md) (label is "Credit (liability)" — behavioural scope unchanged).
 - Related: [ADR-0026](0026-fab-visibility-scope.md) (slide-over lifecycle), [ADR-0027](../0027-frontend-toolchain-hardening.md) (new JS files flow through the stylelint / visual-regression surface — `scripts/` are not CSS so stylelint is not involved; visual regression refreshes baselines on affected routes).
 - Requirements: [§2.1](../../requirements.md#21-transaction-log-persistent), [§2.2](../../requirements.md#22-account-management), [§3.9](../../requirements.md#39-ui--interaction-model).
 - Task breakdown: [Phase 11 — Shared Form Primitives + Overview Enhancements + Budget Page v2](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v1/phase-11/README.md).

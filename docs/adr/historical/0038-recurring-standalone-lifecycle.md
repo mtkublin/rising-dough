@@ -1,6 +1,6 @@
 # ADR-0038: Recurring Rules — Standalone Lifecycle with `next_due` + Direct Promotion
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.3
 - **Date**: 2026-10-27
 - **Supersedes**: ADR-0013 (virtual-occurrence union into planned log) and ADR-0012 §scope (planned promotion flow is now one of two promotion flows, not the sole flow).
 

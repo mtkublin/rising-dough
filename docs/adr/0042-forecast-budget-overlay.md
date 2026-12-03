@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-10-27
-- **Supersedes (partial)**: [ADR-0015 §Alternatives Considered](0015-forecast-deterministic-live-htmx.md) — the "hybrid (deterministic + trend overlay for unplanned categories)" option, previously deferred to v2, is partially promoted into v1 as a *budget-driven* overlay (not a trend-driven overlay).
+- **Supersedes (partial)**: [ADR-0015 §Alternatives Considered](historical/0015-forecast-deterministic-live-htmx.md) — the "hybrid (deterministic + trend overlay for unplanned categories)" option, previously deferred to v2, is partially promoted into v1 as a *budget-driven* overlay (not a trend-driven overlay).
 
 ## Context
 
@@ -17,7 +17,7 @@ projected_balance(account, date) =
 
 This under-reports expected future spend whenever the user has a **budget** for a category but has not yet entered planned transactions or recurring rules that fully consume that budget. In practice, discretionary categories (Groceries, Dining, Transport) are routinely budgeted but almost never fully pre-populated as planned rows — so the forecast line trends optimistic.
 
-The Budget page already surfaces the "unaccounted" gap on the current month via `MonthTotals.remaining_minor = budgeted − spent − committed` ([ADR-0039](0039-budget-daily-spend-includes-recurring.md)). The forecast should express the same economic view.
+The Budget page already surfaces the "unaccounted" gap on the current month via `MonthTotals.remaining_minor = budgeted − spent − committed` ([ADR-0039](historical/0039-budget-daily-spend-includes-recurring.md)). The forecast should express the same economic view.
 
 ## Decision
 
@@ -34,7 +34,7 @@ unaccounted(c, m)        = max(resolved_budget(c, m) − spent_so_far(c, m) − 
 ```
 
 - ``spent_so_far`` is included only for the month that contains ``today`` (future months have no "so far" slice).
-- ``committed_future`` uses the same expense-direction filter as [ADR-0039](0039-budget-daily-spend-includes-recurring.md) and reuses the planned/recurring event collection the forecast already builds — no new SQL.
+- ``committed_future`` uses the same expense-direction filter as [ADR-0039](historical/0039-budget-daily-spend-includes-recurring.md) and reuses the planned/recurring event collection the forecast already builds — no new SQL.
 - ``unaccounted`` is clamped at zero per category — a category whose planned + recurring exceed its budget does **not** become income.
 
 ### Distribution
@@ -56,7 +56,7 @@ Even distribution matches how the Budget page expresses "Left per day" and keeps
 Budgets are account-agnostic. The overlay allocates every synthetic event to the **first active account by id** (``min(account_ids)`` among ``accounts_repo.list_all(include_deleted=False)``). Rationale:
 
 1. The dominant consumer of the forecast is the base-currency aggregate line — account attribution matters only for the per-account breakout.
-2. Introducing a "primary spending account" preference is out of scope here and can be added later via [ADR-0025](0025-user-preferences-and-income-anchor.md).
+2. Introducing a "primary spending account" preference is out of scope here and can be added later via [ADR-0025](historical/0025-user-preferences-and-income-anchor.md).
 3. Deterministic by account id → tests remain stable and reproducible.
 
 ### Public API
@@ -95,7 +95,7 @@ The output shape (``ForecastSeries`` → ``DayPoint`` → ``AccountBalancePoint`
 
 ## Links
 
-- [ADR-0015 Forecast deterministic, live via HTMX](0015-forecast-deterministic-live-htmx.md)
-- [ADR-0039 Budget daily spend includes recurring](0039-budget-daily-spend-includes-recurring.md)
-- [ADR-0014 Budget flat, no rollover, three-tier](0014-budget-flat-no-rollover-three-tier.md)
+- [ADR-0015 Forecast deterministic, live via HTMX](historical/0015-forecast-deterministic-live-htmx.md)
+- [ADR-0039 Budget daily spend includes recurring](historical/0039-budget-daily-spend-includes-recurring.md)
+- [ADR-0014 Budget flat, no rollover, three-tier](historical/0014-budget-flat-no-rollover-three-tier.md)
 - [ADR-0006 Multi-currency model](0006-multi-currency-model.md)

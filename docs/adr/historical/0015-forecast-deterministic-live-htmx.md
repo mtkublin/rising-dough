@@ -1,6 +1,6 @@
 # ADR-0015: Forecasting — Deterministic Projection, Live via HTMX
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.5
 - **Date**: 2026-10-23
 
 ## Decision
@@ -33,6 +33,6 @@ No background worker, no WebSocket, no client-side recompute.
 ## Alternatives Considered
 
 - **ML / trend-based (ARIMA, Prophet)**: wrong signal — predicts past habits, not planned events; needs years of data.
-- **Hybrid (deterministic + trend overlay for unplanned categories)**: interesting as a future enhancement; adds complexity. *(The budget-driven variant of this overlay was promoted into v1 by [ADR-0042](0042-forecast-budget-overlay.md); the trend-driven variant remains deferred.)*
+- **Hybrid (deterministic + trend overlay for unplanned categories)**: interesting as a future enhancement; adds complexity. *(The budget-driven variant of this overlay was promoted into v1 by [ADR-0042](../0042-forecast-budget-overlay.md); the trend-driven variant remains deferred.)*
 - **WebSocket push**: overbuilt for single-user local app.
 - **Client-side JS recompute**: duplicates logic in Python and JS; DRY violation.

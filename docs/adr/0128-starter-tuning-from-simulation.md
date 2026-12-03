@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-19
 - **Amends**: [ADR-0125](0125-sourdough-starter-rules.md) §2 (weights, reconcile cap, coverage rule, "nothing to log" rule, comeback bonus), §3 (thresholds, hysteresis, overflowing gate), §5 (per-category baseline), §6 (welcome), §11 (baseline column)
-- **Relates to**: [ADR-0124](0124-savings-goals-envelopes-and-net-worth.md), [ADR-0014](0014-budget-flat-no-rollover-three-tier.md) (per-category budgets), [ADR-0041](0041-budget-period-anchor-window.md), requirements §12 (S1.1–S1.4)
+- **Relates to**: [ADR-0124](0124-savings-goals-envelopes-and-net-worth.md), [ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md) (per-category budgets), [ADR-0041](0041-budget-period-anchor-window.md), requirements §12 (S1.1–S1.4)
 
 ## Context
 

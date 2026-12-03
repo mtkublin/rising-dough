@@ -3,11 +3,11 @@
 - **Status**: Accepted
 - **Date**: 2026-11-01
 - **Amends**: [ADR-0041](0041-budget-period-anchor-window.md); surfaces [F4.6](../requirements.md)
-- **Related**: [ADR-0025](0025-user-preferences-and-income-anchor.md), [ADR-0031](historical/0031-budget-page-composition-v2.md), [ADR-0051](0051-v2-information-architecture-rising-dough.md)
+- **Related**: [ADR-0025](historical/0025-user-preferences-and-income-anchor.md), [ADR-0031](historical/0031-budget-page-composition-v2.md), [ADR-0051](0051-v2-information-architecture-rising-dough.md)
 
 ## Context
 
-ADR-0041 shifted the Budget `spent_minor` window from the calendar month to the paycheck window `[last_anchor_date, today]`, where `last_anchor_date` is the operation date of the most recent **promoted** anchor-category transaction with `operation_date <= today`. The "monthly budget" tier resolution ([ADR-0014](0014-budget-flat-no-rollover-three-tier.md)) still keys on `(year, month)`, and ADR-0041 §29 defines each monthly budget as the budget "for the cycle anchored in that month."
+ADR-0041 shifted the Budget `spent_minor` window from the calendar month to the paycheck window `[last_anchor_date, today]`, where `last_anchor_date` is the operation date of the most recent **promoted** anchor-category transaction with `operation_date <= today`. The "monthly budget" tier resolution ([ADR-0014](historical/0014-budget-flat-no-rollover-three-tier.md)) still keys on `(year, month)`, and ADR-0041 §29 defines each monthly budget as the budget "for the cycle anchored in that month."
 
 The `/plan`, `/today`, and legacy `/` routers currently default `(year, month)` to `today.year, today.month`. On the first day(s) of a calendar month, before that month's anchor paycheck has landed, this default picks the **next** cycle's budget while `_resolve_period_start` keeps `spent_minor` anchored to the **previous** paycheck. The result on the Budget hero is a Nov-budget-vs-Oct-7→Nov-1-spent chimera that the user sees as "wrong number."
 
