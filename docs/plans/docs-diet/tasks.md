@@ -20,12 +20,12 @@ Per README "Issue harness": issue forms, `status:*` and `plan:*` labels, `script
 ### ◻ T-DD05 [P] Backlog to GitHub issues (D1, D4) → T-DD10
 Import script on the harness: a parent Feature issue per plan, Task sub-issues `T-xx <title>`, "blocked by" for `→` deps, `status:triage` (or `ready` if the row already meets DoR). Sources: v2 open decisions T-R71..T-R73, ui-redesign ◻ rows, v4, gamification, the active post-v3.3.0 plan once merged. Draft PRs #60..#65 per the D4 table: plan part to issues, lasting docs slimmed into the PR (ADR renumbered, Proposed); a branch left with nothing lasting is closed and deleted.
 
-Done: dry-run importer + preview (114 tasks). Open: operator-gated `--apply`, D4 PR slimming.
+Open: `--apply`, D4 PR slimming.
 
 ### ◻ T-DD06 [S] Delete closed docs → T-DD02, T-DD03, T-DD04, T-DD05, T-DD10
 Per inventory: v1, v2, v3 rest, quality-audit rest, ci-speed, ui-test-harness, ui-redesign, gamification plan, v4, `runs/`, pre-v3.3.0 `audits/`, `initial_reqirements.txt`. Compress CHANGELOG to release lines. Fix broken doc links (link checker over `docs/`, ADRs included).
 
-Done: v1, v3 rest, quality-audit, ci-speed, ui-test-harness, initial_reqirements.txt, runs/, pre-v3.3.0 audits, CHANGELOG compressed. Open: ui-redesign, v2, v4, gamification wait for the T-DD05 import (operator-gated `--apply`).
+Open: ui-redesign, v2, v4, gamification after T-DD05 `--apply`.
 
 ### ✅ T-DD07 [P] Structure guard and ADR status format → T-DD06
 Architecture test: `docs/` top level matches the target structure; every ADR has `- **Status**: <Accepted|Proposed|Superseded|Deprecated>`; a plan dir whose tasks are all ✅ fails; no test reads `docs/plans/**`.
@@ -67,7 +67,7 @@ Each rule this plan introduces gets (a) a deterministic check where feasible, (b
 
 Judgement calls that cannot be checked deterministically (is this really an ADR? is the AC testable?) go to the reviewer agent's checklist, not to prose in CLAUDE.md.
 
-Done: retired-generator hook (agent_guard), docs structure + plan-reader + closed-plan + .rgignore guards, CLAUDE.md and searchable-docs word ratchets, CHANGELOG format, audit-record currency, canonical-modules pointer guard. Open: frozen-ADR and docs-threshold checks in check_item (DD12B in flight).
+Open: frozen-ADR and docs-threshold checks (DD12B in flight).
 
 ### ◻ T-DD09 [S] Graphify evaluation → T-DD06
 Tool: `graphifyy` on PyPI ([safishamsi/graphify](https://github.com/safishamsi/graphify)), pinned version. Adopting it is a stack change, so an ADR comes after the eval, not before.
