@@ -689,13 +689,15 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 - Scope: `tests/visual/test_snapshots.py` ROUTES (empty today) lists every page route and the main dialogs on a deterministic seed, so the `update_baselines` dispatch of T-UR65 produces the accepted-UI baselines; precondition of T-UR65.
 - Source: ADR-0154 §2; explorer 2026-11-27.
 
-### ◻ T-UR99 [S] CSP WebKit select style-src-attr follow-up (post-release)
+### ✅ T-UR99 [S] CSP WebKit select style-src-attr follow-up (post-release)
 - Scope: WebKit reports 3 style-src-attr violations on the native `<select class=rd-select>` in `fragments/ledger/filter-bar.html`; source unconfirmed (likely WebKit-internal). Post-release: confirm the source and drop `'unsafe-inline'` from `style-src` (T-UR16 hardening).
 - Source: T-UR16 CSP attempt 2026-11-27; branch origin/wi/ui/sourdough/CSP (351d7930).
+- Done 2026-12-03: merge c51ef933.
 
-### ◻ T-UR100 [S] Today and forecast raise or 503 when an FX rate is missing
+### ✅ T-UR100 [S] Today and forecast raise or 503 when an FX rate is missing
 - Scope: Today and forecast raise or answer 503 when an FX rate is missing; extend the T-UR69 `skip_unconvertible` approach.
 - Source: pre-release run 2026-11-27.
+- Done 2026-12-03: merges e404d48b, 3204406c.
 
 ### ✅ T-UR101 [S] audit_frontend overflowingElements skips scroll-container descendants
 - Scope: `scripts/audit_frontend.py` overflowingElements should skip descendants of `overflow: auto` / `hidden` scroll containers (plan year cells, `rd-tabs` strip, hero loaf).
@@ -713,17 +715,20 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 - Scope: the ledger category chip is truncated below 48rem with no `title` attribute, so sighted users cannot read long names (for example Reconciliation at 320 px); add `title` with the category name.
 - Source: POLISH review 2026-11-28.
 
-### ◻ T-UR105 [S] Category colours are missing on every Plan tab
+### ✅ T-UR105 [S] Category colours are missing on every Plan tab
 - Scope: category colours (preset `data-color` and custom colour rules, ADR-0107 §5, `domain/category_colors.py`) are not shown on any Plan tab (`/plan` budget, year, forecast, analytics); show them as on the ledger.
 - Source: operator 2026-12-03.
+- Done 2026-12-03: merges 751d0662, bf5640f2.
 
-### ◻ T-UR106 [S] Analytics income-vs-expense tooltips hidden behind bars
+### ✅ T-UR106 [S] Analytics income-vs-expense tooltips hidden behind bars
 - Scope: on Plan › Analytics, the income-vs-expense chart tooltip is drawn under some neighbouring bars; the tooltip must always be top-most.
 - Source: operator 2026-12-03.
+- Done 2026-12-03: merge bf5640f2.
 
-### ◻ T-UR107 [S] Analytics spend-by-category table scrolls horizontally
+### ✅ T-UR107 [S] Analytics spend-by-category table scrolls horizontally
 - Scope: on Plan › Analytics, the spend-by-category table has a horizontal scroll; it must fit its card without horizontal scroll at 1440/1024/375.
 - Source: operator 2026-12-03.
+- Done 2026-12-03: merge bf5640f2.
 
 ### ✅ T-UR108 [S] e2e crawl inventory carries the current month label
 - Scope: `tests/e2e/test_crawl.py` stored the raw period-picker label ("November 2026 ▾") in `via`, so every e2e run failed after the month changed; `via` now goes through `normalise_name` (`{month}`).
@@ -737,3 +742,4 @@ Source: [operator-decisions-2026-11-27.md](operator-decisions-2026-11-27.md) "Pr
 ### ✅ T-UR110 [S] Custom category colours in re-rendered settings rows and dialog pickers
 - Scope: a settings category row re-rendered after a colour edit and the category chips of the dialog pickers (ledger add/edit dialogs, Today quick-add) stay grey for custom hues that no page-level rules span covers. Every such fragment emits the `data-color-rules` span for the categories it renders, with the rule text computed by `domain/category_colors.color_rules` in the view model or service value (one shared partial `fragments/color-rules.html`), so the hue shows without a reload (ADR-0107 §5, ADR-0113).
 - Source: UR99 audit 2026-12-03, operator colour report (remainder of T-UR105).
+- Done 2026-12-03: merge eefb0516.
