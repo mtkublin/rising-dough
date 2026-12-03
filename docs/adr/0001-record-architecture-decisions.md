@@ -24,6 +24,6 @@ An ADR is required when a decision has a meaningful tradeoff or constraints futu
 - No ADRs — rejected; context evaporates on handoffs.
 - Confluence/Notion — rejected; local repo must be self-sufficient.
 
-## Amendment 2026-12-03 (ADR-NNNN)
+## Amendment 2026-12-03 (ADR-0156)
 
 Takes effect as T-DD11 lands. An ADR is written only for structure, stack, cross-cutting policy, infra or security model, or development process, and only when the choice is costly to reverse or supersedes an ADR. Product rules go to `docs/requirements.md` with a one-line rationale; config choices go to a comment at the config plus the commit message. Draft ADRs are named `NNNN-<slug>.md` and numbered at merge. Supersede-not-delete still holds: folded ADRs move to `adr/historical/`.

@@ -230,7 +230,7 @@ def test_frozen_adr_may_change_only_its_status_line() -> None:
     assert f(frozen, {_ADR: ["- **Status**: Accepted", "- **Status**: Superseded"]}) == []
     assert f(frozen, {_ADR: [_STATUS, "a new rule"]}) == [
         f"{_ADR}: frozen ADR changed outside its status line "
-        "(edit docs/reference/ instead; ADR-NNNN §7)"
+        "(edit docs/reference/ instead; ADR-0156 §7)"
     ]
     assert f(frozen, {"docs/adr/0001-other.md": ["anything"]}) == []
     assert f(set(), {_ADR: ["anything"]}) == []

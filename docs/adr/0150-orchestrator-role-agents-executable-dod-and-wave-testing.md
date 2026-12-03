@@ -232,6 +232,6 @@ Source: the `ui/sourdough` run of 2026-11-24 to 2026-11-26 in a remote session (
 8. **Flaky required checks: keep an evidence trail.** Do not retry silently. Add diagnostics that print the posted body or the stored rows; count helper retries in the pytest summary (the e2e `fill_stable` retries). Prove or disprove a hypothesis with a deterministic experiment (the route-hold experiments QFIX10-14). Keep the root-cause status honest in the run log.
 9. **Commit subjects use the item id exactly.** `<type>(<ITEM>): ...` takes the id as written (`PAR-A`, not `PARA`). Pushed history is not rewritten; record the deviation in the run log (`wip(UR10a)` and the `docs(PAR-A)` audit commit are recorded there).
 
-## Amendment 2026-12-03 (ADR-NNNN)
+## Amendment 2026-12-03 (ADR-0156)
 
 Takes effect as T-DD10 and T-DD11 land. The scribe stops editing `tasks.md`, appending per-item CHANGELOG lines and writing `docs/runs/` logs: task state lives in GitHub issues (closed by the PR's `Closes #n`), per-wave status goes into the plan's parent issue Status section (overwritten), run narrative into the PR description, and the CHANGELOG gets one line per release. The orchestrator dispatches only issues labelled `status:ready`, and every transition leaves an evidence comment. The DoR in `brief-common.md` and the `just check-item` DoD gain acceptance-criteria and docs-impact checks. This ADR is frozen as the record of why; its current rules move to `reference/` (T-DD11).

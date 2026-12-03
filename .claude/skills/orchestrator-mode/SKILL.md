@@ -62,7 +62,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
    (`gh issue list --label plan:<name> --label status:ready`; `gh issue view N`), the CLAUDE.md
    Canonical modules table and the covering ADRs. Delegate wide reading to an `explorer` with
    numbered questions. Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported) keep tasks.md and scribe ✅ marks until import (the run narrative goes to the PR description).
-2. **Docs first, by the threshold table** (ADR-NNNN §6). The ADR / requirement text the issue's
+2. **Docs first, by the threshold table** (ADR-0156 §6). The ADR / requirement text the issue's
    docs-impact field names is the first item (an `implementer`) or the first step of its item.
 3. **Items.** One coherent change, under ~1 h, at least one commit of real content. Not finer
    (overhead and hotspot conflicts grow with the item count). Bookkeeping is never an item. An item is one Task issue: its ID is the T-id and the brief cites `Issue: #n`.

@@ -302,7 +302,7 @@ _RETIRED_CASES = [
 _ALLOWED_DOCS = [
     "docs/plans/docs-diet/README.md",
     "docs/reference/x.md",
-    "docs/adr/NNNN-x.md",
+    "docs/adr/0156-x.md",
     "docs/runs.md",
     "docs/plans/docs-diet/tasks.md",
 ]

@@ -4,7 +4,7 @@ Local-first personal budget and fortune tracking web app; multi-account, multi-c
 
 ## Change policy: issue first, docs when the threshold says so
 
-Policy: [ADR-NNNN](docs/adr/NNNN-docs-structure-lean-generators-and-issue-harness.md) (numbered at merge).
+Policy: [ADR-0156](docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md) (numbered at merge).
 
 1. **Work starts from a GitHub issue** (forms: `.github/ISSUE_TEMPLATE/`). Check it with `just issue-check <n>`; move it with `just issue-move`. Plans, tasks and bugs live in issues; the PR says `Closes #n`. Plans not yet imported keep `docs/plans/<plan>/tasks.md` until their issues exist.
 2. **Docs are written when the ADR's threshold table says so**, decided in the issue's docs-impact field: an ADR (costly-to-reverse choice, stack/tooling/process/policy change, superseding an ADR), `docs/requirements.md` (user-visible behaviour, scope, a constraint to keep), `docs/reference/` (a repeatable procedure), or issue only (bug fixes, refactors, polish inside existing decisions).
