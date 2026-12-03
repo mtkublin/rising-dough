@@ -52,3 +52,8 @@
 ### ✅ T-PR15 [S] drill-destroy recovers a cancelled apply (DRILLRECOVER)
 - Scope: `drill-destroy.yml` input `force_unlock_lock_id` (UUID-validated, drill destroy only, `terraform force-unlock -force` after init) and an orphan sweep (`scripts/ci/drill_orphans.py`: terminate `budget-planner-drill*` servers not in state, verify none remain after the destroy). No new secret, no new environment. ADR-0101 amendment 2026-12-03; runbook "Stuck lock".
 - Source: gate drill 47139237523 (cancelled during apply), 47144938592 (teardown: state lock; next drill lock held by the orphan VM).
+
+### ✅ T-PR16 [S] host_release accepts an empty plan (EMPTYPLAN)
+- Scope: `scripts/ci/host_release.py replaced` treats a no-changes plan (no `resource_changes` key) as no replacement, so drill-destroy on an already-empty state succeeds.
+- Source: drill-destroy run 47161574767.
+- Done 2026-12-03: merge 9b90e128.
