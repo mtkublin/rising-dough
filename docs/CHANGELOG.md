@@ -1,5 +1,7 @@
 # Changelog
 
+2026-12-03 T-PR14 (SSHTIMEOUT): every `./.github/actions/drill-ssh` step in drill.yml (6) and replace-rehearsal.yml (5) has `timeout-minutes: 10` (observed 8-11 s, worst 161 s on a fresh host), so a runner hang fails in 10 min instead of the job's 30; guard `tests/architecture/test_drill_ssh_timeout.py` (ADR-0094 amendment 2026-12-03).
+
 2026-12-03 T-PR13 (WKFLAKE): formula preview no longer answers into a closed dialog. `hx-sync="closest form:replace"` on the preview slot (new entry, edit recurring) makes Save wait for an in-flight preview, so a late preview no longer raises `htmx:oobErrorNoTarget`; deterministic e2e repro holds the preview at the network. Also the analytics range e2e waits for the swapped state before the next click (WebKit intermittent).
 
 2026-12-03 T-UR99 follow-up (WEBKIT): WebKit native `<select>` sets an inline style attribute that the nonce-only CSP blocked (style-src-attr), failing every WebKit e2e test since T-UR99; CSP now keeps `style-src 'self' 'nonce-…'` and adds `style-src-attr 'unsafe-inline'`; new guard `test_no_inline_style_in_templates_or_js` keeps our own markup free of inline styles (ADR-0113 amendment 2026-12-03).
