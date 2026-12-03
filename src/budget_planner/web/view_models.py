@@ -288,6 +288,10 @@ def hue_rules(colors: Iterable[str | None]) -> str:
     return "".join(dict.fromkeys(rule for rule in rules if rule))
 
 
+def _line_rules(lines: tuple[BudgetLineView, ...]) -> str:
+    return hue_rules(line.line.category_color for line in lines)
+
+
 def _delta_kind(delta_minor: int) -> DeltaKind:
     if delta_minor > 0:
         return "up"
@@ -364,7 +368,7 @@ def budget_view(
         period_total_days=(summary.next_income_date - summary.period_start).days or 1,
         left_text=(format_figure(totals.remaining_minor, base_currency) if base_currency else ""),
         no_budgets=not lines,
-        color_rules=hue_rules(line.line.category_color for line in every),
+        color_rules=_line_rules(every),
     )
 
 
