@@ -124,12 +124,27 @@ def sort_index_row(text: str, number: str) -> str:
     if idx is None:
         return text
     row = lines.pop(idx)
-    rows = [(i, m.group(1)) for i, ln in enumerate(lines) if (m := _ROW.match(ln))]
+    h = lines.index(HISTORICAL_HEADING) if HISTORICAL_HEADING in lines else len(lines)
+    rows = [(i, m.group(1)) for i, ln in enumerate(lines) if i < h and (m := _ROW.match(ln))]
     at = next((i for i, num in rows if num > number), None)
     if at is None:
-        at = rows[-1][0] + 1 if rows else idx
+        at = rows[-1][0] + 1 if rows else min(idx, h)
     lines.insert(at, row)
     return "\n".join(lines)
+
+
+def _move_file(old: str, new: str) -> None:
+    """``git mv`` a tracked file; a plain rename for an untracked one (``git mv`` fails on it)."""
+    tracked = subprocess.run(  # noqa: S603  # nosec B603 B607 (fixed git argv, no shell)
+        ["git", "ls-files", "--error-unmatch", "--", old],  # noqa: S607  # fixed git argv
+        capture_output=True,
+        check=False,
+    )
+    if tracked.returncode == 0:
+        _git("mv", old, new)
+    else:
+        Path(new).parent.mkdir(parents=True, exist_ok=True)
+        Path(old).rename(new)
 
 
 def apply(
@@ -410,7 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.dry_run:
         return 0
     for old, new in renames.items():
-        _git("mv", old, new)
+        _move_file(old, new)
     for path, text in texts.items():
         Path(path).write_text(text, encoding="utf-8")
     return 0
