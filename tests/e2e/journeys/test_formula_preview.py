@@ -291,7 +291,11 @@ def test_save_while_a_preview_is_in_flight_leaves_no_htmx_target_error(world: Wo
     world.find(entries.field_note.inside(entries.dialog)).fill("race-check")
 
     held: list[Route] = []
-    world.page.route(f"**{PREVIEW_URL}", held.append)
+
+    def hold(route: Route) -> None:
+        held.append(route)
+
+    world.page.route(f"**{PREVIEW_URL}", hold)
     with world.page.expect_request(f"**{PREVIEW_URL}", timeout=5000):
         world.find(entries.formula_percent).press_sequentially("0")  # 50%: a preview is now due
     world.find(entries.save).click()
