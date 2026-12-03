@@ -1,6 +1,6 @@
 # Rising Dough v3 — Operator (human-only) checklist
 
-> Everything in v3 that an agent cannot do: account sign-ups, payments, credentials, real-device checks, approvals, and decisions that belong to the operator. Runs in parallel with the agent-driven tasks in [`tasks.md`](tasks.md).
+> Everything in v3 that an agent cannot do: account sign-ups, payments, credentials, real-device checks, approvals, and decisions that belong to the operator. Runs in parallel with the agent-driven tasks in [`tasks.md`](../../plans/v3/tasks.md).
 >
 > Compiled 2026-11-03, re-checked against merged work 2026-11-04, from `tasks.md`, the phase files, `runbooks/`, `terraform/variables.tf`, and the secrets referenced by `.github/workflows/*.yml`.
 >
@@ -105,7 +105,7 @@
 SSH to the VMs is only possible over the tailnet; port 22 is closed publicly. The app stays public on 80/443 and users never need Tailscale.
 
 - [ ] Create a Tailscale account (Personal plan, free) and install the app on your laptop (and phone). Keep MagicDNS enabled (default).
-- [ ] Admin console, Access controls: paste `docs/plans/v3/runbooks/tailscale-acl.hujson` (replace the placeholder owner email with yours). Details in `runbooks/tailscale-ssh.md`.
+- [ ] Admin console, Access controls: paste `docs/reference/runbooks/tailscale-acl.hujson` (replace the placeholder owner email with yours). Details in `runbooks/tailscale-ssh.md`.
 - [ ] Settings, OAuth clients: create one client with scope **Auth Keys: write** and tag `tag:automation` only (not prod/drill/ci; the client mints keys for those tags through `tagOwners`, see the ACL runbook). Store the client ID and secret in the password manager.
 - [ ] T-D124: Settings, OAuth clients: create a second client `budget-planner-drill-cleanup` with scope **Devices Core: write** and tag `tag:drill` only. Store as `TS_CLEANUP_CLIENT_ID` / `TS_CLEANUP_SECRET` in the `drill-teardown` and `drill` environments (`runbooks/github-settings.md` section 4). Until then drill teardown only warns and the stale node must be removed by hand.
 - [ ] GitHub secrets `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`: repo level (used by `terraform.yml`, `deploy.yml`, `rollback.yml`) and in the `drill` environment (used by `restore-drill.yml`); also in the `prod` environment if secrets are environment-scoped.

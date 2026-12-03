@@ -58,7 +58,7 @@ demo-build:
     uv run python data/scripts/build_demo_db.py \
       --from data/budget.sqlite --to data/demo.sqlite --force
 
-# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/plans/v3/runbooks/prod-db-seed.md).
+# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
 prod-db-seed *args:
     @echo "################################################################"

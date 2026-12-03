@@ -43,7 +43,7 @@
 5. **`prod`, `prod-tailnet`**: unchanged. Do not add any of the above to `drill-teardown`.
 6. **Verify (read-only)**: `bash docs/plans/quality-audit/repro/H1/collect_gh_config.sh`, then commit the refreshed `gh_api/environments.json` and add `gh_api/secrets_prod_restore_read.json` (add a `get secrets_prod_restore_read /environments/prod-restore-read/secrets` line and a deployment-branch-policies line for it). Expected: `prod-restore-read` has a required-reviewers rule and one `branch main` policy; secret names for `drill`, `drill-plan`, `drill-teardown` contain no `PROD_REPLICA_RO_*`; `prod-plan` has no `TS_OAUTH_*`.
 7. **Rotation (OQ-24)**. Rotate if the values that sat in the ungated environments were real prod values (assume yes unless the operator knows otherwise): the prod `restore-reader` key (`terraform/bootstrap/ci` output `restore_reader_*`, `key-rotation.md`), the prod age identity (rotating it needs a new recipient on the prod host and a re-encrypted replica generation: `key-rotation.md`), the prod app key (`APP_SCW_*` in `prod-plan`), the Tailscale OAuth client `budget-planner-automation` (`TS_OAUTH_*`) and `GHCR_PULL_PAT` if it was shared. Then run one restore drill and one explore drill to confirm.
-8. Record the date in `docs/plans/v3/runbooks/github-settings.md` "Record" and mark the T-Q218 operator half done in `docs/plans/quality-audit/tasks.md`.
+8. Record the date in `docs/reference/runbooks/github-settings.md` "Record" and mark the T-Q218 operator half done in `docs/plans/quality-audit/tasks.md`.
 
 ## Amendment 2026-11-21 (operator): credential rotation accepted as risk; migration in two scripts
 
@@ -63,7 +63,7 @@
 
 ## Amendment 2026-11-24 (OQ-32): `tag:ci` no longer reaches `tag:prod:22`
 
-- The live Tailscale ACL was compared with `docs/plans/v3/runbooks/tailscale-acl.hujson` and was identical (owner email placeholder aside).
+- The live Tailscale ACL was compared with `docs/reference/runbooks/tailscale-acl.hujson` and was identical (owner email placeholder aside).
 - The rule `tag:ci` to `tag:prod:22` was used by nothing: only `drill`, `drill-plan` and `drill-teardown` hold `TS_OAUTH_*`; no prod environment can join the tailnet; prod has no SSH deploy path ([ADR-0111](0111-terraform-declared-host-state.md)); the CI SSH public key is rendered only on drill hosts (`operator_ssh_pubkey`); break-glass runs from the operator laptop.
 - The `drill` environment is ungated, so the rule was a needless path from an ungated environment to prod port 22.
 - Decision: the operator removed `tag:prod:22` from the `tag:ci` rule in the live ACL and the repo file now matches. `tag:ci` keeps `tag:drill:22` and `tag:drill:443`; the operator's own devices keep `tag:prod:22`. This supersedes the Consequences line that left the rule in place.

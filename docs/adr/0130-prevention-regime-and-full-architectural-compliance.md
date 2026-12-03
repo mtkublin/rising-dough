@@ -4,7 +4,7 @@
 - **Date**: 2026-11-20
 - **Amends**: [ADR-0120](0120-pre-commit-is-the-local-gate.md) (CI additionally runs the pre-commit hooks), [ADR-0007](0007-timezone-handling.md) (how "today" and "now" are obtained), [ADR-0021](0021-functional-style-no-gratuitous-oop.md) (purity is defined and enforced), [ADR-0022](0022-repository-layer-soft-delete-audit-discipline.md) (the deferred static-analysis rule for SQL outside repositories becomes a guard), [ADR-0066](0066-orchestrator-mode-skill.md) (search-before-write, shared-helper carve-out, merge-step duplication check)
 - **Relates to**: [ADR-0120](0120-pre-commit-is-the-local-gate.md) (CI and pre-commit parity), [ADR-0097](0097-per-batch-ci-policy-and-fast-precommit-pytest.md), [ADR-0108](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md), [ADR-0131](0131-mutation-testing-policy.md)
-- **Inputs**: `docs/plans/quality-audit/findings.md` (frozen 2026-11-20, 80 Q-ids), `docs/plans/quality-audit/prevention.md` (gap analysis and control design G0 to G17, S1 to S4, R1 to R8), `docs/plans/quality-audit/compliance-inventory.md` (complete inventory of principle violations)
+- **Inputs**: `docs/plans/quality-audit/findings.md` (frozen 2026-11-20, 80 Q-ids), `docs/reference/guards.md` (gap analysis and control design G0 to G17, S1 to S4, R1 to R8), `docs/plans/quality-audit/compliance-inventory.md` (complete inventory of principle violations)
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-18
-- **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (merge gates on `main`), `docs/plans/v3/runbooks/github-settings.md` §3
+- **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (merge gates on `main`), `docs/reference/runbooks/github-settings.md` §3
 - **Relates to**: [ADR-0115](0115-drill-vm-is-exclusive-drill-lock.md), [ADR-0120](0120-pre-commit-is-the-local-gate.md)
 
 ## Context
