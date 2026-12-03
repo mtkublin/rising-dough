@@ -103,4 +103,5 @@ def test_analytics_tab_chips_carry_preset_and_custom_colour(
 
     assert _chip(page, plan_analytics.spend_row("Groceries"))["color"] == "orange"
     assert _chip(page, plan_analytics.spend_row("Odd"))["color"] == "c-123456"
+    assert _rules(page).startswith(_RULE)
     assert "Hidden" not in page
