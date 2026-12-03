@@ -67,7 +67,7 @@ Each rule this plan introduces gets (a) a deterministic check where feasible, (b
 
 Judgement calls that cannot be checked deterministically (is this really an ADR? is the AC testable?) go to the reviewer agent's checklist, not to prose in CLAUDE.md.
 
-Open: frozen-ADR and docs-threshold checks (DD12B in flight).
+Open: frozen-ADR and docs-threshold checks (DD12B in flight); operator copies the staged `issues.yml` (operator-patch-workflows.md).
 
 ### ◻ T-DD09 [S] Graphify evaluation → T-DD06
 Tool: `graphifyy` on PyPI ([safishamsi/graphify](https://github.com/safishamsi/graphify)), pinned version. Adopting it is a stack change, so an ADR comes after the eval, not before.

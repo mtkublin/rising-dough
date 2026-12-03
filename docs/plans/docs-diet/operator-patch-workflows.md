@@ -12,7 +12,7 @@ perl -pi -e 's{docs/plans/v3/runbooks/}{docs/reference/runbooks/}g' \
 git mv docs/plans/v3/runbooks/restore-log.md docs/reference/runbooks/restore-log.md
 ```
 
-Also, in the same commit, delete the three "Transition (DD04)" entries (`docs/plans/v3/runbooks/{disaster-recovery,drill,key-rotation}.md`) from `REFERENCE_ONLY_DOCS` in `tests/unit/deploy/test_drill_gate_skip.py`, and change `DOCS_CONSUMED_BY_PIPELINE` in `scripts/ci/drill_gate_skip.py:23` to `("docs/reference/runbooks/restore-log.md",)`.
+In the same commit, delete the three "Transition (DD04)" entries from `REFERENCE_ONLY_DOCS` in `tests/unit/deploy/test_drill_gate_skip.py`, and change `DOCS_CONSUMED_BY_PIPELINE` in `scripts/ci/drill_gate_skip.py:23` to `("docs/reference/runbooks/restore-log.md",)`.
 
 ## `.github/workflows/key-expiry.yml`
 
@@ -59,6 +59,10 @@ Also, in the same commit, delete the three "Transition (DD04)" entries (`docs/pl
 
 ## Final step
 
-After applying: `git mv docs/plans/v3/runbooks/restore-log.md docs/reference/runbooks/restore-log.md` in the same commit (the cleanup workflow writes the log there; the two `restore-log.md` lines above and the `restore-log.md` links in `docs/reference/runbooks/*.md` already point at the new location only after this move: update those links from `../../plans/v3/runbooks/restore-log.md` to `restore-log.md`).
+After applying, in the same commit, update the `restore-log.md` links in `docs/reference/runbooks/*.md` from `../../plans/v3/runbooks/restore-log.md` to `restore-log.md`.
 
-The same commit also moves the restore-log references that name the old path, verified with `rg -n 'restore-log'`: `docs/requirements.md:419` (plain path), `docs/adr/0112-prod-gated-litestream-plaintext-cleanup.md:22` (plain path), `docs/adr/0121-drill-gate-skip-for-non-deploy-prs.md:42` (plain path), and `docs/reference/runbooks/disaster-recovery.md:130` (relative link becomes `restore-log.md`). Each `docs/plans/v3/runbooks/restore-log.md` there becomes `docs/reference/runbooks/restore-log.md`. Historical mentions in ADR bodies that describe past state (for example `docs/adr/0121-drill-gate-skip-for-non-deploy-prs.md:38`) are left as written.
+The same commit also moves the restore-log references that name the old path, verified with `rg -n 'restore-log'`: `docs/requirements.md:419` (plain path), `docs/adr/0112-prod-gated-litestream-plaintext-cleanup.md:22` (plain path), `docs/adr/0121-drill-gate-skip-for-non-deploy-prs.md:42` (plain path), and `docs/reference/runbooks/disaster-recovery.md:130` (relative link becomes `restore-log.md`). Each `docs/plans/v3/runbooks/restore-log.md` there becomes `docs/reference/runbooks/restore-log.md`. Historical ADR mentions of past state stay.
+
+## Issue workflow (T-DD12)
+
+`cp scripts/issues/issues-workflow.yml .github/workflows/issues.yml`, create label `needs-info`, then `git rm scripts/issues/issues-workflow.yml`.
