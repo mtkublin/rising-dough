@@ -1,8 +1,8 @@
 # Prevention — gap analysis, control design, apply plan, dry-run design
 
 > Deliverable 2, part 1 (T-Q13 §1, T-Q14 §2, plus §3 apply plan and §4 dry-run design as input for T-Q15 and T-Q16).
-> Method: [implementation_plan.md §7](../plans/quality-audit/implementation_plan.md#7--phase-4--prevention-t-q13--t-q16--sequential-starts-only-after-phase-3-is-frozen).
-> Inputs: [findings.md](../plans/quality-audit/findings.md) (80 Q-ids, frozen by the operator review T-Q12 on 2026-11-20; severities used here are the consolidated ones), `baseline/*`, `tracks/F-tests.md`, `tracks/G-drift.md`.
+> Method: [implementation_plan.md §7](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/quality-audit/implementation_plan.md#7--phase-4--prevention-t-q13--t-q16--sequential-starts-only-after-phase-3-is-frozen).
+> Inputs: [findings.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/quality-audit/findings.md) (80 Q-ids, frozen by the operator review T-Q12 on 2026-11-20; severities used here are the consolidated ones), `baseline/*`, `tracks/F-tests.md`, `tracks/G-drift.md`.
 > Status: DOCS ONLY. Nothing in `CLAUDE.md`, `.claude/skills/**`, ADRs, config or code is changed by this file. T-Q15 applies §3 after operator review.
 > References like `Q-007` are findings; `G1`…`G17` are guards, `S1`…`S4` structural controls, `R1`…`R8` written rules (defined in §2).
 
@@ -300,7 +300,7 @@ Decisions marked **decided** were given by the operator; **accepted by default**
 
 The operator directed that the plan also converge the architecture to **full compliance** with the assumed principles (DRY, functional paradigm, no side effects and the rest): no violations, not only the ones that caused bugs, and development rules tightened against future drift.
 
-- The complete inventory of violations is [compliance-inventory.md](../plans/quality-audit/compliance-inventory.md). Each guard's allowlist starts as that inventory.
+- The complete inventory of violations is [compliance-inventory.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/quality-audit/compliance-inventory.md). Each guard's allowlist starts as that inventory.
 - **Zero-violation policy** (ADR-0130 §1): every principle in `CLAUDE.md` and requirements §3 has an automated guard where feasible; every allowlist must reach zero; no new allowlist entry without an ADR amendment.
 - The remediation backlog (T-Q2xx) is extended to burn each allowlist down; T-Q16 (dry run) also checks that the tightened rules (search-before-write, handoff checks, merge-step duplication check) change agent behaviour.
 - The controls in §2 are unchanged in design; what changes is the target state of their allowlists (zero) and the breadth of the initial inventory.

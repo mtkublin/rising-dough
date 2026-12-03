@@ -4,7 +4,7 @@
 
 ## Why you are getting this
 
-We are rebuilding the app's screens to match your "rising dough" handoff. Before starting, we ran a parity check: we went through the running app page by page and feature by feature, and compared it against every board in the handoff. The full comparison is in [parity.md](../ui-test-harness/parity.md). For most features the two sides line up. For 16 of them they do not:
+We are rebuilding the app's screens to match your "rising dough" handoff. Before starting, we ran a parity check: we went through the running app page by page and feature by feature, and compared it against every board in the handoff. The full comparison is in [parity.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-test-harness/parity.md). For most features the two sides line up. For 16 of them they do not:
 
 - **Part A (9 items):** the app has a screen or feature, but the handoff has no board for it.
 - **Part B (7 items):** the handoff has a board, but the app has no such feature today.

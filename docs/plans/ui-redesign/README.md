@@ -1,7 +1,7 @@
 # Sourdough Redesign
 
 > **What**: replace the whole presentation layer with the designer's handoff "Rising Dough · Sourdough redesign" (`docs/design/rising-dough-frontend/`), test-first, with no reuse of existing templates, CSS or presentational JS.
-> **Decision**: [ADR-0107](../../adr/0107-sourdough-redesign-from-designer-handoff.md). Precondition: [ADR-0106](../../adr/0106-ui-behaviour-test-harness.md) and [`../ui-test-harness/`](../ui-test-harness/README.md). Requirements: [`docs/requirements.md` §10](../../requirements.md#10-sourdough-redesign-added-2026-11-16).
+> **Decision**: [ADR-0107](../../adr/0107-sourdough-redesign-from-designer-handoff.md). Precondition: [ADR-0106](../../adr/0106-ui-behaviour-test-harness.md) and [`../ui-test-harness/`](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-test-harness/README.md). Requirements: [`docs/requirements.md` §10](../../requirements.md#10-sourdough-redesign-added-2026-11-16).
 > **Tasks**: [`tasks.md`](tasks.md) (Phase P T-UR29…T-UR35, then T-UR00…T-UR28, plus T-UR00b). Backend preconditions: [ADR-0148](../../adr/0148-redesign-backend-preconditions-released-first.md). Visual parity method: [ADR-0147](../../adr/0147-handoff-parity-ci-rendered-references-and-data-overlay.md). Derived screens and deviations: [`derived.md`](derived.md). Old-file removal ledger: `removal.md` (generated at T-UR00).
 
 ## Sequencing

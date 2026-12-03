@@ -142,4 +142,4 @@ Explicit non-goals:
   "don't glue behaviour flags onto descriptive tables" principle).
 - Requirements: [F4.6](../requirements.md#24-monthly-budget),
   [F4.7](../requirements.md#24-monthly-budget).
-- Task breakdown: [Phase 9 — Left Daily Spend](../plans/v1/phase-9/README.md).
+- Task breakdown: [Phase 9 — Left Daily Spend](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v1/phase-9/README.md).
