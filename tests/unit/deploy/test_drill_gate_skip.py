@@ -266,6 +266,8 @@ REFERENCE_ONLY_DOCS = {
     # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot names, never read by a pipeline.
     "docs/CHANGELOG.md",
     "docs/adr/README.md",
+    # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot name, never read by a pipeline.
+    "docs/requirements.md",
 }
 
 
