@@ -23,6 +23,7 @@ from budget_planner.domain.categories import (
     new_category_errors,
     patch_category_errors,
 )
+from budget_planner.domain.category_colors import color_rules
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.errors import ValidationError, require_present
 from budget_planner.repositories import (
@@ -156,6 +157,11 @@ class CategoryPicker:
     recent: tuple[Category, ...]
     searchable: tuple[Category, ...]
     total_count: int
+
+    @property
+    def color_rules(self) -> str:
+        """Style rules for the custom hues of every category the picker renders (T-UR110)."""
+        return color_rules(c.color for c in (*self.recent, *self.searchable))
 
 
 def usage_by_category(conn: sqlite3.Connection, user_id: int) -> dict[int, CategoryUsage]:
