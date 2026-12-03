@@ -6,7 +6,7 @@
 - **Amends**: [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md) §4 (the service worker deferral is lifted for full page loads only, after the redesign release)
 - **Relates to**: [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md) (server-rendered, no SPA; its revisit trigger "offline-first use" is not hit), [ADR-0113](0113-csp-compatible-frontend.md) and [ADR-0036](0036-v3-reverse-proxy-caddy-auto-tls.md) (strict CSP, no inline script), [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (redesign, icons, tokens), [ADR-0099](0099-release-and-environment-policy.md) (release path), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (multi-user data isolation)
 - **Requirements**: [`docs/requirements.md` §16](../requirements.md#16-installable-web-app-pwa-added-2026-11-27)
-- **Tasks**: T-PWA01 to T-PWA05 ([`docs/plans/pwa/tasks.md`](../plans/pwa/tasks.md))
+- **Tasks**: T-PWA01 to T-PWA05 ([https://github.com/mtkublin/rising-dough/issues/85](https://github.com/mtkublin/rising-dough/issues/85))
 
 ## Context
 

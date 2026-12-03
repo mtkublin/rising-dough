@@ -638,7 +638,7 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ## 16. Installable Web App (PWA) (added 2026-11-27)
 
-> Decision: [ADR-0151](adr/0151-installable-pwa-as-the-mobile-app.md) (Proposed; native, WebView-shell and store options compared and rejected or deferred there). Plan: [`docs/plans/pwa/`](plans/pwa/README.md). Numbered 16 because open PRs #59, #60 and #61 each add a §13.
+> Decision: [ADR-0151](adr/0151-installable-pwa-as-the-mobile-app.md) (Proposed; native, WebView-shell and store options compared and rejected or deferred there). Plan: [https://github.com/mtkublin/rising-dough/issues/85](https://github.com/mtkublin/rising-dough/issues/85). Numbered 16 because open PRs #59, #60 and #61 each add a §13.
 
 ### 16.1 Scope
 
