@@ -72,3 +72,34 @@ Unmodified item branch: `/plan?tab=analytics` is HTTP 500 (F1) at all widths.
 `/tmp/fe-audit-analytics/`: `{1440,1024,375,900}_analytics.png`, `*_analytics_hover.png`, `*_analytics_focus.png`,
 `*_analytics_spend.png`, `{1440,1024,375}_tip_0.png`, `{1440,1024,375}_tip_11.png`, `{1440,1024,375}_forecast*.png`.
 Checked: tooltip over bars and inside card, spend table row layout (broken at 1440, correct at 375 and 900), forecast tooltip.
+
+---
+
+# Re-audit at `9c2403d5` (F1-F3 fixes)
+
+Same scratch DB (`/tmp/analytics-audit.sqlite`) plus category colours: Taxes `#123456` (custom), Travel `#ff8a8a` (preset),
+and the existing hues. Unmodified worktree tip, served directly (no scratch copy). Result: **CLEAN**.
+
+| Route | Width | HTTP | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|---|---|---|---|---|---|---|---|
+| /plan?tab=analytics | 1440 / 1024 / 375 / 900 | 200 | false | 0 | 0 | 0 | 0 |
+| /ledger | 1440 / 1024 / 375 / 900 | 200 | false | 0 | 0 | 0 | 0 |
+| /plan?tab=forecast | 1440 / 1024 / 375 / 900 | 200 | false | 0 | 0 | 0 | 0 |
+
+- F1 fixed: analytics renders (200); a nonce'd style block carries `[data-color="c-123456"]{--cat:#123456;...}`; the Taxes chip is
+  slate-blue (custom) and Travel coral (preset), seen in `re/1440_spend.png`, `re/1024_spend.png`.
+- F2 fixed: `.rd-analytics__scroll` scrollWidth/clientWidth 665/665 (1440), 485/485 (1024), 277/277 (375), 754/754 (900);
+  table 657/649, 477/469, 269/261, 746/738 (the table is inside the padded scroller, no sideways scroll).
+- F3 fixed: computed `grid-area` of the spend cells is `cat/bar/period/delta` at 1440, 1024 and 375 (stacked, two columns
+  `547px 86px` at 1440); at 900 it is `auto` with four columns `180px 264px 130px 140px`. Stacked layout looks right at 1440
+  and 1024 (category chip over the share bar on the left, amount over delta on the right).
+- Four columns at the 1440 card (content width 665 px, threshold 44rem = 704 px): tracks 180 + 130 + 140 plus three 16 px gaps
+  leave 167 px for the share bar, 151 px after the 8 px row padding each side; the stacked bar is about 173 px and the 900 px layout gives it 264 px.
+  So four columns would technically fit at 1440 with a 151 px bar; the 44rem threshold is conservative, not required by an overflow. Not blocking.
+- Tooltip (T-UR106) unchanged and top-most: month 0 / month 11 inside card and viewport at 1440 [868,598,1098,653]/[1081,556,1311,611],
+  1024 [632,577,798,616]/[785,547,951,586], 375 [49,371,193,405]/[182,345,326,379], 900 [73,305,465,398]/[436,233,827,326]
+  (`re/*_tip_*.png`).
+- /ledger vs MAIN `751d0662` served side by side: per-row computed `grid-template-columns`/areas and each cell's `grid-area` and
+  box (first 40 rows) are identical at 1440, 1024 and 375, and the full-page screenshots are pixel-identical (difference bbox none).
+- /plan?tab=forecast: 200, zero signals at all widths; tooltip code unchanged.
+- Screenshots: `/tmp/fe-audit-analytics/re/` (viewed: `1440_spend.png`, `1024_spend.png`).
