@@ -101,7 +101,9 @@ def month_inputs(
         user_id,
         spans,
         today=today,
-        base_of=fx_svc.txn_base_of(fx, fx_svc.currency_by_account(conn, user_id)),
+        base_of=fx_svc.txn_base_of(
+            fx, fx_svc.currency_by_account(conn, user_id), skip_unconvertible=True
+        ),
     )
     committed = budget_batch.committed_by_category_windows(
         conn,
@@ -116,6 +118,7 @@ def month_inputs(
         ],
         today=today,
         base_currency=fx.base_currency,
+        skip_unconvertible=True,
     )
     return list(zip(spent, committed, strict=True))
 

@@ -17,6 +17,7 @@ from typing import Final, Literal
 
 from fastapi import Request
 
+from budget_planner.config import Settings
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.category_colors import category_color, color_rules
@@ -25,6 +26,7 @@ from budget_planner.domain.money import divide_minor_units, format_figure
 from budget_planner.repositories import accounts as accounts_repo
 from budget_planner.services import (
     balance as balance_service,
+    budget as budget_service,
     categories as categories_service,
     fortune as fortune_service,
     fx as fx_service,
@@ -34,6 +36,7 @@ from budget_planner.services import (
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
+from budget_planner.web.accounts_data import rate_note
 from budget_planner.web.params import positive_amount, query_choice
 
 PaceKind = Literal["on_track", "pacing_high", "over_budget"]
@@ -59,7 +62,7 @@ class AccountRow:
     type: str | None
     currency: str
     balance_minor: int
-    balance_base_minor: int
+    balance_base_minor: int | None  # None: rate unavailable, left out (T-UR100)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +125,7 @@ def collect_account_rows(
             type=atype,
             currency=ccy,
             balance_minor=bal,
-            balance_base_minor=fx.to_base(bal, ccy),
+            balance_base_minor=fx.to_base(bal, ccy) if fx.has_rate(ccy) else None,
         )
         for (aid, name, atype, ccy, bal) in native
     )
@@ -130,6 +133,28 @@ def collect_account_rows(
         CurrencyTotal(currency=ccy, total_minor=total) for ccy, total in sorted(per_ccy.items())
     )
     return rows, totals
+
+
+def budget_summary(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    year: int,
+    month: int,
+    today: date,
+    settings: Settings,
+) -> budget_service.MonthSummary:
+    """The month summary behind the hero; an unrated currency is left out (T-UR100)."""
+    return budget_service.month_summary(
+        conn,
+        user_id,
+        year,
+        month,
+        today=today,
+        base_currency=settings.base_currency,
+        display_timezone=settings.display_timezone,
+        skip_unconvertible=True,
+    )
 
 
 def pace_tag(spent: int, budgeted: int, today: date, year: int, month: int) -> PaceTag:
@@ -331,6 +356,7 @@ class TodayView:
     net_assets: str
     net_liabilities: str
     accounts_link: str
+    rate_note: str | None  # currencies left out of the totals (T-UR100)
 
 
 def today_view(
@@ -376,6 +402,7 @@ def today_view(
         net_assets=fmt(fortune.assets_base),
         net_liabilities=fmt(liabilities),
         accounts_link=f"all {account_count} accounts →",
+        rate_note=rate_note(fortune.unconverted_ccys),
     )
 
 

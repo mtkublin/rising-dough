@@ -71,20 +71,24 @@ def planned_base_amounts(
     *,
     today: dt.date,
     base_currency: str,
+    skip_unconvertible: bool = False,
 ) -> Callable[[int, int], int]:
     """Return ``(account_id, amount_minor) -> base-currency minor`` (ADR-0095, ADR-0139).
 
     Planned / recurring items are future-dated, so the rate is the latest
     cached one on or before ``today`` (never the item's date, never the
     network). Base-currency accounts are untouched. A missing rate raises
-    ``FxUnavailableError``; there is no native-amount fallback.
+    ``FxUnavailableError`` unless ``skip_unconvertible`` (counts 0, T-UR100); never a native amount.
     """
     fx = fx_svc.converter_for(conn, fx_svc.BaseCurrency(base_currency), today)
     # Planned rows on soft-deleted accounts are filtered at the source (ADR-0136).
     ccy_by_account = fx_svc.currency_by_account(conn, user_id)
 
     def base_of(account_id: int, amount_minor: int) -> int:
-        return fx.to_base(amount_minor, ccy_by_account.get(account_id, fx.base_currency))
+        ccy = ccy_by_account.get(account_id, fx.base_currency)
+        if skip_unconvertible and not fx.has_rate(ccy):
+            return 0
+        return fx.to_base(amount_minor, ccy)
 
     return base_of
 
@@ -95,6 +99,7 @@ def txn_base_amounts(
     *,
     today: dt.date,
     base_currency: str,
+    skip_unconvertible: bool = False,
 ) -> Callable[[Transaction], int]:
     """Return ``txn -> base-currency minor`` for posted transactions (ADR-0095, ADR-0139).
 
@@ -103,7 +108,9 @@ def txn_base_amounts(
     no network). A missing rate raises ``FxUnavailableError``.
     """
     fx = fx_svc.converter_for(conn, fx_svc.BaseCurrency(base_currency), today)
-    return fx_svc.txn_base_of(fx, fx_svc.currency_by_account(conn, user_id))
+    return fx_svc.txn_base_of(
+        fx, fx_svc.currency_by_account(conn, user_id), skip_unconvertible=skip_unconvertible
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +229,7 @@ def committed_by_category(
     today: dt.date,
     base_currency: str,
     include_overdue: bool = False,
+    skip_unconvertible: bool = False,
 ) -> dict[int, int]:
     """Return ``{category_id: committed_minor}`` for ``[start, end)`` in base currency.
 
@@ -234,7 +242,13 @@ def committed_by_category(
     out: dict[int, int] = defaultdict(int)
     if start is not None and end <= start:
         return out
-    base_of = planned_base_amounts(conn, user_id, today=today, base_currency=base_currency)
+    base_of = planned_base_amounts(
+        conn,
+        user_id,
+        today=today,
+        base_currency=base_currency,
+        skip_unconvertible=skip_unconvertible,
+    )
 
     items = recurring_svc.pending_occurrences(
         conn,
@@ -283,6 +297,7 @@ def committed_split_in_window(
     budgeted_category_ids: frozenset[int],
     today: dt.date,
     base_currency: str,
+    skip_unconvertible: bool = False,
 ) -> tuple[int, int]:
     """Return ``(budgeted_committed, unbudgeted_committed)`` for ``[start, end)``.
 
@@ -290,7 +305,13 @@ def committed_split_in_window(
     "left"; the rest is surfaced as an informational figure.
     """
     by_cat = committed_by_category(
-        conn, user_id, start=start, end=end, today=today, base_currency=base_currency
+        conn,
+        user_id,
+        start=start,
+        end=end,
+        today=today,
+        base_currency=base_currency,
+        skip_unconvertible=skip_unconvertible,
     )
     budgeted = sum(v for k, v in by_cat.items() if k in budgeted_category_ids)
     unbudgeted = sum(v for k, v in by_cat.items() if k not in budgeted_category_ids)
@@ -418,6 +439,7 @@ def month_summary(
     base_currency: str,
     period_window: tuple[date, date] | None = None,
     display_timezone: str,
+    skip_unconvertible: bool = False,
 ) -> MonthSummary:
     """Build the per-category spent / budgeted / remaining view + analytics.
 
@@ -426,16 +448,14 @@ def month_summary(
     ``period_window`` caps the ``spent_minor`` lookup to an explicit ``(start, end)`` range
     (Plan · Budget for a non-current month; V.32).
     """
-    ctx = _SummaryCtx(conn, user_id, year, month, today, base_currency)
+    ctx = _SummaryCtx(conn, user_id, year, month, today, base_currency, skip_unconvertible)
     cats = categories_svc.budgeted_expense_categories(
         conn, user_id, year, month, display_timezone=display_timezone
     )
-    # Budgets first: zero-budget months skip the paycheck-window shift (ADR-0041).
-    budgets_by_cat: dict[int, int | None] = {
+    budgets_by_cat: dict[int, int | None] = {  # first: zero-budget months skip the paycheck shift
         cat.id: resolve_budget(conn, user_id, cat.id, year, month) for cat in cats
     }
     budgeted_total = sum(amount or 0 for amount in budgets_by_cat.values())
-
     period = _summary_period(ctx, budgeted_total, period_window)
     lines = build_budget_lines(cats, budgets_by_cat, _category_sums(ctx, period))
     anchor_category_name, next_income_date = _resolve_anchor(
@@ -470,6 +490,7 @@ class _SummaryCtx:
     month: int
     today: date
     base_currency: str
+    skip_unconvertible: bool = False
 
 
 def _summary_period(
@@ -506,7 +527,13 @@ def _category_sums(ctx: _SummaryCtx, period: tuple[date, date]) -> CategorySums:
     year_txns = _expense_txns_in_range(conn, user_id, date(ctx.year, 1, 1), year_end)
     all_txns = _all_expense_txns(conn, user_id)
 
-    txn_base = txn_base_amounts(conn, user_id, today=ctx.today, base_currency=ctx.base_currency)
+    txn_base = txn_base_amounts(
+        conn,
+        user_id,
+        today=ctx.today,
+        base_currency=ctx.base_currency,
+        skip_unconvertible=ctx.skip_unconvertible,
+    )
     return CategorySums(
         spent_this=sum_by_category(this_txns, txn_base),
         spent_prev=sum_by_category(prev_txns, txn_base),
@@ -540,6 +567,7 @@ def _month_totals(
             end=next_income_date,
             today=ctx.today,
             base_currency=ctx.base_currency,
+            skip_unconvertible=ctx.skip_unconvertible,
             budgeted_category_ids=frozenset(
                 cat_id for cat_id, amount in budgets_by_cat.items() if amount is not None
             ),
