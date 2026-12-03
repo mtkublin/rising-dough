@@ -3,7 +3,7 @@
 
 Operator-run, read-only. The API token comes from the environment variable
 ``TAILSCALE_API_TOKEN`` (never committed, never printed). The runbook copy is
-``docs/plans/v3/runbooks/tailscale-acl.hujson``; its placeholder owner
+``docs/reference/runbooks/tailscale-acl.hujson``; its placeholder owner
 ``you@example.com`` is replaced by ``--owner`` / ``TAILSCALE_OWNER_EMAIL``.
 
 Usage: ``TAILSCALE_API_TOKEN=... uv run python scripts/tailscale_acl_drift.py --owner me@x.com``
@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-RUNBOOK_ACL = Path(__file__).resolve().parents[1] / "docs/plans/v3/runbooks/tailscale-acl.hujson"
+RUNBOOK_ACL = Path(__file__).resolve().parents[1] / "docs/reference/runbooks/tailscale-acl.hujson"
 PLACEHOLDER_OWNER = "you@example.com"
 API_URL = "https://api.tailscale.com/api/v2/tailnet/-/acl"
 TOKEN_ENV = "TAILSCALE_API_TOKEN"  # noqa: S105  # env var name, not a secret

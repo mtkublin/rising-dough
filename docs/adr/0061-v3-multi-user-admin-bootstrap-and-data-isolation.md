@@ -168,7 +168,7 @@ Deleting a user triggers an in-transaction `UPDATE sessions SET revoked_at = now
 - The ADR-0033 fallback-password story is gone; the runbook changes (admin-initial-password instead). Documentation churn across runbooks + T-D27.
 - The admin cannot see user data for support. If a user needs help with a bad transaction they must share a screenshot, not grant access.
 - SQLite single-writer contention becomes a soft concern at ~10 concurrent writers. Not binding at expected scale; flagged for future ADR if it bites.
-- Soft-deleted users' data remains in the DB bytes (reachable via raw SQL only). Operator-level privacy consideration; documented in `docs/plans/v3/runbooks/user-admin.md`.
+- Soft-deleted users' data remains in the DB bytes (reachable via raw SQL only). Operator-level privacy consideration; documented in `docs/reference/runbooks/user-admin.md`.
 
 ### Follow-ups
 

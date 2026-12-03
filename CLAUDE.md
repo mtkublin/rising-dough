@@ -73,7 +73,7 @@ One module owns each concept. **Before you write a helper:** (1) find the concep
 
 ## Code conventions
 
-Rules are enforced by `tests/architecture/` and lint; a failing guard names the rule and the canonical module. Guard ids (`G<n>`): `docs/plans/quality-audit/prevention.md` §2. Run `just guards` before committing. Full text: [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3.
+Rules are enforced by `tests/architecture/` and lint; a failing guard names the rule and the canonical module. Guard ids (`G<n>`): `docs/reference/guards.md` §2. Run `just guards` before committing. Full text: [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3.
 
 | Rule | Enforced by |
 |---|---|
