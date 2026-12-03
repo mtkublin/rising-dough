@@ -80,7 +80,7 @@ Any change that touches templates (`src/budget_planner/web/templates/**`), CSS (
 
 - Skill location: `.claude/skills/frontend-visual-audit/SKILL.md`.
 - Do **not** infer layout, overflow, responsive behavior or HTMX render correctness from reading templates and CSS.
-- Minimum sweep: run against the routes affected by the change at desktop (1440) + tablet (1024) + mobile (375) viewports.
+- Minimum sweep: affected routes at desktop (1440) + tablet (1024) + mobile (375) viewports.
 - Treat non-zero `horizontalScroll`, `overflowingElements`, `duplicateIds`, `consoleErrors`, or `requestFailures` as blocking signals.
 - Also run Step 3b (behaviour contract and template logic): no arithmetic/`float` in templates, rendered numbers equal the service value, every failing save shows a visible error.
 - Reference the audit result (routes checked + findings summary) in the handoff / PR description, and commit it as `docs/audits/<date>-<slug>.md` (skill Step 6; guard G31 `test_frontend_audit_record.py` fails a templates/CSS change without it).
@@ -92,7 +92,7 @@ Toolchain: [ADR-0027](docs/adr/0027-frontend-toolchain-hardening.md) (Tailwind p
 Policy: [ADR-0099](docs/adr/0099-release-and-environment-policy.md).
 
 - Prod is released **only** by GitHub Actions from `main` (ci, build, terraform apply prod with approval, deploy prod, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
-- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=gate` (default; the PR merge gate, posts the `drill-gate` commit status, always torn down) or `mode=explore` (`ttl_minutes`, default 60). Every PR to `main` needs a passing `drill-gate` on its head SHA (ADR-0099, T-D98; auto-satisfied for non-deploy PRs, ADR-0121). Agent-driven local drill work only with explicit user go.
+- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=gate` (default; the PR merge gate, posts the `drill-gate` commit status, always torn down) or `mode=explore` (`ttl_minutes`, default 60). Every PR to `main` needs a passing `drill-gate` on its head SHA (ADR-0099, ADR-0121). Agent-driven local drill work only with explicit user go.
 - All drill workflows share the `drill` concurrency group (queued, not cancelled).
 - Allowed non-GitHub exceptions: bootstrap stack (`terraform/bootstrap`, ADR-0096), logged break-glass runbook, one-time prod DB seed (explicit in-session user go).
 - Enforcement is by credentials: prod-write keys live only in the GitHub `prod` environment (ADR-0100); keep none in `terraform/.env`.
