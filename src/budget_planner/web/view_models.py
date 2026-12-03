@@ -9,7 +9,7 @@ this module does no I/O and reads no clock (``today`` comes in as an argument).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
@@ -282,14 +282,8 @@ class BudgetView:
     """Nonce'd style rules for the custom category hues of the rows (presets need none)."""
 
 
-def hue_rules(colors: Iterable[str | None]) -> str:
-    """One style rule per distinct custom hue among stored ``colors`` (presets need none)."""
-    rules = (category_colors.category_color(c).rule for c in colors if c)
-    return "".join(dict.fromkeys(rule for rule in rules if rule))
-
-
 def _line_rules(lines: tuple[BudgetLineView, ...]) -> str:
-    return hue_rules(line.line.category_color for line in lines)
+    return category_colors.color_rules(line.line.category_color for line in lines)
 
 
 def _delta_kind(delta_minor: int) -> DeltaKind:

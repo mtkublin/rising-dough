@@ -8,6 +8,7 @@ holds 3:1 contrast on the light panel colour. Pure: no I/O, no clock.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -177,3 +178,9 @@ def category_color(color: str | None) -> CategoryColor:
         return CategoryColor(name=preset.name, cat=preset.cat, edge=preset.edge, custom=False)
     hue = "#" + color.lstrip("#").lower()
     return CategoryColor(name="c-" + hue[1:], cat=hue, edge=edge_color(hue), custom=True)
+
+
+def color_rules(colors: Iterable[str | None]) -> str:
+    """One style rule per distinct custom hue among stored ``colors`` (presets need none)."""
+    rules = (category_color(c).rule for c in colors if c)
+    return "".join(dict.fromkeys(rule for rule in rules if rule))

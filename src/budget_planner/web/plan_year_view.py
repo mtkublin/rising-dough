@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.money import format_figure, format_major
 from budget_planner.services import budget as budget_service
 from budget_planner.web.view_models import (
@@ -20,7 +21,6 @@ from budget_planner.web.view_models import (
     BudgetPeriod,
     PeriodPicker,
     PickerCell,
-    hue_rules,
     month_name,
 )
 
@@ -271,7 +271,7 @@ def year_page(
         period=year_period(selected),
         reload_url=f"{YEAR_TAB_URL}{selected}",
         scope_labels=tier_labels(current_month),
-        color_rules=hue_rules(
+        color_rules=category_colors.color_rules(
             (*(r.category_color for r in budgeted), *(u.category_color for u in unset))
         ),
     )

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.money import format_figure, percent_of
 from budget_planner.services import (
     analytics as analytics_service,
@@ -26,7 +27,6 @@ from budget_planner.web.view_models import (
     BudgetPeriod,
     bar_cells,
     day_month,
-    hue_rules,
     month_period,
     period_note,
 )
@@ -306,5 +306,7 @@ def analytics_page(
             for item in bundle.largest_items
         ),
         period=analytics_period(picked, bundle, view_year),
-        color_rules=hue_rules(colors.get(row.category_id) for row in bundle.spend_by_category),
+        color_rules=category_colors.color_rules(
+            colors.get(row.category_id) for row in bundle.spend_by_category
+        ),
     )
