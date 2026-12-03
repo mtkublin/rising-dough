@@ -1,6 +1,6 @@
 # Rising Dough v3 — Operator (human-only) checklist
 
-> Everything in v3 that an agent cannot do: account sign-ups, payments, credentials, real-device checks, approvals, and decisions that belong to the operator. Runs in parallel with the agent-driven tasks in [`tasks.md`](../../plans/v3/tasks.md).
+> Everything in v3 that an agent cannot do: account sign-ups, payments, credentials, real-device checks, approvals, and decisions that belong to the operator. Runs in parallel with the agent-driven tasks in [`tasks.md`](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v3/tasks.md).
 >
 > Compiled 2026-11-03, re-checked against merged work 2026-11-04, from `tasks.md`, the phase files, `runbooks/`, `terraform/variables.tf`, and the secrets referenced by `.github/workflows/*.yml`.
 >
