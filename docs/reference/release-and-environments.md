@@ -23,7 +23,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Merge gate on `main`
 
-- Required status contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions): `drill-gate`; `just ci (Python 3.12, ubuntu-latest)`; `uv lock --check`; `pip-audit (uv.lock)`; `trivy fs (repo)`; `trivy image (rising-dough:scan)`; `tests/e2e (Chromium, Playwright container)`. A new context needs an entry in ADR-0099 and in `REQUIRED_CHECKS` of `scripts/check_github_settings.py` (ADR-0099 amendments 2026-11-22 T-Q298, 2026-11-23).
+- ADR-0099 (T-Q298) lists 7 required contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions): `drill-gate`; `just ci (Python 3.12, ubuntu-latest)`; `uv lock --check`; `pip-audit (uv.lock)`; `trivy fs (repo)`; `trivy image (rising-dough:scan)`; `tests/e2e (Chromium, Playwright container)`. `REQUIRED_CHECKS` in `scripts/check_github_settings.py` verifies only 3 (`just ci (Python 3.12, ubuntu-latest)`, `drill-gate`, Chromium e2e); the other 4 are enforced by the ruleset only. A new context is recorded in ADR-0099 and, if it should be verified, in `REQUIRED_CHECKS`.
 - `visual-gate` becomes required only by operator decision (ADR-0099 amendment 2026-11-22).
 - `.github/CODEOWNERS` covers `.github/`, `scripts/ci/`, `terraform/`, `ci_environments.toml`, `workflow_trust.toml`; `test_codeowners.py` guards it. Code-owner review is not enforced (single maintainer, accepted risk) (ADR-0099 amendment 2026-11-23).
 - Required workflows from `main` is an accepted gap (personal-account repo) (same).
