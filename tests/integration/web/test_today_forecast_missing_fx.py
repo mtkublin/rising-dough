@@ -61,6 +61,9 @@ def test_today_skips_the_unconvertible_account_and_names_the_currency(
     assert "assets 250.00" in net
     assert "350.00" not in net
     assert _html.text_of(page.text, today.rate_note) == NOTE
+    # Visible at every width: the net-worth block is hidden below 48rem, the hero is not.
+    assert not _html.exists(page.text, today.rate_note.inside(today.net_worth))
+    assert _html.exists(page.text, today.rate_note.inside(today.hero))
 
 
 def test_today_without_a_missing_rate_has_no_note(
