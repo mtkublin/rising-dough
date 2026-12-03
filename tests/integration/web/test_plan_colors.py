@@ -38,9 +38,7 @@ def _chip(root: _html.Source, row: object) -> dict[str, str]:
 
 
 def _rules(page: str) -> str:
-    return "".join(
-        "".join(style.get_text().split()) for style in _html._soup(page).find_all("style")
-    )
+    return _html.color_rules(page)
 
 
 def _seed(db: sqlite3.Connection, account_id: int) -> None:

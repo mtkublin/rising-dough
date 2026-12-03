@@ -23,9 +23,7 @@
       <p class="rd-muted" id="budget-hint">Budgets are set per category: use "set budget" on a row.</p>
     {% endif %}
     {% if budget.color_rules %}
-      <style nonce="{{ csp_nonce }}">
-          {{ budget.color_rules|safe }}
-      </style>
+      <span hidden data-color-rules="{{ budget.color_rules }}"></span>
     {% endif %}
     <div class="rd-table-scroll"
          tabindex="0"

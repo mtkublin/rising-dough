@@ -379,3 +379,11 @@ def error_lines(source: Source) -> dict[str, str]:
 def is_fragment(source: Source) -> bool:
     """True when ``source`` is a bare fragment (no ``<html>`` document element)."""
     return _soup(source).find("html") is None
+
+
+def color_rules(source: Source) -> str:
+    """Custom category hue rules carried as inert ``data-color-rules`` data, whitespace-free."""
+    return "".join(
+        "".join(str(el["data-color-rules"]).split())
+        for el in _soup(source).select("[data-color-rules]")
+    )
