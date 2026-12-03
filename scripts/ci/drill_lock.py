@@ -40,6 +40,7 @@ from typing import Any
 
 GITHUB_API = "https://api.github.com"
 SCW_API = "https://api.scaleway.com/instance/v1"
+SCW_BLOCK_API = "https://api.scaleway.com/block/v1"
 DEFAULT_ZONE = "pl-waw-2"
 SERVER_PREFIX = "budget-planner-drill"
 EXPIRES_TAG = "expires-at="
