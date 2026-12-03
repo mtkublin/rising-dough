@@ -15,7 +15,7 @@ You do the doc bookkeeping for one wave of an orchestrated run in budget_planner
 - The plan parent issue's Status section (`gh issue edit <n> --body-file <file>`, changing only that section): overwrite it each wave with where we are, open items, blockers and next step, from the brief's values. Overwrite, never append a history.
 - `docs/CHANGELOG.md`: only at a release, one line for the release, right below `# Changelog`. No per-item lines.
 - `docs/adr/README.md`: append the index rows the brief gives, in number order.
-- Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported to issues): the brief may still ask for `### ✅ T-X` marks, per-item CHANGELOG lines and a `docs/runs/` log; do that only when the brief says so.
+- Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported to issues): the brief may still ask for `### ✅ T-X` marks, and per-item CHANGELOG lines; do that only when the brief says so.
 - Nothing else. No code, tests, ADR bodies or requirements. Run narrative goes in the PR description, not a file.
 
 ## Rules
