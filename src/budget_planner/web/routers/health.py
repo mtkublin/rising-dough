@@ -12,6 +12,10 @@
 - ``GET /health/replication`` → 200 iff the newest Litestream replica object is
   fresh (T-D144, ADR-0119); 503 when stale, missing or unreadable.
 
+- ``GET /health/host`` and ``/health/host/warning`` → 200 unless disk, memory or
+  15-min load is at the critical (resp. warning) threshold; 503 when degraded or
+  unreadable, 200 ``disabled`` outside production (T-PR10, ADR-0155).
+
 All routes stay outside any auth middleware (ADR-0033 §5) so Caddy, the
 deploy pipeline, and the external uptime monitor can poll them without
 credentials.
@@ -27,7 +31,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from budget_planner import clock
-from budget_planner.services import fx_health, replication_health
+from budget_planner.adapters.host_stats import read_host_stats
+from budget_planner.services import fx_health, host_health, replication_health
 from budget_planner.services.connections import DB_ERRORS, get_connection, ping
 from budget_planner.web import fx_refresh_task
 from budget_planner.web.paths import GET_HEAD_METHODS
@@ -107,4 +112,22 @@ def fx_freshness(request: Request) -> JSONResponse:
     except (sqlite3.Error, OSError, ValueError) as exc:
         _logger.warning("fx_health_failed", exc_info=exc)
         verdict = fx_health.unavailable(max_age_days=max_age, now=now)
+    return JSONResponse(status_code=200 if verdict.ok else 503, content=verdict.body())
+
+
+@router.api_route("/health/host", methods=list(GET_HEAD_METHODS), include_in_schema=False)
+def host_critical(request: Request) -> JSONResponse:
+    """Host resources at the critical level for the external monitor (ADR-0155)."""
+    verdict = host_health.check_for(
+        request.app.state.settings, "critical", read=read_host_stats, checked_at=clock.utc_now()
+    )
+    return JSONResponse(status_code=200 if verdict.ok else 503, content=verdict.body())
+
+
+@router.api_route("/health/host/warning", methods=list(GET_HEAD_METHODS), include_in_schema=False)
+def host_warning(request: Request) -> JSONResponse:
+    """Host resources at the warning level for the external monitor (ADR-0155)."""
+    verdict = host_health.check_for(
+        request.app.state.settings, "warning", read=read_host_stats, checked_at=clock.utc_now()
+    )
     return JSONResponse(status_code=200 if verdict.ok else 503, content=verdict.body())
