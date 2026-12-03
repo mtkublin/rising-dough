@@ -54,7 +54,7 @@ def today(
     base_ccy, tz = settings.base_currency, settings.display_timezone
     converter = fx_service.converter_for(conn, settings, today_d)
     account_rows, _ = today_data.collect_account_rows(conn, user_id, converter)
-    fortune = fortune_service.compute_fortune(conn, user_id, converter)
+    fortune = fortune_service.compute_fortune(conn, user_id, converter, skip_unconvertible=True)
     summary = budget_service.month_summary(
         conn, user_id, year, month, today=today_d, base_currency=base_ccy, display_timezone=tz
     )

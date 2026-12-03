@@ -35,6 +35,7 @@ from budget_planner.services import (
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
+from budget_planner.web.accounts_data import rate_note
 from budget_planner.web.params import positive_amount, query_choice
 
 PaceKind = Literal["on_track", "pacing_high", "over_budget"]
@@ -60,7 +61,7 @@ class AccountRow:
     type: str | None
     currency: str
     balance_minor: int
-    balance_base_minor: int
+    balance_base_minor: int | None  # None: rate unavailable, left out (T-UR100)
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +124,7 @@ def collect_account_rows(
             type=atype,
             currency=ccy,
             balance_minor=bal,
-            balance_base_minor=fx.to_base(bal, ccy),
+            balance_base_minor=fx.to_base(bal, ccy) if fx.has_rate(ccy) else None,
         )
         for (aid, name, atype, ccy, bal) in native
     )
@@ -333,6 +334,7 @@ class TodayView:
     net_assets: str
     net_liabilities: str
     accounts_link: str
+    rate_note: str | None  # currencies left out of the totals (T-UR100)
 
 
 def today_view(
@@ -378,6 +380,7 @@ def today_view(
         net_assets=fmt(fortune.assets_base),
         net_liabilities=fmt(liabilities),
         accounts_link=f"all {account_count} accounts →",
+        rate_note=rate_note(fortune.unconverted_ccys),
     )
 
 

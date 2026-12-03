@@ -50,6 +50,9 @@
         <span class="rd-figure">{{ view.net_total }}</span><span class="rd-caption">{{ base_ccy }}</span>
       </p>
       <p class="rd-today__nw-note">assets {{ view.net_assets }} · liabilities {{ view.net_liabilities }}</p>
+      {% if view.rate_note %}<p class="rd-today__nw-note"
+   id="today-rate-note"
+   role="status">{{ view.rate_note }}</p>{% endif %}
       <p class="rd-today__links">
         <a class="rd-link"
            href="/accounts">{{ view.accounts_link }}</a><a class="rd-link"

@@ -27,18 +27,6 @@ class FortuneTotals:
     unconverted_ccys: tuple[str, ...] = ()
 
 
-def _base_amounts(
-    converter: fx_service.FxConverter, bal: int, ccy: str, *, skip: bool
-) -> tuple[int, int] | None:
-    """``(balance, abs balance)`` in base; ``None`` when the rate is missing and ``skip``."""
-    try:
-        return converter.to_base(bal, ccy), converter.to_base(abs(bal), ccy)
-    except fx_service.FxUnavailableError:
-        if skip:
-            return None
-        raise
-
-
 def compute_fortune(
     conn: sqlite3.Connection,
     user_id: int,
@@ -69,11 +57,10 @@ def compute_fortune(
         else:
             assets_by_ccy[ccy] = assets_by_ccy.get(ccy, 0) + bal
         net_by_ccy[ccy] = net_by_ccy.get(ccy, 0) + bal
-        amounts = _base_amounts(converter, bal, ccy, skip=skip_unconvertible)
-        if amounts is None:
+        if skip_unconvertible and not converter.has_rate(ccy):
             unconverted.add(ccy)
             continue
-        in_base, owed_base = amounts
+        in_base, owed_base = converter.to_base(bal, ccy), converter.to_base(abs(bal), ccy)
         if account.is_liability:
             liabilities_base += owed_base
         else:

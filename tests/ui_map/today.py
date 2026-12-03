@@ -49,3 +49,5 @@ def legend_glyph(kind: str) -> Locator:
 
 
 bar_remainder = by_id("today-bar-remainder")
+rate_note = by_id("today-rate-note")  # "rate unavailable for <CCY>: left out of totals" (T-UR100)
+net_worth = by_id("today-networth")

@@ -113,6 +113,11 @@ class MonthlySeries:
     months: tuple[MonthlyPoint, ...]
 
 
+def _rated_accounts(accounts: Sequence[Account], fx: fx_svc.FxConverter) -> tuple[Account, ...]:
+    """The accounts whose currency has a cached rate; the rest are left out (T-UR100, F7.4)."""
+    return tuple(a for a in accounts if fx.has_rate(a.currency))
+
+
 # ---------------------------------------------------------------------------
 # anchor
 # ---------------------------------------------------------------------------
@@ -174,7 +179,7 @@ def forecast(
     if horizon_days < 0:
         raise ValueError(f"horizon_days must be >= 0, got {horizon_days}")
     end_date = today + dt.timedelta(days=horizon_days)
-    active_accounts = tuple(accounts_repo.list_all(conn, user_id))
+    active_accounts = _rated_accounts(accounts_repo.list_all(conn, user_id), fx)
     if not active_accounts:
         days = _zero_days(today, horizon_days)
     else:
@@ -442,7 +447,7 @@ def _monthly_table(
         start_month=start_month,
         display_timezone=display_timezone,
     )
-    accounts = tuple(accounts_repo.list_all(conn, user_id))
+    accounts = _rated_accounts(accounts_repo.list_all(conn, user_id), fx)
     if accounts:
         rows = _monthly_rows(
             conn,

@@ -22,7 +22,7 @@ from budget_planner.services import (
     fx as fx_service,
 )
 from budget_planner.services.forecast import MonthlyProjectionPoint
-from budget_planner.web import plan_views, plan_year_view, view_models
+from budget_planner.web import accounts_data, plan_views, plan_year_view, view_models
 from budget_planner.web.params import query_choice, query_int
 
 BUDGET_TAB_URL = "/plan?tab=budget"
@@ -41,10 +41,24 @@ def forecast_summary(
     projection: tuple[MonthlyProjectionPoint, ...],
 ) -> forecast_service.ProjectionSummary | None:
     """Summary strip whose NOW is today's net worth, as on Accounts (ADR-0151 section 2)."""
-    net_worth = fortune_service.compute_fortune(
-        conn, user_id, fx_service.converter_for(conn, settings, today)
-    ).net_base
+    net_worth = _fortune(conn, user_id, settings, today).net_base
     return forecast_service.projection_summary(projection, now_value=net_worth)
+
+
+def _fortune(
+    conn: sqlite3.Connection, user_id: int, settings: Settings, today: date
+) -> fortune_service.FortuneTotals:
+    """Today's net worth; an account with no cached rate is left out (T-UR100)."""
+    return fortune_service.compute_fortune(
+        conn, user_id, fx_service.converter_for(conn, settings, today), skip_unconvertible=True
+    )
+
+
+def forecast_rate_note(
+    conn: sqlite3.Connection, user_id: int, settings: Settings, today: date
+) -> str | None:
+    """Note naming the currencies the forecast leaves out for want of a rate (T-UR100)."""
+    return accounts_data.rate_note(_fortune(conn, user_id, settings, today).unconverted_ccys)
 
 
 def forecast_page_for(
