@@ -32,11 +32,28 @@ lock = orph._load_lock()
 
 def _state(*ids: str) -> dict[str, Any]:
     """First id in the root module with a zone prefix, the rest in a child module."""
-    root = [{"type": "scaleway_instance_server", "values": {"id": f"pl-waw-2/{ids[0]}"}}]
-    child: list[dict[str, Any]] = [
-        {"type": "scaleway_instance_server", "values": {"id": i}} for i in ids[1:]
+    root = [
+        {
+            "address": "scaleway_instance_server.app",
+            "type": "scaleway_instance_server",
+            "values": {"id": f"pl-waw-2/{ids[0]}"},
+        }
     ]
-    child.append({"type": "scaleway_instance_ip", "values": {"id": "ip-1"}})
+    child: list[dict[str, Any]] = [
+        {
+            "address": f"module.compute.scaleway_instance_server.n{n}",
+            "type": "scaleway_instance_server",
+            "values": {"id": i},
+        }
+        for n, i in enumerate(ids[1:])
+    ]
+    child.append(
+        {
+            "address": "module.compute.scaleway_instance_ip.ip",
+            "type": "scaleway_instance_ip",
+            "values": {"id": "ip-1"},
+        }
+    )
     return {"values": {"root_module": {"resources": root, "child_modules": [{"resources": child}]}}}
 
 
@@ -48,12 +65,68 @@ def test_state_ids_strip_zone_and_ignore_other_types() -> None:
     assert orph.state_server_ids(_state("aaa", "bbb")) == {"aaa", "bbb"}
 
 
+def test_state_addresses_walk_nested_modules_and_list_no_values() -> None:
+    nested = {
+        "values": {
+            "root_module": {
+                "resources": [{"address": "scaleway_instance_server.app", "values": {"id": "a"}}],
+                "child_modules": [
+                    {
+                        "resources": [
+                            {"address": "module.x.scaleway_instance_ip.ip", "values": {"id": "b"}}
+                        ],
+                        "child_modules": [
+                            {
+                                "resources": [
+                                    {
+                                        "address": "module.x.module.y.scaleway_instance_server.s",
+                                        "values": {"id": "c"},
+                                    }
+                                ]
+                            }
+                        ],
+                    }
+                ],
+            }
+        }
+    }
+    assert orph.state_addresses(nested) == [
+        "module.x.module.y.scaleway_instance_server.s",
+        "module.x.scaleway_instance_ip.ip",
+        "scaleway_instance_server.app",
+    ]
+
+
+def test_empty_state_has_no_addresses() -> None:
+    assert orph.state_addresses({"format_version": "1.0"}) == []
+    assert orph.state_addresses({"values": {"root_module": {}}}) == []
+
+
 def test_empty_state_has_no_ids() -> None:
     assert orph.state_server_ids({"format_version": "1.0"}) == set()
 
 
 def test_orphan_is_server_missing_from_state() -> None:
     assert orph.orphan_ids([_srv("aaa"), _srv("zzz")], {"aaa"}, PREFIX) == ["zzz"]
+
+
+def test_sweep_lists_stored_state_addresses_before_acting(monkeypatch: pytest.MonkeyPatch) -> None:
+    cloud = Cloud([_vm("aaa"), _vm("zzz")])
+    cloud.install(monkeypatch)
+    _, lines = _sweep()
+    assert lines[0] == (
+        "stored state: 2 resource(s): module.compute.scaleway_instance_ip.ip, "
+        "scaleway_instance_server.app"
+    )
+    assert cloud.actions == [("zzz", "terminate")]
+
+
+def test_sweep_reports_empty_stored_state(monkeypatch: pytest.MonkeyPatch) -> None:
+    cloud = Cloud([_vm("zzz", "stopped")])
+    cloud.install(monkeypatch)
+    _, lines = orph.sweep(ENV, {"format_version": "1.0"}, lock, sleep=_no_sleep)
+    assert lines[0] == "stored state: 0 resource(s)"
+    assert cloud.deleted_servers == ["zzz"]
 
 
 def test_empty_state_makes_every_prefixed_server_an_orphan() -> None:
