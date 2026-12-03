@@ -1,4 +1,46 @@
-# Prevention — gap analysis, control design, apply plan, dry-run design
+# Guards: current rules (ADR-0130)
+
+Current rules only. Why and history: [ADR-0130](../adr/0130-prevention-regime-and-full-architectural-compliance.md) (frozen). The audit that produced the guards follows under "Prevention: gap analysis" below (historical). Guard ids `G<n>` are defined there; each guard is a file under `tests/architecture/`.
+
+## Zero-violation policy and ratchet
+
+- Every principle in CLAUDE.md and `docs/requirements.md` §3 has an automated guard where feasible; the build fails on a violation (ADR-0130 §1.1).
+- Allowlists are `tests/architecture/allowlists/<guard>.toml`: one row per `path` with an exact `count` and a `finding`; `[[permanent]]` and `[[framework]]` rows carry a `reason`. The ratchet (`tests/architecture/_ratchet.py`) fails on more violations and on fewer, so a fixed violation deletes its row in the same commit. A new file has no allowance (ADR-0130 §1.2, §2).
+- No new allowlist entry or suppression without an ADR-0130 amendment naming it and the reason; guards that cannot be reliable (G8) say "low confidence" in their message (ADR-0130 §1.3, §1.4).
+- Closing gate (`test_closing_gate.py`): every allowlist except `template_logic.toml` has no `[[entry]]` rows and zero ceilings; each `[[permanent]]` / `[[framework]]` row has a `reason` and its path named in ADR-0130's amendment list (ADR-0130 amendment 2026-11-22 T-Q232). `template_logic.toml` must be empty once the redesign cleanup lands (amendment 2026-11-21).
+- Fix the cause, never the guard: no call-form tricks, renames or wrappers to dodge a scan. A scan that keys on a name was changed to key on behaviour (`fx-def`, ADR-0130 amendment 2026-11-22 T-Q293).
+- Failure messages name the rule, the canonical module and the Q-id or ADR (ADR-0130 §2).
+
+## Layers, SQL, purity
+
+- import-linter contracts (pre-commit, `just lint`): `domain` imports none of `services`, `repositories`, `db`, `web`; `services` not `web`; `repositories` not `services` or `web`; `web.routers` not `repositories`; `web` not `db` except `db.connection`. `ignore_imports` is the allowlist, one line per import (ADR-0130 §5).
+- G2 `test_no_sql_outside_repositories.py`: no SQL outside `repositories/` and `db/migrate.py`. G7b `test_literal_user_id.py`: no literal user id. G8 `test_transaction_boundaries.py`: a service calling two or more repository mutators uses one `db_transaction`. G32 `test_sql_now.py`: no SQLite clock (`'now'`, `CURRENT_*`) in runtime SQL under `src/` (ADR-0130 §5, amendment 2026-11-23 T-Q311).
+- User scoping is checked per generated statement over `repositories/_shared.OwnedTable` specs (`_user_scoping.py`) (ADR-0130 amendment 2026-11-22 T-Q284). Fenced audit-free helpers live in `repositories/_unaudited.py`, importable only by `services/recurring.py` (`test_unaudited_imports.py`) (amendment 2026-11-21 T-Q228).
+- Pure layers: `domain/` and pure services do no I/O, read no clock, env or randomness, hold no global mutable state and mutate no argument; effects live in repositories, `clock`, adapters, routers; services take clock and settings as arguments and may use `logging` (`test_purity.py`, G22) (ADR-0130 §5).
+- Single clock: `budget_planner.clock` only; ruff TID251 bans `date.today`, `datetime.now`, `datetime.utcnow`, `time.time` outside `clock.py` (ADR-0130 §4).
+- Hygiene conventions: no `assert` in `src` (use `domain.errors.require_present`); parse sentinels log a fixed-text `debug` line, never the value; rollback-and-reraise uses `try/finally` with a completion flag, batch jobs catch `db.connection.DB_ERRORS` / `JOB_ERRORS`; CLI output via `sys.stdout.write`; audit payloads are `domain.audit.AuditPayload` (ADR-0130 amendment 2026-11-22 T-Q271).
+- Cyclomatic complexity: `xenon --max-absolute C src` (hook and `just lint`); rank D or worse fails (ADR-0130 amendment 2026-11-22 T-Q270).
+- A lifespan background task that crashes logs ERROR `background_task_crashed` and is recorded in `app.state.crashed_tasks`; `GET /health/fx` answers 503 `refresh_crashed` when `fx-refresh` crashed (ADR-0130 amendment 2026-11-23 T-Q314).
+
+## Canonical modules, money, suppressions
+
+- `tests/architecture/canonical_modules.toml` is the registry (CLAUDE.md carries the table; `test_canonical_modules.py`). Status is `exists` (zero banned copies), `exists-migrating`, or `target` (carries `interim` and `migration_task`); a `target` row is called or noted, never copied (ADR-0130 §3, amendment T-Q16).
+- G6 `test_banned_patterns.py` bans outside the owner: banned-copy function names, `/ 100`, `* 100`, `Decimal("100")` on money, `round(` and `quantize` outside the rounding helper, amount parsing outside `parse_amount_str`. G27 `test_money_scope.py` (`fx-def`): rate arithmetic or conversion outside `services/fx.py` and `domain/fx.py` (ADR-0130 §3, amendment T-Q293).
+- G30 `test_private_imports.py`: no cross-module use of `_private` names. G31 `test_frontend_audit_record.py`: a template or CSS change needs a `docs/audits/` record (ADR-0130 amendment T-Q16).
+- G4 `test_suppressions.py`: every `noqa`, `type: ignore`, `nosec`, `pragma: no cover` carries its reason on the same line; ceilings for `PLC0415`, `PLR0917`, `DTZ011` are 0; a `nosec` names the rule id (`# nosec B105 - <reason>`); ruff `PGH` on, `RUF100` kept (ADR-0130 §6, tooling note 2026-11-21).
+- Search before write: read the Canonical modules table, run its search terms, report `Searched: ...; Reused: ...; New helper: ...` (ADR-0130 §7).
+
+## CI parity and operator checks
+
+- CI runs `pre-commit run --all-files` with `SKIP=pytest-fast`; G16 `test_ci_precommit_parity.py` asserts that and that pinned hook tool versions equal `uv.lock` (ADR-0130 §8). Parity is CI-side only; local hooks stay fast.
+- G17a `test_workflow_secrets.py` reads `ci_environments.toml`; G17b `scripts/ci/check_github_settings.py` is an operator-run script (no schedule, no new token). A new environment or secret needs a `ci_environments.toml` entry and an operator go (ADR-0130 §9).
+- G10 prod-DB tripwire: `tests/conftest.py` sets `BUDGET_ENV=test`; `get_connection` raises on `<repo>/data/budget.sqlite`; `budget.sqlite` references in `tests/` are allowlisted (`prod_db_refs.toml`, `test_no_prod_db_refs.py`) (ADR-0130 §9).
+- G14 `test_adr_index.py` (ADR index), G15 `test_guidance_paths.py` (guidance paths), G5 `test_coverage_config.py` (coverage `exclude_lines`) (ADR-0130 §10).
+- Mutation testing: ADR-0131. Bandit is pinned `==1.9.4` (ADR-0130 tooling note 2026-11-21).
+
+---
+
+# Prevention: gap analysis, control design, apply plan, dry-run design (historical)
 
 > Deliverable 2, part 1 (T-Q13 §1, T-Q14 §2, plus §3 apply plan and §4 dry-run design as input for T-Q15 and T-Q16).
 > Method: [implementation_plan.md §7](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/quality-audit/implementation_plan.md#7--phase-4--prevention-t-q13--t-q16--sequential-starts-only-after-phase-3-is-frozen).

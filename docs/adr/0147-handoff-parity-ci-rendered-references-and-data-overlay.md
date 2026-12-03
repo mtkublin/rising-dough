@@ -1,6 +1,6 @@
 # ADR-0147: Handoff Parity Method: CI-Rendered References, Cluster Cap and a Data Overlay
 
-- **Status**: Accepted (implementation pending, T-UR00b)
+- **Status**: Accepted (implementation pending, T-UR00b); frozen 2026-12-03 (T-DD11): current rules in [reference/ui-harness.md](../reference/ui-harness.md)
 - **Date**: 2026-11-22
 - **Amends**: [ADR-0106](0106-ui-behaviour-test-harness.md) amendment 2026-11-22 (§1 data parity, §2 same renderer, §3 strict tolerance); [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) §1 (source of truth)
 - **Superseded in part by**: [ADR-0154](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (proposed): on operator acceptance of the UI the handoff stops being the regression reference (§1 per-PR render, overlay, xfails); the render tool stays for manual designer comparisons.
