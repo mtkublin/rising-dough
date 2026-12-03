@@ -323,13 +323,30 @@ def retired_doc(path: str) -> str | None:
     return RETIRED_REASON.format(path=found.group(1))
 
 
-def _repo_relative(path: str, cwd: str) -> str:
-    if Path(path).is_absolute() and cwd:
-        try:
-            return os.path.relpath(path, cwd)
-        except ValueError:
-            return path
-    return path
+_WORKTREES = "/.claude/worktrees/"
+
+
+def _repo_relative(path: str, cwd: str) -> str | None:
+    """Path relative to the cwd; None when an absolute path lies outside this repo.
+
+    Inside means under the cwd, under the repo root a worktree cwd belongs to, or inside a
+    worktree. Relative paths keep their text.
+    """
+    if not (Path(path).is_absolute() and cwd):
+        return path
+    rel = os.path.relpath(path, cwd)
+    if not rel.startswith(".."):
+        return rel
+    norm = os.path.normpath(path)
+    root = cwd.split(_WORKTREES, maxsplit=1)[0] if _WORKTREES in cwd else ""
+    if _WORKTREES in norm or (root and norm.startswith(root.rstrip("/") + "/")):
+        return norm
+    return None
+
+
+def _retired_at(path: str, cwd: str) -> str | None:
+    rel = _repo_relative(path, cwd)
+    return None if rel is None else retired_doc(rel)
 
 
 def decide_write(tool_name: str, tool_input: Mapping[str, object], cwd: str = "") -> Decision:
@@ -339,10 +356,10 @@ def decide_write(tool_name: str, tool_input: Mapping[str, object], cwd: str = ""
     raw = tool_input.get("file_path") or tool_input.get("notebook_path")
     if not isinstance(raw, str) or not raw:
         return Decision(None)
-    return Decision(retired_doc(_repo_relative(raw, cwd)))
+    return Decision(_retired_at(raw, cwd))
 
 
-def bash_retired_write(command: str) -> str | None:
+def bash_retired_write(command: str, cwd: str = "") -> str | None:
     """Deny reason when a Bash segment redirects or tees into a retired doc path."""
     for part in segments(strip_heredocs(command)):
         words = _raw_words(part)
@@ -356,7 +373,7 @@ def bash_retired_write(command: str) -> str | None:
         if "tee" in tokens:
             targets.extend(t for t in tokens[tokens.index("tee") + 1 :] if not t.startswith("-"))
         for target in targets:
-            reason = retired_doc(_unquote(target))
+            reason = _retired_at(_unquote(target), cwd)
             if reason is not None:
                 return reason
     return None
@@ -476,7 +493,9 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
             reason = decide_write(tool, tool_input, str(payload.get("cwd") or "")).reason
             return None if reason is None else _deny(reason)
         if tool == "Bash":
-            reason = bash_retired_write(str(tool_input.get("command", "")))
+            reason = bash_retired_write(
+                str(tool_input.get("command", "")), str(payload.get("cwd") or "")
+            )
             if reason is not None:
                 return _deny(reason)
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):

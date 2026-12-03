@@ -371,3 +371,21 @@ def test_bash_redirect_into_retired_path_denied_for_any_agent(command: str) -> N
 )
 def test_bash_other_commands_allowed(command: str) -> None:
     assert guard.bash_retired_write(command) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "cwd", "denied"),
+    [
+        ("/other/proj/docs/runs/x.md", "/repo", False),
+        ("/repo/docs/runs/x.md", "/repo", True),
+        ("/repo/.claude/worktrees/a/docs/runs/x.md", "/repo", True),
+        ("/repo/docs/runs/x.md", "/repo/.claude/worktrees/a", True),
+        ("/other/proj/docs/runs/x.md", "/repo/.claude/worktrees/a", False),
+        ("/repo/docs/plans/p/HANDOFF.md", "/repo", True),
+        ("/other/proj/docs/plans/p/HANDOFF.md", "/repo", False),
+    ],
+)
+def test_retired_doc_anchored_to_this_repo(path: str, cwd: str, denied: bool) -> None:
+    assert (guard.decide_write("Write", {"file_path": path}, cwd).reason is not None) is denied
+    assert (guard.bash_retired_write(f"echo x > {path}", cwd) is not None) is denied
+    assert (guard.bash_retired_write(f"echo x | tee {path}", cwd) is not None) is denied
