@@ -15,9 +15,8 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Versioning (T-MT02)
 
-- Strict semantic versioning: MAJOR only for breaking changes, MINOR for features, PATCH for fixes. A plan is named by its feature (`plan:data-protection`, `plan:product-decisions`), never by a version number.
-- Release milestones on GitHub are titled "<version> — <feature>" (for example "3.4.0 — Invite email"); one without a sequenced version is "Data protection (version TBD)". They are renumbered at release when another release lands first.
-- Issue labels and milestones: [issue-taxonomy.md](issue-taxonomy.md).
+- Strict SemVer: MAJOR only for breaking changes, MINOR for features, PATCH for fixes. Plans are named by feature, not version.
+- Milestones are titled "<version> — <feature>" (for example "3.4.0 — Invite email"; unsequenced: "Data protection (version TBD)"); renumbered at release if another release lands first.
 
 ## Credentials and supply chain
 
