@@ -70,6 +70,7 @@ Judgement calls that cannot be checked deterministically (is this really an ADR?
 Open: operator copies the staged `issues.yml` (operator-patch-workflows.md).
 
 ### ◻ T-DD09 [S] Graphify evaluation → T-DD06
+Result: drop, see graphify-eval.md
 Tool: `graphifyy` on PyPI ([safishamsi/graphify](https://github.com/safishamsi/graphify)), pinned version. Adopting it is a stack change, so an ADR comes after the eval, not before.
 
 **Setup.** A throwaway worktree only. `graphify claude install` writes a CLAUDE.md section and a PreToolUse hook on Bash/Grep; it must not touch the shared `.claude/settings.json` (it would run beside `agent_guard.py`). Docs are sent to the Claude API for extraction (code stays local via tree-sitter): exclude `data/`, `terraform/.env*`, `*.sqlite`, and the design handoffs (`docs/design/`, 226k words of HTML).
