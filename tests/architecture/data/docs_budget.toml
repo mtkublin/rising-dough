@@ -6,4 +6,5 @@ claude_md_words = 1985
 # 2026-12-03 T-DD06 DD06C: imported plans deleted (157308 -> 59410)
 # 2026-12-04 T-DD09: +559 words, graphify eval result (graphify-eval.md)
 # 2026-12-04 T-DD11 REFREST: living rules of 9 ADRs extracted to reference
-searchable_docs_words = 62211
+# 2026-12-04 SCRIBE8: docs-diet working files deleted
+searchable_docs_words = 59013
