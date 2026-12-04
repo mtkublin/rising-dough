@@ -1,8 +1,8 @@
 # ADR-0136: Soft-deleted accounts are excluded from balances, stats and converters
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.2 (F2.2b)
 - **Date**: 2026-11-21
-- **Relates to**: [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0008](0008-fx-conversion-and-base-currency.md)
+- **Relates to**: [ADR-0130](../0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0008](../0008-transaction-amount-sign-and-direction.md)
 - **Finding**: Q-030, Q-015 (OQ-15, answered by the operator 2026-11-21); task T-Q276
 
 ## Context

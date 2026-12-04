@@ -1,9 +1,9 @@
 # ADR-0145: NBP Table A as the FX Source, Refreshed by an In-App Daily Task
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.7 (F7.4, F7.4a)
 - **Date**: 2026-11-22
-- **Amends**: [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (refresh path and provider); supersedes the ECB/frankfurter source named in `requirements.md` F7.4 and ADR-0006
-- **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0078](0078-v3-data-protection-controls.md) section 7 (retention task shape), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0140](0140-canonical-clock-and-today-dependency.md)
+- **Amends**: [ADR-0139](../0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (refresh path and provider); supersedes the ECB/frankfurter source named in `requirements.md` F7.4 and ADR-0006
+- **Relates to**: [ADR-0021](../0021-functional-style-no-oop.md), [ADR-0078](../0078-v3-data-protection-quick-wins.md) section 7 (retention task shape), [ADR-0099](../0099-release-and-environment-policy.md), [ADR-0140](../0140-canonical-clock-and-today-dependency.md)
 - **Finding**: FX cache (F7.4); task T-Q290 (operator decision 2026-11-22)
 
 ## Context
@@ -22,7 +22,7 @@ ADR-0139 made page renders cache-only, so rates only change when something refre
 
 ## Amendment 2026-11-22 (T-Q292): same-day retry and stale tables
 
-Operator decision Q39; see [ADR-0146](historical/0146-fx-freshness-health-path.md) for the health path.
+Operator decision Q39; see [ADR-0146](0146-fx-freshness-health-path.md) for the health path.
 
 - **Same-day retry** (replaces "failures are logged and never stop the loop" as the only reaction): a failed run (exception, provider unreachable, rejected payload, stale table) is retried **hourly until 18:00 Europe/Warsaw**, then the task waits for the next day's 12:30 run. A successful run, or a "no data" answer (HTTP 404, a holiday), ends the day's attempts. A failed startup run before 12:30 is not retried hourly; the 12:30 run takes over. The arithmetic stays pure in `domain/fx_schedule.py` (`next_run_at(now, tz, last_attempt, last_outcome)`, `is_due(...)`, `retry_at`) and is exact across DST.
 - **Stale tables**: a table whose effective date is more than `fx_max_table_age_days` (`BUDGET_FX_MAX_TABLE_AGE_DAYS`, default 7, range 1 to 60) before today is rejected whole in `refresh_rates` (`StaleRateTableError`, a `FxFetchError`): no row is written or updated, no audit row is added, and the task logs `fx_refresh_failed` with `reason=stale_table`. This complements the existing rejection of a table dated after today. The operator CLI applies the same limit.

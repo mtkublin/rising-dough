@@ -1,8 +1,8 @@
 # ADR-0124: Savings Goals — Envelope Allocations and Net-Worth Goals
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §12.1
 - **Date**: 2026-11-18
-- **Relates to**: [ADR-0006](0006-multi-currency-model.md) (multi-currency), [ADR-0019](0019-soft-delete-and-audit-log.md) (soft delete + audit), [ADR-0021](0021-functional-style-no-oop.md) (functional-first), [ADR-0042](historical/0042-forecast-budget-overlay.md) (forecast), [ADR-0043](historical/0043-forecast-tab-monthly-horizon-and-table.md) (forecast horizon), [ADR-0048](historical/0048-category-color-coding.md) (colour presets), [ADR-0051](historical/0051-v2-information-architecture-rising-dough.md) (IA), [ADR-0056](historical/0056-v2-inline-interactions-and-backend-additions.md) §3 (afford preview), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (per-user isolation), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md) (encrypted columns), [ADR-0125](0125-sourdough-starter-rules.md) (the starter built on top), [ADR-0126](historical/0126-gamification-design-handoff.md) (UI source), requirements §12
+- **Relates to**: [ADR-0006](../0006-multi-currency-model.md) (multi-currency), [ADR-0019](../0019-soft-delete-and-audit-log.md) (soft delete + audit), [ADR-0021](../0021-functional-style-no-oop.md) (functional-first), [ADR-0042](0042-forecast-budget-overlay.md) (forecast), [ADR-0043](0043-forecast-tab-monthly-horizon-and-table.md) (forecast horizon), [ADR-0048](0048-category-color-coding.md) (colour presets), [ADR-0051](0051-v2-information-architecture-rising-dough.md) (IA), [ADR-0056](0056-v2-inline-interactions-and-backend-additions.md) §3 (afford preview), [ADR-0061](../0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (per-user isolation), [ADR-0081](../0081-v4-field-level-encryption-scope-and-query-model.md) (encrypted columns), [ADR-0125](0125-sourdough-starter-rules.md) (the starter built on top), [ADR-0126](0126-gamification-design-handoff.md) (UI source), requirements §12
 
 ## Context
 

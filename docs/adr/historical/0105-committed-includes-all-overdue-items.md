@@ -1,9 +1,9 @@
 # ADR-0105: Committed Includes Every Overdue Unpromoted Item
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4 and 2.5 (F4.6, F4.6e, F5.5)
 - **Date**: 2026-11-16
-- **Amends**: [ADR-0039](historical/0039-budget-daily-spend-includes-recurring.md) (lower bound of the committed window)
-- **Relates to**: [ADR-0043](historical/0043-forecast-tab-monthly-horizon-and-table.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md), [ADR-0087](0087-forecast-honours-recurring-next-due.md), [ADR-0089](0089-accounts-planned-net-per-account.md)
+- **Amends**: [ADR-0039](0039-budget-daily-spend-includes-recurring.md) (lower bound of the committed window)
+- **Relates to**: [ADR-0043](0043-forecast-tab-monthly-horizon-and-table.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md), [ADR-0087](0087-forecast-honours-recurring-next-due.md), [ADR-0089](0089-accounts-planned-net-per-account.md)
 
 ## Context
 

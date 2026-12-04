@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-03
-- **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0145](0145-nbp-table-a-daily-fx-refresh-in-app-task.md)
+- **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md)
 
 Retrospective: records the structure as it stands on 2026-12-03.
 
