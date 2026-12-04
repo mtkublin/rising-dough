@@ -1,6 +1,6 @@
 # ADR-0098: Keep Rendered User-Data Secrets Out of Plan Output
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-07
 - **Relates to**: ADR-0032, ADR-0035, ADR-0092, ADR-0093, ADR-0094, ADR-0097
 

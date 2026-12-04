@@ -1,6 +1,6 @@
 # ADR-0119: A Replication Freshness Health Path for the External Monitor
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into src/budget_planner/web/routers/health.py
 - **Date**: 2026-11-18
 - **Relates to**: ADR-0033 §5, ADR-0034 §3, ADR-0078 §3, ADR-0111, ADR-0114
 - **Task**: T-D144

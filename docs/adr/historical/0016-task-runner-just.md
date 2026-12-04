@@ -1,6 +1,6 @@
 # ADR-0016: Task Runner — just
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into justfile
 - **Date**: 2026-10-23
 
 ## Decision

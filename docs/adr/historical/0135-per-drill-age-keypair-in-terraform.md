@@ -1,9 +1,9 @@
 # ADR-0135: Per-Drill Litestream Age Key Pair Generated in Terraform
 
-- **Status**: Accepted (T-Q277). The GitHub settings half (deleting now-unused secrets) is the operator's.
+- **Status**: Accepted (T-Q277). The GitHub settings half (deleting now-unused secrets) is the operator's.; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-21
-- **Amends**: [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md) (decisions 3 and 4: drill environments hold no age key at all, not a synthetic pair), [ADR-0078](0078-v3-data-protection-quick-wins.md) section 3 (who owns which age key)
-- **Relates to**: [ADR-0093](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0114](0114-litestream-replicate-identity-and-forced-generation.md)
+- **Amends**: [ADR-0132](../0132-ci-environments-split-by-data-sensitivity.md) (decisions 3 and 4: drill environments hold no age key at all, not a synthetic pair), [ADR-0078](../0078-v3-data-protection-quick-wins.md) section 3 (who owns which age key)
+- **Relates to**: [ADR-0093](../0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0101](../0101-drill-environment-is-tailnet-only.md), [ADR-0111](../0111-terraform-declared-host-state.md), [ADR-0114](0114-litestream-replicate-identity-and-forced-generation.md)
 - **Finding**: Q-012 (H4-03); task T-Q277; operator decision 2026-11-21
 
 ## Context

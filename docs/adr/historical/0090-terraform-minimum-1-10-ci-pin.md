@@ -1,8 +1,8 @@
 # ADR-0090: Terraform >= 1.10 Minimum and CI Pin to 1.17.1
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-06
-- **Amends**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md) (Terraform version floor and CI pin)
+- **Amends**: [ADR-0035](../0035-v3-infrastructure-as-code-terraform.md) (Terraform version floor and CI pin)
 - **Related**: T-D20 (state bootstrap, `use_lockfile`), T-D64 (this change)
 
 ## Context
