@@ -123,7 +123,7 @@ def test_rendered_body_passes_dor_for_detailed_row() -> None:
         "- [ ] audit row written",
     ]
     assert fields["docs_impact"] == "none"
-    assert ci.dor_problems("Task", task.title, fields, 1, ()) == []
+    assert ci.dor_problems("Task", task.title, fields, 1) == []
 
 
 def test_thin_row_is_triage_with_missing_fields() -> None:

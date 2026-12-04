@@ -85,6 +85,8 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
    criteria as commands. The brief must pass the Definition of Ready in brief-common.md. Dispatch
    only Todo issues: `just issue-check N` first, then
    `just issue-move N in-progress --evidence "<branch>"`.
+   That move is the dispatch gate (`check_issue.py`): it refuses an `operator`-labelled issue and an
+   `ideation` Feature (break it into tasks, switch to `planned`). Never dispatch past a refusal.
 8. **Model per item (ADR-0150 §3).** `implementer` on Haiku only if: at most 2 source files plus
    their tests; no new public function, schema, SQL or migration; every step copies a named
    `file:line` pattern; acceptance is commands. Else Sonnet. Escalate: Haiku fails once ->

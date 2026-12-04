@@ -57,48 +57,44 @@ def test_parse_form_maps_labels_to_ids() -> None:
 
 
 def test_good_task_has_no_problems() -> None:
-    assert ci.dor_problems("Task", TITLE, good(), 7, []) == []
+    assert ci.dor_problems("Task", TITLE, good(), 7) == []
 
 
 def test_each_missing_task_field_is_named() -> None:
     for name in ("why", "acceptance_criteria", "owned_files", "docs_impact"):
         fields = good()
         fields[name] = "_No response_"
-        assert f"missing field: {name}" in ci.dor_problems("Task", TITLE, fields, 7, [])
+        assert f"missing field: {name}" in ci.dor_problems("Task", TITLE, fields, 7)
         del fields[name]
-        assert f"missing field: {name}" in ci.dor_problems("Task", TITLE, fields, 7, [])
+        assert f"missing field: {name}" in ci.dor_problems("Task", TITLE, fields, 7)
 
 
 def test_no_checklist_line_fails() -> None:
     fields = good() | {"acceptance_criteria": "it works"}
-    assert ci.dor_problems("Task", TITLE, fields, 7, []) == [
+    assert ci.dor_problems("Task", TITLE, fields, 7) == [
         "acceptance criteria has no checklist line (- [ ] ...)"
     ]
 
 
 def test_bad_title_and_missing_parent() -> None:
-    assert ci.dor_problems("Task", "Add the checker", good(), None, []) == [
+    assert ci.dor_problems("Task", "Add the checker", good(), None) == [
         "task title must match T-<plan><n> <imperative>: Add the checker",
         "task has no parent issue",
     ]
 
 
-def test_open_blocker_is_named() -> None:
-    assert ci.dor_problems("Task", TITLE, good(), 7, [12]) == ["blocked by open issue #12"]
-
-
 def test_docs_impact_must_be_a_known_option() -> None:
     fields = good() | {"docs_impact": "maybe"}
-    assert ci.dor_problems("Task", TITLE, fields, 7, []) == [
+    assert ci.dor_problems("Task", TITLE, fields, 7) == [
         "docs impact must be one of none, requirements, adr-new, adr-amend, reference: got maybe"
     ]
 
 
 def test_feature_needs_scope_out_and_status_but_no_parent_or_title_rule() -> None:
     fields = good() | {"scope_out": "no UI", "status_section": "not started"}
-    assert ci.dor_problems("Feature", "Docs diet", fields, None, []) == []
+    assert ci.dor_problems("Feature", "Docs diet", fields, None) == []
     fields["scope_out"] = ""
-    assert ci.dor_problems("Feature", "Docs diet", fields, None, []) == ["missing field: scope_out"]
+    assert ci.dor_problems("Feature", "Docs diet", fields, None) == ["missing field: scope_out"]
 
 
 def test_bug_needs_repro_and_expected_actual() -> None:
@@ -108,8 +104,8 @@ def test_bug_needs_repro_and_expected_actual() -> None:
         "acceptance_criteria": "test",
         "docs_impact": "none",
     }
-    assert ci.dor_problems("Bug", "Crash on /x", fields, None, []) == []
-    assert ci.dor_problems("Bug", "Crash", {}, None, []) == [
+    assert ci.dor_problems("Bug", "Crash on /x", fields, None) == []
+    assert ci.dor_problems("Bug", "Crash", {}, None) == [
         "missing field: repro",
         "missing field: expected_actual",
         "missing field: acceptance_criteria",
@@ -118,7 +114,7 @@ def test_bug_needs_repro_and_expected_actual() -> None:
 
 
 def test_unknown_type_is_a_problem() -> None:
-    assert ci.dor_problems("", TITLE, good(), 7, []) == ["unknown issue type: (none)"]
+    assert ci.dor_problems("", TITLE, good(), 7) == ["unknown issue type: (none)"]
 
 
 BACKLOG = "backlog"
@@ -230,3 +226,105 @@ def test_move_with_problems_makes_no_gh_write(monkeypatch: pytest.MonkeyPatch) -
     assert calls
     assert not [c for c in calls if "PATCH" in c or c[:2] == ("issue", "comment")]
     assert all(c[0] == "api" or c[:2] == ("issue", "view") for c in calls)
+
+
+def test_edited_issue_with_open_blocker_gets_no_structural_problem() -> None:
+    assert ci.dor_problems("Task", TITLE, good(), 7, ["area:ci"]) == []
+
+
+def test_move_to_todo_refused_with_open_blocker() -> None:
+    assert ci.transition_problems(BACKLOG, "ready", {}, "none", [], blockers=[12]) == [
+        "blocked by open issue #12"
+    ]
+    assert ci.transition_problems(BACKLOG, "ready", {}, "none", [], blockers=[]) == []
+
+
+def test_run_checks_blockers_only_for_ready_or_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_gh(*args: str) -> str:
+        if args[:2] == ("issue", "view"):
+            return json.dumps(
+                {
+                    "title": TITLE,
+                    "body": TASK_BODY,
+                    "assignees": [],
+                    "issueType": {"name": "Task"},
+                    "labels": [{"name": "area:ci"}],
+                }
+            )
+        if args == ("api", "repos/o/r/issues/7"):
+            return json.dumps({"status": {"id": 2, "name": "Backlog", "category": "backlog"}})
+        if args[-1].endswith("/parent"):
+            return json.dumps({"number": 3})
+        if args[-1].endswith("/blocked_by"):
+            return json.dumps([{"number": 12, "state": "open"}, {"number": 13, "state": "closed"}])
+        return "null"
+
+    monkeypatch.setattr(ci, "_gh", fake_gh)
+    assert ci.run(7, "o/r", "", "") == []
+    assert ci.run(7, "o/r", "", "", True) == ["blocked by open issue #12"]
+    assert ci.run(7, "o/r", "ready", "") == ["blocked by open issue #12"]
+
+
+FEATURE = {
+    "why": "w",
+    "acceptance_criteria": "- [ ] a",
+    "scope_out": "s",
+    "docs_impact": "none",
+    "status_section": "x",
+}
+
+
+def feature(labels: list[str]) -> list[str]:
+    problems: list[str] = ci.dor_problems("Feature", "Docs diet", FEATURE, None, labels)
+    return problems
+
+
+def test_feature_taxonomy_values() -> None:
+    assert feature(["track:devex", "planned"]) == []
+    assert feature(["track:ops", "ideation", "parked"]) == []
+    track = "feature needs exactly one track label (product, platform, devex, ops): got "
+    assert feature(["planned"]) == [track + "(none)"]
+    assert feature(["track:ops", "track:devex", "planned"]) == [track + "track:ops, track:devex"]
+    assert feature(["track:nope", "planned"]) == [track + "track:nope"]
+    stage = "feature needs exactly one of the labels ideation or planned"
+    assert feature(["track:ops"]) == [stage]
+    assert feature(["track:ops", "ideation", "planned"]) == [stage]
+    assert feature(["track:ops", "planned", "parked"]) == [
+        "parked is only valid together with ideation"
+    ]
+
+
+def test_task_needs_an_area_label() -> None:
+    assert ci.dor_problems("Task", TITLE, good(), 7, ["plan:x"]) == [
+        "task needs at least one area label (area:*)"
+    ]
+    assert ci.dor_problems("Task", TITLE, good(), 7, ["area:ci", "area:docs"]) == []
+
+
+def test_needs_triage_skips_the_dor() -> None:
+    body = {"why": "free text"}
+    assert ci.dor_problems("Bug", "Crash", body, None, ["needs-triage"]) == []
+    assert ci.dor_problems("Bug", "Crash", body, None, []) == [
+        "missing field: repro",
+        "missing field: expected_actual",
+        "missing field: acceptance_criteria",
+        "missing field: docs_impact",
+    ]
+
+
+def test_ideation_feature_cannot_move_to_todo() -> None:
+    fields = {"labels": "track:ops,ideation", "issue_type": "Feature"}
+    assert ci.transition_problems(BACKLOG, "ready", fields, "none") == [
+        "ideation feature: break it into tasks and switch to planned first"
+    ]
+
+
+def test_dispatch_refuses_operator_and_ideation() -> None:
+    owner = {"assignees": "bot"}
+    assert ci.transition_problems(
+        "todo", "in-progress", owner | {"labels": "area:ci,operator"}, "none"
+    ) == ["operator issue: the operator does it, never dispatch"]
+    idea = owner | {"labels": "track:ops,ideation", "issue_type": "Feature"}
+    assert ci.transition_problems("todo", "in-progress", idea, "none") == [
+        "ideation feature: break it into tasks and switch to planned first"
+    ]

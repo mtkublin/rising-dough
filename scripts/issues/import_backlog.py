@@ -273,7 +273,7 @@ def _feature(plan: str, title: str, tasks: Sequence[TaskSpec]) -> IssueSpec:
         "links": "",
         "status_section": f"Imported {len(tasks)} open tasks; none started.",
     }
-    problems = tuple(str(p) for p in check_issue.dor_problems("Feature", title, fields, None, ()))
+    problems = tuple(str(p) for p in check_issue.dor_problems("Feature", title, fields, None))
     problems += ("generated stub: the operator writes the outcome-level criteria",)
     return IssueSpec(
         "Feature",
@@ -305,7 +305,7 @@ def issue_plan(specs: Sequence[TaskSpec], titles: dict[str, str] | None = None) 
         for task in tasks:
             title = f"{task.id} {task.title}"
             blockers = tuple(d for d in task.deps if d in open_ids and d != task.id)
-            problems = [str(p) for p in check_issue.dor_problems("Task", title, task.fields, 1, ())]
+            problems = [str(p) for p in check_issue.dor_problems("Task", title, task.fields, 1)]
             problems += [f"blocked by open {d}" for d in blockers]
             if task.external:
                 problems.append(f"external dependency: {task.external}")
