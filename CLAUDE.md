@@ -4,13 +4,13 @@ Local-first personal budget and fortune tracking web app; multi-account, multi-c
 
 ## Change policy: issue first, docs when the threshold says so
 
-Policy: [ADR-0156](docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md) (numbered at merge).
+Policy: [ADR-0156](docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md).
 
-1. **Work starts from a GitHub issue** (forms: `.github/ISSUE_TEMPLATE/`). Check it with `just issue-check <n>`; move it with `just issue-move`. Plans, tasks and bugs live in issues; the PR says `Closes #n`. Plans not yet imported keep `docs/plans/<plan>/tasks.md` until their issues exist.
+1. **Work starts from a GitHub issue** (forms: `.github/ISSUE_TEMPLATE/`). Check it with `just issue-check <n>`; move it with `just issue-move`. The PR says `Closes #n`. Labels and flags: `docs/reference/issue-taxonomy.md`. Plans not yet imported keep `docs/plans/<plan>/tasks.md` until their issues exist.
 2. **Docs are written when the ADR's threshold table says so**, decided in the issue's docs-impact field: an ADR (costly-to-reverse choice, stack/tooling/process/policy change, superseding an ADR), `docs/requirements.md` (user-visible behaviour, scope, a constraint to keep), `docs/reference/` (a repeatable procedure), or issue only (bug fixes, refactors, polish inside existing decisions).
 3. **ADRs only for** structure, stack, cross-cutting policy, infra, security model, process. Product rules go to `requirements.md`; config choices to a comment plus the commit message. Frozen ADRs change only in the status line; supersede, never delete.
 4. **New ADRs are numberless drafts** `docs/adr/NNNN-<slug>.md`; `just adr-number` numbers them before the PR is marked ready.
-5. Stack or tooling change: ADR, then `docs/requirements.md` section 3, then code. v2 or Phase 6 scope needs an ADR flipping it into v1.
+5. Stack or tooling change: ADR, then `docs/requirements.md` section 3, then code. Later-scope work (Phase 6) needs an ADR flipping it into scope.
 
 Read the relevant ADR before changing an area it covers.
 
@@ -18,7 +18,7 @@ Read the relevant ADR before changing an area it covers.
 
 | Need | Path |
 |------|------|
-| Backlog, plans, tasks, bugs | GitHub issues (label `plan:<name>`, `status:*`) |
+| Backlog, plans, tasks, bugs | GitHub issues (native type and status, label `plan:<name>`) |
 | Requirements | `docs/requirements.md` |
 | Decisions (and *why*) | `docs/adr/README.md` |
 | Guards, allowlists, zero-violation policy | `docs/reference/guards.md`, [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3 |
@@ -101,7 +101,7 @@ Policy: `docs/reference/release-and-environments.md`.
 
 ## Rules & scope
 
-- **Scope guard**: `docs/requirements.md` section 3.8 lists what is **out of scope** for v1. Do not add v2 features without first writing a new ADR and updating `docs/requirements.md`.
+- **Scope guard**: `docs/requirements.md` section 3.8 lists what is **out of scope** for v1. Do not add later-scope features without first writing a new ADR and updating `docs/requirements.md`.
 - **Server binds to `127.0.0.1` only** in v1. No LAN or public exposure.
 - **No secrets committed.** `detect-secrets` is in the pre-commit stack.
 - **Timestamps are UTC in DB**, dates on transactions are naive `DATE`, display timezone defaults to `Europe/Warsaw`. See ADR-0007.

@@ -13,6 +13,11 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 - Tags `v*` are operator-created and immutable (tag ruleset) (ADR-0109 §4).
 - The only non-GitHub actions: the local-only bootstrap stack (`terraform/bootstrap`), logged break-glass with an org-admin key held outside `terraform/.env`, and the one-time prod DB seed (explicit in-session user go) (ADR-0099 §4).
 
+## Versioning (T-MT02)
+
+- Strict SemVer: MAJOR only for breaking changes, MINOR for features, PATCH for fixes. Plans are named by feature, not version.
+- Milestones are titled "<version> — <feature>" (for example "3.4.0 — Invite email"; unsequenced: "Data protection (version TBD)"); renumbered at release if another release lands first.
+
 ## Credentials and supply chain
 
 - Prod-write credentials exist only in the GitHub `prod` environment; `terraform/.env` holds none (ADR-0099 §5; ADR-0100). The `prod` branch and tag policy is `main` and `v*`, so a release run from a tag matches (ADR-0110 §3). No inbound deploy credential exists and CI holds no SSH key for prod (ADR-0111).
