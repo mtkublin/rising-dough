@@ -1,5 +1,7 @@
 # Changelog
 
+2026-12-04 T-PR17 (DRILLBUCKET): the drill durability bucket is renamed `budget-planner-drill-b-pl-waw` (prod `budget-planner-prod-pl-waw` unchanged), because a console delete of the non-empty versioned bucket reserved the old name for about 24 h (gate drills 47166226195, 47174858219, 47183435105). Break-glass runbook: empty a drill bucket before deleting it (ADR-0101 amendment 2026-12-04).
+
 2026-12-03 T-PR16 (EMPTYPLAN): host_release `replaced` accepts an empty plan.
 
 2026-12-03 T-PR15 (DRILLRECOVER): drill-destroy recovers a drill left by a cancelled apply using only the drill environment's secrets. It has a UUID-validated `force_unlock_lock_id` input (drill destroy only), and a state-aware orphan sweep that removes drill servers missing from state (terminate, delete, poweroff), records their volumes and deletes them once detached, and waits until they are gone before the destroy. Error bodies are logged (ADR-0101 amendment 2026-12-03; break-glass runbook).
