@@ -33,7 +33,8 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 ## Workers and speed
 
 - The suite runs parallel under `pytest-xdist`: `just test` and `just ci` use `-n "${PYTEST_WORKERS:-auto}" --dist loadgroup`; `PYTEST_WORKERS=0` runs serially, orchestrated item agents set `2` (ADR-0108 §1).
-- A test that shares a session resource (live server, browser, fixed port) takes an `xdist_group` marker or a per-worker port from `worker_id` (ADR-0108 §1). `pytest-random-order` is a dev dependency to surface order dependence.
+- Not adopted (ADR-0108 §1; operator question): `xdist_group` markers or per-worker ports for tests sharing a session resource. No test uses `xdist_group` or `worker_id`; `--dist loadgroup` is set in the justfile but unused.
+- `pytest-random-order` is installed (`pyproject.toml:46`), not run by any recipe or CI step (ADR-0108 §1).
 - Slow tests are fixed at the source before adding workers: profile with `--durations=50`; typical causes are production-cost password hashing in fixtures, migrations per test instead of a copied template DB, real sleeps, a browser per test. A redundant-test candidate (Mutmut, per-test coverage) is a finding; deleting it is remediation, never automatic (ADR-0108 §2).
 - `-n auto` resolves to 2 workers inside a linked git worktree (`pytest_xdist_auto_num_workers`, `tests/conftest.py`); main checkout and CI keep `auto`. `PYTEST_WORKERS` or an explicit `-n` wins (ADR-0120 amendment 2026-11-24; ADR-0150 §6).
 
