@@ -1,8 +1,8 @@
 # ADR-0086: Formula Sources Honour Per-Occurrence Overrides in Chains
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.3 (F3.11d)
 - **Date**: 2026-11-06
-- **Clarifies**: [ADR-0047](historical/0047-recurring-formula-linear-combination-and-chaining.md) (chaining), [ADR-0046](historical/0046-recurring-override-soft-consume.md) (soft-consume visibility)
+- **Clarifies**: [ADR-0047](0047-recurring-formula-linear-combination-and-chaining.md) (chaining), [ADR-0046](0046-recurring-override-soft-consume.md) (soft-consume visibility)
 
 ## Context
 

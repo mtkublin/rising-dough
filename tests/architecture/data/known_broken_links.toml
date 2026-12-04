@@ -31,16 +31,6 @@ target = "0021-functional-style-no-gratuitous-oop.md"
 reason = "pre-existing, T-DD11 cleanup"
 
 [[link]]
-file = "docs/adr/0136-soft-deleted-accounts-excluded-from-balances-stats-converters.md"
-target = "0008-fx-conversion-and-base-currency.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "docs/adr/0145-nbp-table-a-daily-fx-refresh-in-app-task.md"
-target = "0078-v3-data-protection-controls.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
 file = "docs/adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md"
 target = "../runs/2026-11-24-ui-sourdough.md"
 reason = "pre-existing, T-DD11 cleanup"

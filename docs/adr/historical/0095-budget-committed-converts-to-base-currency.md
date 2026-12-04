@@ -1,6 +1,6 @@
 # ADR-0095: Budget `committed` Converts to Base Currency
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4 (F4.6, F4.6e)
 - **Date**: 2026-11-06
 - **Amends**: ADR-0085 (committed figures are base-currency), ADR-0039
 - **Relates to**: ADR-0006 (account owns currency; aggregates convert to `base_currency`), ADR-0042, ADR-0043

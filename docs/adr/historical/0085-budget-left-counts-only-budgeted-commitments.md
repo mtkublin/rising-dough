@@ -1,6 +1,6 @@
 # ADR-0085: Budget "Left" Counts Only Commitments in Budgeted Categories
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4 (F4.6, F4.6e)
 - **Date**: 2026-11-06
 - **Amends**: ADR-0039, ADR-0041 (`left_daily_spend` numerator)
 - **Amended by**: ADR-0095 (committed figures convert to base currency)
