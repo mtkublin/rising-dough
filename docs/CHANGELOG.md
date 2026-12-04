@@ -1,6 +1,6 @@
 # Changelog
 
-2026-12-04 T-PR17 (DRILLBUCKET): the drill durability bucket is renamed `budget-planner-drill-b-pl-waw` (prod `budget-planner-prod-pl-waw` unchanged), because a console delete of the non-empty versioned bucket reserved the old name for about 24 h (gate drills 47166226195, 47174858219, 47183435105). Break-glass runbook: empty a drill bucket before deleting it (ADR-0101 amendment 2026-12-04).
+2026-12-04 T-PR17 (DRILLBUCKETREVERT): the drill bucket rename is reverted to `budget-planner-drill-pl-waw`, because the gate baseline applies the released terraform and the upgrade would replace the bucket (run 47294775654); the break-glass "empty it first" note stays (ADR-0101 amendment 2026-12-04).
 
 2026-12-03 T-PR16 (EMPTYPLAN): host_release `replaced` accepts an empty plan.
 
