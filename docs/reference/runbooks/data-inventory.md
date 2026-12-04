@@ -1,6 +1,6 @@
 # Runbook: data inventory and what the operator can see (T-D61, ADR-0078 §8)
 
-**Context.** One list of every place user data or secrets live in v3, with protection, retention and who can read it. The last section is the plain statement of what the operator can technically see. Share that section with users. v4 (ADR-0079..0083) improves on this baseline; do not read it as a v4 promise.
+**Context.** One list of every place user data or secrets live in v3, with protection, retention and who can read it. The last section is the plain statement of what the operator can technically see. Share that section with users. Data protection (ADR-0079..0083) improves on this baseline; do not read it as a v4 promise.
 
 "Operator" here means the single maintainer: root on the prod VM (via Tailscale SSH and the `operator` user with passwordless sudo), Scaleway organization admin, GitHub repository admin.
 
@@ -70,7 +70,7 @@ Plain statement, no softening.
 - **What the admin UI hides.** The admin UI shows other users' audit metadata only, never their payloads. Role changes, password resets and removals are audited ([`user-admin.md`](user-admin.md)). Host access bypasses all app-level audit.
 - **Third parties.** Scaleway, as infrastructure provider, can in principle read the VM disk, memory and bucket contents; the replica is protected from it only by the age layer. GitHub holds secrets and code; it never receives user data.
 
-What v3 does not promise: that the operator cannot read user data, that deleted data is gone from every copy before 37 days, or that logs never contain a user value. v4 (ADR-0079..0083) is where the first of those is addressed.
+What v3 does not promise: that the operator cannot read user data, that deleted data is gone from every copy before 37 days, or that logs never contain a user value. The data-protection plan (ADR-0079..0083) is where the first of those is addressed.
 
 ## 5. Verification
 
@@ -88,7 +88,7 @@ Run quarterly, and after any change to the locations above. Record the date at t
 - The age identity has no rotation or escrow procedure beyond the password-manager copy.
 - Local `data/budget.sqlite` on the laptop is outside the 37 d ceiling; say so in `requirements.md` §6.5 or remove the copy.
 - Journald retention is unset, and the Caddy and logrotate rules disagree (7 files / 168 h vs 14 days). Pick one number.
-- Terraform state holds plaintext secrets and its plan identity can read them (accepted in ADR-0078 §3; revisit in v4).
+- Terraform state holds plaintext secrets and its plan identity can read them (accepted in ADR-0078 §3; revisit in data protection).
 - `terraform/envs/prod/terraform.tfvars.bak` is tracked in git although its header says gitignored.
 
 ## Rollback
