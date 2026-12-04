@@ -1,6 +1,16 @@
 # Orchestration: role agents, DoD and wave testing
 
-Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (frozen), [ADR-0066](../adr/0066-orchestrator-mode-skill.md). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
+Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) and [ADR-0066](../adr/0066-orchestrator-mode-skill.md) (both frozen). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
+
+## Work branches and worktrees
+
+- A main work branch is mandatory: created at start unless the session already is on a non-default work branch (ADR-0066 §2).
+- Work is split into waves of conflict-free items; shared sequence numbers (ADR, migration) are pre-assigned by the orchestrator (ADR-0066 §3).
+- Each item runs in its own worktree on branch `wi/<main>/<id>` and gets a brief carrying the `CLAUDE.md` repo rules (prod DB hands-off, docs first) (ADR-0066 §4).
+- Conflicts are resolved by merging the main work branch into the item branch, never by rebase; the item then merges with `--no-ff` (ADR-0066 §5).
+- Merged worktrees and branches are pruned immediately; `just merge-item` runs guards, `lint-imports`, ruff and mypy before the push and prunes only on success, because merges skip hooks (ADR-0066 §6, amendment 2026-11-22).
+- Heavy runs (full e2e, full suite, visual baselines, mutation) go to a GitHub workflow where one exists; item agents are sized under about 1 h. Merge review rejects guard-gaming: a syntactic dodge goes back to the agent (ADR-0066 amendment 2026-11-22).
+- The brief is the shared `brief-common.md` plus the item part (ADR-0066 amendment 2026-11-22, T-Q303).
 
 ## Roles
 

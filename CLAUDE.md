@@ -85,7 +85,7 @@ Any change that touches templates (`src/budget_planner/web/templates/**`), CSS (
 - Also run Step 3b (behaviour contract and template logic): no arithmetic/`float` in templates, rendered numbers equal the service value, every failing save shows a visible error.
 - Reference the audit result (routes checked + findings summary) in the handoff / PR description, and commit it as `docs/audits/<date>-<slug>.md` (skill Step 6; guard G31 `test_frontend_audit_record.py` fails a templates/CSS change without it).
 
-Toolchain: [ADR-0027](docs/adr/0027-frontend-toolchain-hardening.md) (Tailwind parts superseded by ADR-0107 §4).
+Toolchain: [frontend-toolchain](docs/reference/frontend-toolchain.md).
 
 ## Releases & environments (MANDATORY)
 
