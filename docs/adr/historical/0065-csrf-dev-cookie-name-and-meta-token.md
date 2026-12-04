@@ -1,8 +1,8 @@
 # ADR-0065: CSRF Cookie Name Is Env-Dependent; HTMX Reads the Token From a `<meta>` Tag
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into src/budget_planner/web/middleware/csrf.py
 - **Date**: 2026-11-03
-- **Amends**: [ADR-0033](0033-v3-auth-single-user-passkey.md) §4
+- **Amends**: [ADR-0033](../0033-v3-auth-single-user-passkey.md) §4
 - **Related**: T-D08, T-D08a
 
 ## Context

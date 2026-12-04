@@ -120,7 +120,12 @@ _EXEMPT_PATHS: Final = frozenset({"/health", "/ready", "/healthz"})
 
 
 def csrf_cookie_name(settings: Settings) -> str:
-    """Return the CSRF cookie name for *settings* (ADR-0065)."""
+    """Return the CSRF cookie name for *settings*.
+
+    Dev uses plain ``csrf`` (no ``Secure``, so HTTP works in every browser); every other env
+    uses ``__Host-csrf``. The HTMX extension reads the token from ``<meta name="csrf-token">``,
+    so JS never needs the cookie name (ADR-0065, historical).
+    """
     return CSRF_DEV_COOKIE_NAME if settings.env == "dev" else CSRF_COOKIE_NAME
 
 

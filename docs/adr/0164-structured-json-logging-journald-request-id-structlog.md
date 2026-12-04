@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-03
-- **Relates to**: [ADR-0119](0119-replication-freshness-health-path.md), [ADR-0146](0146-fx-freshness-health-path.md), [ADR-0078](0078-v3-data-protection-quick-wins.md)
+- **Relates to**: [ADR-0119](historical/0119-replication-freshness-health-path.md), [ADR-0146](historical/0146-fx-freshness-health-path.md), [ADR-0078](0078-v3-data-protection-quick-wins.md)
 
 Retrospective: records the logging stack as built.
 

@@ -3,7 +3,7 @@
 - **Status**: Accepted (2026-11-23; implementation T-Q306)
 - **Date**: 2026-11-23
 - **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (PR merge gate; replaces the interim note of the 2026-11-22 T-Q305 amendment)
-- **Relates to**: [ADR-0071](0071-production-startup-migrations.md) §3–§4, [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0115](0115-drill-vm-is-exclusive-drill-lock.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md), [ADR-0127](0127-safe-prod-vm-replacement.md) §7, [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md), [ADR-0135](0135-per-drill-age-keypair-in-terraform.md)
+- **Relates to**: [ADR-0071](0071-production-startup-migrations.md) §3–§4, [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0115](0115-drill-vm-is-exclusive-drill-lock.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md), [ADR-0127](0127-safe-prod-vm-replacement.md) §7, [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md), [ADR-0135](historical/0135-per-drill-age-keypair-in-terraform.md)
 - **Task**: T-Q306 (re-scoped)
 
 ## Context

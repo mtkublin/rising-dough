@@ -15,7 +15,7 @@ Local-first personal budget planning and fortune tracking. Single user, multi-ac
 | Python 3.12 | Runtime | `uv python install 3.12` |
 | Node 20 + npm | Dev-only frontend toolchain — stylelint, visual-regression diff helper (see [ADR-0027](docs/adr/0027-frontend-toolchain-hardening.md)) | `brew install node` / `nvm install 20` |
 | [`uv`](https://docs.astral.sh/uv/) `>= 0.4` | Dependency + venv manager (see [ADR-0004](docs/adr/0004-package-manager-uv.md)) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| [`just`](https://github.com/casey/just) | Task runner (see [ADR-0016](docs/adr/0016-task-runner-just.md)) | `brew install just` / `cargo install just` |
+| [`just`](https://github.com/casey/just) | Task runner (see [ADR-0016](docs/adr/historical/0016-task-runner-just.md)) | `brew install just` / `cargo install just` |
 
 macOS and Linux are tested. Windows is unverified; use WSL.
 

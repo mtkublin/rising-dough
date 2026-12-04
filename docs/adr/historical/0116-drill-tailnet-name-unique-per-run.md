@@ -1,6 +1,6 @@
 # ADR-0116: The Drill's Tailnet Name Is Unique Per Run
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-18
 - **Amends**: ADR-0101 (tailnet-only drill)
 - **Relates to**: ADR-0094, ADR-0099

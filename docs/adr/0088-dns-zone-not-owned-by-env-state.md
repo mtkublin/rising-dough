@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-06
 - **Amends**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md) (resource table row "DNS zone", `modules/dns`)
-- **Related**: [ADR-0084](0084-v3-compute-zone-pl-waw-2-and-ubuntu-noble-image.md), operator checklist decision D2, T-D22 (dns module), T-D25 / T-D26 / T-D41 (drill apply, teardown, monthly restore drill), T-D63 (this change)
+- **Related**: [ADR-0084](historical/0084-v3-compute-zone-pl-waw-2-and-ubuntu-noble-image.md), operator checklist decision D2, T-D22 (dns module), T-D25 / T-D26 / T-D41 (drill apply, teardown, monthly restore drill), T-D63 (this change)
 
 ## Context
 
