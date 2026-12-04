@@ -1,6 +1,6 @@
 # UI harness: from designer handoff to tested app page
 
-How a new designer handoff page becomes a tested app page. Facts only; each has a pointer. Decisions: docs-diet D2, D3 ([plan](../plans/docs-diet/README.md)), [ADR-0106](../adr/0106-ui-behaviour-test-harness.md) (frozen), [ADR-0147](../adr/0147-handoff-parity-ci-rendered-references-and-data-overlay.md), [ADR-0154](../adr/0154-accepted-ui-screenshots-replace-the-handoff-references.md) (frozen).
+How a new designer handoff page becomes a tested app page. Facts only; each has a pointer. Decisions: docs-diet D2, D3 ([plan, deleted](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/README.md)), [ADR-0106](../adr/0106-ui-behaviour-test-harness.md) (frozen), [ADR-0147](../adr/0147-handoff-parity-ci-rendered-references-and-data-overlay.md), [ADR-0154](../adr/0154-accepted-ui-screenshots-replace-the-handoff-references.md) (frozen).
 
 ## Behaviour harness rules (ADR-0106)
 

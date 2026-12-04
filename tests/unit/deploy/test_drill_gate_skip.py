@@ -86,7 +86,7 @@ def test_non_deploy_changes_skip(paths: list[str]) -> None:
         "notes/idea.md",
         "./docs/x.md",
         "SRC/x.md",
-        "docs/plans/v3/runbooks/restore-log.md",
+        "docs/reference/runbooks/restore-log.md",
     ],
 )
 def test_deploy_relevant_paths_gate(path: str) -> None:

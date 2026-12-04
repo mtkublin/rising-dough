@@ -84,7 +84,7 @@ Run quarterly, and after any change to the locations above. Record the date at t
 
 ## 6. Open items found while writing this
 
-- T-D56 cut-over to the encrypted generation is not done (`tasks.md` shows it as partial): plaintext generations may still sit in the prod bucket.
+- T-D56 cut-over to the encrypted generation is not done (the T-D56 issue shows it as partial): plaintext generations may still sit in the prod bucket.
 - The age identity has no rotation or escrow procedure beyond the password-manager copy.
 - Local `data/budget.sqlite` on the laptop is outside the 37 d ceiling; say so in `requirements.md` §6.5 or remove the copy.
 - Journald retention is unset, and the Caddy and logrotate rules disagree (7 files / 168 h vs 14 days). Pick one number.

@@ -81,7 +81,7 @@ Phase 6 ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architectur
 - [`docs/tasks.md`](docs/tasks.md) — task breakdown by phase.
 - [`docs/implementation_plan.md`](docs/implementation_plan.md) — phased plan + Definition of Done.
 - [`docs/adr/`](docs/adr/README.md) — architecture decisions. Start at the index.
-- [`docs/plans/`](docs/plans/) — per-task implementation plans. Agents read these first.
+- [GitHub issues](https://github.com/mtkublin/rising-dough/issues) — plans and tasks (parent Feature issue per plan). Agents read these first.
 - [`CLAUDE.md`](CLAUDE.md) — agent handoff rules; docs-first policy.
 
 ## Configuration

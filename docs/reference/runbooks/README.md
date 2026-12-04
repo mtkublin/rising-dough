@@ -9,7 +9,7 @@ Operational procedures for v3. Each runbook is a check-list the operator (or an 
 | [`host-state-migration.md`](host-state-migration.md) | One-time: install the ADR-0111 host agent on the pre-ADR-0111 prod VM and remove the SSH deploy path (T-D129f). |
 | [`restore.md`](restore.md) | DB is corrupt / lost; restore from Litestream. |
 | [`disaster-recovery.md`](disaster-recovery.md) | Compute instance is gone; full re-provision from zero (includes lost-all-admins recovery). |
-| [`restore-log.md`](../../plans/v3/runbooks/restore-log.md) | Append-only log of every restore drill (monthly cadence + any ad-hoc). |
+| [`restore-log.md`](restore-log.md) | Append-only log of every restore drill (monthly cadence + any ad-hoc). |
 | [`tailscale-ssh.md`](tailscale-ssh.md) | Joining the tailnet, pasting the ACL, host keys, break-glass when SSH is unreachable. |
 | [`user-admin.md`](user-admin.md) | Add / reset / remove / promote users; enforce last-admin invariant and data-isolation guarantee. |
 | [`drill.md`](drill.md) | Deploy a branch to the drill environment: `*-deploy` push, dispatch with TTL, PR gate, sweeper, boot logs. |

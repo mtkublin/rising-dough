@@ -127,7 +127,7 @@ Trigger only if the DB has zero live admins (ADR-0061 §3). The admin-bootstrap 
 
 - Confirm the uptime monitor (T-D44) is green again.
 - Confirm Scaleway cost alert (T-D45) is still armed.
-- Append an entry to [`restore-log.md`](../../plans/v3/runbooks/restore-log.md) with `env=prod-rebuild`, duration, and the recovery point used.
+- Append an entry to [`restore-log.md`](restore-log.md) with `env=prod-rebuild`, duration, and the recovery point used.
 - Rotate `GHCR_PAT` and the Litestream IAM key if compromise was the trigger. See §Secrets.
 
 ## Verification (end-to-end)

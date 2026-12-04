@@ -292,19 +292,19 @@ def test_chain_kind(command: str, kind: str) -> None:
 _RETIRED_CASES = [
     "docs/runs/2026-12-01-run.md",
     "docs/runs/sub/x.md",
-    "docs/plans/docs-diet/HANDOFF.md",
+    "docs/plans/x/HANDOFF.md",
     "docs/plans/a/b/HANDOFF-2.md",
-    "docs/plans/docs-diet/operator-decisions-2026-12-01.md",
-    "docs/plans/docs-diet/operator-options.md",
-    "docs/plans/docs-diet/operator-options-2026.txt",
-    "docs/plans/docs-diet/operator-review-2026-12-01.md",
+    "docs/plans/x/operator-decisions-2026-12-01.md",
+    "docs/plans/x/operator-options.md",
+    "docs/plans/x/operator-options-2026.txt",
+    "docs/plans/x/operator-review-2026-12-01.md",
 ]
 _ALLOWED_DOCS = [
-    "docs/plans/docs-diet/README.md",
+    "docs/plans/x/README.md",
     "docs/reference/x.md",
     "docs/adr/0156-x.md",
     "docs/runs.md",
-    "docs/plans/docs-diet/tasks.md",
+    "docs/plans/x/tasks.md",
 ]
 
 
