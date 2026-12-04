@@ -1,4 +1,4 @@
-# Issue DoR check (T-DD12): labels `needs-info` and comments the
+# Issue DoR check (T-DD12, T-FB09): skips needs-triage issues, labels `needs-info` and comments the
 # problems when an issue form is incomplete, removes the label once it passes. When an issue
 # is moved to Todo (native status, category `planned`) and fails, it goes back to Backlog.
 name: issues
@@ -47,8 +47,15 @@ jobs:
             Task|Feature|Bug) ;;
             *) echo "issue type '${kind}': not checked"; exit 0 ;;
           esac
+          # User reports (needs-triage) are exempt until the operator converts them (T-FB09).
+          if [ "$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("needs-triage") != null')" = "true" ]; then
+            echo "needs-triage: DoR skipped"; exit 0
+          fi
+          # Open blockers count only on the move to Todo (T-DD12); edits check the form only.
+          blockers=""
+          if [ "$EVENT_ACTION" = "status_changed" ]; then blockers="--with-blockers"; fi
           rc=0
-          uv run --no-project python scripts/issues/check_issue.py "$ISSUE_NUMBER" > check.txt || rc=$?
+          uv run --no-project python scripts/issues/check_issue.py "$ISSUE_NUMBER" $blockers > check.txt || rc=$?
           cat check.txt
           has_label="$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("needs-info") != null')"
           existing="$(gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/comments" --jq '.[]|select(.body|contains("<!-- issue-dor-check -->"))|.id' | head -1)"

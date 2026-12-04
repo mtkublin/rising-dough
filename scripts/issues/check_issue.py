@@ -5,8 +5,12 @@ Checks the issue-side fields only; the brief-side DoR stays in
 Pure core (``parse_form``, ``dor_problems``, ``transition_problems``) and a thin ``gh`` edge.
 
 Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] [--reason TEXT]
-                      [--move <state>] [--evidence TEXT]
-       Prints one problem per line, exit 1 if any. Without --transition: the DoR check.
+                      [--move <state>] [--evidence TEXT] [--with-blockers]
+       Prints one problem per line, exit 1 if any. Without --transition: the structural DoR
+       check (form, taxonomy labels); open blockers count only on the move to Todo
+       (--transition/--move ready, or --with-blockers for an issue already in Todo).
+       An issue labelled `needs-triage` skips the DoR entirely (T-FB09).
+       Dispatch (--move in-progress) refuses `operator` issues and `ideation` Features.
        --move <state>: run the transition gate, then set the native issue status and post
        one evidence comment (check output plus --evidence); on problems nothing is edited.
        States: ready (Todo), in-progress, in-review, closed (Done, closes), blocked (Backlog).
@@ -41,6 +45,8 @@ REQUIRED = {
     "Task": ("why", "acceptance_criteria", "owned_files", "docs_impact"),
     "Bug": ("repro", "expected_actual", "acceptance_criteria", "docs_impact"),
 }
+TRACKS = ("product", "platform", "devex", "ops")
+NEEDS_TRIAGE = "needs-triage"
 TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
 NO_RESPONSE = "_No response_"
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
@@ -126,8 +132,14 @@ def dor_problems(
     title: str,
     fields: dict[str, str],
     parent: int | None,
-    open_blockers: Sequence[int],
+    labels: Sequence[str] | None = None,
 ) -> list[str]:
+    """Structural DoR: form completeness and taxonomy. Open blockers are a Todo-gate concern.
+
+    ``labels=None`` skips the taxonomy check (callers that build an issue before it has labels).
+    """
+    if labels is not None and NEEDS_TRIAGE in labels:
+        return []
     problems = [
         f"missing field: {name}" for name in REQUIRED.get(kind, ()) if not _filled(fields.get(name))
     ]
@@ -144,12 +156,48 @@ def dor_problems(
             problems.append(f"task title must match T-<plan><n> <imperative>: {title}")
         if parent is None:
             problems.append("task has no parent issue")
-    problems += [f"blocked by open issue #{n}" for n in open_blockers]
+    if labels is not None:
+        problems += taxonomy_problems(kind, labels)
     return problems
 
 
-def _to_ready(current: str, _f: dict[str, str], _pr: str) -> list[str]:
-    return [] if current == "backlog" else ["ready needs the Backlog status as the current state"]
+def taxonomy_problems(kind: str, labels: Sequence[str]) -> list[str]:
+    """Label taxonomy (T-MT03): track on Features, ideation/planned on Features, area on Tasks."""
+    problems: list[str] = []
+    if kind == "Feature":
+        tracks = [x for x in labels if x.startswith("track:")]
+        if len(tracks) != 1 or tracks[0].removeprefix("track:") not in TRACKS:
+            problems.append(
+                f"feature needs exactly one track label ({', '.join(TRACKS)}): got "
+                f"{', '.join(tracks) or '(none)'}"
+            )
+        stage = [x for x in ("ideation", "planned") if x in labels]
+        if len(stage) != 1:
+            problems.append("feature needs exactly one of the labels ideation or planned")
+        if "parked" in labels and "ideation" not in labels:
+            problems.append("parked is only valid together with ideation")
+    if kind == "Task" and not any(x.startswith("area:") for x in labels):
+        problems.append("task needs at least one area label (area:*)")
+    return problems
+
+
+def blocker_problems(open_blockers: Sequence[int]) -> list[str]:
+    return [f"blocked by open issue #{n}" for n in open_blockers]
+
+
+def _to_ready(current: str, fields: dict[str, str], _pr: str) -> list[str]:
+    problems = []
+    if current != "backlog":
+        problems.append("ready needs the Backlog status as the current state")
+    problems += _ideation_problems(fields)
+    return problems
+
+
+def _ideation_problems(fields: dict[str, str]) -> list[str]:
+    labels = fields.get("labels", "").split(",")
+    if fields.get("issue_type") == "Feature" and "ideation" in labels:
+        return ["ideation feature: break it into tasks and switch to planned first"]
+    return []
 
 
 def _to_in_progress(current: str, fields: dict[str, str], _pr: str) -> list[str]:
@@ -158,6 +206,9 @@ def _to_in_progress(current: str, fields: dict[str, str], _pr: str) -> list[str]
         problems.append("in-progress needs the Todo status as the current state")
     if not _filled(fields.get("assignees")):
         problems.append("no owner assigned")
+    if "operator" in fields.get("labels", "").split(","):
+        problems.append("operator issue: the operator does it, never dispatch")
+    problems += _ideation_problems(fields)
     return problems
 
 
@@ -203,6 +254,8 @@ def transition_problems(
     fields: dict[str, str],
     pr_state: str,
     dor: Sequence[str] = (),
+    *,
+    blockers: Sequence[int] = (),
 ) -> list[str]:
     """Lifecycle gates. ``current``: status key; ``pr_state``: none, open or merged."""
     gate = _GATES.get(target)
@@ -211,6 +264,7 @@ def transition_problems(
     problems = gate(current, fields, pr_state)
     if target == "ready":
         problems += [f"DoR: {p}" for p in dor]
+        problems += blocker_problems(blockers)
     return problems
 
 
@@ -251,7 +305,9 @@ def _linked_pr_state(number: int, repo: str) -> str:
 
 def _view(number: int, repo: str) -> dict[str, Any]:
     flag = ["--repo", repo] if repo else []
-    out = _gh("issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType")
+    out = _gh(
+        "issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType,labels"
+    )
     issue: dict[str, Any] = json.loads(out)
     return issue
 
@@ -310,27 +366,38 @@ def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list
     return []
 
 
-def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
+def run(
+    number: int, repo: str, transition: str, reason: str, with_blockers: bool = False
+) -> list[str]:
     issue = _view(number, repo)
     fields = parse_form(issue["body"] or "")
     fields["assignees"] = ",".join(a["login"] for a in issue["assignees"])
+    labels = [lb["name"] for lb in issue.get("labels") or []]
+    fields["labels"] = ",".join(labels)
+    kind = (issue.get("issueType") or {}).get("name", "")
+    fields["issue_type"] = kind
     if reason:
         fields["blocked_reason"] = reason
-    kind = (issue.get("issueType") or {}).get("name", "")
     slug = repo or "{owner}/{repo}"
     parent_json = _api_or_none(f"repos/{slug}/issues/{number}/parent")
     parent = parent_json.get("number") if isinstance(parent_json, dict) else None
-    blockers = _api_or_none(f"repos/{slug}/issues/{number}/dependencies/blocked_by")
-    open_blockers = [
-        b["number"]
-        for b in (blockers if isinstance(blockers, list) else [])
-        if b.get("state") == "open"
-    ]
-    dor = dor_problems(kind, issue["title"], fields, parent, open_blockers)
+    open_blockers: list[int] = []
+    if transition == "ready" or with_blockers:
+        blockers = _api_or_none(f"repos/{slug}/issues/{number}/dependencies/blocked_by")
+        open_blockers = [
+            b["number"]
+            for b in (blockers if isinstance(blockers, list) else [])
+            if b.get("state") == "open"
+        ]
+    dor = dor_problems(kind, issue["title"], fields, parent, labels)
     if not transition:
-        return dor
+        if NEEDS_TRIAGE in labels or not with_blockers:
+            return dor
+        return dor + blocker_problems(open_blockers) + _ideation_problems(fields)
     pr_state = _linked_pr_state(number, slug) if transition in ("in-review", "closed") else "none"
-    return transition_problems(_status_of(number, repo), transition, fields, pr_state, dor)
+    return transition_problems(
+        _status_of(number, repo), transition, fields, pr_state, dor, blockers=open_blockers
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -341,13 +408,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reason", default="")
     parser.add_argument("--move", default="")
     parser.add_argument("--evidence", default="")
+    parser.add_argument("--with-blockers", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.move:
             problems = move(args.number, args.repo, args.move, args.reason, args.evidence)
             args.transition = args.move
         else:
-            problems = run(args.number, args.repo, args.transition, args.reason)
+            problems = run(args.number, args.repo, args.transition, args.reason, args.with_blockers)
     except RuntimeError as exc:
         print(f"FAIL gh: {exc}")
         return 1
