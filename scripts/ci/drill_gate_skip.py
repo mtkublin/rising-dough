@@ -20,12 +20,7 @@ SAFE_DIR = "docs"
 # Files under docs/ that a workflow or script reads at run time, so a change
 # is deploy-relevant. test_drill_gate_skip.py greps .github/ and scripts/ci/
 # and fails when one references a docs/ path missing from this list.
-DOCS_CONSUMED_BY_PIPELINE: tuple[str, ...] = (
-    "docs/reference/runbooks/restore-log.md",
-    # Transition: litestream-plaintext-cleanup.yml still names the old path until the operator
-    # applies the .github path patch (delete this entry then).
-    "docs/plans/v3/runbooks/restore-log.md",
-)
+DOCS_CONSUMED_BY_PIPELINE: tuple[str, ...] = ("docs/reference/runbooks/restore-log.md",)
 
 
 def _is_safe(path: str) -> bool:

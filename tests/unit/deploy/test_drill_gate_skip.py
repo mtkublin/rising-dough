@@ -258,11 +258,6 @@ REFERENCE_ONLY_DOCS = {
     "docs/reference/runbooks/disaster-recovery.md",
     "docs/reference/runbooks/drill.md",
     "docs/reference/runbooks/key-rotation.md",
-    # Transition (DD04): .github still names the old paths until the operator applies
-    # docs/plans/docs-diet/operator-patch-workflows.md; delete these three then.
-    "docs/plans/v3/runbooks/disaster-recovery.md",
-    "docs/plans/v3/runbooks/drill.md",
-    "docs/plans/v3/runbooks/key-rotation.md",
     # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot names, never read by a pipeline.
     "docs/CHANGELOG.md",
     "docs/adr/README.md",
