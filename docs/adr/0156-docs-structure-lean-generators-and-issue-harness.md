@@ -36,9 +36,9 @@ Measured on `main` 73f05c55 (`docs/plans/docs-diet/inventory.md`): `docs/` holds
    | Plan close | durable facts moved up, plan dir deleted in the closing PR; a guard fails on a plan whose tasks are all done |
    | CLAUDE.md | canonical-modules table points to `canonical_modules.toml`; handoff checklist shortened; the Databases section is kept verbatim |
 
-4. **Backlog home (D1): GitHub issues.** Plan = parent Feature issue with label `plan:<name>`; task = Task sub-issue titled `T-<plan><n> <imperative>` (T-ids stay the cross-reference key in ADRs and commits); "blocked by" replaces `-> T-xx`; bugs use the Bug type. Issue forms `.github/ISSUE_TEMPLATE/{feature,task,bug}.yml` require: why/context, testable acceptance criteria (at least one per task), scope out (feature), owned files (task), docs impact (none / requirements section / ADR new / ADR amend / reference), parent (task), and a Status section (feature). Field matrix: plan README, "Issue harness".
+4. **Backlog home (D1): GitHub issues.** Plan = parent Feature issue with label `plan:<name>`; task = Task sub-issue titled `T-<plan><n> <imperative>` (T-ids stay the cross-reference key in ADRs and commits); "blocked by" replaces `-> T-xx`; the kind is the native issue type (Feature, Task, Bug), not a label. Issue forms `.github/ISSUE_TEMPLATE/{feature,task,bug}.yml` require: why/context, testable acceptance criteria (at least one per task), scope out (feature), owned files (task), docs impact (none / requirements section / ADR new / ADR amend / reference), parent (task), and a Status section (feature). Field matrix: plan README, "Issue harness".
 
-5. **Issue lifecycle and gates.** Labels `status:triage` -> `status:ready` -> `status:in-progress` -> `status:in-review` -> closed (completed); side states `status:blocked` (reason required) and closed as not planned. Every move leaves an evidence comment.
+5. **Issue lifecycle and gates.** Native status Backlog -> Todo -> In progress -> In review -> Done (closes); blocked returns to Backlog (reason required) and closed as not planned. Every move leaves an evidence comment.
 
    | Move | Gate | Evidence |
    |---|---|---|
@@ -48,7 +48,7 @@ Measured on `main` 73f05c55 (`docs/plans/docs-diet/inventory.md`): `docs/` holds
    | in-review -> closed | merge; `just check-item` PASS, every AC ticked, declared docs impact present in the PR | check-item verdict |
    | any -> blocked | names the blocker issue or question | reason |
 
-   The DoR is the existing `brief-common.md` Definition of Ready and the DoD is `just check-item` (ADR-0150), extended with AC and docs-impact checks; no second gate set. `scripts/issues/check_issue.py` validates structure on open and edit (`issues.yml`, label `needs-info` on failure) and before dispatch. The orchestrator dispatches only `status:ready`.
+   The DoR is the existing `brief-common.md` Definition of Ready and the DoD is `just check-item` (ADR-0150), extended with AC and docs-impact checks; no second gate set. `scripts/issues/check_issue.py` validates structure on open, edit and move to Todo (`issues.yml`, label `needs-info` on failure) and before dispatch. The orchestrator dispatches only Todo issues.
 
 6. **Docs versus issue (threshold).** Docs hold what must stay true after the issue closes; issues hold what to do next. Test: "would someone in six months need to know why or what must hold?" Yes -> docs; no -> issue only.
 

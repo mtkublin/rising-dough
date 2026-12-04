@@ -7,9 +7,9 @@ Pure core (``parse_form``, ``dor_problems``, ``transition_problems``) and a thin
 Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] [--reason TEXT]
                       [--move <state>] [--evidence TEXT]
        Prints one problem per line, exit 1 if any. Without --transition: the DoR check.
-       --move <state>: run the transition gate, then relabel (closed: close) and post one
-       evidence comment (check output plus --evidence); on problems nothing is edited.
-       States: ready, in-progress, in-review, closed, blocked.
+       --move <state>: run the transition gate, then set the native issue status and post
+       one evidence comment (check output plus --evidence); on problems nothing is edited.
+       States: ready (Todo), in-progress, in-review, closed (Done, closes), blocked (Backlog).
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import re
 import subprocess  # nosec B404
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 
 # Form label (as GitHub renders the section heading) -> stable field id.
@@ -44,18 +45,57 @@ TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
 NO_RESPONSE = "_No response_"
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
 _AC_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+\S", re.MULTILINE)
-STATUS = "status:"
-TYPE_LABEL = "type:"
 
 
-def issue_kind(issue_type: str, labels: Sequence[str]) -> str:
-    """Native issue type, else the ``type:<kind>`` label (user-owned repos have no types)."""
-    if issue_type:
-        return issue_type
-    for label in labels:
-        if label.startswith(TYPE_LABEL):
-            return label.removeprefix(TYPE_LABEL).capitalize()
-    return ""
+@dataclass(frozen=True)
+class Status:
+    """A native issue status. Match by ``id`` (or a unique ``category``), never by name."""
+
+    key: str
+    id: int
+    name: str  # the value the REST ``status`` parameter takes on write
+    category: str
+
+
+STATUSES = (
+    Status("backlog", 2, "Backlog", "backlog"),
+    Status("todo", 3, "Todo", "planned"),
+    Status("in-progress", 4, "In progress", "started"),
+    Status("in-review", 8, "In review", "started"),
+    Status("done", 5, "Done", "completed"),
+)
+# Move state (CLI) -> status key; ``blocked`` has no native status: back to Backlog + reason.
+MOVE_TO = {
+    "ready": "todo",
+    "in-progress": "in-progress",
+    "in-review": "in-review",
+    "closed": "done",
+    "blocked": "backlog",
+}
+# Legacy ``status:<suffix>`` label (backfill only) -> status key.
+LEGACY_PREFIX = "status:"
+LEGACY_SUFFIXES = {
+    "triage": "backlog",
+    "ready": "todo",
+    "in-progress": "in-progress",
+    "in-review": "in-review",
+    "blocked": "backlog",
+}
+
+
+def status_by_key(key: str) -> Status:
+    return next(st for st in STATUSES if st.key == key)
+
+
+def status_key(status: dict[str, Any] | None) -> str:
+    """Key of a native ``status`` object ({id, name, category}); id first, then category."""
+    if not status:
+        return ""
+    for st in STATUSES:
+        if st.id == status.get("id"):
+            return st.key
+    same = [st for st in STATUSES if st.category == status.get("category")]
+    return same[0].key if len(same) == 1 else ""
 
 
 def parse_form(body: str) -> dict[str, str]:
@@ -108,33 +148,29 @@ def dor_problems(
     return problems
 
 
-def _to_ready(labels: Sequence[str], _f: dict[str, str], _pr: str) -> list[str]:
-    if f"{STATUS}triage" in labels:
-        return []
-    return ["ready needs status:triage as the current state"]
+def _to_ready(current: str, _f: dict[str, str], _pr: str) -> list[str]:
+    return [] if current == "backlog" else ["ready needs the Backlog status as the current state"]
 
 
-def _to_in_progress(labels: Sequence[str], fields: dict[str, str], _pr: str) -> list[str]:
+def _to_in_progress(current: str, fields: dict[str, str], _pr: str) -> list[str]:
     problems = []
-    if f"{STATUS}ready" not in labels:
-        problems.append("in-progress needs status:ready as the current state")
-    if f"{STATUS}blocked" in labels:
-        problems.append("issue is blocked")
+    if current != "todo":
+        problems.append("in-progress needs the Todo status as the current state")
     if not _filled(fields.get("assignees")):
         problems.append("no owner assigned")
     return problems
 
 
-def _to_in_review(labels: Sequence[str], _f: dict[str, str], pr_state: str) -> list[str]:
+def _to_in_review(current: str, _f: dict[str, str], pr_state: str) -> list[str]:
     problems = []
-    if f"{STATUS}in-progress" not in labels:
-        problems.append("in-review needs status:in-progress as the current state")
+    if current != "in-progress":
+        problems.append("in-review needs the In progress status as the current state")
     if pr_state not in ("open", "merged"):
         problems.append("no linked pull request (Closes #n)")
     return problems
 
 
-def _to_closed(_l: Sequence[str], fields: dict[str, str], pr_state: str) -> list[str]:
+def _to_closed(_c: str, fields: dict[str, str], pr_state: str) -> list[str]:
     problems = []
     if pr_state != "merged":
         problems.append("no merged pull request")
@@ -146,7 +182,7 @@ def _to_closed(_l: Sequence[str], fields: dict[str, str], pr_state: str) -> list
     return problems
 
 
-def _to_blocked(_l: Sequence[str], fields: dict[str, str], _pr: str) -> list[str]:
+def _to_blocked(_c: str, fields: dict[str, str], _pr: str) -> list[str]:
     if _filled(fields.get("blocked_reason")):
         return []
     return ["blocked needs the blocker issue or question"]
@@ -162,17 +198,17 @@ _GATES = {
 
 
 def transition_problems(
-    current_labels: Sequence[str],
+    current: str,
     target: str,
     fields: dict[str, str],
     pr_state: str,
     dor: Sequence[str] = (),
 ) -> list[str]:
-    """Gates of the lifecycle table. ``pr_state``: none, open or merged. ``dor``: dor_problems."""
+    """Lifecycle gates. ``current``: status key; ``pr_state``: none, open or merged."""
     gate = _GATES.get(target)
     if gate is None:
         return [f"unknown target state: {target}"]
-    problems = gate(current_labels, fields, pr_state)
+    problems = gate(current, fields, pr_state)
     if target == "ready":
         problems += [f"DoR: {p}" for p in dor]
     return problems
@@ -215,11 +251,18 @@ def _linked_pr_state(number: int, repo: str) -> str:
 
 def _view(number: int, repo: str) -> dict[str, Any]:
     flag = ["--repo", repo] if repo else []
-    out = _gh(
-        "issue", "view", str(number), *flag, "--json", "title,body,labels,assignees,issueType"
-    )
+    out = _gh("issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType")
     issue: dict[str, Any] = json.loads(out)
     return issue
+
+
+def _status_of(number: int, repo: str) -> str:
+    """Status key from the REST ``status`` object (``gh issue view`` has no such field)."""
+    slug = repo or "{owner}/{repo}"
+    status: dict[str, Any] | None = json.loads(_gh("api", f"repos/{slug}/issues/{number}"))[
+        "status"
+    ]
+    return status_key(status)
 
 
 def issue_fields(number: int, repo: str) -> dict[str, str]:
@@ -229,8 +272,9 @@ def issue_fields(number: int, repo: str) -> dict[str, str]:
 
 def evidence_comment(state: str, check_output: str, evidence: str) -> str:
     """The one comment a lifecycle move leaves on the issue."""
+    name = status_by_key(MOVE_TO[state]).name
     parts = [
-        f"Moved to `{STATUS}{state}`.",
+        f"Moved to `{name}` ({state}).",
         "",
         "Check output:",
         "```",
@@ -242,39 +286,37 @@ def evidence_comment(state: str, check_output: str, evidence: str) -> str:
     return "\n".join(parts)
 
 
-def edit_args(number: int, state: str, labels: Sequence[str]) -> list[list[str]]:
-    """The gh argv lists that apply a move (pure; the edge runs them)."""
-    if state == "closed":
-        return [["issue", "close", str(number)]]
-    old = [label for label in labels if label.startswith(STATUS) and label != f"{STATUS}{state}"]
-    cmd = ["issue", "edit", str(number), "--add-label", f"{STATUS}{state}"]
-    for label in old:
-        cmd += ["--remove-label", label]
-    return [cmd]
+def edit_args(number: int, state: str, repo: str = "") -> list[str]:
+    """The gh argv that applies a move: set the native status (Done closes the issue)."""
+    return status_args(number, MOVE_TO[state], repo)
+
+
+def status_args(number: int, key: str, repo: str = "") -> list[str]:
+    """The gh argv that sets the native status ``key`` (REST takes the status name)."""
+    slug = repo or "{owner}/{repo}"
+    name = status_by_key(key).name
+    return ["api", "--method", "PATCH", f"repos/{slug}/issues/{number}", "-f", f"status={name}"]
 
 
 def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list[str]:
-    """Gate, then relabel and comment. Returns the problems; nothing is edited when any."""
+    """Gate, then set the status and comment. Returns the problems; nothing is edited when any."""
     problems = run(number, repo, state, reason)
     if problems:
         return problems
     flag = ["--repo", repo] if repo else []
-    labels = [label["name"] for label in _view(number, repo)["labels"]]
     body = evidence_comment(state, f"PASS issue #{number} -> {state}", evidence)
-    for args in edit_args(number, state, labels):
-        _gh(*args, *flag)
+    _gh(*edit_args(number, state, repo))
     _gh("issue", "comment", str(number), *flag, "--body", body)
     return []
 
 
 def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
     issue = _view(number, repo)
-    labels = [label["name"] for label in issue["labels"]]
     fields = parse_form(issue["body"] or "")
     fields["assignees"] = ",".join(a["login"] for a in issue["assignees"])
     if reason:
         fields["blocked_reason"] = reason
-    kind = issue_kind((issue.get("issueType") or {}).get("name", ""), labels)
+    kind = (issue.get("issueType") or {}).get("name", "")
     slug = repo or "{owner}/{repo}"
     parent_json = _api_or_none(f"repos/{slug}/issues/{number}/parent")
     parent = parent_json.get("number") if isinstance(parent_json, dict) else None
@@ -288,7 +330,7 @@ def run(number: int, repo: str, transition: str, reason: str) -> list[str]:
     if not transition:
         return dor
     pr_state = _linked_pr_state(number, slug) if transition in ("in-review", "closed") else "none"
-    return transition_problems(labels, transition, fields, pr_state, dor)
+    return transition_problems(_status_of(number, repo), transition, fields, pr_state, dor)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

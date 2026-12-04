@@ -7,7 +7,7 @@ Ready: do not dispatch it; finish planning or send an `explorer` first.
 
 ## Definition of Ready (all must hold before dispatch)
 
-- [ ] Goal in one line, the task id(s) it implements, and the issue number; the issue passes `just issue-check N` and is `status:ready`.
+- [ ] Goal in one line, the task id(s) it implements, and the issue number; the issue passes `just issue-check N` and is in Todo.
 - [ ] Owned files (exact paths or narrow globs) and the files it must not touch.
 - [ ] Pre-assigned ADR / migration numbers, or `none`.
 - [ ] Numbered steps, each naming its file and function and a check command with the expected result.

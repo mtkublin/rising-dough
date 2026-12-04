@@ -59,7 +59,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 ## 4. Step 1: plan waves and items
 
 1. Read the request, the relevant `docs/requirements.md` parts, the plan's ready tasks
-   (`gh issue list --label plan:<name> --label status:ready`; `gh issue view N`), the CLAUDE.md
+   (`gh issue list --label plan:<name>`, native status Todo; `gh issue view N`), the CLAUDE.md
    Canonical modules table and the covering ADRs. Delegate wide reading to an `explorer` with
    numbered questions. Legacy plans (`docs/plans/<plan>/tasks.md`, not yet imported) keep tasks.md and scribe ✅ marks until import (the run narrative goes to the PR description).
 2. **Docs first, by the threshold table** (ADR-0156 §6). The ADR / requirement text the issue's
@@ -83,7 +83,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
    fragments, `static/rd/css/main.css`; `tests/conftest.py`.
 7. **Steps.** Write each item's brief as numbered steps with a check command each, and acceptance
    criteria as commands. The brief must pass the Definition of Ready in brief-common.md. Dispatch
-   only `status:ready` issues: `just issue-check N` first, then
+   only Todo issues: `just issue-check N` first, then
    `just issue-move N in-progress --evidence "<branch>"`.
 8. **Model per item (ADR-0150 §3).** `implementer` on Haiku only if: at most 2 source files plus
    their tests; no new public function, schema, SQL or migration; every step copies a named
