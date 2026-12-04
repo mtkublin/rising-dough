@@ -37,3 +37,17 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 - The gate is an upgrade drill on one VM: baseline is the newest successful `prod` deployment (ancestor of `main`, image present, else fail closed); seed `data/demo.sqlite` and marker rows; upgrade to the PR head (in place, or the replacing path when the PR plan replaces the VM; a plan that contradicts detection fails); roll back to the baseline image (in place only). `drill-gate` is `success` only if every phase passed; the failure text names the phase (ADR-0149 §1 to §7).
 - `tests/unit/deploy/test_compose_upgrade_in_place.py` fails when a compose network of the latest `v*` tag changes definition under the same name (ADR-0099 amendment T-Q305).
 - Every PR to `main` needs `drill-gate` on its head SHA. `drill-gate-skip.yml` (`pull_request_target`, base-branch code, `statuses: write` only) posts `success` without a VM only when every changed path is under `docs/` (carve-out: `docs/plans/v3/runbooks/restore-log.md`). Anything else, an empty diff, `..` paths or 3000 files means the real gate. Pipeline files may not consume a skippable path (`tests/unit/deploy/test_drill_gate_skip.py`). The verdict is posted only if the live PR head SHA equals the event SHA (ADR-0121 §1 to §4, amendment 2026-11-21).
+
+## Config choices (T-DD11)
+
+Choices in `.github/**` and `terraform/**` (no comment there: it would make a workflow or deploy PR). Choice, why, ADR (historical).
+
+- CI has one matrix row, `ubuntu-latest` + Python 3.12, matching prod (ADR-0018).
+- Zone `pl-waw-2`, image `ubuntu_noble`; the region stays `pl-waw` so buckets are unaffected; if the zone sells out, override `scaleway_zone` in tfvars (ADR-0084).
+- Terraform `>= 1.10.0` (state locking), one pin (1.17.1) in `terraform/.terraform-version` and every `terraform_version` in workflows; bump together (ADR-0090).
+- `cloud_init` is `sensitive(local.user_data)` and `terraform/scripts/mask_plan.py` masks plan output, so plans never print user-data secrets; `plan.bin` is not uploaded (ADR-0098).
+- Trivy image scan uses `ignore-unfixed: true`: fail only on findings a rebuild can fix; the runtime stage runs `apt-get upgrade -y` (ADR-0103).
+- Litestream replicate config has `identities` as well as `recipients`, and `litestream-entrypoint.sh` forces one new encrypted generation per host (marker file) (ADR-0114).
+- Drill tailnet name is `budget-planner-drill-<github.run_id>` (variable `drill_run_id`), so runs never collide (ADR-0116).
+- Root volume is `l_ssd`, 10 GB, pinned by a render test against provider default drift (ADR-0118).
+- Drill age key pair is a Terraform resource in the drill's own state; the `age` provider is pinned `= 0.1.3`; the root `.terraform.lock.hcl` is committed (ADR-0135).

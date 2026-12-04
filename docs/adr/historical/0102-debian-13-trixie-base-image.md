@@ -1,6 +1,6 @@
 # ADR-0102: Debian 13 (trixie) Base Image
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into Dockerfile
 - **Date**: 2026-11-13
 - **Relates to**: ADR-0099, T-D13, T-D101, T-D114
 - **Amends**: ADR-0032 section 2 (container base image). Nothing is superseded.

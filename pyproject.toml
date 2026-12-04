@@ -49,6 +49,8 @@ dev = [
   "import-linter>=2.17",
   "types-pyyaml>=6.0.12.20261113",
   "xenon>=0.9",
+  # Dev only (visual compare PNG decode in tests/visual/handoff.py, never imported by src/);
+  # one C call (Image.tobytes) where numpy has no PNG decoder (ADR-0153, historical).
   "pillow>=10.4",
 ]
 

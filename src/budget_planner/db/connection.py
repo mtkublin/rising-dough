@@ -12,7 +12,7 @@ Every connection returned here has:
 - `isolation_level = None` so transactions are managed explicitly.
 - `check_same_thread = False` so a request-scoped connection can cross the
   anyio worker-thread boundary between a sync FastAPI dependency and the
-  sync endpoint it feeds (see ADR-0029). Connections remain request-scoped
+  sync endpoint it feeds (ADR-0029, historical). Connections remain request-scoped
   and are never shared concurrently across threads.
 
 Bypassing :func:`get_connection` to open a raw ``sqlite3.connect(...)`` is a

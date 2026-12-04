@@ -1,6 +1,6 @@
 # ADR-0017: Pre-commit Stack & Using Ruff Instead of Black
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into .pre-commit-config.yaml
 - **Date**: 2026-10-23
 
 ## Context

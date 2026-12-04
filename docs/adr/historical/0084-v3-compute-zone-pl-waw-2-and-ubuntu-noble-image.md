@@ -1,9 +1,9 @@
 # ADR-0084: v3 Compute Zone `pl-waw-2` and Ubuntu 24.04 (`ubuntu_noble`) Image Slug
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-04
-- **Amends**: [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md) §Decision and "Region / zone"
-- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md) (Terraform owns the instance), operator checklist decision D1, T-D24 (compute module), T-D25 / T-D27 (first applies), T-D62 (this change)
+- **Amends**: [ADR-0032](../0032-v3-remote-deployment-scaleway-stardust-warsaw.md) §Decision and "Region / zone"
+- **Related**: [ADR-0035](../0035-v3-infrastructure-as-code-terraform.md) (Terraform owns the instance), operator checklist decision D1, T-D24 (compute module), T-D25 / T-D27 (first applies), T-D62 (this change)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR-0114: Litestream Replicate Config Carries the Age Identity; One Forced New Generation
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-18
 - **Amends**: ADR-0078 §3 (age replica encryption)
 - **Relates to**: ADR-0034 §3, ADR-0111, ADR-0112
