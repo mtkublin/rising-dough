@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-22
-- **Relates to**: [ADR-0119](0119-replication-freshness-health-path.md) (same shape), [ADR-0145](0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md), [ADR-0033](0033-auth-session-model.md) section 5, [ADR-0140](0140-canonical-clock-and-today-dependency.md)
+- **Relates to**: [ADR-0119](0119-replication-freshness-health-path.md) (same shape), [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md), [ADR-0033](0033-auth-session-model.md) section 5, [ADR-0140](0140-canonical-clock-and-today-dependency.md)
 - **Task**: T-Q292 (operator decision 2026-11-22, Q39)
 
 ## Context

@@ -44,17 +44,12 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0082 | [v4 Account Lifecycle Under Encryption — Onboarding, Credentials, Recovery, Migration](0082-v4-account-lifecycle-recovery-and-migration.md) (amends ADR-0061, ADR-0069, ADR-0073, ADR-0074, ADR-0075) |
 | 0083 | [v4 Right to Be Forgotten, Data Portability, Retention Schedule, Keyless Operations](0083-v4-right-to-be-forgotten-portability-and-retention.md) (amends ADR-0019, ADR-0034, ADR-0061, ADR-0073, ADR-0078) |
 | 0084 | [v3 Compute Zone `pl-waw-2` and Ubuntu 24.04 (`ubuntu_noble`) Image Slug](0084-v3-compute-zone-pl-waw-2-and-ubuntu-noble-image.md) (amends ADR-0032) |
-| 0085 | [Budget "Left" Counts Only Commitments in Budgeted Categories](0085-budget-left-counts-only-budgeted-commitments.md) (amends ADR-0039, ADR-0041; amended by ADR-0092) |
-| 0086 | [Formula Sources Honour Per-Occurrence Overrides in Chains](0086-formula-source-overrides-honoured-in-chains.md) (clarifies ADR-0046, ADR-0047) |
-| 0087 | [Forecast Honours Recurring `next_due`](0087-forecast-honours-recurring-next-due.md) (amends ADR-0043) |
 | 0088 | [DNS Zone Is Not Owned by Any Env Terraform State](0088-dns-zone-not-owned-by-env-state.md) (amends ADR-0035) |
-| 0089 | [Accounts Tab Planned Net per Account](0089-accounts-planned-net-per-account.md) (relates to ADR-0085, ADR-0087) |
 | 0090 | [Terraform >= 1.10 Minimum and CI Pin to 1.17.1](0090-terraform-minimum-1-10-ci-pin.md) (amends ADR-0035) |
 | 0091 | [Bucket Policy Is an Explicit Allow-List; Per-Env Isolation](0091-bucket-policy-allow-list-per-env-isolation.md) (amends ADR-0035, ADR-0032) |
 | 0092 | [Drill in Its Own Scaleway Project; Stable Restore-Reader Principal](0092-drill-in-separate-scaleway-project.md) (supersedes ADR-0091 shared-project assumption; relates to ADR-0088, ADR-0035) |
 | 0093 | [CI Terraform Inputs via TF_VAR_* from Environment Secrets](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md) (amends ADR-0092 §4, ADR-0078 §3; amended 2026-11-19, T-D159: non-secret flags such as `MANAGED_DNS_ZONE` are variables) |
 | 0094 | [SSH Only Over Tailscale; Port 22 Closed to the Internet](0094-ssh-only-over-tailscale-port-22-closed.md) (amends ADR-0035, ADR-0032; relates to ADR-0037, ADR-0069, ADR-0088) |
-| 0095 | [Budget `committed` Converts to Base Currency](0095-budget-committed-converts-to-base-currency.md) (amends ADR-0085) |
 | 0096 | [Terraform State Bucket Bootstrapped by a Separate Terraform Root Stack](0096-terraform-state-bootstrap-stack.md) (amends ADR-0035 §4; relates to ADR-0091, ADR-0093) |
 | 0097 | [Per-Batch CI in Orchestrator Mode; Fast Pre-commit Pytest](0097-per-batch-ci-policy-and-fast-precommit-pytest.md) (amends ADR-0066; relates to ADR-0027) |
 | 0098 | [Keep Rendered User-Data Secrets Out of Plan Output](0098-keep-rendered-user-data-secrets-out-of-plan-output.md) (relates to ADR-0032, ADR-0094) |
@@ -64,7 +59,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0102 | [Debian 13 (trixie) Base Image](0102-debian-13-trixie-base-image.md) (amends ADR-0032; relates to ADR-0099) |
 | 0103 | [Image Scan Ignores Unfixed OS CVEs; Runtime Stage Applies Debian Upgrades](0103-image-scan-ignores-unfixed-os-cves.md) (amends ADR-0102; relates to ADR-0032, ADR-0099) |
 | 0104 | [Env-Stack IAM Moves to the Local Bootstrap; CI Loses IAMManager](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md) (amends ADR-0100; relates to ADR-0091, ADR-0092, ADR-0098, ADR-0099) |
-| 0105 | [Committed Includes Every Overdue Unpromoted Item](0105-committed-includes-all-overdue-items.md) (amends ADR-0039; relates to ADR-0043, ADR-0085, ADR-0087, ADR-0089) |
 | 0106 | [UI Behaviour Test Harness Ahead of the Sourdough Redesign](0106-ui-behaviour-test-harness.md) (amends ADR-0027 §4; relates to ADR-0107, ADR-0066, ADR-0097); accepted 2026-11-21; amended 2026-11-22: pixel parity against the handoff (fixture seeded from handoff data, references from the pinned container, strict tolerance) |
 | 0107 | [Sourdough Redesign Built Solely From the Designer Handoff](0107-sourdough-redesign-from-designer-handoff.md) (supersedes ADR-0052, ADR-0053, ADR-0055, ADR-0050 visual direction; amends ADR-0027 §1–§3, ADR-0054, ADR-0056; relates to ADR-0106, ADR-0099) |
 | 0108 | [Faster CI — Parallel Tests, Change-Based Inner Loop, Full Suite at the Gates](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (amends ADR-0097, ADR-0018; relates to ADR-0066, ADR-0099, ADR-0106) |
@@ -82,31 +76,23 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0121 | [Drill-Gate Skip for Non-Deploy PRs](0121-drill-gate-skip-for-non-deploy-prs.md) (amends ADR-0099; amended 2026-11-21: docs-only allowlist, head-SHA-bound verdict, T-Q238; relates to ADR-0115) |
 | 0122 | [Domain Audit Rows Record Owner and Actor](0122-domain-audit-rows-record-owner-and-actor.md) (amends ADR-0019, ADR-0022, ADR-0061, ADR-0073; relates to ADR-0078) |
 | 0123 | [Frontend Stays Server-Rendered (Jinja + HTMX); No SPA Framework; Animation via CSS and Web APIs](0123-frontend-stays-server-rendered-no-spa-framework.md) (renumbered from 0112; relates to ADR-0107, ADR-0027, ADR-0080, ADR-0081) |
-| 0124 | [Savings Goals — Envelope Allocations and Net-Worth Goals](0124-savings-goals-envelopes-and-net-worth.md) (relates to ADR-0006, ADR-0019, ADR-0042, ADR-0056, ADR-0061, ADR-0081, ADR-0125) |
-| 0125 | [The Sourdough Starter — Feed Signals, Health Score, Milestones, Shelf](0125-sourdough-starter-rules.md) (amended by ADR-0128; amends ADR-0011; relates to ADR-0124, ADR-0123, ADR-0041, ADR-0081) |
 | 0127 | [A Prod VM Replacement Is Safe Unattended](0127-safe-prod-vm-replacement.md) (amended 2026-11-19: drain before the replacing apply, T-D157; the drain-capable agent ships before the first replacing release, T-D158; amends ADR-0071, ADR-0094, ADR-0111, ADR-0118; relates to ADR-0034, ADR-0099, ADR-0110, ADR-0114) |
-| 0128 | [Starter Tuning From Simulation](0128-starter-tuning-from-simulation.md) (amends ADR-0125; relates to ADR-0124, ADR-0014, ADR-0041) |
 | 0130 | [Prevention Regime and Full Architectural Compliance](0130-prevention-regime-and-full-architectural-compliance.md) (amends ADR-0007, ADR-0021, ADR-0022, ADR-0066, ADR-0120; relates to ADR-0120, ADR-0097, ADR-0108, ADR-0099, ADR-0107, ADR-0131) |
 | 0131 | [Mutation Testing Policy](0131-mutation-testing-policy.md) (relates to ADR-0130, ADR-0120, ADR-0108) |
 | 0132 | [CI Environments Are Split by Data Sensitivity; Prod Replica Read Material Lives in One Gated Environment](0132-ci-environments-split-by-data-sensitivity.md) (amends ADR-0099, ADR-0100; relates to ADR-0101, ADR-0093, ADR-0104, ADR-0111, ADR-0121, ADR-0130) |
 | 0133 | [Proxy-Set Client Identity and Bounded Auth Audit Text](0133-proxy-set-client-identity-and-bounded-auth-audit-text.md) (amends ADR-0072; relates to ADR-0032, ADR-0036) |
-| 0134 | [Redesign scope decisions from the T-UT06 designer change request](0134-redesign-scope-decisions-from-the-designer-change-request.md) (relates to ADR-0061, ADR-0099, ADR-0107, ADR-0113, ADR-0123, ADR-0106) |
 | 0135 | [Per-Drill Litestream Age Key Pair Generated in Terraform](0135-per-drill-age-keypair-in-terraform.md) (amends ADR-0132, ADR-0078; relates to ADR-0093, ADR-0101, ADR-0111) |
-| 0136 | [Soft-Deleted Accounts Are Excluded From Balances, Stats and Converters](0136-soft-deleted-accounts-excluded-from-balances-stats-converters.md) (relates to ADR-0130, ADR-0008) |
 | 0137 | [Write Transactions Begin IMMEDIATE and Guard Reads Live Inside Them](0137-begin-immediate-and-guard-reads-inside-the-transaction.md) (amends ADR-0019, ADR-0022; relates to ADR-0061, ADR-0073) |
-| 0138 | [The Budget Period Is a Half-Open `[start, end)` Window Owned by `domain/periods.py`](0138-half-open-budget-period-window.md) (amends ADR-0041, ADR-0064, ADR-0085; relates to ADR-0130) |
 | 0139 | [Canonical FX Converter: Cache-Only per Request, One Missing-Rate Policy, Explicit Live Refresh](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (amends ADR-0006; relates to ADR-0008, ADR-0021, ADR-0130) |
 | 0140 | [One Clock, a `today` Dependency, and One Rounding Helper Module](0140-canonical-clock-and-today-dependency.md) (amends ADR-0007, ADR-0006; relates to ADR-0130, ADR-0139) |
 | 0141 | [One Amount Parser and Bounded Request Parameters](0141-one-amount-parser-and-bounded-request-parameters.md) (relates to ADR-0006, ADR-0008, ADR-0130) |
 | 0142 | [CRUD Service Entry Points; Routers Never Import Repositories](0142-crud-service-entry-points-routers-never-import-repositories.md) (amends ADR-0021; relates to ADR-0019, ADR-0022, ADR-0130, ADR-0107) |
 | 0143 | [One HTMX Event and Toast Contract; Error Flashes Always Swap](0143-htmx-event-and-error-flash-contract.md) (relates to ADR-0002, ADR-0113, ADR-0130, ADR-0141) |
 | 0144 | [Pure-ASGI Middleware; the `[[framework]]` Category Is What Starlette Forces](0144-pure-asgi-middleware-and-framework-class-allowlist.md) (amends ADR-0130; relates to ADR-0021, ADR-0033, ADR-0070) |
-| 0145 | [NBP Table A as the FX Source, Refreshed by an In-App Daily Task](0145-nbp-table-a-daily-fx-refresh-in-app-task.md) (amends ADR-0139; supersedes the frankfurter source of F7.4; relates to ADR-0021, ADR-0078, ADR-0099, ADR-0140) |
 | 0146 | [An FX Freshness Health Path for the External Monitor](0146-fx-freshness-health-path.md) (amends ADR-0145; relates to ADR-0119, ADR-0139, ADR-0033, ADR-0140) |
 | 0147 | [Handoff Parity Method: CI-Rendered References, Cluster Cap and a Data Overlay](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (amends ADR-0106 amendment 2026-11-22, ADR-0107 §1; amended 2026-11-26: operator decisions (overlay op `insert_row`, `picker-handoff-list` modifier, intended differences); relates to ADR-0027, ADR-0134, ADR-0148) |
 | 0149 | [The Drill Gate Upgrades a Running Host From the Prod Version](0149-drill-gate-is-an-upgrade-from-the-prod-version.md) (amends ADR-0099; relates to ADR-0071, ADR-0111, ADR-0115, ADR-0121, ADR-0127, ADR-0132, ADR-0135) |
 | 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; amended 2026-11-26: remote-session and CI lessons; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
-| 0151 | [Designer Follow-up Answers (2026-11-23) and Where Their Backend Deltas Land](0151-designer-follow-up-answers-2026-11-23.md) (amends ADR-0148, ADR-0134; relates to ADR-0147, ADR-0008, ADR-0048, ADR-0025, ADR-0139) |
 | 0152 | [Contract Tests Pin Behaviour, Not Dialog Transport](0152-contract-tests-pin-behaviour-not-dialog-transport.md) (amends ADR-0107 guardrail; relates to ADR-0143, ADR-0120) |
 | 0153 | [Pillow as a Dev-Only Dependency for the Visual Compare Decode](0153-pillow-dev-dependency-for-visual-compare-decode.md) (amends ADR-0107; relates to ADR-0130, ADR-0027) |
 | 0154 | [Accepted UI Screenshots Replace the Handoff References](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (accepted 2026-11-27 on operator UI acceptance, implementation T-UR65; supersedes in part ADR-0147; relates to ADR-0027, ADR-0106, ADR-0121) |
@@ -171,7 +157,21 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0074 | [Password Change — Policy, Audit Shape, and Forced-Rotation Responses](historical/0074-password-change-policy-and-forced-rotation.md) (amends ADR-0061 §4) |
 | 0075 | [Security Controls Live in Settings — Security Tab, Redirects, Forced-Rotation Page](historical/0075-security-controls-live-in-settings.md) (amends ADR-0070, ADR-0073, ADR-0074) |
 | 0077 | [Retire Legacy Home Page; Today Is the Landing Page](historical/0077-retire-legacy-home-page.md) (amends ADR-0051, ADR-0023, ADR-0070 §4) |
+| 0085 | [Budget "Left" Counts Only Commitments in Budgeted Categories](historical/0085-budget-left-counts-only-budgeted-commitments.md) (amends ADR-0039, ADR-0041; amended by ADR-0092) |
+| 0086 | [Formula Sources Honour Per-Occurrence Overrides in Chains](historical/0086-formula-source-overrides-honoured-in-chains.md) (clarifies ADR-0046, ADR-0047) |
+| 0087 | [Forecast Honours Recurring `next_due`](historical/0087-forecast-honours-recurring-next-due.md) (amends ADR-0043) |
+| 0089 | [Accounts Tab Planned Net per Account](historical/0089-accounts-planned-net-per-account.md) (relates to ADR-0085, ADR-0087) |
+| 0095 | [Budget `committed` Converts to Base Currency](historical/0095-budget-committed-converts-to-base-currency.md) (amends ADR-0085) |
+| 0105 | [Committed Includes Every Overdue Unpromoted Item](historical/0105-committed-includes-all-overdue-items.md) (amends ADR-0039; relates to ADR-0043, ADR-0085, ADR-0087, ADR-0089) |
 | 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](historical/0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
+| 0124 | [Savings Goals — Envelope Allocations and Net-Worth Goals](historical/0124-savings-goals-envelopes-and-net-worth.md) (relates to ADR-0006, ADR-0019, ADR-0042, ADR-0056, ADR-0061, ADR-0081, ADR-0125) |
+| 0125 | [The Sourdough Starter — Feed Signals, Health Score, Milestones, Shelf](historical/0125-sourdough-starter-rules.md) (amended by ADR-0128; amends ADR-0011; relates to ADR-0124, ADR-0123, ADR-0041, ADR-0081) |
 | 0126 | [Goals and Starter UI Built From a Designer Handoff Extending the Redesign](historical/0126-gamification-design-handoff.md) (amended by ADR-0129; relates to ADR-0107, ADR-0123, ADR-0113, ADR-0106) |
+| 0128 | [Starter Tuning From Simulation](historical/0128-starter-tuning-from-simulation.md) (amends ADR-0125; relates to ADR-0124, ADR-0014, ADR-0041) |
 | 0129 | [The Goals and Starter Handoff Is Vendored as Its Own Folder, Delivered in One Drop](historical/0129-goals-starter-handoff-vendored-standalone.md) (amends ADR-0126; relates to ADR-0107, ADR-0113, ADR-0123, ADR-0124, ADR-0125, ADR-0106) |
+| 0134 | [Redesign scope decisions from the T-UT06 designer change request](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md) (relates to ADR-0061, ADR-0099, ADR-0107, ADR-0113, ADR-0123, ADR-0106) |
+| 0136 | [Soft-Deleted Accounts Are Excluded From Balances, Stats and Converters](historical/0136-soft-deleted-accounts-excluded-from-balances-stats-converters.md) (relates to ADR-0130, ADR-0008) |
+| 0138 | [The Budget Period Is a Half-Open `[start, end)` Window Owned by `domain/periods.py`](historical/0138-half-open-budget-period-window.md) (amends ADR-0041, ADR-0064, ADR-0085; relates to ADR-0130) |
+| 0145 | [NBP Table A as the FX Source, Refreshed by an In-App Daily Task](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md) (amends ADR-0139; supersedes the frankfurter source of F7.4; relates to ADR-0021, ADR-0078, ADR-0099, ADR-0140) |
 | 0148 | [Redesign Backend Preconditions Ship in Their Own Release, Before the Migration](historical/0148-redesign-backend-preconditions-released-first.md) (amends ADR-0134, ADR-0107 §8–§9; relates to ADR-0099, ADR-0061, ADR-0073, ADR-0106, ADR-0147) |
+| 0151 | [Designer Follow-up Answers (2026-11-23) and Where Their Backend Deltas Land](historical/0151-designer-follow-up-answers-2026-11-23.md) (amends ADR-0148, ADR-0134; relates to ADR-0147, ADR-0008, ADR-0048, ADR-0025, ADR-0139) |

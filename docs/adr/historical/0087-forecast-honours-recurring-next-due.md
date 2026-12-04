@@ -1,8 +1,8 @@
 # ADR-0087: Forecast Honours Recurring `next_due` (No Re-Projection of Promoted Occurrences)
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.5 (F5.5b)
 - **Date**: 2026-11-06
-- **Amends**: [ADR-0043](historical/0043-forecast-tab-monthly-horizon-and-table.md)
+- **Amends**: [ADR-0043](0043-forecast-tab-monthly-horizon-and-table.md)
 
 ## Context
 
