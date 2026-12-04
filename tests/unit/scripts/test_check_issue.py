@@ -117,87 +117,93 @@ def test_bug_needs_repro_and_expected_actual() -> None:
     ]
 
 
-def test_issue_kind_prefers_native_type_then_type_label() -> None:
-    assert ci.issue_kind("Bug", ["type:task"]) == "Bug"
-    assert ci.issue_kind("", ["status:ready", "type:task"]) == "Task"
-    assert ci.issue_kind("", ["type:feature"]) == "Feature"
-    assert ci.issue_kind("", ["status:ready"]) == ""
-
-
 def test_unknown_type_is_a_problem() -> None:
     assert ci.dor_problems("", TITLE, good(), 7, []) == ["unknown issue type: (none)"]
 
 
-def test_ready_needs_triage_and_clean_dor() -> None:
-    assert ci.transition_problems(["status:triage"], "ready", {}, "none", []) == []
-    assert ci.transition_problems(
-        ["status:triage"], "ready", {}, "none", ["missing field: why"]
-    ) == ["DoR: missing field: why"]
-    assert ci.transition_problems(["status:ready"], "ready", {}, "none", []) == [
-        "ready needs status:triage as the current state"
+BACKLOG = "backlog"
+
+
+def test_status_key_matches_by_id_then_unique_category_never_name() -> None:
+    assert ci.status_key({"id": 2, "name": "Backlog", "category": "backlog"}) == "backlog"
+    assert ci.status_key({"id": 3, "name": "x", "category": "planned"}) == "todo"
+    assert ci.status_key({"id": 4, "name": "x", "category": "started"}) == "in-progress"
+    assert ci.status_key({"id": 8, "name": "x", "category": "started"}) == "in-review"
+    assert ci.status_key({"id": 5, "name": "Todo", "category": "completed"}) == "done"
+    assert ci.status_key({"id": 99, "name": "Todo", "category": "planned"}) == "todo"
+    assert ci.status_key({"id": 99, "name": "In progress", "category": "started"}) == ""
+    assert ci.status_key(None) == ""
+
+
+def test_ready_needs_backlog_and_clean_dor() -> None:
+    assert ci.transition_problems(BACKLOG, "ready", {}, "none", []) == []
+    assert ci.transition_problems(BACKLOG, "ready", {}, "none", ["missing field: why"]) == [
+        "DoR: missing field: why"
+    ]
+    assert ci.transition_problems("todo", "ready", {}, "none", []) == [
+        "ready needs the Backlog status as the current state"
     ]
 
 
-def test_in_progress_needs_owner_and_not_blocked() -> None:
-    labels = ["status:ready"]
-    assert ci.transition_problems(labels, "in-progress", {"assignees": "bot"}, "none") == []
-    assert ci.transition_problems(labels, "in-progress", {}, "none") == ["no owner assigned"]
-    both = ["status:ready", "status:blocked"]
-    assert ci.transition_problems(both, "in-progress", {"assignees": "bot"}, "none") == [
-        "issue is blocked"
+def test_in_progress_needs_todo_and_owner() -> None:
+    owner = {"assignees": "bot"}
+    assert ci.transition_problems("todo", "in-progress", owner, "none") == []
+    assert ci.transition_problems("todo", "in-progress", {}, "none") == ["no owner assigned"]
+    assert ci.transition_problems(BACKLOG, "in-progress", owner, "none") == [
+        "in-progress needs the Todo status as the current state"
     ]
 
 
-def test_in_review_needs_a_linked_pr() -> None:
-    labels = ["status:in-progress"]
-    assert ci.transition_problems(labels, "in-review", {}, "open") == []
-    assert ci.transition_problems(labels, "in-review", {}, "none") == [
+def test_in_review_needs_in_progress_and_a_linked_pr() -> None:
+    assert ci.transition_problems("in-progress", "in-review", {}, "open") == []
+    assert ci.transition_problems("in-progress", "in-review", {}, "none") == [
         "no linked pull request (Closes #n)"
+    ]
+    assert ci.transition_problems("todo", "in-review", {}, "open") == [
+        "in-review needs the In progress status as the current state"
     ]
 
 
 def test_closing_needs_merged_pr_and_all_criteria_ticked() -> None:
     ticked = {"acceptance_criteria": "- [x] a\n- [X] b"}
-    assert ci.transition_problems([], "closed", ticked, "merged") == []
-    assert ci.transition_problems([], "closed", good(), "merged") == [
+    assert ci.transition_problems("in-review", "closed", ticked, "merged") == []
+    assert ci.transition_problems("in-review", "closed", good(), "merged") == [
         "1 acceptance criteria not ticked"
     ]
-    assert ci.transition_problems([], "closed", ticked, "open") == ["no merged pull request"]
-    assert ci.transition_problems([], "closed", {}, "merged") == [
+    assert ci.transition_problems("in-review", "closed", ticked, "open") == [
+        "no merged pull request"
+    ]
+    assert ci.transition_problems("in-review", "closed", {}, "merged") == [
         "no acceptance criteria to verify"
     ]
 
 
 def test_blocked_needs_a_reason_and_unknown_target_fails() -> None:
-    assert ci.transition_problems([], "blocked", {"blocked_reason": "waits on #3"}, "none") == []
-    assert ci.transition_problems([], "blocked", {}, "none") == [
+    reason = {"blocked_reason": "waits on #3"}
+    assert ci.transition_problems("todo", "blocked", reason, "none") == []
+    assert ci.transition_problems("todo", "blocked", {}, "none") == [
         "blocked needs the blocker issue or question"
     ]
-    assert ci.transition_problems([], "done", {}, "none") == ["unknown target state: done"]
+    assert ci.transition_problems("todo", "done", {}, "none") == ["unknown target state: done"]
 
 
 def test_evidence_comment_text() -> None:
     text = ci.evidence_comment("in-review", "PASS issue #7 -> in-review\n", "PR https://x/pull/3")
     assert text == (
-        "Moved to `status:in-review`.\n\nCheck output:\n```\nPASS issue #7 -> in-review\n```"
+        "Moved to `In review` (in-review).\n\nCheck output:\n```\nPASS issue #7 -> in-review\n```"
         "\n\nEvidence:\nPR https://x/pull/3"
     )
     assert "Evidence" not in ci.evidence_comment("ready", "PASS", "  ")
 
 
-def test_edit_args_swap_status_label_or_close() -> None:
-    assert ci.edit_args(7, "in-review", ["bug", "status:in-progress"]) == [
-        [
-            "issue",
-            "edit",
-            "7",
-            "--add-label",
-            "status:in-review",
-            "--remove-label",
-            "status:in-progress",
-        ]
-    ]
-    assert ci.edit_args(7, "closed", ["status:in-review"]) == [["issue", "close", "7"]]
+def test_edit_args_set_the_native_status_by_name() -> None:
+    patch = ["api", "--method", "PATCH", "repos/o/r/issues/7", "-f"]
+    assert ci.edit_args(7, "ready", "o/r") == [*patch, "status=Todo"]
+    assert ci.edit_args(7, "in-progress", "o/r") == [*patch, "status=In progress"]
+    assert ci.edit_args(7, "in-review", "o/r") == [*patch, "status=In review"]
+    assert ci.edit_args(7, "closed", "o/r") == [*patch, "status=Done"]
+    assert ci.edit_args(7, "blocked", "o/r") == [*patch, "status=Backlog"]
+    assert ci.edit_args(7, "ready")[3] == "repos/{owner}/{repo}/issues/7"
 
 
 def test_move_with_problems_makes_no_gh_write(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -210,17 +216,17 @@ def test_move_with_problems_makes_no_gh_write(monkeypatch: pytest.MonkeyPatch) -
                 {
                     "title": TITLE,
                     "body": TASK_BODY,
-                    "labels": [{"name": "status:triage"}],
                     "assignees": [],
                     "issueType": {"name": "Task"},
                 }
             )
+        if args == ("api", "repos/o/r/issues/7"):
+            return json.dumps({"status": {"id": 2, "name": "Backlog", "category": "backlog"}})
         return "null"
 
     monkeypatch.setattr(ci, "_gh", fake_gh)
     problems = ci.move(7, "o/r", "blocked", "", "evidence")
     assert problems == ["blocked needs the blocker issue or question"]
     assert calls
-    writes = {"edit", "comment", "close"}
-    assert not [c for c in calls if c[0] == "issue" and c[1] in writes]
+    assert not [c for c in calls if "PATCH" in c or c[:2] == ("issue", "comment")]
     assert all(c[0] == "api" or c[:2] == ("issue", "view") for c in calls)

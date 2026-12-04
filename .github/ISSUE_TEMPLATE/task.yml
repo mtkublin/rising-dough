@@ -2,7 +2,7 @@ name: Task
 description: One work item (T-<plan><n>), sized under an hour for one agent.
 title: "T-"
 type: Task
-labels: ["status:triage", "type:task"]
+labels: ["status:triage"]
 body:
   - type: textarea
     id: why

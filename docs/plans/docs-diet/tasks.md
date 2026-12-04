@@ -15,10 +15,10 @@ Add `.rgignore` (and the graphify exclude) for `docs/design/**/*.{html,css,js}`.
 Move `plans/v3/runbooks/` to `reference/runbooks/` and `quality-audit/prevention.md` to `reference/guards.md`; repoint every code and doc reference (CLAUDE.md, workflows, justfile, scripts).
 
 ### ✅ T-DD10 [S] Issue harness (D1) → T-DD01
-Per README "Issue harness": issue forms, `status:*` and `plan:*` labels, `scripts/issues/check_issue.py` + unit tests, `issues.yml` workflow, orchestrator-mode skill and role agents (`scribe` stops editing `tasks.md`; dispatch reads issues; transitions with evidence comments), `brief-common.md` DoR and `check_item.py` DoD extended with AC and docs-impact checks. CLAUDE.md change policy: "issue first; docs when the threshold table says so".
+Per README "Issue harness": issue forms, native type and status, `plan:*` labels, `scripts/issues/check_issue.py` + unit tests, `issues.yml` workflow, orchestrator-mode skill and role agents (`scribe` stops editing `tasks.md`; dispatch reads issues; transitions with evidence comments), `brief-common.md` DoR and `check_item.py` DoD extended with AC and docs-impact checks. CLAUDE.md change policy: "issue first; docs when the threshold table says so".
 
 ### ✅ T-DD05 [P] Backlog to GitHub issues (D1, D4) → T-DD10
-Import script on the harness: a parent Feature issue per plan, Task sub-issues `T-xx <title>`, "blocked by" for `→` deps, `status:triage` (or `ready` if the row already meets DoR). Sources: v2 open decisions T-R71..T-R73, ui-redesign ◻ rows, v4, gamification, the active post-v3.3.0 plan once merged. Draft PRs #60..#65 per the D4 table: plan part to issues, lasting docs slimmed into the PR (ADR renumbered, Proposed); a branch left with nothing lasting is closed and deleted.
+Import script on the harness: a parent Feature issue per plan, Task sub-issues `T-xx <title>`, "blocked by" for `→` deps, Backlog (or Todo if the row already meets DoR). Sources: v2 open decisions T-R71..T-R73, ui-redesign ◻ rows, v4, gamification, the active post-v3.3.0 plan once merged. Draft PRs #60..#65 per the D4 table: plan part to issues, lasting docs slimmed into the PR (ADR renumbered, Proposed); a branch left with nothing lasting is closed and deleted.
 
 - Done 2026-12-03: import applied, 10 parents (#69 #75 #79 #85 #91 #98 #106 #123 #135 #163), 117 issues; PRs #60-#65 slimmed.
 
@@ -57,7 +57,8 @@ Each rule this plan introduces gets (a) a deterministic check where feasible, (b
 | No test or script reads `docs/plans/**` | architecture test | - |
 | A plan whose tasks are all done is deleted | architecture test | scribe agent |
 | Issue structure and DoR | `scripts/issues/check_issue.py` in `issues.yml` and before dispatch | orchestrator-mode skill, `brief-common.md` |
-| Dispatch only `status:ready`; transitions leave evidence | `check_issue.py --transition`; `just` recipes for each move | orchestrator-mode skill, `agent_guard.py` hook |
+| Issue type: native field (ISSUETYPE) | `check_issue.py` | forms |
+| Dispatch only Todo; transitions leave evidence | `check_issue.py --transition`; `just` recipes for each move | orchestrator-mode skill, `agent_guard.py` hook |
 | PR closes its issue; every AC ticked; declared docs impact present (ADR file, requirements §, reference) | `check_item.py` reads `Closes #n` and the issue | reviewer agent |
 | Docs threshold (what needs an ADR or requirements) | partial: a PR touching `pyproject.toml` deps, `.github/workflows/`, `terraform/` or `src/**/ports.py` with docs impact "none" fails | reviewer checklist, CLAUDE.md table |
 | CHANGELOG: release lines only | architecture test on its format | release step, scribe |
@@ -70,8 +71,6 @@ Each rule this plan introduces gets (a) a deterministic check where feasible, (b
 | ADR index rows unique | test_adr_index.py duplicate-row | - |
 
 Judgement calls that cannot be checked deterministically (is this really an ADR? is the AC testable?) go to the reviewer agent's checklist, not to prose in CLAUDE.md.
-
-Open: operator copies the staged `issues.yml` (operator-patch-workflows.md).
 
 ### ✅ T-DD09 [S] Graphify evaluation → T-DD06
 Result: drop, see graphify-eval.md

@@ -1,7 +1,7 @@
 name: Feature
 description: A plan-level outcome that tasks are split from.
 type: Feature
-labels: ["status:triage", "type:feature"]
+labels: ["status:triage"]
 body:
   - type: textarea
     id: why

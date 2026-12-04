@@ -77,17 +77,17 @@ Agents work issues the way they work code: fixed structure, checked gates, evide
 
 Title: `T-<plan><n> <imperative>` for tasks; T-ids stay the cross-reference key in ADRs and commits.
 
-**Lifecycle.** Status labels (readable with plain `gh`, no Projects token): `status:triage` → `status:ready` → `status:in-progress` → `status:in-review` → closed (completed). Side states: `status:blocked` (with reason), closed as not planned.
+**Lifecycle.** Native issue status: Backlog → Todo → In progress → In review → Done (closes). Blocked: back to Backlog, with reason, closed as not planned.
 
 | Move | Who | Gate | Evidence comment |
 |---|---|---|---|
-| triage → ready | agent proposes, operator approves (or orchestrator in a run the operator started) | DoR check passes | DoR check output |
-| ready → in-progress | orchestrator on dispatch | not blocked, owner assigned | branch `wi/<work>/<T-id>` |
-| in-progress → in-review | PR opened with `Closes #n` | - | PR link |
-| in-review → closed | merge | `just check-item` PASS, every AC ticked, docs impact met (declared ADR file present in the PR) | check-item verdict |
-| any → blocked | anyone | names the blocker issue or question | reason |
+| Backlog → Todo | agent proposes, operator approves (or orchestrator in a run the operator started) | DoR check passes | DoR check output |
+| Todo → In progress | orchestrator on dispatch | not blocked, owner assigned | branch `wi/<work>/<T-id>` |
+| In progress → In review | PR opened with `Closes #n` | - | PR link |
+| In review → Done | merge | `just check-item` PASS, every AC ticked, docs impact met (declared ADR file present in the PR) | check-item verdict |
+| any → Backlog (blocked) | anyone | names the blocker issue or question | reason |
 
-`scripts/issues/check_issue.py <n>` (DoR: fields present, ≥1 AC, docs impact chosen, parent set, blockers closed) runs in a small `issues.yml` workflow on open/edit (labels `needs-info` on failure) and before dispatch. The orchestrator dispatches only `status:ready`.
+`scripts/issues/check_issue.py <n>` (DoR: fields present, ≥1 AC, docs impact chosen, parent set, blockers closed) runs in the `issues.yml` workflow on open, edit and move to Todo (labels `needs-info` on failure) and before dispatch. The orchestrator dispatches only Todo issues.
 
 **When docs, when an issue is enough.** Docs hold what must stay true after the issue closes; issues hold what to do next.
 

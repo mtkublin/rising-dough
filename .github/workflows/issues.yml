@@ -1,11 +1,11 @@
-# Staged copy (the push token has no `workflow` scope): the operator copies this file to
-# .github/workflows/issues.yml. Issue DoR check (T-DD12): labels `needs-info` and comments the
-# problems when an issue form is incomplete, removes the label once it passes.
+# Issue DoR check (T-DD12): labels `needs-info` and comments the
+# problems when an issue form is incomplete, removes the label once it passes. When an issue
+# is moved to Todo (native status, category `planned`) and fails, it goes back to Backlog.
 name: issues
 
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited, status_changed]
 
 permissions:
   contents: read
@@ -17,14 +17,15 @@ concurrency:
 
 jobs:
   dor:
-    # Skip the label events this job causes itself.
-    if: github.event.action != 'labeled' || github.event.label.name != 'needs-info'
+    # A status change only matters for Todo (category `planned`, id 3), never matched by name.
+    if: github.event.action != 'status_changed' || github.event.status.category == 'planned'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
+      EVENT_ACTION: ${{ github.event.action }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -61,6 +62,10 @@ jobs:
               echo '```'
             } > comment.md
             gh issue edit "$ISSUE_NUMBER" --add-label needs-info
+            if [ "$EVENT_ACTION" = "status_changed" ]; then
+              # REST writes the status name; Backlog is id 2 (check_issue.py STATUSES).
+              gh api --method PATCH "repos/$GH_REPO/issues/$ISSUE_NUMBER" -f status=Backlog
+            fi
             if [ -n "$existing" ]; then
               gh api --method PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comment.md
             else
