@@ -35,7 +35,7 @@ This is a logged break-glass host change (ADR-0099 exception list): explicit use
    ```
    Expect state `ok` with the release ref, `no such user`, no deploy script, and the compose file at `root:root 0600`.
 5. GitHub cleanup ([`github-settings.md`](github-settings.md)): delete the `prod-deploy` environment; delete `DEPLOY_SSH_PUBKEY` (all envs), `DEPLOY_SSH_KNOWN_HOSTS` and `PROD_HOST`, plus the variables `PROD_URL` and `DRILL_URL`. Remove the deploy public key from the password manager entry (its private half is useless now).
-6. Log it: a dated `docs/CHANGELOG.md` line (`ops(T-D129f): prod migrated to ADR-0111 host agent; deploy user removed`), and tick T-D129f in `docs/plans/v3/tasks.md`.
+6. Log it: a dated `docs/CHANGELOG.md` line (`ops(T-D129f): prod migrated to ADR-0111 host agent; deploy user removed`), and close the T-D129f issue.
 
 ## Rollback of the migration
 

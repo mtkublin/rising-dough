@@ -400,3 +400,28 @@ Follow-up findings and controls:
 | Frontend audit skipped twice (V1 ad-hoc Playwright, V2b nothing) | second occurrence, so a guard: G31 `test_frontend_audit_record.py` fails a diff against the base that touches `web/templates/**` or `web/static/*.css` without a complete `docs/audits/<date>-<slug>.md` (routes, 1440/1024/375, five diagnostics, screenshots; skips outside git or at the base); the skill gained Step 6 (write the record); the orchestrator merge step refuses such a branch without the audit result; CLAUDE.md "Frontend validation" names the record |
 
 P5 (`just ci`) stays pending in CI; T-Q16 is marked done in `tasks.md` with "P5 pending CI".
+
+## Docs and issue rules
+
+Every rule has a deterministic check where feasible and one home in the harness (ADR-0156 principle e). Judgement calls (is this an ADR, is the AC testable) go to the reviewer agent's checklist.
+
+| Rule | Deterministic check | Harness home |
+|---|---|---|
+| `docs/` top level matches the target structure | `tests/architecture/test_docs_structure.py` | CLAUDE.md pointer |
+| ADR status line in one format; numbers unique; no `NNNN` on `main`; index rows unique | `test_adr_index.py` | `just merge-item` runs `scripts/adr_number.py` (also `just adr-number`) |
+| Frozen ADRs change only in the status line and link targets | `scripts/ci/check_item.py` over the item diff (`tests/architecture/data/frozen_adrs.toml`) | reviewer agent |
+| No test or script reads `docs/plans/**`; a plan whose tasks are all done is deleted | `test_docs_structure.py` | scribe agent |
+| Issue structure and DoR | `scripts/issues/check_issue.py` in `issues.yml` and before dispatch | orchestrator-mode skill, `brief-common.md` |
+| Issue type is the native field, not a label | `check_issue.py` | issue forms |
+| Label taxonomy (track, `ideation`/`planned`, area; `parked` only with `ideation`) | `check_issue.py` structural check | [issue-taxonomy.md](issue-taxonomy.md) |
+| `needs-triage` skips the DoR | `check_issue.py` | issue-taxonomy.md |
+| Blockers and ideation checked only on the move to Todo | `check_issue.py --transition` | `just issue-check`, `just issue-move` |
+| Dispatch only Todo; `operator` issues and `ideation` Features are never dispatched; each move leaves evidence | `check_issue.py --move in-progress` | orchestrator-mode skill, `agent_guard.py` hook |
+| PR closes its issue; every AC ticked; declared docs impact present | `check_item.py` reads `Closes #n` and the issue | reviewer agent |
+| Docs threshold (what needs an ADR or requirements): a PR touching `pyproject.toml`, `.github/workflows/`, `terraform/` or `src/*/ports.py` with docs impact "none" fails | `check_item.py` (partial) | reviewer checklist, CLAUDE.md |
+| CHANGELOG: release lines only | `test_changelog_format.py` | release step, scribe |
+| Audit records only for the current release cycle | `test_audit_records_current.py` | release step |
+| No writes to `docs/runs/`, dated handoff or operator-decision files | `agent_guard.py` hook | CLAUDE.md |
+| Design handoffs hidden from search and graphify | `test_docs_structure.py` (`.rgignore` covers `docs/design/`) | - |
+| `CLAUDE.md` and searchable `docs/` stay small | word ratchets in `tests/architecture/data/docs_budget.toml` | - |
+| Doc links resolve | `test_doc_links.py` + shrink-only `known_broken_links.toml` | - |

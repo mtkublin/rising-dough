@@ -338,7 +338,7 @@ v2 ships against the local `127.0.0.1` server (ADR-0005). v3 (§6) picks up the 
 
 ## 6. v3 — Remote Deployment Scope (added 2026-10-27 as v2; renumbered to v3 on 2026-10-28)
 
-v3 keeps the v2-redesigned functional surface unchanged and layers a hardened public-internet deployment on top. Full plan: `docs/plans/v3/`. Decisions: ADR-0032..ADR-0037.
+v3 keeps the v2-redesigned functional surface unchanged and layers a hardened public-internet deployment on top. Full plan (deleted; history): [v3 plan](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v3/tasks.md). Decisions: ADR-0032..ADR-0037.
 
 ### 6.1 Deployment target
 
@@ -439,16 +439,16 @@ Explicitly out of v3 scope (require ADR before promotion):
 ### 6.10 Deliverables
 
 - All seven v3 ADRs (0032–0037 + 0061) Accepted.
-- `docs/plans/v3/` phases 1–4 complete with `✅` on every task.
+- v3 phases 1–4 complete (plan deleted; see git history at c87d14ae).
 - Production deployment running at the agreed hostname with Observatory ≥ A+.
-- First restore drill logged in `docs/plans/v3/runbooks/restore-log.md`.
+- First restore drill logged in `docs/reference/runbooks/restore-log.md`.
 - Monthly automated restore drill scheduled.
 - Operator captured the `admin_initial_password` into a password manager; admin has logged in, rotated the password, and (optionally) registered at least one passkey.
 - Dated go-live entry in `docs/CHANGELOG.md`.
 
 ### 6.11 Data-protection quick wins (added 2026-11-04; ADR-0078)
 
-v3-scope hardening ahead of the data-protection design (§7). Tasks T-D54..T-D61 (`docs/plans/v3/phase-5-data-protection/`).
+v3-scope hardening ahead of the data-protection design (§7). Tasks T-D54..T-D61 ([phase 5 plan](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v3/phase-5-data-protection/)).
 
 - `/debug/audit-tail` shows audit payloads only for the caller's own rows; other users' rows show metadata only (closes an ADR-0061 isolation gap).
 - Every authenticated response carries `Cache-Control: no-store`; logout sends `Clear-Site-Data: "cache", "storage"`.

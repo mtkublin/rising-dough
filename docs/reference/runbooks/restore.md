@@ -10,7 +10,7 @@ Litestream streams WAL segments to `s3://budget-planner-prod-pl-waw/db/` every 1
 
 This runbook is for restoring **into the current prod host** (DB corruption, accidental destructive write, bad migration). For restoring into a brand-new VM, use [`disaster-recovery.md`](disaster-recovery.md) instead — it wraps this restore inside a full re-provision.
 
-The monthly automated drill (`.github/workflows/restore-drill.yml`) exercises a variant of this procedure against a scratch VM; see [`restore-log.md`](../../plans/v3/runbooks/restore-log.md) for the drill history. When the drill starts the image on the restored copy, the entrypoint migrates that copy to the image's HEAD. That only happens on the scratch VM, and it doubles as a test of pending migrations against real data (ADR-0071 §5).
+The monthly automated drill (`.github/workflows/restore-drill.yml`) exercises a variant of this procedure against a scratch VM; see [`restore-log.md`](restore-log.md) for the drill history. When the drill starts the image on the restored copy, the entrypoint migrates that copy to the image's HEAD. That only happens on the scratch VM, and it doubles as a test of pending migrations against real data (ADR-0071 §5).
 
 ### Drill helper: `restore-from-prod`
 
@@ -132,7 +132,7 @@ ssh operator@budget-planner-prod "docker compose -f /etc/budget-planner/docker-c
 # Expect: "write wal segment ..." lines within 30 s.
 ```
 
-Record the restore in [`restore-log.md`](../../plans/v3/runbooks/restore-log.md) with the recovery point, duration, operator, and `integrity_check` result.
+Record the restore in [`restore-log.md`](restore-log.md) with the recovery point, duration, operator, and `integrity_check` result.
 
 On a new host (VM replacement, ADR-0127) the compose `litestream-restore` service does the restore itself and records it in `/data/restore-report.json` (`restored`, `empty` or `skipped-db-present`). It refuses to start an empty database on prod unless `allow_empty_db` was set for that apply. See `deploy.md`, "Releases that replace the VM".
 
@@ -216,7 +216,7 @@ The host agent does not undo this (it acts only when `bp-config` changes). The o
 - the manual backup in step 2 fails `integrity_check`, or `/ready` is red (the live DB is the problem, not the replica): follow [Procedure](#procedure) with the backup variant above;
 - the stall lasted longer than the data you can lose: the last good snapshot is the recovery point (point-in-time inside the stall window is not available).
 
-Afterwards run the drill (`restore-drill.yml`) against the new generation and log it in [`restore-log.md`](../../plans/v3/runbooks/restore-log.md).
+Afterwards run the drill (`restore-drill.yml`) against the new generation and log it in [`restore-log.md`](restore-log.md).
 
 **After a release that changes the probe (v3.0.3):** run the first `curl` above once. 200 `ok` proves the probe parsing; 503 `probe_error` with the probe log is the signal to fix the parser (ADR-0119, Consequences).
 
@@ -229,10 +229,10 @@ Do this once, after the age-enabled config is live on a bucket that already hold
 **Restart safety (T-D136, ADR-0114).** On every start the replicator re-reads its last WAL segment (`calcPos`) and decrypts it only if the replicate config has `age.identities`. The replicate config now carries the identity, and the litestream entrypoint forces one new generation per host (marker `/data/.litestream-age-generation`), so every segment it reads back is ciphertext. **This cut-over depends on T-D136 being live on the host** (live on prod since release `v3.0.2`, 2026-11-18); before that a restart of `litestream` stalls replication (`cannot determine replica position`). Check `docker compose logs litestream --tail 50` after the release converges.
 
 1. **Encrypted generation exists.** Terraform was applied with `litestream_age_identity` / `litestream_age_recipient` (operator checklist); the host agent restarted `litestream`. Confirm on the host: `docker compose logs litestream | grep -i "snapshot written"`. With T-D136 the first start opens a new generation, so its snapshot is written right away; wait for it (a restore with the identity cannot use the older plaintext snapshots). Spot-check one new object: `aws s3api get-object --endpoint-url https://s3.pl-waw.scw.cloud --bucket budget-planner-prod-pl-waw --key <key> --range bytes=0-31 /dev/stdout | head -c 22` prints `age-encryption.org/v1`.
-2. **Restore drill green.** Done 2026-11-18 (run 44351020259, generation `2901fbd3873a6696`). For a later drill, dispatch `restore-drill.yml` (T-D40/T-D41) after that snapshot, with the prod identity on the drill host. The operator appends the entry to [`restore-log.md`](../../plans/v3/runbooks/restore-log.md) with `Result: pass` and `integrity_check: ok`. Also run the negative check from the restore steps (restore without the identity must fail).
+2. **Restore drill green.** Done 2026-11-18 (run 44351020259, generation `2901fbd3873a6696`). For a later drill, dispatch `restore-drill.yml` (T-D40/T-D41) after that snapshot, with the prod identity on the drill host. The operator appends the entry to [`restore-log.md`](restore-log.md) with `Result: pass` and `integrity_check: ok`. Also run the negative check from the restore steps (restore without the identity must fail).
 3. **Dry run.** Dispatch `litestream-plaintext-cleanup.yml` from `main` with `dry_run=true` (default) and approve the `prod` environment. Read the step summary: counts, the plaintext keys to delete, and any `REFUSED` line. It refuses (exit 2, nothing deleted) when there is no encrypted snapshot, an object has an unknown format, a plaintext object is still needed by a restore (wait for the next snapshot), or `restore-log.md` has no green entry dated on or after the day of the first encrypted snapshot.
 4. **Review.** Every key to delete must be an old snapshot or WAL segment with an index below the newest encrypted snapshot of its generation, or part of a wholly plaintext older generation.
 5. **Delete.** Dispatch again with `dry_run=false`, approve `prod`. Only the listed plaintext objects are deleted. The bucket is versioned: the plaintext copies stay as noncurrent versions for the lifecycle window (7 d; 30 d retention + 7 d = 37 d ceiling, T-D57), which is also the undo window.
-6. **Verify.** Re-run the dry run: it must list zero objects to delete. Mark T-D56 done in `docs/plans/v3/tasks.md`.
+6. **Verify.** Re-run the dry run: it must list zero objects to delete. Close the T-D56 issue.
 
 Credential used by the workflow: the `prod` environment's `APP_SCW_ACCESS_KEY` / `APP_SCW_SECRET_KEY` (the key Litestream replicates with; list/get/put/delete on the prod bucket only). No new secret.

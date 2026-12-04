@@ -1,13 +1,13 @@
 # ADR-0156: Docs Structure, Lean Generators and the Issue Harness
 
-- **Status**: Accepted (operator decisions D1..D4, 2026-12-03; implementation T-DD02..T-DD12, [docs-diet plan](../plans/docs-diet/README.md))
+- **Status**: Accepted (operator decisions D1..D4, 2026-12-03; implementation T-DD02..T-DD12, docs-diet plan, deleted at close: [record](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/README.md))
 - **Date**: 2026-12-03
 - **Supersedes (in part)**: [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (scribe per-wave `tasks.md`, CHANGELOG and run-log duties; dispatch source), [ADR-0001](0001-record-architecture-decisions.md) (when an ADR is written)
 - **Relates to**: [ADR-0066](0066-multi-agent-orchestration.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (ratchets), [ADR-0120](0120-pre-commit-is-the-local-gate.md)
 
 ## Context
 
-Measured on `main` 73f05c55 (`docs/plans/docs-diet/inventory.md`): `docs/` holds about 817k words (~1.1M tokens), more than one context window. Closed plans (v1, v2, v3, quality-audit, ui-redesign: ~480k words), 111 audit records (95k), 585 CHANGELOG lines (51k) and 7 run logs (12k) are searched next to live rules and read as authoritative. Two problems follow: search hits land in dead documents (operator), and agents spend context on them. The cause is process: every merged item makes the scribe append to `tasks.md`, the CHANGELOG and a run log, and nothing deletes them. Tests also parse plan prose, which pins those files forever.
+Measured on `main` 73f05c55 ([inventory](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/docs-diet/inventory.md)): `docs/` holds about 817k words (~1.1M tokens), more than one context window. Closed plans (v1, v2, v3, quality-audit, ui-redesign: ~480k words), 111 audit records (95k), 585 CHANGELOG lines (51k) and 7 run logs (12k) are searched next to live rules and read as authoritative. Two problems follow: search hits land in dead documents (operator), and agents spend context on them. The cause is process: every merged item makes the scribe append to `tasks.md`, the CHANGELOG and a run log, and nothing deletes them. Tests also parse plan prose, which pins those files forever.
 
 ## Decision
 
@@ -77,7 +77,11 @@ Measured on `main` 73f05c55 (`docs/plans/docs-diet/inventory.md`): `docs/` holds
 
 ## Enforcement
 
-T-DD12 holds the matrix. Deterministic: architecture tests (structure, ADR status format, unique numbers, no test reads `docs/plans/**`, no finished plan, CHANGELOG format, audit-record age, `.rgignore` covers `docs/design/`), word-count ratchets on CLAUDE.md and searchable `docs/` (ADR-0130 allowlist pattern), `check_issue.py`, `check_item.py` (`Closes #n`, ACs, docs impact, frozen ADRs), `agent_guard.py` denying writes to `docs/runs/` and dated handoff files. Judgement calls (is this really an ADR, is the AC testable) live on the reviewer agent's checklist.
+The matrix (rule, deterministic check, harness home) is in [guards.md, Docs and issue rules](../reference/guards.md#docs-and-issue-rules). Deterministic: architecture tests (structure, ADR status format, unique numbers, no test reads `docs/plans/**`, no finished plan, CHANGELOG format, audit-record age, `.rgignore` covers `docs/design/`), word-count ratchets on CLAUDE.md and searchable `docs/` (ADR-0130 allowlist pattern), `check_issue.py`, `check_item.py` (`Closes #n`, ACs, docs impact, frozen ADRs), `agent_guard.py` denying writes to `docs/runs/` and dated handoff files. Judgement calls (is this really an ADR, is the AC testable) live on the reviewer agent's checklist.
+
+## Records
+
+Plan files deleted at close (T-DD12), permalinked at c87d14ae: [tasks.md](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/tasks.md), ADR triage [A](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/adr-triage-a.md), [B](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/adr-triage-b.md) and [gaps](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/adr-gaps.md); [operator workflow patch](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/operator-patch-workflows.md). Graphify evaluation ([graphify-eval.md](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/graphify-eval.md)): verdict **drop**; about 6 times the output of `rg`/Read with lower correctness, a 23 MB `graph.json` per worktree, and the doc half (the part the diet cares about) untested without an API key. Revisit only if a doc-arm run shows the Markdown graph beats `rg` on the slimmed docs.
 
 ## Alternatives Considered
 

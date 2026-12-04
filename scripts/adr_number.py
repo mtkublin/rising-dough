@@ -40,8 +40,7 @@ from pathlib import Path
 
 ADR_DIR = "docs/adr"
 README = f"{ADR_DIR}/README.md"
-# The triage records name old stems on purpose: they document the moves and renames.
-SKIP_PREFIXES = ("docs/design/", "docs/plans/docs-diet/adr-triage-")
+SKIP_PREFIXES = ("docs/design/",)
 # Files that spell the placeholder as documentation or fixtures, never as a reference.
 SKIP_FILES = frozenset(
     {

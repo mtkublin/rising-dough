@@ -51,7 +51,7 @@ def _load_check_issue() -> ModuleType:
 
 check_issue = _load_check_issue()
 REPO = "mtkublin/rising-dough"
-PREVIEW = "docs/plans/docs-diet/issue-import-preview.md"
+PREVIEW = "data/issue-import-preview.md"
 _ID = r"T-[A-Z]+\d+[a-z]?"
 _SUB_RANGE = re.compile(r"(T-[A-Z]+\d+)[a-z]\.\.[a-z]\b")
 _HEADING = re.compile(rf"^###\s+(?P<mark>[✅◻]\s+)?(?P<id>{_ID}(?:\.\.[a-z])?)\s+(?P<rest>.+?)\s*$")
@@ -400,7 +400,6 @@ SOURCES: tuple[tuple[str, str, tuple[str, ...] | None, str], ...] = (
         ("T-R71", "T-R72", "T-R73"),
         "v2: open decisions T-R71..T-R73",
     ),
-    ("docs-diet", "docs/plans/docs-diet/tasks.md", None, "Docs diet"),
     (
         "scaling",
         "docs/perf-scaling:docs/plans/scaling/tasks.md",

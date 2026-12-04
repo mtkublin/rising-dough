@@ -6,7 +6,7 @@ Local-first personal budget and fortune tracking web app; multi-account, multi-c
 
 Policy: [ADR-0156](docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md).
 
-1. **Work starts from a GitHub issue** (forms: `.github/ISSUE_TEMPLATE/`). Check it with `just issue-check <n>`; move it with `just issue-move`. The PR says `Closes #n`. Labels and flags: `docs/reference/issue-taxonomy.md`. Plans not yet imported keep `docs/plans/<plan>/tasks.md` until their issues exist.
+1. **Work starts from a GitHub issue** (forms: `.github/ISSUE_TEMPLATE/`). Check it with `just issue-check <n>`; move it with `just issue-move`. The PR says `Closes #n`. Labels and flags: `docs/reference/issue-taxonomy.md`. Plans are `plan:*` issues.
 2. **Docs are written when the ADR's threshold table says so**, decided in the issue's docs-impact field: an ADR (costly-to-reverse choice, stack/tooling/process/policy change, superseding an ADR), `docs/requirements.md` (user-visible behaviour, scope, a constraint to keep), `docs/reference/` (a repeatable procedure), or issue only (bug fixes, refactors, polish inside existing decisions).
 3. **ADRs only for** structure, stack, cross-cutting policy, infra, security model, process. Product rules go to `requirements.md`; config choices to a comment plus the commit message. Frozen ADRs change only in the status line; supersede, never delete.
 4. **New ADRs are numberless drafts** `docs/adr/NNNN-<slug>.md`; `just adr-number` numbers them before the PR is marked ready.
@@ -24,7 +24,7 @@ Read the relevant ADR before changing an area it covers.
 | Guards, allowlists, zero-violation policy | `docs/reference/guards.md`, [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3 |
 | Runbooks (deploy, restore, rollback, drill, keys) | `docs/reference/runbooks/` |
 | UI test harness | `docs/reference/ui-harness.md` |
-| Active plan notes | `docs/plans/<plan>/` |
+| Plan notes (rare) | `docs/plans/<plan>/` |
 
 ## Stack
 
