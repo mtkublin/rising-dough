@@ -39,7 +39,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0082 | [v4 Account Lifecycle Under Encryption — Onboarding, Credentials, Recovery, Migration](0082-v4-account-lifecycle-recovery-and-migration.md) (amends ADR-0061, ADR-0069, ADR-0073, ADR-0074, ADR-0075) |
 | 0083 | [v4 Right to Be Forgotten, Data Portability, Retention Schedule, Keyless Operations](0083-v4-right-to-be-forgotten-portability-and-retention.md) (amends ADR-0019, ADR-0034, ADR-0061, ADR-0073, ADR-0078) |
 | 0088 | [DNS Zone Is Not Owned by Any Env Terraform State](0088-dns-zone-not-owned-by-env-state.md) (amends ADR-0035) |
-| 0088 | [DNS Zone Is Not Owned by Any Env Terraform State](0088-dns-zone-not-owned-by-env-state.md) (amends ADR-0035) |
 | 0091 | [Bucket Policy Is an Explicit Allow-List; Per-Env Isolation](0091-bucket-policy-allow-list-per-env-isolation.md) (amends ADR-0035, ADR-0032) |
 | 0092 | [Drill in Its Own Scaleway Project; Stable Restore-Reader Principal](0092-drill-in-separate-scaleway-project.md) (supersedes ADR-0091 shared-project assumption; relates to ADR-0088, ADR-0035) |
 | 0093 | [CI Terraform Inputs via TF_VAR_* from Environment Secrets](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md) (amends ADR-0092 §4, ADR-0078 §3; amended 2026-11-19, T-D159: non-secret flags such as `MANAGED_DNS_ZONE` are variables) |
@@ -158,7 +157,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0103 | [Image Scan Ignores Unfixed OS CVEs; Runtime Stage Applies Debian Upgrades](historical/0103-image-scan-ignores-unfixed-os-cves.md) (amends ADR-0102; relates to ADR-0032, ADR-0099) |
 | 0105 | [Committed Includes Every Overdue Unpromoted Item](historical/0105-committed-includes-all-overdue-items.md) (amends ADR-0039; relates to ADR-0043, ADR-0085, ADR-0087, ADR-0089) |
 | 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](historical/0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
-| 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](historical/0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
 | 0114 | [Litestream Replicate Config Carries the Age Identity; One Forced New Generation](historical/0114-litestream-replicate-identity-and-forced-generation.md) (amends ADR-0078 §3; relates to ADR-0111, ADR-0112) |
 | 0116 | [The Drill's Tailnet Name Is Unique Per Run](historical/0116-drill-tailnet-name-unique-per-run.md) (amends ADR-0101; relates to ADR-0094, ADR-0099) |
 | 0118 | [The VM Root Volume Is Local SSD, Declared Explicitly](historical/0118-local-ssd-root-volume.md) (amends ADR-0032; relates to ADR-0035, ADR-0084, ADR-0099, ADR-0111, ADR-0114) |
@@ -173,9 +171,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0136 | [Soft-Deleted Accounts Are Excluded From Balances, Stats and Converters](historical/0136-soft-deleted-accounts-excluded-from-balances-stats-converters.md) (relates to ADR-0130, ADR-0008) |
 | 0138 | [The Budget Period Is a Half-Open `[start, end)` Window Owned by `domain/periods.py`](historical/0138-half-open-budget-period-window.md) (amends ADR-0041, ADR-0064, ADR-0085; relates to ADR-0130) |
 | 0145 | [NBP Table A as the FX Source, Refreshed by an In-App Daily Task](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md) (amends ADR-0139; supersedes the frankfurter source of F7.4; relates to ADR-0021, ADR-0078, ADR-0099, ADR-0140) |
-| 0145 | [NBP Table A as the FX Source, Refreshed by an In-App Daily Task](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md) (amends ADR-0139; supersedes the frankfurter source of F7.4; relates to ADR-0021, ADR-0078, ADR-0099, ADR-0140) |
 | 0146 | [An FX Freshness Health Path for the External Monitor](historical/0146-fx-freshness-health-path.md) (amends ADR-0145; relates to ADR-0119, ADR-0139, ADR-0033, ADR-0140) |
-| 0148 | [Redesign Backend Preconditions Ship in Their Own Release, Before the Migration](historical/0148-redesign-backend-preconditions-released-first.md) (amends ADR-0134, ADR-0107 §8–§9; relates to ADR-0099, ADR-0061, ADR-0073, ADR-0106, ADR-0147) |
 | 0148 | [Redesign Backend Preconditions Ship in Their Own Release, Before the Migration](historical/0148-redesign-backend-preconditions-released-first.md) (amends ADR-0134, ADR-0107 §8–§9; relates to ADR-0099, ADR-0061, ADR-0073, ADR-0106, ADR-0147) |
 | 0151 | [Designer Follow-up Answers (2026-11-23) and Where Their Backend Deltas Land](historical/0151-designer-follow-up-answers-2026-11-23.md) (amends ADR-0148, ADR-0134; relates to ADR-0147, ADR-0008, ADR-0048, ADR-0025, ADR-0139) |
 | 0153 | [Pillow as a Dev-Only Dependency for the Visual Compare Decode](historical/0153-pillow-dev-dependency-for-visual-compare-decode.md) (amends ADR-0107; relates to ADR-0130, ADR-0027) |

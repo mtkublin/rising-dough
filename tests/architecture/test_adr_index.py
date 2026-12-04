@@ -8,6 +8,7 @@ Rules (one violation per finding, keyed by the offending file):
 * ``number-gap``: a number is missing from the combined sequence of both directories (0044 never existed and is the one exemption);
 * ``not-in-index``: an ADR file has no row in ``docs/adr/README.md`` (``docs/adr/historical/*.md`` need a row in the ``## Historical`` table linking ``historical/<file>``, the others one above it);
 * ``dead-link``: an index link does not resolve to a file;
+* ``duplicate-row``: one ADR file is linked by more than one index row (across both tables);
 * ``index-unsorted``: index rows are not in ascending number order (each table on its own);
 * ``no-status``: the ADR has no ``Status`` line;
 * ``draft-on-main``: a numberless draft ``NNNN-<slug>.md`` exists on ``main`` (numbers are assigned at merge, ADR-NNNN).
@@ -113,6 +114,9 @@ def scan(
     for _n, link in [*main_rows, *hist_rows]:
         if link not in known or link.startswith(f"{HISTORICAL_DIR}/") != (link in indexed_hist):
             found.append(Violation("docs/adr/README.md", 0, "dead-link", link))
+    for link, n in sorted(Counter(link for _n, link in [*main_rows, *hist_rows]).items()):
+        if n > 1:
+            found.append(Violation("docs/adr/README.md", 0, "duplicate-row", f"{link} x{n}"))
     for rows in (main_rows, hist_rows):
         order = [n for n, _l in rows if n != DRAFT]
         if order != sorted(order):
@@ -249,3 +253,18 @@ def test_adr_title_containing_status_is_not_a_status_line() -> None:
     readme = "| 0001 | [A](0001-a.md) |\n"
     text = "# ADR-0001: Status line format\n\n- **Status**: Accepted\n"
     assert scan({"0001-a.md": text}, readme) == []
+
+
+def test_adr_index_flags_a_duplicate_index_row() -> None:
+    ok = "- **Status**: Accepted\n"
+    files = {"0001-a.md": ok}
+    hist = {"0002-b.md": ok}
+    clean = "| 0001 | [A](0001-a.md) |\n\n## Historical\n\n| 0002 | [B](historical/0002-b.md) |\n"
+    assert scan(files, clean, historical=hist) == []
+    dup_main = clean.replace(
+        "| 0001 | [A](0001-a.md) |\n", "| 0001 | [A](0001-a.md) |\n| 0001 | [A](0001-a.md) |\n"
+    )
+    dup_hist = clean + "| 0002 | [B](historical/0002-b.md) |\n"
+    for readme, link in ((dup_main, "0001-a.md"), (dup_hist, "historical/0002-b.md")):
+        found = [(v.path, v.rule, v.detail) for v in scan(files, readme, historical=hist)]
+        assert found == [("docs/adr/README.md", "duplicate-row", f"{link} x2")]
