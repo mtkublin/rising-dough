@@ -1,7 +1,8 @@
 # Word budgets (docs-diet ADR section 1 principle e). Ratchet: fails when current is over, or
 # more than 5% under (lower the baseline then). Counted with str.split().
-claude_md_words = 1994
+claude_md_words = 1985
 # 2026-12-03 T-DD11 DD11REF: +3770 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
 # 2026-12-03 T-DD11 CONFIG: +201 words, config choices folded into reference/release-and-environments.md
 # 2026-12-03 T-DD06 DD06C: imported plans deleted (157308 -> 59410)
-searchable_docs_words = 59611
+# 2026-12-04 T-DD11 REFREST: living rules of 9 ADRs extracted to reference
+searchable_docs_words = 60982

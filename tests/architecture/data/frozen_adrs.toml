@@ -8,4 +8,13 @@ frozen = [
   "0130-prevention-regime-and-full-architectural-compliance",
   "0147-handoff-parity-ci-rendered-references-and-data-overlay",
   "0150-orchestrator-role-agents-executable-dod-and-wave-testing",
+  "0027-frontend-toolchain-hardening",
+  "0066-orchestrator-mode-skill",
+  "0097-per-batch-ci-policy-and-fast-precommit-pytest",
+  "0106-ui-behaviour-test-harness",
+  "0108-faster-ci-parallel-tests-and-change-based-inner-loop",
+  "0109-release-from-github-release-tags",
+  "0110-single-prod-approval-per-release",
+  "0149-drill-gate-is-an-upgrade-from-the-prod-version",
+  "0154-accepted-ui-screenshots-replace-the-handoff-references",
 ]

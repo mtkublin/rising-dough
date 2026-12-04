@@ -1,6 +1,6 @@
 # ADR-0110: One Prod Approval per Release
 
-- **Status**: Accepted
+- **Status**: Accepted; frozen 2026-12-04 (T-DD11): current rules in [reference/release-and-environments.md](../reference/release-and-environments.md)
 - **Superseded by**: ADR-0111 (no deploy job, so no `prod-deploy` environment)
 - **Date**: 2026-11-16
 - **Relates to**: ADR-0100 (credential split), ADR-0109 (release trigger), T-D128

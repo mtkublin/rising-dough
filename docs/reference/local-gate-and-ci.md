@@ -1,6 +1,6 @@
 # Local gate and CI
 
-Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it). Orchestrated runs: [orchestration.md](orchestration.md).
+Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md).
 
 ## Local gate (single-agent work)
 
@@ -19,8 +19,22 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 - A workflow with a `paths` filter is never a required check (ADR-0158 §1).
 - Local e2e is optional (`just test-e2e`); an agent that needs the full e2e pushes its `wi/**` branch and reads the `e2e.yml` run (ADR-0120 amendment 2026-11-22).
 
-## Workers
+## Inner loop and change-based checks
 
+- `just lint-changed [BASE]` runs `pre-commit` over the range from the merge-base with BASE to `HEAD` (default `origin/main`; an item branch uses its main work branch as BASE); no custom file selection (ADR-0108 §3).
+- `just test-changed [BASE]` runs the testmon-selected tests (`--no-cov`, e2e ignored; nothing affected is a pass). It is an inner-loop tool, never a gate (ADR-0108 §3, §4).
+- Fallback: when the diff holds a path testmon cannot see (the `_unseen-paths` rule above, one list in the justfile) it runs the full default selection (ADR-0108 §3).
+- `mypy --strict` stays whole-repo: changed-file checking misses errors in callers. Speed comes from the incremental `.mypy_cache`, persisted in `ci.yml` with `actions/cache` (ADR-0108 §3).
+- Testmon data is per worktree (`just worktree-init` copies `.testmondata`; stale entries only add tests). No live data file is shared between concurrent agents (ADR-0108 §3).
+- CI never uses change-based selection: every gate runs the full suite (ADR-0108 §4, amended by ADR-0120).
+- A docs-only item or batch needs only the hooks (ADR-0097 §3).
+- When a pre-commit pytest stall comes from other agents' pytest runs, wait until none runs (`pgrep -fl pytest`) and retry; never `--no-verify` (ADR-0097 §6).
+
+## Workers and speed
+
+- The suite runs parallel under `pytest-xdist`: `just test` and `just ci` use `-n "${PYTEST_WORKERS:-auto}" --dist loadgroup`; `PYTEST_WORKERS=0` runs serially, orchestrated item agents set `2` (ADR-0108 §1).
+- A test that shares a session resource (live server, browser, fixed port) takes an `xdist_group` marker or a per-worker port from `worker_id` (ADR-0108 §1). `pytest-random-order` is a dev dependency to surface order dependence.
+- Slow tests are fixed at the source before adding workers: profile with `--durations=50`; typical causes are production-cost password hashing in fixtures, migrations per test instead of a copied template DB, real sleeps, a browser per test. A redundant-test candidate (Mutmut, per-test coverage) is a finding; deleting it is remediation, never automatic (ADR-0108 §2).
 - `-n auto` resolves to 2 workers inside a linked git worktree (`pytest_xdist_auto_num_workers`, `tests/conftest.py`); main checkout and CI keep `auto`. `PYTEST_WORKERS` or an explicit `-n` wins (ADR-0120 amendment 2026-11-24; ADR-0150 §6).
 
 ## Orchestrated item agents
