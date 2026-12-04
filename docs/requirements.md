@@ -648,7 +648,7 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ## 13. Design Workflow From the Repo (added 2026-11-25)
 
-Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. Plan: `docs/plans/design-workflow/` (T-DW01..T-DW12). Decisions: [ADR-0154](adr/NNNN-designer-skill-handoff-builder-and-package-template.md), [ADR-0155](adr/NNNN-ui-reviewer-layered-design-references.md).
+Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. Plan: [issue #188](https://github.com/mtkublin/rising-dough/issues/188) (T-DW01..T-DW12; open: T-DW07, T-DW08). Decisions: [ADR-0154](adr/NNNN-designer-skill-handoff-builder-and-package-template.md), [ADR-0155](adr/NNNN-ui-reviewer-layered-design-references.md).
 
 ### 13.1 Outputs
 
