@@ -58,7 +58,7 @@
 - Source: drill-destroy run 47161574767.
 - Done 2026-12-03: merge 9b90e128.
 
-### ✅ T-PR17 [S] drill durability bucket gets a new name (DRILLBUCKET)
-- Scope: the drill durability bucket is `budget-planner-drill-b-pl-waw` (Terraform local `bucket_name`); prod stays `budget-planner-prod-pl-waw`. The old name is reserved by Scaleway for about 24 h after a console delete of a non-empty versioned bucket. Test `tests/unit/deploy/test_drill_bucket_name.py`; break-glass and tailscale-ssh runbooks updated.
-- Source: gate drills 47166226195, 47174858219, 47183435105 (`409 BucketAlreadyOwnedByYou` at baseline apply).
+### ✅ T-PR17 [S] drill bucket name reserved after a console delete (DRILLBUCKET, reverted)
+- Scope: the rename of the drill durability bucket and its revert (the baseline applies the released terraform, so a rename cannot help); the break-glass "empty it first" note is kept.
+- Source: gate drills 47166226195, 47174858219, 47183435105, 47294775654 (`409 BucketAlreadyOwnedByYou` at baseline apply).
 - Done 2026-12-04: see merge.
