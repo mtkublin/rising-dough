@@ -125,8 +125,8 @@ Drill only (rejected when `env = "prod"`). Use it when a boot stalls and neither
 2. Read from a laptop (needs an operator credential for the bucket):
 
    ```sh
-   aws s3 ls --endpoint-url https://s3.pl-waw.scw.cloud s3://budget-planner-drill-pl-waw/boot-logs/ --recursive
-   aws s3 cp --endpoint-url https://s3.pl-waw.scw.cloud s3://budget-planner-drill-pl-waw/boot-logs/ ./boot-logs --recursive
+   aws s3 ls --endpoint-url https://s3.pl-waw.scw.cloud s3://budget-planner-drill-b-pl-waw/boot-logs/ --recursive
+   aws s3 cp --endpoint-url https://s3.pl-waw.scw.cloud s3://budget-planner-drill-b-pl-waw/boot-logs/ ./boot-logs --recursive
    ```
 
    Layout: `boot-logs/<instance-id>/<boot-id>/<file>`; files are overwritten on each snapshot.

@@ -301,7 +301,10 @@ locals {
   fqdn         = local.tailnet_only ? "${local.tailscale_hostname}.${var.tailnet_dns_name}" : "${local.subdomain}.${var.domain}"
 
   name_prefix = "budget-planner-${var.env}"
-  bucket_name = "${local.name_prefix}-${var.scaleway_region}"
+  # T-PR17 / ADR-0101 amendment 2026-12-04: the drill durability bucket carries a
+  # "-b" suffix because the original name is reserved for about 24 h after a console
+  # delete of a non-empty versioned bucket. Prod keeps its name (a rename replaces the bucket).
+  bucket_name = var.env == "drill" ? "${local.name_prefix}-b-${var.scaleway_region}" : "${local.name_prefix}-${var.scaleway_region}"
 
   tailscale_tag = "tag:${var.env}"
   # MagicDNS name used by CI and the operator. T-D139 / ADR-0116: a drill run id
