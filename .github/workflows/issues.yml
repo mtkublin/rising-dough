@@ -5,7 +5,7 @@ name: issues
 
 on:
   issues:
-    types: [opened, edited, status_changed]
+    types: [opened, edited, status_changed, unlabeled]
 
 permissions:
   contents: read
@@ -18,7 +18,10 @@ concurrency:
 jobs:
   dor:
     # A status change only matters for Todo (category `planned`, id 3), never matched by name.
-    if: github.event.action != 'status_changed' || github.event.status.category == 'planned'
+    # Unlabeled only matters for needs-triage (re-check once it is removed, T-FB09).
+    if: >-
+      (github.event.action != 'status_changed' || github.event.status.category == 'planned') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'needs-triage')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
