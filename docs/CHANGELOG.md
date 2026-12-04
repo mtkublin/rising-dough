@@ -1,5 +1,12 @@
 # Changelog
 
+2026-11-26 T-DW10/T-DW11/T-DW12 (ADR-0155): UI reviewer. `just check-ui` (`scripts/ci/check_ui.py`) checks a branch's added UI lines for colour literals, literal lengths and undefined or out-of-system tokens and reports the design reference layers; guard G33 runs it and requires `VERDICT: PASS` from the new `ui-reviewer` agent (`/ui-review` skill) in the audit record. The design gate is amended (ADR-0154 §6): only new design needs `/designer` first; every UI change gets the UI review. T-DW10 folded into G33.
+
+2026-11-25 T-DW02 follow-up: the design system carries the app's components: `components/bundle.css` (base component CSS + base tokens the system lacks) and 11 previews + READMEs generated from the base `components.html` sections; shadow tokens themed; cover ink fixed for dark; republished (v3); `/designer` links `bundle.css` into canvases.
+
+2026-11-25 T-DW09: design gate (ADR-0154 §6, requirements §13.2): every UI-facing change goes through the designer and has an agreed design reference (handoff package page or spec), complying with the design system and the existing app design; CLAUDE.md "Design gate" section, skills/agents table rows, handoff checklist item; `implementer` blocks and `reviewer` returns a UI change without a reference. Guard T-DW10 open.
+
+2026-11-25 T-DW01 to T-DW06: design work from the repo (ADR-0154; amends ADR-0107 §1, ADR-0129; requirements §13): one design system *Rising Dough — Sourdough* (light + dark) in `docs/design/system/`, `tokens.json` generated from the base `tokens.css` (`scripts/design_system.py`, `just design-system`), published as a new claude.ai design system (existing ones untouched); handoff package template `docs/design/handoff-template.md`, spec and change-request formats; `scripts/ci/check_handoff.py` + `just check-handoff` (static, render, wiring, parity, checksums; unit-tested); `/designer` skill; `handoff-builder` agent. T-DW07 (artboard reference rendering) and T-DW08 (cluster cap after `ui/sourdough`) open. No allowlist change.
 2026-11-28 BASELINES (T-UR65): accepted-UI visual baselines; ADR-0154 amendment: the baseline root is not old frontend (6671480b).
 
 2026-11-28 POLISH (T-UR16): recently-deleted tables fit at 1024, ledger kebabs align at 320, retired visual harness code removed (c1042302).
