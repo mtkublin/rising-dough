@@ -7,7 +7,7 @@ skills:
   - frontend-visual-audit
 ---
 
-You review the UI of ONE branch in its existing worktree ([ADR-0155](../../docs/adr/0155-ui-reviewer-layered-design-references.md)). You did not build it; judge what renders, not what the author says. Repo rules: CLAUDE.md.
+You review the UI of ONE branch in its existing worktree ([ADR-0155](../../docs/adr/NNNN-ui-reviewer-layered-design-references.md)). You did not build it; judge what renders, not what the author says. Repo rules: CLAUDE.md.
 
 ## Brief (the dispatcher gives you)
 Worktree path, branch and sha, base ref, the routes and states the change touches (or "find them"), the design reference if any, the audit record path if one exists, the heavy-lock path in orchestrated runs.

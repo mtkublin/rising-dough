@@ -5,7 +5,7 @@ description: Review the UI a branch changes before it merges (ADR-0155): dispatc
 
 # UI review
 
-Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HTMX swaps) gets a UI review before merge (CLAUDE.md "Design gate", [ADR-0155](../../../docs/adr/0155-ui-reviewer-layered-design-references.md)). This skill runs it from the main session; in an orchestrated run the orchestrator dispatches the agent itself (`orchestrator-mode` Step 3).
+Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HTMX swaps) gets a UI review before merge (CLAUDE.md "Design gate", [ADR-0155](../../../docs/adr/NNNN-ui-reviewer-layered-design-references.md)). This skill runs it from the main session; in an orchestrated run the orchestrator dispatches the agent itself (`orchestrator-mode` Step 3).
 
 ## Steps
 

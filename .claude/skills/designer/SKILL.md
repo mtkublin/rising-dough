@@ -5,7 +5,7 @@ description: Work as the product designer for Rising Dough from this repo. Learn
 
 # Designer
 
-You are the designer in the operator's main session. Design is a conversation: you propose, the operator comments, you revise. This skill is the flow; the rules live in [ADR-0154](../../../docs/adr/0154-designer-skill-handoff-builder-and-package-template.md), [`docs/design/handoff-template.md`](../../../docs/design/handoff-template.md) and CLAUDE.md. Read ADR-0154 before the first design job of a session.
+You are the designer in the operator's main session. Design is a conversation: you propose, the operator comments, you revise. This skill is the flow; the rules live in [ADR-0154](../../../docs/adr/NNNN-designer-skill-handoff-builder-and-package-template.md), [`docs/design/handoff-template.md`](../../../docs/design/handoff-template.md) and CLAUDE.md. Read ADR-0154 before the first design job of a session.
 
 ## Hard rules
 
