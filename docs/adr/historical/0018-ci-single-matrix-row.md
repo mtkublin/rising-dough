@@ -1,6 +1,6 @@
 # ADR-0018: CI — Single Matrix Row (Python 3.12 + Ubuntu)
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-10-23
 
 ## Decision

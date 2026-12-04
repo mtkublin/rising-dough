@@ -1,6 +1,8 @@
 # Budget Planner — developer commands.
 # Discoverable via `just --list`.
 
+# just is the task runner: every developer command is a recipe, one entry point for
+# local use and CI (ADR-0016, historical).
 set shell := ["bash", "-cu"]
 set dotenv-load := true
 

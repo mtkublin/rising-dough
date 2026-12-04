@@ -1,6 +1,6 @@
 # ADR-0029: SQLite Connection Threading — `check_same_thread=False`, Per-Request Connection
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into src/budget_planner/db/connection.py
 - **Date**: 2026-10-27
 - **Related**: ADR-0003 (SQLite in v1), ADR-0022 (repository layer)
 

@@ -1,6 +1,6 @@
 # ADR-0103: Image Scan Ignores Unfixed OS CVEs; Runtime Stage Applies Debian Upgrades
 
-- **Status**: Accepted
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): config choice folded into docs/reference/release-and-environments.md
 - **Date**: 2026-11-13
 - **Relates to**: ADR-0032, ADR-0099, ADR-0102, T-D13, T-D114
 - **Amends**: ADR-0102 (image scan policy). Nothing is superseded.

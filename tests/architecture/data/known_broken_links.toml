@@ -41,11 +41,6 @@ target = "0078-v3-data-protection-controls.md"
 reason = "pre-existing, T-DD11 cleanup"
 
 [[link]]
-file = "docs/adr/0146-fx-freshness-health-path.md"
-target = "0033-auth-session-model.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
 file = "docs/adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md"
 target = "../runs/2026-11-24-ui-sourdough.md"
 reason = "pre-existing, T-DD11 cleanup"

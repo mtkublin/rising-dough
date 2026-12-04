@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-07
 - **Amends**: [ADR-0096](0096-terraform-state-bootstrap-stack.md) (adds the drill state bucket and a second bootstrap root)
-- **Related**: ADR-0099 (prod releases only via GitHub Actions from main), [ADR-0091](0091-bucket-policy-allow-list-per-env-isolation.md), [ADR-0092](0092-drill-in-separate-scaleway-project.md), [ADR-0093](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0098](0098-keep-rendered-user-data-secrets-out-of-plan-output.md), T-D92
+- **Related**: ADR-0099 (prod releases only via GitHub Actions from main), [ADR-0091](0091-bucket-policy-allow-list-per-env-isolation.md), [ADR-0092](0092-drill-in-separate-scaleway-project.md), [ADR-0093](0093-ci-terraform-inputs-via-tf-var-environment-secrets.md), [ADR-0098](historical/0098-keep-rendered-user-data-secrets-out-of-plan-output.md), T-D92
 
 ## Context
 
