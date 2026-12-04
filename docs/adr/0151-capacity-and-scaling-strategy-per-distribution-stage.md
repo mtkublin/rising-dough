@@ -2,21 +2,15 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-26
-- **Relates to**: [ADR-0003](0003-database-sqlite-only-v1.md), [ADR-0029](0029-sqlite-connection-threading.md), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md), [ADR-0034](0034-v3-sqlite-replication-litestream.md), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0068](0068-user-scoping-static-check-policy.md), [ADR-0071](0071-production-startup-migrations.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0118](0118-local-ssd-root-volume.md), [ADR-0145](0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0152](0152-python-upgrade-and-native-arm64-dev-interpreter.md), [ADR-0153](0153-native-hot-paths-via-pyo3.md)
-- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) (T-SC01..T-SC16). Requirements: [`requirements.md` §13](../requirements.md#13-capacity-and-performance-added-2026-11-26).
+- **Relates to**: [ADR-0003](0003-database-sqlite-only-v1.md), [ADR-0029](historical/0029-sqlite-connection-threading.md), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md), [ADR-0034](0034-v3-sqlite-replication-litestream.md), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0068](0068-user-scoping-static-check-policy.md), [ADR-0071](0071-production-startup-migrations.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0118](historical/0118-local-ssd-root-volume.md), [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0152](0152-python-upgrade-and-native-arm64-dev-interpreter.md), [ADR-0153](0153-native-hot-paths-via-pyo3.md)
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) (T-SC01..T-SC16). Requirements: [`requirements.md`, "Capacity and Performance"](../requirements.md#capacity-and-performance-number-assigned-at-merge).
 - **Origin**: operator discussion 2026-11-26 (performance only; sign-up, email and GDPR are out of this ADR's scope and stay deferred).
 
 ## Context
 
-The app runs on one Scaleway STARDUST1-S (shared vCPU, about 1 GB RAM, 10 GB local SSD, `terraform/main.tf`). One uvicorn process with no `--workers` (`Dockerfile`), sync handlers on the anyio threadpool, a SQLite connection per request (ADR-0029), WAL with `busy_timeout = 5000`, Litestream to Object Storage (`sync-interval: 10s`, `snapshot-interval: 24h`, 30-day retention), Caddy in front. Rate limits and sessions live in SQLite; the NBP FX refresh is an in-app task (ADR-0145). Static files are served by Starlette `StaticFiles` (`web/app.py`) and the Jinja environment leaves `auto_reload` at its default `True` (`web/templating.py`). Monitoring is three UptimeRobot monitors: `/health`, `/health/fx`, `/health/replication`.
+The app runs on one Scaleway STARDUST1-S (shared vCPU, about 1 GB RAM, 10 GB local SSD, `terraform/main.tf`). One uvicorn process with no `--workers` (`Dockerfile`), sync handlers on the anyio threadpool, a SQLite connection per request (ADR-0029), WAL with `busy_timeout = 5000`, Litestream to Object Storage (`sync-interval: 10s`, `snapshot-interval: 24h`, 30-day retention), Caddy in front. Rate limits and sessions live in SQLite; the NBP FX refresh is an in-app task (ADR-0145). Static files are served by Starlette `StaticFiles` (`web/app.py`); Jinja `auto_reload` is at its default `True`. Monitoring is three UptimeRobot monitors: `/health`, `/health/fx`, `/health/replication`.
 
-The operator's distribution plan:
-
-| Stage | Who | Users |
-|---|---|---|
-| 1 | Friends and family | ≤ 10 |
-| 2 | Invited finance-oriented influencers and similar, once stage 1 feedback is in, the app is stable and most of the backlog is live | ≤ 100 |
-| 3 | Open registration | unknown; marketing-driven spikes expected |
+The operator's distribution plan has three stages (friends and family, up to 10 users; invited influencers, up to 100; open registration, unknown, with marketing spikes): table in `requirements.md`, "Capacity and Performance".
 
 Nothing has been load-tested. All capacity figures below are estimates until T-SC05 measures them.
 
@@ -42,12 +36,14 @@ Nothing has been load-tested. All capacity figures below are estimates until T-S
 
 **Aggregates are not moved into SQL.** Aggregates convert at historical FX rates per transaction date through `FxConverter.to_base`; SQL aggregation would duplicate the FX owner (canonical-modules rule) and is undone by v4 T-E10, which moves aggregation to Python over decrypted rows.
 
-### 3. Cheap serving fixes (now)
+### 3. Config consequences (cheap serving fixes, now)
 
-- **Jinja `auto_reload` follows the environment**: `auto_reload = (settings.env == "dev")`. Dev keeps hot template edits (uvicorn `--reload` watches `.py` only). Tests and production load each template once per process. A release is a new container with an empty in-memory cache, so nothing goes stale (no on-disk bytecode cache; read-only root). The template count (125) stays under Jinja's default `cache_size` (400); raise it if it grows past that.
-- **Caddy serves `/static`** with `file_server` and a long `Cache-Control: public, max-age=31536000, immutable`, with a cache-busting version per release in each asset URL (content hash or release version), so a deploy never serves stale CSS or JS. The app no longer spends CPU on static assets.
-- **Caddy holds requests across an app restart** with `lb_try_duration` (and a short `lb_try_interval`) on the `reverse_proxy` block, so a restart shows a slow request instead of a 502.
-- **Python upgrade** (3.15, fallback 3.14) together with a native arm64 dev interpreter: ADR-0152.
+The knobs are config, not decisions. Each gets a comment at the config naming this ADR when the change is implemented (T-SC01); this ADR does not edit the configs.
+
+- `web/templating.py`: `auto_reload = (settings.env == "dev")`. Comment: dev keeps hot template edits (uvicorn `--reload` watches `.py` only); a release is a new container, so nothing goes stale; raise Jinja's `cache_size` (default 400) if the template count (125) grows past it.
+- Caddyfile, `/static`: `file_server` with `Cache-Control: public, max-age=31536000, immutable` and a per-release version in each asset URL. Comment: a deploy must never serve stale CSS or JS.
+- Caddyfile, `reverse_proxy`: `lb_try_duration` with a short `lb_try_interval`. Comment: holds requests across an app restart, so a deploy shows a slow request instead of a 502.
+- Python upgrade with a native arm64 dev interpreter: ADR-0152.
 
 ### 4. Deployments
 
@@ -74,32 +70,11 @@ Costs to weigh: every query gains a network hop (about 0.5–1 ms), so query pat
 
 **Timing**: v4 Phase 3 (T-E08) rebuilds every money table for encrypted columns with the SQLite table-rebuild pattern. Moving to Postgres after it means doing that schema work twice, so the decision (T-SC12) is taken before T-E08 starts, from the T-SC05 and T-SC06 evidence.
 
-### 7. Scaling the box up and down
+### 7. Operations and isolation live elsewhere; deferred items
 
-- On prod's local SSD (ADR-0118) a resize is most likely a new instance plus a Litestream restore: minutes of downtime per resize. The STARDUST1-S quota is one per organisation, so the bigger box comes from another family (PLAY2/PRO2); check that quota ahead of need.
-- A runbook for scale-up and scale-down is rehearsed on a drill until it is routine (T-SC10). Evaluate moving the root volume to block storage (SBS) so a resize becomes stop, change type, start (T-SC11).
-
-### 8. Stage 3 spikes: pre-scale, keep the first hit static, queue only as a last resort
-
-- **Marketing spikes are mostly predictable.** A campaign has a date: scale up before it and down once traffic settles (§7). This is the primary answer.
-- The landing and sign-up pages are served as static files by Caddy, so a spike hits static files, not Python.
-- A **load-triggered registration queue** (existing sessions always served; new sign-ups above a latency or CPU threshold are captured and activated later) is a documented last resort, not planned work. The operator considers delaying registration a product cost to avoid.
-- Autoscaling (stateless app nodes plus Postgres) is revisited only if stage 3 shows sustained growth rather than bursts.
-
-### 9. Monitoring additions
-
-- **Host health heartbeat**: the host agent checks available memory (< ~15 %), disk use (> ~80 %), sustained CPU (> ~80 % for 10 min), CPU steal time and OOM kills, and pings an UptimeRobot heartbeat (push) monitor only while all are healthy. No new vendor; alerts land where the current three do. Sustained thresholds only: a single spike on one vCPU is normal. High steal with low usage means "move to a dedicated instance type", not "optimise the code".
-- **Trends**: Scaleway Cockpit or node_exporter plus a free Grafana tier, for capacity planning (metrics carry no personal data).
-- **Error tracking**: page 5xx and unhandled exceptions are alerted, since `/health` can be green while a page fails (Sentry or GlitchTip with PII scrubbing, or a log-based 5xx-rate alert; chosen in T-SC03).
-- **Response-time alert** on the UptimeRobot `/health` monitor.
-
-### 10. Isolation between users
-
-v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests.
-
-### 11. Deferred until a measurement asks for them
-
-ETag/304 conditional responses keyed on a per-user data version; smaller HTMX swaps; a minijinja engine switch; uvicorn workers before the bigger box. Each needs a profile or load-test finding before it is planned.
+- Scale-up and scale-down, stage 3 spikes (pre-scale first, static first hit, queue only as a last resort) and monitoring thresholds: [`reference/runbooks/scaling.md`](../reference/runbooks/scaling.md).
+- The cross-user isolation rule and the stage table: `requirements.md`, "Capacity and Performance".
+- Deferred until a measurement asks for them: ETag/304 keyed on a per-user data version, smaller HTMX swaps, a minijinja engine switch, uvicorn workers before the bigger box.
 
 ## Consequences
 
@@ -111,7 +86,7 @@ ETag/304 conditional responses keyed on a per-user data version; smaller HTMX sw
 ## Alternatives considered
 
 - **Microservices** (app, DB, replication split): rejected, see §2.
-- **Fixed registration cap or waitlist by default**: rejected by the operator as a product cost; kept only as a load-triggered last resort (§8).
+- **Fixed registration cap or waitlist by default**: rejected by the operator as a product cost; kept only as a load-triggered last resort (`reference/runbooks/scaling.md`).
 - **Full rewrite in Rust or C**: rejected; the Python-only prevention regime (ADR-0130) and test suite would not carry over. Targeted native hot paths instead (ADR-0153).
 - **SQL aggregation now**: rejected, see §2.
 - **Postgres now**: rejected until a §6 trigger fires; decided before v4 Phase 3.

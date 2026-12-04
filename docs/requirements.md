@@ -636,11 +636,11 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ---
 
-## 13. Capacity and Performance (added 2026-11-26)
+## Capacity and Performance (number assigned at merge)
 
 Get the app ready for each distribution stage without an architecture change until a measurement asks for one. Plan: https://github.com/mtkublin/rising-dough/issues/106 (T-SC01..T-SC16). Decision: [ADR-0151](adr/0151-capacity-and-scaling-strategy-per-distribution-stage.md); stack proposals [ADR-0152](adr/0152-python-upgrade-and-native-arm64-dev-interpreter.md) (Python upgrade) and [ADR-0153](adr/0153-native-hot-paths-via-pyo3.md) (PyO3 hot paths). Sign-up, email and GDPR are not part of this section and stay deferred.
 
-### 13.1 Distribution stages
+### Distribution stages
 
 | Stage | Who | Users | Gate (ADR-0151) |
 |---|---|---|---|
@@ -648,7 +648,7 @@ Get the app ready for each distribution stage without an architecture change unt
 | 2 | Invited finance-oriented influencers and similar | ≤ 100 | profile fixes, rehearsed resize runbook, expand/contract migrations, shorter snapshot interval |
 | 3 | Open registration | unknown | full load test and scalability plan, blue/green, warm standby, static landing, pre-scale runbook |
 
-### 13.2 Scope
+### Scope
 
 - **SC1** Jinja `auto_reload` only in `dev`; Caddy serves `/static` with immutable caching and per-release asset URLs; Caddy holds requests across an app restart (`lb_try_duration`).
 - **SC2** Monitoring beyond the three UptimeRobot monitors: 5xx and exception alerting with PII scrubbed, a host health heartbeat (memory, disk, sustained CPU, steal, OOM), a response-time alert, a trend view.
@@ -659,9 +659,13 @@ Get the app ready for each distribution stage without an architecture change unt
 - **SC7** Expand/contract migrations before stage 2; same-host blue/green before stage 3.
 - **SC8** Both a replica (host loss) and point-in-time restore (logical damage); Litestream `snapshot-interval` between 1 h and 6 h.
 
-### 13.3 Constraints
+### Constraints
 
 - No load tests, profiling or experiments against prod (ADR-0099); drills only.
 - Capacity numbers are quoted only from `baseline.md`.
 - No microservice split; no SQL aggregation (FX owner, v4 T-E10); no full rewrite in another language.
 - Deferred until measured: ETag/304, smaller HTMX swaps, minijinja, a registration queue (last resort), autoscaling.
+
+### Isolation between users (moved from ADR-0151 §10)
+
+v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests. Rationale: ADR-0151 keeps stage 1 gated on this test.

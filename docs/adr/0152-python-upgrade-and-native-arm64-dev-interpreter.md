@@ -2,7 +2,7 @@
 
 - **Status**: Proposed (accepted once the T-SC08 feasibility probe passes; it names the chosen version)
 - **Date**: 2026-11-26
-- **Amends**: `requirements.md` §3.1 ("Python 3.12") and §3.6 (CI matrix row) once accepted; [ADR-0018](0018-ci-single-matrix-row.md) (Python version of the single row); [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) (macOS x86_64 dependency caps)
+- **Amends**: `requirements.md` §3.1 ("Python 3.12") and §3.6 (CI matrix row) once accepted; [ADR-0018](historical/0018-ci-single-matrix-row.md) (Python version of the single row); [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) (macOS x86_64 dependency caps)
 - **Relates to**: [ADR-0004](0004-package-manager-uv.md), [ADR-0151](0151-capacity-and-scaling-strategy-per-distribution-stage.md) §3, [ADR-0153](0153-native-hot-paths-via-pyo3.md)
 - **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) T-SC07, T-SC08
 
@@ -14,7 +14,7 @@
 
 ## Decision
 
-1. **Native arm64 dev toolchain first (T-SC07).** Install an arm64 `uv` that wins on `PATH` over Anaconda's (`uv --version` reports `aarch64-apple-darwin`), reinstall the managed interpreters, recreate `.venv` in the main checkout and every active worktree, and run `pre-commit clean` before reinstalling hooks (hook environments are cached per architecture). The fallback without replacing uv is an explicit request key (`--python cpython-3.12-macos-aarch64-none` or `UV_PYTHON`) used locally only. **The arch-specific key never goes into `.python-version`**, which Linux CI and the Docker build read.
+1. **Native arm64 dev toolchain first (T-SC07).** The developer machine runs an x86_64 toolchain under Rosetta, so an arm64 `uv` replaces it before the upgrade. Setup steps: [`reference/dev-setup-arm64.md`](../reference/dev-setup-arm64.md). The arch-specific interpreter key never goes into `.python-version`, which Linux CI and the Docker build read.
 2. **Upgrade target 3.15, fallback 3.14 (T-SC08).** Feasibility probe on a branch: `uv lock --python 3.15`, `uv sync`, all pre-commit hooks, the full suite in CI. Native-extension dependencies are the risk: cryptography, cbor2, pydantic-core, argon2-cffi, libcst (pinned `<1.9`), and the tooling (mypy, mutmut, pytest-testmon, import-linter). Any blocker without a wheel or a fix falls back to 3.14 and is recorded, with a revisit date.
 3. **One change moves every pin**: `requires-python`, `.python-version`, `Dockerfile` base image, every workflow `python-version`, ruff `target-version` and mypy `python_version`. ADR-0018 keeps a single matrix row.
 4. **Dependency caps are revisited** in the same change. On arm64 the `cryptography<49` marker no longer applies; `cbor2<6` is removed if nothing else needs it. ADR-0067 gets an amendment.
