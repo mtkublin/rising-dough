@@ -204,7 +204,11 @@ class FakeGh:
             return json.dumps(self.issues)
         if args[:2] == ["label", "list"]:
             return json.dumps([{"name": n} for n in self.labels])
-        if args[:2] in (["issue", "create"], ["issue", "edit"]) or "PATCH" in args:
+        if (
+            args[:2] in (["issue", "create"], ["issue", "edit"])
+            or "PATCH" in args
+            or "DELETE" in args
+        ):
             return self._write(args)
         if args[0] == "api" and args[-1] == ".id":
             return str(int(args[1].rsplit("/", 1)[1]) * 10) + "\n"
@@ -228,9 +232,19 @@ class FakeGh:
                 {"number": self.next_number, "title": title, "issueType": kind and {"name": kind}}
             )
             return f"https://github.com/mtkublin/rising-dough/issues/{self.next_number}\n"
+        if "DELETE" in args:
+            path, name = args[3].split("/labels/")
+            row = self._row(int(path.rsplit("/", 1)[1]))
+            row["labels"] = [x for x in row["labels"] if x["name"] != name]
+            return ""
         if "PATCH" in args:
-            number = int(args[3].rsplit("/", 1)[1])
-            self._row(number)["status"] = args[args.index("-f") + 1].removeprefix("status=")
+            row = self._row(int(args[3].rsplit("/", 1)[1]))
+            for pair in args[5::2]:
+                key, value = pair.split("=", 1)
+                if key == "type":
+                    row["issueType"] = {"name": value}
+                else:
+                    row[key] = value
             return ""
         row = self._row(int(args[2]))
         if "--type" in args:
@@ -250,7 +264,7 @@ class FakeGh:
             for c in self.calls
             if c[:2] not in reads
             and c[-1] != ".id"
-            and (c[0] != "api" or "POST" in c or "PATCH" in c)
+            and (c[0] != "api" or "POST" in c or "PATCH" in c or "DELETE" in c)
         ]
 
 
@@ -376,19 +390,26 @@ def test_backfill_moves_labels_to_native_fields_and_is_idempotent() -> None:
     sleeps: list[float] = []
     assert ib.backfill_labels(fake, out.append, sleeps.append) == 0
     base = "mtkublin/rising-dough"
-    writes = [c for c in fake.calls if c[:2] == ["issue", "edit"] or "PATCH" in c]
+    writes = [c for c in fake.calls if "PATCH" in c or "DELETE" in c]
+    api = ["api", "--method"]
+
+    def patch(n: int, *fields: str) -> list[str]:
+        return [*api, "PATCH", f"repos/{base}/issues/{n}", *fields]
+
+    def drop(n: int, label: str) -> list[str]:
+        return [*api, "DELETE", f"repos/{base}/issues/{n}/labels/{label}"]
+
     assert writes == [
-        ["issue", "edit", "1", "--repo", base, "--type", "Task"],
-        ["api", "--method", "PATCH", f"repos/{base}/issues/1", "-f", "status=Todo"],
-        ["issue", "edit", "1", "--repo", base, "--remove-label", f"{T}task"],
-        ["issue", "edit", "1", "--repo", base, "--remove-label", f"{S}ready"],
-        ["api", "--method", "PATCH", f"repos/{base}/issues/2", "-f", "status=Backlog"],
-        ["issue", "edit", "2", "--repo", base, "--remove-label", f"{T}feature"],
-        ["issue", "edit", "2", "--repo", base, "--remove-label", f"{S}triage"],
-        ["issue", "edit", "4", "--repo", base, "--type", "Bug"],
-        ["issue", "edit", "4", "--repo", base, "--remove-label", f"{T}bug"],
-        ["api", "--method", "PATCH", f"repos/{base}/issues/5", "-f", "status=In review"],
-        ["issue", "edit", "5", "--repo", base, "--remove-label", f"{S}in-review"],
+        patch(1, "-f", "type=Task", "-f", "status=Todo"),
+        drop(1, f"{T}task"),
+        drop(1, f"{S}ready"),
+        patch(2, "-f", "status=Backlog"),
+        drop(2, f"{T}feature"),
+        drop(2, f"{S}triage"),
+        patch(4, "-f", "type=Bug"),
+        drop(4, f"{T}bug"),
+        patch(5, "-f", "status=In review"),
+        drop(5, f"{S}in-review"),
     ]
     assert sleeps == [ib.THROTTLE_SECONDS] * len(writes)
     assert out[-1] == "backfilled 4 issues"
@@ -400,7 +421,7 @@ def test_backfill_moves_labels_to_native_fields_and_is_idempotent() -> None:
     )
     fake.calls.clear()
     assert ib.backfill_labels(fake, out.append, sleeps.append) == 0
-    assert [c for c in fake.calls if c[:2] == ["issue", "edit"] or "PATCH" in c] == []
+    assert [c for c in fake.calls if "PATCH" in c or "DELETE" in c] == []
     assert out[-1] == "backfilled 0 issues"
 
 

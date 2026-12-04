@@ -477,7 +477,7 @@ LABEL_COLORS = {
     "needs-info": "d876e3",
 }
 TYPE_PREFIX = "type:"
-THROTTLE_SECONDS = 1.0
+THROTTLE_SECONDS = 0.5
 PLAN_COLOR = "ededed"
 ARG_WIDTH = 60
 DEFAULT_MAP = str(Path(tempfile.gettempdir()) / "backlog-import-map.tsv")
@@ -757,15 +757,17 @@ def backfill_labels(
         if not kinds and not states:
             continue
         number = row["number"]
-        writes: list[list[str]] = []
+        fields: list[str] = []
         if kinds and not row.get("issueType"):
             kind = kinds[0].removeprefix(TYPE_PREFIX).capitalize()
-            writes.append(["issue", "edit", str(number), "--repo", repo, "--type", kind])
+            fields += ["-f", f"type={kind}"]
         if states and row["state"] == "OPEN":
             key = check_issue.LEGACY_SUFFIXES[states[0][len(legacy) :]]
-            writes.append(check_issue.status_args(number, key, repo))
+            fields += ["-f", f"status={check_issue.status_by_key(key).name}"]
+        path = f"repos/{repo}/issues/{number}"
+        writes: list[list[str]] = [["api", "--method", "PATCH", path, *fields]] if fields else []
         for name in (*kinds, *states):
-            writes.append(["issue", "edit", str(number), "--repo", repo, "--remove-label", name])
+            writes.append(["api", "--method", "DELETE", f"{path}/labels/{name}"])
         try:
             for argv in writes:
                 run(argv)
