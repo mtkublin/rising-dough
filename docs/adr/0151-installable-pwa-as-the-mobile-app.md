@@ -3,9 +3,9 @@
 - **Status**: Proposed
 - **Date**: 2026-11-27
 - **Number**: 0151 is also used by open PRs #60, #61, #62 (main ends at 0150 and G14 forbids gaps); renumbered at merge, whichever lands later moves up.
-- **Amends**: [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md) §4 (the service worker deferral is lifted for full page loads only, after the redesign release)
+- **Amends**: [ADR-0134](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md) §4 (the service worker deferral is lifted for full page loads only)
 - **Relates to**: [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md) (server-rendered, no SPA; its revisit trigger "offline-first use" is not hit), [ADR-0113](0113-csp-compatible-frontend.md) and [ADR-0036](0036-v3-reverse-proxy-caddy-auto-tls.md) (strict CSP, no inline script), [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (redesign, icons, tokens), [ADR-0099](0099-release-and-environment-policy.md) (release path), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (multi-user data isolation)
-- **Requirements**: [`docs/requirements.md` §16](../requirements.md#16-installable-web-app-pwa-added-2026-11-27)
+- **Requirements**: [`docs/requirements.md`, "Installable Web App (PWA)"](../requirements.md#installable-web-app-pwa-number-assigned-at-merge)
 - **Tasks**: T-PWA01 to T-PWA05 ([https://github.com/mtkublin/rising-dough/issues/85](https://github.com/mtkublin/rising-dough/issues/85))
 
 ## Context
@@ -53,12 +53,12 @@ C on Android stays cheap once A exists. It can be picked up later by its own ADR
 
 Rising Dough becomes an installable web app on iOS (Safari, Add to Home Screen) and Android (Chrome, Install app). There is no native app and no store listing. The installed app runs the same server-rendered pages, so feature parity is automatic.
 
-### 2. Manifest
+### 2. Config consequences
 
-- `GET /manifest.webmanifest`, `Content-Type: application/manifest+json`, public (no session needed), linked from the base layout head.
-- Fields: `name` "Rising Dough", `short_name` "Dough", `id` and `start_url` `/today`, `scope` `/`, `display` `standalone`, `background_color` and `theme_color` from the light theme tokens. The dark theme colour is set with a second `<meta name="theme-color" media="(prefers-color-scheme: dark)">`.
-- Icons: 192 and 512 px PNG, a 512 px `maskable` PNG with the safe zone, and a 180 px `apple-touch-icon`. They are generated once from the redesign's mark and committed under `static/rd/icons/` (no build-time generation; Pillow is already a dev dependency on `ui/sourdough`, ADR-0153).
-- iOS head tags: `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style`.
+The files below do not exist yet; the values are set where they land, with a comment there.
+
+- `GET /manifest.webmanifest` (`application/manifest+json`, public), `start_url` `/today`, `scope` `/`, `display` `standalone`, colours from the light tokens plus a dark `theme-color` meta; icons (192, 512, maskable 512, apple-touch 180) committed under `static/rd/icons/`; iOS head tags.
+- `/sw.js` is served from root scope with `Cache-Control: no-cache`, registered by an external script; the cache name carries the app version and `activate` deletes older caches.
 
 ### 3. Service worker: network-only, offline fallback, static shell only
 
@@ -79,21 +79,14 @@ The offline page served by the worker is a self-contained HTML response rendered
 - Caddy's HTML-only CSP layer is unaffected: `/sw.js` is JavaScript and the manifest is JSON.
 - Sign-out adds `Clear-Site-Data: "cache"` so a shared device keeps nothing from the session in its caches. The precache is re-fetched on next start.
 
-### 6. Platform limits accepted
+### 6. Release path
 
-- iOS standalone apps keep their own cookie jar, so the user signs in once more after installing. Passkeys must work in the standalone window. T-PWA04 checks this on a real device before release; if they do not, password sign-in still works and the gap is recorded.
-- iOS shows no install prompt, so the Settings page gets a short "Install on your phone" hint (copy and placement through the design gate, PR #59).
-- Storage can be evicted on iOS. This is harmless because only the public shell is cached.
-
-### 7. When
-
-- After the redesign release (`ui/sourdough`, PR #54). The base layout, the offline page and the icons come from it.
-- It ships through the normal release path (ADR-0099). No migration and no infrastructure change.
+It ships through the normal release path (ADR-0099). No migration and no infrastructure change. User-visible behaviour and platform limits (iOS cookie jar, install hint, passkeys in standalone, no push) are in `docs/requirements.md`.
 
 ## Consequences
 
 - **Positive**: an "app on the phone" for both platforms in days, with one codebase, one release path and no store fees. Feature parity is automatic, and the branded offline page replaces the browser error page.
 - **Negative**: no store presence and no push. iOS users install through the Share menu and sign in once more. Offline means "you're offline", not offline use.
-- **Requirements**: new §16; the §10.1 offline line points here for full page loads.
+- **Requirements**: new PWA section (number assigned at merge); the §10.1 offline line points here for full page loads.
 - **Tests**: unit tests for the manifest and `/sw.js` responses; e2e (Playwright) checks registration, the offline fallback with the context offline, and that Cache Storage holds only precache URLs after signed-in browsing; a frontend visual audit for the head change, the offline page and the install hint.
 - **Revisit**: a request for a store listing, push notifications or offline editing re-opens options B, C or D through a new ADR. Offline editing would also re-open ADR-0123.
