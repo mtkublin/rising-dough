@@ -50,7 +50,7 @@ fail() {
 # Draft ADRs (docs/adr/NNNN-*.md) get their number here (ADR-0156 section 8, same as `just adr-number`).
 uv run python scripts/adr_number.py || fail "adr_number.py"
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-    git add -u docs scripts src tests
+    git add -u
     env SKIP=pytest-fast git commit -q -m "chore(${id}): number ADR drafts" || fail "ADR number commit"
 fi
 just guards || fail "just guards"
