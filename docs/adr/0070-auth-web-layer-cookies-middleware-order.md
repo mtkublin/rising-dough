@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-03
 - **Amends**: [ADR-0033](0033-v3-auth-single-user-passkey.md) §3 and §5 (as already amended by [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) and [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md))
-- **Related**: T-D02b (web layer), [ADR-0065](0065-csrf-dev-cookie-name-and-meta-token.md) (CSRF dev cookie name), T-D09 (rate limit), T-D17 (admin guard), T-D18 (forced password change)
+- **Related**: T-D02b (web layer), [ADR-0065](historical/0065-csrf-dev-cookie-name-and-meta-token.md) (CSRF dev cookie name), T-D09 (rate limit), T-D17 (admin guard), T-D18 (forced password change)
 
 ## Context
 

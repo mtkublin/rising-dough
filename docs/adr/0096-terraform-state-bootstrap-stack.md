@@ -18,7 +18,7 @@
 3. **Noncurrent-version expiry**: a lifecycle rule expires noncurrent state versions after 90 days (and aborts incomplete multipart uploads after 7). Older state history is not needed for rollback.
 4. **No bucket policy (deferred).** A wrong Scaleway policy locks out the owner (see ADR-0091: allow-list semantics, Deny ignored). Access is limited by the private ACL and the credentials. A policy can be added later with its own ADR.
 5. **Local state, committed.** The bootstrap stack uses the default local backend. Its `terraform.tfstate` holds only bucket metadata (no secrets) and is committed to git after the operator's first apply; `terraform/.gitignore` has one scoped negation (`!bootstrap/terraform.tfstate`).
-6. **Applied once**; re-run `terraform plan` to check drift. Operator steps in `terraform/bootstrap/README.md` and `docs/plans/v3/operator-checklist.md` A7. CI only runs fmt, validate (`init -backend=false`) and tflint on it; it never plans or applies it.
+6. **Applied once**; re-run `terraform plan` to check drift. Operator steps in `terraform/bootstrap/README.md` and `docs/reference/runbooks/operator-checklist.md` A7. CI only runs fmt, validate (`init -backend=false`) and tflint on it; it never plans or applies it.
 7. `terraform/scripts/bootstrap-state.sh` is deleted.
 
 ## Alternatives considered

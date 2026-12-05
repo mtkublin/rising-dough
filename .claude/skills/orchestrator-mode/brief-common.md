@@ -7,19 +7,19 @@ Ready: do not dispatch it; finish planning or send an `explorer` first.
 
 ## Definition of Ready (all must hold before dispatch)
 
-- [ ] Goal in one line, and the task id(s) it implements.
+- [ ] Goal in one line, the task id(s) it implements, and the issue number; the issue passes `just issue-check N` and is in Todo; `just issue-move N in-progress` is the dispatch gate and refuses `operator` issues and `ideation` Features.
 - [ ] Owned files (exact paths or narrow globs) and the files it must not touch.
 - [ ] Pre-assigned ADR / migration numbers, or `none`.
 - [ ] Numbered steps, each naming its file and function and a check command with the expected result.
 - [ ] Acceptance criteria written as commands (single test files or node ids, `rg` expectations,
-      `just check-item`). No suites, no `tests/e2e` directory, no `just test*`: the guard denies
+      `just check-item <ID> <globs> --issue N`). No suites, no `tests/e2e` directory, no `just test*`: the guard denies
       them to the implementer and the reviewer. E2e evidence is the `e2e.yml` run on the pushed
       item branch.
 - [ ] Estimate in minutes (at most 60). A frontend item: one page, or at most two dialogs.
 - [ ] Frontend item: the audit expectations (routes, the failing save per form and its visible
       error, states to seed), so the implementer builds to what the auditor checks.
 - [ ] Base sha, `<MAIN>`, heavy-lock name, role and model (Haiku test passed, if Haiku).
-- [ ] Hotspot files (`tasks.md`, `CHANGELOG.md`, ADR index) left to the scribe unless listed as owned.
+- [ ] Hotspot files (parent-issue Status, `CHANGELOG.md`, ADR index) left to the scribe unless listed as owned.
 - [ ] Implementer briefs: the pre-push checklist below is in the brief, in full or by reference.
 - [ ] Reviewer briefs: name the CI run to read (`gh run list --branch wi/<MAIN>/<ID>`, the run on the
       item's sha) and the e2e job in it. Reviewers cannot run tests here (the guard), so CI is their evidence.
@@ -43,7 +43,7 @@ Source: the ui-sourdough run, where CI found these after merges ([ADR-0150 amend
 
 ```text
 Role: <implementer | scribe | visual-auditor | tester | reviewer | explorer>. Your agent file has the standing rules; follow it.
-Item <ID>: <one-line goal>. Task(s): <T-...> in docs/plans/<plan>/tasks.md.
+Item <ID>: <one-line goal>. Task(s): <T-...>. Issue: #<n> (legacy plan: docs/plans/<plan>/tasks.md).
 MAIN=<work branch>  BASE=<sha>  LOCK=/tmp/<plan>-heavy.lock (second slot /tmp/<plan>-heavy-2.lock only while 5-min load < 2x cores)
 Branch name: wi/<MAIN>/<ID>. Worktree: <your isolation worktree | existing path for handover/audit/review>.
 Autonomous run: never stop for confirmation except the prod-DB rule.
@@ -52,7 +52,7 @@ Spec: <ADR(s) and sections; requirement ids; what was already ruled out>
 
 Owns: <paths/globs>
 Must not touch: <paths owned by parallel items, hotspots>
-Numbers: ADR-<NNNN> | migration <NNNN> | none
+Numbers: ADR draft NNNN-<slug>.md (numbered at merge) | migration <NNNN> | none
 
 Estimate: <minutes, at most 60>
 
@@ -63,7 +63,7 @@ Steps (do in order; run each check, report its result):
 Acceptance (all must pass; the reviewer reruns the single non-e2e files and `rg` checks):
 - `<command>` -> <expected>
 - e2e: the `e2e.yml` run on the pushed `wi/<MAIN>/<ID>` sha -> success | none (no e2e impact)
-- `just check-item <ID> <owned globs>` -> rc=0
+- `just check-item <ID> <owned globs> --issue <n>` -> rc=0
 
 Local e2e files you may run (at most 4 runs in total, under the lock): <tests/e2e/test_x.py | none>
 Audit expectations (frontend items): <routes; per form the failing save and its visible error; states to seed | none>

@@ -1,4 +1,6 @@
 # Pre-commit hook stack. Pinned revs; bump via `pre-commit autoupdate` quarterly.
+# ruff + ruff-format replace black, flake8 and isort: one Rust tool, black-compatible output,
+# faster hooks (ADR-0017, historical; gate policy: ADR-0120).
 default_language_version:
   python: python3.12
 
@@ -7,10 +9,9 @@ repos:
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
-        # operator-options/*.patch are generated diffs: trailing whitespace and EOLs are content (P1)
-        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*|docs/application_redesign_handoff/.*|docs/plans/ui-redesign/operator-options/.*\.patch)$
+        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
       - id: end-of-file-fixer
-        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*|docs/application_redesign_handoff/.*|docs/plans/ui-redesign/operator-options/.*\.patch)$
+        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
@@ -19,7 +20,7 @@ repos:
       - id: check-merge-conflict
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: ^(tests/e2e/vendor/.*|docs/design/.*|docs/application_redesign_handoff/.*)$
+        exclude: ^(tests/e2e/vendor/.*|docs/design/.*)$
 
   # ADR-0120 amendment (2026-11-21, T-Q240): Python tool hooks run the versions
   # locked in uv.lock (`uv run <tool>`), so local, CI and `just` agree.
@@ -69,7 +70,7 @@ repos:
         types_or: [html]
         files: ^src/budget_planner/web/templates/.*\.html$
         # Designer handoff is vendored byte-identical (ADR-0106, T-UT01).
-        exclude: ^(docs/design|docs/application_redesign_handoff)/
+        exclude: ^docs/design/
 
       - id: bandit
         name: bandit
@@ -91,7 +92,7 @@ repos:
         language: system
         # Vendored designer output (ADR-0129): public SRI hashes, not secrets.
         # Vendored axe-core (T-Q300) is minified third-party code, not secrets.
-        exclude: ^(docs/application_redesign_handoff/|tests/e2e/vendor/)
+        exclude: ^(tests/e2e/vendor/)
 
       - id: pytest-fast
         name: pytest (affected tests, testmon)

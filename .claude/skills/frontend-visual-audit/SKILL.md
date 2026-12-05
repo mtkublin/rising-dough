@@ -208,7 +208,7 @@ Short plan is enough — one bullet per finding with the file to edit and the on
 
 If findings are many or interact, write a plan file:
 
-- Layout / behavior fixes: `.claude/plans/todo/frontend-visual-fixes.md`
+- Layout / behavior fixes: a plan file under `docs/plans/<plan>/` (or an issue)
 
 Format each entry: *Route — viewport — one-line symptom — suggested fix (path:line).*
 
@@ -221,7 +221,7 @@ Commit `docs/audits/<YYYY-MM-DD>-<slug>.md` in the same change (guard G31, `test
 - **Diagnostics**: for each row the five signals `horizontalScroll`, `overflowingElements`, `duplicateIds`, `consoleErrors`, `requestFailures` (value, or 0/false), plus findings fixed or triaged.
 - **Screenshots**: paths of the captured PNGs (viewed by you; say what you checked).
 
-Ad-hoc Playwright scripts do not replace the skill run; the record must come from it.
+Ad-hoc Playwright scripts do not replace the skill run; the record must come from it. The record is kept for the current release cycle only; the release bookkeeping step deletes it (ADR-0156).
 
 ## Common gotchas
 

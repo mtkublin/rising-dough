@@ -1,4 +1,4 @@
-"""Host resource health decision (T-PR10, ADR-0155).
+"""Host resource health decision (T-PR10, ADR-0174).
 
 Pure: the adapter reads the numbers, this module judges them. Fail closed: a
 host that cannot say how many CPUs it has is ``unreadable``. The body never
@@ -56,7 +56,7 @@ class HostHealthSettings(Protocol):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HostThresholds:
-    """Warning and critical limits (ADR-0155 §2). Disk in %, memory-available in %."""
+    """Warning and critical limits (ADR-0174 §2). Disk in %, memory-available in %."""
 
     disk_warn_pct: float
     disk_crit_pct: float

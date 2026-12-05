@@ -7,7 +7,7 @@
   only when no banned-copy violation (G6 ``banned-name``) is attributable to its concept (T-Q16: an agent flipped
   ``target`` to ``exists`` after creating the module and leaving four copies);
 * every non-``target`` row imports and resolves its symbol; every row has a finding and an epic;
-* when ``CLAUDE.md`` carries a "Canonical modules" section (T-Q15c), it must list every registry concept.
+* ``CLAUDE.md`` keeps a "Reuse the owner of a concept" section naming the registry path and the register rule (the toml is the single list; no row-by-row table to cross-check).
 """
 
 from __future__ import annotations
@@ -17,8 +17,6 @@ import re
 import tomllib
 from pathlib import Path
 from typing import Any
-
-import pytest
 
 from tests.architecture._ratchet import REPO_ROOT, SRC_ROOT, Violation
 
@@ -124,12 +122,24 @@ def test_exists_requires_zero_banned_copies() -> None:
     assert not problems, "\n" + "\n".join(problems)
 
 
-def test_claude_md_table_covers_registry() -> None:
+REGISTRY_POINTER_TERMS = (
+    "tests/architecture/canonical_modules.toml",
+    "Reuse the owner of a concept",
+    "register",
+)
+
+
+def claude_md_pointer_problems(text: str) -> list[str]:
+    return [t for t in REGISTRY_POINTER_TERMS if t not in text]
+
+
+def test_claude_md_points_to_registry() -> None:
     text = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    if "Canonical modules" not in text:
-        pytest.skip("CLAUDE.md has no Canonical modules table yet (T-Q15c)")
-    missing = [r["concept"] for r in load_registry() if r["concept"] not in text]
-    assert not missing, f"CLAUDE.md Canonical modules table is missing registry rows: {missing}"
+    missing = claude_md_pointer_problems(text)
+    assert not missing, (
+        f"CLAUDE.md must keep its 'Reuse the owner of a concept' section pointing at the registry "
+        f"(search first, reuse, register); missing: {missing}"
+    )
 
 
 def test_registry_detects_malformed_row() -> None:

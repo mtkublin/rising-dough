@@ -1,4 +1,4 @@
-"""Host resource reader for ``/health/host`` (T-PR10, ADR-0155).
+"""Host resource reader for ``/health/host`` (T-PR10, ADR-0174).
 
 The effect edge: ``statvfs`` plus two ``/proc`` files. Returns raw numbers; the
 verdict is :mod:`budget_planner.services.host_health`. Any read or parse error

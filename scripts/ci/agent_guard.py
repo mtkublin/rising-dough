@@ -66,11 +66,24 @@ _ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _SPLIT = re.compile(r"\|\||&&|(?<![<>&])&(?![>&])|;|\||\n")
 _REDIR = re.compile(r"^(?:\d*|&)(?:>>?|<)(?P<target>.*)$")
+_OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
+_RETIRED = re.compile(
+    r"^docs/(?:runs/.*"
+    r"|plans/(?:.*/)?(?:HANDOFF[^/]*\.md|operator-decisions-[^/]*\.md"
+    r"|operator-options[^/]*|operator-review-[^/]*\.md))$"
+)
+WRITE_TOOLS = frozenset({"Write", "Edit", "NotebookEdit"})
+RETIRED_REASON = (
+    "{path} is a retired doc generator output (run logs, HANDOFF, operator-decisions, "
+    "operator-options, operator-review). Put the content in the plan's parent issue Status "
+    "section or the PR description; decisions go to an ADR amendment. "
+    "See the docs-structure ADR (lean generators)."
+)
 RUN_STATE = re.compile(r"^RUN-STATE: (waiting|question|blocked|paused|done)\b", re.M)
 
 WAIT_REASON = (
@@ -301,6 +314,84 @@ def _scope(role: str, kind: str, state: AgentState) -> Decision:
     return Decision(None)
 
 
+def retired_doc(path: str) -> str | None:
+    """Deny reason when a repo-relative path is a retired doc generator output, else None."""
+    norm = os.path.normpath(path.replace("\\", "/")).replace("\\", "/")
+    found = re.search(r"(?:^|/)(docs/(?:runs|plans)/.*)$", norm)
+    if found is None or _RETIRED.match(found.group(1)) is None:
+        return None
+    return RETIRED_REASON.format(path=found.group(1))
+
+
+_WORKTREES = "/.claude/worktrees/"
+
+
+def project_dir() -> str:
+    """The project dir Claude Code sets for hooks; empty when unset."""
+    return os.environ.get("CLAUDE_PROJECT_DIR", "")
+
+
+def _repo_relative(path: str, cwd: str, project: str = "") -> str | None:
+    """Path relative to the cwd; None when an absolute path lies outside this repo.
+
+    Inside means under the project dir (`CLAUDE_PROJECT_DIR`, else the repo root a worktree cwd
+    belongs to, else the cwd), inside any worktree, or inside a sibling `budget_planner-wt-*`
+    dir. Relative paths keep their text.
+    """
+    if not (Path(path).is_absolute() and cwd):
+        return path
+    norm = os.path.normpath(path)
+    root = project or (cwd.split(_WORKTREES, maxsplit=1)[0] if _WORKTREES in cwd else cwd)
+    root = os.path.normpath(root)
+    inside = (
+        norm == root
+        or norm.startswith(root.rstrip("/") + "/")
+        or _WORKTREES in norm
+        or "/budget_planner-wt-" in norm
+    )
+    if not inside:
+        return None
+    rel = os.path.relpath(path, cwd)
+    return norm if rel.startswith("..") else rel
+
+
+def _retired_at(path: str, cwd: str, project: str = "") -> str | None:
+    rel = _repo_relative(path, cwd, project)
+    return None if rel is None else retired_doc(rel)
+
+
+def decide_write(
+    tool_name: str, tool_input: Mapping[str, object], cwd: str = "", project: str = ""
+) -> Decision:
+    """PreToolUse decision for a Write/Edit/NotebookEdit call, for every agent."""
+    if tool_name not in WRITE_TOOLS:
+        return Decision(None)
+    raw = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if not isinstance(raw, str) or not raw:
+        return Decision(None)
+    return Decision(_retired_at(raw, cwd, project))
+
+
+def bash_retired_write(command: str, cwd: str = "", project: str = "") -> str | None:
+    """Deny reason when a Bash segment redirects or tees into a retired doc path."""
+    for part in segments(strip_heredocs(command)):
+        words = _raw_words(part)
+        targets: list[str] = []
+        for i, word in enumerate(words):
+            found = _OUT_REDIR.match(word)
+            if found is not None:
+                target = found.group("target") or (words[i + 1] if i + 1 < len(words) else "")
+                targets.append(target)
+        tokens = [_unquote(w) for w in _drop_redirects(words)]
+        if "tee" in tokens:
+            targets.extend(t for t in tokens[tokens.index("tee") + 1 :] if not t.startswith("-"))
+        for target in targets:
+            reason = _retired_at(_unquote(target), cwd, project)
+            if reason is not None:
+                return reason
+    return None
+
+
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
     """PreToolUse decision for one Bash call of a role agent."""
     if role not in ROLES:
@@ -396,9 +487,32 @@ def _number(value: object, default: float = 0.0) -> float:
     return float(value) if isinstance(value, int | float) else default
 
 
+def _deny(reason: str) -> dict[str, object]:
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }
+
+
 def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | None:
     role = payload.get("agent_type")
     tool_input = payload.get("tool_input")
+    tool = payload.get("tool_name")
+    if isinstance(tool_input, dict) and isinstance(tool, str):
+        if tool in WRITE_TOOLS:
+            reason = decide_write(
+                tool, tool_input, str(payload.get("cwd") or ""), project_dir()
+            ).reason
+            return None if reason is None else _deny(reason)
+        if tool == "Bash":
+            reason = bash_retired_write(
+                str(tool_input.get("command", "")), str(payload.get("cwd") or ""), project_dir()
+            )
+            if reason is not None:
+                return _deny(reason)
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):
         return None
     path = _state_path(str(payload.get("session_id", "")), str(payload.get("agent_id") or role))

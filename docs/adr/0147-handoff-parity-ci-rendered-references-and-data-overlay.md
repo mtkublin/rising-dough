@@ -1,10 +1,10 @@
 # ADR-0147: Handoff Parity Method: CI-Rendered References, Cluster Cap and a Data Overlay
 
-- **Status**: Accepted (implementation pending, T-UR00b)
+- **Status**: Accepted (implementation pending, T-UR00b); frozen 2026-12-03 (T-DD11): current rules in [reference/ui-harness.md](../reference/ui-harness.md)
 - **Date**: 2026-11-22
 - **Amends**: [ADR-0106](0106-ui-behaviour-test-harness.md) amendment 2026-11-22 (§1 data parity, §2 same renderer, §3 strict tolerance); [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) §1 (source of truth)
 - **Superseded in part by**: [ADR-0154](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (proposed): on operator acceptance of the UI the handoff stops being the regression reference (§1 per-PR render, overlay, xfails); the render tool stays for manual designer comparisons.
-- **Relates to**: [ADR-0027](0027-frontend-toolchain-hardening.md) (visual suite), [ADR-0134](0134-redesign-scope-decisions-from-the-designer-change-request.md), [ADR-0148](0148-redesign-backend-preconditions-released-first.md)
+- **Relates to**: [ADR-0027](0027-frontend-toolchain-hardening.md) (visual suite), [ADR-0134](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md), [ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md)
 
 ## Context
 
@@ -32,7 +32,7 @@ The ADR-0106 amendment of 2026-11-22 made the handoff screenshots the visual bas
 
 ### 3. One coherent seed, and a data overlay on the handoff
 
-- **Value inventory.** Every value the handoff displays (text, and the attributes in §4) is listed per page with the service or view-model field that produces it in the app ([ADR-0148](0148-redesign-backend-preconditions-released-first.md), T-UR34). Fields the app lacks are added before the migration.
+- **Value inventory.** Every value the handoff displays (text, and the attributes in §4) is listed per page with the service or view-model field that produces it in the app ([ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md), T-UR34). Fields the app lacks are added before the migration.
 - **Seed.** One base seed holds the handoff's entities (accounts, categories, transactions, planned and recurring items, budgets, users) at the frozen date 2026-10-31. State variants (`--empty`, `--no-matches`, `--long`, `--over-limit`, error states) are named modifiers of the base seed, not separate hand-made datasets. The frozen server in the visual suite renders the app from it.
 - **Overlay.** Where a handoff value cannot be produced by the seed (internally inconsistent boards, totals that do not add up, entities missing from lists), the handoff side is corrected, never the app's logic. Corrections live in a reviewed replacements file, `tests/visual/handoff_overlay.toml`: one row per change with page (or glob), CSS selector, field (`text` or an attribute name), old value, new value and reason. The overlay is applied when the handoff is served for reference rendering and for `--target=mockup` journeys (T-UT09), so both read the same corrected content.
 - **The vendored handoff stays byte-identical** to the designer's package (`docs/design/rising-dough-frontend/`, checksum manifest, ADR-0107 amendments). Later designer drops stay diffable; overlay rows whose `old` value no longer matches fail the guard and are reviewed.
@@ -85,7 +85,7 @@ Amendment 2026-11-26 (T-UR00b, operator option D1-a): `placeholder` is an allowe
 
 ## Amendment 2026-11-26 (operator decisions 2026-11-26)
 
-Source: [operator-decisions-2026-11-26.md](../plans/ui-redesign/operator-decisions-2026-11-26.md).
+Source: [operator-decisions-2026-11-26.md](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-26.md).
 
 - **Overlay op `insert_row` (D8-E).** Copies an existing element's markup within the same parent and changes text and allowed attributes only. Tags, classes, ids, CSS and JS of the copy are those of the source element. `test_handoff_overlay.py` accepts only that and rejects any other structural op. First use: the 11th account row of the `delete-account` backdrop.
 - **Seed modifier "archive after seeding" (D1-c(i)).** Modifier `picker-handoff-list` archives the four extra categories after seeding, for the two category-picker pages (`category-picker`, `category-picker--no-match`), so the count rows read 20 as in the handoff.

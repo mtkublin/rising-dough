@@ -1,0 +1,49 @@
+name: Feature
+description: A plan-level outcome that tasks are split from.
+type: Feature
+labels: ["status:triage"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Context and the outcome wanted.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Outcome-level checklist.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: scope_out
+    attributes:
+      label: Scope out
+      description: What this feature does not cover.
+    validations:
+      required: true
+  - type: dropdown
+    id: docs_impact
+    attributes:
+      label: Docs impact
+      description: "none, requirements (section), adr-new, adr-amend or reference. Test: would someone in six months need to know why or what must hold?"
+      options: [none, requirements, adr-new, adr-amend, reference]
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: ADRs and related issues.
+    validations:
+      required: false
+  - type: textarea
+    id: status_section
+    attributes:
+      label: Status
+      description: Current state; overwritten as work moves.
+    validations:
+      required: true

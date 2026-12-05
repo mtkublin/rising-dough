@@ -685,5 +685,5 @@ jobs:
       - name: Replaced VM did not converge (prod)
         if: ${{ failure() && steps.converge.outcome == 'failure' && steps.replace.outputs.replaced == 'true' }}
         run: |
-          echo "::error::the replaced prod VM did not converge or did not restore the database; no automatic rollback. Follow docs/plans/v3/runbooks/disaster-recovery.md and deploy.md (Releases that replace the VM)."
+          echo "::error::the replaced prod VM did not converge or did not restore the database; no automatic rollback. Follow docs/reference/runbooks/disaster-recovery.md and deploy.md (Releases that replace the VM)."
           exit 1

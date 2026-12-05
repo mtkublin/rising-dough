@@ -1,4 +1,4 @@
-"""ADR-0155: pure host health decision, exact boundaries."""
+"""ADR-0174: pure host health decision, exact boundaries."""
 
 from __future__ import annotations
 

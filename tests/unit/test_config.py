@@ -198,7 +198,7 @@ def test_bcrypt_rounds_floor_in_production(monkeypatch: pytest.MonkeyPatch) -> N
         Settings(_env_file=None)
 
 
-def test_host_health_defaults_adr_0155() -> None:
+def test_host_health_defaults_adr_0174() -> None:
     s = Settings(_env_file=None)
     assert s.host_health_enabled is None
     assert s.host_disk_path == "/data"

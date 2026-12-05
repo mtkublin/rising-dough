@@ -1,4 +1,4 @@
-"""Session-bound CSRF tokens (T-Q289, T-Q312; ADR-0065 amendments 2026-11-22 and 2026-11-23).
+"""Session-bound CSRF tokens (T-Q289, T-Q312; ADR-0065, historical).
 
 A token is ``nonce || issued-at || mac`` (fixed widths). The MAC is an HMAC-SHA256
 keyed by the cookie secret over a context, the nonce and the issued-at:

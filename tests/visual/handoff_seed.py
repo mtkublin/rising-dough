@@ -4,7 +4,9 @@ The handoff (`docs/design/rising-dough-frontend/`) shows one coherent sample
 world at the frozen date 2026-10-31: 10 accounts, 24 categories, a ledger, 3
 planned items, recurring rules with formulas and overrides, a budget and 3
 users. This module encodes those entities as frozen data (amounts in minor
-units, from `docs/plans/ui-redesign/value-inventory.md` section 2 and the
+units, from the redesign value inventory section 2 (permalink:
+https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/value-inventory.md)
+and the
 handoff pages), then writes them into a fresh migrated scratch DB through the
 repositories and services. Totals (net worth, left per day, spent, ...) are
 never typed here: the app's services compute them from the entities.

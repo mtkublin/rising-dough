@@ -14,7 +14,7 @@
 
 - ``GET /health/host`` and ``/health/host/warning`` → 200 unless disk, memory or
   15-min load is at the critical (resp. warning) threshold; 503 when degraded or
-  unreadable, 200 ``disabled`` outside production (T-PR10, ADR-0155).
+  unreadable, 200 ``disabled`` outside production (T-PR10, ADR-0174).
 
 All routes stay outside any auth middleware (ADR-0033 §5) so Caddy, the
 deploy pipeline, and the external uptime monitor can poll them without
@@ -76,7 +76,13 @@ def ready(request: Request) -> JSONResponse:
 
 @router.api_route("/health/replication", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def replication(request: Request) -> JSONResponse:
-    """Replication freshness for the external monitor (ADR-0119). No secrets in the body."""
+    """Replication freshness for the external monitor. No secrets in the body.
+
+    Fail closed (503): the newest replica object is older than ``replication_max_age_hours``
+    (default 26 h: the 24 h snapshot interval plus 2 h), or the probe status file is stale,
+    missing or unreadable. 200 ``disabled`` when no status file is configured
+    (ADR-0119, historical).
+    """
     cfg: Settings = request.app.state.settings
     verdict = replication_health.check_status_file(
         cfg.replication_status_file,
@@ -88,7 +94,12 @@ def replication(request: Request) -> JSONResponse:
 
 @router.api_route("/health/fx", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def fx_freshness(request: Request) -> JSONResponse:
-    """FX cache freshness for the external monitor (ADR-0146). Read-only, no user data."""
+    """FX cache freshness for the external monitor. Read-only, no user data.
+
+    Counts the live accounts of all users (a host-level check, not a user view); 503 when a used
+    currency has no rate or its newest rate is older than ``fx_max_rate_age_days`` (default 4:
+    a weekend plus one holiday of NBP business-day tables) (ADR-0146, historical).
+    """
     cfg: Settings = request.app.state.settings
     now = clock.utc_now()
     max_age = cfg.fx_max_rate_age_days
@@ -117,7 +128,7 @@ def fx_freshness(request: Request) -> JSONResponse:
 
 @router.api_route("/health/host", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def host_critical(request: Request) -> JSONResponse:
-    """Host resources at the critical level for the external monitor (ADR-0155)."""
+    """Host resources at the critical level for the external monitor (ADR-0174)."""
     verdict = host_health.check_for(
         request.app.state.settings, "critical", read=read_host_stats, checked_at=clock.utc_now()
     )
@@ -126,7 +137,7 @@ def host_critical(request: Request) -> JSONResponse:
 
 @router.api_route("/health/host/warning", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def host_warning(request: Request) -> JSONResponse:
-    """Host resources at the warning level for the external monitor (ADR-0155)."""
+    """Host resources at the warning level for the external monitor (ADR-0174)."""
     verdict = host_health.check_for(
         request.app.state.settings, "warning", read=read_host_stats, checked_at=clock.utc_now()
     )

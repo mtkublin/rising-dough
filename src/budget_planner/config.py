@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     replication_status_file: str = Field(default="")
     # ADR-0119: newest replica object must be younger than this (24 h snapshot + margin).
     replication_max_age_hours: int = Field(default=26, ge=2, le=720)
-    # ADR-0155: host resource health paths. ``None`` = on in production, off in dev/test.
+    # ADR-0174: host resource health paths. ``None`` = on in production, off in dev/test.
     host_health_enabled: bool | None = Field(default=None)
     host_disk_path: str = Field(default="/data", min_length=1)
     host_disk_warn_pct: float = Field(default=80.0, gt=0, le=100)
@@ -265,7 +265,7 @@ class Settings(BaseSettings):
             and self.host_load_warn_ratio < self.host_load_crit_ratio
         ):
             raise ValueError(
-                "host health warning thresholds must be less strict than critical (ADR-0155 §2)."
+                "host health warning thresholds must be less strict than critical (ADR-0174 §2)."
             )
 
     @model_validator(mode="after")

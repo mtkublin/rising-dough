@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-04
 - **Amends**: [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) §2 and Consequences (raw ids in the DB), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §2 (cookie `Max-Age`), §3 (challenge purposes)
-- **Related**: T-D53 (implementation), [ADR-0072](0072-auth-rate-limit-sqlite-fixed-window.md) (rate limits), [ADR-0074](0074-password-change-policy-and-forced-rotation.md) (password change), [ADR-0075](0075-security-controls-live-in-settings.md) (Security tab), [ADR-0071](0071-production-startup-migrations.md) (N-1 migration policy)
+- **Related**: T-D53 (implementation), [ADR-0072](0072-auth-rate-limit-sqlite-fixed-window.md) (rate limits), [ADR-0074](historical/0074-password-change-policy-and-forced-rotation.md) (password change), [ADR-0075](historical/0075-security-controls-live-in-settings.md) (Security tab), [ADR-0071](0071-production-startup-migrations.md) (N-1 migration policy)
 
 ## Context
 

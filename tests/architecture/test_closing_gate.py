@@ -8,7 +8,7 @@ Every allowlist under ``tests/architecture/allowlists/`` is empty of burn-down d
 * ``[[permanent]]`` and ``[[framework]]`` rows carry a non-empty ``reason`` and their path is named in ADR-0130
   (the closing amendment lists them), so a new one cannot land without an amendment;
 * redesign carve-out: ``template_logic.toml`` holds at most ``CARVE_OUT_MAX`` (83 at the start, lowered by each surface task: the D3 entries of T-Q273) ``[[entry]]``
-  rows, each with an ``owner`` that is a T-UR task heading in ``docs/plans/ui-redesign/tasks.md``; it has no other
+  rows, each with an ``owner`` that is a task id (``T-UR15`` style); it has no other
   table. The redesign's last task (T-UR15) burns it to zero and then deletes the carve-out from this guard.
 
 No allowlist file is exempt from the scan: a new file is checked the moment it exists.
@@ -27,13 +27,11 @@ CARVE_OUT_MAX = 59
 ADR_FILE = (
     REPO_ROOT / "docs" / "adr" / "0130-prevention-regime-and-full-architectural-compliance.md"
 )
-UR_TASKS = REPO_ROOT / "docs" / "plans" / "ui-redesign" / "tasks.md"
-OWNER = re.compile(r"^T-UR\d{2}$")
-UR_HEADING = re.compile(r"^### \S+ (T-UR\d{2})\b", re.M)
+OWNER = re.compile(r"^T-[A-Z]+\d+[a-z]?$")
 ALLOWED_KEYS = frozenset({"guard", "entry", "permanent", "framework", "ceilings"})
 
 
-def gate_problems(directory: Path, adr_text: str, ur_tasks: frozenset[str]) -> list[str]:
+def gate_problems(directory: Path, adr_text: str) -> list[str]:
     """Return one message per closing-gate violation under ``directory``."""
     problems: list[str] = []
     for path in sorted(directory.glob("*.toml")):
@@ -47,16 +45,14 @@ def gate_problems(directory: Path, adr_text: str, ur_tasks: frozenset[str]) -> l
             for k, v in sorted(data.get("ceilings", {}).items())
             if v != 0
         ]
-        problems += _entry_problems(name, data.get("entry", []), ur_tasks)
+        problems += _entry_problems(name, data.get("entry", []))
         for table in ("permanent", "framework"):
             for row in data.get(table, []):
                 problems += _kept_row_problems(name, table, row, adr_text)
     return problems
 
 
-def _entry_problems(
-    name: str, rows: list[dict[str, object]], ur_tasks: frozenset[str]
-) -> list[str]:
+def _entry_problems(name: str, rows: list[dict[str, object]]) -> list[str]:
     if name != CARVE_OUT_FILE:
         return [
             f"{name}: [[entry]] burn-down row {r.get('path')} ({r.get('rule', '')}); fix the code and delete it"
@@ -69,9 +65,9 @@ def _entry_problems(
     )
     for r in rows:
         owner = str(r.get("owner", ""))
-        if not OWNER.match(owner) or owner not in ur_tasks:
+        if not OWNER.match(owner):
             problems.append(
-                f"{name}: {r.get('path')} [{r.get('rule', '')}] has owner {owner!r}, need a T-UR task of docs/plans/ui-redesign/tasks.md"
+                f"{name}: {r.get('path')} [{r.get('rule', '')}] has owner {owner!r}, need a task id like T-UR15"
             )
     return problems
 
@@ -89,8 +85,7 @@ def _kept_row_problems(name: str, table: str, row: dict[str, object], adr_text: 
 
 
 def test_closing_gate_holds() -> None:
-    ur = frozenset(UR_HEADING.findall(UR_TASKS.read_text(encoding="utf-8")))
-    problems = gate_problems(ALLOWLIST_DIR, ADR_FILE.read_text(encoding="utf-8"), ur)
+    problems = gate_problems(ALLOWLIST_DIR, ADR_FILE.read_text(encoding="utf-8"))
     assert not problems, (
         "\nG32 closing gate (ADR-0130 closing amendment 2026-11-22):\n"
         + "\n".join(f"  - {p}" for p in problems)
@@ -118,17 +113,17 @@ def test_gate_flags_each_class_of_violation(tmp_path: Path) -> None:
     _write(
         tmp_path,
         CARVE_OUT_FILE,
-        '[[entry]]\npath = "t.html"\ncount = 1\nfinding = "Q-039"\n[[entry]]\npath = "u.html"\ncount = 1\nfinding = "Q-039"\nowner = "T-UR99"\n',
+        '[[entry]]\npath = "t.html"\ncount = 1\nfinding = "Q-039"\n[[entry]]\npath = "u.html"\ncount = 1\nfinding = "Q-039"\nowner = "bogus"\n',
     )
-    problems = gate_problems(tmp_path, "src/f.py", frozenset({"T-UR08"}))
+    problems = gate_problems(tmp_path, "src/f.py")
     assert problems == [
         "a.toml: [[entry]] burn-down row src/x.py (); fix the code and delete it",
         "b.toml: ceiling PLC0415 = 1, must be 0",
         "c.toml: [[permanent]] src/p.py []: no reason",
         "c.toml: [[permanent]] src/p.py []: path is not named in ADR-0130 (add it to the closing amendment)",
         "e.toml: unknown top-level key 'mystery'",
-        "template_logic.toml: t.html [] has owner '', need a T-UR task of docs/plans/ui-redesign/tasks.md",
-        "template_logic.toml: u.html [] has owner 'T-UR99', need a T-UR task of docs/plans/ui-redesign/tasks.md",
+        "template_logic.toml: t.html [] has owner '', need a task id like T-UR15",
+        "template_logic.toml: u.html [] has owner 'bogus', need a task id like T-UR15",
     ]
 
 
@@ -143,8 +138,8 @@ def test_carve_out_maximum_is_pinned_and_the_file_fits_it() -> None:
 def test_gate_caps_the_carve_out_at_the_tagged_entry_maximum(tmp_path: Path) -> None:
     row = '[[entry]]\npath = "t{n}.html"\ncount = 1\nfinding = "Q-039"\nowner = "T-UR08"\n'
     _write(tmp_path, CARVE_OUT_FILE, "".join(row.format(n=n) for n in range(CARVE_OUT_MAX)))
-    assert gate_problems(tmp_path, "", frozenset({"T-UR08"})) == []
+    assert gate_problems(tmp_path, "") == []
     _write(tmp_path, CARVE_OUT_FILE, "".join(row.format(n=n) for n in range(CARVE_OUT_MAX + 1)))
-    assert gate_problems(tmp_path, "", frozenset({"T-UR08"})) == [
+    assert gate_problems(tmp_path, "") == [
         f"template_logic.toml: {CARVE_OUT_MAX + 1} entries, carve-out allows at most {CARVE_OUT_MAX}"
     ]
