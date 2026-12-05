@@ -1,6 +1,6 @@
 # ADR-0142: CRUD Service Entry Points; Routers Never Import Repositories
 
-- Status: Accepted (2026-11-21)
+- **Status**: Accepted (2026-11-21)
 - Amends: ADR-0021
 - Relates to: ADR-0019, ADR-0022, ADR-0130, ADR-0107
 - Task: T-Q241 (finding Q-045)

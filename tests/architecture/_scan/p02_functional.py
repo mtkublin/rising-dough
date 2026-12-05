@@ -199,7 +199,7 @@ def main() -> None:
                         rows.append((f"{f}:{n.lineno}", "hidden-cache", f"@{dn} {n.name}"))
     write(
         "p02-functional",
-        "P2 functional-first (ADR-0021). Script: repro/inventory/p02_functional.py\n"
+        "P2 functional-first (ADR-0021). Scanner: p02_functional.py\n"
         "Rules: class-plain, class-framework, dataclass-not-frozen, class-nested, mutable-constant, module-state,\n"
         "module-singleton, global-stmt, mutable-default, hidden-cache.",
         rows,

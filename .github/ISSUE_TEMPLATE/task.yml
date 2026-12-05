@@ -1,0 +1,43 @@
+name: Task
+description: One work item (T-<plan><n>), sized under an hour for one agent.
+title: "T-"
+type: Task
+labels: ["status:triage"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Context and the reason for the task.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Checklist, each item testable (an amount, a row, a status code).
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: owned_files
+    attributes:
+      label: Owned files
+      description: Files and globs the task may change.
+    validations:
+      required: true
+  - type: dropdown
+    id: docs_impact
+    attributes:
+      label: Docs impact
+      description: "none, requirements (section), adr-new, adr-amend or reference. Test: would someone in six months need to know why or what must hold?"
+      options: [none, requirements, adr-new, adr-amend, reference]
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: ADRs and Blocked by #n. The parent issue is set as a sub-issue relation.
+    validations:
+      required: false

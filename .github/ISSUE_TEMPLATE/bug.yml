@@ -1,0 +1,41 @@
+name: Bug
+description: Something behaves differently from what was expected.
+type: Bug
+labels: ["status:triage"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Repro
+      description: Steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: The fix's test, as a checklist.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: owned_files
+    attributes:
+      label: Owned files
+      description: If known.
+    validations:
+      required: false
+  - type: dropdown
+    id: docs_impact
+    attributes:
+      label: Docs impact
+      description: "none, requirements (section), adr-new, adr-amend or reference. Test: would someone in six months need to know why or what must hold?"
+      options: [none, requirements, adr-new, adr-amend, reference]
+    validations:
+      required: true

@@ -1925,3 +1925,24 @@
 - 2026-11-25 T-Q330: ADR-0150 amendments "no idle turns" (carried from `ui/sourdough`) and "hook-enforced rules": the measured causes of the slow `ui/sourdough` v2 run and the decision to enforce role rules with Claude Code hooks (ADR-0150).
 - 2026-11-25 T-Q331: `scripts/ci/agent_guard.py` wired in `.claude/settings.json`: per-role Bash guard (test scope, `-n auto`, foreground waits, implementer e2e budget, runtime budgets on active time) and an orchestrator stop check (`RUN-STATE:` line); fails open; unit tests plus a live headless subagent check (ADR-0150).
 - 2026-11-25 T-Q332: orchestrator skill, brief template and role agents follow the amendment: two lock slots, background waits, single-file acceptance with e2e evidence from `e2e.yml`, audit and review in parallel, next wave built while the tester runs, parked agents, item size and estimates (ADR-0150).
+One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
+
+- Unreleased: docs diet: issues as the tracker, ADR triage (historical/, frozen, reference/) and the doc guards (T-DD01..T-DD12).
+- 2026-11-28 v3.3.0: Rising Dough UI redesign (ui/sourdough) released: new shell, dialogs, pages and accepted visual baselines (ADR-0154); polish and release docs.
+- 2026-11-24 v3.2.1: Undo reload waits for in-flight htmx requests (T-Q317), plus CI and docs follow-ups; no migrations.
+- 2026-11-23 v3.2.0: backend preconditions for the redesign (ADR-0148): user edit guards, invites data layer and no-op mail port, setup-token service, migrations 0019 and 0020.
+- 2026-11-23 v3.1.3: security follow-ups release (PR #50).
+- 2026-11-23 v3.1.2: forecast query-budget test made independent of the wall clock (T-Q310).
+- 2026-11-23 v3.1.1: compose upgrade-in-place fix: network renamed edge to edge_v2 after the v3.1.0 prod release failed (T-Q305).
+- 2026-11-22 v3.1.0: quality remediation release (remediation/quality); the prod release failed on a compose network change and was fixed in v3.1.1.
+- 2026-11-19 v3.0.8: prod VM replaced onto the l_ssd root volume with a drain, restore verified and no rows lost (T-D158, T-D143).
+- 2026-11-19 v3.0.7: drain-capable host agent shipped in place (T-D158 release A).
+- 2026-11-19 v3.0.6: drain, restore guard and Tailscale key rotation on VM replacement (T-D156, T-D157); failed safely at the drain, prod stayed on v3.0.5.
+- 2026-11-18 v3.0.5: domain audit rows record owner and actor (T-D145, ADR-0122).
+- 2026-11-18 v3.0.4: health routes answer HEAD like GET for the uptime monitor (T-D146).
+- 2026-11-18 v3.0.3: GET /health/replication and a second uptime monitor (T-D144, ADR-0119).
+- 2026-11-18 v3.0.2: Litestream replication fix, generation reset and replication writing again (T-D136); WebAuthn settings verified.
+- 2026-11-18 v3.0.1: first prod release through the host agent: one approved terraform apply, in-place update, nonce CSP sent (T-D129f, T-D132).
+- 2026-11-17 v3.0.0: v3 deployment pipeline release; did not reach prod (tag rule and ref-guard path fixed in v3.0.1).
+- 2026-10-30 v1.1.0: recurring stop date as a first-class form field (ADR-0063) and Rising Dough overlay restyle.
+- 2026-10-28 v1.0.0: first tagged release: planning, ledger, accounts and budget app with monthly summary averages (T-133, ADR-0049).

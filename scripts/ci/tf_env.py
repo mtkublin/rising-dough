@@ -89,7 +89,7 @@ ENTRIES: tuple[Entry, ...] = (
     Entry("managed_dns_zone", "var", "MANAGED_DNS_ZONE", default="false"),
     Entry("bucket_admin_principals", "secret", "BUCKET_ADMIN_PRINCIPALS", default="[]"),
     Entry("bucket_readonly_principals", "secret", "BUCKET_READONLY_PRINCIPALS", default="[]"),
-    # ADR-0105: ci-plan may read the bucket configuration.
+    # ADR-0157: ci-plan may read the bucket configuration.
     Entry("bucket_plan_principals", "secret", "BUCKET_PLAN_PRINCIPALS", default="[]"),
     # T-D97 / ADR-0101: tailnet MagicDNS suffix (environment variable); drill only.
     Entry("tailnet_dns_name", "var", "TAILNET_DNS_NAME", only_env="drill"),

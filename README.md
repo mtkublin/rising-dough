@@ -15,7 +15,7 @@ Local-first personal budget planning and fortune tracking. Single user, multi-ac
 | Python 3.12 | Runtime | `uv python install 3.12` |
 | Node 20 + npm | Dev-only frontend toolchain — stylelint, visual-regression diff helper (see [ADR-0027](docs/adr/0027-frontend-toolchain-hardening.md)) | `brew install node` / `nvm install 20` |
 | [`uv`](https://docs.astral.sh/uv/) `>= 0.4` | Dependency + venv manager (see [ADR-0004](docs/adr/0004-package-manager-uv.md)) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| [`just`](https://github.com/casey/just) | Task runner (see [ADR-0016](docs/adr/0016-task-runner-just.md)) | `brew install just` / `cargo install just` |
+| [`just`](https://github.com/casey/just) | Task runner (see [ADR-0016](docs/adr/historical/0016-task-runner-just.md)) | `brew install just` / `cargo install just` |
 
 macOS and Linux are tested. Windows is unverified; use WSL.
 
@@ -58,18 +58,18 @@ The first `uv sync` pulls `pyarrow` (~70 MB). One-off cost.
 
 ## Where things live
 
-Phase 6 ([ADR-0023](docs/adr/0023-ux-redesign-information-architecture.md)) collapsed the nine Phase 3 pages into **four primary tabs + a Settings drawer**. Legacy URLs 302-redirect to their new homes for one release before the Phase 7 cleanup.
+Phase 6 ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architecture.md)) collapsed the nine Phase 3 pages into **four primary tabs + a Settings drawer**. Legacy URLs 302-redirect to their new homes for one release before the Phase 7 cleanup.
 
 | Tab | Route | Collapses | Deep dive |
 |---------|-------|-----------|-----------|
 | Overview | `/` | Home + Forecast summary + Analytics headline | [`docs/requirements.md`](docs/requirements.md) §3.9 |
-| Ledger | `/ledger?view=actual\|planned\|recurring` | Transactions + Planned + Recurring | [ADR-0012](docs/adr/0012-planned-manual-promotion.md), [ADR-0013](docs/adr/0013-recurring-virtual-occurrences-and-overrides.md) |
-| Accounts | `/accounts` | Balances + Snapshots + Reconcile | [ADR-0010](docs/adr/0010-account-model-free-text-type.md), [ADR-0011](docs/adr/0011-derived-balance-snapshots-reconciliation.md) |
-| Budget | `/budget` | Budget rules + Monthly summary + Breakdown charts | [ADR-0014](docs/adr/0014-budget-flat-no-rollover-three-tier.md) |
-| Settings (drawer) | `/settings?tab=categories\|fx\|prefs` | Categories + FX cache + Preferences | [ADR-0023](docs/adr/0023-ux-redesign-information-architecture.md) |
-| Forecast (deep page) | `/forecast` | — | [ADR-0015](docs/adr/0015-forecast-deterministic-live-htmx.md) |
+| Ledger | `/ledger?view=actual\|planned\|recurring` | Transactions + Planned + Recurring | [ADR-0012](docs/adr/historical/0012-planned-manual-promotion.md), [ADR-0013](docs/adr/historical/0013-recurring-virtual-occurrences-and-overrides.md) |
+| Accounts | `/accounts` | Balances + Snapshots + Reconcile | [ADR-0010](docs/adr/historical/0010-account-model-free-text-type.md), [ADR-0011](docs/adr/historical/0011-derived-balance-snapshots-reconciliation.md) |
+| Budget | `/budget` | Budget rules + Monthly summary + Breakdown charts | [ADR-0014](docs/adr/historical/0014-budget-flat-no-rollover-three-tier.md) |
+| Settings (drawer) | `/settings?tab=categories\|fx\|prefs` | Categories + FX cache + Preferences | [ADR-0023](docs/adr/historical/0023-ux-redesign-information-architecture.md) |
+| Forecast (deep page) | `/forecast` | — | [ADR-0015](docs/adr/historical/0015-forecast-deterministic-live-htmx.md) |
 
-**Interaction model** ([ADR-0023](docs/adr/0023-ux-redesign-information-architecture.md)):
+**Interaction model** ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architecture.md)):
 
 - **Quick-add FAB** — fixed bottom-right button; the target form adapts to the active page (`/transactions/new` on Overview, `/planned/new` on `/ledger?view=planned`, etc.).
 - **Command palette** — `⌘K` / `Ctrl+K`.
@@ -81,7 +81,7 @@ Phase 6 ([ADR-0023](docs/adr/0023-ux-redesign-information-architecture.md)) coll
 - [`docs/tasks.md`](docs/tasks.md) — task breakdown by phase.
 - [`docs/implementation_plan.md`](docs/implementation_plan.md) — phased plan + Definition of Done.
 - [`docs/adr/`](docs/adr/README.md) — architecture decisions. Start at the index.
-- [`docs/plans/`](docs/plans/) — per-task implementation plans. Agents read these first.
+- [GitHub issues](https://github.com/mtkublin/rising-dough/issues) — plans and tasks (parent Feature issue per plan). Agents read these first.
 - [`CLAUDE.md`](CLAUDE.md) — agent handoff rules; docs-first policy.
 
 ## Configuration
@@ -93,7 +93,7 @@ Copy [`.env.example`](.env.example) to `.env` and edit. All keys are prefixed `B
 | `BUDGET_DATABASE_URL` | `sqlite:///data/budget.sqlite` | SQLite only in v1 ([ADR-0003](docs/adr/0003-database-sqlite-only-v1.md)). |
 | `BUDGET_BASE_CURRENCY` | `PLN` | Aggregates convert to this ([ADR-0006](docs/adr/0006-multi-currency-model.md)). |
 | `BUDGET_DISPLAY_TIMEZONE` | `Europe/Warsaw` | Display tz ([ADR-0007](docs/adr/0007-timezone-handling.md)). |
-| `BUDGET_BIND_HOST` | `127.0.0.1` | Loopback only; Caddy fronts TLS ([ADR-0005](docs/adr/0005-single-user-no-auth-user-id-scaffold.md) / [ADR-0036](docs/adr/0036-v3-reverse-proxy-caddy-auto-tls.md)). |
+| `BUDGET_BIND_HOST` | `127.0.0.1` | Loopback only; Caddy fronts TLS ([ADR-0005](docs/adr/historical/0005-single-user-no-auth-user-id-scaffold.md) / [ADR-0036](docs/adr/0036-v3-reverse-proxy-caddy-auto-tls.md)). |
 | `BUDGET_BIND_PORT` | `8000` | |
 | `BUDGET_ENV` | `dev` | `dev` / `test` / `production`. Production flips DB default and requires `BUDGET_COOKIE_SECRET`. |
 | `BUDGET_TRUSTED_HOSTS` | *(empty)* | Comma-separated. Fed to Starlette's `TrustedHostMiddleware` (T-D07). |

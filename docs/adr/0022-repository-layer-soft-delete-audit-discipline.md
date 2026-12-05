@@ -1,6 +1,6 @@
 # ADR-0022 — Repository Layer: Soft-Delete + Audit Discipline
 
-**Status**: accepted (2026-10-23)
+- **Status**: Accepted (2026-10-23)
 
 **Amended by**: [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (2026-11-20: the deferred static-analysis rule for SQL outside repositories is now a guard)
 
