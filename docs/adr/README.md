@@ -90,6 +90,9 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0164 | [Structured JSON Logging to journald with Request-ID Context (structlog)](0164-structured-json-logging-journald-request-id-structlog.md) (relates to ADR-0119, ADR-0146, ADR-0078) |
 | 0165 | [Test Layers: What Each Layer Owns and What Gates It](0165-test-layers-what-each-layer-owns.md) (relates to ADR-0106, ADR-0120, ADR-0131) |
 | 0166 | [WCAG 2.1 AA as the Accessibility Target: Which Axe Gate Setting Holds](0166-wcag-aa-accessibility-target-and-axe-gate-status.md) (relates to ADR-0027) |
+| 0167 | [Capacity and Scaling Strategy per Distribution Stage](0167-capacity-and-scaling-strategy-per-distribution-stage.md) (relates to ADR-0003, ADR-0029, ADR-0034, ADR-0071, ADR-0081, ADR-0111, ADR-0118, ADR-0145) |
+| 0168 | [Python Upgrade (3.15, Fallback 3.14) and a Native arm64 Dev Interpreter](0168-python-upgrade-and-native-arm64-dev-interpreter.md) (Proposed; amends ADR-0018, ADR-0067 once accepted; relates to ADR-0004, ADR-0167) |
+| 0169 | [Native Hot Paths via PyO3, With the Python Implementation as the Oracle](0169-native-hot-paths-via-pyo3.md) (Proposed; relates to ADR-0021, ADR-0081, ADR-0123, ADR-0130, ADR-0131, ADR-0167) |
 
 ## Historical
 
