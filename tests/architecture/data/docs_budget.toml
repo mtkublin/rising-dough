@@ -10,4 +10,5 @@ claude_md_words = 1985
 # 2026-12-04 FOLDDOC: +224 words, issue-taxonomy.md reference and SemVer section net of version-free rewording
 # 2026-12-04 CLOSEOUT: plan dirs deleted
 # 2026-12-04 CLOSEOUT: +380 words, enforcement matrix moved to reference/guards.md
-searchable_docs_words = 50649
+# 2026-12-05 PRs #60 #61 #62 #64 #65: +1185 words (scaling, landing page, invite email, PWA, runner docs)
+searchable_docs_words = 51834
