@@ -5,9 +5,9 @@
 - **Amends**:
   - [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) §Context ("password recovery = admin triggers a reset" now restores sign-in, not data access)
   - [ADR-0073](0073-user-admin-panel-guard-and-one-shot-password.md) (the one-shot password wraps no key)
-  - [ADR-0074](0074-password-change-policy-and-forced-rotation.md) (password change re-wraps the key; forced rotation becomes the claim point)
+  - [ADR-0074](historical/0074-password-change-policy-and-forced-rotation.md) (password change re-wraps the key; forced rotation becomes the claim point)
   - [ADR-0069](0069-admin-bootstrap-env-policy-and-operator-cli.md) (operator `set_password` CLI semantics)
-  - [ADR-0075](0075-security-controls-live-in-settings.md) (Security tab gains a Data protection section)
+  - [ADR-0075](historical/0075-security-controls-live-in-settings.md) (Security tab gains a Data protection section)
 - **Related**: [ADR-0080](0080-v4-envelope-encryption-key-hierarchy-and-sessions.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0083](0083-v4-right-to-be-forgotten-portability-and-retention.md), [ADR-0076](0076-session-hardening-absolute-cap-step-up-hashed-ids.md) (step-up re-auth)
 
 ## Context

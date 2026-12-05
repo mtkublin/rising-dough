@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control
+from tests.e2e.crawl.dom import Control, normalise_name
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -49,8 +49,6 @@ pytestmark = pytest.mark.e2e
 PAGES: tuple[str, ...] = (
     "/accounts",
     "/auth/sessions",
-    "/budget",
-    "/forecast",
     "/ledger",
     "/ledger/recently-deleted",
     "/plan",
@@ -76,37 +74,44 @@ NOT_PAGES: dict[str, str] = {
     "/auth/login": "login form (crawl starts logged in)",
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
-    "/budget/yearly": "fragment (host page: /plan?tab=year, crawled in VIEWS)",
+    "/budget": "redirect to /plan?tab=budget (T-UR15a)",
+    "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
     "/categories/new": "dialog fragment",
+    "/categories/{category_id}/archive": "dialog fragment",
     "/categories/{category_id}/edit": "dialog fragment",
-    "/forecast/view": "fragment",
+    "/forecast": "redirect to /plan?tab=forecast (T-UR15a)",
+    "/forecast/view": "redirect to /plan?tab=forecast (T-UR15a)",
+    "/ledger/recently-deleted/panel": "fragment (self-refetching deleted panel, T-UR10a)",
     "/ledger/table": "fragment",
     "/planned/export": "download",
-    "/planned/new": "dialog fragment",
     "/planned/table": "fragment",
     "/planned/{planned_id}/edit": "dialog fragment",
     "/planned/{planned_id}/promote": "dialog fragment",
-    "/planned/{planned_id}/promote/inline": "fragment",
-    "/recurring/new": "dialog fragment",
     "/recurring/{rule_id}/edit": "dialog fragment",
     "/recurring/{rule_id}/overrides/new": "dialog fragment",
     "/recurring/{rule_id}/promote": "dialog fragment",
-    "/recurring/{rule_id}/promote/inline": "fragment",
     "/settings/close": "fragment",
+    "/invite/{token}": "public page behind an invite token (T-UR20a)",
+    "/settings/users/invites/new": "dialog fragment",
+    "/settings/users/new": "dialog fragment",
+    "/settings/users/invites/{invite_id}/revoke": "dialog fragment",
+    "/settings/users/{user_id}/delete": "dialog fragment",
     "/settings/users/{user_id}/edit": "dialog fragment",
+    "/settings/users/{user_id}/reset-password": "dialog fragment",
+    # one-time token in the query; closed → 303 /auth/login (T-UR21, ADR-0134 §9)
+    "/setup": "one-time token in the query; closed → 303 /auth/login (T-UR21, ADR-0134 §9)",
     "/today/afford": "fragment",
     "/today/upcoming": "fragment",
     "/transactions": "legacy list route (redirects into /ledger)",
     "/transactions/_limit_preview": "fragment",
     "/transactions/export": "download",
-    "/transactions/new": "dialog fragment",
     "/transactions/table": "fragment",
     "/transactions/{txn_id}/edit": "dialog fragment",
 }
 
 # Real app bugs found by the crawl (not fixed here, ADR-0106 / T-UT07 notes).
-# (Empty today: T-D-UT07-1 was a crawler artefact, see docs/audits/2026-11-21-plan-year-crawl.md.)
+# (Empty today: T-D-UT07-1 was a crawler artefact, see ADR-0106.)
 # route -> (task id, substring identifying the problem, reason). The page test
 # ignores matching problems; ``test_known_bug`` re-crawls and xfails strictly,
 # so the day the bug is fixed the xfail turns into a failure and the entry must go.
@@ -177,7 +182,7 @@ def crawl_page(
         # run but not inventoried per page: whether a page activates the shell
         # control depends on run order, and the inventory must not.
         if via is None or not via.shell:
-            entry = control.inventory(via.name if via else None)
+            entry = control.inventory(normalise_name(via.name) if via else None)
             reason = skip_reason(control)
             if reason:
                 entry["skipped"] = reason
@@ -266,10 +271,16 @@ def test_known_bug(
         route=_resolve(route_template, ids),
         on_destructive=lambda: restore_db(snapshot, db_path),
         shell_done=set(),
-        activate_controls=False,
     )
     needle = KNOWN_BUGS[route_template][1]
     assert not [p for p in problems if needle in p]
+
+
+def test_normalise_month_label() -> None:
+    """The period-picker trigger label must not leak the current month (T-UR108)."""
+    assert normalise_name("December 2026 \u25be") == "{month} \u25be"
+    assert normalise_name("2026 \u25be") == "2026 \u25be"
+    assert normalise_name("Jan") == "Jan"
 
 
 def test_inventory_covers_exactly_the_pages() -> None:

@@ -1,6 +1,6 @@
 # ADR-0109: Prod Releases Triggered by GitHub Releases on `main`
 
-- **Status**: Accepted
+- **Status**: Accepted; frozen 2026-12-04 (T-DD11): current rules in [reference/release-and-environments.md](../reference/release-and-environments.md)
 - **Date**: 2026-11-16
 - **Relates to**: ADR-0099 (release and environment policy), ADR-0100, T-D125, T-D126
 - **Amends**: ADR-0099 (release trigger: push to `main` → published GitHub release whose tag is on `main`)

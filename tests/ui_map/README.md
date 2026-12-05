@@ -32,7 +32,7 @@ The first step of each redesign surface (ADR-0106 sections 2 and 5): add
 and no row ids, so id-parameterised builders return the sample row. Add a
 unit test like `test_mockup_today.py` (every name resolves, via `_html`, over
 the static page), then map the surface's routes in `mockup_routes.py`
-(seeded from `docs/plans/ui-test-harness/parity.md`).
+(seeded from `docs/reference/ui-harness.md`).
 
 Journeys use `journey.ui("today")` (or `tests.ui_map.target.surface(name,
 target)`) so the same `today.<name>` resolves on either target, and

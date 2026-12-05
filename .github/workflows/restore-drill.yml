@@ -544,7 +544,7 @@ jobs:
             --json number,title --jq '[.[] | select(.title == "restore-log")][0].number // empty')"
           if [ -z "${number}" ]; then
             url="$(gh issue create --repo "${REPO}" --title restore-log --label restore-log \
-              --body "Append-only log of restore drill results, one comment per run (T-D41). Posted by restore-drill.yml; do not close. Format: docs/plans/v3/runbooks/restore-log.md.")"
+              --body "Append-only log of restore drill results, one comment per run (T-D41). Posted by restore-drill.yml; do not close. Format: docs/reference/runbooks/restore-log.md.")"
             number="${url##*/}"
           fi
           gh issue comment "${number}" --repo "${REPO}" --body-file restore-log-entry.md

@@ -1,0 +1,41 @@
+# Known broken relative doc links (T-DD12). Entries only shrink; T-DD11 cleanup deletes them.
+
+[[link]]
+file = "README.md"
+target = "docs/implementation_plan.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "README.md"
+target = "docs/tasks.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0091-bucket-policy-allow-list-per-env-isolation.md"
+target = "0032-v3-hosting-scaleway-poland.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0091-bucket-policy-allow-list-per-env-isolation.md"
+target = "0034-v3-backups-litestream-to-object-storage.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0092-drill-in-separate-scaleway-project.md"
+target = "0034-v3-backups-litestream-to-object-storage.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0130-prevention-regime-and-full-architectural-compliance.md"
+target = "0021-functional-style-no-gratuitous-oop.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md"
+target = "../runs/2026-11-24-ui-sourdough.md"
+reason = "pre-existing, T-DD11 cleanup"
+
+[[link]]
+file = "docs/adr/0156-docs-structure-lean-generators-and-issue-harness.md"
+target = "0066-multi-agent-orchestration.md"
+reason = "pre-existing, T-DD11 cleanup"

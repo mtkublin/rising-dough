@@ -1,6 +1,8 @@
 # Budget Planner — developer commands.
 # Discoverable via `just --list`.
 
+# just is the task runner: every developer command is a recipe, one entry point for
+# local use and CI (ADR-0016, historical).
 set shell := ["bash", "-cu"]
 set dotenv-load := true
 
@@ -58,7 +60,7 @@ demo-build:
     uv run python data/scripts/build_demo_db.py \
       --from data/budget.sqlite --to data/demo.sqlite --force
 
-# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/plans/v3/runbooks/prod-db-seed.md).
+# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
 prod-db-seed *args:
     @echo "################################################################"
@@ -67,24 +69,9 @@ prod-db-seed *args:
     @echo "################################################################"
     bash scripts/prod_db_seed.sh {{args}}
 
-# Build Tailwind CSS once (purged + minified) → static/tailwind.css. See ADR-0027.
+# Build the rd CSS bundle (static/rd/css/app.bundle.css from main.css imports). No Tailwind, no Node (ADR-0107 section 4).
 css:
-    npm run css
-
-# Rebuild Tailwind on save; run alongside `just dev`.
-css-watch:
-    npm run css:watch
-
-# Run Playwright visual-regression snapshot suite. Opt-in; not part of `just ci`.
-# `just test-visual --reference=handoff [surface]` compares against the handoff references (T-UT10).
-test-visual *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    opts=()
-    for a in {{args}}; do
-      case "$a" in -*) opts+=("$a") ;; *) opts+=("--surface=$a") ;; esac
-    done
-    uv run pytest tests/visual -m visual --override-ini="addopts=-ra --strict-config --strict-markers" --no-cov ${opts[@]+"${opts[@]}"}
+    uv run python scripts/build_css_bundle.py
 
 # Visual regression in the pinned Playwright container (ADR-0027 amendment 2026-11-22, T-Q251).
 # Needs docker (macOS devs: Docker Desktop). Baselines are Linux-only; never generate them on the host.
@@ -98,9 +85,10 @@ visual:
 visual-update:
     docker run --rm --ipc=host -v "$PWD":/work -w /work {{visual_image}} bash scripts/ci/visual_in_container.sh update
 
-# Regenerate tests/visual/reference/ from the designer handoff (optionally one surface).
+# Render tests/visual/reference/ from the overlaid designer handoff in the pinned container
+# (ADR-0147 section 1; never on the host, never committed). Optionally one surface.
 visual-reference *surface:
-    uv run python -m tests.visual.handoff {{surface}}
+    docker run --rm --ipc=host -v "$PWD":/work -w /work {{visual_image}} bash -c 'pip install --quiet --break-system-packages "uv==0.11.2" && export UV_PYTHON_PREFERENCE=only-system && uv sync --group dev --frozen && uv run python -m tests.visual.handoff "$@"' _ {{surface}}
 
 # Run the e2e journeys on Chromium (ADR-0106 §4). Extra args pass through
 # (paths, -k, later --target=...). Optional locally: e2e runs on GitHub
@@ -132,7 +120,7 @@ lint:
     uv run xenon --max-absolute C src
     uv run sqlfluff lint migrations
     out=$(uv run djlint src/budget_planner/web/templates --check 2>&1); status=$?; if [ $status -ne 0 ] && ! echo "$out" | grep -q "No files to check"; then echo "$out" >&2; exit $status; fi; echo "$out"
-    npm run stylelint --silent
+    npx --no-install stylelint --config src/budget_planner/web/static/rd/.stylelintrc.json "src/budget_planner/web/static/rd/css/**/*.css" --ignore-pattern "src/budget_planner/web/static/rd/css/app.bundle.css"
 
 # Auto-fix formatting + simple lint issues.
 format:
@@ -176,6 +164,14 @@ merge-item ID MSG:
 # Pass the brief's owned globs (not expanded by the shell): just check-item T-1 'src/x.py' 'tests/unit/*'
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
+
+# Issue definition of ready (ADR-0156 docs-diet draft, T-DD10).
+issue-check N:
+    uv run python scripts/issues/check_issue.py {{N}}
+
+# Issue lifecycle move with gate and evidence comment (ADR-0156 docs-diet draft, T-DD10).
+issue-move N STATE *ARGS:
+    uv run python scripts/issues/check_issue.py {{N}} --move {{STATE}} {{ARGS}}
 
 # Architecture guards (tests/architecture). Run in the pytest suite and CI.
 guards:
@@ -395,3 +391,7 @@ tf-plan-safe env:
     cd terraform
     terraform init -input=false -backend-config=envs/{{env}}/backend.hcl -reconfigure >/dev/null
     terraform plan -no-color -input=false -var-file=envs/{{env}}/terraform.tfvars | python3 scripts/mask_plan.py
+
+# Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number. Pass --dry-run to plan.
+adr-number *ARGS:
+    uv run python scripts/adr_number.py {{ARGS}}

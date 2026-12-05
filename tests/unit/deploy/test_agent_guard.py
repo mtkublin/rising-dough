@@ -45,6 +45,10 @@ def _deny(role: str, command: str, background: bool = False, state: object = FRE
         ("uv run pytest tests/integration -k fx", "dir"),
         ("uv run pytest tests/unit/test_a.py tests/contract", "dir"),
         ("uv run pytest -q", "full"),
+        ("uv run pytest tests/unit/a.py > /tmp/o.txt", "file"),
+        ("uv run pytest tests/unit/a.py >/tmp/o.txt 2>&1", "file"),
+        ("cd x && uv run pytest tests/unit/a.py", "file"),
+        ("uv run pytest tests/integration 2>&1", "dir"),
         ("PYTEST_WORKERS=2 just test-changed abc123", "full"),
         ("just ci", "full"),
         ("git status --short", None),
@@ -264,3 +268,140 @@ def test_main_fails_open(
     monkeypatch.setattr(sys, "stdin", io.StringIO("{not json"))
     assert guard.main(["agent_guard.py", "pre-tool"]) == 0
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("command", "kind"),
+    [
+        ("uv run pytest tests/unit/a.py -p no:xdist 2>&1 | tail -5", "file"),
+        ("uv run pytest 2>&1 | tail -20", "full"),
+        ("uv run pytest tests/unit/a.py -k '>x' tests/integration", "dir"),
+        ("uv run pytest tests/unit/a.py -k '<x' tests/integration", "dir"),
+        ('uv run pytest tests/unit/a.py ">x" tests/integration', "dir"),
+        ("uv run pytest tests/unit/a.py '<x' tests/integration", "dir"),
+        ("uv run pytest tests/unit/a.py; uv run pytest", "full"),
+        ("uv run pytest tests/unit/a.py & uv run pytest tests/integration", "dir"),
+        ("cd x && uv run pytest tests/unit/a.py 2>&1 | tail -3", "file"),
+    ],
+)
+def test_chain_kind(command: str, kind: str) -> None:
+    parts = guard.segments(command)
+    assert guard.worst(k for k in (guard.run_kind(p) for p in parts) if k) == kind
+
+
+_RETIRED_CASES = [
+    "docs/runs/2026-12-01-run.md",
+    "docs/runs/sub/x.md",
+    "docs/plans/x/HANDOFF.md",
+    "docs/plans/a/b/HANDOFF-2.md",
+    "docs/plans/x/operator-decisions-2026-12-01.md",
+    "docs/plans/x/operator-options.md",
+    "docs/plans/x/operator-options-2026.txt",
+    "docs/plans/x/operator-review-2026-12-01.md",
+]
+_ALLOWED_DOCS = [
+    "docs/plans/x/README.md",
+    "docs/reference/x.md",
+    "docs/adr/0156-x.md",
+    "docs/runs.md",
+    "docs/plans/x/tasks.md",
+]
+
+
+@pytest.mark.parametrize("path", _RETIRED_CASES)
+def test_retired_doc_denies_with_reason(path: str) -> None:
+    reason = guard.retired_doc(path)
+    assert reason == guard.RETIRED_REASON.format(path=path)
+    assert "parent issue Status section" in reason
+
+
+@pytest.mark.parametrize("path", _ALLOWED_DOCS)
+def test_retired_doc_allows_neighbours(path: str) -> None:
+    assert guard.retired_doc(path) is None
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit", "NotebookEdit"])
+def test_decide_write_normalises_absolute_path(tool: str) -> None:
+    key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+    cwd = "/repo/wt"
+    denied = guard.decide_write(tool, {key: f"{cwd}/docs/runs/a.md"}, cwd)
+    assert denied.reason == guard.RETIRED_REASON.format(path="docs/runs/a.md")
+    assert guard.decide_write(tool, {key: f"{cwd}/docs/adr/x.md"}, cwd).reason is None
+    assert guard.decide_write("Read", {"file_path": f"{cwd}/docs/runs/a.md"}, cwd).reason is None
+
+
+def test_run_pre_denies_write_for_main_session_without_role() -> None:
+    payload = {
+        "tool_name": "Write",
+        "cwd": "/repo",
+        "tool_input": {"file_path": "/repo/docs/plans/p/HANDOFF.md"},
+    }
+    out = guard.run_pre(payload, 1.0)
+    assert out is not None
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    ok = {**payload, "tool_input": {"file_path": "/repo/docs/plans/p/README.md"}}
+    assert guard.run_pre(ok, 1.0) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo x > docs/runs/a.md",
+        "echo x >> docs/plans/p/HANDOFF.md",
+        "echo x | tee docs/plans/p/operator-decisions-2026-12-01.md",
+        "echo x | tee -a docs/runs/a.md",
+        "echo x >docs/plans/p/operator-options.md",
+        "cat > docs/runs/a.md <<'EOF'\nbody\nEOF",
+    ],
+)
+def test_bash_redirect_into_retired_path_denied_for_any_agent(command: str) -> None:
+    assert guard.bash_retired_write(command) is not None
+    out = guard.run_pre({"tool_name": "Bash", "tool_input": {"command": command}}, 1.0)
+    assert out is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo x > docs/plans/p/README.md",
+        "cat docs/runs/a.md",
+        "echo 'docs/runs/a.md' > /dev/null",
+        "cat > f <<'EOF'\n> docs/runs/a.md\nEOF",
+    ],
+)
+def test_bash_other_commands_allowed(command: str) -> None:
+    assert guard.bash_retired_write(command) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "cwd", "denied"),
+    [
+        ("/other/proj/docs/runs/x.md", "/repo", False),
+        ("/repo/docs/runs/x.md", "/repo", True),
+        ("/repo/.claude/worktrees/a/docs/runs/x.md", "/repo", True),
+        ("/repo/docs/runs/x.md", "/repo/.claude/worktrees/a", True),
+        ("/other/proj/docs/runs/x.md", "/repo/.claude/worktrees/a", False),
+        ("/repo/docs/plans/p/HANDOFF.md", "/repo", True),
+        ("/other/proj/docs/plans/p/HANDOFF.md", "/repo", False),
+    ],
+)
+def test_retired_doc_anchored_to_this_repo(path: str, cwd: str, denied: bool) -> None:
+    assert (guard.decide_write("Write", {"file_path": path}, cwd).reason is not None) is denied
+    assert (guard.bash_retired_write(f"echo x > {path}", cwd) is not None) is denied
+    assert (guard.bash_retired_write(f"echo x | tee {path}", cwd) is not None) is denied
+
+
+@pytest.mark.parametrize(
+    ("path", "cwd", "project", "denied"),
+    [
+        ("/repo/docs/runs/x.md", "/repo/src", "/repo", True),
+        ("/repo/docs/runs/x.md", "/repo/src", "", False),
+        ("/other/docs/runs/x.md", "/repo/src", "/repo", False),
+        ("/repo/.claude/worktrees/a/docs/runs/x.md", "/repo/src", "/repo", True),
+        ("/home/budget_planner-wt-a/docs/runs/x.md", "/repo/src", "/repo", True),
+    ],
+)
+def test_retired_doc_uses_project_dir(path: str, cwd: str, project: str, denied: bool) -> None:
+    got = guard.decide_write("Write", {"file_path": path}, cwd, project).reason
+    assert (got is not None) is denied
+    assert (guard.bash_retired_write(f"echo x > {path}", cwd, project) is not None) is denied

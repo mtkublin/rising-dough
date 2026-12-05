@@ -6,6 +6,8 @@
 # ---------------------------------------------------------------------------
 # Stage 1 — builder: resolves and compiles the venv with `uv`.
 # ---------------------------------------------------------------------------
+# Debian 13 (trixie, current stable) base, Python stays 3.12; reaches prod only via the
+# drill-gate release path (ADR-0102, historical).
 FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \

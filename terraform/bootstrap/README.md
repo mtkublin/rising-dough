@@ -23,4 +23,4 @@ The stack is applied once. Afterwards re-run `terraform plan` only to check drif
 
 ## T-D92 additions (ADR-0100)
 
-`drill_bucket.tf` adds the drill state bucket `budget-planner-tfstate-drill-pl-waw` in the drill project (extra input `TF_VAR_drill_project_id`); its state stays secret-free and committed. CI identities and their API keys live in `ci/` (local state, **not** committed, holds secrets). See `docs/adr/0100-least-privilege-ci-credentials.md` and `docs/plans/v3/runbooks/key-rotation.md`.
+`drill_bucket.tf` adds the drill state bucket `budget-planner-tfstate-drill-pl-waw` in the drill project (extra input `TF_VAR_drill_project_id`); its state stays secret-free and committed. CI identities and their API keys live in `ci/` (local state, **not** committed, holds secrets). See `docs/adr/0100-least-privilege-ci-credentials.md` and `docs/reference/runbooks/key-rotation.md`.
