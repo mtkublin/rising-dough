@@ -95,6 +95,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0169 | [Native Hot Paths via PyO3, With the Python Implementation as the Oracle](0169-native-hot-paths-via-pyo3.md) (Proposed; relates to ADR-0021, ADR-0081, ADR-0123, ADR-0130, ADR-0131, ADR-0167) |
 | 0170 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0170-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0154, ADR-0155) |
 | 0171 | [Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)](0171-invite-email-via-scaleway-tem-essential.md) (amends ADR-0134 §1; relates to ADR-0021, ADR-0088, ADR-0096, ADR-0099, ADR-0100, ADR-0101, ADR-0104, ADR-0111, ADR-0148) |
+| 0172 | [The Mobile App Is the Installable Web App (PWA); No Native or Store App for Now](0172-installable-pwa-as-the-mobile-app.md) (Proposed; amends ADR-0134 §4; relates to ADR-0123, ADR-0113, ADR-0036, ADR-0107, ADR-0099) |
 
 ## Historical
 

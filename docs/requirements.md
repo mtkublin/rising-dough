@@ -580,7 +580,7 @@ The whole presentation layer is replaced by the designer's handoff "Rising Dough
 - Forced password change (reset and direct add), user reset and delete with one-time credential dialogs, invite pages (expired, used, invalid) as drawn; Edit user (name and member or admin; email read-only) is the first item of a member's row menu, before reset and delete; an admin's own row has no menu. Server side: no actor may demote or delete themselves, the last admin can be neither demoted nor deleted, and the email cannot be changed through edit (ADR-0134 §11, ST17; server side in the precondition release, ADR-0148).
 - Board values fixed by the designer follow-up 2026-11-23 ([ADR-0151](adr/historical/0151-designer-follow-up-answers-2026-11-23.md)): afford "over" = entry minus what is left (never below 0); credit-limit preview on edit leaves the edited entry out of "before"; re-auth "attempts left" counts down from 5 per minute including the failed attempt just made, on the password re-check screen only (not for passkeys, not on sign-in); session device label shows the known part ("Unknown browser · macOS", "Firefox · unknown system", "Unknown device" only when neither is known); Ledger "spent this period" covers the Budget/Today pay-period window; Forecast "+X over N months" runs from today's net worth (as on Accounts) to the last month's projected end balance (N = months shown), and the strip's NOW is that net worth. The afford example values of the board ("-14.20 per day · 114.20 over") are corrected by the data overlay (ADR-0147 §4) to "-57.15 per day · 400.07 over"; the vendored boards are not updated (operator 2026-11-23); the reconcile flow (F2.5) keeps choosing its own category; the follow-up status "implementation pending, T-UR36" is stale, T-UR36 shipped on `ui/sourdough` (F1.6 usage counts).
 - Other redesign scope decisions (ADR-0134 §2, §7, §10): the monthly strip on Recurring is dropped (the Recurring hero shows out, in and net per month; shipped: `fragments/ledger/recurring-table.html` and no `month_strip` identifier in `src/`), the Today net-worth card carries total, assets and liabilities, "all N accounts" and "forecast" with the per-account list dropped (`pages/today/index.html:64` links "forecast"), the credit-limit hint under the account is F2.1a, and the Feedback handoff, Goals, Gamification with Starter and the App Walkthrough are separate packages built after the redesign migration (Goals and Starter: §12); the command palette stays. These display choices are owned by the vendored handoff, not re-derived here.
-- Offline: the offline page and states are in scope. A failed save keeps an open dialog's typed input and shows the offline state; a service worker for failed full page loads is deferred (ADR-0134 §4, ADR-0123).
+- Offline: the offline page and states are in scope. A failed save keeps an open dialog's typed input and shows the offline state; a service worker for failed full page loads is deferred (ADR-0134 §4, ADR-0123). After the redesign release a service worker adds the offline fallback for full page loads (Installable Web App section, ADR-0172).
 
 ### 10.2 Non-functional
 
@@ -734,3 +734,30 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 
 - Moving the app to the root domain (rejected, ADR-0170).
 - Signup on the landing page, pricing, blog, docs, analytics, newsletter, cookie banner, HSTS preload submission, i18n beyond the app's language.
+
+## 15. Installable Web App (PWA) (added 2026-12-05)
+
+> Decision: [ADR-0172](adr/0172-installable-pwa-as-the-mobile-app.md) (Proposed; native, WebView-shell and store options compared and rejected or deferred there). Plan: [https://github.com/mtkublin/rising-dough/issues/85](https://github.com/mtkublin/rising-dough/issues/85).
+
+### Scope
+
+- **PWA1.1** The app is installable on iOS (Safari, Add to Home Screen) and Android (Chrome, Install app) and opens standalone on `/today` with the Rising Dough name, icon and theme colours.
+- **PWA1.2** `GET /manifest.webmanifest` serves the web app manifest; it is public and holds no user data.
+- **PWA1.3** A service worker at `/sw.js` (scope `/`) answers a failed full page navigation with the offline page. Navigations, HTMX requests and every non-GET request go to the network; the worker never caches an authenticated or HTML response other than the offline page.
+- **PWA1.4** `GET /offline` is public, data-free and follows the system theme.
+- **PWA1.5** Sign-out sends `Clear-Site-Data: "cache"`.
+- **PWA1.6** Settings shows a short install hint on touch widths, hidden when the app already runs standalone. iOS shows no install prompt of its own, so the hint is the only cue there (copy and placement through the design gate).
+- **PWA1.7** Passkey sign-in works in the standalone window. iOS standalone apps keep their own cookie jar, so the user signs in once more after installing; if passkeys fail there, password sign-in still works and the gap is recorded.
+- **PWA1.8** The offline page and `/sw.js` precache only public, user-independent files (offline page, CSS bundle, fonts, vendored htmx, icons). Storage eviction on iOS is therefore harmless.
+- **PWA1.9** No push notifications.
+
+### Non-functional
+
+- CSP unchanged (ADR-0113): no inline script; the worker and its registration script are same-origin files.
+- Released through the normal path (ADR-0099); no migration, no infrastructure change.
+- Verified on a real iPhone and Android phone before release (T-PWA04), including passkey sign-in in the standalone window.
+
+### Non-goals
+
+- Native apps, App Store or Play Store listings, WebView shells (ADR-0172 options B to E).
+- Offline data, offline editing, background sync, push notifications (a request for any of these re-opens ADR-0172).
