@@ -352,7 +352,7 @@ v3 keeps the v2-redesigned functional surface unchanged and layers a hardened pu
 ### 6.2 Authentication (new; multi-user per ADR-0061)
 
 - **Model**: multi-user, admin-gated. One admin bootstrapped by Terraform at first boot; admin manages the user list but does **not** see other users' data. See [ADR-0061](adr/0061-v3-multi-user-admin-bootstrap-and-data-isolation.md).
-- **Primary credential**: per-user password (bcrypt-hashed). Each user may additionally register their own passkeys (WebAuthn via `py_webauthn`) after logging in. No self-signup; user creation is admin-only. **Amended by ADR-0134 §1, §9, §10 (redesign release; invite data layer, email port and setup-token service ship earlier in the precondition release, ADR-0148):** besides the admin-only direct add, an admin can invite by email and role (link, copy, resend, revoke; the email is sent only when a config switch is on (default off; its cost, mail provider, Terraform and secret, had to be evaluated before enabling anywhere); operator decision Q9, 2026-11-25: NO-GO for v1, the switch stays off and admins copy the invite link by hand, the code stays; ADR-0134 amendment 2026-11-25); an invited person sets name and credential on the invite page. A first-run setup page (new path, not `/auth/register*`) creates the first admin, reachable only while no users exist and no bootstrap admin is configured, and only with a valid single-use setup token (404 otherwise, no oracle; once any user exists the page redirects to sign in; field errors: invalid email, credential under 12 characters, mismatch; the token is never committed or written to logs; on drills it never appears in GitHub: see "Setup token" below; ADR-0134 §9).
+- **Primary credential**: per-user password (bcrypt-hashed). Each user may additionally register their own passkeys (WebAuthn via `py_webauthn`) after logging in. No self-signup; user creation is admin-only. **Amended by ADR-0134 §1, §9, §10 (redesign release; invite data layer, email port and setup-token service ship earlier in the precondition release, ADR-0148):** besides the admin-only direct add, an admin can invite by email and role (link, copy, resend, revoke; the email is sent only when a config switch is on (default off; its cost, mail provider, Terraform and secret, had to be evaluated before enabling anywhere); operator decision Q9, 2026-11-25: NO-GO for v1, the switch stays off and admins copy the invite link by hand, the code stays; ADR-0134 amendment 2026-11-25); an invited person sets name and credential on the invite page. A first-run setup page (new path, not `/auth/register*`) creates the first admin, reachable only while no users exist and no bootstrap admin is configured, and only with a valid single-use setup token (404 otherwise, no oracle; once any user exists the page redirects to sign in; field errors: invalid email, credential under 12 characters, mismatch; the token is never committed or written to logs; on drills it never appears in GitHub: see "Setup token" below; ADR-0134 §9). **Amended by [ADR-0171](adr/0171-invite-email-via-scaleway-tem-essential.md) (2026-11-26):** the invite email is sent in prod through Scaleway Transactional Email (Essential plan, `fr-par`, HTTPS API, no SMTP), From `invite@rising-dough.eu`, Reply-To the inviting admin, plain text plus HTML, the only link on `budget.rising-dough.eu`, no tracking; the switch is on only when the prod mail key is configured (drill, dev and test keep the no-op sender). Each admin may send at most 10 invite emails per hour and 30 per day; over the limit, or when the send fails, the invite stays valid and the admin copies the link. Expected cost €0 per month (300 free emails, then €0.25 per 1,000). Invite emails only: no webhooks, tracking pixels or marketing mail; password reset by email stays out of scope (§6.8).
 - **Setup token and invite pages** (ADR-0134 §9, §10 and amendments, historical). The token's sha256 hex is the deploy config `BUDGET_PLANNER_SETUP_TOKEN_HASH` (unset = setup closed; `services/setup.py` `is_open`, `check_token` via `hmac.compare_digest`, `complete_setup`; the app stores no token, only a consumed marker; single-use). Prod: the GitHub `prod` environment secret `SETUP_TOKEN_HASH` feeds Terraform's optional sensitive `setup_token_hash` (default empty) into the instance compose env (ADR-0111, ADR-0099, ADR-0100; declared in `ci_environments.toml`, mapped in `scripts/ci/tf_env.py`, prod only). Drills (the repository is public, so summaries and logs are world-readable and the token never appears in GitHub): the operator generates the token locally (`openssl rand -hex 32`) and dispatches the explore drill with `setup_token_hash` = its sha256 hex (64 lowercase hex chars; required for `mode=explore`, rejected for gate, never offered to prod), which becomes `TF_VAR_setup_token_hash`; the summary says only "Setup open: use /setup?token=<your token>"; a drill that gets a hash has no bootstrap admin (`tf_env.py` empties `admin_email`; Terraform `admin_email` may be empty for `env = "drill"` only), without a hash the bootstrap admin stays as the fallback (gate and upgrade drills unchanged). The `uvicorn.access` line keeps `/setup` and drops the query string (`strip_access_query`) and redacts `/invite/<token>` to `/invite/[redacted]` (`budget_planner/logging.py` `strip_access_query`, `_REQUEST_LINE_INVITE`); every invite landing response (GET and POST, all states, 422 and 429) carries `Cache-Control: no-store`, and its POSTs and `/setup` POSTs are counted in the login-IP rate bucket before the token is checked (ADR-0072). Invite page: the email is fixed by the invite, the person adds name and credential; link states `pending`, `expired` (asks to get an admin to resend), `used`, `invalid` (unknown or revoked; `services/invites.link_state`). Pending invite row menu: copy link, resend (new link and expiry), revoke (confirm). Add user dialog: email, name, member or admin, one-time credential shown once in a dialog (not a toast), duplicate email refused; reset (confirm, one-time credential dialog, forced change) and the forced change stay for direct adds and resets; delete is a destructive confirm and the user's ledger entries stay; the forced-change page (ST10) leaves sign out as the only exit. Shipped differs from the drill text in ADR-0134 §9 (token "surfaced in the drill workflow output"): replaced by the hash dispatch above (2026-11-26, T-UR22). The `drill.yml` / `terraform.yml` edits were an operator patch (agent token lacks `workflow` scope).
 - **Admin bootstrap**: Terraform generates `admin_initial_password`; cloud-init injects `BUDGET_PLANNER_ADMIN_EMAIL` + `BUDGET_PLANNER_ADMIN_INITIAL_PASSWORD`; the app's startup hook creates the admin idempotently and flags `must_change_password=1` so the first login forces rotation. Terraform exposes the password as a sensitive output; operator captures it once. **Amended by ADR-0134 §9:** the capability stays (`BUDGET_PLANNER_ADMIN_EMAIL`, `admin_email`) but is off by default for drill deploys; the operator creates the admin on explore drills through the setup page. Prod keeps its existing users.
 - **Session**: opaque server-side session id in an `HttpOnly`, `SameSite=Lax` cookie (`__Host-session` + `Secure`; `session` without `Secure` under `env=dev`), sliding expiry of `session_lifetime_days` (default 14). Sessions are per-user; deleting a user revokes all their sessions in the same transaction. Every session also has an **absolute lifetime** of `session_absolute_lifetime_days` (default 30) from sign-in, which activity cannot extend. The database stores only `sha256` of the session token, never the cookie value. See [ADR-0067](adr/0067-auth-backend-sessions-and-passkey-challenges.md), [ADR-0070](adr/0070-auth-web-layer-cookies-middleware-order.md), [ADR-0076](adr/0076-session-hardening-absolute-cap-step-up-hashed-ids.md).
@@ -369,6 +369,7 @@ v3 keeps the v2-redesigned functional surface unchanged and layers a hardened pu
 - All Scaleway resources (project, IAM app + policy + key, instance, Flex IP, security group, object storage bucket, DNS records) are managed by **Terraform** (ADR-0035). No OpenTofu, no click-ops.
 - Terraform state lives in a bootstrap Scaleway Object Storage bucket (`budget-planner-tfstate-pl-waw`) created once out-of-band.
 - Two environments: `prod` and `drill` (disposable).
+- Prod only: the Scaleway TEM sending domain `rising-dough.eu` with its SPF, DKIM and DMARC records, and the send-only mail IAM identity (bootstrap stack); the drill creates neither (ADR-0171).
 
 ### 6.4 Deployment pipeline (new NFR)
 
@@ -580,7 +581,7 @@ The whole presentation layer is replaced by the designer's handoff "Rising Dough
 - Forced password change (reset and direct add), user reset and delete with one-time credential dialogs, invite pages (expired, used, invalid) as drawn; Edit user (name and member or admin; email read-only) is the first item of a member's row menu, before reset and delete; an admin's own row has no menu. Server side: no actor may demote or delete themselves, the last admin can be neither demoted nor deleted, and the email cannot be changed through edit (ADR-0134 §11, ST17; server side in the precondition release, ADR-0148).
 - Board values fixed by the designer follow-up 2026-11-23 ([ADR-0151](adr/historical/0151-designer-follow-up-answers-2026-11-23.md)): afford "over" = entry minus what is left (never below 0); credit-limit preview on edit leaves the edited entry out of "before"; re-auth "attempts left" counts down from 5 per minute including the failed attempt just made, on the password re-check screen only (not for passkeys, not on sign-in); session device label shows the known part ("Unknown browser · macOS", "Firefox · unknown system", "Unknown device" only when neither is known); Ledger "spent this period" covers the Budget/Today pay-period window; Forecast "+X over N months" runs from today's net worth (as on Accounts) to the last month's projected end balance (N = months shown), and the strip's NOW is that net worth. The afford example values of the board ("-14.20 per day · 114.20 over") are corrected by the data overlay (ADR-0147 §4) to "-57.15 per day · 400.07 over"; the vendored boards are not updated (operator 2026-11-23); the reconcile flow (F2.5) keeps choosing its own category; the follow-up status "implementation pending, T-UR36" is stale, T-UR36 shipped on `ui/sourdough` (F1.6 usage counts).
 - Other redesign scope decisions (ADR-0134 §2, §7, §10): the monthly strip on Recurring is dropped (the Recurring hero shows out, in and net per month; shipped: `fragments/ledger/recurring-table.html` and no `month_strip` identifier in `src/`), the Today net-worth card carries total, assets and liabilities, "all N accounts" and "forecast" with the per-account list dropped (`pages/today/index.html:64` links "forecast"), the credit-limit hint under the account is F2.1a, and the Feedback handoff, Goals, Gamification with Starter and the App Walkthrough are separate packages built after the redesign migration (Goals and Starter: §12); the command palette stays. These display choices are owned by the vendored handoff, not re-derived here.
-- Offline: the offline page and states are in scope. A failed save keeps an open dialog's typed input and shows the offline state; a service worker for failed full page loads is deferred (ADR-0134 §4, ADR-0123).
+- Offline: the offline page and states are in scope. A failed save keeps an open dialog's typed input and shows the offline state; a service worker for failed full page loads is deferred (ADR-0134 §4, ADR-0123). After the redesign release a service worker adds the offline fallback for full page loads (Installable Web App section, ADR-0172).
 
 ### 10.2 Non-functional
 
@@ -674,3 +675,90 @@ Two features in two releases: savings goals first (useful on their own), then a 
 - Shared or household goals; recurring or automatic allocations; goals linked to whole accounts; tagging transactions to goals.
 - Starter levels or growing jars, leaderboards, social sharing, push or e-mail notifications, sound.
 - Resetting the starter or its milestones.
+
+---
+
+## 13. Capacity and Performance (added 2026-12-05)
+
+Get the app ready for each distribution stage without an architecture change until a measurement asks for one. Plan: https://github.com/mtkublin/rising-dough/issues/106 (T-SC01..T-SC16). Decision: [ADR-0167](adr/0167-capacity-and-scaling-strategy-per-distribution-stage.md); stack proposals [ADR-0168](adr/0168-python-upgrade-and-native-arm64-dev-interpreter.md) (Python upgrade) and [ADR-0169](adr/0169-native-hot-paths-via-pyo3.md) (PyO3 hot paths). Sign-up, email and GDPR are not part of this section and stay deferred.
+
+### Distribution stages
+
+| Stage | Who | Users | Gate (ADR-0167) |
+|---|---|---|---|
+| 1 | Friends and family | ≤ 10 | error tracking, host heartbeat, cross-user route test, load baseline |
+| 2 | Invited finance-oriented influencers and similar | ≤ 100 | profile fixes, rehearsed resize runbook, expand/contract migrations, shorter snapshot interval |
+| 3 | Open registration | unknown | full load test and scalability plan, blue/green, warm standby, static landing, pre-scale runbook |
+
+### Scope
+
+- **SC1** Jinja `auto_reload` only in `dev`; Caddy serves `/static` with immutable caching and per-release asset URLs; Caddy holds requests across an app restart (`lb_try_duration`).
+- **SC2** Monitoring beyond the three UptimeRobot monitors: 5xx and exception alerting with PII scrubbed, a host health heartbeat (memory, disk, sustained CPU, steal, OOM), a response-time alert, a trend view.
+- **SC3** A test generated from the route list: another user's entity id returns 404 and changes nothing, for reads and writes.
+- **SC4** A k6 load baseline and py-spy profile on a drill, recorded in https://github.com/mtkublin/rising-dough/issues/106; it is also the v3 baseline for v4 T-E13.
+- **SC5** Scale order: serving fixes, measure, fix the profile's findings, a bigger instance, then 2–4 uvicorn workers (with the FX refresh running once per host), then a warm standby. Multi-host and Postgres only when an ADR-0167 §6 trigger fires; the Postgres decision is taken before v4 T-E08.
+- **SC6** Rehearsed scale-up and scale-down runbook; pre-scaling before planned campaigns is the primary answer to marketing spikes.
+- **SC7** Expand/contract migrations before stage 2; same-host blue/green before stage 3.
+- **SC8** Both a replica (host loss) and point-in-time restore (logical damage); Litestream `snapshot-interval` between 1 h and 6 h.
+
+### Constraints
+
+- No load tests, profiling or experiments against prod (ADR-0099); drills only.
+- Capacity numbers are quoted only from `baseline.md`.
+- No microservice split; no SQL aggregation (FX owner, v4 T-E10); no full rewrite in another language.
+- Deferred until measured: ETag/304, smaller HTMX swaps, minijinja, a registration queue (last resort), autoscaling.
+
+### Isolation between users (moved from ADR-0167 §10)
+
+v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests. Rationale: ADR-0167 keeps stage 1 gated on this test.
+
+## 14. Public Landing Page (added 2026-12-05)
+
+> Decision: [ADR-0170](adr/0170-public-landing-page-on-the-root-domain.md) (Proposed; hosting and app subdomain open). Plan: [https://github.com/mtkublin/rising-dough/issues/98](https://github.com/mtkublin/rising-dough/issues/98).
+
+### Scope
+
+- **LP1.1** `https://rising-dough.eu` serves one static landing page: general product info and a call to action that links to the app's login.
+- **LP1.2** The landing page has no login, sets no cookies and loads no third-party script, font or image. It works without JavaScript.
+- **LP1.3** Light and dark themes from the shared design system tokens; usable at 375, 1024 and 1440 px.
+- **LP1.4** A short privacy notice, linked from the landing page.
+- **LP1.5** The app keeps its own subdomain (`budget.rising-dough.eu`; `app.` is an open operator decision, ADR-0170 D2). If the subdomain changes, the old name redirects with 308 and the WebAuthn RP ID, trusted hosts, runbooks and `scripts/prod_db_seed.sh` follow.
+
+### Non-functional
+
+- Published without a prod Terraform apply; an app outage does not take the landing page down (except the stopgap host of ADR-0170 D1 (b)).
+- HTTPS only, HSTS `max-age=31536000; includeSubDomains` without `preload`; CAA on the root domain names only the host's CA.
+- Root-domain DNS records are Terraform-managed in the existing zone, separate from the app's records (ADR-0088, ADR-0092).
+- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; the designer-skill/handoff-builder and UI-reviewer ADRs on PR #59).
+
+### Non-goals
+
+- Moving the app to the root domain (rejected, ADR-0170).
+- Signup on the landing page, pricing, blog, docs, analytics, newsletter, cookie banner, HSTS preload submission, i18n beyond the app's language.
+
+## 15. Installable Web App (PWA) (added 2026-12-05)
+
+> Decision: [ADR-0172](adr/0172-installable-pwa-as-the-mobile-app.md) (Proposed; native, WebView-shell and store options compared and rejected or deferred there). Plan: [https://github.com/mtkublin/rising-dough/issues/85](https://github.com/mtkublin/rising-dough/issues/85).
+
+### Scope
+
+- **PWA1.1** The app is installable on iOS (Safari, Add to Home Screen) and Android (Chrome, Install app) and opens standalone on `/today` with the Rising Dough name, icon and theme colours.
+- **PWA1.2** `GET /manifest.webmanifest` serves the web app manifest; it is public and holds no user data.
+- **PWA1.3** A service worker at `/sw.js` (scope `/`) answers a failed full page navigation with the offline page. Navigations, HTMX requests and every non-GET request go to the network; the worker never caches an authenticated or HTML response other than the offline page.
+- **PWA1.4** `GET /offline` is public, data-free and follows the system theme.
+- **PWA1.5** Sign-out sends `Clear-Site-Data: "cache"`.
+- **PWA1.6** Settings shows a short install hint on touch widths, hidden when the app already runs standalone. iOS shows no install prompt of its own, so the hint is the only cue there (copy and placement through the design gate).
+- **PWA1.7** Passkey sign-in works in the standalone window. iOS standalone apps keep their own cookie jar, so the user signs in once more after installing; if passkeys fail there, password sign-in still works and the gap is recorded.
+- **PWA1.8** The offline page and `/sw.js` precache only public, user-independent files (offline page, CSS bundle, fonts, vendored htmx, icons). Storage eviction on iOS is therefore harmless.
+- **PWA1.9** No push notifications.
+
+### Non-functional
+
+- CSP unchanged (ADR-0113): no inline script; the worker and its registration script are same-origin files.
+- Released through the normal path (ADR-0099); no migration, no infrastructure change.
+- Verified on a real iPhone and Android phone before release (T-PWA04), including passkey sign-in in the standalone window.
+
+### Non-goals
+
+- Native apps, App Store or Play Store listings, WebView shells (ADR-0172 options B to E).
+- Offline data, offline editing, background sync, push notifications (a request for any of these re-opens ADR-0172).

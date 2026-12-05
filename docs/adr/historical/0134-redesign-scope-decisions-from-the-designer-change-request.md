@@ -1,6 +1,6 @@
 # ADR-0134: Redesign scope decisions from the T-UT06 designer change request
 
-- **Status**: Accepted (amended by ADR-0148); historical (T-DD11, 2026-12-03): product rule folded into requirements §6.2, 10.1 and 2.2 (F2.8)
+- **Status**: Accepted (amended by ADR-0148, ADR-0171); historical (T-DD11, 2026-12-03): product rule folded into requirements §6.2, 10.1 and 2.2 (F2.8)
 - **Date**: 2026-11-21
 - **Relates to**: [ADR-0061](../0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (admin bootstrap, users), [ADR-0099](../0099-release-and-environment-policy.md) (drills), [ADR-0107](../0107-sourdough-redesign-from-designer-handoff.md) (redesign), [ADR-0113](../0113-csp-compatible-frontend.md) and [ADR-0123](../0123-frontend-stays-server-rendered-no-spa-framework.md) (no SPA, CSP, service worker deferral), [ADR-0106](../0106-ui-behaviour-test-harness.md) (parity inventory)
 
