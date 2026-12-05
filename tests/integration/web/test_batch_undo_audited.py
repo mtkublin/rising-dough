@@ -1,8 +1,8 @@
 """T-Q228 (Q-024, Q-049): batch undo is an audited, batch-targeted action.
 
-Ported from ``docs/plans/quality-audit/repro/B/b_undo_replay.out`` and
-``repro/H2/h2_02_undo_chain.py``: undo used to replay "the latest audit row" of any
-operation, restore partial state and write no audit entry (ADR-0019, ADR-0022).
+Ported from the quality-audit B undo-replay and H2 undo-chain repros: undo used to
+replay "the latest audit row" of any operation, restore partial state
+and write no audit entry (ADR-0019, ADR-0022).
 """
 
 from __future__ import annotations
