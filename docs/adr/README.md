@@ -94,6 +94,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0168 | [Python Upgrade (3.15, Fallback 3.14) and a Native arm64 Dev Interpreter](0168-python-upgrade-and-native-arm64-dev-interpreter.md) (Proposed; amends ADR-0018, ADR-0067 once accepted; relates to ADR-0004, ADR-0167) |
 | 0169 | [Native Hot Paths via PyO3, With the Python Implementation as the Oracle](0169-native-hot-paths-via-pyo3.md) (Proposed; relates to ADR-0021, ADR-0081, ADR-0123, ADR-0130, ADR-0131, ADR-0167) |
 | 0170 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0170-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0154, ADR-0155) |
+| 0171 | [Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)](0171-invite-email-via-scaleway-tem-essential.md) (amends ADR-0134 §1; relates to ADR-0021, ADR-0088, ADR-0096, ADR-0099, ADR-0100, ADR-0101, ADR-0104, ADR-0111, ADR-0148) |
 
 ## Historical
 
