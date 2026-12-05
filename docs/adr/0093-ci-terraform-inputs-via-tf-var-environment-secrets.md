@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-06
 - **Amends**: [ADR-0092](0092-drill-in-separate-scaleway-project.md) §4 (repo secret `SCW_DRILL_PROJECT_ID` replaced), [ADR-0078](0078-v3-data-protection-quick-wins.md) §3 (`LITESTREAM_AGE_RECIPIENT` becomes a secret)
-- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0037](0037-v3-github-actions-deploy-pipeline.md), T-D70
+- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0037](historical/0037-v3-github-actions-deploy-pipeline.md), T-D70
 
 ## Context
 
@@ -24,7 +24,7 @@
 
 ## Consequences
 
-- The operator must create the secrets listed in `docs/plans/v3/operator-checklist.md` A5 (including environments `drill`, `prod`, `prod-plan`) before CI can plan or apply.
+- The operator must create the secrets listed in `docs/reference/runbooks/operator-checklist.md` A5 (including environments `drill`, `prod`, `prod-plan`) before CI can plan or apply.
 - Adding a required root variable now fails the architecture test until a `TF_VAR_` entry is added to every terraform job.
 - `prod-plan` duplicates prod values; they are not more sensitive than what `prod` already holds. Rotate in both places.
 - Secrets are masked in logs, so values such as the domain print as `***` in CI output.

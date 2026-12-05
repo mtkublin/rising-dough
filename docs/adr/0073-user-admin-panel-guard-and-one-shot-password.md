@@ -3,7 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-11-03
 - **Amends**: [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) §4 (routes) and §5 (audit attribution)
-- **Related**: T-D17, [ADR-0074](0074-password-change-policy-and-forced-rotation.md) §3 (forced-rotation gate, ordered outside this guard), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §6 (middleware order), [ADR-0019](0019-soft-delete-and-audit-log.md) (audit operations), [ADR-0068](0068-user-scoping-static-check-policy.md) (user-scoping check)
+- **Related**: T-D17, [ADR-0074](historical/0074-password-change-policy-and-forced-rotation.md) §3 (forced-rotation gate, ordered outside this guard), [ADR-0070](0070-auth-web-layer-cookies-middleware-order.md) §6 (middleware order), [ADR-0019](0019-soft-delete-and-audit-log.md) (audit operations), [ADR-0068](0068-user-scoping-static-check-policy.md) (user-scoping check)
 
 ## Context
 

@@ -203,7 +203,7 @@ def p09() -> None:
             layering.append((f"{m.replace('.', '/')}.py:0", "cycle", "SCC: " + " <-> ".join(comp)))
     write(
         "p09-layering",
-        "P9 layering. Script: repro/inventory/p09_p10_p11_imports_size_suppress.py\n"
+        "P9 layering. Scanner: p09_p10_p11_imports_size_suppress.py\n"
         "contract:* = in prevention.md G1 set; info:* = extra contracts (services->db, web view-model -> repositories).\n"
         "Direct first-party imports at any depth (TYPE_CHECKING excluded). cycle = strongly connected component of the module graph.",
         layering,
@@ -282,7 +282,7 @@ def p10() -> None:
                 rows.append((f"{f}:{fn.lineno}", "params>5", f"{q} {len(allp)} params"))
     write(
         "p10-size",
-        "P10 size/signatures. Script: repro/inventory/p09_p10_p11_imports_size_suppress.py\n"
+        "P10 size/signatures. Scanner: p09_p10_p11_imports_size_suppress.py\n"
         "file>400 (warn), file>800, func>50 lines, cc>=11 (own approximation; radon baseline authoritative), nesting>4,\n"
         "positional>5 (PLR0917), params>5 (PLR0913, ignored globally).",
         rows,
@@ -353,7 +353,7 @@ def p11() -> None:
         rows.append(("pyproject.toml:0", "config:mypy-override", str(o)[:120]))
     write(
         "p11-suppressions",
-        "P11 suppressions. Script: repro/inventory/p09_p10_p11_imports_size_suppress.py\n"
+        "P11 suppressions. Scanner: p09_p10_p11_imports_size_suppress.py\n"
         "reason-same-line = text after the code list on the comment (a reason in a comment ABOVE does not count, per G4).\n"
         "config:* rows = pyproject.toml suppressions (per-file-ignores, global ignores, coverage excludes, mypy overrides).",
         rows,
