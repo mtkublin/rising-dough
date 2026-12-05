@@ -676,13 +676,13 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ---
 
-## Capacity and Performance (number assigned at merge)
+## 13. Capacity and Performance (added 2026-12-05)
 
-Get the app ready for each distribution stage without an architecture change until a measurement asks for one. Plan: https://github.com/mtkublin/rising-dough/issues/106 (T-SC01..T-SC16). Decision: [ADR-0151](adr/0151-capacity-and-scaling-strategy-per-distribution-stage.md); stack proposals [ADR-0152](adr/0152-python-upgrade-and-native-arm64-dev-interpreter.md) (Python upgrade) and [ADR-0153](adr/0153-native-hot-paths-via-pyo3.md) (PyO3 hot paths). Sign-up, email and GDPR are not part of this section and stay deferred.
+Get the app ready for each distribution stage without an architecture change until a measurement asks for one. Plan: https://github.com/mtkublin/rising-dough/issues/106 (T-SC01..T-SC16). Decision: [ADR-0167](adr/0167-capacity-and-scaling-strategy-per-distribution-stage.md); stack proposals [ADR-0168](adr/0168-python-upgrade-and-native-arm64-dev-interpreter.md) (Python upgrade) and [ADR-0169](adr/0169-native-hot-paths-via-pyo3.md) (PyO3 hot paths). Sign-up, email and GDPR are not part of this section and stay deferred.
 
 ### Distribution stages
 
-| Stage | Who | Users | Gate (ADR-0151) |
+| Stage | Who | Users | Gate (ADR-0167) |
 |---|---|---|---|
 | 1 | Friends and family | ≤ 10 | error tracking, host heartbeat, cross-user route test, load baseline |
 | 2 | Invited finance-oriented influencers and similar | ≤ 100 | profile fixes, rehearsed resize runbook, expand/contract migrations, shorter snapshot interval |
@@ -694,7 +694,7 @@ Get the app ready for each distribution stage without an architecture change unt
 - **SC2** Monitoring beyond the three UptimeRobot monitors: 5xx and exception alerting with PII scrubbed, a host health heartbeat (memory, disk, sustained CPU, steal, OOM), a response-time alert, a trend view.
 - **SC3** A test generated from the route list: another user's entity id returns 404 and changes nothing, for reads and writes.
 - **SC4** A k6 load baseline and py-spy profile on a drill, recorded in https://github.com/mtkublin/rising-dough/issues/106; it is also the v3 baseline for v4 T-E13.
-- **SC5** Scale order: serving fixes, measure, fix the profile's findings, a bigger instance, then 2–4 uvicorn workers (with the FX refresh running once per host), then a warm standby. Multi-host and Postgres only when an ADR-0151 §6 trigger fires; the Postgres decision is taken before v4 T-E08.
+- **SC5** Scale order: serving fixes, measure, fix the profile's findings, a bigger instance, then 2–4 uvicorn workers (with the FX refresh running once per host), then a warm standby. Multi-host and Postgres only when an ADR-0167 §6 trigger fires; the Postgres decision is taken before v4 T-E08.
 - **SC6** Rehearsed scale-up and scale-down runbook; pre-scaling before planned campaigns is the primary answer to marketing spikes.
 - **SC7** Expand/contract migrations before stage 2; same-host blue/green before stage 3.
 - **SC8** Both a replica (host loss) and point-in-time restore (logical damage); Litestream `snapshot-interval` between 1 h and 6 h.
@@ -706,6 +706,6 @@ Get the app ready for each distribution stage without an architecture change unt
 - No microservice split; no SQL aggregation (FX owner, v4 T-E10); no full rewrite in another language.
 - Deferred until measured: ETag/304, smaller HTMX swaps, minijinja, a registration queue (last resort), autoscaling.
 
-### Isolation between users (moved from ADR-0151 §10)
+### Isolation between users (moved from ADR-0167 §10)
 
-v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests. Rationale: ADR-0151 keeps stage 1 gated on this test.
+v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests. Rationale: ADR-0167 keeps stage 1 gated on this test.

@@ -1,6 +1,6 @@
 # Scaling runbook: resize, spikes, monitoring
 
-Moved out of ADR-0151 §7-§9 (ADR-0156 §7: procedures and thresholds live in `reference/`). Decision and order of scaling: [ADR-0151](../../adr/0151-capacity-and-scaling-strategy-per-distribution-stage.md) §2.
+Moved out of ADR-0167 §7-§9 (ADR-0156 §7: procedures and thresholds live in `reference/`). Decision and order of scaling: [ADR-0167](../../adr/0167-capacity-and-scaling-strategy-per-distribution-stage.md) §2.
 
 ## Scaling the box up and down
 

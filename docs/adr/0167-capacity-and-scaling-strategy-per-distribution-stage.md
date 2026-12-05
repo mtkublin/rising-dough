@@ -1,9 +1,9 @@
-# ADR-0151: Capacity and Scaling Strategy per Distribution Stage
+# ADR-0167: Capacity and Scaling Strategy per Distribution Stage
 
 - **Status**: Accepted
 - **Date**: 2026-11-26
-- **Relates to**: [ADR-0003](0003-database-sqlite-only-v1.md), [ADR-0029](historical/0029-sqlite-connection-threading.md), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md), [ADR-0034](0034-v3-sqlite-replication-litestream.md), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0068](0068-user-scoping-static-check-policy.md), [ADR-0071](0071-production-startup-migrations.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0118](historical/0118-local-ssd-root-volume.md), [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0152](0152-python-upgrade-and-native-arm64-dev-interpreter.md), [ADR-0153](0153-native-hot-paths-via-pyo3.md)
-- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) (T-SC01..T-SC16). Requirements: [`requirements.md`, "Capacity and Performance"](../requirements.md#capacity-and-performance-number-assigned-at-merge).
+- **Relates to**: [ADR-0003](0003-database-sqlite-only-v1.md), [ADR-0029](historical/0029-sqlite-connection-threading.md), [ADR-0032](0032-v3-remote-deployment-scaleway-stardust-warsaw.md), [ADR-0034](0034-v3-sqlite-replication-litestream.md), [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md), [ADR-0068](0068-user-scoping-static-check-policy.md), [ADR-0071](0071-production-startup-migrations.md), [ADR-0081](0081-v4-field-level-encryption-scope-and-query-model.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0118](historical/0118-local-ssd-root-volume.md), [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md), [ADR-0168](0168-python-upgrade-and-native-arm64-dev-interpreter.md), [ADR-0169](0169-native-hot-paths-via-pyo3.md)
+- **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) (T-SC01..T-SC16). Requirements: [`requirements.md` §13, "Capacity and Performance"](../requirements.md#13-capacity-and-performance-added-2026-12-05).
 - **Origin**: operator discussion 2026-11-26 (performance only; sign-up, email and GDPR are out of this ADR's scope and stay deferred).
 
 ## Context
@@ -27,7 +27,7 @@ Nothing has been load-tested. All capacity figures below are estimates until T-S
 
 1. Cheap serving fixes (§3).
 2. Measure: a k6 load baseline on an explore drill plus a py-spy profile (never against prod).
-3. Fix what the profile shows: N+1 queries, missing indexes, native hot paths (ADR-0153).
+3. Fix what the profile shows: N+1 queries, missing indexes, native hot paths (ADR-0169).
 4. A bigger instance, then 2–4 uvicorn workers. Workers require the in-app FX refresh (ADR-0145) to run once per host (a lock or a host timer), not once per worker. Rate limits and sessions already work across processes.
 5. A warm standby (§5).
 6. Multi-host with Postgres only when a §6 trigger fires.
@@ -43,7 +43,7 @@ The knobs are config, not decisions. Each gets a comment at the config naming th
 - `web/templating.py`: `auto_reload = (settings.env == "dev")`. Comment: dev keeps hot template edits (uvicorn `--reload` watches `.py` only); a release is a new container, so nothing goes stale; raise Jinja's `cache_size` (default 400) if the template count (125) grows past it.
 - Caddyfile, `/static`: `file_server` with `Cache-Control: public, max-age=31536000, immutable` and a per-release version in each asset URL. Comment: a deploy must never serve stale CSS or JS.
 - Caddyfile, `reverse_proxy`: `lb_try_duration` with a short `lb_try_interval`. Comment: holds requests across an app restart, so a deploy shows a slow request instead of a 502.
-- Python upgrade with a native arm64 dev interpreter: ADR-0152.
+- Python upgrade with a native arm64 dev interpreter: ADR-0168.
 
 ### 4. Deployments
 
@@ -87,6 +87,6 @@ Costs to weigh: every query gains a network hop (about 0.5–1 ms), so query pat
 
 - **Microservices** (app, DB, replication split): rejected, see §2.
 - **Fixed registration cap or waitlist by default**: rejected by the operator as a product cost; kept only as a load-triggered last resort (`reference/runbooks/scaling.md`).
-- **Full rewrite in Rust or C**: rejected; the Python-only prevention regime (ADR-0130) and test suite would not carry over. Targeted native hot paths instead (ADR-0153).
+- **Full rewrite in Rust or C**: rejected; the Python-only prevention regime (ADR-0130) and test suite would not carry over. Targeted native hot paths instead (ADR-0169).
 - **SQL aggregation now**: rejected, see §2.
 - **Postgres now**: rejected until a §6 trigger fires; decided before v4 Phase 3.

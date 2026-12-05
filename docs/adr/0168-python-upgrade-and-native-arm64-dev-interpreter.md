@@ -1,15 +1,15 @@
-# ADR-0152: Python Upgrade (3.15, Fallback 3.14) and a Native arm64 Dev Interpreter
+# ADR-0168: Python Upgrade (3.15, Fallback 3.14) and a Native arm64 Dev Interpreter
 
 - **Status**: Proposed (accepted once the T-SC08 feasibility probe passes; it names the chosen version)
 - **Date**: 2026-11-26
 - **Amends**: `requirements.md` §3.1 ("Python 3.12") and §3.6 (CI matrix row) once accepted; [ADR-0018](historical/0018-ci-single-matrix-row.md) (Python version of the single row); [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) (macOS x86_64 dependency caps)
-- **Relates to**: [ADR-0004](0004-package-manager-uv.md), [ADR-0151](0151-capacity-and-scaling-strategy-per-distribution-stage.md) §3, [ADR-0153](0153-native-hot-paths-via-pyo3.md)
+- **Relates to**: [ADR-0004](0004-package-manager-uv.md), [ADR-0167](0167-capacity-and-scaling-strategy-per-distribution-stage.md) §3, [ADR-0169](0169-native-hot-paths-via-pyo3.md)
 - **Plan**: [https://github.com/mtkublin/rising-dough/issues/106](https://github.com/mtkublin/rising-dough/issues/106) T-SC07, T-SC08
 
 ## Context
 
 - `pyproject.toml` pins `requires-python = ">=3.12,<3.13"`, set at scaffolding (T-001) and never revisited. `.python-version`, the `Dockerfile` and the workflows (`ci.yml`, `e2e.yml`, `security.yml`, `a11y-perf.yml`, `mutation.yml`) carry 3.12.
-- Python 3.15 is the latest stable release (about two months old on 2026-11-26); 3.14 is a year old. Newer interpreters are faster with no code change, which raises the per-host CPU ceiling (ADR-0151 §1).
+- Python 3.15 is the latest stable release (about two months old on 2026-11-26); 3.14 is a year old. Newer interpreters are faster with no code change, which raises the per-host CPU ceiling (ADR-0167 §1).
 - The developer machine is an arm64 Mac, but the dev toolchain is x86_64 under Rosetta: `uv` comes from Anaconda (`/opt/anaconda3/bin/uv`, `x86_64-apple-darwin`), so every uv-managed Python and `.venv` is x86_64. ADR-0067 caps `cbor2<6` (everywhere) and `cryptography<49` (macOS x86_64 only) because those projects ship no macOS x86_64 wheels. More projects drop Intel-Mac wheels with each release, so an upgrade on x86_64 hits the same wall again. A first attempt to install a native uv on 2026-11-26 failed; it is retried in T-SC07.
 
 ## Decision
