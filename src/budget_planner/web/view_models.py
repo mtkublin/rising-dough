@@ -15,6 +15,7 @@ from datetime import date
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
@@ -277,6 +278,12 @@ class BudgetView:
     left_text: str = ""
     no_budgets: bool = False
     """True while no listed category has a budget (the tab then prints the "set budget" hint)."""
+    color_rules: str = ""
+    """Nonce'd style rules for the custom category hues of the rows (presets need none)."""
+
+
+def _line_rules(lines: tuple[BudgetLineView, ...]) -> str:
+    return category_colors.color_rules(line.line.category_color for line in lines)
 
 
 def _delta_kind(delta_minor: int) -> DeltaKind:
@@ -355,6 +362,7 @@ def budget_view(
         period_total_days=(summary.next_income_date - summary.period_start).days or 1,
         left_text=(format_figure(totals.remaining_minor, base_currency) if base_currency else ""),
         no_budgets=not lines,
+        color_rules=_line_rules(every),
     )
 
 

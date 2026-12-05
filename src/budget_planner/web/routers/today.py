@@ -18,13 +18,11 @@ from budget_planner.services import (
     budget as budget_service,
     fortune as fortune_service,
     fx as fx_service,
-    today as today_service,
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import entry_forms, form_responses, today_data, view_models
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, get_settings_dep
-from budget_planner.web.http_headers import HX_RESWAP, HX_RETARGET
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import GET_HEAD_METHODS
 from budget_planner.web.rendering import render
@@ -56,9 +54,9 @@ def today(
     base_ccy, tz = settings.base_currency, settings.display_timezone
     converter = fx_service.converter_for(conn, settings, today_d)
     account_rows, _ = today_data.collect_account_rows(conn, user_id, converter)
-    fortune = fortune_service.compute_fortune(conn, user_id, converter)
-    summary = budget_service.month_summary(
-        conn, user_id, year, month, today=today_d, base_currency=base_ccy, display_timezone=tz
+    fortune = fortune_service.compute_fortune(conn, user_id, converter, skip_unconvertible=True)
+    summary = today_data.budget_summary(
+        conn, user_id, year=year, month=month, today=today_d, settings=settings
     )
     pace = today_data.pace_tag(
         summary.totals.spent_minor, summary.totals.budgeted_minor, today_d, year, month
@@ -78,7 +76,7 @@ def today(
         "pages/today/index.html",
         nav_current="today",
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
-        afford=today_data.afford_panel(afford_state, base_ccy),
+        afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,
             today_d,
@@ -135,8 +133,8 @@ def afford(
     """ADR-0056 §3: HTMX preview for the Can-I-afford input.
 
     Returns the ``today/afford-result`` fragment with the recomputed per-day figure
-    and delta (or the over line). Pure read; no DB write. An invalid amount is a 422
-    whose body is the message; HTMX puts it into the result output.
+    and delta (or the over line). Pure read; no DB write. An invalid amount is a 422 whose
+    body is the same output with the message, plus the field out of band with the typed text.
     """
     state = today_data.afford_state(
         conn,
@@ -146,16 +144,13 @@ def afford(
         base_currency=settings.base_currency,
         display_timezone=settings.display_timezone,
     )
-    if state.result is None:
-        return Response(
-            status_code=422,
-            content=today_service.AFFORD_INVALID_MESSAGE,
-            headers={HX_RETARGET: "#afford-result", HX_RESWAP: "innerHTML"},
-        )
     return render(
         request,
         "fragments/today/afford-result.html",
-        afford=today_data.afford_panel(state, settings.base_currency),
+        200 if state.result is not None else 422,
+        afford=today_data.afford_panel(state, settings.base_currency, typed=amount, answering=True),
+        base_ccy=settings.base_currency,
+        oob=state.result is None,
     )
 
 

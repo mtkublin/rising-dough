@@ -21,6 +21,9 @@
               data-signs="{{ (forecast.hero_balance_minor|hero_fit(base_ccy)).signs }}">{{ forecast.hero_text }}</span><span class="rd-hero__unit">{{ base_ccy }}</span>
       </p>
       {% if forecast.hero_note %}<p class="rd-hero__note">{{ forecast.hero_note }}</p>{% endif %}
+      {% if unconverted_note %}<p class="rd-hero__note"
+   id="forecast-rate-note"
+   role="status">{{ unconverted_note }}</p>{% endif %}
     </div>
   </section>
   <section class="rd-panel" aria-label="Forecast">

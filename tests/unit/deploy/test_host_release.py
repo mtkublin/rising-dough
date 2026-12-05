@@ -295,9 +295,17 @@ def test_server_replaced_false_when_server_absent_and_other_resources_replaced()
     assert hr.server_replaced(_plan(("tailscale_tailnet_key.vm", ["delete", "create"]))) is False
 
 
+def test_server_replaced_false_when_plan_has_no_changes() -> None:
+    # `terraform show -json` omits resource_changes for a no-change plan (empty drill state).
+    assert hr.server_replaced({"format_version": "1.2"}) is False
+    assert hr.server_replaced({"resource_changes": []}) is False
+
+
 def test_server_replaced_rejects_malformed_plans() -> None:
     with pytest.raises(hr.ReleaseError, match="resource_changes"):
-        hr.server_replaced({})
+        hr.server_replaced({"resource_changes": None})
+    with pytest.raises(hr.ReleaseError, match="resource_changes"):
+        hr.server_replaced({"resource_changes": {SERVER: {}}})
     with pytest.raises(hr.ReleaseError, match="actions"):
         hr.server_replaced({"resource_changes": [{"address": SERVER, "change": {}}]})
 

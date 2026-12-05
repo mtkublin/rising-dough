@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -21,21 +22,46 @@ REAL = FIXTURE.read_text()
 TABLE = REAL + "file  aaaaaaaaaaaaaaaa  3d2h  2026-11-07T10:00:00Z  2026-11-07T17:52:00Z\n"
 
 
-def _run(tmp_path: Path, stub_body: str) -> dict[str, object]:
+# Minimal `timeout SECONDS cmd...` (exit 124 on expiry) for hosts without one
+# (macOS); the container image has busybox/coreutils `timeout`.
+TIMEOUT_STUB = """#!/bin/sh
+secs=$1; shift
+"$@" &
+pid=$!
+( sleep "$secs"; kill "$pid" ) >/dev/null 2>&1 &
+killer=$!
+rc=0
+wait "$pid" || rc=$?
+kill "$killer" 2>/dev/null
+[ "$rc" = 143 ] && exit 124
+exit "$rc"
+"""
+
+
+def _env(tmp_path: Path, stub_body: str) -> dict[str, str]:
     bindir = tmp_path / "bin"
     bindir.mkdir()
+    if shutil.which("timeout") is None:
+        t = bindir / "timeout"
+        t.write_text(TIMEOUT_STUB)
+        t.chmod(0o755)
     stub = bindir / "litestream"
     stub.write_text(f"#!/bin/sh\n{stub_body}\n")
     stub.chmod(0o755)
     key = tmp_path / "age.key"
     key.write_text(f"{IDENTITY}\n")
     status = tmp_path / "status"
-    env = {
+    return {
         "PATH": f"{bindir}:{os.environ['PATH']}",
         "LITESTREAM_AGE_KEY_FILE": str(key),
         "PROBE_STATUS_DIR": str(status),
         "PROBE_ONCE": "1",
     }
+
+
+def _run(tmp_path: Path, stub_body: str, **extra: str) -> dict[str, object]:
+    env = {**_env(tmp_path, stub_body), **extra}
+    status = tmp_path / "status"
     subprocess.run(["/bin/sh", str(SCRIPT)], env=env, check=True)  # noqa: S603
     doc: dict[str, object] = json.loads((status / "status.json").read_text())
     return doc
@@ -53,6 +79,26 @@ def test_command_failure_is_reported_as_error(tmp_path: Path) -> None:
     doc = _run(tmp_path, "exit 1")
     assert doc["error"] == "generations_failed"
     assert doc["newest_object_at"] is None
+
+
+def test_hung_generations_is_reported_as_timeout(tmp_path: Path) -> None:
+    doc = _run(tmp_path, "exec sleep 30", PROBE_GENERATIONS_TIMEOUT="1")
+    assert doc["error"] == "generations_timeout"
+    assert doc["newest_object_at"] is None
+
+
+def test_failed_status_write_is_logged_and_does_not_exit(tmp_path: Path) -> None:
+    env = _env(tmp_path, "echo 'name  generation  lag  start  end'")
+    bindir = tmp_path / "bin"
+    mv = bindir / "mv"
+    mv.write_text("#!/bin/sh\nexit 1\n")
+    mv.chmod(0o755)
+    done = subprocess.run(  # noqa: S603
+        ["/bin/sh", str(SCRIPT)], env=env, capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0
+    assert "cannot write status file" in done.stderr
+    assert not (tmp_path / "status" / "status.json").exists()
 
 
 def test_list_error_on_stdout_with_exit_0_is_reported_as_error(tmp_path: Path) -> None:
@@ -105,6 +151,15 @@ def test_compose_wires_probe_and_status_file() -> None:
     assert 'BUDGET_REPLICATION_STATUS_FILE: "/replication/status.json"' in text
     assert "/var/lib/budget-planner/replication:/replication:ro" in text
     assert "/var/lib/budget-planner/replication:/status:rw" in text
+
+
+def test_compose_probe_healthcheck_fails_on_stale_status_file() -> None:
+    text = (COMPOSE_DIR / "docker-compose.yml.tpl").read_text()
+    block = text.split("  litestream-probe:")[1].split("\n  caddy:")[0]
+    assert "healthcheck:" in block
+    assert "/status/status.json" in block
+    assert re.search(r"-lt 900\b", block)
+    assert "start_period:" in block
 
 
 def test_host_agent_delivers_probe_and_restarts_it() -> None:

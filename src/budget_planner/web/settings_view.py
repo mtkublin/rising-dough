@@ -50,6 +50,7 @@ class CategoryRowView:
     color_name: str
     colour_text: str
     is_system: bool
+    color_rules: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +73,7 @@ def category_row_view(category: Category) -> CategoryRowView:
         color_name=colour.name or "",
         colour_text="custom colour" if category.color else "default colour",
         is_system=category.is_system,
+        color_rules=category_colors.color_rules([category.color]),
     )
 
 
@@ -94,12 +96,6 @@ def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, .
         for key, title, members in groups
         if members
     )
-
-
-def category_color_rules(categories: Sequence[Category]) -> str:
-    """Style rules for stored hues outside the presets (one per distinct hue)."""
-    rules = (category_colors.category_color(c.color).rule for c in categories if c.color)
-    return "".join(dict.fromkeys(rule for rule in rules if rule))
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,8 +192,8 @@ def settings_page_context(raw: Mapping[str, object]) -> dict[str, object]:
     categories = context.get("categories")
     if isinstance(categories, list):
         context["groups"] = category_groups(context)
-        context["color_rules"] = category_color_rules(
-            [c for c in categories if isinstance(c, Category)]
+        context["color_rules"] = category_colors.color_rules(
+            c.color for c in categories if isinstance(c, Category)
         )
     rates = context.get("fx_rates")
     if isinstance(rates, list):

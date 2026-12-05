@@ -56,3 +56,6 @@ flow_months = label(", expense ")
 # Largest single items
 largest_section = role("region", "Largest single items")
 largest_items = role("listitem").inside(largest_section)
+
+# The sideways-scrolling region around the spend table
+spend_scroll = role("region", "Table (scrolls sideways)").inside(spend_section)

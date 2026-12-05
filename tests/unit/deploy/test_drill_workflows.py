@@ -147,7 +147,12 @@ def test_destroy_is_dispatch_only() -> None:
     job = _load("drill-destroy.yml")["jobs"]["destroy"]
 
     assert set(triggers) == {"workflow_dispatch"}
-    assert job["with"] == {"env": "drill", "destroy": True}
+    assert job["with"] == {
+        "env": "drill",
+        "destroy": True,
+        "sweep_orphans": True,
+        "force_unlock_lock_id": "${{ inputs.force_unlock_lock_id }}",
+    }
 
 
 def test_terraform_workflow_drill_only_inputs_are_gated() -> None:

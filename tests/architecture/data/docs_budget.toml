@@ -11,4 +11,5 @@ claude_md_words = 1985
 # 2026-12-04 CLOSEOUT: plan dirs deleted
 # 2026-12-04 CLOSEOUT: +380 words, enforcement matrix moved to reference/guards.md
 # 2026-12-05 PRs #60 #61 #62 #64 #65: +1185 words (scaling, landing page, invite email, PWA, runner docs)
-searchable_docs_words = 51834
+# 2026-12-05 MERGEMAIN: +6860 words, branch docs/audits/2026-12-03-* records (6255, required by G31 for the branch UI changes, deleted at release) and ADR-0174 (1036)
+searchable_docs_words = 58694

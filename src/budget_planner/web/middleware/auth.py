@@ -70,6 +70,8 @@ EXEMPT_PATHS: Final = frozenset(
         "/healthz",
         "/health/replication",
         "/health/fx",
+        "/health/host",
+        "/health/host/warning",
         LOGIN_PATH,
         "/setup",
         f"{LOGIN_PATH}/begin",

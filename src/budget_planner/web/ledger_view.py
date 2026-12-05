@@ -9,7 +9,7 @@ from ``domain.category_colors``. Templates print these values and do no math.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
@@ -278,21 +278,6 @@ def actual_days(
             )
         )
     return tuple(out)
-
-
-def category_rules(rows: Sequence[TxnRow]) -> str:
-    """Style rules for hues outside the presets among the shown rows (one per distinct hue)."""
-    return hue_rules(r.category for r in rows)
-
-
-def hue_rules(categories: Iterable[Category | None]) -> str:
-    """One style rule per distinct custom hue among ``categories`` (presets need none)."""
-    rules = (
-        category_colors.category_color(c.color).rule
-        for c in categories
-        if c is not None and c.color
-    )
-    return "".join(dict.fromkeys(rule for rule in rules if rule))
 
 
 def ledger_url(view: ViewKind, filters: LedgerFilters) -> str:

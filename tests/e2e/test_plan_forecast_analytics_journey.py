@@ -123,6 +123,8 @@ def test_back_keeps_the_pressed_range_in_step_with_the_url(journey: Journey) -> 
         expect(journey.page).to_have_url(
             re.compile(r"period=" + ("year&" if name[0] == "y" else "trailing-12&"))
         )
+        # The swap replaces the buttons: wait for the pressed state before the next click.
+        expect(_find(journey, plan_analytics.range_selected)).to_have_text(name)
     journey.page.go_back()
 
     expect(journey.page).to_have_url(re.compile(r"period=year&"))

@@ -329,16 +329,21 @@ def test_fx_fallback_uses_latest_cached_rate(
     assert a3.base_minor == 200_000  # 50_000 * 4.00
 
 
-def test_missing_rate_raises_instead_of_degrading(
+def test_missing_rate_leaves_the_account_out_instead_of_degrading(
     conn: sqlite3.Connection, world: dict[str, int]
 ) -> None:
-    """ADR-0139: no cached rate raises; the forecast never substitutes rate 1."""
-    _ = world
+    """ADR-0139, T-UR100: no cached rate leaves the account out; never rate 1 or native."""
+    before = forecast_svc.forecast(
+        conn, USER_ID, _fx(conn), TODAY, 5, display_timezone=DEFAULT_DISPLAY_TIMEZONE
+    )
+    eur = _point_for(before.days[0], world["a3"])
+    assert eur.base_minor == 215_000
     conn.execute("DELETE FROM fx_rates")
-    with pytest.raises(fx_svc.FxUnavailableError):
-        forecast_svc.forecast(
-            conn, USER_ID, _fx(conn), TODAY, 5, display_timezone=DEFAULT_DISPLAY_TIMEZONE
-        )
+    after = forecast_svc.forecast(
+        conn, USER_ID, _fx(conn), TODAY, 5, display_timezone=DEFAULT_DISPLAY_TIMEZONE
+    )
+    assert world["a3"] not in {p.account_id for p in after.days[0].by_account}
+    assert after.days[0].totals_base_minor == before.days[0].totals_base_minor - 215_000
 
 
 # ---------------------------------------------------------------------------

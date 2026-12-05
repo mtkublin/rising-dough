@@ -4,6 +4,9 @@
   <th scope="row" class="rd-catlist__name">
     <span class="rd-chip"
           {% if row.color_name %} data-color="{{ row.color_name }}"{% endif %}>{{ row.name }}</span>
+    {% with rules=row.color_rules %}
+      {% include "fragments/color-rules.html" %}
+    {% endwith %}
   </th>
   <td class="rd-catlist__colour">
     <span class="rd-swatch-dot"

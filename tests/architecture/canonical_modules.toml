@@ -269,8 +269,8 @@ symbol = "category_color"
 status = "exists"
 finding = "T-UR03"
 epic = "UR"
-search = ["category_color", "edge_color", "contrast_ratio", "relative_luminance", "data-color"]
-banned = ["*relative_luminance*", "*contrast_ratio*", "_edge_color*"]
+search = ["category_color", "edge_color", "contrast_ratio", "relative_luminance", "data-color", "color_rules"]
+banned = ["*relative_luminance*", "*contrast_ratio*", "_edge_color*", "*hue_rules*", "*category_color_rules*"]
 
 [[row]]
 concept = "Dialog and row HTMX responses (open, saved, removed, 422)"

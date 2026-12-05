@@ -1,5 +1,5 @@
 {# fragment: today/hero
-   Inputs: view (view_models.TodayView: figure, fit, status_text, status_over, note_long, note_short).
+   Inputs: view (view_models.TodayView: figure, fit, status_text, status_over, note_long, note_short, rate_note: the missing-FX note, T-UR100).
    Refetches itself on today-stale and ledger-stale (a promote, skip or edit moved the budget). #}
 <section class="rd-hero rd-hero--tall"
          id="today-hero"
@@ -31,5 +31,8 @@
     <p class="rd-hero__note">
       <span class="u-hide-below-md">{{ view.note_long }}</span><span class="u-hide-from-md">{{ view.note_short }}</span>
     </p>
+    {% if view.rate_note %}<p class="rd-hero__note"
+   id="today-rate-note"
+   role="status">{{ view.rate_note }}</p>{% endif %}
   </div>
 </section>

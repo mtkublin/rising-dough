@@ -42,6 +42,7 @@ import os
 import pwd
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,11 @@ LITESTREAM_CONTAINER = "budget-planner-litestream"
 LEGACY_NETWORKS = ("budget-planner_edge",)
 CADDY_CONTAINER = "budget-planner-caddy"
 DETAIL_MAX_CHARS = 200
+# T-PR01/T-PR02: a full disk once broke a converge and then the failure report.
+DOCKER_DATA_ROOT = Path("/var/lib/docker")
+MIN_FREE_BYTES_BEFORE_PULL = 1_536 * 1024 * 1024
+STATUS_SIZE = 4096
+PRUNE_CMD = ("docker", "image", "prune", "-af")
 DETAIL_CODES = frozenset({"compose"})
 ERROR_LINE = re.compile(r"error|fail|denied|conflict|invalid|already|cannot|not found", re.I)
 ENV_PAIR = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*)=\S*")
@@ -423,8 +429,68 @@ def read_restore_report() -> dict[str, str] | None:
         return None
 
 
+def free_bytes() -> int:
+    """Free bytes on the Docker data root (tests point DOCKER_DATA_ROOT at a tmp dir)."""
+    return shutil.disk_usage(DOCKER_DATA_ROOT).free
+
+
+def prune_images(runner: Runner) -> bool:
+    """Remove unused images; best effort (T-PR01). Returns whether it succeeded."""
+    try:
+        res = runner(PRUNE_CMD, None)
+    except Exception as exc:  # a prune problem never changes the converge result
+        print(f"bp-agent: image prune failed: {exc!r}", file=sys.stderr)
+        return False
+    if res.returncode != 0:
+        print(f"bp-agent: image prune failed: {res.stderr.strip()[-200:]}", file=sys.stderr)
+    return res.returncode == 0
+
+
+def ensure_free_space(runner: Runner) -> None:
+    """Refuse to pull on a low disk: prune unused images once, then re-measure (T-PR02)."""
+    if free_bytes() >= MIN_FREE_BYTES_BEFORE_PULL:
+        return
+    prune_images(runner)
+    if free_bytes() < MIN_FREE_BYTES_BEFORE_PULL:
+        raise AgentError("disk_low")
+
+
+def padded_status(body: Mapping[str, object]) -> bytes:
+    """Status JSON padded with trailing spaces to ``STATUS_SIZE`` (valid JSON whitespace).
+
+    A fixed size lets a full disk still take an in-place rewrite. ``error_detail``
+    is truncated first when the payload is too big; the JSON is never cut.
+    """
+    doc = dict(body)
+    data = (json.dumps(doc, indent=2) + "\n").encode()
+    while len(data) > STATUS_SIZE and doc.get("error_detail"):
+        detail = str(doc["error_detail"])
+        doc["error_detail"] = detail[: max(0, len(detail) - (len(data) - STATUS_SIZE))]
+        data = (json.dumps(doc, indent=2) + "\n").encode()
+    if len(data) > STATUS_SIZE:
+        data = (json.dumps(doc, separators=(",", ":")) + "\n").encode()
+    return data.ljust(STATUS_SIZE)
+
+
+def write_status_in_place(path: Path, data: bytes) -> None:
+    """Rewrite an existing file without allocating blocks (ENOSPC fallback)."""
+    with path.open("r+b") as fh:
+        size = os.fstat(fh.fileno()).st_size
+        fh.write(data.ljust(size))
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
 def write_status(body: Mapping[str, object]) -> None:
-    write_atomic(STATUS_FILE, (json.dumps(body, indent=2) + "\n").encode(), 0o644)
+    data = padded_status(body)
+    try:
+        write_atomic(STATUS_FILE, data, 0o644)
+    except OSError as exc:
+        print(f"bp-agent: status write failed ({exc}); rewriting in place", file=sys.stderr)
+        try:
+            write_status_in_place(STATUS_FILE, data)
+        except OSError as inner:
+            print(f"bp-agent: in-place status write failed: {inner}", file=sys.stderr)
 
 
 def container_running(runner: Runner, container: str) -> bool:
@@ -595,6 +661,7 @@ def apply(cfg: Config, runner: Runner, sleep: Callable[[float], None]) -> None:
     verify_image(runner, ensure_cosign(cfg.cosign), cfg, env)
     verify_main_ancestry(cfg)
     changed = write_files(cfg.files)
+    ensure_free_space(runner)
     compose(runner, cfg, env, "pull", "--quiet")
     compose_up(runner, cfg, env)
     remove_legacy_networks(runner)
@@ -680,6 +747,7 @@ def converge(
                 write_status(
                     build_status(cfg, "ok", current, "", now(), restore=read_restore_report())
                 )
+                prune_images(runner)
             return 0
         failure = read_failure()
         # Undrain must not wait out an earlier apply's back-off (app is down).
@@ -726,6 +794,7 @@ def converge(
         )
     )
     print(f"bp-agent: applied generation {cfg.generation[:12]} ({cfg.image_ref})")
+    prune_images(runner)
     return 0
 
 

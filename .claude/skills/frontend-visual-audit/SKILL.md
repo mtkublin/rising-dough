@@ -63,7 +63,11 @@ const DIAGNOSTIC = () => ({
   verticalScroll:   document.documentElement.scrollHeight > window.innerHeight,
   // Elements wider than the viewport — common cause of horizontal scroll.
   overflowingElements: Array.from(document.querySelectorAll('body *'))
-    .filter(el => el.getBoundingClientRect().right > window.innerWidth + 1)
+    // Skips descendants of overflow-x auto/scroll/hidden/clip ancestors (T-UR101).
+    .filter(el => el.getBoundingClientRect().right > window.innerWidth + 1
+      && !(() => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement)
+        if (['auto','scroll','hidden','clip'].includes(getComputedStyle(a).overflowX)) return true;
+        return false; })())
     .slice(0, 20)
     .map(el => ({
       tag: el.tagName.toLowerCase(),
@@ -166,7 +170,7 @@ Signals and what they usually mean:
 | Signal | Likely cause | Where to look |
 |--------|--------------|---------------|
 | `horizontalScroll: true` | A descendant exceeds viewport width | `overflowingElements[]` first entry |
-| `overflowingElements[]` populated but `horizontalScroll: false` | Content is clipped by `overflow-x: hidden/clip` on an ancestor — may still be visually broken | Compare screenshot against intended design |
+| `overflowingElements[]` populated | Past the viewport with no `overflow-x` auto/scroll/hidden/clip ancestor up to `<body>` (scroll containers and their descendants are skipped, T-UR101); real overflow, may still be visually broken | Compare screenshot against intended design |
 | `verticalScroll: false` but page clearly has more content | A scroll container (usually `overflow-x: hidden` on a tall ancestor) is swallowing Y scroll — use `overflow-x: clip` instead | Any ancestor of `main` with non-visible overflow-x |
 | `consoleErrors[]` non-empty | JS runtime error or 404 for an asset | Open the JSON entry |
 | `requestFailures[]` non-empty | Missing static asset, wrong asset path, CORS | URL in the entry |

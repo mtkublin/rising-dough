@@ -390,12 +390,36 @@ def _diff(old: Tag, new: Tag, path: str, page: str, reason: str) -> list[Row]:
     return rows
 
 
+def _fold_tooltip_layer(root: Tag) -> None:
+    """Put the app's tooltip layer back inside its months, as the handoff draws them.
+
+    The app paints every tooltip after every month (``g.rd-chart__tips``, T-UR106) so a
+    neighbour never covers one; the handoff nests each tooltip in its month's ``g``. The
+    overlay compares geometry, so the i-th tooltip is moved to the end of the i-th month.
+    """
+    for layer in root.select("g.rd-chart__tips"):
+        months = [
+            g for g in layer.find_previous_siblings("g") if "rd-chart__pt" in (g.get("class") or [])
+        ]
+        months.reverse()
+        tips = _children(layer)
+        if len(months) != len(tips):
+            raise OverlayError(
+                f"{len(tips)} tooltips for {len(months)} months in the tooltip layer"
+            )
+        for month, tip in zip(months, tips, strict=True):
+            month.append(tip.extract())
+        layer.decompose()
+
+
 def geometry_rows(
     page: str, pristine_html: str, *, root: str, app_html: str, reason: str
 ) -> tuple[Row, ...]:
     """Rows that make the handoff chart under ``root`` equal the app's chart (``app_html``)."""
     old = BeautifulSoup(pristine_html, "html.parser").select_one(root)
     new = BeautifulSoup(app_html, "html.parser").select_one(root)
+    if new is not None:
+        _fold_tooltip_layer(new)
     if old is None or new is None:
         side = "handoff" if old is None else "app"
         raise OverlayError(f"{page}: {root!r} not found in the {side} markup")

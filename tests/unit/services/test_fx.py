@@ -65,3 +65,13 @@ def test_zero_decimal_currency(conn: sqlite3.Connection) -> None:
 def test_new_rate_rejects_non_positive_or_non_finite(bad: str) -> None:
     with pytest.raises(ValueError, match="fx rate"):
         NewFxRate(date=DAY, from_ccy="EUR", to_ccy="PLN", rate=Decimal(bad))
+
+
+def test_has_rate_matches_rate_for(conn: sqlite3.Connection) -> None:
+    _put(conn, date(2026, 1, 15), "4.28")
+    fx = _converter(conn)
+    assert fx.has_rate("PLN")
+    assert fx.has_rate("EUR")
+    assert fx.has_rate("EUR", date(2026, 1, 15))
+    assert not fx.has_rate("EUR", date(2026, 1, 14))  # before the first cached rate
+    assert not fx.has_rate("USD")

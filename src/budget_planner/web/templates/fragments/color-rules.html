@@ -1,0 +1,4 @@
+{# fragment: color-rules. Input: rules (domain.category_colors.color_rules text, the single owner).
+   An inert span color-rules.js feeds into the page's constructed stylesheet on load and htmx:load,
+   so a fragment that renders custom-hue chips carries the rules of its own categories (T-UR110). #}
+{% if rules %}<span hidden data-color-rules="{{ rules }}"></span>{% endif %}
