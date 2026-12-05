@@ -80,7 +80,7 @@ def test_risen_allowlist_fails_and_shrunk_one_passes() -> None:
 def test_template_change_without_audit_record_fails() -> None:
     template, css = (
         "src/budget_planner/web/templates/home.html",
-        "src/budget_planner/web/static/app.css",
+        "src/budget_planner/web/static/rd/css/app.bundle.css",
     )
     changed = [template, css]
     missing = check_item.check_audit(changed, [])
@@ -136,3 +136,169 @@ def test_new_src_definitions_flag_canonical_concepts() -> None:
         "WARN new-def: src/budget_planner/services/x.py: load_rows",
         "WARN new-def: src/budget_planner/services/x.py: Row",
     ]
+
+
+def test_work_branch_is_never_double_prefixed() -> None:
+    assert check_item.resolve_work("wi/ui/sourdough/QCI1", "QCI1") == "ui/sourdough"
+    assert check_item.resolve_work("ui/sourdough", "QCI1") == "ui/sourdough"
+    assert check_item.resolve_work("main", "QCI1", "wi/main/QCI1") == "main"
+    assert check_item.resolve_work("wi/x/OTHER", "QCI1") == "wi/x/OTHER"
+
+
+def test_hotspots_flag_allows_listed_scribe_files_and_reports_them() -> None:
+    changed = ["docs/CHANGELOG.md", "docs/plans/v3/tasks.md"]
+    only = check_item.check_hotspots(changed, [], ["docs/CHANGELOG.md"])
+    assert only.line() == (
+        "FAIL hotspots: scribe-owned, not listed literally in --owned: docs/plans/v3/tasks.md"
+    )
+    both = check_item.check_hotspots(changed, [], ["docs/CHANGELOG.md", "docs/plans/*/tasks.md"])
+    assert both.line() == (
+        "PASS hotspots: allowed via --hotspots: docs/CHANGELOG.md, docs/plans/v3/tasks.md"
+    )
+
+
+def test_allowlist_total_can_skip_the_framework_section() -> None:
+    text = '[[entry]]\npath = "a"\n\n[[framework]]\npath = "b"\ncount = 2\n'
+    assert check_item.allowlist_total(text) == 3
+    assert check_item.allowlist_total(text, skip="framework") == 1
+
+
+def test_framework_row_growth_fails_unless_allowed() -> None:
+    path = "tests/architecture/allowlists/functional_first.toml"
+    totals, framework = {path: (4, 6)}, {path: (1, 3)}
+    failing = check_item.check_allowlists(totals, framework)
+    assert failing.line() == f"FAIL allowlists: rose: {path} 4->6"
+    warned = check_item.check_allowlists(totals, framework, allow_framework=True)
+    assert warned.line() == f"WARN allowlists: framework rows added: {path} 1->3"
+
+
+def test_allowed_framework_flag_does_not_hide_other_growth() -> None:
+    path = "tests/architecture/allowlists/functional_first.toml"
+    finding = check_item.check_allowlists({path: (4, 7)}, {path: (1, 3)}, allow_framework=True)
+    assert finding.line() == f"FAIL allowlists: rose: {path} 3->4"
+
+
+def test_docs_impact_values_pass_and_fail() -> None:
+    f = check_item.check_docs_impact
+    assert f("none", [], []).line() == "PASS docs-impact: none declared"
+    assert f("adr-new", ["docs/adr/0160-x.md"], ["docs/adr/0160-x.md"]).level == "PASS"
+    assert f("adr-new", ["docs/adr/0150-x.md"], []).line() == (
+        "FAIL docs-impact: adr-new declared but the diff has no a new docs/adr/NNNN-*.md"
+    )
+    assert f("adr-new", ["docs/adr/README.md"], ["docs/adr/README.md"]).level == "FAIL"
+    assert f("adr-amend", ["docs/adr/0150-x.md"], []).level == "PASS"
+    assert f("adr-amend", ["src/a.py"], []).level == "FAIL"
+    assert f("requirements", ["docs/requirements.md"], []).level == "PASS"
+    assert f("requirements", ["docs/other.md"], []).level == "FAIL"
+    assert f("reference", ["docs/reference/a/b.md"], []).level == "PASS"
+    assert f("reference", ["docs/guide.md"], []).level == "FAIL"
+    assert f("bogus", [], []).line() == "FAIL docs-impact: unknown docs impact: bogus"
+
+
+def test_issue_acceptance_needs_every_criterion_ticked() -> None:
+    assert check_item.check_issue_acceptance([True, True]).line() == (
+        "PASS issue-ac: 2 criteria ticked"
+    )
+    assert check_item.check_issue_acceptance([True, False, False]).line() == (
+        "FAIL issue-ac: 2 of 3 criteria not ticked"
+    )
+    assert check_item.check_issue_acceptance([]).level == "FAIL"
+
+
+def test_closes_keyword_names_the_issue() -> None:
+    assert check_item.check_closes("feat(X): y\n\nCloses #12\n", 12).line() == "PASS closes: #12"
+    assert check_item.check_closes("Closes #123", 12).level == "FAIL"
+    assert (
+        check_item.check_closes("refs #12", 12).line() == "FAIL closes: no commit says 'Closes #12'"
+    )
+
+
+def test_nul_separated_paths_keep_spaces() -> None:
+    path = "docs/application_redesign_handoff/mockups/Rising Dough Redesign.dc.html"
+    names = check_item.split_z(f"{path}\0src/a.py\0")
+    assert names == [path, "src/a.py"]
+    assert check_item.check_owned(names, [path, "src/a.py"]).line().startswith("PASS owned")
+
+
+_STATUS = "- **Status**: Accepted"
+_ADR = "docs/adr/0130-prevention.md"
+
+
+def _fail(path: str = _ADR) -> list[str]:
+    return [
+        f"{path}: frozen ADR changed outside its status line and link targets "
+        "(edit docs/reference/ instead; ADR-0156 §7)"
+    ]
+
+
+def test_frozen_adr_status_line_change_passes() -> None:
+    f = check_item.frozen_adr_problems
+    hunk = ["-- **Status**: Accepted", "+- **Status**: Superseded"]
+    assert f({"0130-prevention"}, {_ADR: [hunk]}) == []
+    assert f({"0130-prevention"}, {"docs/adr/0001-other.md": [["+anything"]]}) == []
+    assert f(set(), {_ADR: [["+anything"]]}) == []
+
+
+def test_frozen_adr_link_target_only_change_passes() -> None:
+    hunk = ["-See [a](../plans/x.md) and [b](y.md).", "+See [a](https://h/x.md) and [b](z.md)."]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == []
+
+
+def test_frozen_adr_link_text_change_fails() -> None:
+    hunk = ["-See [a](x.md).", "+See [renamed](y.md)."]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+
+
+def test_frozen_adr_prose_change_fails() -> None:
+    hunk = ["-See [a](x.md) now.", "+See [a](y.md) later."]
+    f = check_item.frozen_adr_problems
+    assert f({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+    assert check_item.check_frozen_adrs({"0130-prevention"}, {_ADR: [hunk]}).level == "FAIL"
+    assert (
+        check_item.check_frozen_adrs(set(), {_ADR: [hunk]}).line() == "PASS frozen-adrs: 0 frozen"
+    )
+
+
+def test_frozen_adr_unequal_line_count_fails() -> None:
+    hunk = ["-[a](x.md)", "+[a](y.md)", "+a new rule"]
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [hunk]}) == _fail()
+    assert check_item.frozen_adr_problems({"0130-prevention"}, {_ADR: [["+[a](y.md)"]]}) == _fail()
+
+
+def test_changed_hunks_splits_signed_lines_per_hunk() -> None:
+    diff = (
+        "--- a/docs/adr/a.md\n+++ b/docs/adr/a.md\n@@ -1 +1 @@\n-old\n+new\n@@ -5 +5 @@\n-x\n+y\n"
+    )
+    assert check_item.changed_hunks(diff) == {"docs/adr/a.md": [["-old", "+new"], ["-x", "+y"]]}
+
+
+def test_load_frozen_reads_stems() -> None:
+    assert check_item.load_frozen('frozen = ["0130-x"]') == {"0130-x"}
+    assert check_item.load_frozen("") == set()
+
+
+def test_docs_threshold_needs_a_declared_impact() -> None:
+    f = check_item.docs_impact_problems
+    assert f(["uv.lock", "src/a.py"], "none") == [
+        "docs impact none but uv.lock changed: "
+        "declare ADR new/amend or requirements, or justify in the issue"
+    ]
+    assert f(["uv.lock"], "requirements") == []
+    assert f(["src/a.py"], "none") == []
+    assert f([".github/workflows/ci.yml", "terraform/main.tf"], "none")
+    assert f(["src/budget_planner/domain/ports.py"], "none")
+    assert f(["pyproject.toml"], None) == []
+
+
+def test_adapters_count_only_when_the_file_is_new() -> None:
+    adapter = "src/budget_planner/adapters/mail/x.py"
+    assert check_item.impact_paths([adapter, "uv.lock"], []) == ["uv.lock"]
+    assert check_item.impact_paths([adapter], [adapter]) == [adapter]
+
+
+def test_threshold_findings_warn_without_issue_and_pass_with_impact() -> None:
+    f = check_item.impact_findings
+    assert f(["uv.lock"], None)[0].level == "WARN"
+    assert f(["src/a.py"], None) == []
+    assert f(["uv.lock"], "requirements")[0].line() == "PASS docs-threshold: requirements"
+    assert f(["uv.lock"], "none")[0].level == "FAIL"

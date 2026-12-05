@@ -1,0 +1,20 @@
+# Frozen ADRs (docs-diet ADR section 7). Filled by T-DD11 when a living policy's rules move to
+# docs/reference/; a frozen ADR may change only its `- **Status**:` line. List file stems
+# (docs/adr/<stem>.md without the extension), for example "0130-prevention-regime-...".
+frozen = [
+  "0094-ssh-only-over-tailscale-port-22-closed",
+  "0099-release-and-environment-policy",
+  "0120-pre-commit-is-the-local-gate",
+  "0130-prevention-regime-and-full-architectural-compliance",
+  "0147-handoff-parity-ci-rendered-references-and-data-overlay",
+  "0150-orchestrator-role-agents-executable-dod-and-wave-testing",
+  "0027-frontend-toolchain-hardening",
+  "0066-orchestrator-mode-skill",
+  "0097-per-batch-ci-policy-and-fast-precommit-pytest",
+  "0106-ui-behaviour-test-harness",
+  "0108-faster-ci-parallel-tests-and-change-based-inner-loop",
+  "0109-release-from-github-release-tags",
+  "0110-single-prod-approval-per-release",
+  "0149-drill-gate-is-an-upgrade-from-the-prod-version",
+  "0154-accepted-ui-screenshots-replace-the-handoff-references",
+]

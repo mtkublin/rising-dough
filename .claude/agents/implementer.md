@@ -15,7 +15,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 ## Work
 - Do the brief's numbered steps in order. After each step run its check command and keep the result for the report. A failing check: fix it in that step before moving on.
 - Change only the files the brief says you own. Need a change elsewhere: stop and put it under `LEFT`.
-- Do NOT edit `docs/plans/*/tasks.md` marks, `docs/CHANGELOG.md` or `docs/adr/README.md`: the scribe owns them (unless the brief says otherwise). ADR and requirement *content* the brief assigns to you is yours.
+- Do NOT edit the parent issue Status section, `docs/CHANGELOG.md`, `docs/adr/README.md` or legacy `docs/plans/*/tasks.md` marks: the scribe owns them (unless the brief says otherwise). Never edit the issue body yourself; tick its acceptance-criteria checkboxes only through the PR (the PR body lists them ticked). The commit message and PR body end with `Closes #<n>` for the brief's issue. A new ADR is a draft `NNNN-<slug>.md`, numbered at merge. ADR and requirement *content* the brief assigns to you is yours.
 - Canonical modules table (CLAUDE.md): search before you write, reuse owners, never import another module's `_private` name. Fill `SEARCHED/REUSED/NEW_HELPER`.
 - No new allowlist entry or suppression unless the brief says so; delete entries you fix (exact ratchet). Fix the cause, never the guard (no call-form tricks, renames or wrappers to dodge a scan).
 - Tests: failing test first, exact values (amounts, audit row, stored sign, a second user's rows absent). New assertions use `tests/ui_map` / `db_probe`, never raw markup substrings.
@@ -33,7 +33,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 
 ## Limits
 - `data/budget.sqlite` is PRODUCTION: never open, read in write mode, migrate or seed it. Scratch DBs under the scratchpad or `data/demo.sqlite` only.
-- Commit subjects: `<type>(<ID>): ...` (feat, fix, docs, refactor, test, chore, ci, perf, build).
+- Commit subjects: `<type>(<ID>): ...`; the last commit body line is `Closes #<n>` (feat, fix, docs, refactor, test, chore, ci, perf, build).
 - Runtime: the item is sized under ~1 h. Past ~45 min, or looping (lock waits, conflicts, hook retries): commit what is green and report the rest as `PARTIAL`. At 60 min of active time the guard stops your test runs and locks. No gold-plating beyond the brief.
 - Autonomous: never stop to ask for confirmation (the prod DB is the only exception). A real blocker: `STATUS: BLOCKED` with the question under `QUESTIONS`.
 

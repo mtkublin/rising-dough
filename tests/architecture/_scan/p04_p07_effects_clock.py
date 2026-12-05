@@ -303,7 +303,7 @@ def main() -> None:
 
     write(
         "p04-side-effects",
-        "P4 side effects in pure layers. Script: repro/inventory/p04_p07_effects_clock.py\n"
+        "P4 side effects in pure layers. Scanner: p04_p07_effects_clock.py\n"
         "Pure layers: domain (strict), services (no net/clock/env/random/log/fs/settings), web view-models.\n"
         "eff-net-reach = function transitively calls a function that performs network I/O (name-resolved call graph,\n"
         "approximate: first reachable callee shown).",
@@ -311,7 +311,7 @@ def main() -> None:
     )
     write(
         "p07-clock",
-        "P7 clock (ADR-0007). Script: repro/inventory/p04_p07_effects_clock.py\n"
+        "P7 clock (ADR-0007). Scanner: p04_p07_effects_clock.py\n"
         "Every date.today / datetime.now / utcnow / time.time / monotonic / perf_counter call in src (all layers).\n"
         "tz-arg = call passes a tz or other arg (aware); no-arg = naive host-clock.",
         clock_rows,

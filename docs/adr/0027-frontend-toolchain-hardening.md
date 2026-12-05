@@ -1,6 +1,6 @@
 # ADR-0027: Frontend Toolchain Hardening — Local Tailwind Build, Stylelint, Partial Extraction, Visual Regression
 
-- **Status**: Accepted
+- **Status**: Accepted; frozen 2026-12-04 (T-DD11): current rules in [reference/frontend-toolchain.md](../reference/frontend-toolchain.md)
 - **Date**: 2026-10-27
 - **Related**: ADR-0002 (web stack), ADR-0017 (pre-commit stack), ADR-0018 (CI matrix), ADR-0023 (UX redesign)
 - **Supersedes**: nothing. **Amends**: ADR-0002 (adds a local build step for CSS; the "JS build step can be added later" clause in ADR-0002 is now exercised for CSS only).

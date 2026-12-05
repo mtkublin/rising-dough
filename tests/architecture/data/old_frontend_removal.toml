@@ -1,0 +1,893 @@
+# Old-frontend removal ledger (T-UR00, ADR-0107 §8): one row per file of the old frontend at the branch point.
+# Read by tests/architecture/test_old_frontend_removed.py.
+# status: delete | deleted | "keep: <reason citing ADR-0107 §2>".
+
+[[row]]
+path = "src/budget_planner/web/static/.gitkeep"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/app.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/auth.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/csrf.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/favicon.svg"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/LICENSE-OFL.txt"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/hanken-grotesk-normal-400-700-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/hanken-grotesk-normal-400-700-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-400-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-400-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-500-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-500-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-600-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/ibm-plex-mono-normal-600-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/newsreader-italic-400-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/newsreader-italic-400-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/newsreader-normal-400-600-latin-ext.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/fonts/newsreader-normal-400-600-latin.woff2"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/htmx-csrf.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/account-form.js"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/app-init.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/budget-override.js"
+owner = "T-UR11"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/category-form.js"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/combobox.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/kebab.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/numeric-input.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/overlay-actions.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/palette.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/passkeys.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/rd-wire.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/reconcile-form.js"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/recurring-form.js"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/rising-dough.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/shortcuts.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/txn-form.js"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/js/users-admin.js"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/rising-dough.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/settings-security.css"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/settings-users.css"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/tailwind.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/tailwind.src.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/tokens.css"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/static/vendor/htmx-2.0.11.min.js"
+owner = "T-UR15"
+status = "keep: operator decision Q1 (2026-11-25) KEEP; ADR-0107 §2 (amendment 2026-11-25) keeps the HTMX endpoints and triggers; the HTMX runtime is a vendored library, not design"
+
+[[row]]
+path = "src/budget_planner/web/templates/.gitkeep"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/combobox.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_amount.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_button.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_direction_badge.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_filter_chips.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_heatmap_cell.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_pace_tag.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_period_header.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_pill.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_planned_net.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_progress_bar.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_segmented.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_sparkline.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_table_row.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_toast.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/components/_top_bar_add.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/kebab_menu.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/overdue_row.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/segmented.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/_partials/slide_over_header.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/accounts/index.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/auth/_layout.html"
+owner = "T-UR05"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/auth/login.html"
+owner = "T-UR05"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/auth/reauth.html"
+owner = "T-UR05"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/base.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/budget/_yearly.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/budget/index.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/budget/manage.html"
+owner = "T-UR11"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/categories/index.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/dev/components.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/errors/404.html"
+owner = "T-UR06"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/errors/409.html"
+owner = "T-UR06"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/errors/422.html"
+owner = "T-UR06"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/errors/500.html"
+owner = "T-UR06"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/errors/_shell.html"
+owner = "T-UR06"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/forecast/index.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/ledger/_recently_deleted.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/ledger/_table.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/ledger/index.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_add_entry_overlay.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_cheatsheet.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_direction_badge.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_flash.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_form_errors.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_money.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_nav.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_pagination.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_palette.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_shortcuts.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_slideover.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_slideover_page.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/_tabbar.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_card.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_form.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_fortune_split.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_reconcile_modal.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_row.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_snapshot_item.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/accounts/_totals.html"
+owner = "T-UR08"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/budget/_override_form.html"
+owner = "T-UR11"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/categories/_form.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/categories/_row.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/forecast/_chart.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/forecast/_table.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/forecast/_view.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/planned/_form.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/planned/_promote_inline_row.html"
+owner = "T-UR24"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/planned/_promote_modal.html"
+owner = "T-UR24"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/planned/_row.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/planned/_table.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_form.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_formula_preview.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_override_form.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_promote_inline_row.html"
+owner = "T-UR24"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_promote_modal.html"
+owner = "T-UR24"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/recurring/_row.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_empty.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_filter_form.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_form.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_limit_preview.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_row.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/partials/transactions/_table.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/_analytics_bundle.html"
+owner = "T-UR12"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/_analytics_tab.html"
+owner = "T-UR12"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/_budget_tab.html"
+owner = "T-UR11"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/_forecast_tab.html"
+owner = "T-UR12"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/_year_tab.html"
+owner = "T-UR11"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/plan/index.html"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/planned/index.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/recurring/index.html"
+owner = "T-UR10"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_categories.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_drawer.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_fx.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_password_form.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_prefs.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/_tabs.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/index.html"
+owner = "T-UR13"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/password.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/security.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/_add-errors.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/_password-toast.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/_row.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/_table.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/edit.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/settings/users/list.html"
+owner = "T-UR14"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/today/_afford_preview.html"
+owner = "T-UR07"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/today/_upcoming.html"
+owner = "T-UR07"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/today/index.html"
+owner = "T-UR07"
+status = "deleted"
+
+[[row]]
+path = "src/budget_planner/web/templates/transactions/index.html"
+owner = "T-UR09"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/accounts.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/accounts.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/accounts.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/budget.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/budget.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/budget.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/forecast.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/forecast.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/forecast.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/ledger.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/ledger.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/ledger.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/login.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/login.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/login.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/recurring.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/recurring.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/recurring.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/settings.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/settings.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/settings.375.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/today.1024.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/today.1440.png"
+owner = "T-UR15"
+status = "deleted"
+
+[[row]]
+path = "tests/visual/__snapshots__/today.375.png"
+owner = "T-UR15"
+status = "deleted"

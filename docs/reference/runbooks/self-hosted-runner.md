@@ -1,6 +1,6 @@
-# Runbook: self-hosted CI runner on Scaleway (ADR-0151, Proposed)
+# Runbook: self-hosted CI runner on Scaleway (ADR-0173, Proposed)
 
-**Context.** Secret-free workflows run on one self-hosted runner so a private repository does not burn GitHub-hosted minutes. Trust boundary and accepted risk: ADR-0151 §2 and §6. Tasks: https://github.com/mtkublin/rising-dough/issues/79.
+**Context.** Secret-free workflows run on one self-hosted runner so a private repository does not burn GitHub-hosted minutes. Trust boundary and accepted risk: ADR-0173 §2 and §6. Tasks: https://github.com/mtkublin/rising-dough/issues/79.
 
 ## Host
 

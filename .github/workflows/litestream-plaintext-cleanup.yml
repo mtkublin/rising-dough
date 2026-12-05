@@ -62,5 +62,5 @@ jobs:
           [ "${DRY_RUN}" = "false" ] && flags+=(--apply)
           python3 scripts/ci/litestream_cleanup.py \
             --bucket "${BUCKET}" --endpoint "${ENDPOINT}" --region "${REGION}" \
-            --restore-log docs/plans/v3/runbooks/restore-log.md "${flags[@]}" \
+            --restore-log docs/reference/runbooks/restore-log.md "${flags[@]}" \
             | tee -a "$GITHUB_STEP_SUMMARY"

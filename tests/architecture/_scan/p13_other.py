@@ -257,7 +257,7 @@ def main() -> None:
     )
     write(
         "p13-other",
-        "P13 other principles. Script: repro/inventory/p13_other.py\n"
+        "P13 other principles. Scanner: p13_other.py\n"
         "Rules: literal-user-id, prod-db-path, silent-except, broad-except, assert-in-src, print-call, todo-marker, any-annotation,\n"
         "domain-literal (HX event/currency/tz/direction literal outside a constant), magic-number, repeated-literal.",
         rows,

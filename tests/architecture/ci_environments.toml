@@ -7,7 +7,7 @@
 # prod_grade = false declares that the environment holds NO prod-read or prod-write material (ADR-0132): drill-project
 #           keys, synthetic age identity, placeholder values, plan-only read keys. Such an environment may stay ungated
 #           (teardown and plan must never wait for approval). Omitted = true: an ungated environment is then a violation.
-#           The live values are the operator's to keep that way (docs/plans/v3/runbooks/github-settings.md, ADR-0132).
+#           The live values are the operator's to keep that way (docs/reference/runbooks/github-settings.md, ADR-0132).
 # main_only = no reviewers, but a `main` (and `v*` tag) only deployment-branch policy is configured (prod-tailnet: the
 #           release apply that triggers it was already approved).
 # only_workflows = the environment may be referenced only from these workflow files.
@@ -18,7 +18,7 @@
 
 [environment.prod]
 gated = true
-secrets = ["APP_SCW_ACCESS_KEY", "APP_SCW_SECRET_KEY", "SCW_ACCESS_KEY", "SCW_DEFAULT_PROJECT_ID", "SCW_SECRET_KEY", "TS_CLEANUP_CLIENT_ID", "TS_CLEANUP_SECRET"]
+secrets = ["APP_SCW_ACCESS_KEY", "APP_SCW_SECRET_KEY", "SCW_ACCESS_KEY", "SCW_DEFAULT_PROJECT_ID", "SCW_SECRET_KEY", "SETUP_TOKEN_HASH", "TS_CLEANUP_CLIENT_ID", "TS_CLEANUP_SECRET"]
 
 [environment.prod-restore-read]
 # ADR-0132: prod replica read key + PROD age identity, used only by the restore drill's apply (terraform.yml, called by
