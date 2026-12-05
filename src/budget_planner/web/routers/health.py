@@ -14,7 +14,7 @@
 
 - ``GET /health/host`` and ``/health/host/warning`` → 200 unless disk, memory or
   15-min load is at the critical (resp. warning) threshold; 503 when degraded or
-  unreadable, 200 ``disabled`` outside production (T-PR10, ADR-0155).
+  unreadable, 200 ``disabled`` outside production (T-PR10, ADR-0174).
 
 All routes stay outside any auth middleware (ADR-0033 §5) so Caddy, the
 deploy pipeline, and the external uptime monitor can poll them without
@@ -128,7 +128,7 @@ def fx_freshness(request: Request) -> JSONResponse:
 
 @router.api_route("/health/host", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def host_critical(request: Request) -> JSONResponse:
-    """Host resources at the critical level for the external monitor (ADR-0155)."""
+    """Host resources at the critical level for the external monitor (ADR-0174)."""
     verdict = host_health.check_for(
         request.app.state.settings, "critical", read=read_host_stats, checked_at=clock.utc_now()
     )
@@ -137,7 +137,7 @@ def host_critical(request: Request) -> JSONResponse:
 
 @router.api_route("/health/host/warning", methods=list(GET_HEAD_METHODS), include_in_schema=False)
 def host_warning(request: Request) -> JSONResponse:
-    """Host resources at the warning level for the external monitor (ADR-0155)."""
+    """Host resources at the warning level for the external monitor (ADR-0174)."""
     verdict = host_health.check_for(
         request.app.state.settings, "warning", read=read_host_stats, checked_at=clock.utc_now()
     )

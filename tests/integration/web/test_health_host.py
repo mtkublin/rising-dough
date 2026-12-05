@@ -1,4 +1,4 @@
-"""T-PR10 / ADR-0155: GET /health/host and /health/host/warning."""
+"""T-PR10 / ADR-0174: GET /health/host and /health/host/warning."""
 
 from __future__ import annotations
 

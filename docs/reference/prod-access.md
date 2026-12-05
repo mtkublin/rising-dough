@@ -29,3 +29,7 @@ Current rules. Why and history: [ADR-0094](../adr/0094-ssh-only-over-tailscale-p
 ## cloud-init ordering
 
 - `write_files` entries owned by a non-root user or group set `defer: true`; a `users[]` entry named like a stock Ubuntu system group sets `no_user_group: true`; the `docker` group is created by a top-level `groups: [docker]` before `users` (ADR-0094 amendments 2026-11-07, T-D84, T-D87). Enforced by `tests/unit/deploy/test_cloud_init_ordering.py`.
+
+## Drill SSH setup is bounded (T-PR14)
+
+Every calling step (`uses: ./.github/actions/drill-ssh`) in `.github/workflows/*.yml` sets `timeout-minutes: 10`: a composite action's steps cannot carry `timeout-minutes`, so the caller bounds them. Why: gate drill 47117379942 hung about 23 min inside the `tailscale/github-action` cache extract with only the job's 30 min below it. 10 min is about 4x the worst observed SSH step (161 s waiting for a fresh host; 6 to 11 s otherwise). The composite's own loops are already bounded: host wait 72 x (10 s sleep + up to 5 s keyscan), operator login 18 x (10 s sleep + 10 s connect). Enforced by `tests/architecture/test_drill_ssh_timeout.py` (no allowlist).

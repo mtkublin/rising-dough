@@ -50,15 +50,12 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0101 | [Drill Environment Is Tailnet-Only; Drill Apply Is Human-Gated](0101-drill-environment-is-tailnet-only.md) (amends ADR-0092, ADR-0099, ADR-0100; relates to ADR-0036, ADR-0094) |
 | 0104 | [Env-Stack IAM Moves to the Local Bootstrap; CI Loses IAMManager](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md) (amends ADR-0100; relates to ADR-0091, ADR-0092, ADR-0098, ADR-0099) |
 | 0106 | [UI Behaviour Test Harness Ahead of the Sourdough Redesign](0106-ui-behaviour-test-harness.md) (amends ADR-0027 §4; relates to ADR-0107, ADR-0066, ADR-0097); accepted 2026-11-21; amended 2026-11-22: pixel parity against the handoff (fixture seeded from handoff data, references from the pinned container, strict tolerance) |
-| 0107 | [Sourdough Redesign Built Solely From the Designer Handoff](0107-sourdough-redesign-from-designer-handoff.md) (supersedes ADR-0052, ADR-0053, ADR-0055, ADR-0050 visual direction; amends ADR-0027 §1–§3, ADR-0054, ADR-0056; relates to ADR-0106, ADR-0099; amended 2026-12-03 T-UR99: §5 custom hues via CSSOM) |
+| 0107 | [Sourdough Redesign Built Solely From the Designer Handoff](0107-sourdough-redesign-from-designer-handoff.md) (supersedes ADR-0052, ADR-0053, ADR-0055, ADR-0050 visual direction; amends ADR-0027 §1–§3, ADR-0054, ADR-0056; relates to ADR-0106, ADR-0099) |
 | 0108 | [Faster CI — Parallel Tests, Change-Based Inner Loop, Full Suite at the Gates](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (amends ADR-0097, ADR-0018; relates to ADR-0066, ADR-0099, ADR-0106) |
 | 0109 | [Prod Releases Triggered by GitHub Releases on `main`](0109-release-from-github-release-tags.md) (amends ADR-0099) |
 | 0110 | [One Prod Approval per Release](0110-single-prod-approval-per-release.md) (amends ADR-0099; relates to ADR-0100, ADR-0109) |
 | 0111 | [Terraform-Declared Host State, Pulled by a Host Agent](0111-terraform-declared-host-state.md) (supersedes ADR-0037 deploy step and ADR-0110; amends ADR-0099) |
-| 0112 | [Prod-Gated Cleanup of Plaintext Litestream Objects](0112-prod-gated-litestream-plaintext-cleanup.md) (amends ADR-0078 §3; relates to ADR-0099, ADR-0100) |
-| 0113 | [CSP-Compatible Frontend — No Inline Script, Vendored Assets](0113-csp-compatible-frontend.md) (amends ADR-0036 `style-src`; relates to ADR-0027, ADR-0111; amended 2026-12-03 T-UR99: nonce-only `style-src`; amended 2026-12-03 WEBKIT: `style-src-attr 'unsafe-inline'`) |
-| 0114 | [Litestream Replicate Config Carries the Age Identity; One Forced New Generation](0114-litestream-replicate-identity-and-forced-generation.md) (amends ADR-0078 §3; relates to ADR-0111, ADR-0112) |
-| 0113 | [CSP-Compatible Frontend — No Inline Script, Vendored Assets](0113-csp-compatible-frontend.md) (amends ADR-0036 `style-src`; relates to ADR-0027, ADR-0111) |
+| 0113 | [CSP-Compatible Frontend — No Inline Script, Vendored Assets](0113-csp-compatible-frontend.md) (amends ADR-0036 `style-src`; relates to ADR-0027, ADR-0111; amended 2026-12-03 T-UR99: nonce-only `style-src`, `style-src-attr 'unsafe-inline'`) |
 | 0115 | [A Drill VM Is Exclusive; Every Drill Workflow Starts With a Drill Lock](0115-drill-vm-is-exclusive-drill-lock.md) (amends ADR-0099; relates to ADR-0101, ADR-0092) |
 | 0117 | [One Source for Shared GitHub Workflow Logic](0117-dry-github-workflows.md) (relates to ADR-0099, ADR-0111, ADR-0115, ADR-0116) |
 | 0120 | [Pre-commit Is the Local Gate; the Full Suite Runs Only in PR CI](0120-pre-commit-is-the-local-gate.md) (amends ADR-0108 §4, ADR-0097; relates to ADR-0066, ADR-0099, ADR-0027) |
@@ -71,9 +68,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0132 | [CI Environments Are Split by Data Sensitivity; Prod Replica Read Material Lives in One Gated Environment](0132-ci-environments-split-by-data-sensitivity.md) (amends ADR-0099, ADR-0100; relates to ADR-0101, ADR-0093, ADR-0104, ADR-0111, ADR-0121, ADR-0130) |
 | 0133 | [Proxy-Set Client Identity and Bounded Auth Audit Text](0133-proxy-set-client-identity-and-bounded-auth-audit-text.md) (amends ADR-0072; relates to ADR-0032, ADR-0036) |
 | 0137 | [Write Transactions Begin IMMEDIATE and Guard Reads Live Inside Them](0137-begin-immediate-and-guard-reads-inside-the-transaction.md) (amends ADR-0019, ADR-0022; relates to ADR-0061, ADR-0073) |
-| 0138 | [The Budget Period Is a Half-Open `[start, end)` Window Owned by `domain/periods.py`](0138-half-open-budget-period-window.md) (amends ADR-0041, ADR-0064, ADR-0085; relates to ADR-0130) |
 | 0139 | [Canonical FX Converter: Cache-Only per Request, One Missing-Rate Policy, Explicit Live Refresh](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (amends ADR-0006; relates to ADR-0008, ADR-0021, ADR-0130; amended 2026-12-03 T-UR69, T-UR100: omission of unrated accounts) |
-| 0139 | [Canonical FX Converter: Cache-Only per Request, One Missing-Rate Policy, Explicit Live Refresh](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md) (amends ADR-0006; relates to ADR-0008, ADR-0021, ADR-0130) |
 | 0140 | [One Clock, a `today` Dependency, and One Rounding Helper Module](0140-canonical-clock-and-today-dependency.md) (amends ADR-0007, ADR-0006; relates to ADR-0130, ADR-0139) |
 | 0141 | [One Amount Parser and Bounded Request Parameters](0141-one-amount-parser-and-bounded-request-parameters.md) (relates to ADR-0006, ADR-0008, ADR-0130) |
 | 0142 | [CRUD Service Entry Points; Routers Never Import Repositories](0142-crud-service-entry-points-routers-never-import-repositories.md) (amends ADR-0021; relates to ADR-0019, ADR-0022, ADR-0130, ADR-0107) |
@@ -84,7 +79,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; amended 2026-11-26: remote-session and CI lessons; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
 | 0152 | [Contract Tests Pin Behaviour, Not Dialog Transport](0152-contract-tests-pin-behaviour-not-dialog-transport.md) (amends ADR-0107 guardrail; relates to ADR-0143, ADR-0120) |
 | 0154 | [Accepted UI Screenshots Replace the Handoff References](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (accepted 2026-11-27 on operator UI acceptance, implementation T-UR65; supersedes in part ADR-0147; relates to ADR-0027, ADR-0106, ADR-0121) |
-| 0155 | [A Host Resource Health Path for the External Monitor](0155-host-resource-health-path.md) (proposed 2026-12-03; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
 | 0156 | [Docs Structure, Lean Generators and the Issue Harness](0156-docs-structure-lean-generators-and-issue-harness.md) (amends ADR-0150 scribe duties and dispatch source, ADR-0001 when to write an ADR; relates to ADR-0066, ADR-0120, ADR-0130) |
 | 0157 | [CI Identities in the Durability Bucket Policies](0157-ci-principals-in-durability-bucket-policies.md) (amends ADR-0091, ADR-0100; relates to ADR-0099, ADR-0104) |
 | 0158 | [Path-Filtered Workflows Are Not Required Checks](0158-path-filtered-workflows-are-not-required-checks.md) (amends ADR-0099; relates to ADR-0115, ADR-0120) |
@@ -103,6 +97,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0171 | [Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)](0171-invite-email-via-scaleway-tem-essential.md) (amends ADR-0134 §1; relates to ADR-0021, ADR-0088, ADR-0096, ADR-0099, ADR-0100, ADR-0101, ADR-0104, ADR-0111, ADR-0148) |
 | 0172 | [The Mobile App Is the Installable Web App (PWA); No Native or Store App for Now](0172-installable-pwa-as-the-mobile-app.md) (Proposed; amends ADR-0134 §4; relates to ADR-0123, ADR-0113, ADR-0036, ADR-0107, ADR-0099) |
 | 0173 | [Private Repository With a Self-Hosted CI Runner on Scaleway](0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md) (Proposed; amends ADR-0099, ADR-0120; relates to ADR-0032, ADR-0100, ADR-0108, ADR-0111, ADR-0121, ADR-0132) |
+| 0174 | [A Host Resource Health Path for the External Monitor](0174-host-resource-health-path.md) (Proposed; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
 
 ## Historical
 

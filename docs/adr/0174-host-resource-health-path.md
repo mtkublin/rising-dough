@@ -1,13 +1,13 @@
-# ADR-0155: A Host Resource Health Path for the External Monitor
+# ADR-0174: A Host Resource Health Path for the External Monitor
 
 - **Status**: Proposed
 - **Date**: 2026-12-03
 - **Relates to**: ADR-0032, ADR-0033 §5, ADR-0111, ADR-0118, ADR-0119, ADR-0146
-- **Task**: T-PR10 (`docs/plans/post-v3.3.0/tasks.md`)
+- **Task**: T-PR10
 
 ## Context
 
-The v3.3.0 release (2026-11-28) first rolled back because the prod root filesystem was at 95%: old app images had piled up and nobody was told (`docs/plans/post-v3.3.0/HANDOFF.md`, "What went wrong"). The operator wants monitoring of disk, memory and CPU with alerts at thresholds.
+The v3.3.0 release (2026-11-28) first rolled back because the prod root filesystem was at 95%: old app images had piled up and nobody was told (the post-v3.3.0 handoff, "What went wrong"). The operator wants monitoring of disk, memory and CPU with alerts at thresholds.
 
 The only alerting today is UptimeRobot (free plan) on public paths: `/health`, `/health/replication` (ADR-0119) and `/health/fx` (ADR-0146). It sees only a non-2xx status.
 

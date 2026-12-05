@@ -1,4 +1,4 @@
-"""ADR-0155: host stats reader against a fixture /proc."""
+"""ADR-0174: host stats reader against a fixture /proc."""
 
 from __future__ import annotations
 

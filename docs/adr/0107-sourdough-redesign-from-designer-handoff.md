@@ -116,4 +116,3 @@ The handoff README §4 lists values the server sets as attributes or classes. Th
 - **Restyle the existing templates toward the mockups.** Rejected by the operator: carries old structure and Tailwind utility markup into the new design.
 - **Keep Tailwind and port the handoff's CSS into utilities.** Rejected: the handoff is token- and BEM-based plain CSS that already passes its checks; translating it creates drift from the source of truth.
 - **Ship surface by surface to prod.** Rejected: mixed chrome for weeks, two CSS stacks in production, more release risk for a single-user app with no benefit.
-- 2026-12-03 (amendment, T-UR99): §5 custom hues are no longer delivered as a nonce'd `<style>` rule. The server renders them as inert `<span hidden data-color-rules="...">` data, and `static/rd/app/color-rules.js` loads them into one constructed stylesheet through the CSSOM (at load and on `htmx:load`). `style-src` is nonce-only; see the ADR-0113 2026-12-03 amendment.

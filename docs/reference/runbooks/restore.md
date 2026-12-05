@@ -173,6 +173,8 @@ The external monitor on `https://budget.rising-dough.eu/health/replication` (Upt
 
 **Monitor setup (2026-11-18, v3.0.3).** The second UptimeRobot monitor is a **Keyword** monitor, not a plain status-code monitor: type Keyword, URL above, keyword `"status":"ok"`, alert when the keyword does not exist, 5 min. Why: the free UptimeRobot plan probes with HEAD and cannot change the method. Until T-D146 (v3.0.4) the route returned 405 on HEAD, so a plain HTTP(S) monitor would report the host down while it is healthy. The Keyword check uses GET and reads the body. A stale replica returns 503 and the keyword is missing, so the monitor still goes red. After v3.0.4 the plain HTTP(S) check also works (optional switch).
 
+**Probe hardening (T-PR03).** The probe runs `litestream generations` under `timeout 60` and reports `generations_timeout` on timeout; a failed status write is logged to stderr and the loop continues; the compose service has a `healthcheck` on the status file's age (unhealthy when older than 15 min, the heartbeat limit). `restart: unless-stopped` does not restart an unhealthy container, so the healthcheck only makes the state visible in `docker ps` and to host diagnostics; no autoheal tooling. Why: on 2026-12-03 the probe container was up but its status file stale since 14:27:44Z (a hung `litestream generations`, fixed by `docker restart`).
+
 **1. Detect and confirm**
 
 ```sh

@@ -402,7 +402,7 @@ Release and environment policy (ADR-0099):
 - `/health` (liveness) + `/ready` (readiness, DB-aware) endpoints, public.
 - Structured JSON logs on stdout via `structlog`; request-id propagation.
 - UptimeRobot (or Betterstack free) hits `/health` every 5 min; email alert.
-- Host resource health path ([ADR-0155](adr/0155-host-resource-health-path.md)): `/health/host` (critical) and `/health/host/warning`, each answering 503 past its thresholds: disk used 80% / 90%, memory available 15% / 5%, 15-min load per vCPU 1.5 / 3.0. Two further UptimeRobot monitors watch them.
+- Host resource health path ([ADR-0174](adr/0174-host-resource-health-path.md)): `/health/host` (critical) and `/health/host/warning`, each answering 503 past its thresholds: disk used 80% / 90%, memory available 15% / 5%, 15-min load per vCPU 1.5 / 3.0. Two further UptimeRobot monitors watch them.
 - The host agent refuses to pull on low disk (free space under 1.5 GiB after pruning unused images) and reports `disk_low` ([ADR-0111](adr/0111-terraform-declared-host-state.md) amendment 2026-12-03).
 - Scaleway cost alert at 2× expected monthly cost (PLN).
 

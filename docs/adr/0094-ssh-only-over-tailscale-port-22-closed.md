@@ -102,11 +102,3 @@ The `acls` rules, the Terraform code and the workflows are unchanged. Decision i
 Two init-stage failures (cloud-init 26.2, Ubuntu 24.04) broke every first boot. (1) `write_files` runs before `users_groups` and before `docker.io` installs, so `owner: root:docker` raised `KeyError: getgrnam(): name not found: 'docker'`, aborting the whole module and dropping every later file (Caddyfile, litestream config, deploy script); runcmd then failed with `docker compose` "no configuration file provided". (2) `useradd operator` failed (exit 9) because Ubuntu ships a system group `operator` (gid 37), so the user was never created.
 
 Rules: any `write_files` entry owned by a non-root user or group must set `defer: true` (written by `write_files_deferred` in the final stage, after packages and before `scripts_user` runs runcmd). Any `users[]` entry named like a stock Ubuntu system group must set `no_user_group: true` (or `primary_group`). The `operator` name is kept (workflows SSH as `operator@`). Enforced by `tests/unit/deploy/test_cloud_init_ordering.py`. Related first-boot sequence: ADR-0035.
-
-## Amendment 2026-12-03 (bound the drill SSH setup, T-PR14)
-
-- Incident: gate drill 47117379942 hung about 23 min in the composite `.github/actions/drill-ssh`, inside the `tailscale/github-action` install (cache extract `tar -xf ...cache.tzst --use-compress-program unzstd`), a runner-side hang with no bound below the job's `timeout-minutes: 30`. The next composite steps never ran. The same job took 34 s in run 47090804937.
-- Rule: a composite action's steps cannot take `timeout-minutes` (not part of the composite step syntax), so every calling step (`uses: ./.github/actions/drill-ssh`) in `.github/workflows/*.yml` sets `timeout-minutes: 10`. A hung setup now fails after 10 min, not 30.
-- Value from data: "SSH to the drill" step durations were 8 to 11 s in drill runs 46150504807, 47090804937 and 47117379942, and 6 to 11 s in replace-rehearsal run 44531460867 except its first call (161 s, waiting for a fresh host). 10 min is about 4x the worst observed (161 s) and above 3x the composite's own host wait for a slow boot.
-- The composite's own loops are already bounded: host wait 72 x (10 s sleep + up to 5 s keyscan), operator login 18 x (10 s sleep + 10 s connect). Unchanged.
-- Enforced by `tests/architecture/test_drill_ssh_timeout.py` (no allowlist).
