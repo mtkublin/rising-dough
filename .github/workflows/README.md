@@ -50,7 +50,7 @@ drill-sweeper.yml  cron */15: Scaleway API server tags expires-at= -> destroy if
 drill-destroy.yml  dispatch: destroy now
 ```
 
-Runbook: `docs/plans/v3/runbooks/drill.md`.
+Runbook: `docs/reference/runbooks/drill.md`.
 
 Expected configuration: environments `prod` (required reviewers) and `drill`
 (reviewers optional, T-D98), plus ungated `prod-plan`,

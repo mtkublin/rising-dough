@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # prod_db_seed.sh — ONE-TIME copy of the operator's local DB onto the prod VM.
-# ADR-0099 exception (d); runbook: docs/plans/v3/runbooks/prod-db-seed.md (T-D93).
+# ADR-0099 exception (d); runbook: docs/reference/runbooks/prod-db-seed.md (T-D93).
 #
 # Reads the local source DB (consistent .backup snapshot), ships it over the
 # tailnet as operator@<host>, swaps it in on the VM (keeping the old one aside)

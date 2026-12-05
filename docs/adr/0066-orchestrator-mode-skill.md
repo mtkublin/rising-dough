@@ -1,6 +1,6 @@
 # ADR-0066: Orchestrator Mode Skill for Parallel Multi-Agent Work
 
-- **Status**: Accepted
+- **Status**: Accepted; frozen 2026-12-04 (T-DD11): current rules in [reference/orchestration.md](../reference/orchestration.md)
 - **Date**: 2026-11-03
 - **Amended by**: ADR-0097 (verification policy: scoped checks per item, one full `just ci` per merge batch); [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (2026-11-20: search-before-write, shared-helper carve-out, merge-step duplication check); [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (2026-11-24: role agents, executable DoD, one test run per wave)
 - **Related**: ADR-0027 (frontend toolchain / `frontend-visual-audit` skill)

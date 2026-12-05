@@ -105,7 +105,7 @@ def test_invalid_principal_is_rejected(tmp_path: Path) -> None:
 
 
 def test_plan_principals_read_bucket_config_only(tmp_path: Path) -> None:
-    """ADR-0105: ci-plan may refresh the bucket but never read or change objects."""
+    """ADR-0157: ci-plan may refresh the bucket but never read or change objects."""
     statements = _statements(_render(tmp_path, [OPERATOR], [], [PLAN_APP]))
     plan = [st for st in statements if st["Sid"] == "AllowTerraformPlanRead"]
 
