@@ -709,3 +709,27 @@ Get the app ready for each distribution stage without an architecture change unt
 ### Isolation between users (moved from ADR-0167 §10)
 
 v4 (ADR-0079..0083) defends against the operator and infrastructure, not against app-level access across users. It does help with read bugs: field ciphertext is bound to its owner (`aad = "bp/f/v1|<table>.<column>|u:<user_id>"`, ADR-0080) and decrypted with the owner's key, so a scoping bug cannot leak amounts, names or descriptions. It does not stop metadata leaks (dates, counts, FK graph, currency, colour) or **writes** on another user's row (soft delete, overwrite). Before stage 1, a test generated from the route list asserts that every route taking an id from the path or form returns 404, with no DB change, when the id belongs to another user, for both reads and writes (T-SC04). It adds to the ADR-0068 static check and the existing second-user tests. Rationale: ADR-0167 keeps stage 1 gated on this test.
+
+## 14. Public Landing Page (added 2026-12-05)
+
+> Decision: [ADR-0170](adr/0170-public-landing-page-on-the-root-domain.md) (Proposed; hosting and app subdomain open). Plan: [https://github.com/mtkublin/rising-dough/issues/98](https://github.com/mtkublin/rising-dough/issues/98).
+
+### Scope
+
+- **LP1.1** `https://rising-dough.eu` serves one static landing page: general product info and a call to action that links to the app's login.
+- **LP1.2** The landing page has no login, sets no cookies and loads no third-party script, font or image. It works without JavaScript.
+- **LP1.3** Light and dark themes from the shared design system tokens; usable at 375, 1024 and 1440 px.
+- **LP1.4** A short privacy notice, linked from the landing page.
+- **LP1.5** The app keeps its own subdomain (`budget.rising-dough.eu`; `app.` is an open operator decision, ADR-0170 D2). If the subdomain changes, the old name redirects with 308 and the WebAuthn RP ID, trusted hosts, runbooks and `scripts/prod_db_seed.sh` follow.
+
+### Non-functional
+
+- Published without a prod Terraform apply; an app outage does not take the landing page down (except the stopgap host of ADR-0170 D1 (b)).
+- HTTPS only, HSTS `max-age=31536000; includeSubDomains` without `preload`; CAA on the root domain names only the host's CA.
+- Root-domain DNS records are Terraform-managed in the existing zone, separate from the app's records (ADR-0088, ADR-0092).
+- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; the designer-skill/handoff-builder and UI-reviewer ADRs on PR #59).
+
+### Non-goals
+
+- Moving the app to the root domain (rejected, ADR-0170).
+- Signup on the landing page, pricing, blog, docs, analytics, newsletter, cookie banner, HSTS preload submission, i18n beyond the app's language.
