@@ -76,8 +76,6 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0144 | [Pure-ASGI Middleware; the `[[framework]]` Category Is What Starlette Forces](0144-pure-asgi-middleware-and-framework-class-allowlist.md) (amends ADR-0130; relates to ADR-0021, ADR-0033, ADR-0070) |
 | 0147 | [Handoff Parity Method: CI-Rendered References, Cluster Cap and a Data Overlay](0147-handoff-parity-ci-rendered-references-and-data-overlay.md) (amends ADR-0106 amendment 2026-11-22, ADR-0107 §1; amended 2026-11-26: operator decisions (overlay op `insert_row`, `picker-handoff-list` modifier, intended differences); relates to ADR-0027, ADR-0134, ADR-0148) |
 | 0149 | [The Drill Gate Upgrades a Running Host From the Prod Version](0149-drill-gate-is-an-upgrade-from-the-prod-version.md) (amends ADR-0099; relates to ADR-0071, ADR-0111, ADR-0115, ADR-0121, ADR-0127, ADR-0132, ADR-0135) |
-| 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
-| 0151 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0151-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0154, ADR-0155) |
 | 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; amended 2026-11-26: remote-session and CI lessons; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
 | 0152 | [Contract Tests Pin Behaviour, Not Dialog Transport](0152-contract-tests-pin-behaviour-not-dialog-transport.md) (amends ADR-0107 guardrail; relates to ADR-0143, ADR-0120) |
 | 0154 | [Accepted UI Screenshots Replace the Handoff References](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (accepted 2026-11-27 on operator UI acceptance, implementation T-UR65; supersedes in part ADR-0147; relates to ADR-0027, ADR-0106, ADR-0121) |
@@ -92,6 +90,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0164 | [Structured JSON Logging to journald with Request-ID Context (structlog)](0164-structured-json-logging-journald-request-id-structlog.md) (relates to ADR-0119, ADR-0146, ADR-0078) |
 | 0165 | [Test Layers: What Each Layer Owns and What Gates It](0165-test-layers-what-each-layer-owns.md) (relates to ADR-0106, ADR-0120, ADR-0131) |
 | 0166 | [WCAG 2.1 AA as the Accessibility Target: Which Axe Gate Setting Holds](0166-wcag-aa-accessibility-target-and-axe-gate-status.md) (relates to ADR-0027) |
+| 0170 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0170-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0154, ADR-0155) |
 
 ## Historical
 
