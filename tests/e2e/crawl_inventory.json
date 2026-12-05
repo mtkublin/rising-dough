@@ -584,85 +584,85 @@
       "kind": "hx-get",
       "name": "Next year",
       "target": "/plan?tab=budget&year={n}&month={n}&pick_year={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "hx-get",
       "name": "Previous year",
       "target": "/plan?tab=budget&year={n}&month={n}&pick_year={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Apr",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Aug",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Dec",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Feb",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Jan",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Jul",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Jun",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Mar",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "May",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Nov",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Oct",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     },
     {
       "kind": "link",
       "name": "Sep",
       "target": "/plan?tab=budget&year={n}&month={n}",
-      "via": "November 2026 \u25be"
+      "via": "{month} \u25be"
     }
   ],
   "/plan?tab=year": [

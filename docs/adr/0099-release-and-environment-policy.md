@@ -1,6 +1,6 @@
 # ADR-0099: Release and Environment Policy
 
-- **Status**: Accepted; required merge checks amended by [ADR-0121](0121-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required)
+- **Status**: Accepted; required merge checks amended by [ADR-0158](0158-path-filtered-workflows-are-not-required-checks.md) (path-filtered Terraform checks are not required); frozen 2026-12-03 (T-DD11): current rules in [reference/release-and-environments.md](../reference/release-and-environments.md)
 - **Date**: 2026-11-07
 - **Relates to**: ADR-0035, ADR-0037, ADR-0094, ADR-0096, ADR-0097, ADR-0098; forward-references ADR-0100 (CI credentials, written by T-D92)
 
@@ -19,8 +19,8 @@ v3 has two environments, `prod` and `drill` (disposable). Until now nothing stat
 4. **Exceptions** (the only non-GitHub actions allowed):
    a. One-time initial prod bring-up from the operator laptop on 2026-11-07 (terraform apply of prod with image `sha-075f986`, plan reviewed by the user). After it, item 1 applies without exception.
    b. The bootstrap stack (`terraform/bootstrap`, ADR-0096) stays local-only: it creates the state buckets and the CI credentials CI cannot create for itself.
-   c. Break-glass for a GitHub outage or stuck state lock: an org-admin Scaleway key kept only in the operator's password manager (never in `terraform/.env`); each use is logged in `docs/CHANGELOG.md` with the reason. Runbook: [break-glass.md](../plans/v3/runbooks/break-glass.md) (written by T-D92).
-   d. One-time copy of the local prod DB (`data/budget.sqlite`) to the prod instance once prod is up, before real use: consistent snapshot via `sqlite3 .backup`, transferred over the tailnet, app and Litestream stopped, migrations run on app start, Litestream starts a new generation. Requires explicit in-session user go at execution time (the CLAUDE.md prod-DB rule still applies). Runbook and script: [prod-db-seed.md](../plans/v3/runbooks/prod-db-seed.md) (T-D93).
+   c. Break-glass for a GitHub outage or stuck state lock: an org-admin Scaleway key kept only in the operator's password manager (never in `terraform/.env`); each use is logged in `docs/CHANGELOG.md` with the reason. Runbook: [break-glass.md](../reference/runbooks/break-glass.md) (written by T-D92).
+   d. One-time copy of the local prod DB (`data/budget.sqlite`) to the prod instance once prod is up, before real use: consistent snapshot via `sqlite3 .backup`, transferred over the tailnet, app and Litestream stopped, migrations run on app start, Litestream starts a new generation. Requires explicit in-session user go at execution time (the CLAUDE.md prod-DB rule still applies). Runbook and script: [prod-db-seed.md](../reference/runbooks/prod-db-seed.md) (T-D93).
 5. **Enforcement is by credentials, not convention.** After T-D92 the only prod-write credentials live in the GitHub `prod` environment secrets (least-privilege CI IAM application per environment, created by the bootstrap stack, ADR-0100). The leaked admin key is rotated and `terraform/.env` keeps no prod-write key. Manual GitHub settings (checklist, T-D92):
    - environment `prod`: required reviewer, deployment branch policy `main` only;
    - environment `drill`: branches `*-deploy`, `main` and PR refs;
@@ -84,7 +84,7 @@ Decisions (ruleset edits are made by the operator; the repository half is `.gith
 3. **CODEOWNERS over the trust boundary**: `.github/`, `scripts/ci/`, `terraform/`, `tests/architecture/ci_environments.toml`, `tests/architecture/allowlists/workflow_trust.toml`. It documents the boundary and auto-requests the owner's review; `tests/architecture/test_codeowners.py` fails if the file or a path rule disappears. **"Require review from Code Owners" is NOT enabled yet** (OQ-24): GitHub never lets a PR author approve their own PR, so with a single maintainer it would make every PR touching these paths unmergeable. Enable it once a second reviewer or a review bot exists.
 4. **Until then**, tamper-resistance comes from decisions 1 and 2 (required workflows from `main` plus `integration_id` 15368 on every required context). Repository-admin bypass stays as the operator's merge path; every bypass is recorded and visible in the ruleset's bypass log (Settings > Rules > Rulesets > `protect-main` > Rule insights, filter "Bypassed"; or Settings > Rules > Insights). Review that log after any merge that touched the CODEOWNERS paths.
 
-Operator checklist: [`runbooks/github-settings.md`](../plans/v3/runbooks/github-settings.md) section 3c. Relates to ADR-0121, ADR-0132.
+Operator checklist: [`runbooks/github-settings.md`](../reference/runbooks/github-settings.md) section 3c. Relates to ADR-0121, ADR-0132.
 
 ## Amendment 2026-11-21 (T-Q238, Q-040 / H1-02): signed-image identity pinned to `main`; rollback to `sha-*` needs ancestry
 
@@ -111,7 +111,7 @@ Relates to ADR-0100, ADR-0111, ADR-0120.
 
 ## Amendment 2026-11-22 (T-Q298): required status contexts on `main`
 
-Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment (T-Q239, item 2) and in ADR-0121, and both are now stale. The current required contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions), are:
+Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment (T-Q239, item 2) and in ADR-0158 (decision 2), and both are now stale. The current required contexts of `protect-main`, each bound to `integration_id` 15368 (GitHub Actions), are:
 
 1. `drill-gate`
 2. `just ci (Python 3.12, ubuntu-latest)`
@@ -121,7 +121,7 @@ Decision 2 above does not list contexts; the list is in the 2026-11-21 amendment
 6. `trivy image (rising-dough:scan)`
 7. `tests/e2e (Chromium, Playwright container)` (added by T-Q297, ADR-0120 amendment 2026-11-22; the job name is the context)
 
-This list supersedes the ADR-0121 list for required contexts. Not yet required: `visual-gate` (T-Q251, ADR-0027). It becomes required when the visual baselines are committed; that is an operator repository setting, not part of this amendment. Adding a context needs an entry here and in `scripts/check_github_settings.py` `REQUIRED_CHECKS`.
+This list supersedes the ADR-0158 list for required contexts. Not yet required: `visual-gate` (T-Q251, ADR-0027). It becomes required when the visual baselines are committed; that is an operator repository setting, not part of this amendment. Adding a context needs an entry here and in `scripts/check_github_settings.py` `REQUIRED_CHECKS`.
 
 ## Amendment 2026-11-22 (T-Q305): the drill gate does not prove an in-place upgrade
 

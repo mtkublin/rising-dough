@@ -5,12 +5,11 @@
 """Shared helpers for the T-Q14b compliance-inventory scanners.
 
 Every scanner is stdlib-only (``ast``/``re``/``tomllib``), read-only, and writes a
-tab-separated, sorted file ``docs/plans/quality-audit/inventory/<name>.txt``:
+tab-separated, sorted file ``tests/architecture/inventory/<name>.txt`` (historical T-Q14b snapshot; the live scanners run in memory via ``tests.architecture._scan.rows``):
 
     <path>:<line>\t<rule>\t<detail>
 
-Run all with ``bash docs/plans/quality-audit/repro/inventory/run_all.sh`` from the
-repository root. Output is deterministic (sorted); re-running on an unchanged tree
+Output is deterministic (sorted); re-running on an unchanged tree
 produces no diff. Nothing opens ``data/budget.sqlite`` and nothing is imported from
 ``src`` (files are parsed, never executed).
 """

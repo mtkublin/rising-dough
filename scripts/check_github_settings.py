@@ -5,7 +5,7 @@ Read-only. Uses ``gh api`` with the operator's own authentication: no workflow,
 no token, no writes. Prints a PASS/FAIL/SKIP table and exits 1 on any FAIL.
 
 Expectations come from ADR-0099/0100/0121 and
-``docs/plans/v3/runbooks/github-settings.md``:
+``docs/reference/runbooks/github-settings.md``:
 
 - environment ``prod``: required reviewer, deployment branches ``main`` + tag ``v*``;
 - ``prod-tailnet``: deployment branches ``main`` + tag ``v*``;
@@ -15,7 +15,7 @@ Expectations come from ADR-0099/0100/0121 and
 - ``main`` is protected (ruleset or classic) with a pull request requirement, the
   required status checks, and no force pushes / deletions;
 - the Actions permissions require SHA pinning when the API reports the setting;
-- the live Tailscale ACL equals ``docs/plans/v3/runbooks/tailscale-acl.hujson``
+- the live Tailscale ACL equals ``docs/reference/runbooks/tailscale-acl.hujson``
   (T-Q238; needs ``TAILSCALE_API_TOKEN`` and ``TAILSCALE_OWNER_EMAIL`` in the
   environment, otherwise SKIP; the token is never printed).
 

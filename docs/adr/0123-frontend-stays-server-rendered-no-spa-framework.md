@@ -9,7 +9,7 @@
 
 - The frontend is server-rendered: FastAPI + Jinja templates, HTMX for partial swaps, small single-purpose JS modules, no bundler (ADR-0107).
 - The sourdough redesign (§10, ADR-0107) will replace the whole presentation layer from the designer's handoff, which is static HTML, plain CSS in `@layer`s and presentational JS. ADR-0107 records "no bundler" but does not explicitly weigh a JS framework.
-- The savings goals + sourdough starter idea (§12, `docs/plans/gamification/`) needs basic character animation: state changes (dormant, bubbly, rising, overflowing), small idle motion, and feedback when the starter is fed.
+- The savings goals + sourdough starter idea (§12, https://github.com/mtkublin/rising-dough/issues/163) needs basic character animation: state changes (dormant, bubbly, rising, overflowing), small idle motion, and feedback when the starter is fed.
 - The question came up whether such features justify moving to a "modern" JS framework (React, Next.js, Vue) and, if so, that the switch should happen before the redesign rather than after it.
 
 ## Decision

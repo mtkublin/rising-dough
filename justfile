@@ -1,6 +1,8 @@
 # Budget Planner — developer commands.
 # Discoverable via `just --list`.
 
+# just is the task runner: every developer command is a recipe, one entry point for
+# local use and CI (ADR-0016, historical).
 set shell := ["bash", "-cu"]
 set dotenv-load := true
 
@@ -58,7 +60,7 @@ demo-build:
     uv run python data/scripts/build_demo_db.py \
       --from data/budget.sqlite --to data/demo.sqlite --force
 
-# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/plans/v3/runbooks/prod-db-seed.md).
+# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
 prod-db-seed *args:
     @echo "################################################################"
@@ -162,6 +164,14 @@ merge-item ID MSG:
 # Pass the brief's owned globs (not expanded by the shell): just check-item T-1 'src/x.py' 'tests/unit/*'
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
+
+# Issue definition of ready (ADR-0156 docs-diet draft, T-DD10).
+issue-check N:
+    uv run python scripts/issues/check_issue.py {{N}}
+
+# Issue lifecycle move with gate and evidence comment (ADR-0156 docs-diet draft, T-DD10).
+issue-move N STATE *ARGS:
+    uv run python scripts/issues/check_issue.py {{N}} --move {{STATE}} {{ARGS}}
 
 # Architecture guards (tests/architecture). Run in the pytest suite and CI.
 guards:
@@ -381,3 +391,7 @@ tf-plan-safe env:
     cd terraform
     terraform init -input=false -backend-config=envs/{{env}}/backend.hcl -reconfigure >/dev/null
     terraform plan -no-color -input=false -var-file=envs/{{env}}/terraform.tfvars | python3 scripts/mask_plan.py
+
+# Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number. Pass --dry-run to plan.
+adr-number *ARGS:
+    uv run python scripts/adr_number.py {{ARGS}}

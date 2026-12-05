@@ -2,7 +2,7 @@
 # the Litestream app keys). Read-only on Scaleway: uses the read-only ci-plan key
 # from the ungated `prod-plan` environment to list the organization's API keys
 # via the IAM API. Fails the run, and opens/updates one issue, when any key
-# expires in fewer than 30 days. Rotation: docs/plans/v3/runbooks/key-rotation.md.
+# expires in fewer than 30 days. Rotation: docs/reference/runbooks/key-rotation.md.
 #
 # Environment `prod-plan` secrets used: SCW_SECRET_KEY, SCW_DEFAULT_ORG_ID.
 
@@ -87,7 +87,7 @@ jobs:
           body = (
               f"Scaleway IAM API keys expiring in fewer than {warn_days} days:\n\n"
               + "\n".join(lines)
-              + "\n\nRotate per `docs/plans/v3/runbooks/key-rotation.md` "
+              + "\n\nRotate per `docs/reference/runbooks/key-rotation.md` "
               "(section: expiry alert). Auto-opened by the Key expiry workflow."
           )
           title = "Scaleway API key expiring soon"
