@@ -56,7 +56,7 @@ jobs:
 
       # ADR-0130 §8: CI runs every pre-commit hook locally enforced. Only the
       # testmon-selected pytest hook is skipped; the full suite + coverage run
-      # in "Run full CI pipeline" below. All hooks run on a plain ubuntu
+      # in "Run full test suite with coverage" below. All hooks run on a plain ubuntu
       # runner: stylelint uses the npm toolchain installed above, lint-imports
       # uses the uv env, remote hooks bring their own envs.
       - name: Cache pre-commit environments
@@ -81,11 +81,14 @@ jobs:
           restore-keys: |
             mypy-${{ runner.os }}-py3.12-${{ hashFiles('uv.lock') }}-
 
-      - name: Run full CI pipeline
+      # T-CS14 (audit D1): lint and typecheck already ran once in the pre-commit
+      # step (ruff, lint-imports, xenon, sqlfluff, djlint, stylelint, mypy), so
+      # this step runs only the suite with coverage (`just test`), not `just ci`.
+      - name: Run full test suite with coverage
         env:
           # ADR-0108 §1: one xdist worker per runner core.
           PYTEST_WORKERS: auto
-        run: just ci
+        run: just test
 
       - name: Upload coverage report
         if: always()
