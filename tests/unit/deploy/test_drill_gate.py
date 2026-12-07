@@ -1,0 +1,141 @@
+"""drill-gate: refuses unsafe drill dispatches (T-OR11, #211). Recorded gh JSON, no dispatch."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+FIX = Path(__file__).parent / "fixtures" / "drill_gate"
+PRG = Path(__file__).parent / "fixtures" / "pr_green"
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+_spec = importlib.util.spec_from_file_location("drill_gate", ROOT / "scripts/ci/drill_gate.py")
+assert _spec is not None and _spec.loader is not None
+drill_gate = importlib.util.module_from_spec(_spec)
+sys.modules["drill_gate"] = drill_gate
+_spec.loader.exec_module(drill_gate)
+
+HEAD = "01234567" * 5
+OTHER = "fedcba98" * 5
+WORKFLOWS = ["drill.yml", "restore-drill.yml"]
+EXPECTED = "gh workflow run drill.yml --ref payday-fixes -f mode=gate"
+
+
+class FakeRunner:
+    def __init__(
+        self,
+        runs: dict[str, str] | None = None,
+        tip: str = HEAD,
+        checks: str = "all_green.json",
+    ) -> None:
+        self.runs = runs or {}
+        self.tip = tip
+        self.checks = checks
+        self.calls: list[list[str]] = []
+
+    def __call__(self, argv: Sequence[str]) -> str:
+        a = list(argv)
+        self.calls.append(a)
+        if a[:3] == ["gh", "run", "list"]:
+            return (FIX / self.runs.get(a[4], "runs_idle.json")).read_text()
+        if a[:3] == ["gh", "pr", "view"]:
+            return (FIX / "pr_view.json").read_text()
+        if a[:2] == ["git", "rev-parse"]:
+            return self.tip + "\n"
+        if a[:3] == ["gh", "workflow", "run"]:
+            return ""
+        if a[:2] == ["gh", "api"]:
+            return self._api(a[-1])
+        raise AssertionError(f"unexpected call {a}")
+
+    def _api(self, path: str) -> str:
+        files = {
+            "/pulls/": FIX / "pull.json",
+            "/compare/": FIX / "compare.json",
+            "/rules/branches/": PRG / "rules.json",
+            "/check-runs": PRG / self.checks,
+        }
+        for needle, file in files.items():
+            if needle in path:
+                return file.read_text()
+        if "/protection/" in path:
+            raise drill_gate.CommandError("404 not protected (recorded)")
+        raise AssertionError(f"unexpected api call {path}")
+
+    def dispatches(self) -> list[list[str]]:
+        return [c for c in self.calls if c[:3] == ["gh", "workflow", "run"]]
+
+
+def _run(
+    runner: FakeRunner, capsys: pytest.CaptureFixture[str], *flags: str
+) -> tuple[int, list[str]]:
+    code = drill_gate.main(["7", "--repo", "o/r", *flags], runner=runner, workflows=WORKFLOWS)
+    return code, capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize(
+    ("fixture", "status"),
+    [("runs_queued.json", "queued"), ("runs_in_progress.json", "in_progress")],
+)
+def test_refuses_when_drill_group_busy(
+    capsys: pytest.CaptureFixture[str], fixture: str, status: str
+) -> None:
+    runner = FakeRunner(runs={"restore-drill.yml": fixture})
+    code, out = _run(runner, capsys, "--yes")
+    assert code == 1
+    assert len(out) == 1
+    assert out[0].startswith("REFUSED: drill group busy: restore-drill.yml run ")
+    assert out[0].endswith(f"is {status}")
+    assert runner.dispatches() == []
+
+
+def test_completed_runs_do_not_block(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _ = _run(FakeRunner(runs={"drill.yml": "runs_done.json"}), capsys)
+    assert code == 0
+
+
+def test_refuses_head_not_tip(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(tip=OTHER)
+    code, out = _run(runner, capsys, "--yes")
+    assert code == 1
+    assert out == ["REFUSED: PR head 01234567 != origin/payday-fixes tip fedcba98"]
+    assert runner.dispatches() == []
+
+
+@pytest.mark.parametrize(
+    ("checks", "word"), [("required_red.json", "FAIL"), ("pending.json", "PENDING")]
+)
+def test_refuses_when_not_green(capsys: pytest.CaptureFixture[str], checks: str, word: str) -> None:
+    runner = FakeRunner(checks=checks)
+    code, out = _run(runner, capsys, "--yes")
+    assert code == 1
+    assert out == [f"REFUSED: PR-GREEN: {word} 01234567"]
+    assert runner.dispatches() == []
+
+
+def test_pass_prints_exact_command_without_dispatch(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner()
+    code, out = _run(runner, capsys)
+    assert code == 0
+    assert out == [EXPECTED]
+    assert runner.dispatches() == []
+
+
+def test_yes_dispatches_exactly_once(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner()
+    code, out = _run(runner, capsys, "--yes")
+    assert code == 0
+    assert runner.dispatches() == [EXPECTED.split()]
+    assert out == [f"DISPATCHED: {EXPECTED}"]
+
+
+def test_drill_workflows_come_from_the_concurrency_group() -> None:
+    found = drill_gate.drill_workflows()
+    assert {"drill.yml", "restore-drill.yml", "drill-destroy.yml", "drill-sweeper.yml"} <= set(
+        found
+    )
+    assert "drill-gate-skip.yml" not in found
