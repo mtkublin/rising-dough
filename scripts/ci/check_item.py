@@ -248,7 +248,8 @@ def docs_impact_problems(paths: Sequence[str], impact: str | None) -> list[str]:
         return []
     return [
         f"docs impact none but {', '.join(hits)} changed: "
-        "declare ADR new/amend or requirements, or justify in the issue"
+        "declare ADR new/amend or requirements, or add 'Docs impact justification: <text>' "
+        "to the issue"
     ]
 
 
@@ -257,11 +258,28 @@ def impact_paths(changed: Sequence[str], added: Sequence[str]) -> list[str]:
     return [p for p in changed if not fnmatch.fnmatch(p, _ADAPTERS) or p in added]
 
 
-def impact_findings(paths: Sequence[str], impact: str | None) -> list[Finding]:
-    """FAIL with a declared impact of none, WARN when no issue gave an impact."""
+_JUSTIFICATION = re.compile(r"(?im)^\s*docs impact justification:[ \t]*(.*?)\s*$")
+
+
+def justification(texts: Sequence[str]) -> str:
+    """First non-empty ``Docs impact justification: <text>`` line of the issue body or comments."""
+    for text in texts:
+        for match in _JUSTIFICATION.finditer(text):
+            if match.group(1):
+                return match.group(1)
+    return ""
+
+
+def impact_findings(paths: Sequence[str], impact: str | None, justified: str = "") -> list[Finding]:
+    """FAIL with a declared impact of none, WARN when no issue gave an impact.
+
+    A ``Docs impact justification`` line in the issue turns the FAIL into a PASS.
+    """
     hits = _impact_hits(paths)
     if not hits:
         return []
+    if impact == "none" and justified:
+        return [Finding("PASS", "docs-threshold", f"justified: {justified}")]
     if impact is None:
         return [
             Finding(
@@ -306,9 +324,24 @@ def _issue_module() -> ModuleType:
     return module
 
 
+def _issue_texts(number: int) -> list[str]:
+    """The issue body and its comments (``gh`` edge); empty when gh fails."""
+    proc = subprocess.run(  # noqa: S603  # nosec B603 (fixed gh argv, no shell)
+        ["gh", "issue", "view", str(number), "--json", "body,comments"],  # noqa: S607  # nosec B607 (gh from PATH)
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return []
+    data = json.loads(proc.stdout)
+    return [data.get("body") or "", *(c.get("body") or "" for c in data.get("comments") or [])]
+
+
 def issue_findings(number: int, work: str, item: str) -> list[Finding]:
     issue = _issue_module()
     fields: dict[str, str] = issue.issue_fields(number, "")
+    justified = justification(_issue_texts(number))
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
     changed = split_z(_git("diff", "--name-only", "-z", base, branch))
@@ -319,7 +352,7 @@ def issue_findings(number: int, work: str, item: str) -> list[Finding]:
         check_issue_acceptance(issue.criteria(fields.get("acceptance_criteria", ""))),
         check_docs_impact(fields.get("docs_impact", ""), changed, added),
         *impact_findings(
-            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None
+            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None, justified
         ),
     ]
 

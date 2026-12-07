@@ -283,7 +283,8 @@ def test_docs_threshold_needs_a_declared_impact() -> None:
     f = check_item.docs_impact_problems
     assert f(["uv.lock", "src/a.py"], "none") == [
         "docs impact none but uv.lock changed: "
-        "declare ADR new/amend or requirements, or justify in the issue"
+        "declare ADR new/amend or requirements, or add 'Docs impact justification: <text>' "
+        "to the issue"
     ]
     assert f(["uv.lock"], "requirements") == []
     assert f(["src/a.py"], "none") == []
@@ -424,3 +425,22 @@ def test_every_auth_like_source_file_is_classified() -> None:
         if word.search(p) and check_item.risk_findings([p], classes, None)[0].level == "PASS"
     ]
     assert unclassified == []
+
+
+def test_justification_turns_the_threshold_fail_into_pass() -> None:
+    f = check_item.impact_findings
+    assert f(["uv.lock"], "none", "lockfile bump only")[0].line() == (
+        "PASS docs-threshold: justified: lockfile bump only"
+    )
+    assert f(["uv.lock"], "none", "")[0].level == "FAIL"
+    assert f(["uv.lock"], "none")[0].level == "FAIL"
+
+
+def test_justification_is_read_from_body_or_comment_case_insensitively() -> None:
+    f = check_item.justification
+    assert f(["intro\nDocs impact justification: Moves files, no rule.\n"]) == (
+        "Moves files, no rule."
+    )
+    assert f(["x", "docs IMPACT Justification:   only comment "]) == "only comment"
+    assert f(["Docs impact justification:   "]) == ""
+    assert f(["nothing here"]) == ""
