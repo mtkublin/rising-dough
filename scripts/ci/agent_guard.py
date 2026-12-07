@@ -196,6 +196,11 @@ AGENT_REASON = (
     "(T-OR09, ADR-0177). Use one of: "
     "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer`"
 )
+SKILL_REASON = (
+    "agent_guard: load the orchestrator-mode skill before dispatching role agents "
+    "(T-OR09, ADR-0177): the run rules and guards depend on it. Load it with: "
+    "`Skill(orchestrator-mode)`"
+)
 WRITE_REASON = (
     "agent_guard: the orchestrator main thread does not edit files in an item worktree "
     "(T-OR09, ADR-0177); only trivial conflict hunks (file has conflict markers) are allowed. "
@@ -712,19 +717,9 @@ def watcher_running(base_dir: Path | None = None) -> bool:
             pid = int(pidfile.read_text().strip())
         except (OSError, ValueError):
             continue
-        if _pid_alive(pid):
+        if watch.pid_alive(pid):
             return True
     return False
-
-
-def _pid_alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
 
 
 def agent_dispatch_reason(tool_input: Mapping[str, object]) -> str | None:
@@ -998,10 +993,13 @@ def _tool_reason(payload: Mapping[str, object], role: object) -> str | None:
     if not (isinstance(tool_input, dict) and isinstance(tool, str)):
         return None
     cwd = str(payload.get("cwd") or "")
-    if not role and tool in MAIN_TOOLS and _main_orchestrator(payload):
-        reason = main_thread_reason(tool, tool_input)
-        if reason is not None:
-            return reason
+    if not role and tool in MAIN_TOOLS:
+        if _main_orchestrator(payload):
+            reason = main_thread_reason(tool, tool_input)
+            if reason is not None:
+                return reason
+        elif tool == "Agent" and tool_input.get("subagent_type") in ROLES:
+            return SKILL_REASON
     if tool in WRITE_TOOLS:
         return decide_write(tool, tool_input, cwd, project_dir()).reason
     if tool == "Bash":
@@ -1016,7 +1014,7 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
     reason = _tool_reason(payload, role)
     if reason is not None:
         return _deny(reason)
-    if payload.get("tool_name") == "Write" or payload.get("tool_name") in WRITE_TOOLS:
+    if payload.get("tool_name") in WRITE_TOOLS:
         return None
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):
         return None

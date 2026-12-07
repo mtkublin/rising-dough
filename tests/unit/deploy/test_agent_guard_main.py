@@ -170,3 +170,16 @@ def test_watcher_rules_skip_foreground_and_non_orchestrator(tmp_path: Path) -> N
     foreground = {"command": "just orch-watch --run run1"}
     assert _pre(tmp_path, "Bash", foreground) is None
     assert _pre(tmp_path, "Bash", WATCH, orchestrator=False, session="s2") is None
+
+
+def test_role_agent_denied_before_skill_load_and_allowed_after(tmp_path: Path) -> None:
+    role = {"subagent_type": "implementer"}
+    reason = _pre(tmp_path, "Agent", role, orchestrator=False, session="s9")
+    assert _tail(reason) == "Skill(orchestrator-mode)"
+    assert _pre(tmp_path, "Agent", role, orchestrator=True, session="s10") is None
+    other = {"subagent_type": "general-purpose"}
+    assert _pre(tmp_path, "Agent", other, orchestrator=False, session="s11") is None
+    assert (
+        _pre(tmp_path, "Agent", {"subagent_type": "fork"}, orchestrator=False, session="s12")
+        is None
+    )
