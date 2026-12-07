@@ -7,8 +7,14 @@
 #   - drill server WITHOUT the tag, older than 8 h -> orphan, destroy
 #   - nothing up / not yet expired                 -> no-op
 # Destroy goes through terraform.yml (env drill, destroy=true), so state stays
-# consistent. Shares concurrency group `drill` with drill.yml / drill-destroy.yml
-# / restore-drill.yml (queued, never cancelling a running apply).
+# consistent. Shares concurrency group `drill` with drill.yml / restore-drill.yml
+# (queued, never cancelling a running apply).
+#
+# Manual dispatch (T-CS31: absorbs the former drill-destroy.yml): `teardown_now`
+# (default true) skips the scan and destroys the drill now, with `sweep_orphans`
+# (servers outside state are removed first). `force_unlock_lock_id` recovers a
+# cancelled apply's state lock (ADR-0101, T-PR15). `teardown_now=false` runs the
+# same scan as the schedule. `gh workflow run drill-sweeper.yml [-f force_unlock_lock_id=<uuid>]`.
 #
 # Environment `drill-teardown` (ungated, same secrets as `drill`): SCW_SECRET_KEY (ci-drill key, ADR-0100),
 # SCW_DEFAULT_PROJECT_ID (the drill project) + everything terraform.yml needs.
@@ -18,7 +24,22 @@ name: drill-sweeper
 on:
   schedule:
     - cron: "*/15 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      teardown_now:
+        description: >-
+          Destroy the drill now (and sweep orphan servers) instead of scanning for expired
+          ones. false = the scheduled scan.
+        type: boolean
+        required: false
+        default: true
+      force_unlock_lock_id:
+        description: >-
+          Recovery (ADR-0101 amendment 2026-12-03): Terraform state lock ID (UUID) left by a
+          cancelled apply, from the failed run's "Error acquiring the state lock". Empty = none.
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: drill
@@ -61,6 +82,7 @@ jobs:
   check:
     name: look for expired drills
     needs: drill-lock
+    if: ${{ github.event_name == 'schedule' || !inputs.teardown_now }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: drill-teardown # ungated (ADR-0101): the sweeper must never wait for approval
@@ -109,9 +131,14 @@ jobs:
           done < rows.tsv
 
   destroy:
-    name: destroy expired drill
-    needs: check
-    if: needs.check.outputs.expired == 'true'
+    name: destroy drill
+    needs: [drill-lock, check]
+    # Scan hit (schedule or teardown_now=false), or a manual teardown_now dispatch (the
+    # scan is skipped then). `!cancelled()` lets the job run past the skipped scan.
+    if: >-
+      ${{ !cancelled() && needs.drill-lock.result == 'success' &&
+      (needs.check.outputs.expired == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.teardown_now)) }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -121,6 +148,8 @@ jobs:
       lint: false  # T-CS16: cleanup must not wait on a lint; destroy only
       env: drill
       destroy: true
+      sweep_orphans: ${{ github.event_name == 'workflow_dispatch' && inputs.teardown_now }}
+      force_unlock_lock_id: ${{ inputs.force_unlock_lock_id }}
     secrets: inherit  # pragma: allowlist secret
 
   # T-D124 (ADR-0101), T-D133: one reusable workflow removes the node the destroyed

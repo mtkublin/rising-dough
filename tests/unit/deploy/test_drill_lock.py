@@ -103,7 +103,7 @@ def test_expired_vm_fails_with_destroy_hint() -> None:
     assert code == 1
     assert lines[0].startswith("::error::")
     assert "expired drill still up" in lines[0]
-    assert "run drill-destroy.yml first" in lines[0]
+    assert "run drill-sweeper.yml first" in lines[0]
 
 
 def test_unexpired_vm_fails_with_expiry() -> None:
@@ -253,7 +253,6 @@ def _reaches(
     [
         "drill.yml",
         "restore-drill.yml",
-        "drill-destroy.yml",
         "drill-sweeper.yml",
         "replace-rehearsal.yml",
     ],
@@ -283,7 +282,6 @@ def test_force_input_defaults_false(name: str) -> None:
     [
         ("drill.yml", None),
         ("restore-drill.yml", None),
-        ("drill-destroy.yml", "false"),
         ("drill-sweeper.yml", "false"),
     ],
 )

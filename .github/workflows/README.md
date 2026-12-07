@@ -40,17 +40,15 @@ Columns: capability, workflow, entry point (trigger, inputs), used by, verdict.
 | Terraform PR check (fmt, validate, tflint, trivy config, masked plan comment) | `terraform-pr.yml`, `terraform-lint.yml` | `workflow_call` only: `terraform-pr.yml` is the `terraform` job of `pr.yml` (classifier output `terraform`: `terraform/**`, terraform workflows and action, or everything; a PR starts pr.yml only, #191); `terraform-lint.yml` is called by `terraform-pr.yml` and `terraform.yml` | `pr.yml`; `scripts/ci/pr_changes.py`; `tests/unit/deploy/test_terraform_lint_once.py` | keep (T-CS16) |
 | Rollback prod | `rollback.yml` | dispatch (`env`, `target` = `vX.Y.Z` or `sha-...`, empty = previous ref in state; `drill_run_id`); applies through `terraform.yml` with `rollback: true` | operator; `docs/reference/runbooks/rollback.md`, `deploy.md`, `restore.md`, `host-state-migration.md` | keep |
 | Explore drill (throwaway VM, TTL) | `drill.yml` | dispatch `mode=explore` (`ttl_minutes`, `keep`, `setup_token_hash`, `boot_logs`, `force`) | operator; `docs/reference/runbooks/drill.md`, `deploy.md`, `tailscale-ssh.md` | keep (builds its own image) |
-| Drill teardown (manual, now) | `drill-destroy.yml` | dispatch (`force_unlock_lock_id`); destroys through `terraform.yml` with `sweep_orphans` | operator; `docs/reference/runbooks/break-glass.md` (stuck lock); `drill.md` ("run drill-destroy.yml first"); `tests/architecture/test_drill_force_unlock_input.py`. The sweeper destroys only expired or orphan VMs and has no input | merge into `drill-sweeper.yml` as a dispatch with `force_unlock_lock_id` (T-CS32); entry point after: `gh workflow run drill-sweeper.yml -f force_unlock_lock_id=...` |
-| Drill TTL sweep | `drill-sweeper.yml` | cron `*/15`; dispatch | schedule; `docs/reference/runbooks/drill.md`, `github-settings.md`; `scripts/ci/drill_orphans.py`, `drill_lock.py` | keep (absorbs `drill-destroy.yml`) |
+| Drill TTL sweep and manual teardown | `drill-sweeper.yml` | cron `*/15` (scan); dispatch (`teardown_now` default true = destroy now with `sweep_orphans`, `false` = the scan; `force_unlock_lock_id`) | schedule; operator; `docs/reference/runbooks/drill.md`, `break-glass.md`, `github-settings.md`; `scripts/ci/drill_orphans.py`, `drill_lock.py`; `tests/architecture/test_drill_force_unlock_input.py` | keep |
 | Restore drill (monthly) | `restore-drill.yml` | cron monthly; dispatch (`force`) | schedule; `docs/reference/runbooks/restore.md`, `restore-log.md`, `key-rotation.md`; `scripts/ci/restore_log_entry.py` | keep |
 | VM-replacement rehearsal | `replace-rehearsal.yml` | dispatch only (T-D156, ADR-0127 section 7) | operator before a host change; `docs/reference/runbooks/deploy.md`, `drill.md`; `scripts/ci/rehearsal_marker.sh`; `tests/unit/deploy/test_replace_rehearsal.py` | keep |
-| Tailnet node cleanup (drill, prod) | `tailnet-cleanup.yml` | `workflow_call` (`env`: drill default, prod) | `drill.yml`, `drill-destroy.yml`, `drill-sweeper.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `release.yml` job `tailnet-cleanup-prod` (after a VM replacement); `tests/unit/deploy/test_tailnet_drill_cleanup.py` | keep (ADR-0117) |
+| Tailnet node cleanup (drill, prod) | `tailnet-cleanup.yml` | `workflow_call` (`env`: drill default, prod) | `drill.yml`, `drill-sweeper.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `release.yml` job `tailnet-cleanup-prod` (after a VM replacement); `tests/unit/deploy/test_tailnet_drill_cleanup.py` | keep (ADR-0117) |
 | Image retention (GHCR) | `image-retention.yml` | weekly cron; dispatch (`dry_run`, default true); deletes on schedule only when var `IMAGE_RETENTION_ENABLED` is true | schedule; `docs/reference/runbooks/image-retention.md`; `scripts/ghcr_retention.py` | keep |
 | Key-expiry alert (Scaleway IAM) | `key-expiry.yml` | weekly cron; dispatch (`warn_days`); opens or updates one issue | schedule; `docs/reference/runbooks/key-rotation.md`, `deploy.md` | keep |
 | Mutation run (advisory) | `mutation.yml` | weekly cron; dispatch | schedule; orchestrator `SKILL.md`; `scripts/mutate_report.py`; `scripts/mutation_baseline.json` | keep |
 | Issue automation (DoR check) | `issues.yml` | `issues` opened, edited, status_changed, unlabeled | GitHub events; `just issue-check` is the local mirror; `docs/reference/guards.md` | keep |
 | Orchestrator wave verdict | `pr.yml` | no own workflow: the verdict is `gh workflow run pr.yml --ref <branch>` (works once `pr.yml` is on `main`; until then the `ci.yml`/`e2e.yml` run on the draft PR) | orchestrator `SKILL.md`, `brief-common.md`; `docs/reference/orchestration.md`; `just check-item` | keep |
-| Litestream plaintext cleanup (one-off) | `litestream-plaintext-cleanup.yml` | dispatch (`dry_run`, default true); env `prod` approval; logic in `scripts/ci/litestream_cleanup.py` | `docs/reference/runbooks/restore.md` step 3; `tests/unit/deploy/test_litestream_cleanup.py` (T-D56, ADR-0112) | remove once the operator confirms T-D56 ran; the capability stays in `scripts/ci/litestream_cleanup.py` (add a dispatch wrapper if a replica is migrated again) |
 
 Uptime monitoring is not a workflow (no scheduled prod probe exists).
 
@@ -66,11 +64,11 @@ Uptime monitoring is not a workflow (no scheduled prod probe exists).
 
 - keep: `release.yml`, `build.yml`, `terraform.yml`, `rollback.yml`, `restore-drill.yml`, `replace-rehearsal.yml`, `tailnet-cleanup.yml`, `image-retention.yml`, `key-expiry.yml`, `mutation.yml`, `issues.yml`, `drill-sweeper.yml`; `drill.yml` (explore stays; the upgrade drill is called by `release.yml`, ADR-0177).
 - called by `pr.yml` (T-CS25, ADR-0177): `ci.yml`, `e2e.yml`, `a11y-perf.yml`, `visual.yml`, `security.yml`; their `pull_request` and `wi/**` push triggers are gone.
-- remove: `litestream-plaintext-cleanup.yml` (one-off T-D56; operator confirms first; script stays). `lock-check.yml` is gone (T-CS25): `uv sync --locked` in `ci.yml`. `drill-gate-skip.yml` is gone (T-CS19, ADR-0177).
-- merge into `drill-sweeper.yml`: `drill-destroy.yml` (T-CS32; the sweeper has no manual-teardown input, so it gains `force_unlock_lock_id`).
+- removed: litestream-plaintext-cleanup (one-off T-D56 ran green 2026-11-18, T-CS31); the script `scripts/ci/litestream_cleanup.py` stays, run by an operator (`restore.md` "Cut-over" step 3). `lock-check.yml` is gone (T-CS25): `uv sync --locked` in `ci.yml`. `drill-gate-skip.yml` is gone (T-CS19, ADR-0177).
+- merged into `drill-sweeper.yml`: `drill-destroy.yml` (T-CS31): `gh workflow run drill-sweeper.yml` replaces `drill-destroy.yml`.
 
 Drill flows (T-D90, `drill.yml`; concurrency group `drill` shared with
-`restore-drill.yml`, `drill-sweeper.yml`, `drill-destroy.yml`):
+`restore-drill.yml`, `drill-sweeper.yml`):
 
 ```
 release.yml: guard -> ci | guard -> build -> drill (workflow_call, image_ref); ci, build, drill -> tf-apply-prod
@@ -91,7 +89,7 @@ dispatch. No push or pull_request trigger exists.
 ```
 drill-sweeper.yml  cron */15: Scaleway API server tags expires-at= -> destroy if expired
                    (or tagless and older than 8 h)
-drill-destroy.yml  dispatch: destroy now
+                   dispatch (teardown_now=true, default): destroy now, sweep orphans
 ```
 
 Runbook: `docs/reference/runbooks/drill.md`.
