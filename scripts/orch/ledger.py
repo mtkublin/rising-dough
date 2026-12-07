@@ -17,7 +17,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -196,7 +196,7 @@ def main(
         for ln in lines:
             out(ln)
         return 0
-    stamp = now or datetime.now()  # noqa: DTZ005  # local wall clock, operator notes only
+    stamp = now or datetime.now(UTC)
     try:
         save(run, _apply(state, args, stamp))
     except ValueError as exc:

@@ -6,7 +6,7 @@ import importlib.util
 import json
 import subprocess
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +19,7 @@ lg = importlib.util.module_from_spec(_spec)
 sys.modules["orch_ledger"] = lg
 _spec.loader.exec_module(lg)
 
-NOW = datetime(2026, 12, 7, 10, 0, 0)  # noqa: DTZ001  # naive local stamp, injected
+NOW = datetime(2026, 12, 7, 10, 0, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ def test_question_and_decision_add(home: Path) -> None:
     _run(["--run", "r1", "question", "add", "Ship now?"])
     _run(["--run", "r1", "decision", "add", "Use tier T1"])
     st = _state(home)
-    assert st["questions"] == [{"text": "Ship now?", "added_at": "2026-12-07T10:00:00"}]
+    assert st["questions"] == [{"text": "Ship now?", "added_at": "2026-12-07T10:00:00+00:00"}]
     assert st["decisions"] == ["Use tier T1"]
     assert st["charter"] == []
 
