@@ -31,6 +31,29 @@ Also zero on every viewport: duplicate ids after the skip swap on /today, with t
 
 Directory (round 3, out3/ and out2/) /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/ec9197ac-36a8-49ff-be1d-ab7143134d25/scratchpad/out3/ (scratch, not committed): desktop|tablet|mobile__r3_today_skip_stale.png, __r3_today_500.png, __r3_ledger_skip_stale.png, __r3_ledger_promote_stale.png (and earlier out2/ __today.png, __ledger_view_recurring.png, __today_skip_ok.png, __today_skip_stale.png, __ledger_promote_stale.png, __ledger_skip_stale.png. Checked: layout, toast visibility over the bottom nav at 375, dialog fits, rows and chips aligned.
 
+## Round 4: Today remove override opens the confirm dialog (fbac7859)
+
+Skill run `frontend-visual-audit` (Playwright, Chromium) at fbac7859 on a scratch copy of `data/demo.sqlite` (migrated, login user seeded, rule 10 re-dated to 2026-12-07 with a 1,111.00 override, rule 2,296.87 PLN). Never `data/budget.sqlite`. Change: the Today upcoming-row "remove override" item hx-gets `/recurring/10/overrides/new?occurrence_date=2026-12-07&remove=1` into `#modal-root` instead of posting the delete.
+
+| Route | 1440 | 1024 | 375 | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|-------|------|------|-----|------------------|---------------------|--------------|---------------|-----------------|
+| /today (load, menu, dialog, keep, remove, forced 404/409/500) | yes | yes | yes | false | 0 | 0 | 0 | 0 |
+
+375 dark spot check (menu, dialog, forced 500): same zeros. Console lines during the forced 404/409/500 are those responses only (3 per width), none otherwise.
+
+Step 3b:
+
+- Menu: item is an anchor with `hx-get` to the `remove=1` URL, `hx-target="#modal-root"`, `hx-select="unset"`; opening it sends no POST and the DB override (111100) is unchanged. Dialog "Remove override? Fixed Costs - December 2026 goes back to the rule amount 2,296.87 PLN." with keep / remove (form posts `/recurring/10/overrides/2026-12-07/delete`, target `#modal-root`). Same text at all widths: centred 440 px dialog at 1440 and 1024, bottom sheet at 375 (top 608, full width).
+- Keep: dialog closes, no non-GET request, DB override and row amount (-1,111.00 PLN) unchanged.
+- Remove: DB override row deleted; with no reload the Today row changes from -1,111.00 PLN to -2,296.87 PLN (equals the rule amount in the dialog and after reload), dialog closes (the dialog's HX-Trigger refreshes the list). Visible stale state: none. One "Override removed" flash (one `.rd-flash`). Its position is page top (top -1362 / -1494 / -3109 with scrollY 1438 / 1570 / 3185): off-screen while the user is scrolled to the row. The row change is the visible feedback; same as the earlier "success flashes at page top" suggestion, not a regression.
+- Failing remove (forced 404 / 409 / 500 on the delete POST): a visible flash inside the dialog at all widths and in dark (404 "That item was not found. It may have been removed.", 409 "That item changed in the meantime. Reload and try again.", 500 "Something went wrong on our side. Try again."), top 314 / 248 / 539, in view; the dialog stays open, row amount unchanged, no duplicate flash. A real already-removed override (deleted in the DB after the dialog opened) answers 2xx "Override removed" (idempotent delete) and the row shows the rule amount: not an error path.
+- Duplicate ids after the remove swap and with the dialog open: 0. `#modal-root` exists once. HX-Trigger events (today-stale, ledger-stale) have listeners on the upcoming list (it refreshed).
+- Template diff: no `float`, `/ 100`, `* 100` or `set` block; the URL comes from `UpcomingRowView.remove_url` (empty when no override). Amounts 1,111.00 and 2,296.87 PLN equal the stored override (111100) and the rule amount in the dialog; no new money markup, so non-PLN/JPY formatting is unchanged.
+
+Findings: none blocking. The round-1 UI-review RETURN (unconfirmed destructive remove) is fixed.
+
+Screenshots (viewed, scratch, not committed): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/ec9197ac-36a8-49ff-be1d-ab7143134d25/scratchpad/ar/{desktop,tablet,mobile}__dialog.png, __after_remove.png, __err404/409/500.png, mobile-dark__menu.png, mobile-dark__err500.png. Checked: dialog fit and contrast at each width and in dark, error flash in view above the sheet at 375, row amount after remove.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none
 CHECK-UI: PASS
