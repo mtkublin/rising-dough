@@ -533,6 +533,13 @@ class _Window:
     today: dt.date | None
     include_overdue: bool
     overdue_on: dt.date | None
+    due_today_overdue: bool = False
+
+    def _before_cutoff(self, day: dt.date) -> bool:
+        """``day < today``, or ``day <= today`` when an item due today counts as overdue."""
+        if self.today is None:
+            return False
+        return day <= self.today if self.due_today_overdue else day < self.today
 
     def contains(self, day: dt.date) -> bool:
         """``[start, end)`` membership; dates before ``today`` also pass when overdue counts."""
@@ -540,10 +547,10 @@ class _Window:
             return False
         if self.start is None or day >= self.start:
             return True
-        return self.include_overdue and self.today is not None and day < self.today
+        return self.include_overdue and self._before_cutoff(day)
 
     def is_overdue(self, day: dt.date) -> bool:
-        return self.today is not None and day < self.today
+        return self._before_cutoff(day)
 
     def placed(self, due: dt.date, day: dt.date) -> dt.date:
         """Where to put an item: its own date, or ``overdue_on`` when it is overdue."""
@@ -702,6 +709,7 @@ def pending_occurrences(
     directions: Collection[Direction] | None = None,
     category_ids: Collection[int] | None = None,
     next_only: bool = False,
+    due_today_overdue: bool = False,
 ) -> tuple[PendingItem, ...]:
     """Every unpromoted planned row and rule occurrence in ``[start, end)`` (ADR-0087, ADR-0138).
 
@@ -711,6 +719,9 @@ def pending_occurrences(
     placed on ``overdue_on``. Rules expand from ``next_due``; skipped and linked-row
     occurrences drop; ``next_only`` yields at most ``next_due`` per rule. ``fx`` converts
     formula amounts (T-Q286); ``DATES_ONLY`` for date-only callers.
+    ``due_today_overdue`` also treats an item dated exactly ``today`` as overdue
+    (requirements F4.6e(7): the day-0 balance holds landed transactions only, so a
+    forecast counts an unpromoted item due today once, placed on ``overdue_on``).
     """
     if include_overdue and start is not None and today is None:
         raise ValueError("include_overdue with a bounded start needs today")
@@ -722,7 +733,7 @@ def pending_occurrences(
         in_ids = category_ids is None or category_id in category_ids
         return in_ids and (directions is None or kinds[category_id] in directions)
 
-    win = _Window(start, end, today, include_overdue, overdue_on)
+    win = _Window(start, end, today, include_overdue, overdue_on, due_today_overdue)
     dedup = linked_occurrence_keys(conn, user_id)
     items = _planned_items(conn, user_id, win, kinds, wanted)
     items += _all_rule_items(
