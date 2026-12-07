@@ -195,26 +195,26 @@ CD_GIT_HEREDOC_REASON = (
 )
 AGENT_REASON = (
     "agent_guard: the orchestrator main thread dispatches only role agents or a fork "
-    "(T-OR09, ADR-0177). Use one of: "
+    "(T-OR09, ADR-0178). Use one of: "
     "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer`"
 )
 SKILL_REASON = (
     "agent_guard: load the orchestrator-mode skill before dispatching role agents "
-    "(T-OR09, ADR-0177): the run rules and guards depend on it. Load it with: "
+    "(T-OR09, ADR-0178): the run rules and guards depend on it. Load it with: "
     "`Skill(orchestrator-mode)`"
 )
 WRITE_REASON = (
     "agent_guard: the orchestrator main thread does not edit files in an item worktree "
-    "(T-OR09, ADR-0177); only trivial conflict hunks (file has conflict markers) are allowed. "
+    "(T-OR09, ADR-0178); only trivial conflict hunks (file has conflict markers) are allowed. "
     "Send the change to the item's agent: `SendMessage to: <implementer> message: <the change>`"
 )
 LOG_REASON = (
-    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0177): "
+    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0178): "
     "they flood the context. Read the failing jobs only: "
     "`gh run view <id> --json jobs --jq '.jobs[] | select(.conclusion == \"failure\") | .name'`"
 )
 WATCH_REASON = (
-    "agent_guard: a run watcher is already running (T-OR09, ADR-0177): one watcher per run, "
+    "agent_guard: a run watcher is already running (T-OR09, ADR-0178): one watcher per run, "
     "and no heartbeat sleep loops. Its events re-invoke you. Check it with: "
     "`cat ~/.cache/budget-orch/<run>/watch.json`"
 )
@@ -226,7 +226,7 @@ LOCK_REASON = (
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
-    "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2. "
+    "Use -p no:xdist for single files; full runs belong to the PR's pr.yml run (pr-gate). "
     "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
 E2E_BUDGET_REASON = (
