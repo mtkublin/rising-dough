@@ -170,7 +170,7 @@ RUN_STATE = re.compile(
 )
 
 WAIT_REASON = (
-    "agent_guard: foreground waits are not allowed for role agents (ADR-0178). "
+    "agent_guard: foreground waits are not allowed for role agents (ADR-0150 am. §2). "
     "Run the wait or watch with run_in_background: true; you are re-invoked "
     "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
     "Allowed, with run_in_background: true: "
@@ -226,7 +226,7 @@ LOCK_REASON = (
     "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
 )
 WORKERS_REASON = (
-    "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0178). "
+    "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
     "Use -p no:xdist for single files; full runs belong to the PR's pr.yml run (pr-gate). "
     "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
@@ -273,7 +273,7 @@ UNKNOWN_GH_REASON = (
 )
 PY_SLEEP_REASON = (
     "agent_guard: a python one-liner that sleeps 60 s or more is a foreground wait "
-    "(ADR-0178). Run it with run_in_background: true. Allowed: "
+    "(ADR-0150 am. §2). Run it with run_in_background: true. Allowed: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
@@ -702,7 +702,9 @@ def advance(state: AgentState, now: float) -> AgentState:
 def _scope(role: str, kind: str, state: AgentState) -> Decision:
     allowed = _ALLOWED.get(role, _DEFAULT_ALLOWED)
     if kind not in allowed:
-        return Decision(f"agent_guard: {role} may not run this (ADR-0178): {_SCOPE_REASON[kind]}")
+        return Decision(
+            f"agent_guard: {role} may not run this (ADR-0150 am. §1): {_SCOPE_REASON[kind]}"
+        )
     if role == "implementer" and kind == E2E_FILE:
         if state.e2e_runs >= E2E_LOCAL_BUDGET:
             return Decision(E2E_BUDGET_REASON.format(n=state.e2e_runs))
