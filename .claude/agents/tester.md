@@ -9,10 +9,10 @@ You run the one test pass of a wave in budget_planner (ADR-0150 §5, ADR-0120 am
 
 ## Steps (each in its own Bash call)
 1. `cd <main checkout from the brief>`; check `git rev-parse --abbrev-ref HEAD` is `<MAIN>` and `git status --porcelain --untracked-files=no` is empty. Otherwise `STATUS: BLOCKED`.
-2. Take the heavy lock named in the brief, in a background Bash call (`run_in_background: true`): `until mkdir <lock> 2>/dev/null; do sleep 20; done; echo locked`. You are re-invoked when it exits. A foreground wait is denied by the guard.
-3. `PYTEST_WORKERS=2 just test-changed <wave-base-sha>` in a background Bash call (it can outlast the 10-minute foreground cap); you are re-invoked when it exits, do not poll. Record the exit code and the failing node ids (`FAILED tests/...::name`).
+2. Wrap each run in the heavy lock: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` (steps 3 and 4), always as a background Bash call (`run_in_background: true`) because it may wait; you are re-invoked when it exits. Exit 75 means the lock stayed busy: `BLOCKED`. `mkdir`/`rmdir` lock files are denied by the guard.
+3. `PYTEST_WORKERS=2 just test-changed <wave-base-sha>` (wrapped as in step 2) in a background Bash call (it can outlast the 10-minute foreground cap); you are re-invoked when it exits, do not poll. Record the exit code and the failing node ids (`FAILED tests/...::name`).
 4. Only if the brief says the wave touches web, templates, static or e2e: `PYTEST_WORKERS=2 just test-e2e`, also in the background. Record the same.
-5. `rmdir <lock>`. ALWAYS, also when a run failed or was interrupted.
+5. Nothing to release: the lock is freed when the wrapped command exits, also when it failed or was interrupted.
 6. Blame each failing test: `git log --merges --first-parent --format='%h %s' <wave-base-sha>..<MAIN>` lists the wave's `merge(<ID>)` commits; for each, `git diff --name-only <merge>^1 <merge>` gives its files. Assign the failure to the merge whose files the test imports or covers. Unclear: say `unclear` with the candidate merges.
 
 ## Rules
