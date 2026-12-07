@@ -1,15 +1,16 @@
 name: e2e
 
-# ADR-0120 amendment 2026-11-22 (T-Q295): an agent that genuinely needs the full
-# e2e suite pushes its wi/** work branch and reads this run instead of running
-# the suite locally. T-Q297 (ADR-0120 amendment 2026-11-22): also runs on every PR
-# to main and is a required check on main; keep the job name stable (it is the
-# check context). The orchestrator may also dispatch it by hand for any ref.
+# ADR-0176 section 3: called by pr.yml (the PR run); no push or pull_request trigger of
+# its own, so wi/** pushes run nothing. The orchestrator wave verdict is the pr.yml run
+# (`gh workflow run pr.yml --ref <branch>`). Dispatch stays for a one-off run of any ref.
+# The concurrency group lives in the caller (pr.yml).
 on:
-  push:
-    branches: ["wi/**"]
-  pull_request:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to test (default: the caller's ref)"
+        required: false
+        type: string
   workflow_dispatch:
     inputs:
       ref:
@@ -19,10 +20,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   e2e:
