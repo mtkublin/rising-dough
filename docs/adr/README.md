@@ -79,6 +79,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0150 | [Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (amends ADR-0066, ADR-0120 §1 for orchestrated runs; amended 2026-11-25: no idle turns, hook-enforced rules; amended 2026-11-26: remote-session and CI lessons; relates to ADR-0097, ADR-0099, ADR-0108, ADR-0130) |
 | 0152 | [Contract Tests Pin Behaviour, Not Dialog Transport](0152-contract-tests-pin-behaviour-not-dialog-transport.md) (amends ADR-0107 guardrail; relates to ADR-0143, ADR-0120) |
 | 0154 | [Accepted UI Screenshots Replace the Handoff References](0154-accepted-ui-screenshots-replace-the-handoff-references.md) (accepted 2026-11-27 on operator UI acceptance, implementation T-UR65; supersedes in part ADR-0147; relates to ADR-0027, ADR-0106, ADR-0121) |
+| 0155 | [Design Work From the Repo: a Designer Skill, a Handoff Builder and One Package Template](0155-designer-skill-handoff-builder-and-package-template.md) (amends ADR-0107 §1, ADR-0129; §6 superseded by ADR-0175 §2; relates to ADR-0106, ADR-0113, ADR-0123, ADR-0147, ADR-0150, ADR-0154) |
 | 0156 | [Docs Structure, Lean Generators and the Issue Harness](0156-docs-structure-lean-generators-and-issue-harness.md) (amends ADR-0150 scribe duties and dispatch source, ADR-0001 when to write an ADR; relates to ADR-0066, ADR-0120, ADR-0130) |
 | 0157 | [CI Identities in the Durability Bucket Policies](0157-ci-principals-in-durability-bucket-policies.md) (amends ADR-0091, ADR-0100; relates to ADR-0099, ADR-0104) |
 | 0158 | [Path-Filtered Workflows Are Not Required Checks](0158-path-filtered-workflows-are-not-required-checks.md) (amends ADR-0099; relates to ADR-0115, ADR-0120) |
@@ -93,11 +94,12 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0167 | [Capacity and Scaling Strategy per Distribution Stage](0167-capacity-and-scaling-strategy-per-distribution-stage.md) (relates to ADR-0003, ADR-0029, ADR-0034, ADR-0071, ADR-0081, ADR-0111, ADR-0118, ADR-0145) |
 | 0168 | [Python Upgrade (3.15, Fallback 3.14) and a Native arm64 Dev Interpreter](0168-python-upgrade-and-native-arm64-dev-interpreter.md) (Proposed; amends ADR-0018, ADR-0067 once accepted; relates to ADR-0004, ADR-0167) |
 | 0169 | [Native Hot Paths via PyO3, With the Python Implementation as the Oracle](0169-native-hot-paths-via-pyo3.md) (Proposed; relates to ADR-0021, ADR-0081, ADR-0123, ADR-0130, ADR-0131, ADR-0167) |
-| 0170 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0170-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0154, ADR-0155) |
+| 0170 | [A Public Landing Page on the Root Domain; the App Stays on a Subdomain](0170-public-landing-page-on-the-root-domain.md) (Proposed; relates to ADR-0067, ADR-0088, ADR-0092, ADR-0099, ADR-0101, ADR-0113, ADR-0155, ADR-0175) |
 | 0171 | [Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)](0171-invite-email-via-scaleway-tem-essential.md) (amends ADR-0134 §1; relates to ADR-0021, ADR-0088, ADR-0096, ADR-0099, ADR-0100, ADR-0101, ADR-0104, ADR-0111, ADR-0148) |
 | 0172 | [The Mobile App Is the Installable Web App (PWA); No Native or Store App for Now](0172-installable-pwa-as-the-mobile-app.md) (Proposed; amends ADR-0134 §4; relates to ADR-0123, ADR-0113, ADR-0036, ADR-0107, ADR-0099) |
 | 0173 | [Private Repository With a Self-Hosted CI Runner on Scaleway](0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md) (Proposed; amends ADR-0099, ADR-0120; relates to ADR-0032, ADR-0100, ADR-0108, ADR-0111, ADR-0121, ADR-0132) |
 | 0174 | [A Host Resource Health Path for the External Monitor](0174-host-resource-health-path.md) (Proposed; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
+| 0175 | [A UI Reviewer That Checks Every UI Change Against Layered Design References](0175-ui-reviewer-layered-design-references.md) (amends ADR-0155 §6; relates to ADR-0107, ADR-0130, ADR-0147, ADR-0150) |
 
 ## Historical
 

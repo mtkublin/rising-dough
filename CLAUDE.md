@@ -24,6 +24,7 @@ Read the relevant ADR before changing an area it covers.
 | Guards, allowlists, zero-violation policy | `docs/reference/guards.md`, [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3 |
 | Runbooks (deploy, restore, rollback, drill, keys) | `docs/reference/runbooks/` |
 | UI test harness | `docs/reference/ui-harness.md` |
+| Design workflow, design system, UI review | `docs/reference/design-workflow.md`, `docs/design/system/`, `/designer`, `/ui-review` |
 | Plan notes (rare) | `docs/plans/<plan>/` |
 
 ## Stack
@@ -64,6 +65,7 @@ just test-e2e     # optional locally; e2e runs on GitHub (e2e.yml) on every PR
 just issue-check <n> | issue-move <n> <state>   # issue DoR and lifecycle
 just adr-number   # number NNNN ADR drafts
 just check-item <ID> <globs>   # executable DoD for wi/<work>/<ID> (ADR-0150)
+just check-ui [base] | check-handoff <dir> | design-system   # UI review, handoff DoD, tokens.json (ADR-0155, ADR-0175)
 just worktree-init | merge-item | mutate | demo-build | dev-demo | set-password   # see the justfile
 just db-reset | migrate | seed   # destructive by default on prod: see Databases
 ```
@@ -73,6 +75,14 @@ The pre-commit hooks are the local gate (`docs/reference/local-gate-and-ci.md`);
 ## Multi-agent work
 
 For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<ID>`; conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits.
+
+## Design gate (MANDATORY)
+
+Every UI-facing change (anything a user sees or interacts with) gets a UI review; new design goes through `/designer` first ([ADR-0175](docs/adr/0175-ui-reviewer-layered-design-references.md), [ADR-0155](docs/adr/0155-designer-skill-handoff-builder-and-package-template.md); mechanics: `docs/reference/design-workflow.md`).
+
+- **New design** (screen, flow, dialog, component, pattern, token, visible redesign): agreed `/designer` spec or package page, named in the issue and the PR (or a `Design-Ref: <path>` trailer). Anything else uses existing components and tokens only.
+- **Comply** with the design system (`docs/design/system/`, tokens only, both themes), the app's design and the reference; departures under `## Design deviations` in the PR.
+- **Before merge**: `just check-ui` and the `ui-reviewer` (`/ui-review`) record `VERDICT: PASS` (G33). `ESCALATE` goes to the operator.
 
 ## Frontend validation (MANDATORY)
 
@@ -141,5 +151,5 @@ Policy: `docs/reference/release-and-environments.md`.
 2. **Reuse check** done and reported (see "Reuse the owner of a concept").
 3. Code and tests committed with the hooks green (ADR-0120); no writes to `data/budget.sqlite`.
 4. `just guards` green; allowlist counts only went down; no new suppression; fixes remove the cause, never satisfy a guard by syntax only.
-5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31).
+5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31); `just check-ui` passes and the `ui-reviewer` recorded `VERDICT: PASS` in that record (G33); new design names its `/designer` reference.
 6. Conventional commit referencing the task id (`feat(T-021): ...`); the PR body says `Closes #n`. No per-item CHANGELOG line and no `tasks.md` mark for issue-tracked work: the CHANGELOG gets one line per release, the issue closes with the PR.
