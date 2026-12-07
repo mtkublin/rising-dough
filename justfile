@@ -192,6 +192,10 @@ design-system *FLAGS:
 issue-check N:
     uv run python scripts/issues/check_issue.py {{N}}
 
+# Orchestrator run ledger: item/question/decision/status (T-OR14).
+orch *ARGS:
+    uv run python scripts/orch/ledger.py {{ARGS}}
+
 # Issue lifecycle move with gate and evidence comment (ADR-0156 docs-diet draft, T-DD10).
 issue-move N STATE *ARGS:
     uv run python scripts/issues/check_issue.py {{N}} --move {{STATE}} {{ARGS}}

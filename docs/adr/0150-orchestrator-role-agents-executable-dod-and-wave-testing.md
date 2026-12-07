@@ -1,6 +1,6 @@
 # ADR-0150: Orchestrator v2: Role Agents, an Executable Definition of Done and One Test Run per Wave
 
-- **Status**: Accepted; frozen 2026-12-03 (T-DD11): current rules in [reference/orchestration.md](../reference/orchestration.md)
+- **Status**: Accepted; frozen 2026-12-03 (T-DD11): current rules in [reference/orchestration.md](../reference/orchestration.md); partly superseded by [the orchestrator run-lifecycle ADR](0177-orchestrator-run-lifecycle.md) (see its "Supersedes")
 - **Date**: 2026-11-24
 - **Amends**: [ADR-0066](0066-orchestrator-mode-skill.md) (orchestrator scope, model choice, briefs, merge review); [ADR-0120](0120-pre-commit-is-the-local-gate.md) §1 and amendment 2026-11-22 (the test gate for orchestrated item agents only)
 - **Related**: [ADR-0097](0097-per-batch-ci-policy-and-fast-precommit-pytest.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0108](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) §7
