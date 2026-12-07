@@ -16,7 +16,7 @@ name: Security
 on:
   workflow_call:
     inputs:
-      # ADR-0176: pr.yml passes `image` from the classifier; the image build and scan run on
+      # ADR-0177: pr.yml passes `image` from the classifier; the image build and scan run on
       # a PR only when image inputs changed. push/cron have no inputs and always scan.
       image:
         description: Build and scan the image (false on a PR without image-input changes)
