@@ -79,3 +79,18 @@ def test_reason_constants_are_discovered() -> None:
 def test_every_reason_ends_with_a_backticked_command(name: str) -> None:
     text = _reasons()[name].rstrip()
     assert re.search(r"`[^`\s][^`]*`$", text), f"{name} must end with a backticked command"
+
+
+_STALE = ("heartbeat", "skip=pytest-fast", "wave tester", "ci.yml", "e2e.yml", "am. §")
+
+
+@pytest.mark.parametrize("name", sorted(_reasons()))
+def test_no_reason_carries_stale_guidance(name: str) -> None:
+    text = _reasons()[name].lower()
+    assert [p for p in _STALE if p in text] == []
+
+
+def test_stop_reason_points_at_run_watcher() -> None:
+    assert "ADR-0178" in guard.STOP_REASON
+    assert "just orch-watch --run <run> --branch <work branch>" in guard.STOP_REASON
+    assert guard.STOP_REASON.rstrip().endswith("`just orch status --line --run <run>`")

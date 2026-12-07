@@ -92,15 +92,18 @@ def test_implementer_scope() -> None:
     assert _deny("implementer", UNIT) is None
     one = "`uv run pytest <file> -q --no-cov -p no:xdist`"
     assert _deny("implementer", "cd /wt && PYTEST_WORKERS=2 just test-changed main") == (
-        "agent_guard: implementer may not run this (ADR-0150): the full test suite runs in "
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): the full test suite runs in "
         f"the PR's pr.yml run (pr-gate); run one named file instead: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/integration -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): directory runs belong to the "
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): directory runs belong to the "
         f"PR's pr.yml run (pr-gate); run a single test file your brief names: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite runs in "
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): the e2e/visual suite runs in "
         "the PR's pr.yml run (pr-gate), not locally: `git push -u origin <branch>`"
     )
 
@@ -120,8 +123,9 @@ def test_implementer_e2e_files_are_budgeted() -> None:
 def test_reviewer_runs_single_unit_files_only() -> None:
     assert _deny("reviewer", UNIT) is None
     assert _deny("reviewer", E2E_FILE) == (
-        "agent_guard: reviewer may not run this (ADR-0150): e2e evidence comes from the pr.yml "
-        "run on the pushed wi/** branch: "
+        "agent_guard: reviewer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): e2e evidence comes from the "
+        "pr.yml run on the pushed wi/** branch: "
         "`gh run list --workflow pr.yml --branch <branch> --limit 1`"
     )
     assert _deny("reviewer", "uv run pytest tests/contract -q") is not None
@@ -157,7 +161,7 @@ def test_runtime_budget_blocks_heavy_work_only() -> None:
         "agent_guard: the implementer runtime budget (60 min of active time) is spent. No more "
         "test runs, locks or audits: commit what is green and report now (STATUS: PARTIAL with "
         "the rest under LEFT). "
-        "Allowed: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>`"
+        "Allowed: `git commit -F <msg file>`"
     )
     assert _deny("implementer", "mkdir /tmp/ui-redesign-heavy.lock", state=over) is not None
     assert _deny("implementer", "git commit -F msg.txt", state=over) is None

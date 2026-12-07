@@ -170,8 +170,8 @@ RUN_STATE = re.compile(
 )
 
 WAIT_REASON = (
-    "agent_guard: foreground waits are not allowed for role agents (ADR-0150 amendment "
-    "2026-11-25 §2). Run the wait or watch with run_in_background: true; you are re-invoked "
+    "agent_guard: foreground waits are not allowed for role agents (ADR-0150 am. 2026-11-25 §2). "
+    "Run the wait or watch with run_in_background: true; you are re-invoked "
     "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
     "Allowed, with run_in_background: true: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
@@ -216,7 +216,7 @@ LOG_REASON = (
 )
 WATCH_REASON = (
     "agent_guard: a run watcher is already running (T-OR09, ADR-0178): one watcher per run, "
-    "and no heartbeat sleep loops. Its events re-invoke you. Check it with: "
+    "and no sleep polling loops. Its events re-invoke you. Check it with: "
     "`cat ~/.cache/budget-orch/<run>/watch.json`"
 )
 LOCK_REASON = (
@@ -239,15 +239,16 @@ E2E_BUDGET_REASON = (
 BUDGET_REASON = (
     "agent_guard: the {role} runtime budget ({minutes} min of active time) is spent. No more "
     "test runs, locks or audits: commit what is green and report now ({report}). "
-    "Allowed: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>`"
+    "Allowed: `git commit -F <msg file>`"
 )
 STOP_REASON = (
     "agent_guard: an orchestrator turn must end with one line "
     "'RUN-STATE: <waiting|question|blocked|paused|done> merged=<n> in-flight=<n> queued=<n> "
-    "blocked=<n> questions=<n> <free text>' (ADR-0150 amendment 2026-11-25 §4; the counts are "
+    "blocked=<n> questions=<n> <free text>' (ADR-0178; the counts are "
     "the `orch status --line` output). If work is unblocked (finished reports to act on, "
-    "items to merge or dispatch), do it now instead of stopping. If you wait, keep the "
-    "background heartbeat running. Get the counts with: "
+    "items to merge or dispatch), do it now instead of stopping. If you wait, use the run "
+    "watcher (`just orch-watch --run <run> --branch <work branch>`); its events re-invoke "
+    "you. Get the counts with: "
     "`just orch status --line --run <run>`"
 )
 CANCEL_REASON = (
@@ -272,7 +273,7 @@ UNKNOWN_GH_REASON = (
 )
 PY_SLEEP_REASON = (
     "agent_guard: a python one-liner that sleeps 60 s or more is a foreground wait "
-    "(ADR-0150 amendment 2026-11-25 §2). Run it with run_in_background: true. Allowed: "
+    "(ADR-0150 am. 2026-11-25 §2). Run it with run_in_background: true. Allowed: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
@@ -701,7 +702,10 @@ def advance(state: AgentState, now: float) -> AgentState:
 def _scope(role: str, kind: str, state: AgentState) -> Decision:
     allowed = _ALLOWED.get(role, _DEFAULT_ALLOWED)
     if kind not in allowed:
-        return Decision(f"agent_guard: {role} may not run this (ADR-0150): {_SCOPE_REASON[kind]}")
+        return Decision(
+            f"agent_guard: {role} may not run this (ADR-0150 am. 2026-11-25 §1): "
+            f"{_SCOPE_REASON[kind]}"
+        )
     if role == "implementer" and kind == E2E_FILE:
         if state.e2e_runs >= E2E_LOCAL_BUDGET:
             return Decision(E2E_BUDGET_REASON.format(n=state.e2e_runs))
