@@ -327,7 +327,7 @@ def _issue_module() -> ModuleType:
 def _issue_texts(issue: ModuleType, number: int) -> list[str]:
     """The issue body and its comments (via the check_issue gh wrapper); empty when gh fails."""
     try:
-        out: str = issue._gh("issue", "view", str(number), "--json", "body,comments")
+        out: str = issue.gh("issue", "view", str(number), "--json", "body,comments")
     except RuntimeError:
         return []
     data = json.loads(out)

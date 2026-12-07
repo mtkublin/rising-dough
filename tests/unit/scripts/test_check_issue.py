@@ -220,7 +220,7 @@ def test_move_with_problems_makes_no_gh_write(monkeypatch: pytest.MonkeyPatch) -
             return json.dumps({"status": {"id": 2, "name": "Backlog", "category": "backlog"}})
         return "null"
 
-    monkeypatch.setattr(ci, "_gh", fake_gh)
+    monkeypatch.setattr(ci, "gh", fake_gh)
     problems = ci.move(7, "o/r", "blocked", "", "evidence")
     assert problems == ["blocked needs the blocker issue or question"]
     assert calls
@@ -259,7 +259,7 @@ def test_run_checks_blockers_only_for_ready_or_flag(monkeypatch: pytest.MonkeyPa
             return json.dumps([{"number": 12, "state": "open"}, {"number": 13, "state": "closed"}])
         return "null"
 
-    monkeypatch.setattr(ci, "_gh", fake_gh)
+    monkeypatch.setattr(ci, "gh", fake_gh)
     assert ci.run(7, "o/r", "", "") == []
     assert ci.run(7, "o/r", "", "", True) == ["blocked by open issue #12"]
     assert ci.run(7, "o/r", "ready", "") == ["blocked by open issue #12"]
@@ -346,7 +346,7 @@ def test_in_review_without_repo_finds_the_linked_pr(monkeypatch: pytest.MonkeyPa
             return json.dumps({"status": {"id": 4, "name": "In progress", "category": "started"}})
         return "null"
 
-    monkeypatch.setattr(ci, "_gh", fake_gh)
+    monkeypatch.setattr(ci, "gh", fake_gh)
     assert ci.run(7, "", "in-review", "") == []
     assert [c for c in calls if c[:2] == ("pr", "list")] == [
         ("pr", "list", "--state", "all", "--search", "#7 in:body", "--json", "state,body")

@@ -75,14 +75,14 @@ def _issue() -> ModuleType:
 
 
 def gh_title(number: int) -> str:
-    out: str = _issue()._gh("issue", "view", str(number), "--json", "title")
+    out: str = _issue().gh("issue", "view", str(number), "--json", "title")
     title: str = json.loads(out)["title"]
     return title
 
 
 def gh_rev(ref: str) -> str:
     """Tip sha of the pushed work branch (the draft PR keeps it on origin)."""
-    out: str = _issue()._gh("api", f"repos/{{owner}}/{{repo}}/commits/{ref}", "--jq", ".sha")
+    out: str = _issue().gh("api", f"repos/{{owner}}/{{repo}}/commits/{ref}", "--jq", ".sha")
     return out.strip()
 
 
