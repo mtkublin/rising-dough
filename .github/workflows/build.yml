@@ -1,7 +1,7 @@
 # Build + publish signed container images.
 #
 # ADR-0037 §2 — Immutable SHA-tagged images; cosign keyless-signed via GitHub OIDC.
-# ADR-0099 / ADR-0109: only reusable (called by release.yml after ci passes) or
+# ADR-0099 / ADR-0109: only reusable (called by release.yml right after its guard job, not waiting for ci; tf-apply-prod needs ci) or
 # manually dispatched from main or a v* tag on main. No push / tag / release
 # triggers. On a release (ref refs/tags/vX.Y.Z) the image is also tagged vX.Y.Z. The image tag and
 # digest are exposed as workflow_call outputs for terraform apply + deploy.

@@ -47,7 +47,7 @@ jobs:
         run: |
           title="Weekly advisory browser/perf run failed"
           body="$RESULTS: $RUN_URL"
-          n="$(gh issue list --state open --label area:ci --search "$title in:title" --json number --jq '.[0].number // empty')"
+          n="$(gh issue list --state open --label area:ci --search "$title in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)"
           if [ -n "$n" ]; then
             gh issue comment "$n" --body "$body"
           else

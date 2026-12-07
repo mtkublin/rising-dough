@@ -100,7 +100,7 @@ def test_implementer_scope() -> None:
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
         "agent_guard: implementer may not run this: the e2e/visual suite is the wave tester's "
-        "job (or e2e.yml on a pushed branch) (ADR-0150)."
+        "job (or the pr.yml run on the branch) (ADR-0150)."
     )
 
 
@@ -110,16 +110,17 @@ def test_implementer_e2e_files_are_budgeted() -> None:
     spent = guard.AgentState(e2e_runs=4)
     assert _deny("implementer", E2E_FILE, state=spent) == (
         "agent_guard: local e2e budget spent (4 runs). Commit, push your wi/** branch and read "
-        "the e2e.yml run on it (gh run list --branch <branch>, then gh run watch in the "
-        "background). The wave tester runs the e2e suite after merge."
+        "the pr.yml run for it (the PR run, or gh workflow run pr.yml --ref <branch> once pr.yml "
+        "is on main; then gh run watch in the background). The wave tester runs the e2e suite "
+        "after merge."
     )
 
 
 def test_reviewer_runs_single_unit_files_only() -> None:
     assert _deny("reviewer", UNIT) is None
     assert _deny("reviewer", E2E_FILE) == (
-        "agent_guard: reviewer may not run this: e2e evidence comes from the e2e.yml run on "
-        "the pushed wi/** branch (ADR-0150)."
+        "agent_guard: reviewer may not run this: e2e evidence comes from the pr.yml run on "
+        "the branch (the PR run, or gh workflow run pr.yml --ref <branch>) (ADR-0150)."
     )
     assert _deny("reviewer", "uv run pytest tests/contract -q") is not None
     assert _deny("visual-auditor", "just test-e2e") is not None

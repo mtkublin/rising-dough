@@ -39,7 +39,9 @@ BUDGET_MIN = {
     "scribe": 20,
     "explorer": 20,
 }
-E2E_LOCAL_BUDGET = 4  # local e2e-file runs per implementer, then e2e.yml on the pushed branch
+E2E_LOCAL_BUDGET = (
+    4  # local e2e-file runs per implementer, then the pr.yml run on the pushed branch
+)
 IDLE_CAP_S = 15 * 60  # an idle gap counts at most this much active time
 MAX_FG_SLEEP_S = 30
 MAX_WORKERS = 2
@@ -97,8 +99,9 @@ WORKERS_REASON = (
 )
 E2E_BUDGET_REASON = (
     "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the e2e.yml run on it (gh run list --branch <branch>, then gh run watch in the "
-    "background). The wave tester runs the e2e suite after merge."
+    "the pr.yml run for it (the PR run, or gh workflow run pr.yml --ref <branch> once pr.yml "
+    "is on main; then gh run watch in the background). The wave tester runs the e2e suite "
+    "after merge."
 )
 BUDGET_REASON = (
     "agent_guard: the {role} runtime budget ({minutes} min of active time) is spent. No more "
@@ -113,9 +116,10 @@ STOP_REASON = (
 )
 _SCOPE_REASON = {
     FULL: "the full test suite is the wave tester's job",
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job (or e2e.yml on a pushed branch)",
+    E2E_SUITE: "the e2e/visual suite is the wave tester's job (or the pr.yml run on the branch)",
     DIR: "directory runs are the wave tester's job; run the single test files your brief names",
-    E2E_FILE: "e2e evidence comes from the e2e.yml run on the pushed wi/** branch",
+    E2E_FILE: "e2e evidence comes from the pr.yml run on the branch (the PR run, or "
+    "gh workflow run pr.yml --ref <branch>)",
 }
 _REPORT = {
     "implementer": "STATUS: PARTIAL with the rest under LEFT",
