@@ -38,6 +38,7 @@ from budget_planner.domain.periods import (
     clamp_day,
     month_bounds,
     next_month_start,
+    period_from_boundaries,
     shift_month,
     window_label_month,
 )
@@ -318,6 +319,25 @@ def committed_split_in_window(
     return budgeted, unbudgeted
 
 
+def current_period(conn: sqlite3.Connection, user_id: int, today: date) -> PeriodWindow:
+    """Return the paycheck period ``[start, end)`` containing ``today`` (ADR-0175, F4.6a).
+
+    The one answer to "which period is it" (Today hero, Plan budget, forecast, days to
+    next income). Boundaries are every pending or overdue occurrence of the income-anchor
+    category at its planned date (the full expansion; skipped occurrences are dropped there)
+    plus landed anchor income (``min(planned, landed)`` for a promoted occurrence). No anchor
+    category gives the calendar month.
+    """
+    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
+    if anchor is None:
+        return period_from_boundaries((), today)
+    boundaries = (
+        *income_svc.landed_boundary_dates(conn, user_id, anchor.id),
+        *income_svc.anchor_occurrence_dates(conn, user_id, anchor.id, today=today),
+    )
+    return period_from_boundaries(boundaries, today)
+
+
 def _resolve_anchor(
     conn: sqlite3.Connection,
     user_id: int,
@@ -327,106 +347,32 @@ def _resolve_anchor(
 ) -> tuple[str | None, date]:
     """Return (anchor_name, next_income_date) for the daily-spend math.
 
-    ``next_income_date`` is the exclusive end of the period (ADR-0138).
-    Zero-budget months and missing/stale anchors fall back to
-    ``fallback_end``, the first day of the next month (half-open window).
-    Pulled out of ``month_summary`` to keep its statement count under PLR0915.
+    ``next_income_date`` is the exclusive end of :func:`current_period` (ADR-0175).
+    Zero-budget months, a missing anchor and an anchor with no upcoming occurrence fall
+    back to ``fallback_end``, the first day of the next month (half-open window).
     """
     if budgeted_total == 0:
         return None, fallback_end
     anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
     if anchor is None:
         return None, fallback_end
-    hit = income_svc.next_anchor_date(conn, user_id, anchor.id, after=today)
-    if hit is None:
-        return None, fallback_end
-    return anchor.name, hit
+    if income_svc.next_anchor_date(conn, user_id, anchor.id, after=today) is None:
+        return None, fallback_end  # nothing scheduled: no "next income" to name
+    return anchor.name, current_period(conn, user_id, today).end
 
 
 def fiscal_month_for(conn: sqlite3.Connection, user_id: int, today: date) -> tuple[int, int]:
     """Return the ``(year, month)`` label of the cycle containing ``today``.
 
-    ADR-0138: the period starts at the most recent landed anchor income and is
-    labelled by the calendar month holding most of its days (tie: later month).
+    ADR-0175: the cycle is :func:`current_period`, labelled by the calendar month
+    holding most of its days (tie: later month; ADR-0138).
     """
-    anchor_category = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    if anchor_category is None:
-        return today.year, today.month
-    rows = transactions_repo.list_filtered(
-        conn,
-        user_id,
-        TransactionFilter(
-            live_accounts_only=True,
-            date_to=today,
-            category_ids=(anchor_category.id,),
-            directions=(Direction.INCOME,),
-        ),
-    )
-    if not rows:
-        return today.year, today.month
-    start = max(row.operation_date for row in rows)
-    end = income_svc.next_anchor_date(conn, user_id, anchor_category.id, after=start)
-    if end is None:
-        end = clamp_day(*shift_month(start.year, start.month, 1), start.day)
-    return window_label_month(PeriodWindow(start=start, end=end))
-
-
-def _anchor_due_on(conn: sqlite3.Connection, user_id: int, anchor: Category, day: date) -> bool:
-    """Return True when the anchor income is scheduled for ``day`` (payday)."""
-    hit = income_svc.next_anchor_date(conn, user_id, anchor.id, after=day - dt.timedelta(days=1))
-    return hit == day
-
-
-def _resolve_period_start(
-    conn: sqlite3.Connection,
-    user_id: int,
-    *,
-    today: date,
-    year: int,
-    month: int,
-    anchor_category: Category | None,
-) -> date:
-    """Return the start of the paycheck window for per-category ``spent_minor``.
-
-    ADR-0041: the budget "period" is ``[last_anchor_date, today]`` where
-    ``last_anchor_date`` is the operation date of the most recent **promoted**
-    (actual) transaction in the anchor category with ``operation_date <= today``.
-    Falls back to ``date(year, month, 1)`` when the anchor is unset or has no
-    prior landed row. Planned/virtual recurring rows deliberately do not count —
-    only money that has actually landed resets the window.
-    """
-    month_start = date(year, month, 1)
-    if anchor_category is None:
-        return month_start
-    if _anchor_due_on(conn, user_id, anchor_category, today):
-        return today  # payday opens the new period (ADR-0138, OQ-14)
-    rows = transactions_repo.list_filtered(
-        conn,
-        user_id,
-        TransactionFilter(
-            live_accounts_only=True,
-            date_to=today,
-            category_ids=(anchor_category.id,),
-            directions=(Direction.INCOME,),
-        ),
-    )
-    if not rows:
-        return month_start
-    # Repo defaults to ASC on operation_date; take max() for clarity rather
-    # than relying on the sort direction.
-    return max(row.operation_date for row in rows)
+    return window_label_month(current_period(conn, user_id, today))
 
 
 def resolve_period_start(conn: sqlite3.Connection, user_id: int, today: date) -> date:
-    """Public period-start resolution for ``today`` (ADR-0041, ADR-0089).
-
-    Last landed income-anchor transaction ``<= today``; else the 1st of
-    ``today``'s month. Same logic as the budget's private resolver.
-    """
-    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    return _resolve_period_start(
-        conn, user_id, today=today, year=today.year, month=today.month, anchor_category=anchor
-    )
+    """Public period-start resolution for ``today``: ``current_period(...).start``."""
+    return current_period(conn, user_id, today).start
 
 
 def month_summary(
@@ -501,15 +447,9 @@ def _summary_period(
         return period_window
     if budgeted_total == 0:
         return date(ctx.year, ctx.month, 1), ctx.today
-    anchor_category = preferences_svc.resolve_income_anchor_category(ctx.conn, ctx.user_id)
-    start = _resolve_period_start(
-        ctx.conn,
-        ctx.user_id,
-        today=ctx.today,
-        year=ctx.year,
-        month=ctx.month,
-        anchor_category=anchor_category,
-    )
+    if preferences_svc.resolve_income_anchor_category(ctx.conn, ctx.user_id) is None:
+        return date(ctx.year, ctx.month, 1), ctx.today
+    start = resolve_period_start(ctx.conn, ctx.user_id, ctx.today)
     return start, ctx.today
 
 
@@ -787,6 +727,7 @@ __all__ = [
     "YearlyRow",
     "committed_in_window",
     "committed_split_in_window",
+    "current_period",
     "fiscal_month_for",
     "month_summary",
     "month_summary_for_picker",

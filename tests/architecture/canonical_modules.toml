@@ -281,3 +281,13 @@ finding = "T-UR04b"
 epic = "UR"
 search = ["dialog_response", "saved_response", "removed_response", "invalid_dialog_response", "HX-Retarget"]
 banned = ["_dialog_response*", "_saved_response*", "_removed_response*"]
+
+[[row]]
+concept = "Fiscal / paycheck period (which period is it, next payday)"
+module = "services/budget.py"
+symbol = "current_period"
+status = "exists"
+finding = "T-MT11"
+epic = "MT"
+search = ["fiscal_month_for", "resolve_period_start", "_anchor_due_on", "next_anchor_date"]
+banned = ["_anchor_due_on*", "_resolve_period_start*", "*fiscal_period*"]
