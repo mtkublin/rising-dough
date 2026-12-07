@@ -1,0 +1,55 @@
+name: weekly
+
+# ADR-0177 section 3 (T-CS12): the advisory browser jobs the PR run skips for a non-frontend
+# PR, run weekly on main regardless of paths: firefox, webkit (e2e.yml, browsers only) and
+# perf (a11y-perf.yml). A failure opens or comments on ONE `area:ci` issue. The inline
+# issue step is interim: T-CS32 (DRY) folds it onto scripts/ci/ci_failure_issue.py.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-browsers
+  cancel-in-progress: false
+
+jobs:
+  browsers:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      browsers: true
+      browsers_only: true
+      fail_on_error: true
+
+  perf:
+    uses: ./.github/workflows/a11y-perf.yml
+    with:
+      fail_on_error: true
+
+  report:
+    name: weekly failure report
+    needs: [browsers, perf]
+    if: ${{ always() && (needs.browsers.result == 'failure' || needs.perf.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RESULTS: browsers=${{ needs.browsers.result }} perf=${{ needs.perf.result }}
+    steps:
+      - name: Open or comment on the weekly advisory issue
+        run: |
+          title="Weekly advisory browser/perf run failed"
+          body="$RESULTS: $RUN_URL"
+          n="$(gh issue list --state open --label area:ci --search "$title in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$body"
+          else
+            gh issue create --title "$title" --label area:ci --body "$body"
+          fi

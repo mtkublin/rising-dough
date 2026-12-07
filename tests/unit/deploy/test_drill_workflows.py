@@ -10,7 +10,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
-DRILL_FILES = ("drill.yml", "drill-sweeper.yml", "drill-destroy.yml", "replace-rehearsal.yml")
+DRILL_FILES = ("drill.yml", "drill-sweeper.yml", "replace-rehearsal.yml")
+
+# T-CS31: a plain sweeper dispatch scans; teardown_now or a lock id destroys now.
+MANUAL_TEARDOWN = "(inputs.teardown_now || inputs.force_unlock_lock_id != '')"
 
 
 def _needs(job: dict[str, Any]) -> set[str]:
@@ -66,9 +69,11 @@ def test_release_drill_skips_ci_and_build_and_deploys_the_given_image() -> None:
     ref = jobs["image"]["steps"][0]["env"]["INPUT_REF"]
     assert ref == "${{ inputs.image_ref }}"
     # Every consumer of the image takes it from the `image` job, never from `build`.
-    for name in ("apply", "detect", "apply-upgrade", "ttl"):
+    for name in ("apply", "detect", "apply-upgrade", "apply-baseline"):
         assert "image" in _needs(jobs[name]), name
         assert "build" not in _needs(jobs[name]), name
+    # T-CS28: the expiry is computed beside `image`, not behind it; explore waits for its build.
+    assert set(jobs["ttl"]["needs"]) == {"drill-lock", "build"}
     for name in ("apply", "apply-upgrade"):
         assert jobs[name]["with"]["image_ref"] == "${{ needs.image.outputs.ref }}"
     assert jobs["detect"]["env"]["NEW_IMAGE_REF"] == "${{ needs.image.outputs.ref }}"
@@ -160,24 +165,34 @@ def test_sweeper_runs_every_15_minutes_and_destroys_conditionally() -> None:
     assert triggers["schedule"] == [{"cron": "*/15 * * * *"}]
     assert "workflow_dispatch" in triggers
     assert jobs["check"]["environment"] == "drill-teardown"
-    assert jobs["destroy"]["needs"] == "check"
-    assert jobs["destroy"]["if"] == "needs.check.outputs.expired == 'true'"
+    assert set(jobs["destroy"]["needs"]) == {"drill-lock", "check"}
+    condition = " ".join(str(jobs["destroy"]["if"]).split())
+    assert "needs.check.outputs.expired == 'true'" in condition
+    assert f"github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN}" in condition
+    assert (
+        jobs["check"]["if"] == f"${{{{ github.event_name == 'schedule' || !{MANUAL_TEARDOWN} }}}}"
+    )
     assert jobs["destroy"]["with"]["destroy"] is True
     assert jobs["destroy"]["with"]["env"] == "drill"
 
 
-def test_destroy_is_dispatch_only() -> None:
-    triggers = _triggers("drill-destroy.yml")
-    job = _load("drill-destroy.yml")["jobs"]["destroy"]
+def test_sweeper_manual_dispatch_is_the_targeted_teardown() -> None:
+    """T-CS31: the former drill-destroy.yml, as inputs of the sweeper."""
+    inputs = _triggers("drill-sweeper.yml")["workflow_dispatch"]["inputs"]
+    job = _load("drill-sweeper.yml")["jobs"]["destroy"]
 
-    assert set(triggers) == {"workflow_dispatch"}
+    assert inputs["teardown_now"]["default"] is False
+    assert inputs["force_unlock_lock_id"]["default"] == ""
     assert job["with"] == {
         "lint": False,
         "env": "drill",
         "destroy": True,
-        "sweep_orphans": True,
+        "sweep_orphans": (
+            f"${{{{ github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN} }}}}"
+        ),
         "force_unlock_lock_id": "${{ inputs.force_unlock_lock_id }}",
     }
+    assert not (WORKFLOWS / "drill-destroy.yml").exists()
 
 
 def test_terraform_workflow_drill_only_inputs_are_gated() -> None:
@@ -212,7 +227,7 @@ def test_drill_apply_is_gated_and_teardown_paths_are_not() -> None:
 
 
 def test_no_drill_workflow_uses_gated_drill_environment_for_teardown() -> None:
-    for name in ("drill-sweeper.yml", "drill-destroy.yml"):
+    for name in ("drill-sweeper.yml",):
         text = (WORKFLOWS / name).read_text()
         code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
         assert "environment: drill\n" not in code

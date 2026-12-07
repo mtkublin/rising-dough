@@ -1,12 +1,10 @@
 name: a11y-perf
 
 # ADR-0027 amendment 2026-11-23 (T-Q300) and ADR-0120 amendment 2026-11-23 (T-Q300).
-# Two ADVISORY jobs (not required checks; no ruleset or REQUIRED_CHECKS entry):
-#   - axe-core sweep over every crawled page route at 1440 (fails on serious/critical);
-#   - Lighthouse (@lhci/cli, pinned) budgets: LCP, CLS, TBT, JS and CSS size.
-# Both run tests/e2e files that skip unless A11Y_SWEEP=1 / PERF_LHCI=1, so the required
-# e2e job is unaffected. Same pinned Playwright container as e2e.yml and visual.yml.
-# ADR-0177 section 3: called by pr.yml; no push or pull_request trigger. T-CS12 gates it.
+# One ADVISORY job (not a required check; no ruleset or REQUIRED_CHECKS entry): Lighthouse
+# (@lhci/cli, pinned) budgets: LCP, CLS, TBT, JS and CSS size. It runs a tests/e2e file that
+# skips unless PERF_LHCI=1. The axe sweep moved into the e2e Chromium shards (T-CS12). Same pinned Playwright container as e2e.yml and visual.yml.
+# ADR-0177 section 3: called by pr.yml; no push or pull_request trigger. T-CS12: pr.yml runs it only for a frontend PR, weekly.yml weekly.
 # The concurrency group lives in the caller (pr.yml).
 on:
   workflow_call:
@@ -15,60 +13,30 @@ on:
         description: "Branch, tag or SHA to test (default: the caller's ref)"
         required: false
         type: string
+      fail_on_error:
+        description: "Let a perf failure fail the run (weekly.yml); PRs stay advisory"
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       ref:
         description: "Branch, tag or SHA to test (default: the dispatched ref)"
         required: false
         type: string
+      fail_on_error:
+        description: "Let a perf failure fail the run (weekly.yml); PRs stay advisory"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  a11y:
-    name: a11y (axe-core, advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container:
-      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@5f42d5af6c403a722299fda36d451c39f302a433 # v4.1.0
-        with:
-          version: "0.11.2"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.12
-
-      - name: Sync Python dependencies
-        run: uv sync --group dev --frozen
-
-      - name: axe-core sweep (serious and critical fail)
-        env:
-          A11Y_SWEEP: "1"
-          A11Y_REPORT: a11y-report.json
-        run: >-
-          uv run pytest tests/e2e/test_axe_sweep.py -q -s --no-cov
-          --override-ini="addopts=-ra --strict-config --strict-markers"
-
-      - name: Upload axe report
-        if: always()
-        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
-        with:
-          name: a11y-report
-          path: a11y-report.json
-          if-no-files-found: ignore
-          retention-days: 7
-
   perf:
+    # T-CS12: pr.yml runs this only for a frontend PR; weekly.yml runs it weekly with fail_on_error.
+    continue-on-error: ${{ !inputs.fail_on_error }}
     name: perf (Lighthouse budgets, advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 40
