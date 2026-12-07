@@ -157,7 +157,7 @@ def check_audit(changed: Sequence[str], added: Sequence[str]) -> Finding:
     return Finding("FAIL", "audit", detail)
 
 
-_ADR_NEW = re.compile(r"^docs/adr/\d{4}-.+\.md$")
+_ADR_NEW = re.compile(r"^docs/adr/(?:\d{4}|NNNN)-.+\.md$")
 
 
 def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[str]) -> Finding:
@@ -373,6 +373,26 @@ def load_frozen(text: str) -> set[str]:
     return set(tomllib.loads(text).get("frozen", [])) if text else set()
 
 
+_TEMPLATES = "src/budget_planner/web/templates/"
+_TEMPLATE_SUFFIXES = (".html", ".jinja", ".j2", ".txt")
+
+
+def _tier0_path(path: str) -> bool:
+    """Docs, tests, markdown outside src, or template files (never CSS/JS/Python)."""
+    if path.startswith(_TEMPLATES):
+        return path.endswith(_TEMPLATE_SUFFIXES)
+    if path.startswith("src/"):
+        return False
+    return path.startswith(("docs/", "tests/")) or path.endswith(".md")
+
+
+def review_tier(rc: int, findings: Sequence[Finding], changed: Sequence[str]) -> int:
+    """0 = merge on check-item alone; 1 = needs one reviewer (T-OR18)."""
+    if rc != 0 or any(f.level != "PASS" for f in findings):
+        return 1
+    return 0 if changed and all(_tier0_path(p) for p in changed) else 1
+
+
 def split_z(output: str) -> list[str]:
     """Split NUL-separated output of a `-z` command; paths may contain spaces."""
     return [p for p in output.split("\0") if p]
@@ -462,12 +482,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             changed = split_z(_git("diff", "--name-only", "-z", base, branch))
             added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
             findings += impact_findings(impact_paths(changed, added), None)
+        branch = f"wi/{work}/{args.item}"
+        base = _git("merge-base", work, branch).strip()
+        changed = split_z(_git("diff", "--name-only", "-z", base, branch))
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1
     for finding in findings:
         print(finding.line())
-    return 1 if any(f.level == "FAIL" for f in findings) else 0
+    rc = 1 if any(f.level == "FAIL" for f in findings) else 0
+    print(f"TIER: {review_tier(rc, findings, changed)}")
+    return rc
 
 
 if __name__ == "__main__":

@@ -302,3 +302,43 @@ def test_threshold_findings_warn_without_issue_and_pass_with_impact() -> None:
     assert f(["src/a.py"], None) == []
     assert f(["uv.lock"], "requirements")[0].line() == "PASS docs-threshold: requirements"
     assert f(["uv.lock"], "none")[0].level == "FAIL"
+
+
+def _tier(rc: int, findings: list[object], changed: list[str]) -> int:
+    return int(check_item.review_tier(rc, findings, changed))
+
+
+def test_tier_zero_for_docs_tests_and_templates_only() -> None:
+    ok = [check_item.Finding("PASS", "ahead")]
+    assert _tier(0, ok, ["docs/reference/x.md", "README.md"]) == 0
+    assert _tier(0, ok, ["tests/unit/test_a.py"]) == 0
+    assert _tier(0, ok, ["src/budget_planner/web/templates/pages/a.html"]) == 0
+
+
+def test_tier_one_for_code_css_js_or_src_markdown() -> None:
+    ok = [check_item.Finding("PASS", "ahead")]
+    assert _tier(0, ok, ["src/budget_planner/services/a.py"]) == 1
+    assert _tier(0, ok, ["src/budget_planner/web/static/app.css"]) == 1
+    assert _tier(0, ok, ["src/budget_planner/web/static/app.js"]) == 1
+    assert _tier(0, ok, ["src/budget_planner/web/templates/x.py"]) == 1
+    assert _tier(0, ok, ["src/README.md"]) == 1
+    assert _tier(0, ok, ["docs/a.md", "scripts/x.py"]) == 1
+
+
+def test_tier_one_on_failure_or_any_warn() -> None:
+    docs = ["docs/a.md"]
+    assert _tier(1, [check_item.Finding("FAIL", "owned")], docs) == 1
+    new_def = check_item.definition_findings([("src/budget_planner/a.py", "def pub():")])
+    assert _tier(0, new_def, ["tests/unit/test_a.py"]) == 1
+    supp = check_item.suppression_findings([("tests/a.py", "x = 1  # noqa: E501  # why")])
+    assert _tier(0, supp, ["tests/a.py"]) == 1
+    assert _tier(0, [check_item.Finding("WARN", "owned")], docs) == 1
+
+
+def test_adr_new_matches_numbered_and_draft_names() -> None:
+    assert check_item._ADR_NEW.match("docs/adr/NNNN-x.md")
+    assert check_item._ADR_NEW.match("docs/adr/0177-x.md")
+    assert not check_item._ADR_NEW.match("docs/adr/README.md")
+    draft = ["docs/adr/NNNN-x.md"]
+    finding = check_item.check_docs_impact("adr-new", draft, draft)
+    assert finding.level == "PASS"
