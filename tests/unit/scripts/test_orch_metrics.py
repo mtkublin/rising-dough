@@ -54,7 +54,7 @@ def test_every_metric_present(table: dict[str, tuple[str, str, str]]) -> None:
         ("Recovery-agent share", ("33% (2/6)", "-", "-")),
         ("Failed tool calls per agent (worst)", ("20.0% (a1: 1/5)", "<= 2%", "no")),
         ("Agents alive > 5 min after final report", ("1", "0", "no")),
-        ("Local full suites by role agents", ("2", "0", "no")),
+        ("Local full suites by role agents", ("4", "0", "no")),
         ("Last merge to PR ready", ("45 min", "<= 120 min", "yes")),
         ("Operator status questions", ("1", "0", "no")),
     ],

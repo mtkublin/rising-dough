@@ -30,11 +30,6 @@ Record = dict[str, Any]
 # Operator status question: a short human message containing one of these (case-insensitive).
 STATUS_RE = re.compile(r"how many|status|done\?|remaining", re.IGNORECASE)
 STATUS_MAX_LEN = 500
-# A local full suite: just test / just test-fast (not test-e2e), pytest on tests/ or
-# tests/unit|integration as the last argument, or xdist `-n auto`.
-FULL_SUITE_RE = re.compile(
-    r"just test(?:-fast)?(?![\w-])|pytest .*tests/?(?:unit|integration)?\s*$|-n auto"
-)
 ALIVE_AFTER_S = 300
 # Targets from the #200 acceptance criteria.
 MAX_NOTES_PER_ITEM = 6
@@ -266,11 +261,27 @@ def alive_after_report(sub: Subagent) -> bool:
     )
 
 
+def _load_guard_module() -> Any:
+    path = Path(__file__).resolve().parents[1] / "ci" / "agent_guard.py"
+    spec = importlib.util.spec_from_file_location("orch_agent_guard", path)
+    assert spec is not None and spec.loader is not None  # sibling file always exists
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("orch_agent_guard", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def local_full_suites(sub: Subagent) -> int:
+    """Bash commands whose runner kind (the agent guard's classifier) is full, e2e-suite or dir.
+
+    The guard ignores quoted text, heredoc bodies and non-runner first words.
+    """
+    guard = _load_guard_module()
+    suite_kinds = {guard.FULL, guard.E2E_SUITE, guard.DIR}
     return sum(
         1
         for _, b in _tool_uses(sub.records, "Bash")
-        if FULL_SUITE_RE.search(str(b["input"].get("command", "")))
+        if guard.run_kind(guard.strip_heredocs(str(b["input"].get("command", "")))) in suite_kinds
     )
 
 
