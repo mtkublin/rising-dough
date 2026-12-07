@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -402,3 +404,23 @@ def test_read_charter_from_ledger(tmp_path: Path) -> None:
     assert check_item.read_charter("r1", home=tmp_path) == ["auth"]
     assert check_item.read_charter("nope", home=tmp_path) is None
     assert check_item.read_charter("", home=tmp_path) is None
+
+
+def test_every_auth_like_source_file_is_classified() -> None:
+    out = subprocess.run(  # fixed git argv, test only
+        ["git", "ls-files", "src/*.py"],  # noqa: S607  # git on PATH
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=ROOT,
+    ).stdout.split()
+    word = re.compile(
+        r"login|session|password|invite|token|csrf|reauth|webauthn|setup|security|users|rate_limit"
+    )
+    classes = check_item.load_risk_classes()
+    unclassified = [
+        p
+        for p in out
+        if word.search(p) and check_item.risk_findings([p], classes, None)[0].level == "PASS"
+    ]
+    assert unclassified == []

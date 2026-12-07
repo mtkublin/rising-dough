@@ -7,6 +7,7 @@
 globs = [
     "src/budget_planner/web/middleware/security_headers.py",
     "deploy/Caddyfile",
+    ".security-allowlist.yml",
 ]
 why = "Content-Security-Policy and response security headers protect every page."
 
@@ -33,13 +34,32 @@ globs = [
     "src/budget_planner/services/reauth.py",
     "src/budget_planner/services/password_change.py",
     "src/budget_planner/services/rate_limit.py",
+    "src/budget_planner/services/invites.py",
+    "src/budget_planner/services/security_settings.py",
+    "src/budget_planner/services/setup.py",
+    "src/budget_planner/services/users.py",
     "src/budget_planner/adapters/bcrypt_hasher.py",
     "src/budget_planner/repositories/sessions.py",
     "src/budget_planner/repositories/auth_users.py",
     "src/budget_planner/repositories/webauthn.py",
+    "src/budget_planner/repositories/invites.py",
+    "src/budget_planner/repositories/setup.py",
+    "src/budget_planner/repositories/users.py",
+    "src/budget_planner/repositories/rate_limit.py",
+    "src/budget_planner/cli/set_password.py",
     "src/budget_planner/web/auth_*.py",
+    "src/budget_planner/web/*_flow.py",
+    "src/budget_planner/web/*_admin.py",
     "src/budget_planner/web/csrf_token.py",
+    "src/budget_planner/web/security_context.py",
     "src/budget_planner/web/middleware/auth.py",
+    "src/budget_planner/web/middleware/admin.py",
     "src/budget_planner/web/middleware/csrf*.py",
+    "src/budget_planner/web/middleware/must_change_password.py",
+    "src/budget_planner/web/routers/auth.py",
+    "src/budget_planner/web/routers/setup.py",
+    "src/budget_planner/web/routers/settings_password.py",
+    "src/budget_planner/web/routers/settings_security.py",
+    "src/budget_planner/web/routers/settings_users.py",
 ]
 why = "Authentication, sessions and CSRF decide who may see which user's money."
