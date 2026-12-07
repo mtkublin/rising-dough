@@ -169,7 +169,7 @@ def test_teardown_always_runs_once_an_apply_was_attempted() -> None:
     condition = " ".join(str(teardown["if"]).split())
     assert "always()" in condition
     assert "needs.apply-baseline.result != 'skipped'" in condition
-    assert teardown["with"] == {"env": "drill", "destroy": True}
+    assert teardown["with"] == {"lint": False, "env": "drill", "destroy": True}
 
 
 def test_upgrade_ttl_covers_the_longer_run() -> None:

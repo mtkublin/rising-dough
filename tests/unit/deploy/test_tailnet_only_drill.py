@@ -114,8 +114,9 @@ def test_drill_tailnet_name_is_unique_per_run() -> None:
     prod = tf_env.build_env("prod", {}, {}, owner="o", run_id="4242")
     assert drill["TF_VAR_drill_run_id"] == "4242"
     assert prod["TF_VAR_drill_run_id"] == ""
-    # Both terraform.yml jobs export the inputs through the one action.
-    tf = _text(WORKFLOWS / "terraform.yml")
+    # The apply job (terraform.yml) and the PR plan job (terraform-pr.yml) export the inputs
+    # through the one action.
+    tf = _text(WORKFLOWS / "terraform.yml") + _text(WORKFLOWS / "terraform-pr.yml")
     assert tf.count("uses: ./.github/actions/terraform-env") == 2
     restore = _text(WORKFLOWS / "restore-drill.yml")
     assert "DRILL_HOST: budget-planner-drill-${{ github.run_id }}." in restore

@@ -394,6 +394,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: drill
       destroy: true
     secrets: inherit  # pragma: allowlist secret
