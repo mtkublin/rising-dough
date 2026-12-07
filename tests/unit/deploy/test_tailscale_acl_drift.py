@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -105,3 +106,43 @@ def test_settings_check_reports_drift_without_leaking_token() -> None:
 def test_settings_check_passes_when_identical() -> None:
     env = {drift.TOKEN_ENV: "t", drift.OWNER_ENV: OWNER}
     assert settings.check_tailscale_acl(env, lambda _t, _o: []).status == settings.PASS
+
+
+def _envs_api(policy: dict[str, Any], tag_policies: dict[str, list[dict[str, str]]]) -> Any:
+    envs: list[dict[str, Any]] = [
+        {"name": n, "deployment_branch_policy": policy.get(n), "protection_rules": []}
+        for n in ("prod", "prod-tailnet", "prod-plan", "drill", "drill-plan", "drill-teardown")
+    ]
+
+    def api(path: str) -> object:
+        if path.endswith("/environments"):
+            return {"environments": envs}
+        name = path.split("/environments/")[1].split("/", maxsplit=1)[0]
+        return {"branch_policies": tag_policies.get(name, [])}
+
+    return api
+
+
+def _drill_results(api: Any) -> dict[str, str]:
+    results = settings.check_environments(api, "o/r")
+    return {r.name: r.status for r in results if "release drill" in r.name}
+
+
+def test_drill_envs_unrestricted_pass() -> None:
+    got = _drill_results(_envs_api({}, {}))
+
+    assert got == {
+        "env drill: deploys from tag v* (release drill)": settings.PASS,
+        "env drill-plan: deploys from tag v* (release drill)": settings.PASS,
+        "env drill-teardown: deploys from tag v* (release drill)": settings.PASS,
+    }
+
+
+def test_drill_env_restricted_to_main_fails_and_tag_policy_passes() -> None:
+    restricted = {"drill": {"protected_branches": False, "custom_branch_policies": True}}
+    main_only = {"drill": [{"type": "branch", "name": "main"}]}
+    with_tag = {"drill": [{"type": "branch", "name": "main"}, {"type": "tag", "name": "v*"}]}
+
+    key = "env drill: deploys from tag v* (release drill)"
+    assert _drill_results(_envs_api(restricted, main_only))[key] == settings.FAIL
+    assert _drill_results(_envs_api(restricted, with_tag))[key] == settings.PASS

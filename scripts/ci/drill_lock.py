@@ -53,6 +53,9 @@ DRILL_WORKFLOWS = frozenset(
         "drill-sweeper.yml",
         "rollback.yml",
         "replace-rehearsal.yml",
+        # ADR-0177: release.yml holds the `drill` group through its `drill` job. The
+        # caller run itself is excluded by id (own_run_id is the release run's id).
+        "release.yml",
     }
 )
 # GitHub run statuses that mean "bringing up or running".
