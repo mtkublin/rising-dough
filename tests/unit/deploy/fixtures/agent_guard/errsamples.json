@@ -326,5 +326,101 @@
   "expected": "allow",
   "kind": null,
   "note": "main thread untouched"
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest .",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest ./",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest src",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest $DIR",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest $(ls)",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "timeout 600 uv run pytest tests",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "nice uv run pytest tests",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run --with x pytest tests",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv tool run pytest tests",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "(uv run pytest tests)",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "ls tests | xargs pytest",
+  "background": false,
+  "expected": "deny",
+  "kind": "full",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "xargs pytest",
+  "background": false,
+  "expected": "deny",
+  "kind": "full",
+  "note": ""
  }
 ]

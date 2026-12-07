@@ -62,9 +62,14 @@ _VALUE_OPTS = frozenset(
         "--tb", "--durations", "--cov", "--cov-report", "--numprocesses", "--dist",
     }
 )  # fmt: skip
-_LAUNCHERS = frozenset(
-    {"uv", "run", "python", "python3", "env", "time", "nohup", "command", "exec", "xvfb-run"}
-)
+_NON_RUNNERS = frozenset(
+    {
+        "rg", "grep", "egrep", "fgrep", "git", "cat", "ls", "echo", "sed", "awk", "head", "tail",
+        "find", "printf", "gh", "wc", "less", "more", "diff", "cp", "mv", "rm", "mkdir", "touch",
+        "cd", "test", "which", "type", "stat", "file", "tee", "sort", "uniq", "cut", "tr", "jq",
+        "bat", "fd", "tree", "date", "pwd", "basename", "dirname", "realpath", "readlink",
+    }
+)  # fmt: skip
 _ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _REDIR = re.compile(r"^(?:\d*|&)(?:>>?|<)(?P<target>.*)$")
@@ -253,14 +258,19 @@ def _drop_redirects(words: Sequence[str]) -> list[str]:
 
 
 def _pytest_args(tokens: Sequence[str]) -> list[str] | None:
-    """Arguments of a pytest run whose command word is pytest, behind launcher words only."""
-    for i, word in enumerate(tokens):
+    """Arguments of a pytest run: pytest as a command word, unless the command is a non-runner."""
+    words = list(tokens)
+    if words and words[0].startswith("("):
+        words[0] = words[0].lstrip("(")
+        words[-1] = words[-1].rstrip(")")
+        words = [w for w in words if w]
+    if not words or words[0] in _NON_RUNNERS:
+        return None  # rg, git, cat...: pytest is only an argument
+    for i, word in enumerate(words):
         if word == "pytest" or word.endswith("/pytest"):
-            return list(tokens[i + 1 :])
-        if word == "-m" and i + 1 < len(tokens) and tokens[i + 1] == "pytest":
-            return list(tokens[i + 2 :])
-        if not (word in _LAUNCHERS or word.startswith("-") or _ENV.match(word)):
-            return None  # an ordinary command (rg, git, cat...): pytest is only an argument
+            return words[i + 1 :]
+        if word == "-m" and i + 1 < len(words) and words[i + 1] == "pytest":
+            return words[i + 2 :]
     return None
 
 
@@ -277,14 +287,20 @@ def _paths(args: Sequence[str]) -> list[str]:
     return paths
 
 
-def _is_test_path(target: str) -> bool:
-    return target.endswith(".py") or "tests" in target.split("/")
+def _is_non_test_file(target: str) -> bool:
+    """Clearly not a test: under docs/, or a file with a non-.py extension."""
+    if any(c in target for c in "$`("):
+        return False
+    if target == "docs" or target.startswith("docs/"):
+        return True
+    name = target.rsplit("/", maxsplit=1)[-1]
+    return "." in name.strip(".") and not name.endswith(".py")
 
 
 def _path_kind(path: str) -> str | None:
-    """Kind of one pytest path argument; None for a path outside the test tree (not a run)."""
+    """Kind of one pytest path argument; None for a clearly non-test file (not a run)."""
     target = path.split("::", maxsplit=1)[0].rstrip("/")
-    if not _is_test_path(target):
+    if _is_non_test_file(target):
         return None
     e2e = target == "tests/e2e" or target.startswith("tests/e2e/")
     if target.endswith(".py"):
