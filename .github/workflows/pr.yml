@@ -92,11 +92,13 @@ jobs:
     if: needs.changes.outputs.docs-only != 'true'
     uses: ./.github/workflows/visual.yml
 
-  # pip-audit, trivy fs, trivy image (T-CS15 gates the image scan on `image` later).
+  # pip-audit, trivy fs, trivy image (image build + scan only when image inputs changed).
   security:
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     uses: ./.github/workflows/security.yml
+    with:
+      image: ${{ needs.changes.outputs.image == 'true' }}
     permissions:
       contents: read
       security-events: write
