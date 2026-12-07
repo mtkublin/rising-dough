@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DRILL_FILES = ("drill.yml", "drill-sweeper.yml", "replace-rehearsal.yml")
 
+# T-CS31: a plain sweeper dispatch scans; teardown_now or a lock id destroys now.
+MANUAL_TEARDOWN = "(inputs.teardown_now || inputs.force_unlock_lock_id != '')"
+
 
 def _needs(job: dict[str, Any]) -> set[str]:
     needs = job.get("needs") or []
@@ -163,8 +166,10 @@ def test_sweeper_runs_every_15_minutes_and_destroys_conditionally() -> None:
     assert set(jobs["destroy"]["needs"]) == {"drill-lock", "check"}
     condition = " ".join(str(jobs["destroy"]["if"]).split())
     assert "needs.check.outputs.expired == 'true'" in condition
-    assert "github.event_name == 'workflow_dispatch' && inputs.teardown_now" in condition
-    assert jobs["check"]["if"] == "${{ github.event_name == 'schedule' || !inputs.teardown_now }}"
+    assert f"github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN}" in condition
+    assert (
+        jobs["check"]["if"] == f"${{{{ github.event_name == 'schedule' || !{MANUAL_TEARDOWN} }}}}"
+    )
     assert jobs["destroy"]["with"]["destroy"] is True
     assert jobs["destroy"]["with"]["env"] == "drill"
 
@@ -174,13 +179,15 @@ def test_sweeper_manual_dispatch_is_the_targeted_teardown() -> None:
     inputs = _triggers("drill-sweeper.yml")["workflow_dispatch"]["inputs"]
     job = _load("drill-sweeper.yml")["jobs"]["destroy"]
 
-    assert inputs["teardown_now"]["default"] is True
+    assert inputs["teardown_now"]["default"] is False
     assert inputs["force_unlock_lock_id"]["default"] == ""
     assert job["with"] == {
         "lint": False,
         "env": "drill",
         "destroy": True,
-        "sweep_orphans": "${{ github.event_name == 'workflow_dispatch' && inputs.teardown_now }}",
+        "sweep_orphans": (
+            f"${{{{ github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN} }}}}"
+        ),
         "force_unlock_lock_id": "${{ inputs.force_unlock_lock_id }}",
     }
     assert not (WORKFLOWS / "drill-destroy.yml").exists()

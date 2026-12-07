@@ -52,4 +52,4 @@ def test_sweeper_passes_the_input_and_sweeps_on_manual_teardown() -> None:
     call = wf["jobs"]["destroy"]["with"]
     assert call[INPUT] == "${{ inputs.force_unlock_lock_id }}"
     assert "workflow_dispatch" in call["sweep_orphans"]
-    assert "inputs.teardown_now" in call["sweep_orphans"]
+    assert "inputs.teardown_now || inputs.force_unlock_lock_id != ''" in call["sweep_orphans"]
