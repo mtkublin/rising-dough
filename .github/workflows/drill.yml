@@ -22,6 +22,10 @@
 #                 release's own ref. The called workflow fails when any phase fails, so
 #                 `tf-apply-prod` (needs drill) never starts on a bad image. A failing
 #                 teardown also fails the run; the sweeper is the backstop.
+#                 Speed (T-CS28, target <= 15 min excl. queue): Terraform lints in a
+#                 parallel `lint` job, `detect` plans while the baseline boots, the
+#                 expiry is computed beside the image ref, /ready polls every 5 s; the
+#                 phases and what each asserts are unchanged.
 #   mode=explore  a fresh boot of the dispatched ref to browse (builds its own image).
 #                 `ttl_minutes` (15..480, default 60), `keep` (false = tear down right
 #                 after the smoke test), `boot_logs`.
