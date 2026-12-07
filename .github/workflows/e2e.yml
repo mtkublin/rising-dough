@@ -52,7 +52,7 @@ permissions:
   contents: read
 
 # T-CS27: tests/e2e/conftest.py splits whole files by tests/e2e/shard_weights.json
-# (test counts; refresh from the --durations output). The shard count is the matrix length
+# (seconds per file, summed from the --durations output, T-CR07). The shard count is the matrix length
 # of e2e-shard (strategy.job-total); e2e-shards-check repeats it as a literal: keep equal.
 
 jobs:
