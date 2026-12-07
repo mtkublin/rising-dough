@@ -165,6 +165,11 @@ merge-item ID MSG:
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
+# The only definition of green for a sha (T-OR10): all checks concluded, required ones succeeded, advisory ones succeeded or waived with a reason.
+# just pr-green <sha> [--pr N] [--base <sha>] [--waivers waivers.toml] [--required NAME]
+pr-green SHA *FLAGS:
+    uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
+
 # Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
 # just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
 check-handoff DIR *FLAGS:
