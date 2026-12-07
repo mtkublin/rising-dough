@@ -15,7 +15,7 @@ release published (tag vX.Y.Z)
   release.yml  (concurrency: release-prod)
     guard         -> tag is SemVer and an ancestor of origin/main
     ci            -> ci.yml        (workflow_call)
-    build         -> build.yml     (needs ci; also tags the image vX.Y.Z; outputs image-tag, image-digest, image-ref)
+    build         -> build.yml     (needs guard only; also tags the image vX.Y.Z; outputs image-tag, image-digest, image-ref)
     tf-apply-prod -> terraform.yml (needs build; env prod = required reviewers; image_ref = vX.Y.Z@sha256:<digest>;
                                     waits for the host agent status, auto-rollback on failure; ADR-0111)
 ```
@@ -34,7 +34,7 @@ Columns: capability, workflow, entry point (trigger, inputs), used by, verdict.
 | Visual baselines update | `visual.yml` | dispatch (`update_baselines`) | orchestrator (`SKILL.md`: only an agent commits baselines); `tests/visual/README.md`; `docs/reference/ui-harness.md` | keep (survives the `pr.yml` merge) |
 | Security scans (pip-audit, trivy fs, trivy image) | `security.yml` | `workflow_call`; `push` main; weekly cron | `pr.yml`; `justfile` (local mirror); `docs/reference/runbooks/security-audit-log.md`; `operator-checklist.md` | keep; the PR run is `pr.yml` (T-CS25); one trivy scan per target (JSON, `trivy convert` to SARIF and table); input `image`: trivy-image and its docker build run on a PR only when image inputs changed, always on main push and cron (T-CS15) |
 | Release upgrade drill (ADR-0177, ADR-0149) | `drill.yml` | `workflow_call` from `release.yml` job `drill` (input `image_ref` = the release's `tag@digest`; skips the internal `ci` and `build`) | `release.yml`; `docs/reference/runbooks/drill.md`, `deploy.md`; `tests/unit/deploy/test_drill_workflows.py`, `test_drill_gate_upgrade.py` | keep; `tf-apply-prod` needs it |
-| Release (the only prod path) | `release.yml` | release published (tag `vX.Y.Z` on `main`); dispatch (`tag`) | operator; `docs/reference/runbooks/deploy.md`; `operator-checklist.md`; `scripts/ci/ref_guard.py`; `tests/unit/deploy/test_release_approval.py` | keep (guard, ci, build, drill, tf-apply-prod; ADR-0177) |
+| Release (the only prod path) | `release.yml` | release published (tag `vX.Y.Z` on `main`); dispatch (`tag`) | operator; `docs/reference/runbooks/deploy.md`; `operator-checklist.md`; `scripts/ci/ref_guard.py`; `tests/unit/deploy/test_release_approval.py` | keep (guard; ci, build->drill in parallel; tf-apply-prod needs all; ADR-0177) |
 | Build and sign image | `build.yml` | `workflow_call`; dispatch (main or `v*` tag on main); cosign keyless | `release.yml`; `drill.yml`; `docs/reference/runbooks/image-retention.md`; `tests/unit/deploy/test_build_workflow.py`; `test_cosign_identity.py` | keep |
 | Terraform plan/apply/destroy, all envs | `terraform.yml` | `pull_request` (fmt, validate, tflint, masked plan; paths `terraform/**`); `workflow_call` inputs `env`, `image_ref`, `rollback`, `replace`, `destroy`, `force_unlock_lock_id`, `sweep_orphans`, `drill_expires_at`, `boot_log_upload`, `setup_token_hash`, `reuse_drill_run_id`, `drill_run_id`, `drill_root_volume_type`, `restore_source`, `drill_allow_empty_db`, `terraform_ref` | `release.yml`; `rollback.yml`; every drill workflow; `scripts/ci/ref_guard.py`, `mask_plan.py`, `tf_env.py`; `tests/architecture/test_ci_terraform_inputs.py` | keep |
 | Rollback prod | `rollback.yml` | dispatch (`env`, `target` = `vX.Y.Z` or `sha-...`, empty = previous ref in state; `drill_run_id`); applies through `terraform.yml` with `rollback: true` | operator; `docs/reference/runbooks/rollback.md`, `deploy.md`, `restore.md`, `host-state-migration.md` | keep |
@@ -72,7 +72,7 @@ Drill flows (T-D90, `drill.yml`; concurrency group `drill` shared with
 `restore-drill.yml`, `drill-sweeper.yml`, `drill-destroy.yml`):
 
 ```
-release.yml: guard -> ci -> build -> drill (workflow_call, image_ref) -> tf-apply-prod
+release.yml: guard -> ci | guard -> build -> drill (workflow_call, image_ref); ci, build, drill -> tf-apply-prod
   drill.yml mode=upgrade: drill-lock -> image -> ttl; baseline -> apply-baseline -> smoke-baseline
     -> seed -> detect -> writer -> apply-upgrade -> converge -> verify -> apply-rollback
     -> verify-rollback; teardown (always() once an apply was attempted) -> tailnet-cleanup
