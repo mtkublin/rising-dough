@@ -11,18 +11,16 @@ name: Security
 # Third-party actions are pinned by 40-hex SHA; bump quarterly alongside
 # the pre-commit stack.
 
+# ADR-0176: the PR run is pr.yml calling this workflow (workflow_call); the push and
+# cron legs stay. The concurrency group lives in the caller (pr.yml).
 on:
-  pull_request:
+  workflow_call:
   push:
     branches: [main]
   schedule:
     # Weekly Monday 06:00 UTC — catches newly disclosed CVEs against
     # dependencies that were quiet when the PR landed.
     - cron: '0 6 * * 1'
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   # ---------------------------------------------------------------------------
