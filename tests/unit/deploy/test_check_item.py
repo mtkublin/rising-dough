@@ -354,3 +354,51 @@ def test_adr_new_matches_numbered_and_draft_names() -> None:
     draft = ["docs/adr/NNNN-x.md"]
     finding = check_item.check_docs_impact("adr-new", draft, draft)
     assert finding.level == "PASS"
+
+
+_CLASSES = {"auth": ["src/budget_planner/services/auth.py"], "migrations": ["migrations/*"]}
+
+
+def test_risk_declared_class_passes() -> None:
+    got = check_item.risk_findings(["migrations/0099_x.sql"], _CLASSES, ["migrations"])
+    assert [f.line() for f in got] == ["PASS risk-class: migrations declared in the run charter"]
+
+
+def test_risk_undeclared_class_fails() -> None:
+    got = check_item.risk_findings(
+        ["migrations/0099_x.sql", "src/budget_planner/services/auth.py"], _CLASSES, ["auth"]
+    )
+    assert [f.line() for f in got] == [
+        "PASS risk-class: auth declared in the run charter",
+        "FAIL risk-class: migrations not declared in the run charter (migrations/0099_x.sql)",
+    ]
+
+
+def test_risk_no_charter_warns_with_classes() -> None:
+    got = check_item.risk_findings(["migrations/0099_x.sql"], _CLASSES, None)
+    assert [f.line() for f in got] == [
+        "WARN risk-class: no run charter; risk classes not checked (migrations)"
+    ]
+
+
+def test_risk_no_match_passes() -> None:
+    got = check_item.risk_findings(["docs/a.md"], _CLASSES, None)
+    assert [f.line() for f in got] == ["PASS risk-class: no risk-class path changed"]
+    assert check_item.risk_findings(["docs/a.md"], _CLASSES, [])[0].level == "PASS"
+
+
+def test_risk_classes_toml_is_well_formed() -> None:
+    classes = check_item.load_risk_classes()
+    assert set(classes) == {"csp-headers", "infra-drill-workflows", "migrations", "auth"}
+    assert all(globs for globs in classes.values())
+    got = check_item.risk_findings(["migrations/0001_schema_meta.sql"], classes, [])
+    assert got[0].level == "FAIL"
+
+
+def test_read_charter_from_ledger(tmp_path: Path) -> None:
+    state = tmp_path / ".cache/budget-orch/r1/state.json"
+    state.parent.mkdir(parents=True)
+    state.write_text('{"charter": ["auth"]}')
+    assert check_item.read_charter("r1", home=tmp_path) == ["auth"]
+    assert check_item.read_charter("nope", home=tmp_path) is None
+    assert check_item.read_charter("", home=tmp_path) is None
