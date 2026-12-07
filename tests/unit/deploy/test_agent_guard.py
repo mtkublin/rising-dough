@@ -140,7 +140,6 @@ def test_tester_runs_suites() -> None:
         "until mkdir /tmp/ui-redesign-heavy.lock 2>/dev/null; do sleep 20; done",
         "while ! grep -q passed out.log; do sleep 5; done",
         "sleep 60",
-        "gh run watch 45452392502 --exit-status",
     ],
 )
 def test_foreground_waits_are_denied(command: str) -> None:

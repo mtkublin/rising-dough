@@ -20,6 +20,7 @@ You audit the frontend change of ONE item in its existing worktree (CLAUDE.md "F
 ## Rules
 - Do not edit templates, CSS or code. A finding goes in the report; the orchestrator sends it back to the implementer.
 - A non-zero diagnostic is blocking unless the brief says it is pre-existing on `<MAIN>` (then check it is also there on `<MAIN>` and say so).
+- Never watch or wait for CI (no `gh run watch`; the guard denies it): the orchestrator's watcher tracks runs.
 - Autonomous; no confirmation questions.
 - Waits (server start, a long capture run) go in a background Bash call; a foreground `sleep` over 30 s is denied. No test suites; the guard stops audits and locks after 45 min of active time: commit the record of what was audited and report `BLOCKED` with the rest.
 

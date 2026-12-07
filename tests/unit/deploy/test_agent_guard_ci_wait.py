@@ -1,0 +1,61 @@
+"""agent_guard: role agents never watch CI (ADR-0177 §2, T-OR04); quoted text is not a wait."""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("agent_guard", ROOT / "scripts/ci/agent_guard.py")
+assert _spec is not None and _spec.loader is not None
+guard = importlib.util.module_from_spec(_spec)
+sys.modules["agent_guard"] = guard
+_spec.loader.exec_module(guard)
+
+FRESH = guard.AgentState()
+HEREDOC_COMMIT = "git commit -F - <<'EOF'\nfix\n\nsleep 300 and gh run watch 7\nEOF"
+
+
+def _reason(role: str | None, command: str, background: bool = False) -> str | None:
+    reason: str | None = guard.decide_pre(role, command, background, FRESH).reason
+    return reason
+
+
+@pytest.mark.parametrize("role", sorted(guard.ROLES))
+@pytest.mark.parametrize("background", [False, True])
+def test_gh_run_watch_is_denied_for_every_role(role: str, background: bool) -> None:
+    reason = _reason(role, "gh run watch 123 --exit-status", background)
+    assert reason == guard.CI_WATCH_REASON
+    assert reason is not None
+    assert re.search(r"`gh run view <id> --json conclusion,headSha`$", reason)
+
+
+def test_gh_run_watch_in_a_chain_is_denied() -> None:
+    assert _reason("implementer", "git push && gh run watch 9", True) == guard.CI_WATCH_REASON
+
+
+def test_main_thread_may_watch() -> None:
+    assert _reason(None, "gh run watch 123") is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git commit -m "sleep 60 then gh run watch"',
+        "git commit -m 'do not gh run watch 5'",
+        HEREDOC_COMMIT,
+        'echo "until x; do sleep 20; done"',
+    ],
+)
+def test_quoted_text_is_not_a_wait(command: str) -> None:
+    assert _reason("implementer", command) is None
+
+
+def test_foreground_sleep_still_denied() -> None:
+    assert _reason("implementer", "sleep 60") == guard.WAIT_REASON
+    assert _reason("implementer", "sleep 60", background=True) is None
+    assert _reason("implementer", 'git commit -m "x"; sleep 60') == guard.WAIT_REASON

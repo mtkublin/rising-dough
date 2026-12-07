@@ -228,7 +228,7 @@
   "command": "gh run watch 123",
   "background": false,
   "expected": "deny",
-  "kind": "wait",
+  "kind": "ci-watch",
   "note": ""
  },
  {

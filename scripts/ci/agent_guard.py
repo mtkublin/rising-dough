@@ -77,6 +77,7 @@ _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
+_QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
 _RETIRED = re.compile(
@@ -99,6 +100,11 @@ WAIT_REASON = (
     "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
     "Allowed, with run_in_background: true: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
+CI_WATCH_REASON = (
+    "agent_guard: role agents never watch CI (ADR-0177 §2): report now, the orchestrator's "
+    "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
+    "once, allowed: `gh run view <id> --json conclusion,headSha`"
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
@@ -366,10 +372,21 @@ def too_many_workers(segment: str) -> bool:
     return False
 
 
+def unquoted(text: str) -> str:
+    """Text with quoted strings emptied: a message that mentions `sleep 60` is not a wait."""
+    return _QUOTED.sub('""', text)
+
+
+def watches_ci(text: str) -> bool:
+    """Whether an (unquoted, heredoc-free) command runs `gh run watch`."""
+    return bool(_GH_WATCH.search(unquoted(text)))
+
+
 def foreground_wait(text: str) -> bool:
-    if _LOOP_WAIT.search(text) or _GH_WATCH.search(text):
+    plain = unquoted(text)
+    if _LOOP_WAIT.search(plain):
         return True
-    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(text))
+    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(plain))
 
 
 def advance(state: AgentState, now: float) -> AgentState:
@@ -475,8 +492,11 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
         return Decision(None)
     text = strip_heredocs(command)
     parts = segments(text)
-    if any(too_many_workers(p) for p in parts):
-        return Decision(WORKERS_REASON)
+    refused = CI_WATCH_REASON if watches_ci(text) else None
+    if refused is None and any(too_many_workers(p) for p in parts):
+        refused = WORKERS_REASON
+    if refused is not None:
+        return Decision(refused)
     kind = worst(k for k in (run_kind(p) for p in parts) if k is not None)
     waits = not background and foreground_wait(text)
     heavy = kind is not None or bool(_LOCK.search(text) or _AUDIT.search(text))
