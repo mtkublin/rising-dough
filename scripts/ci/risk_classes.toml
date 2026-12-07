@@ -1,0 +1,65 @@
+# Risk classes (T-OR20, decision D6 on #200): paths whose change needs a deliberate
+# decision. A run charter (`just orch charter set <class>...`) declares which classes the
+# run may touch; `check_item.py` FAILs a changed path whose class is not declared.
+# Globs are fnmatch patterns on repo-relative paths (`*` crosses `/`).
+
+[csp-headers]
+globs = [
+    "src/budget_planner/web/middleware/security_headers.py",
+    "deploy/Caddyfile",
+    ".security-allowlist.yml",
+]
+why = "Content-Security-Policy and response security headers protect every page."
+
+[infra-drill-workflows]
+globs = [
+    "terraform/*",
+    ".github/workflows/*",
+    "scripts/ci/drill*.py",
+    "deploy/*",
+]
+why = "Infra, drill and release pipelines act on prod and shared cloud resources."
+
+[migrations]
+globs = [
+    "migrations/*",
+    "src/budget_planner/db/migrate.py",
+    "src/budget_planner/db/startup_migrate.py",
+]
+why = "Schema changes are applied to the prod database and are costly to reverse."
+
+[auth]
+globs = [
+    "src/budget_planner/services/auth.py",
+    "src/budget_planner/services/reauth.py",
+    "src/budget_planner/services/password_change.py",
+    "src/budget_planner/services/rate_limit.py",
+    "src/budget_planner/services/invites.py",
+    "src/budget_planner/services/security_settings.py",
+    "src/budget_planner/services/setup.py",
+    "src/budget_planner/services/users.py",
+    "src/budget_planner/adapters/bcrypt_hasher.py",
+    "src/budget_planner/repositories/sessions.py",
+    "src/budget_planner/repositories/auth_users.py",
+    "src/budget_planner/repositories/webauthn.py",
+    "src/budget_planner/repositories/invites.py",
+    "src/budget_planner/repositories/setup.py",
+    "src/budget_planner/repositories/users.py",
+    "src/budget_planner/repositories/rate_limit.py",
+    "src/budget_planner/cli/set_password.py",
+    "src/budget_planner/web/auth_*.py",
+    "src/budget_planner/web/*_flow.py",
+    "src/budget_planner/web/*_admin.py",
+    "src/budget_planner/web/csrf_token.py",
+    "src/budget_planner/web/security_context.py",
+    "src/budget_planner/web/middleware/auth.py",
+    "src/budget_planner/web/middleware/admin.py",
+    "src/budget_planner/web/middleware/csrf*.py",
+    "src/budget_planner/web/middleware/must_change_password.py",
+    "src/budget_planner/web/routers/auth.py",
+    "src/budget_planner/web/routers/setup.py",
+    "src/budget_planner/web/routers/settings_password.py",
+    "src/budget_planner/web/routers/settings_security.py",
+    "src/budget_planner/web/routers/settings_users.py",
+]
+why = "Authentication, sessions and CSRF decide who may see which user's money."

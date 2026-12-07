@@ -168,3 +168,16 @@ def test_no_repo_file_written(home: Path) -> None:
     _run(["--run", "r1", "status"])
     assert _porcelain() == before
     assert (home / ".cache/budget-orch/r1/state.json").exists()
+
+
+def test_charter_set_round_trip(home: Path) -> None:
+    assert _run(["--run", "r1", "charter", "set", "auth", "migrations"])[0] == 0
+    assert _state(home)["charter"] == ["auth", "migrations"]
+    assert _run(["--run", "r1", "charter", "set", "csp-headers"])[0] == 0
+    assert _state(home)["charter"] == ["csp-headers"]
+    assert lg.load("r1").charter == ("csp-headers",)
+
+
+def test_charter_set_rejects_unknown_class(home: Path) -> None:
+    assert _run(["--run", "r1", "charter", "set", "auth", "bogus"])[0] == 1
+    assert not (home / ".cache/budget-orch/r1/state.json").exists()

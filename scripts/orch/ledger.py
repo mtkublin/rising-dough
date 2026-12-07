@@ -4,7 +4,8 @@ Run state (items, deferred questions, decisions) lives outside the repo in
 ``$HOME/.cache/budget-orch/<run>/state.json``; every write is atomic. Stdlib only.
 The clock, the ``gh`` runner and the worktree lister are injected for tests.
 
-CLI: ``just orch [--run NAME] item add|move ... | question add | decision add | status [--line]``.
+CLI: ``just orch [--run NAME] item add|move ... | question add | decision add |
+charter set <class>... | status [--line]``.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
@@ -23,6 +25,7 @@ from typing import Any
 
 STAGES = ("queued", "in-flight", "review", "merged", "blocked")
 
+RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
 GhRunner = Callable[[str], list[dict[str, Any]]]
 WorktreeLister = Callable[[], list[str]]
 
@@ -146,6 +149,8 @@ def _parser() -> argparse.ArgumentParser:
     for name in ("question", "decision"):
         q = sub.add_parser(name, parents=[common]).add_subparsers(dest="sub", required=True)
         q.add_parser("add", parents=[common]).add_argument("text")
+    ch = sub.add_parser("charter", parents=[common]).add_subparsers(dest="sub", required=True)
+    ch.add_parser("set", parents=[common]).add_argument("classes", nargs="+")
     st = sub.add_parser("status", parents=[common])
     st.add_argument("--line", action="store_true")
     return p
@@ -171,6 +176,12 @@ def _item_move(state: Run, args: argparse.Namespace) -> Run:
 def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if args.cmd == "item":
         return _item_add(state, args) if args.sub == "add" else _item_move(state, args)
+    if args.cmd == "charter":
+        known = tomllib.loads(RISK_CLASSES.read_text())
+        bad = [c for c in args.classes if c not in known]
+        if bad:
+            raise ValueError(f"unknown risk class {', '.join(bad)} (known: {', '.join(known)})")
+        return replace(state, charter=tuple(dict.fromkeys(args.classes)))
     if args.cmd == "question":
         q = Question(text=args.text, added_at=now.isoformat(timespec="seconds"))
         return replace(state, questions=(*state.questions, q))
