@@ -65,6 +65,11 @@ from budget_planner.services.recurring_formula import (
     rt_expand,
 )
 from budget_planner.services.recurring_overrides import apply_overrides
+from budget_planner.services.recurring_promotion import (
+    CannotPromoteSkippedError,
+    PromotionEdits,
+    apply_override,
+)
 from budget_planner.services.recurring_rules import (
     create_rule,
     deactivate_rule,
@@ -80,29 +85,12 @@ from budget_planner.services.recurring_rules import (
 # ---------------------------------------------------------------------------
 # Promotion edit DTO + error classes
 # ---------------------------------------------------------------------------
-@dataclass(frozen=True, slots=True)
-class PromotionEdits:
-    """Explicit per-call overrides merged on top of override + default values."""
-
-    operation_date: dt.date | None = None
-    amount_minor: int | None = None
-    description: str | None = None
-
-
 class RecurringNotFoundError(LookupError):
     """Raised when the rule_id does not exist (or is soft-deleted)."""
 
 
 class InactiveRecurringError(RuntimeError):
     """Raised when attempting to promote an inactive (deactivated) rule."""
-
-
-class CannotPromoteSkippedError(RuntimeError):
-    """Raised when the next-due occurrence has a ``state=skipped`` override.
-
-    The user must first delete the override (or wait for next_due to
-    advance via ``skip_and_advance``) before promoting the rule.
-    """
 
 
 class StaleOccurrenceError(ConflictError):
@@ -254,26 +242,6 @@ def _load_active_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> R
     return rule
 
 
-def _apply_override(
-    match: RecurringOverride | None,
-    rule: RecurringRule,
-    *,
-    amount: int,
-    description: str,
-    due_date: dt.date,
-) -> tuple[int, str, dt.date]:
-    """Merge an ``overridden`` row over the rule defaults; a ``skipped`` one cannot promote."""
-    if match is None:
-        return amount, description, due_date
-    if match.state is OverrideState.SKIPPED:
-        raise CannotPromoteSkippedError(rule.id)
-    return (
-        amount if match.amount_override is None else match.amount_override,
-        description if match.description_override is None else match.description_override,
-        due_date if match.date_override is None else match.date_override,
-    )
-
-
 def _promotion_values(
     conn: sqlite3.Connection,
     user_id: int,
@@ -293,7 +261,7 @@ def _promotion_values(
         raise ValidationError(
             f"{exc} \N{EM DASH} edit the formula or override this occurrence"
         ) from exc
-    default_amount, default_description, effective_date = _apply_override(
+    default_amount, default_description, effective_date = apply_override(
         match,
         rule,
         amount=live_amount,
