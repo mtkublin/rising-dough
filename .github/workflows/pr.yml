@@ -69,6 +69,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       shifted_clock: ${{ needs.changes.outputs.docs-only != 'true' }}
+      docs_only: ${{ needs.changes.outputs.docs-only == 'true' }}
 
   e2e:
     needs: changes
