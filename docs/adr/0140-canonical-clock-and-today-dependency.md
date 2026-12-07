@@ -1,6 +1,6 @@
 # ADR-0140: One Clock, a `today` Dependency, and One Rounding Helper Module
 
-- **Status**: Accepted
+- **Status**: Accepted; amendment 2026-11-23 item 4 amended by [ADR-0176](0176-ci-shape-release-drill-and-single-pr-gate.md)
 - **Date**: 2026-11-21
 - **Amends**: [ADR-0007](0007-timezone-handling.md) (the display-zone "today" is now computed in one place), [ADR-0006](0006-multi-currency-model.md) (amendment 2026-11-21: rounding helpers and timestamp format)
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0139](0139-canonical-fx-converter-cache-only-one-missing-rate-policy.md)
