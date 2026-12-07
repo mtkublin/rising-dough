@@ -44,6 +44,7 @@ Columns: capability, workflow, entry point (trigger, inputs), used by, verdict.
 | Explore drill (throwaway VM, TTL) | `drill.yml` | dispatch `mode=explore` (`ttl_minutes`, `keep`, `setup_token_hash`, `boot_logs`, `force`) | operator; `docs/reference/runbooks/drill.md`, `deploy.md`, `tailscale-ssh.md` | keep (builds its own image) |
 | Drill TTL sweep and manual teardown | `drill-sweeper.yml` | cron `*/15` (scan); dispatch (plain = the scan; `teardown_now=true` or a `force_unlock_lock_id` = destroy now with `sweep_orphans`) | schedule; operator; `docs/reference/runbooks/drill.md`, `break-glass.md`, `github-settings.md`; `scripts/ci/drill_orphans.py`, `drill_lock.py`; `tests/architecture/test_drill_force_unlock_input.py` | keep |
 | Restore drill (monthly) | `restore-drill.yml` | cron monthly; dispatch (`force`) | schedule; `docs/reference/runbooks/restore.md`, `restore-log.md`, `key-rotation.md`; `scripts/ci/restore_log_entry.py` | keep |
+| Drill lock (shared, T-CS32a) | `drill-lock.yml` | `workflow_call` (input `force`) | `drill.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `scripts/ci/drill_lock.py`; `tests/unit/deploy/test_drill_lock.py` | keep (ADR-0115) |
 | VM-replacement rehearsal | `replace-rehearsal.yml` | dispatch only (T-D156, ADR-0127 section 7) | operator before a host change; `docs/reference/runbooks/deploy.md`, `drill.md`; `scripts/ci/rehearsal_marker.sh`; `tests/unit/deploy/test_replace_rehearsal.py` | keep |
 | Tailnet node cleanup (drill, prod) | `tailnet-cleanup.yml` | `workflow_call` (`env`: drill default, prod) | `drill.yml`, `drill-sweeper.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `release.yml` job `tailnet-cleanup-prod` (after a VM replacement); `tests/unit/deploy/test_tailnet_drill_cleanup.py` | keep (ADR-0117) |
 | Image retention (GHCR) | `image-retention.yml` | weekly cron; dispatch (`dry_run`, default true); deletes on schedule only when var `IMAGE_RETENTION_ENABLED` is true | schedule; `docs/reference/runbooks/image-retention.md`; `scripts/ghcr_retention.py` | keep |
@@ -58,8 +59,11 @@ Uptime monitoring is not a workflow (no scheduled prod probe exists).
 
 | Action | Purpose | Used by |
 |---|---|---|
-| `drill-ready` | wait for the drill's `/ready` and the host agent generation and image ref | `drill.yml` |
-| `drill-ssh` | join the tailnet as `tag:ci` and wait for operator SSH; every calling step is time-bounded (`tests/architecture/test_drill_ssh_timeout.py`) | `drill.yml`, `replace-rehearsal.yml`; `docs/reference/prod-access.md` |
+| `drill-ready` | wait for the drill's `/ready` and the host agent generation and image ref (`agent-timeout`, `require-restore`) | `drill.yml`, `restore-drill.yml` |
+| `drill-expiry` | validate the drill lifetime (15..480 min) and emit the `expires-at` tag | `drill.yml`, `replace-rehearsal.yml` |
+| `drill-ssh` | SSH agent, `tailnet-join`, host keys and operator SSH; every calling step is time-bounded (`tests/architecture/test_drill_ssh_timeout.py`) | `drill.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `docs/reference/prod-access.md` |
+| `resolve-release-image` | digest-pinned image ref of the newest release (or `main`) | `restore-drill.yml`, `replace-rehearsal.yml` |
+| `tailnet-join` | the one pinned `tailscale/github-action` step, as `tag:ci` | `drill.yml`, `drill-ssh` |
 | `terraform-env` | export the Terraform inputs as `TF_VAR_*` (`scripts/ci/tf_env.py`) | `terraform.yml`, `drill.yml` |
 
 ## Verdicts

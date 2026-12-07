@@ -41,30 +41,12 @@ jobs:
   # T-D138 (ADR-0115): FIRST job, as in drill.yml.
   drill-lock:
     name: drill lock
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: drill-teardown # ungated; holds SCW_SECRET_KEY and TS_CLEANUP_*
+    # One implementation: drill-lock.yml (T-CS32a).
     permissions:
       contents: read
       actions: read
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
-      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
-      TS_CLEANUP_CLIENT_ID: ${{ secrets.TS_CLEANUP_CLIENT_ID }}
-      TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
-      DRILL_LOCK_FORCE: "false"
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/ci/drill_lock.py
-            scripts/tailnet_drill_cleanup.py
-
-      - name: Acquire drill lock
-        run: python3 scripts/ci/drill_lock.py
+    uses: ./.github/workflows/drill-lock.yml
+    secrets: inherit  # pragma: allowlist secret
 
   # The newest GitHub release (prod's line), as restore-drill.yml. Agent, compose
   # and restore guard come from this branch's Terraform, not from the image.
@@ -84,24 +66,24 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          sparse-checkout: scripts/ci/host_release.py
+          sparse-checkout: |
+            scripts/ci/host_release.py
+            .github/actions/resolve-release-image
+            .github/actions/drill-expiry
 
       - name: Resolve app image
         id: image
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE: ghcr.io/${{ github.repository_owner }}/budget-planner
-        run: |
-          set -euo pipefail
-          TAG="$(gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // empty')"
-          TAG="${TAG:-main}"
-          echo "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin >/dev/null
-          python3 scripts/ci/host_release.py resolve-ref --image "${IMAGE}" --tag "${TAG}" | tee -a "$GITHUB_OUTPUT"
+        uses: ./.github/actions/resolve-release-image
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          image: ghcr.io/${{ github.repository_owner }}/budget-planner
 
       # Sweeper backstop if teardown fails (T-D90).
       - name: Compute expires-at
         id: ttl
-        run: echo "expires_at=$(date -u -d '+120 minutes' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/drill-expiry
+        with:
+          minutes: "120"
 
   apply-empty:
     name: apply (empty bucket, allow_empty_db=false)

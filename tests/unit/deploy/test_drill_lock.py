@@ -287,12 +287,38 @@ def test_force_input_defaults_false(name: str) -> None:
 )
 def test_lock_job_shape(name: str, check_vm: str | None) -> None:
     job = _jobs(name)["drill-lock"]
+    if check_vm is None:
+        # T-CS32a: one implementation, the reusable drill-lock.yml (ungated drill-teardown).
+        assert job["uses"] == "./.github/workflows/drill-lock.yml"
+        assert job["secrets"] == "inherit"  # pragma: allowlist secret
+        assert job["permissions"] == {"contents": "read", "actions": "read"}
+        assert set(job.get("with", {})) <= {"force"}
+        job = _jobs("drill-lock.yml")["lock"]
 
     assert job["environment"] == "drill-teardown"
     assert job["permissions"] == {"contents": "read", "actions": "read"}
     run = " ".join(str(s.get("run", "")) for s in job["steps"])
     assert "python3 scripts/ci/drill_lock.py" in run
     assert job["env"].get("DRILL_LOCK_CHECK_VM") == check_vm
+
+
+def test_shared_lock_workflow_forwards_force_and_the_secrets() -> None:
+    loaded: dict[Any, Any] = yaml.safe_load((WORKFLOWS / "drill-lock.yml").read_text())
+    triggers = loaded[True] if True in loaded else loaded["on"]
+    force = triggers["workflow_call"]["inputs"]["force"]
+    env = _jobs("drill-lock.yml")["lock"]["env"]
+
+    assert force["type"] == "boolean" and force["default"] is False
+    assert env["DRILL_LOCK_FORCE"] == "${{ inputs.force }}"
+    assert {k: v for k, v in env.items() if "secrets." in v} == {
+        "SCW_SECRET_KEY": "${{ secrets.SCW_SECRET_KEY }}",
+        "SCW_DEFAULT_PROJECT_ID": "${{ secrets.SCW_DEFAULT_PROJECT_ID }}",
+        "TS_CLEANUP_CLIENT_ID": "${{ secrets.TS_CLEANUP_CLIENT_ID }}",
+        "TS_CLEANUP_SECRET": "${{ secrets.TS_CLEANUP_SECRET }}",
+    }
+    assert _jobs("restore-drill.yml")["drill-lock"]["with"] == {"force": "${{ inputs.force }}"}
+    assert _jobs("drill.yml")["drill-lock"]["with"] == {"force": "${{ inputs.force }}"}
+    assert "with" not in _jobs("replace-rehearsal.yml")["drill-lock"]
 
 
 def test_release_run_holds_the_drill_group_but_never_matches_itself() -> None:
