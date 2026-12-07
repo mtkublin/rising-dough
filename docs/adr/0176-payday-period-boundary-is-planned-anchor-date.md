@@ -1,6 +1,6 @@
 # ADR-0176: The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-07
 - **Supersedes**: the window rule of [ADR-0041](historical/0041-budget-period-anchor-window.md) ("only money that has actually landed resets the window") and the payday-only exception of [ADR-0138](historical/0138-half-open-budget-period-window.md) §4
 - **Related**: ADR-0138 (half-open `[start, end)` window, unchanged), ADR-0064, ADR-0087
