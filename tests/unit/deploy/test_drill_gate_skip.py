@@ -46,6 +46,34 @@ def test_non_deploy_changes_skip(paths: list[str]) -> None:
     assert offenders == []
 
 
+def test_release_bookkeeping_with_docs_budget_skips() -> None:
+    paths = [
+        "docs/CHANGELOG.md",
+        "docs/adr/0174-host-resource-health-path.md",
+        "docs/adr/README.md",
+        "docs/audits/.gitkeep",
+        "docs/reference/release-and-environments.md",
+        "tests/architecture/data/docs_budget.toml",
+    ]
+    assert skip.classify(paths) == ("skip", [])
+
+
+def test_docs_budget_alone_skips() -> None:
+    assert skip.classify(["tests/architecture/data/docs_budget.toml"]) == ("skip", [])
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "tests/architecture/data/other.toml",
+        "tests/architecture/data/docs_budget.toml.bak",
+        "tests/architecture/data/known_broken_links.toml",
+    ],
+)
+def test_other_architecture_data_still_gates(path: str) -> None:
+    assert skip.classify(["docs/CHANGELOG.md", path]) == ("gate", [path])
+
+
 @pytest.mark.parametrize(
     "path",
     [
