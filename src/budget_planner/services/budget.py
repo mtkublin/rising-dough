@@ -36,6 +36,7 @@ from budget_planner.domain.periods import (
     MONTHS_IN_YEAR,
     PeriodWindow,
     clamp_day,
+    following_windows,
     month_bounds,
     next_month_start,
     period_from_boundaries,
@@ -64,6 +65,8 @@ from budget_planner.services.budget_lines import (
 from budget_planner.services.recurring_formula import formula_fx_for
 
 logger = logging.getLogger(__name__)
+
+_MAX_WINDOW_DAYS = 31  # a pay period is about one month; sizes the anchor-expansion horizon
 
 
 def planned_base_amounts(
@@ -328,14 +331,39 @@ def current_period(conn: sqlite3.Connection, user_id: int, today: date) -> Perio
     plus landed anchor income (``min(planned, landed)`` for a promoted occurrence). No anchor
     category gives the calendar month.
     """
+    return period_from_boundaries(_anchor_boundaries(conn, user_id, today), today)
+
+
+def _anchor_boundaries(
+    conn: sqlite3.Connection,
+    user_id: int,
+    today: date,
+    horizon_days: int = income_svc.DEFAULT_HORIZON_DAYS,
+) -> tuple[date, ...]:
+    """Landed + expanded income-anchor dates; empty without an anchor category."""
     anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
     if anchor is None:
-        return period_from_boundaries((), today)
-    boundaries = (
+        return ()
+    return (
         *income_svc.landed_boundary_dates(conn, user_id, anchor.id),
-        *income_svc.anchor_occurrence_dates(conn, user_id, anchor.id, today=today),
+        *income_svc.anchor_occurrence_dates(
+            conn, user_id, anchor.id, today=today, horizon_days=horizon_days
+        ),
     )
-    return period_from_boundaries(boundaries, today)
+
+
+def pay_period_windows(
+    conn: sqlite3.Connection, user_id: int, today: date, count: int
+) -> tuple[PeriodWindow, ...]:
+    """Return ``count`` successive pay-period windows from :func:`current_period` (ADR-0175).
+
+    The forecast rows (F5.5): ``[payday n, payday n+1)`` from the anchor expansion, one month
+    steps after the last known payday, calendar months without an anchor category.
+    """
+    horizon = max(income_svc.DEFAULT_HORIZON_DAYS, _MAX_WINDOW_DAYS * (count + 1))
+    boundaries = _anchor_boundaries(conn, user_id, today, horizon_days=horizon)
+    first = period_from_boundaries(boundaries, today)
+    return following_windows(first, boundaries, count)
 
 
 def _resolve_anchor(

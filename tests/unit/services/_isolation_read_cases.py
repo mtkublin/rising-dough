@@ -393,6 +393,18 @@ def _case_current_period(conn: sqlite3.Connection, world: World) -> None:
     assert budget.current_period(conn, OWNER_ID, T) == month
 
 
+@covers("budget.pay_period_windows")
+def _case_pay_period_windows(conn: sqlite3.Connection, world: World) -> None:
+    owner = budget.pay_period_windows(conn, OWNER_ID, T, 2)
+    assert owner[0] == PeriodWindow(start=dt.date(2026, 11, 1), end=INCOME_RULE_DUE)
+    assert owner[1].start == INCOME_RULE_DUE
+    _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
+    assert budget.pay_period_windows(conn, OTHER_ID, T, 1) == (
+        PeriodWindow(start=dt.date(2026, 11, 5), end=INCOME_RULE_DUE),
+    )
+    assert budget.pay_period_windows(conn, OWNER_ID, T, 2) == owner
+
+
 @covers("budget.resolve_period_start")
 def _case_resolve_period_start(conn: sqlite3.Connection, world: World) -> None:
     assert budget.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 1)
