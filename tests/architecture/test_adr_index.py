@@ -28,9 +28,8 @@ from collections import Counter
 
 from tests.architecture._ratchet import REPO_ROOT, Violation
 
-# 0044 was never written (T-DD11 triage: leave unused; ADR-0130 section 10). 0155 is reserved by the
-# unmerged design-workflow branch (docs(ADR-0155)); delete it from this set once that ADR is on main.
-GRANDFATHERED_GAPS = frozenset({44, 155})
+# 0044 was never written (T-DD11 triage: leave unused; ADR-0130 section 10).
+GRANDFATHERED_GAPS = frozenset({44})
 HISTORICAL_DIR = "historical"
 HISTORICAL_HEADING = "## Historical"
 DRAFT = "NNNN"
@@ -238,13 +237,13 @@ def test_adr_status_format_reports_exact_violation() -> None:
 
 def test_adr_index_flags_stale_grandfathered_gap() -> None:
     ok = "- **Status**: Accepted\n"
-    files = {f"{n:04d}-x.md": ok for n in [*range(1, 44), *range(45, 156)]}
+    files = {f"{n:04d}-x.md": ok for n in range(1, 46)}
     readme = "".join(f"| {n} | [T]({f}) |\n" for n, f in sorted((f[:4], f) for f in files))
     assert [(v.path, v.rule, v.detail) for v in scan(files, readme)] == [
         (
-            "docs/adr/0155",
+            "docs/adr/0044",
             "stale-grandfathered-gap",
-            "ADR-0155 exists now: delete it from GRANDFATHERED_GAPS",
+            "ADR-0044 exists now: delete it from GRANDFATHERED_GAPS",
         )
     ]
 

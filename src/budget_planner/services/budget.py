@@ -323,7 +323,7 @@ def committed_split_in_window(
 
 
 def current_period(conn: sqlite3.Connection, user_id: int, today: date) -> PeriodWindow:
-    """Return the paycheck period ``[start, end)`` containing ``today`` (ADR-0175, F4.6a).
+    """Return the paycheck period ``[start, end)`` containing ``today`` (ADR-0176, F4.6a).
 
     The one answer to "which period is it" (Today hero, Plan budget, forecast, days to
     next income). Boundaries are every pending or overdue occurrence of the income-anchor
@@ -355,7 +355,7 @@ def _anchor_boundaries(
 def pay_period_windows(
     conn: sqlite3.Connection, user_id: int, today: date, count: int
 ) -> tuple[PeriodWindow, ...]:
-    """Return ``count`` successive pay-period windows from :func:`current_period` (ADR-0175).
+    """Return ``count`` successive pay-period windows from :func:`current_period` (ADR-0176).
 
     The forecast rows (F5.5): ``[payday n, payday n+1)`` from the anchor expansion, one month
     steps after the last known payday, calendar months without an anchor category.
@@ -375,7 +375,7 @@ def _resolve_anchor(
 ) -> tuple[str | None, date]:
     """Return (anchor_name, next_income_date) for the daily-spend math.
 
-    ``next_income_date`` is the exclusive end of :func:`current_period` (ADR-0175).
+    ``next_income_date`` is the exclusive end of :func:`current_period` (ADR-0176).
     Zero-budget months, a missing anchor and an anchor with no upcoming occurrence fall
     back to ``fallback_end``, the first day of the next month (half-open window).
     """
@@ -392,7 +392,7 @@ def _resolve_anchor(
 def fiscal_month_for(conn: sqlite3.Connection, user_id: int, today: date) -> tuple[int, int]:
     """Return the ``(year, month)`` label of the cycle containing ``today``.
 
-    ADR-0175: the cycle is :func:`current_period`, labelled by the calendar month
+    ADR-0176: the cycle is :func:`current_period`, labelled by the calendar month
     holding most of its days (tie: later month; ADR-0138).
     """
     return window_label_month(current_period(conn, user_id, today))

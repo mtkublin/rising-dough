@@ -33,10 +33,10 @@ def anchor_occurrence_dates(
 ) -> tuple[dt.date, ...]:
     """Sorted effective dates of every unlanded ``category_id`` occurrence up to the horizon.
 
-    The full expansion (ADR-0175 section 4): unpromoted planned rows plus every occurrence
+    The full expansion (ADR-0176 section 4): unpromoted planned rows plus every occurrence
     of every active rule from its ``next_due`` on, overrides applied, skipped and linked
     occurrences dropped. Overdue items (before ``today``) are included. This is the single
-    place a skipped payday leaves the boundary list (ADR-0175, provisional skip rule).
+    place a skipped payday leaves the boundary list (ADR-0176, provisional skip rule).
     """
     if horizon_days < 1:
         raise ValueError("horizon_days must be >= 1")
@@ -56,7 +56,7 @@ def anchor_occurrence_dates(
 def landed_boundary_dates(
     conn: sqlite3.Connection, user_id: int, category_id: int
 ) -> tuple[dt.date, ...]:
-    """Sorted period-boundary dates of the landed income in ``category_id`` (ADR-0175 section 1).
+    """Sorted period-boundary dates of the landed income in ``category_id`` (ADR-0176 section 1).
 
     A promoted rule occurrence is ``min(planned date, landed date)`` (early salary starts
     when it lands, late salary keeps its planned date); any other landed income is its

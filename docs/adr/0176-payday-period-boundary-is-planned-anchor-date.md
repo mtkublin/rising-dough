@@ -1,4 +1,4 @@
-# ADR-0175: The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place
+# ADR-0176: The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place
 
 - **Status**: Proposed
 - **Date**: 2026-12-07

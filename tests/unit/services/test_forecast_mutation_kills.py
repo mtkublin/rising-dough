@@ -876,7 +876,7 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
 def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     conn: sqlite3.Connection, world_with_tombstones: World
 ) -> None:
-    """Income landed 11-28, anchor pending on 12-01: ADR-0175 rolls the period to December on 12-01.
+    """Income landed 11-28, anchor pending on 12-01: ADR-0176 rolls the period to December on 12-01.
 
     The closed November row is gone (it was 0 income, 1_200 expense, 1_800 planned budget); the
     December row is unchanged and the opening balance no longer carries November's -3_000 net

@@ -1,4 +1,4 @@
-"""Forecast rows are pay-period windows (T-MT11b, ADR-0175, F5.5, decision D3 of #405)."""
+"""Forecast rows are pay-period windows (T-MT11b, ADR-0176, F5.5, decision D3 of #405)."""
 
 from __future__ import annotations
 
@@ -202,7 +202,7 @@ def test_no_anchor_rule_rows_are_calendar_months(
 def test_day_before_payday_promoted_early_salary_is_the_new_period(
     conn: sqlite3.Connection, ids: dict[str, int]
 ) -> None:
-    """Salary for D landed early on D-1 (promoted): the period starts D-1 (ADR-0175)."""
+    """Salary for D landed early on D-1 (promoted): the period starts D-1 (ADR-0176)."""
     rule_id = _rule(conn, ids, date(2026, 1, 7), JAN)
     _land(conn, ids, NOV, rule_id)
     _land(conn, ids, date(2026, 12, 6), rule_id)
