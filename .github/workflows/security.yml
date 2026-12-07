@@ -15,6 +15,13 @@ name: Security
 # cron legs stay. The concurrency group lives in the caller (pr.yml).
 on:
   workflow_call:
+    inputs:
+      # ADR-0176: pr.yml passes `image` from the classifier; the image build and scan run on
+      # a PR only when image inputs changed. push/cron have no inputs and always scan.
+      image:
+        description: Build and scan the image (false on a PR without image-input changes)
+        type: boolean
+        default: true
   push:
     branches: [main]
   schedule:
@@ -139,24 +146,10 @@ jobs:
           print(f".trivyignore entries: {len(entries)}")
           PY
 
+      # T-CS15: one scan per target. The scan writes JSON (exit-code 0); `trivy convert`
+      # re-renders it (no rescan) to SARIF and to the log table, which carries the fail
+      # decision (exit 1 on any HIGH/CRITICAL left after .trivyignore).
       - name: Trivy fs scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-          ignore-unfixed: false
-          trivyignores: .trivyignore
-          format: sarif
-          output: trivy-fs.sarif
-          # T-D101: without this, SARIF output ignores `severity` and LOW/MEDIUM fail the job.
-          limit-severities-for-sarif: true
-
-      # T-D101: SARIF goes to a file, so a failing scan prints no findings.
-      # Re-run with table output to put them in the job log.
-      - name: Trivy fs findings (table)
-        if: failure()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: fs
@@ -165,8 +158,14 @@ jobs:
           exit-code: '0'
           ignore-unfixed: false
           trivyignores: .trivyignore
-          format: table
-          skip-setup-trivy: true
+          format: json
+          output: trivy-fs.json
+
+      - name: Trivy fs report (SARIF)
+        run: trivy convert --format sarif --output trivy-fs.sarif trivy-fs.json
+
+      - name: Trivy fs findings (table, fails on HIGH/CRITICAL)
+        run: trivy convert --format table --severity HIGH,CRITICAL --exit-code 1 trivy-fs.json
 
       # T-D120: uploads are unconditional; upload-sarif authenticates with GITHUB_TOKEN
       # (security-events: write) and the repo is public, so Code Scanning is free.
@@ -182,6 +181,8 @@ jobs:
   # ---------------------------------------------------------------------------
   trivy-image:
     name: trivy image (rising-dough:scan)
+    # push and schedule carry no inputs (the default true applies to calls only): always run.
+    if: ${{ inputs.image || github.event_name == 'push' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     needs: trivy-fs
     timeout-minutes: 20
@@ -234,24 +235,8 @@ jobs:
           print(f".trivyignore entries: {len(entries)}")
           PY
 
+      # T-CS15: one scan, converted twice (see trivy fs above).
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          scan-type: image
-          image-ref: rising-dough:scan
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-          ignore-unfixed: true  # ADR-0103: fail only on fixable OS/library CVEs
-          vuln-type: os,library
-          trivyignores: .trivyignore
-          format: sarif
-          output: trivy-image.sarif
-          # T-D101: same SARIF severity filter as trivy fs.
-          limit-severities-for-sarif: true
-
-      # T-D114: print image findings to the job log (SARIF goes to a file).
-      - name: Trivy image findings (table)
-        if: failure()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: image
@@ -261,8 +246,14 @@ jobs:
           ignore-unfixed: true  # ADR-0103: fail only on fixable OS/library CVEs
           vuln-type: os,library
           trivyignores: .trivyignore
-          format: table
-          skip-setup-trivy: true
+          format: json
+          output: trivy-image.json
+
+      - name: Trivy image report (SARIF)
+        run: trivy convert --format sarif --output trivy-image.sarif trivy-image.json
+
+      - name: Trivy image findings (table, fails on HIGH/CRITICAL)
+        run: trivy convert --format table --severity HIGH,CRITICAL --exit-code 1 trivy-image.json
 
       # T-D120: uploads are unconditional (see the fs upload above).
       - name: Upload SARIF (image)
