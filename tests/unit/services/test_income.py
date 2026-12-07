@@ -293,7 +293,9 @@ def test_override_date_moves_recurring(conn: sqlite3.Connection, ids: dict[str, 
     assert result == dt.date(2026, 1, 28)
 
 
-def test_override_skipped_excludes_recurring(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
+def test_override_skipped_moves_to_following_occurrence(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
     rule = recurring.create_rule(
         conn,
         USER_ID,
@@ -316,4 +318,97 @@ def test_override_skipped_excludes_recurring(conn: sqlite3.Connection, ids: dict
             state=OverrideState.SKIPPED,
         ),
     )
-    assert income_svc.next_anchor_date(conn, USER_ID, ids["salary"], dt.date(2026, 1, 20)) is None
+    # ADR-0175: the full expansion continues past the skipped occurrence.
+    assert income_svc.next_anchor_date(
+        conn, USER_ID, ids["salary"], dt.date(2026, 1, 20)
+    ) == dt.date(2026, 2, 25)
+
+
+# ---------------------------------------------------------------------------
+# T-MT11 (ADR-0175): full expansion, no single next_due
+# ---------------------------------------------------------------------------
+def _monthly_rule(
+    conn: sqlite3.Connection, ids: dict[str, int], start: dt.date, next_due: dt.date
+) -> int:
+    rule = recurring.create_rule(
+        conn,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=start,
+            category_id=ids["salary"],
+            account_id=ids["checking"],
+            default_amount=500_000,
+            default_description="payroll",
+        ),
+    )
+    recurring.update_rule(conn, USER_ID, rule.id, PatchRecurringRule(next_due=next_due))
+    return rule.id
+
+
+def test_next_due_equal_to_after_returns_next_month(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    payday = dt.date(2026, 12, 7)
+    _monthly_rule(conn, ids, dt.date(2026, 1, 7), payday)
+    assert income_svc.next_anchor_date(conn, USER_ID, ids["salary"], payday) == dt.date(2027, 1, 7)
+
+
+def test_skipped_next_due_returns_following_occurrence(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    payday = dt.date(2026, 12, 7)
+    rule_id = _monthly_rule(conn, ids, dt.date(2026, 1, 7), payday)
+    recurring.upsert_override(
+        conn,
+        USER_ID,
+        NewRecurringOverride(
+            rule_id=rule_id, occurrence_date=dt.date(2027, 1, 7), state=OverrideState.SKIPPED
+        ),
+    )
+    assert income_svc.next_anchor_date(conn, USER_ID, ids["salary"], payday) == dt.date(2027, 2, 7)
+
+
+def test_far_future_second_rule_does_not_win(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
+    """Prod shape: salary pending today, profit-share rule starts three months out."""
+    payday = dt.date(2026, 12, 7)
+    _monthly_rule(conn, ids, dt.date(2026, 1, 7), payday)
+    _monthly_rule(conn, ids, dt.date(2027, 3, 7), dt.date(2027, 3, 7))
+    assert income_svc.next_anchor_date(conn, USER_ID, ids["salary"], payday) == dt.date(2027, 1, 7)
+
+
+def test_anchor_boundary_dates_promoted_early_and_late(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rule_id = _monthly_rule(conn, ids, dt.date(2026, 1, 7), dt.date(2026, 12, 7))
+    for op, planned_day in (
+        (dt.date(2026, 10, 6), dt.date(2026, 10, 7)),
+        (dt.date(2026, 11, 10), dt.date(2026, 11, 7)),
+    ):
+        transactions.create(
+            conn,
+            USER_ID,
+            NewTransaction(
+                operation_date=op,
+                category_id=ids["salary"],
+                account_id=ids["checking"],
+                amount=500_000,
+                promoted_from_recurring_rule_id=rule_id,
+                promoted_from_recurring_date=planned_day,
+            ),
+        )
+    transactions.create(
+        conn,
+        USER_ID,
+        NewTransaction(
+            operation_date=dt.date(2026, 11, 20),
+            category_id=ids["salary"],
+            account_id=ids["checking"],
+            amount=10_000,
+        ),
+    )
+    assert income_svc.landed_boundary_dates(conn, USER_ID, ids["salary"]) == (
+        dt.date(2026, 10, 6),
+        dt.date(2026, 11, 7),
+        dt.date(2026, 11, 20),
+    )

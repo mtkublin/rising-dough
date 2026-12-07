@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 MONTHS_IN_YEAR = 12
@@ -67,6 +68,22 @@ def fiscal_window(
     """
     start = period_start if period_start is not None else today.replace(day=1)
     end = next_income if next_income is not None else next_month_start(today.year, today.month)
+    return PeriodWindow(start=start, end=end)
+
+
+def period_from_boundaries(boundaries: Iterable[dt.date], today: dt.date) -> PeriodWindow:
+    """Return the paycheck period containing ``today`` (ADR-0175 section 2).
+
+    ``start`` is the latest boundary ``<= today``, else the first of ``today``'s month;
+    ``end`` is the first boundary strictly after ``start``, else ``start`` plus one
+    month (day clamped). No boundaries gives the calendar month.
+    """
+    ordered = sorted(set(boundaries))
+    start = max((b for b in ordered if b <= today), default=today.replace(day=1))
+    end = next(
+        (b for b in ordered if b > start),
+        clamp_day(*shift_month(start.year, start.month, 1), start.day),
+    )
     return PeriodWindow(start=start, end=end)
 
 
