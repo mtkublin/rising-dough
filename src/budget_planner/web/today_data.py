@@ -38,6 +38,7 @@ from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
 from budget_planner.web.accounts_data import rate_note
 from budget_planner.web.params import positive_amount, query_choice
+from budget_planner.web.paths import RECURRING_PATH
 
 PaceKind = Literal["on_track", "pacing_high", "over_budget"]
 
@@ -449,6 +450,7 @@ class UpcomingRowView:
     menu_sub: str
     occurrence: str
     skip_confirm: str
+    remove_url: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -520,6 +522,10 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
         menu_sub=f"{date_text} · {account}" if account else date_text,
         occurrence=occurrence.isoformat(),
         skip_confirm=_skip_confirm(item, occurrence),
+        remove_url=f"{RECURRING_PATH}/{item.row.rule_id}/overrides/new"
+        f"?occurrence_date={occurrence.isoformat()}&remove=1"
+        if item.row.override_present
+        else "",
     )
 
 

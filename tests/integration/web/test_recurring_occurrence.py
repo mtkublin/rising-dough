@@ -22,7 +22,7 @@ from budget_planner.repositories import (
     preferences as preferences_repo,
     recurring as recurring_repo,
 )
-from tests.ui_map import _html, errors, ledger, today
+from tests.ui_map import _html, edit_dialogs, errors, ledger, today
 from tests.ui_map.locator import by_id
 
 USER_ID = 1
@@ -139,9 +139,19 @@ def test_today_skip_names_the_date_and_asks_first(client: TestClient, _migrated:
     assert (
         skip.get("hx-post") == f"/recurring/{rule_id}/skip-next?occurrence_date={due.isoformat()}"
     )
-    assert actions["remove override"].get("hx-post") == (
-        f"/recurring/{rule_id}/overrides/{due.isoformat()}/delete"
-    )
+    remove_url = f"/recurring/{rule_id}/overrides/new?occurrence_date={due.isoformat()}&remove=1"
+    remove = actions["remove override"]
+    assert remove.get("hx-get") == remove_url
+    assert remove.get("hx-target") == "#modal-root"
+    assert remove.get("hx-post") is None
+    dialog = client.get(remove_url, headers=_HTMX)
+    assert dialog.status_code == 200
+    scope = edit_dialogs.remove_dialog()
+    text = _html.all_text(dialog.text, scope)
+    assert "Remove override?" in text
+    form = _html.resolve_one(dialog.text, scope).find("form")
+    assert form is not None
+    assert form.get("hx-post") == f"/recurring/{rule_id}/overrides/{due.isoformat()}/delete"
 
 
 def test_today_skip_without_override_offers_no_remove(
