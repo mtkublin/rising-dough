@@ -98,10 +98,10 @@ WORKERS_REASON = (
     "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2."
 )
 E2E_BUDGET_REASON = (
-    "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the pr.yml run for it (the PR run, or gh workflow run pr.yml --ref <branch> once pr.yml "
-    "is on main; then gh run watch in the background). The wave tester runs the e2e suite "
-    "after merge."
+    "agent_guard: local e2e budget spent ({n} runs). Commit and push your branch (a push "
+    "runs no CI). The e2e evidence is the pr.yml run: on the PR, or gh workflow run pr.yml "
+    "--ref <branch> once pr.yml is on main (then gh run watch in the background). The wave "
+    "tester runs the e2e suite after merge."
 )
 BUDGET_REASON = (
     "agent_guard: the {role} runtime budget ({minutes} min of active time) is spent. No more "

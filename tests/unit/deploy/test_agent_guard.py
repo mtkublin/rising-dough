@@ -109,10 +109,10 @@ def test_implementer_e2e_files_are_budgeted() -> None:
     assert first == guard.Decision(None, counts_e2e=True)
     spent = guard.AgentState(e2e_runs=4)
     assert _deny("implementer", E2E_FILE, state=spent) == (
-        "agent_guard: local e2e budget spent (4 runs). Commit, push your wi/** branch and read "
-        "the pr.yml run for it (the PR run, or gh workflow run pr.yml --ref <branch> once pr.yml "
-        "is on main; then gh run watch in the background). The wave tester runs the e2e suite "
-        "after merge."
+        "agent_guard: local e2e budget spent (4 runs). Commit and push your branch (a push "
+        "runs no CI). The e2e evidence is the pr.yml run: on the PR, or gh workflow run pr.yml "
+        "--ref <branch> once pr.yml is on main (then gh run watch in the background). The wave "
+        "tester runs the e2e suite after merge."
     )
 
 

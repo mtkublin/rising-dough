@@ -30,7 +30,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 ## Merge gate on `main`
 
 - Target ([ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md)): the required set is `pr-gate` only (aggregate job of `pr.yml`). The operator switches the ruleset after `pr.yml` lands.
-- Until the operator switches the ruleset (T-CS26, #423), 7 old required contexts of `protect-main`, each bound to `integration_id` 15368: `drill-gate`; `just ci (Python 3.12, ubuntu-latest)`; `uv lock --check`; `pip-audit (uv.lock)`; `trivy fs (repo)`; `trivy image (rising-dough:scan)`; `tests/e2e (Chromium, Playwright container)`. `REQUIRED_CHECKS` in `scripts/check_github_settings.py` verifies 3 of them (`just ci`, `drill-gate`, Chromium e2e); the ruleset alone enforces the rest.
+- Until the operator switches the ruleset (T-CS26, #423), `protect-main` still requires 7 old contexts (`integration_id` 15368): `drill-gate` (retired); `just ci (Python 3.12, ubuntu-latest)`; `uv lock --check`; `pip-audit (uv.lock)`; `trivy fs (repo)`; `trivy image (rising-dough:scan)`; `tests/e2e (Chromium, Playwright container)`. The target is `pr-gate` alone, already `REQUIRED_CHECKS` in `scripts/check_github_settings.py`.
 - `visual-gate` becomes required only by operator decision (ADR-0099 amendment 2026-11-22).
 - `.github/CODEOWNERS` covers `.github/`, `scripts/ci/`, `terraform/`, `ci_environments.toml`, `workflow_trust.toml`; `test_codeowners.py` guards it. Code-owner review is not enforced (single maintainer, accepted risk) (ADR-0099 amendment 2026-11-23).
 - Required workflows from `main` is an accepted gap (personal-account repo) (same).
