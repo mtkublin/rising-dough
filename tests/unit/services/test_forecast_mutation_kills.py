@@ -876,7 +876,12 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
 def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     conn: sqlite3.Connection, world_with_tombstones: World
 ) -> None:
-    """Income landed 11-28, next anchor 12-01: on 12-01 the fiscal cycle is still November."""
+    """Income landed 11-28, anchor pending on 12-01: ADR-0175 rolls the period to December on 12-01.
+
+    The closed November row is gone (it was 0 income, 1_200 expense, 1_800 planned budget); the
+    December row is unchanged and the opening balance no longer carries November's -3_000 net
+    (end 121_466 + 3_000 = 124_466).
+    """
     w = world_with_tombstones
     transactions_repo.create(
         conn,
@@ -899,15 +904,15 @@ def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     )
     assert (s.base_currency, s.start_month, s.end_month) == (
         "PLN",
-        date(2026, 11, 1),
         date(2026, 12, 1),
+        date(2027, 1, 1),
     )
     assert [
         (m.month, m.income_base_minor, m.expense_base_minor, m.planned_budget_base_minor)
         for m in s.months
-    ] == [(date(2026, 11, 1), 0, 1_200, 1_800), (date(2026, 12, 1), 5_000, 1_900, 1_100)]
-    assert [m.net_base_minor for m in s.months] == [-3_000, 2_000]
-    assert [m.end_balance_base_minor for m in s.months] == [119_466, 121_466]
+    ] == [(date(2026, 12, 1), 5_000, 1_900, 1_100), (date(2027, 1, 1), 5_000, 700, 2_300)]
+    assert [m.net_base_minor for m in s.months] == [2_000, 2_000]
+    assert [m.end_balance_base_minor for m in s.months] == [124_466, 126_466]
 
 
 def test_forecast_monthly_without_accounts_reports_window_and_currency(
