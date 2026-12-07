@@ -16,4 +16,7 @@ claude_md_words = 2131
 # 2026-12-07 T-MT13: +1586 words (+383 UI review round 2, +536 round 4 audit), docs/audits/2026-12-07-today-skip.md (required by G31, deleted at release)
 # 2026-12-07 PR #59: +697 words, design workflow (ADR-0155/0175): reference/design-workflow.md (624), G33 row in guards.md, ui-harness pointer
 # 2026-12-07 MERGEMAIN payday-fixes: merged main (#59 design docs) + payday-fixes docs
-searchable_docs_words = 60977
+# 2026-12-07 T-MT08: +12 words, ADR-0121 amendment and skip-rule note (docs_budget.toml is skip-eligible)
+# 2026-12-07 RELDOCS (v3.3.1 release bookkeeping): audit records dated before the release deleted; measured on the merged tree
+# 2026-12-07 MERGEMAIN2 payday-fixes: merged main (#414 #415 #418 #407)
+searchable_docs_words = 50570

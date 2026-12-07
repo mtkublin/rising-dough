@@ -10,7 +10,8 @@ and a dark ``[[board]]`` row, checksum manifest current.
 console error, failed request, outside request or horizontal scroll; dark differs
 from light; every visible control is wired (a click navigates, changes the hash or
 changes the DOM; ``data-handoff-inert`` exempts).
-``--parity <refs>``: each board's page against ``<refs>/<artboard stem>.png``.
+``--parity <refs>``: each board's page against ``<refs>/<artboard stem>.png`` with the
+handoff comparison of ``tests/visual/handoff.py`` (pixel ratio and largest differing cluster).
 ``--write-manifest``: (re)write ``docs/design/<name>.sha256`` after the checks pass.
 
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
@@ -42,7 +43,7 @@ REQUIRED_KEYS: Final = ("name", "kind", "canvas", "spec", "delivered")
 BOARD_KEYS: Final = ("artboard", "page", "viewport", "theme")
 LAYOUT: Final = ("README.md", "index.html", "components.html", "pages")
 README_SECTIONS: Final = ("Source", "What changed", "Deviations", "Not in this package")
-PARITY_RATIO: Final = 0.001  # ADR-0147 §2 page-wide limit; cluster cap: T-DW08
+PARITY_RATIO: Final = 0.001  # page-wide limit (ui-harness.md "Handoff comparison rules")
 VIEWPORT_HEIGHT: Final = 900
 MAX_SHOWN: Final = 20  # problems printed per check
 TEXT_SUFFIXES: Final = (".html", ".css", ".js", ".svg")
@@ -99,6 +100,21 @@ class Manifest:
     base: str | None
     boards: tuple[Board, ...]
     ratios: Mapping[str, float] = field(default_factory=dict)  # page -> deviation tolerance
+    clusters: Mapping[str, int] = field(default_factory=dict)  # page -> deviation cluster cap
+
+
+def _deviation_clusters(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> dict[str, int]:
+    """Page -> cluster cap of the ``[[deviation]]`` rows that set one; bad caps to ``problems``."""
+    clusters: dict[str, int] = {}
+    for d in rows:
+        if "cluster" not in d or "page" not in d:
+            continue
+        cap = d["cluster"]
+        if isinstance(cap, bool) or not isinstance(cap, int) or cap <= 0:
+            problems.append(f"deviation {d.get('id', '?')}: cluster must be a positive px count")
+        else:
+            clusters[str(d["page"])] = cap
+    return clusters
 
 
 def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]:
@@ -131,10 +147,11 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         for d in data.get("deviation", [])
         if "ratio" in d and "page" in d
     }
+    clusters = _deviation_clusters(data.get("deviation", []), problems)
     if problems:
         return None, problems
     return Manifest(
-        str(data["name"]), str(kind), str(base) if base else None, tuple(boards), ratios
+        str(data["name"]), str(kind), str(base) if base else None, tuple(boards), ratios, clusters
     ), []
 
 
@@ -580,22 +597,41 @@ def _wiring(context: Callable[[int, str], Any], root: Path, page: str) -> list[s
     return problems
 
 
-def _diff_ratio() -> Callable[[Path, Path], float]:
+def visual_handoff() -> Any:
+    """``tests/visual/handoff.py``, the owner of the handoff comparison and its tolerance."""
     spec = importlib.util.spec_from_file_location(
         "visual_handoff", ROOT / "tests" / "visual" / "handoff.py"
     )
     if spec is None or spec.loader is None:
         raise RuntimeError("tests/visual/handoff.py not found")
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # its dataclasses resolve their module by name
     spec.loader.exec_module(module)
-    fn: Callable[[Path, Path], float] = module.diff_ratio
-    return fn
+    return module
+
+
+def parity_problem(
+    visual: Any, label: str, ref: Path, actual: Path, *, ratio_limit: float, cluster_cap: int
+) -> str | None:
+    """``None`` when ``actual`` matches ``ref`` within both limits, else the failure line."""
+    result = visual.compare(ref, actual, ratio_limit=ratio_limit, cluster_cap=cluster_cap)
+    if visual.passes(result, ratio_limit=ratio_limit, cluster_cap=cluster_cap):
+        return None
+    if result.size_mismatch:
+        (ew, eh), (aw, ah) = result.expected_size, result.actual_size
+        return f"{label}: page is {aw}x{ah} px, artboard {ew}x{eh} px"
+    if result.cluster < 0:
+        return f"{label}: {result.ratio:.4%} differs (limit {ratio_limit:.2%})"
+    return (
+        f"{label}: a differing region over {cluster_cap} px at {result.box} "
+        f"(left, top, right, bottom; {result.ratio:.4%} differs)"
+    )
 
 
 def _parity(
     context: Callable[[int, str], Any], root: Path, manifest: Manifest, refs: Path
 ) -> list[str]:
-    diff = _diff_ratio()
+    visual = visual_handoff()
     problems: list[str] = []
     out = refs / "_actual"
     out.mkdir(parents=True, exist_ok=True)
@@ -611,10 +647,16 @@ def _parity(
         actual = out / ref.name
         pg.screenshot(path=str(actual), full_page=True, animations="disabled", caret="hide")
         ctx.close()
-        ratio = diff(ref, actual)
-        limit = manifest.ratios.get(b.page, PARITY_RATIO)
-        if ratio > limit:
-            problems.append(f"{b.artboard} vs {b.page}: {ratio:.4%} differs (limit {limit:.2%})")
+        problem = parity_problem(
+            visual,
+            f"{b.artboard} vs {b.page}",
+            ref,
+            actual,
+            ratio_limit=manifest.ratios.get(b.page, PARITY_RATIO),
+            cluster_cap=manifest.clusters.get(b.page, visual.MAX_DIFF_CLUSTER_PX),
+        )
+        if problem:
+            problems.append(problem)
     return problems
 
 
