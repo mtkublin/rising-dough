@@ -17,11 +17,25 @@ def _load(name: str) -> dict[Any, Any]:
     return loaded
 
 
-def test_pr_passes_frontend_to_browsers_and_gates_perf() -> None:
+def test_pr_runs_browsers_and_perf_as_frontend_only_jobs() -> None:
     jobs = _load("pr.yml")["jobs"]
 
-    assert jobs["e2e"]["with"]["browsers"] == "${{ needs.changes.outputs.frontend == 'true' }}"
+    assert jobs["e2e"]["with"]["browsers"] is False
+    assert "browsers_only" not in jobs["e2e"]["with"]
+    assert jobs["e2e-browsers"]["uses"] == "./.github/workflows/e2e.yml"
+    assert jobs["e2e-browsers"]["with"]["browsers"] is True
+    assert jobs["e2e-browsers"]["with"]["browsers_only"] is True
+    assert "fail_on_error" not in jobs["e2e-browsers"]["with"]
+    assert "needs.changes.outputs.frontend == 'true'" in jobs["e2e-browsers"]["if"]
     assert "needs.changes.outputs.frontend == 'true'" in jobs["a11y-perf"]["if"]
+
+
+def test_pr_gate_needs_exactly_the_required_jobs_and_no_advisory_job() -> None:
+    needs = _load("pr.yml")["jobs"]["pr-gate"]["needs"]
+
+    assert sorted(needs) == ["changes", "ci", "e2e", "security", "terraform", "visual"]
+    assert "e2e-browsers" not in needs
+    assert "a11y-perf" not in needs
 
 
 def test_e2e_browsers_job_is_conditional_and_advisory() -> None:
