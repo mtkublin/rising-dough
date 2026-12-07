@@ -107,3 +107,30 @@ def test_plan_name(main: str, plan: str) -> None:
 def test_unknown_role_is_rejected() -> None:
     with pytest.raises(SystemExit):
         _run(["217", "--main", "m", "--role", "wizard"], [])
+
+
+def _boom(_ref: str) -> str:
+    raise RuntimeError("404")
+
+
+def test_tip_sha_prefers_remote_then_falls_back_to_local() -> None:
+    assert br.tip_sha("m", remote=lambda _r: "r" * 40, local=_boom) == "r" * 40
+    assert br.tip_sha("m", remote=_boom, local=lambda _r: "l" * 40) == "l" * 40
+    with pytest.raises(RuntimeError):
+        br.tip_sha("m", remote=_boom, local=_boom)
+
+
+def test_both_lookups_failing_exits_one_without_a_header() -> None:
+    out: list[str] = []
+    err: list[str] = []
+    rc = br.main(
+        ["217", "--main", "m"],
+        out=out.append,
+        err=err.append,
+        dor=lambda _n: [],
+        title=lambda _n: TITLE,
+        rev=lambda ref: br.tip_sha(ref, remote=_boom, local=_boom),
+        work_branch=lambda _run: "",
+    )
+    assert (rc, out) == (1, [])
+    assert err == ["orch brief: 404"]

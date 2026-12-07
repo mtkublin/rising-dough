@@ -81,9 +81,27 @@ def gh_title(number: int) -> str:
 
 
 def gh_rev(ref: str) -> str:
-    """Tip sha of the pushed work branch (the draft PR keeps it on origin)."""
+    """Tip sha of the work branch on origin (the draft PR keeps it there)."""
     out: str = _issue().gh("api", f"repos/{{owner}}/{{repo}}/commits/{ref}", "--jq", ".sha")
     return out.strip()
+
+
+def local_rev(ref: str) -> str:
+    ledger = _load("orch_ledger_brief", Path(__file__).with_name("ledger.py"))
+    out: str = ledger.git("rev-parse", ref)
+    return out.strip()
+
+
+def tip_sha(
+    ref: str,
+    remote: Callable[[str], str] = gh_rev,
+    local: Callable[[str], str] = local_rev,
+) -> str:
+    """Remote tip, else the local branch (unpushed in wave 1); RuntimeError if both fail."""
+    try:
+        return remote(ref)
+    except RuntimeError:
+        return local(ref)
 
 
 def ledger_work_branch(run: str) -> str:
@@ -103,7 +121,7 @@ def main(
     err: Callable[[str], None] = _stderr,
     dor: Callable[[int], list[str]] = gh_dor,
     title: Callable[[int], str] = gh_title,
-    rev: Callable[[str], str] = gh_rev,
+    rev: Callable[[str], str] = tip_sha,
     work_branch: Callable[[str], str] = ledger_work_branch,
 ) -> int:
     parser = argparse.ArgumentParser(prog="orch brief", description=__doc__.splitlines()[0])

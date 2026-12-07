@@ -110,14 +110,21 @@ def gh_runs(sha: str) -> list[dict[str, Any]]:
     return runs
 
 
-def git_worktrees() -> list[str]:
-    cmd = ["git", "worktree", "list", "--porcelain"]
+def git(*args: str) -> str:
+    """Stdout of a git command; RuntimeError on a non-zero exit."""
+    cmd = ["git", *args]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603 (fixed argv, no shell)
-    return [
-        ln.removeprefix("worktree ")
-        for ln in proc.stdout.splitlines()
-        if ln.startswith("worktree ")
-    ]
+    if proc.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def git_worktrees() -> list[str]:
+    try:
+        out = git("worktree", "list", "--porcelain")
+    except RuntimeError:
+        return []
+    return [ln.removeprefix("worktree ") for ln in out.splitlines() if ln.startswith("worktree ")]
 
 
 def counts_line(state: Run) -> str:
