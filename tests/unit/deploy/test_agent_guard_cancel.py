@@ -75,3 +75,46 @@ def test_quoted_mention_is_not_a_command() -> None:
 def test_role_agents_denied(role: str) -> None:
     assert _reason(_pre(CANCEL, role)) == guard.CANCEL_REASON
     assert _reason(_pre(DISPATCH, role)) == guard.DISPATCH_REASON
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh workflow run drill",
+        'gh workflow run "drill"',
+        'gh workflow run "Restore drill"',
+        "gh workflow run 12345",
+        "gh workflow run -R o/r drill.yml",
+        "gh -R o/r workflow run drill.yml",
+        "gh workflow run --ref b -f k=v replace-rehearsal",
+        "bash -c 'gh run cancel 1'",
+        'sh -c "gh workflow run drill.yml"',
+        "eval 'gh run cancel 1'",
+        "env FOO=1 gh run cancel 1",
+        "command gh run cancel 1",
+        "/usr/bin/gh run cancel 1",
+        "(gh run cancel 1)",
+        "echo $(gh run cancel 1)",
+        "echo `gh run cancel 1`",
+        "gh run list | xargs -n1 gh run cancel",
+        "gh api -X POST repos/o/r/actions/runs/1/cancel",
+        "gh api -X POST repos/o/r/actions/runs/1/force-cancel",
+        "gh api repos/o/r/actions/workflows/drill.yml/dispatches -f ref=x",
+    ],
+)
+def test_wrapped_and_alias_forms_denied(command: str) -> None:
+    assert _reason(_pre(command)) in {guard.CANCEL_REASON, guard.DISPATCH_REASON}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh workflow run ci.yml --ref x",
+        "gh run view 1",
+        "gh run rerun 1",
+        "just run-cancel 1",
+        'git commit -m "mentions gh run cancel 1 and gh workflow run drill.yml"',
+    ],
+)
+def test_benign_commands_allowed(command: str) -> None:
+    assert _pre(command) is None

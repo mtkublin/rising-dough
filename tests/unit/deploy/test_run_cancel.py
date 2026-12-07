@@ -92,3 +92,23 @@ def test_cancel_failure_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
 
     assert rc.main(["123"], runner=run) == 1
     assert capsys.readouterr().out.strip() == "REFUSED: cancel failed: already completed"
+
+
+def test_in_progress_job_without_steps_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    def run(argv: Sequence[str]) -> str:
+        if argv[:3] == ["gh", "run", "view"]:
+            return '{"jobs": [{"name": "drill (gate)", "status": "in_progress", "steps": []}]}'
+        raise AssertionError("must not cancel")
+
+    assert rc.main(["123"], runner=run) == 1
+    assert capsys.readouterr().out.strip().startswith("REFUSED: run 123 job 'drill (gate)'")
+
+
+def test_destroy_step_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    def run(argv: Sequence[str]) -> str:
+        if argv[:3] == ["gh", "run", "view"]:
+            steps = '[{"name": "Terraform destroy", "status": "in_progress"}]'
+            return '{"jobs": [{"name": "d", "status": "in_progress", "steps": ' + steps + "}]}"
+        raise AssertionError("must not cancel")
+
+    assert rc.main(["123"], runner=run) == 1

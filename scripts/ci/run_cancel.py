@@ -2,7 +2,7 @@
 
 Cancelling a run in the middle of `terraform apply` or a teardown leaves state locks and
 orphaned cloud resources (ADR-0099). Refuses (one `REFUSED: ...` line, exit 1) while any
-in-progress step name contains apply, apply-upgrade, apply-rollback or teardown
+in-progress step name contains apply, apply-upgrade, apply-rollback, teardown or destroy
 (case-insensitive); fails closed when gh errors. Otherwise runs `gh run cancel` and prints
 `CANCELLED: <id>`.
 
@@ -19,7 +19,9 @@ import sys
 from collections.abc import Callable, Sequence
 
 Runner = Callable[[Sequence[str]], str]
-PROTECTED = re.compile(r"\b(apply|teardown)\b", re.IGNORECASE)  # covers apply-upgrade/-rollback
+PROTECTED = re.compile(
+    r"\b(apply|teardown|destroy)\b", re.IGNORECASE
+)  # covers apply-upgrade/-rollback
 
 
 class CommandError(Exception):
@@ -39,6 +41,8 @@ def run_command(argv: Sequence[str]) -> str:
 def protected_step(jobs_json: str, run_id: str) -> str | None:
     """Refusal line for the first in-progress apply/teardown step, else None."""
     for job in json.loads(jobs_json)["jobs"]:
+        if job.get("status") == "in_progress" and not job.get("steps"):
+            return f"REFUSED: run {run_id} job '{job['name']}' is in progress with no step data"
         for step in job.get("steps", []):
             if step.get("status") == "in_progress" and PROTECTED.search(step["name"]):
                 return (

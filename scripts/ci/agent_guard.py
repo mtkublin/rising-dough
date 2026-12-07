@@ -20,6 +20,7 @@ Usage: agent_guard.py pre-tool|stop   (hook JSON on stdin)
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -138,9 +139,6 @@ DISPATCH_REASON = (
     "agent_guard: raw drill dispatch skips the drill-group, head-sha and pr-green checks "
     "(ADR-0099) and needs the operator's go. The wrapper checks them and prints the command. "
     "Allowed: `just drill-gate <pr>`"
-)
-_DRILL_WORKFLOWS = frozenset(
-    {"drill.yml", "drill-destroy.yml", "restore-drill.yml", "replace-rehearsal.yml"}
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
@@ -518,16 +516,96 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     return _scope(role, kind, state)
 
 
-def raw_run_control(command: str) -> str | None:
-    """Deny reason for a raw `gh run cancel` or drill-group `gh workflow run` segment."""
-    for part in segments(strip_heredocs(command)):
-        words = _tokens(part)
-        if words[:3] == ["gh", "run", "cancel"]:
+_VALUE_FLAGS = frozenset(
+    {"-R", "--repo", "-r", "--ref", "-f", "--raw-field", "-F", "--field", "-X", "--method"}
+    | {"-H", "--header", "--jq", "-q", "--template", "-t", "--hostname", "--input"}
+)
+_API_CANCEL = re.compile(
+    r"actions/runs/[^/\s]+/(?:force-)?cancel|actions/workflows/[^/\s]+/dispatches"
+)
+_WORKFLOW_ARG = 2  # index of the workflow in `workflow run <x>`
+_MAX_UNWRAP = 3  # nested `bash -c` levels scanned
+_SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
+_WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+
+def allowed_workflows() -> frozenset[str]:
+    """Dispatchable ids: every workflow file (and its stem) outside the drill concurrency group."""
+    spec = importlib.util.spec_from_file_location(
+        "drill_gate_for_guard", Path(__file__).with_name("drill_gate.py")
+    )
+    if spec is None or spec.loader is None:
+        return frozenset()
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    drill = set(module.drill_workflows(_WORKFLOWS_DIR))
+    names = {p.name for p in _WORKFLOWS_DIR.glob("*.yml")} - drill
+    return frozenset(n.lower() for n in names | {n.removesuffix(".yml") for n in names})
+
+
+def _gh_positionals(words: Sequence[str]) -> list[str]:
+    """Non-flag words after a `gh` token; flag values are skipped."""
+    found: list[str] = []
+    skip = False
+    for word in words:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = word in _VALUE_FLAGS
+        else:
+            found.append(word)
+    return found
+
+
+def _inner_strings(words: Sequence[str]) -> list[str]:
+    """Command strings handed to `bash -c` / `eval`."""
+    inner: list[str] = []
+    for i, word in enumerate(words):
+        name = Path(word).name
+        if name == "eval":
+            inner.append(" ".join(words[i + 1 :]))
+        elif name in _SHELLS:
+            rest = words[i + 1 :]
+            for j, flag in enumerate(rest):
+                if re.fullmatch(r"-[a-z]*c[a-z]*", flag) and j + 1 < len(rest):
+                    inner.append(rest[j + 1])
+                    break
+    return inner
+
+
+def _gh_reason(words: Sequence[str]) -> str | None:
+    for i, word in enumerate(words):
+        if Path(word).name != "gh":
+            continue
+        rest = words[i + 1 :]
+        pos = _gh_positionals(rest)
+        if pos[:2] == ["run", "cancel"]:
             return CANCEL_REASON
-        if words[:3] == ["gh", "workflow", "run"] and any(
-            Path(w).name in _DRILL_WORKFLOWS for w in words[3:4]
+        if pos[:2] == ["workflow", "run"] and (
+            len(pos) <= _WORKFLOW_ARG or pos[_WORKFLOW_ARG].lower() not in allowed_workflows()
         ):
             return DISPATCH_REASON
+        if pos[:1] == ["api"]:
+            hit = _API_CANCEL.search(" ".join(rest))
+            if hit:
+                return DISPATCH_REASON if "dispatches" in hit.group(0) else CANCEL_REASON
+    return None
+
+
+def raw_run_control(command: str, depth: int = 0) -> str | None:
+    """Deny reason for raw run cancel, drill/unknown workflow dispatch, or the same via gh api."""
+    text = re.sub(r"\$\(|[()`]", ";", strip_heredocs(command))
+    for part in segments(text):
+        words = _tokens(part)
+        reason = _gh_reason(words)
+        if reason is not None:
+            return reason
+        if depth < _MAX_UNWRAP:
+            for inner in _inner_strings(words):
+                reason = raw_run_control(inner, depth + 1)
+                if reason is not None:
+                    return reason
     return None
 
 
