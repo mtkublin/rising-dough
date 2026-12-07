@@ -1,0 +1,330 @@
+[
+ {
+  "role": "implementer",
+  "command": "rg -n x docs/**",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "glob argument"
+ },
+ {
+  "role": "implementer",
+  "command": "ls docs/**/*.md",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "rg -n pytest docs/**",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "pytest is a search pattern"
+ },
+ {
+  "role": "implementer",
+  "command": "grep -rn pytest docs/ scripts/",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "cat docs/adr/0150-orchestrator.md | head -40",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "git log --oneline -m pytest",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "-m value is not a run"
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest docs/**",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "outside tests/: nothing to run"
+ },
+ {
+  "role": "implementer",
+  "command": "SKIP=pytest-fast git commit -F /tmp/m",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F /tmp/T-OR07/msg.txt",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "git add -A && SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F /tmp/m",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "SKIP=pytest-fast git commit -m \"fix(T-1): guard\n\npytest tests/unit\n\nCloses #1\"",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "newline inside a quoted message"
+ },
+ {
+  "role": "implementer",
+  "command": "git commit -m 'fix: run pytest tests/integration in CI'",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/test_a.py -q --no-cov -p no:xdist",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/test_a.py tests/unit/test_b.py -q --no-cov -p no:xdist",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/integration -q",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit -q",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/**",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": "glob under tests/"
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest -q",
+  "background": false,
+  "expected": "deny",
+  "kind": "full",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "just test",
+  "background": false,
+  "expected": "deny",
+  "kind": "full",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "just ci",
+  "background": false,
+  "expected": "deny",
+  "kind": "full",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "PYTEST_WORKERS=2 SKIP=x uv run pytest tests/unit",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/e2e -q",
+  "background": false,
+  "expected": "deny",
+  "kind": "e2e-suite",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "just visual",
+  "background": false,
+  "expected": "deny",
+  "kind": "e2e-suite",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/test_a.py -n auto",
+  "background": false,
+  "expected": "deny",
+  "kind": "workers",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/test_a.py -n 4",
+  "background": false,
+  "expected": "deny",
+  "kind": "workers",
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/unit/test_a.py -n2 -q",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "implementer",
+  "command": "uv run pytest tests/e2e/test_today_journey.py -q --no-cov",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "budgeted e2e file"
+ },
+ {
+  "role": "implementer",
+  "command": "just guards",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "visual-auditor",
+  "command": "gh run watch 123",
+  "background": false,
+  "expected": "deny",
+  "kind": "wait",
+  "note": ""
+ },
+ {
+  "role": "reviewer",
+  "command": "until [ -f /tmp/x ]; do sleep 5; done",
+  "background": false,
+  "expected": "deny",
+  "kind": "wait",
+  "note": ""
+ },
+ {
+  "role": "reviewer",
+  "command": "sleep 100; cat /tmp/out",
+  "background": false,
+  "expected": "deny",
+  "kind": "wait",
+  "note": ""
+ },
+ {
+  "role": "reviewer",
+  "command": "sleep 100; cat /tmp/out",
+  "background": true,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "explorer",
+  "command": "sleep 70; date",
+  "background": false,
+  "expected": "deny",
+  "kind": "wait",
+  "note": ""
+ },
+ {
+  "role": "explorer",
+  "command": "sleep 20; date",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "visual-auditor",
+  "command": "until mkdir /tmp/x-heavy.lock 2>/dev/null; do sleep 20; done; echo locked",
+  "background": true,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "reviewer",
+  "command": "uv run pytest tests/unit/test_a.py -q --no-cov -p no:xdist",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "reviewer",
+  "command": "uv run pytest tests/unit -q",
+  "background": false,
+  "expected": "deny",
+  "kind": "dir",
+  "note": ""
+ },
+ {
+  "role": "scribe",
+  "command": "uv run pytest tests/e2e/test_a.py",
+  "background": false,
+  "expected": "deny",
+  "kind": "e2e-file",
+  "note": ""
+ },
+ {
+  "role": "tester",
+  "command": "uv run pytest tests/unit -q",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": "tester",
+  "command": "just test",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": ""
+ },
+ {
+  "role": null,
+  "command": "uv run pytest -q",
+  "background": false,
+  "expected": "allow",
+  "kind": null,
+  "note": "main thread untouched"
+ }
+]
