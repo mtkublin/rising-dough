@@ -338,8 +338,8 @@ _FORECAST_MONTHS: Final = (
     "Aug 2027",
     "Sep 2027",
 )
-# (month, column) cells the seed already reproduces (Oct: income, net, end balance).
-_FORECAST_SAME: Final = frozenset({(0, 0), (0, 3), (0, 4)})
+# (month, column) cells the seed already reproduces (none since the pay-period rows, T-MT11b).
+_FORECAST_SAME: Final[frozenset[tuple[int, int]]] = frozenset()
 
 
 def _forecast_value(month: int, column: int) -> Callable[[Vals], str]:
@@ -685,7 +685,7 @@ def test_overlay_values_pin(vals: Vals) -> None:
 
 
 def test_forecast_cells_left_out_of_the_overlay_match(vals: Vals) -> None:
-    """The Oct 2026 income, net and end balance equal the handoff's printed cells."""
+    """Cells the seed reproduces equal the handoff's printed cells (none now); labels hold."""
     for i, c in sorted(_FORECAST_SAME):
         assert _forecast_cell(vals.projection[i], c) == _FORECAST_BOARD[i][c], (i, c)
     assert [p.label for p in vals.projection] == list(_FORECAST_MONTHS)

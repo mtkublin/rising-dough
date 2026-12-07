@@ -646,7 +646,10 @@ def _recurring_menu(rule_id: int, due: date) -> tuple[MenuItem, ...]:
         _menu_item("promote", get=f"{base}{PROMOTE_PATH}"),
         _menu_item("override", get=f"{base}/overrides/new"),
         _menu_item(
-            "skip next", post=f"{base}/skip-next", swap="none", confirm=f"Skip {due.isoformat()}?"
+            "skip next",
+            post=f"{base}/skip-next?occurrence_date={due.isoformat()}",
+            swap="none",
+            confirm=f"Skip {due.isoformat()}? An override on that date is removed.",
         ),
         _menu_item("edit", get=f"{base}/edit"),
         _menu_item(

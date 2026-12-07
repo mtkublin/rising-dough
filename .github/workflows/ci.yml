@@ -1,6 +1,6 @@
 name: CI
 
-# ADR-0176: called by pr.yml (every PR) and release.yml (ci -> build -> tf apply);
+# ADR-0177: called by pr.yml (every PR) and release.yml (ci -> build -> tf apply);
 # no trigger of its own. The concurrency group lives in the caller (a callee group
 # built from github.workflow would equal the caller's and cancel it).
 on:
@@ -40,7 +40,7 @@ permissions:
   contents: read
 
 jobs:
-  # Hooks run beside the shards, not before them (ADR-0176 section 3). `uv sync --locked`
+  # Hooks run beside the shards, not before them (ADR-0177 section 3). `uv sync --locked`
   # is the lock check. In docs-only mode this job also runs the architecture guards
   # (they read the docs); in code mode the shards run them as part of the suite.
   hooks:
@@ -75,7 +75,7 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      # ADR-0176 section 3: --locked fails when uv.lock is out of sync with pyproject.toml.
+      # ADR-0177 section 3: --locked fails when uv.lock is out of sync with pyproject.toml.
       - name: Sync Python dependencies (lock check)
         run: uv sync --group dev --locked
 
@@ -294,7 +294,7 @@ jobs:
         run: uv sync --group dev --frozen
 
       - name: Run the suite and store durations
-        run: uv run pytest -n auto --dist loadgroup --no-cov --store-durations --clean-durations --durations-path .test_durations -m "not visual and not smoke" --ignore=tests/e2e
+        run: uv run pytest -n auto --dist loadgroup --no-cov --store-durations --clean-durations --durations-path .test_durations -m "not visual and not smoke"
 
       - name: Upload durations
         uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0

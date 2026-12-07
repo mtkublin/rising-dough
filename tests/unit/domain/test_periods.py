@@ -9,6 +9,7 @@ from budget_planner.domain.periods import (
     clamp_day,
     days_remaining,
     fiscal_window,
+    following_windows,
     month_bounds,
     next_month_start,
     shift_month,
@@ -66,3 +67,21 @@ def test_label_month_most_days_wins() -> None:
 def test_label_month_tie_goes_to_later_month() -> None:
     # Feb 15 to Mar 15 (2026): 14 days in each month.
     assert window_label_month(PeriodWindow(date(2026, 2, 15), date(2026, 3, 15))) == (2026, 3)
+
+
+def test_following_windows_chain_on_boundaries_then_month_steps() -> None:
+    first = PeriodWindow(start=date(2026, 12, 7), end=date(2027, 1, 7))
+    got = following_windows(first, [date(2027, 2, 9), date(2027, 1, 7)], 4)
+    assert got == (
+        first,
+        PeriodWindow(start=date(2027, 1, 7), end=date(2027, 2, 9)),
+        PeriodWindow(start=date(2027, 2, 9), end=date(2027, 3, 9)),
+        PeriodWindow(start=date(2027, 3, 9), end=date(2027, 4, 9)),
+    )
+
+
+def test_following_windows_calendar_fallback() -> None:
+    first = PeriodWindow(start=date(2026, 12, 1), end=date(2027, 1, 1))
+    got = following_windows(first, (), 3)
+    assert [w.start for w in got] == [date(2026, 12, 1), date(2027, 1, 1), date(2027, 2, 1)]
+    assert got[-1].end == date(2027, 3, 1)

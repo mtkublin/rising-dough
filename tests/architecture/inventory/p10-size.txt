@@ -32,8 +32,6 @@ src/budget_planner/services/budget.py:253	func>50	_committed_by_category 63 line
 src/budget_planner/services/budget.py:253	params>5	_committed_by_category 6 params
 src/budget_planner/services/budget.py:318	params>5	committed_in_window 6 params
 src/budget_planner/services/budget.py:341	params>5	committed_split_in_window 7 params
-src/budget_planner/services/budget.py:408	params>5	_resolve_period_start 6 params
-src/budget_planner/services/budget.py:408	positional>5	_resolve_period_start 6 positional
 src/budget_planner/services/budget.py:454	cc>=11	month_summary cc~16
 src/budget_planner/services/budget.py:454	func>50	month_summary 147 lines
 src/budget_planner/services/budget.py:454	params>5	month_summary 6 params

@@ -30,6 +30,7 @@ from budget_planner.repositories._unaudited import set_next_due
 from budget_planner.services import account_planned as svc, preferences
 from budget_planner.services.recurring import PromotionEdits, promote_recurring
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 
 USER_ID = 1
 TODAY = date(2026, 11, 6)
@@ -161,7 +162,12 @@ def test_recurring_early_promoted_not_counted(conn: sqlite3.Connection, w: dict[
     _anchor(conn, w, landed=date(2026, 11, 2), next_on=date(2026, 11, 25))
     rid = _rule(conn, w, "rent", 500, date(2026, 11, 20))
     promote_recurring(
-        conn, USER_ID, rid, PromotionEdits(operation_date=TODAY), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rid,
+        PromotionEdits(operation_date=TODAY),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rid),
     )
     assert _nets(conn) == {}
 

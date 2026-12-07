@@ -219,12 +219,12 @@ def test_horizon_zero_projects_only_today_and_ignores_events(conn: sqlite3.Conne
     assert _native(s, env.a1) == [OPENING]
 
 
-def test_item_dated_today_is_not_in_the_event_stream(conn: sqlite3.Connection) -> None:
-    """ADR-0105 amendment: due-today items are neither overdue nor inside ``[today + 1, end)``."""
+def test_item_dated_today_is_counted_once_on_tomorrow(conn: sqlite3.Connection) -> None:
+    """F4.6e(7): day 0 holds landed transactions only, so a due-today item lands on D+1."""
     env = _env(conn)
     _plan(conn, OWNER_ID, TODAY, env.expense_cat, env.a1, amount=4_000)
     s = _run(conn, 2)
-    assert _native(s, env.a1) == [OPENING] * 3
+    assert _native(s, env.a1) == [OPENING] + [OPENING - 4_000] * 2
 
 
 def test_overdue_item_lands_on_tomorrow_not_today(conn: sqlite3.Connection) -> None:
@@ -858,7 +858,9 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
     _plan(
         conn, OWNER_ID, date(2026, 9, 20), env.income_cat, env.a1, amount=5
     )  # overdue, earlier month
-    _plan(conn, OWNER_ID, TODAY, env.income_cat, env.a1, amount=33)  # due today: not in the stream
+    _plan(
+        conn, OWNER_ID, TODAY, env.income_cat, env.a1, amount=33
+    )  # due today: counted on tomorrow's month
     _plan(conn, OWNER_ID, TODAY + timedelta(days=1), env.expense_cat, env.a1, amount=7)
     flows = fc._month_flow_sums(
         conn,
@@ -868,13 +870,18 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
         accounts=accts,
         fx=_conv(conn),
     )
-    assert flows == {date(2026, 10, 1): (5, 7)}  # overdue lands on tomorrow's month
+    assert flows == {date(2026, 10, 1): (38, 7)}  # overdue + due today land on tomorrow's month
 
 
 def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     conn: sqlite3.Connection, world_with_tombstones: World
 ) -> None:
-    """Income landed 11-28, next anchor 12-01: on 12-01 the fiscal cycle is still November."""
+    """Income landed 11-28, anchor pending on 12-01: ADR-0176 rolls the period to December on 12-01.
+
+    The closed November row is gone (it was 0 income, 1_200 expense, 1_800 planned budget); the
+    December row is unchanged and the opening balance no longer carries November's -3_000 net
+    (end 121_466 + 3_000 = 124_466).
+    """
     w = world_with_tombstones
     transactions_repo.create(
         conn,
@@ -897,15 +904,15 @@ def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     )
     assert (s.base_currency, s.start_month, s.end_month) == (
         "PLN",
-        date(2026, 11, 1),
         date(2026, 12, 1),
+        date(2027, 1, 1),
     )
     assert [
         (m.month, m.income_base_minor, m.expense_base_minor, m.planned_budget_base_minor)
         for m in s.months
-    ] == [(date(2026, 11, 1), 0, 1_200, 1_800), (date(2026, 12, 1), 0, 1_900, 1_100)]
-    assert [m.net_base_minor for m in s.months] == [-3_000, -3_000]
-    assert [m.end_balance_base_minor for m in s.months] == [119_466, 116_466]
+    ] == [(date(2026, 12, 1), 5_000, 1_900, 1_100), (date(2027, 1, 1), 5_000, 700, 2_300)]
+    assert [m.net_base_minor for m in s.months] == [2_000, 2_000]
+    assert [m.end_balance_base_minor for m in s.months] == [124_466, 126_466]
 
 
 def test_forecast_monthly_without_accounts_reports_window_and_currency(

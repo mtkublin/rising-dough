@@ -144,7 +144,7 @@ test:
 # `coverage` job combines the shards and enforces fail_under). Refresh the durations with
 # `gh workflow run ci.yml -f store_durations=true`.
 test-shard N K:
-    uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup --splits {{N}} --group {{K}} --splitting-algorithm least_duration --override-ini="addopts=-ra --strict-config --strict-markers --cov=src/budget_planner" --cov-report= -m "not visual and not smoke"
+    uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup --splits {{N}} --group {{K}} --splitting-algorithm least_duration --override-ini="addopts=-ra --strict-config --strict-markers --cov=src/budget_planner" --cov-report= --cov-fail-under=0 -m "not visual and not smoke"
 
 # --- mutation testing + guards (ADR-0131, ADR-0130) --------------------------
 

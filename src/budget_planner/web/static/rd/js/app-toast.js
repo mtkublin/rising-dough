@@ -153,6 +153,8 @@
         const incoming = new Set(nodes.map(kind));
         Array.from(page.children).filter((el) => incoming.has(kind(el))).forEach((el) => el.remove());
         page.append(...nodes);
+        /* An error flash must be seen: the page may have scrolled since the click (T-MT13). */
+        if (nodes.some((node) => kind(node) === 'error')) page.scrollIntoView({ block: 'center' });
       }
       return;
     }
