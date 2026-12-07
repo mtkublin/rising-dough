@@ -67,4 +67,10 @@ def test_weekly_runs_browsers_and_perf_and_reports_to_area_ci() -> None:
     }
     assert jobs["perf"]["with"] == {"fail_on_error": True}
     assert jobs["report"]["needs"] == ["browsers", "perf"]
-    assert "area:ci" in jobs["report"]["steps"][0]["run"]
+    # T-CS32: the issue logic is scripts/ci/ci_failure_issue.py, which labels `area:ci`.
+    run = " ".join(jobs["report"]["steps"][-1]["run"].split())
+    assert run == (
+        "python3 -I scripts/ci/ci_failure_issue.py "
+        '--title "Weekly advisory browser/perf run failed" --body "$RESULTS: $RUN_URL"'
+    )
+    assert 'LABEL = "area:ci"' in (REPO_ROOT / "scripts/ci/ci_failure_issue.py").read_text()
