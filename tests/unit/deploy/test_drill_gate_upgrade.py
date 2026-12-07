@@ -57,7 +57,7 @@ def test_phase_order_follows_needs() -> None:
         "apply-baseline",
         "smoke-baseline",
         "seed",
-        "detect",
+        "writer-started",
         "apply-upgrade",
         "converge",
         "verify",
@@ -67,6 +67,12 @@ def test_phase_order_follows_needs() -> None:
     ]
     for earlier, later in itertools.pairwise(chain):
         assert earlier in _ancestors(jobs, later), f"{later} must come after {earlier}"
+    # T-CS28: detect only reads the baseline state, so it plans while the baseline boots
+    # (beside smoke-baseline and seed) instead of after the seed.
+    assert _needs(jobs["detect"]) == {"image", "ttl", "apply-baseline"}
+    assert "apply-baseline" in _ancestors(jobs, "detect")
+    assert "detect" in _ancestors(jobs, "apply-upgrade")
+    assert "detect" in _needs(jobs["teardown"])
     assert {"writer-started", "detect"} <= _needs(jobs["apply-upgrade"])
     assert {"writer", "converge"} <= _needs(jobs["verify"])
     assert "writer" not in _needs(jobs["teardown"])  # ends only when the host is destroyed

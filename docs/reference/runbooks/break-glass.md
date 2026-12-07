@@ -49,10 +49,10 @@ State uses `use_lockfile` (an object `<key>.tflock` in the state bucket).
 **Drill state: no org-admin key needed** (ADR-0101 amendment 2026-12-03, T-PR15). Take the lock ID from the failed run's "Error acquiring the state lock" and dispatch:
 
 ```sh
-gh workflow run drill-destroy.yml -f force_unlock_lock_id=<LOCK_ID>
+gh workflow run drill-sweeper.yml -f force_unlock_lock_id=<LOCK_ID>
 ```
 
-The run checks that no other drill run is active, force-unlocks, terminates any `budget-planner-drill*` server that is not in state (a cancelled apply leaves one), destroys, and fails if a server remains. Everything below is for the prod state, or when `drill-destroy` itself cannot run.
+The run checks that no other drill run is active, force-unlocks, terminates any `budget-planner-drill*` server that is not in state (a cancelled apply leaves one), destroys, and fails if a server remains. Everything below is for the prod state, or when `drill-sweeper.yml` itself cannot run.
 
 Before deleting a drill bucket by hand, empty it first (every object version and delete marker). Deleting a non-empty versioned bucket reserves its name for about 24 h (ADR-0101 amendment 2026-12-04, T-PR17), and the next apply fails with `409 BucketAlreadyOwnedByYou: Your bucket is currently being deleted`.
 
