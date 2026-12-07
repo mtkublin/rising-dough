@@ -5,10 +5,12 @@ from __future__ import annotations
 import datetime as _dt_module
 import logging
 import sqlite3
+from collections.abc import Iterator
 from datetime import UTC, date, datetime
 
 import pytest
 
+from budget_planner import clock
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
@@ -977,6 +979,14 @@ def _rule_update_audits(conn: sqlite3.Connection, rule_id: int) -> int:
     )
 
 
+@pytest.fixture
+def pinned_today() -> Iterator[None]:
+    """Pin "today" for these tests: next_due is the first occurrence on or after today, so
+    the Jan 2027 expectations must not follow the suite clock (CI shifts it month by month)."""
+    with clock.frozen(datetime(2026, 11, 21, 12, tzinfo=_UTC)):
+        yield
+
+
 def _jan_rule(conn: sqlite3.Connection, world: dict[str, int]) -> int:
     rule = recurring_repo.create_rule(
         conn,
@@ -994,7 +1004,7 @@ def _jan_rule(conn: sqlite3.Connection, world: dict[str, int]) -> int:
 
 
 def test_second_skip_for_same_occurrence_is_stale(
-    conn: sqlite3.Connection, world: dict[str, int]
+    conn: sqlite3.Connection, world: dict[str, int], pinned_today: None
 ) -> None:
     rule_id = _jan_rule(conn, world)
     audits_before = _rule_update_audits(conn, rule_id)
@@ -1010,7 +1020,7 @@ def test_second_skip_for_same_occurrence_is_stale(
 
 
 def test_second_promote_for_same_occurrence_is_stale(
-    conn: sqlite3.Connection, world: dict[str, int]
+    conn: sqlite3.Connection, world: dict[str, int], pinned_today: None
 ) -> None:
     rule_id = _jan_rule(conn, world)
     fx = formula_fx_of(conn, USER_ID)

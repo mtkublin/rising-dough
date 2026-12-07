@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import date
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
 from typing import Any, cast
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -28,8 +30,15 @@ from budget_planner.repositories import (
 from tests.ui_map import _html, today as today_ui
 
 USER_ID = 1
-PAYDAY = date(2026, 11, 21)  # the suite clock (tests/conftest.py DEFAULT_TEST_NOW)
+PAYDAY = date(2026, 11, 21)
 BUDGET_MINOR = 300_000  # 30 days to 21 Dec -> 10_000 a day
+
+
+@pytest.fixture(autouse=True)
+def _pin_payday_today() -> Iterator[None]:
+    """Pin "today" to the payday, whatever BUDGET_TEST_NOW (CI shifted clock) says."""
+    with clock.frozen(datetime(PAYDAY.year, PAYDAY.month, PAYDAY.day, 12, tzinfo=UTC)):
+        yield
 
 
 def test_payday_with_unpromoted_salary_shows_the_new_period(
