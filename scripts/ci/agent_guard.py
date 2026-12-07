@@ -15,7 +15,10 @@ The decisions are pure functions; ``main`` does the I/O. Any error allows the ca
 a broken guard must never stop every agent. Command matching is a guardrail, not a security
 boundary.
 
-Usage: agent_guard.py pre-tool|stop   (hook JSON on stdin)
+``subagent-stop`` (SubagentStop): checks a role agent's final report block against
+``REPORT_SCHEMA``; blocks once with the template, saves the parsed block when valid.
+
+Usage: agent_guard.py pre-tool|stop|subagent-stop   (hook JSON on stdin)
 """
 
 from __future__ import annotations
@@ -31,8 +34,70 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 ROLES = frozenset({"implementer", "reviewer", "tester", "visual-auditor", "scribe", "explorer"})
+
+# Final-report schema per role (T-OR08). Keys and enums mirror the "Report" section of
+# .claude/agents/<role>.md; test_agent_guard_report.py fails when the two drift.
+REPORT_PROSE_MAX = 15
+REPORT_SCHEMA: dict[str, dict[str, Any]] = {
+    "implementer": {
+        "keys": [
+            "STATUS",
+            "BRANCH",
+            "SHA",
+            "STEPS",
+            "CHECKS",
+            "E2E",
+            "SEARCHED/REUSED/NEW_HELPER",
+            "ALLOWLISTS",
+            "LEFT",
+            "QUESTIONS",
+        ],
+        "enums": {"STATUS": ("DONE", "PARTIAL", "BLOCKED")},
+    },
+    "reviewer": {
+        "keys": [
+            "VERDICT",
+            "ITEM",
+            "BRANCH",
+            "SHA",
+            "CHECK_ITEM",
+            "E2E",
+            "AUDIT",
+            "FINDINGS",
+            "CHECKS",
+        ],
+        "enums": {"VERDICT": ("MERGE", "RETURN")},
+    },
+    "tester": {
+        "keys": ["STATUS", "WAVE", "BASE", "HEAD", "RUNS", "FAILURES", "LOCK"],
+        "enums": {"STATUS": ("GREEN", "RED", "BLOCKED")},
+    },
+    "visual-auditor": {
+        "keys": [
+            "STATUS",
+            "BRANCH",
+            "SHA",
+            "ROUTES",
+            "DIAGNOSTICS",
+            "STEP_3B",
+            "FINDINGS",
+            "RECORD",
+            "LOCK",
+        ],
+        "enums": {"STATUS": ("CLEAN", "FINDINGS", "BLOCKED")},
+    },
+    "scribe": {
+        "keys": ["STATUS", "BRANCH", "SHA", "STEPS", "CHECKS", "LEFT", "QUESTIONS"],
+        "enums": {"STATUS": ("DONE", "PARTIAL", "BLOCKED")},
+    },
+    "explorer": {
+        "keys": ["STATUS", "ANSWERS", "SEARCHED", "UNKNOWN"],
+        "enums": {"STATUS": ("DONE", "PARTIAL")},
+    },
+}
 BUDGET_MIN = {
     "implementer": 60,
     "tester": 60,
@@ -859,6 +924,78 @@ def run_stop(payload: Mapping[str, object]) -> str | None:
     return decide_stop(orchestrator, bool(payload.get("stop_hook_active")), str(message or ""))
 
 
+def report_template(role: str) -> str:
+    schema = REPORT_SCHEMA[role]
+    lines = []
+    for key in schema["keys"]:
+        values = schema["enums"].get(key)
+        lines.append(f"{key}: " + (" | ".join(values) if values else "<...>"))
+    return "\n".join(lines)
+
+
+def _report_fields(text: str, keys: Sequence[str]) -> dict[str, str]:
+    """Last ``KEY: value`` per key; a key may sit mid-line after two spaces."""
+    fields: dict[str, str] = {}
+    for key in keys:
+        found = re.findall(rf"(?m)(?:^|  ){re.escape(key)}:[ ]*(.*)$", text)
+        if found:
+            fields[key] = re.split(r"\s{2,}[A-Z][A-Z_0-9/]*:", found[-1])[0].strip()
+    return fields
+
+
+def _report_prose(text: str, keys: Sequence[str]) -> int:
+    lines = text.splitlines()
+    starts = tuple(f"{k}:" for k in keys)
+    last = max(
+        (
+            i
+            for i, ln in enumerate(lines)
+            if ln.startswith(starts) or ln[:1].isspace() or ln.startswith("```")
+        ),
+        default=-1,
+    )
+    return sum(1 for ln in lines[last + 1 :] if ln.strip())
+
+
+def check_report(role: str, text: str) -> tuple[dict[str, str], list[str]]:
+    """Parsed report fields and the list of problems (empty = valid)."""
+    schema = REPORT_SCHEMA[role]
+    fields = _report_fields(text, schema["keys"])
+    problems = [f"missing {k}" for k in schema["keys"] if k not in fields]
+    for key, values in schema["enums"].items():
+        value = fields.get(key)
+        if value is not None and (value.split()[:1] not in [[v] for v in values] or "|" in value):
+            problems.append(f"bad {key} {value!r}: use exactly one of {' | '.join(values)}")
+    prose = _report_prose(text, schema["keys"])
+    if prose > REPORT_PROSE_MAX:
+        problems.append(f"{prose} prose lines after the block (max {REPORT_PROSE_MAX})")
+    return fields, problems
+
+
+def run_subagent_stop(payload: Mapping[str, object]) -> dict[str, object] | None:
+    role = payload.get("agent_type")
+    if not isinstance(role, str) or role not in ROLES:
+        return None
+    message = payload.get("last_assistant_message")
+    if not isinstance(message, str) or not message.strip():
+        transcript = Path(str(payload.get("agent_transcript_path", "")))
+        message = last_assistant_text(_tail_lines(transcript)) if transcript.is_file() else ""
+    fields, problems = check_report(role, message)
+    session = str(payload.get("session_id", ""))
+    agent = str(payload.get("agent_id") or role)
+    if not problems:
+        _save(_state_path(session, f"report-{agent}"), {"role": role, "fields": fields})
+        return None
+    if payload.get("stop_hook_active"):
+        print(f"agent_guard report ({role}): {'; '.join(problems)}", file=sys.stderr)
+        return None
+    reason = (
+        f"Your final report is invalid: {'; '.join(problems)}. End your message with exactly "
+        f"this block, then at most {REPORT_PROSE_MAX} lines of prose:\n{report_template(role)}"
+    )
+    return {"decision": "block", "reason": reason}
+
+
 def main(argv: Sequence[str]) -> int:
     mode = argv[1] if len(argv) > 1 else ""
     try:
@@ -869,6 +1006,10 @@ def main(argv: Sequence[str]) -> int:
             out = run_pre(payload, time.time())
             if out is not None:
                 print(json.dumps(out))
+        elif mode == "subagent-stop":
+            block = run_subagent_stop(payload)
+            if block is not None:
+                print(json.dumps(block))
         elif mode == "stop":
             reason = run_stop(payload)
             if reason is not None:
