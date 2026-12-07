@@ -1,6 +1,6 @@
 # ADR-0174: A Host Resource Health Path for the External Monitor
 
-- **Status**: Proposed
+- **Status**: Accepted (monitors added 2026-12-07, #399)
 - **Date**: 2026-12-03
 - **Relates to**: ADR-0032, ADR-0033 §5, ADR-0111, ADR-0118, ADR-0119, ADR-0146
 - **Task**: T-PR10
