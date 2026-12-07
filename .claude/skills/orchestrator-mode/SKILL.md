@@ -42,8 +42,8 @@ If you are about to write code or review a diff, stop and dispatch an agent.
 
 ## 2. Human contract (ADR-0150 §4)
 
-Stop and ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, opening a
-PR or marking it ready; GitHub settings, rulesets, secrets, or drill dispatch outside the gate
+Stop and ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, marking a
+PR ready or merging it (the draft PR is opened under the run's plan approval, §3); GitHub settings, rulesets, secrets, or drill dispatch outside the gate
 (prepare a reviewed command file; if the auto-mode check blocks it, do not work around it); scope
 creep into v2 / requirements §3.8; an item that failed on Opus; a decision the requirements and
 ADRs do not settle. Everything else goes into a deferred-questions list, asked at the end. Derive
@@ -55,6 +55,10 @@ every count you report from a command first.
 yours -> ask. On `main`: `git switch -c <slug>`. Already on a work branch: reuse it. Write down
 `MAIN=<branch>`; every item branches from it and merges back into it. Other sessions merge too:
 before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refuses on either).
+
+**Draft PR at run start (D2, #200).** Under the run's plan approval: after the first merge push the
+work branch and `gh pr create --draft` with one `Closes #n` line per item issue, so `pr.yml` tests
+each merge push. Marking it ready and merging stay with the operator (or a goal that says so).
 
 **Run charter (decision D6, #200).** Declare it here, before any dispatch:
 - `just orch --run <name> charter set <class>...`, classes from `scripts/ci/risk_classes.toml`
@@ -132,8 +136,8 @@ the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 
 ### Heavy work goes to GitHub where a workflow exists
 
-More than ~2 min of local CPU and a workflow can run it: use the workflow, watched with a
-background `gh run watch`. E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
+More than ~2 min of local CPU and a workflow can run it: use the workflow, never watched by hand
+(no `gh run watch`; the run watcher re-invokes you). E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
 pushes its branch when its steps are done, and the reviewer reads that run for the item's sha.
 Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
@@ -213,7 +217,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 8. Step 4: wave test, then bookkeeping
 
-1. Wave verdict = GitHub CI on the tip (see §9; `just pr-green <sha>`). No local wave `tester`
+1. Wave verdict: after the merge burst run `just pr-green <tip sha>` on the work-branch tip. No local wave `tester`
    by default (operator, 2026-11-26; ADR-0177); dispatch a `tester` only when the operator asks.
 2. CI red: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
    (reviewed as usual). Do not wait for CI to start the next wave: dispatch its items (disjoint
@@ -227,6 +231,8 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 9. Finish
 
+- The PR is reported green only from `just pr-green <head sha>` output. A drill is requested only via
+  `just drill-gate <pr>` (operator go per ADR-0099; `--yes` only with that go).
 - A "green", "done" or GitHub-capability claim cites the command output it rests on.
 - All items merged, every wave `GREEN` (CI on the tip), GitHub CI green on `<MAIN>`, no stray worktrees/branches.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
@@ -236,8 +242,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
   transcripts and the ledger, writes nothing); paste its table into the PR description.
 - Report: items (id, merge sha, role, model), wave test results, audit summaries, escalations,
   stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
-- Push and open a PR only with the operator's approval; once approved, open it as a draft early.
-  Before marking it ready: `just adr-number`.
+- The draft PR already exists (§3). Before marking it ready (operator): `just adr-number`.
 - Agent quirk: agents commit with plain commands (the worktree guard refuses a chained `git commit`).
 
 ## 10. Remote-session and CI lessons
