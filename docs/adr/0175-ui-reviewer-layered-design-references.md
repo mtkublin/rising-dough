@@ -8,58 +8,54 @@
 
 ## Context
 
-ADR-0155 §6 made every UI-facing change, however small, wait for a designer round and an agreed design reference; without one the implementer stopped and the reviewer returned. Two problems:
+ADR-0155 §6 made every UI-facing change, however small, wait for a designer round and an agreed design reference. Two problems:
 
 - A one-line fix (a label, a missing error state, a spacing bug) cost a canvas, a comment loop and a package. Small changes either stall or the rule gets ignored.
-- Nobody checked the result. The code `reviewer` reads diffs, the `visual-auditor` looks for overflow and console errors, and parity (ADR-0147) compares against a package page only when one exists. Whether a change looks and works like the rest of the app was nobody's job.
+- Nobody checked the result. The code `reviewer` reads diffs, the `visual-auditor` looks for overflow and console errors, and parity compared against a package page only when one existed. Whether a change looks and works like the rest of the app was nobody's job.
 
-The operator wants a UI reviewer that checks every UI change against what is available, in order: the design system (always, most important), the established app design (once the redesign has landed), and the designer's handoff (when there is one, deviations allowed when documented and reasoned), plus aesthetics and UX in every case.
+The operator wants a UI reviewer that checks every UI change against what is available, in order: the design system (always, most important), the established app design, and the designer's handoff (when there is one; documented, reasoned deviations allowed), plus aesthetics and UX in every case.
 
 ## Decision
 
 ### 1. Layered design references
 
-Every UI-facing change (ADR-0155 §6 definition) is reviewed against the layers that exist for it:
+Every UI-facing change is reviewed against the layers that exist for it:
 
 | Layer | Applies | Weight |
 |---|---|---|
 | **Design system** `docs/design/system/` (tokens, components, both themes) | always | strictest: a violation is `RETURN` |
-| **Established base UI**: the shipped app's chrome, components and patterns | once the base UI is on `main`: `src/budget_planner/web/static/rd/css/main.css` exists at the merge base (true on `main` now) | a break with sibling screens is `RETURN` unless the change documents why |
-| **Designer handoff**: a package page or spec named by the change | when the change names one | parity; a documented deviation is checked for kept intent, otherwise `ESCALATE` |
+| **Established base UI**: the shipped app's chrome, components and patterns | when the redesigned UI (`static/rd/css/main.css`) is at the merge base, as on `main` | a break with sibling screens is `RETURN` unless the change documents why |
+| **Designer handoff**: a package page or spec the change names | when the change names one | a documented deviation is checked for kept intent, otherwise `ESCALATE` |
 | **Aesthetics and UX** | always | a fixed rubric (§4); only defects with evidence block |
 
-A missing handoff is not a failure. The reviewer reviews against the layers that exist.
-
-A change that follows a handoff but departs from it lists each departure in its PR description under `## Design deviations`, numbered, each with a reason (the package's own `[[deviation]]` rows cover the package against the canvas, not the app against the package).
+A missing handoff is not a failure. A change that follows a handoff but departs from it lists each departure in its PR under `## Design deviations`, numbered, each with a reason (a package's own `[[deviation]]` rows cover the package against the canvas, not the app against the package).
 
 ### 2. The design gate, amended (ADR-0155 §6)
 
 - **New design goes through `/designer` first:** a new screen, flow, dialog or component, a new pattern, a new token, or a visible redesign of an existing surface. The designer's spec or package is then the handoff layer.
-- **Everything else** (a fix, a copy tweak, a new field in an existing form, a missing state built from existing components) needs no designer round. It goes straight to the UI reviewer.
-- **Every UI-facing change goes through the UI reviewer** before merge. If the reviewer finds new design that skipped the designer, its verdict is `ESCALATE` to the operator, who decides between `/designer` and accepting it.
-- The implementer no longer stops for a missing reference. It names one when it has one, and otherwise builds from existing components and tokens only.
+- **Everything else** (a fix, a copy tweak, a new field in an existing form, a missing state built from existing components) needs no designer round and goes straight to the UI reviewer.
+- **Every UI-facing change goes through the UI reviewer** before merge. New design that skipped the designer is `ESCALATE` to the operator, who decides between `/designer` and accepting it.
+- The implementer no longer stops for a missing reference: it names one when it has one, and otherwise builds from existing components and tokens only.
 
-### 3. Config consequences
+### 3. A mechanical half and a judgement half
 
-- `scripts/ci/check_ui.py` (`just check-ui [base]`) is the mechanical half: it fails colour literals, literal lengths and undefined or out-of-system tokens in the lines a branch adds under `web/templates/` and `web/static/`, and reports hints and which layers apply.
-- Guard G33 (`tests/architecture/test_ui_review.py`) runs those checks on the branch diff and requires the frontend audit record (G31) of a UI-facing change to carry `## UI review` with `VERDICT: PASS`.
-- The `ui-reviewer` agent (`.claude/agents/ui-reviewer.md`) is the judgement half; verdicts are `PASS`, `RETURN`, `ESCALATE`.
-
-Checks, verdict rules and agent steps: [design-workflow reference](../reference/design-workflow.md#mechanical-half-check_uipy-and-g33-adr-0175-3).
+- `just check-ui` (`scripts/ci/check_ui.py`) fails the exact design-system rules (colour literals, literal lengths, undefined or out-of-system tokens) in the lines a branch adds; guard G33 runs it on every branch and requires the frontend audit record (G31) of a UI-facing change to carry the reviewer's `VERDICT: PASS`.
+- The `ui-reviewer` agent judges the rest from screenshots in its own context; verdicts are `PASS`, `RETURN`, `ESCALATE`.
 
 ### 4. Aesthetics and UX rubric
 
-A fixed rubric with an evidence rule (only a finding with evidence can `RETURN`): [design-workflow reference](../reference/design-workflow.md#aesthetics-and-ux-rubric-adr-0175-4).
+The agent judges against a fixed rubric, and only a finding with evidence can `RETURN`; taste is a suggestion.
 
 ### 5. Where it runs
 
-Orchestrated UI items get the `ui-reviewer` after the `visual-auditor` and before merge (only `PASS` merges); single sessions use `/ui-review`: [design-workflow reference](../reference/design-workflow.md#where-it-runs-adr-0175-5).
+Orchestrated UI items get the `ui-reviewer` after the `visual-auditor` and before merge (only `PASS` merges); single sessions use `/ui-review`.
+
+Definitions, checks and verdict rules: [design-workflow reference](../reference/design-workflow.md#ui-reviewer); the rubric and the review steps: `.claude/agents/ui-reviewer.md`.
 
 ## Consequences
 
 - Small UI fixes no longer wait for a canvas; new design still does, and skipping it is caught as `ESCALATE` instead of being blocked up front.
-- The mechanical half of design-system compliance is a guard, so it runs on every PR for free; the agent spends its time on what needs eyes.
-- The "established base UI" layer is on: `src/budget_planner/web/static/rd/css/main.css` is on `main`. It switches off only where that file is absent at the merge base (an old branch).
+- The exact half of design-system compliance is a guard, so it runs on every PR for free; the agent spends its time on what needs eyes.
 - Cost: an extra agent per UI item, with screenshots in two themes at three widths for the touched routes only.
 - Agent judgement is noisy. The rubric, the evidence rule and `ESCALATE` for taste questions keep it from blocking on opinion.
 

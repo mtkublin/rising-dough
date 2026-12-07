@@ -767,23 +767,12 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 
 ## 16. Design Workflow From the Repo (added 2026-11-25)
 
-Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. Plan: [issue #188](https://github.com/mtkublin/rising-dough/issues/188) (T-DW01..T-DW12; open: T-DW07, T-DW08). Decisions: [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md).
+Design work (proposals, canvases, handoff packages) runs from Claude Code in this repo, and every UI change is reviewed against the design. Decisions: [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md); mechanics: [design-workflow reference](reference/design-workflow.md); open work: [issue #188](https://github.com/mtkublin/rising-dough/issues/188).
 
-### 16.1 Outputs
-
-- One design system, **Rising Dough — Sourdough**, light and dark themes, in `docs/design/system/`; `tokens.json` generated from the base handoff's `tokens.css` (`just design-system`), published to claude.ai as a new Design System.
-- `/designer` skill (main session): current UI from the running demo app, a Canvas with a light and a dark artboard for every designed screen, component and state, the comment loop with the operator, a handoff spec (`docs/design/specs/`) and designer change requests (`docs/design/requests/`) for scope changes.
-- `handoff-builder` agent: canvas + spec to a static package in `docs/design/<name>/` following `docs/design/handoff-template.md`.
-- `just check-handoff <dir>` (`scripts/ci/check_handoff.py`): the package's executable Definition of Done.
-- `/ui-review` skill and `ui-reviewer` agent, with `just check-ui` (`scripts/ci/check_ui.py`) and guard G33: the UI review of every UI-facing change (ADR-0175).
-
-### 16.2 Constraints
-
-- Every designed element in a package is wired (links, overlays, menus, tabs, states, theme switch) and matches its canvas artboard visually 1-to-1 within the ADR-0147 tolerance, in light and dark.
-- One markup per page; colours from tokens only; no request outside the package and its base; fonts vendored.
-- New feature packages extend the base package (`kind = "extension"`) instead of copying its chrome.
-- Existing claude.ai artifacts (design systems, canvases) are never changed or deleted without the operator asking in the session.
-- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` stay as delivered; the base package is re-delivered through the builder only after the `ui/sourdough` migration is merged.
-- A design proposal that changes scope is a change request; `docs/requirements.md` or an ADR changes before code.
-- **Design gate:** new design (a new screen, flow, dialog, component, pattern or token, or a redesign) goes through the designer first and has an agreed design reference (a handoff package page or a spec). Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HTMX swaps) complies with the design system, the established app design once the base UI is on `main`, and its design reference when it has one (ADR-0155 §6 as amended by ADR-0175).
-- **UI review:** every UI-facing change passes `just check-ui` (no colour literal, no literal spacing, radius or type length, every token defined, no design-system token outside the system) and a `ui-reviewer` verdict of `PASS` recorded in its frontend audit record, which adds an aesthetics and UX rubric; guard G33 (ADR-0175).
+- **One design system**, *Rising Dough — Sourdough*, light and dark, kept in `docs/design/system/` with values generated from the shipped tokens, so design and app never disagree.
+- **Design gate:** new design (a new screen, flow, dialog, component, pattern or token, or a redesign) goes through `/designer` first and has an agreed reference (a spec or package page); anything else uses existing components and tokens only, so the app stays one design.
+- **UI review:** every UI-facing change passes `just check-ui` and a `ui-reviewer` `PASS` in its frontend audit record (guard G33), checked against the design system, the established app design and its reference, in both themes.
+- **Handoff packages** follow `docs/design/handoff-template.md`: one markup per page, colours from tokens only, self-contained with vendored fonts, every designed control wired, every artboard matched 1-to-1 in light and dark; new feature packages extend the base package instead of copying its chrome. Implementation is built against a package, so it must show exactly what was agreed.
+- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` stay as delivered; a base re-delivery goes through the `handoff-builder`.
+- Existing claude.ai artifacts (design systems, canvases) are never changed or deleted unless the operator asks in the session (operator lock).
+- A design proposal that changes scope is a designer change request; an accepted one becomes a GitHub issue whose docs-impact field names the requirements or ADR change (ADR-0156 §6).

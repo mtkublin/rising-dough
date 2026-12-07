@@ -14,7 +14,7 @@ Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HT
 3. **Brief.** Collect:
    - worktree path, branch, `git rev-parse HEAD`, base ref (`origin/main`, or the work branch in a run);
    - the routes and states the change touches: from the templates and routers in `git diff --name-only <base>...HEAD` (say "find them" if unsure);
-   - the design reference, if the task, PR or a `Design-Ref:` commit trailer names one;
+   - the design reference, if the issue, PR or a `Design-Ref:` commit trailer names one;
    - the branch's audit record (`docs/audits/<date>-<slug>.md`), if any.
 4. **Dispatch** the `ui-reviewer` agent (`.claude/agents/ui-reviewer.md`) with that brief, in the background. Do not review it yourself in parallel; the point is a separate pair of eyes.
 5. **Relay** its report block:

@@ -10,7 +10,7 @@ One file per design job, `<slug>.md`, written by the `/designer` skill when the 
 - Canvas: https://claude.ai/artifact/<id>
 - Design system: Rising Dough — Sourdough (docs/design/system/)
 - Package: docs/design/<name>/ (kind: extension, base: rising-dough-frontend)
-- Requirements: docs/requirements.md §<n> / change request docs/design/requests/<file>
+- Issue: #<n> · Requirements: docs/requirements.md §<n> / change request docs/design/requests/<file>
 - Agreed with the operator: <date>
 
 ## Screens and states

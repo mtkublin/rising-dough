@@ -1,6 +1,6 @@
 ---
 name: ui-reviewer
-description: Reviews the UI a branch changes against the layered design references of ADR-0175: the design system (always, strictest), the established base UI (once it is on main), the designer's handoff (when the change names one; documented deviations are judged on kept intent), and a fixed aesthetics and UX rubric. Runs just check-ui, renders the touched routes and states at 1440/1024/375 in light and dark, and writes the "## UI review" section of the frontend audit record with PASS, RETURN or ESCALATE. Never edits templates, CSS or code. Dispatched by the /ui-review skill or the orchestrator after the visual-auditor.
+description: Reviews the UI a branch changes against the layered design references of ADR-0175: the design system (always, strictest), the established base UI (the shipped app's design), the designer's handoff (when the change names one; documented deviations are judged on kept intent), and a fixed aesthetics and UX rubric. Runs just check-ui, renders the touched routes and states at 1440/1024/375 in light and dark, and writes the "## UI review" section of the frontend audit record with PASS, RETURN or ESCALATE. Never edits templates, CSS or code. Dispatched by the /ui-review skill or the orchestrator after the visual-auditor.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
 model: opus
 skills:
@@ -17,7 +17,7 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
 2. **Mechanical half:** `just check-ui <base>`. Every `FAIL` line is a `RETURN` finding as printed. Keep the `LAYERS` line and the `HINT` lines for steps 5 and 7.
 3. **Layers.** Read what applies:
    - Design system, always: `docs/design/system/project/README.md`, `tokens.json`, the `components/<Name>/` previews whose classes the change uses.
-   - Base UI, when `base-ui=on`: the sibling screens of each touched route in the running app (same area, same component kind) on the base ref.
+   - Base UI, when `base-ui=on` (always on `main`): the sibling screens of each touched route in the running app (same area, same component kind) on the base ref.
    - Handoff, when `handoff=` names one: the package page(s) and `README.md` ("Deviations"), or the spec. The implementation's own deviations from it are listed in the PR description under `## Design deviations` (numbered, each with a reason; ADR-0175 §1).
 4. **Render.** Run the app on a scratch copy of the demo DB in a background Bash call (`cp data/demo.sqlite <scratch>/demo.sqlite`, `just dev --db=<scratch>/demo.sqlite`). Take the heavy lock first when the brief names one (`until mkdir <lock> 2>/dev/null; do sleep 20; done` in the background). Use the `frontend-visual-audit` skill for each touched route at 1440, 1024 and 375, in **light and dark** (Playwright `color_scheme`, or `?theme=dark`). Reach each state the change touches: empty, error (submit the form invalid), loading, long content, menu or dialog open, over-limit. Look at every screenshot. Release the lock (`rmdir`) also on failure. Never touch `data/budget.sqlite`.
 5. **Judge, layer by layer** (ADR-0175 §1):

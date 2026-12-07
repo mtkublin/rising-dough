@@ -1,6 +1,6 @@
 # Design handoffs
 
-Designer deliveries, vendored **byte-identical** so tests and agents can reference them at a fixed revision (ADR-0106 §5, ADR-0107 §1). Do not edit files in a handoff folder; record deviations in the plan that consumes it (for the Sourdough redesign: `docs/plans/ui-redesign/derived.md`). A new delivery replaces the folder in its own commit, with a new checksum manifest.
+Designer deliveries, vendored **byte-identical** so tests and agents can reference them at a fixed revision (ADR-0106 §5, ADR-0107 §1). Do not edit files in a handoff folder; record deviations in the issue or PR that consumes it. Since ADR-0154 the accepted app UI, not the handoff, is the visual reference for the shipped redesign. A new delivery replaces the folder in its own commit, with a new checksum manifest.
 
 Packages made from the repo ([ADR-0155](../adr/0155-designer-skill-handoff-builder-and-package-template.md)) follow [`handoff-template.md`](handoff-template.md), are built by the `handoff-builder` agent from a canvas and a spec (`specs/`), and are regenerated whole, never hand-edited: byte-identical to the builder's last passing `just check-handoff` run, with a new checksum manifest. The two packages below predate the template and stay as delivered. The design system is [`system/`](system/README.md); scope proposals are change requests in [`requests/`](requests/README.md).
 
@@ -17,7 +17,7 @@ Pre-commit fixers (`trailing-whitespace`, `end-of-file-fixer`, `mixed-line-endin
 | Contents | 173 files, 114 HTML, about 3.4 MB (re-vendor: 15 files added, 85 changed, 1 removed: `pages/overlays/edit-user.html`; edit-user delta: `pages/overlays/edit-user.html` and `CHANGES-edit-user.md` added, 13 files changed) |
 | Checksums | [`rising-dough-frontend.sha256`](rising-dough-frontend.sha256), verify with `cd docs/design/rising-dough-frontend && shasum -a 256 -c ../rising-dough-frontend.sha256` |
 | Entry point | `rising-dough-frontend/index.html` (opens from disk, no server); handoff notes in `rising-dough-frontend/README.md` |
-| Consumed by | `docs/plans/ui-test-harness/` (T-UT05, T-UT09, T-UT10), `docs/plans/ui-redesign/` |
+| Consumed by | the shipped app UI (`src/budget_planner/web/static/rd/`), the mockup target of the UI harness and the manual `just visual-reference` render ([ui-harness.md](../reference/ui-harness.md)), the design system (`just design-system`) |
 
 Check at vendoring: Playwright Chromium opened all 99 HTML files from `file://` with 0 console errors, 0 failed requests and 0 requests outside the folder.
 
@@ -36,7 +36,7 @@ Check at vendoring: Playwright Chromium opened all 99 HTML files from `file://` 
 | Checksums | [`rising-dough-goals-starter.sha256`](rising-dough-goals-starter.sha256), verify with `cd docs/design/rising-dough-goals-starter && shasum -a 256 -c ../rising-dough-goals-starter.sha256` |
 | Entry point | `rising-dough-goals-starter/index.html` (opens from disk, no server); handoff notes are in that page; `MOTION-SPEC.md`, `COPY-DECK.md` |
 | Status | Delivered, **not yet accepted**: validator + axe run at T-GS00 (goals pages) and T-GS16 (starter pages) |
-| Consumed by | `docs/plans/gamification/` (T-GS06..T-GS08, T-GS16..T-GS19) |
+| Consumed by | savings goals and starter work (requirements §12, GitHub issues); not built yet |
 
 A standalone site, not an overlay on `rising-dough-frontend/` (ADR-0129): its `css/base.css` mirrors the app chrome so pages stand alone, and the redesign handoff wins where they overlap. `css/guide.css`, the guide pages and `js/app.js` are reference only. Pages link Google Fonts; the app keeps its vendored fonts (ADR-0113).
 

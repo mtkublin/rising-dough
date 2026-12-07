@@ -1,6 +1,7 @@
 # Word budgets (docs-diet ADR section 1 principle e). Ratchet: fails when current is over, or
 # more than 5% under (lower the baseline then). Counted with str.split().
-claude_md_words = 1985
+claude_md_words = 2131
+# 2026-12-07 PR #59: +146 words, CLAUDE.md "Design gate" section, design workflow row and recipes (ADR-0155/0175)
 # 2026-12-03 T-DD11 DD11REF: +3770 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
 # 2026-12-03 T-DD11 CONFIG: +201 words, config choices folded into reference/release-and-environments.md
 # 2026-12-03 T-DD06 DD06C: imported plans deleted (157308 -> 59410)
@@ -12,4 +13,5 @@ claude_md_words = 1985
 # 2026-12-04 CLOSEOUT: +380 words, enforcement matrix moved to reference/guards.md
 # 2026-12-05 PRs #60 #61 #62 #64 #65: +1185 words (scaling, landing page, invite email, PWA, runner docs)
 # 2026-12-05 MERGEMAIN: +6860 words, branch docs/audits/2026-12-03-* records (6255, required by G31 for the branch UI changes, deleted at release) and ADR-0174 (1036)
-searchable_docs_words = 58694
+# 2026-12-07 PR #59: +697 words, design workflow (ADR-0155/0175): reference/design-workflow.md (624), G33 row in guards.md, ui-harness pointer
+searchable_docs_words = 59391

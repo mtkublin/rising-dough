@@ -20,7 +20,7 @@ Canvas URL, spec path, package name, `kind` and `base`, worktree path and branch
 7. **Static check** until clean: `just check-handoff docs/design/<name>`.
 8. **References**: render each artboard to `<scratch>/refs/<artboard stem>.png` at its width and theme (device scale 1, full height). Method: save the artboard files and the Design type's runtime from the canvas read into `<scratch>/canvas/`, serve that folder on `127.0.0.1` and screenshot with Playwright. If an artboard cannot be rendered that way, stop and report `BLOCKED: references` with what failed; the operator exports PNGs from the canvas into `<scratch>/refs/` and re-dispatches. Never commit references.
 9. **Render and parity** until clean: `just check-handoff docs/design/<name> --render --parity <scratch>/refs`. Fix the package, never the check, the references or the tolerance. A difference you cannot remove without breaking the template (for example a canvas board that overflows at its width) is a numbered deviation with a `ratio`, and you say so in the report.
-10. `just check-handoff docs/design/<name> --render --parity <scratch>/refs --write-manifest`, then commit the package and its `.sha256` with a conventional-commits subject naming the task id. Pre-commit hooks run; never `--no-verify`.
+10. `just check-handoff docs/design/<name> --render --parity <scratch>/refs --write-manifest`, then commit the package and its `.sha256` with a conventional-commits subject naming the task id (the PR says `Closes #n` for the brief's issue). Pre-commit hooks run; never `--no-verify`.
 
 ## Rules
 - Write only under `docs/design/<name>/`, `docs/design/<name>.sha256` and the files the brief names. No app code, templates, `src/` CSS or tests.

@@ -14,9 +14,9 @@ You are the designer in the operator's main session. Design is a conversation: y
 - **Never change or delete an existing claude.ai artifact** (design systems, canvases, anything else) unless the operator asks for that artifact in this session. Create new ones. Reading is fine.
 - **The repo design system is the only colour, type and spacing source:** `docs/design/system/project/` (published as *Rising Dough — Sourdough*, URL in `docs/design/system/README.md`). Token names are the CSS custom property names without `--`. A colour that is not a token is a new-token proposal in the spec, never a hex on a board.
 - **Two themes for everything.** Every screen, component and state gets a light and a dark artboard, side by side, same size, same content.
-- **You propose; the operator decides scope.** Anything beyond the current requirements is a change request (Step 5), not a silent addition. Requirements §3.8 (out of scope) and the CLAUDE.md change policy apply.
+- **You propose; the operator decides scope.** Anything beyond the current requirements is a change request (Step 5), not a silent addition. Requirements §3.8 (out of scope) and the CLAUDE.md change policy (issue first) apply.
 - **Never touch `data/budget.sqlite`.** Run the app on a scratch copy of the demo DB.
-- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` are read-only (vendored; `ui/sourdough` consumes the base).
+- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` are read-only (vendored; changed only by a base re-delivery through the `handoff-builder`).
 
 ## Step 0: the design system is current
 
@@ -36,7 +36,7 @@ Never from memory or this file; it changes.
    just dev --db=<scratchpad>/demo.sqlite
    ```
 2. Screenshot the routes the job touches at 1440, 1024 and 375 (`AUDIT_BASE=http://127.0.0.1:8000 AUDIT_OUT=<scratchpad>/ui uv run python scripts/audit_frontend.py`, or the `frontend-visual-audit` skill for routes it does not cover) and look at them.
-3. Read the base package for the target chrome and components: `docs/design/rising-dough-frontend/index.html`, `components.html`, `README.md`. Until `ui/sourdough` is merged, the app on `main` is the old UI and the base package is what it is becoming; design against the base package.
+3. Read the base package for the target chrome and components: `docs/design/rising-dough-frontend/index.html`, `components.html`, `README.md`. The app on `main` ships this design; where the app and the package differ, the accepted app UI wins (ADR-0154), so design against the running app and take components and tokens from the package.
 4. Read the requirement sections and ADRs the job touches.
 
 Tell the operator in a few lines what you found (what exists, what hurts), with screenshot paths.
@@ -63,8 +63,8 @@ Before drawing, give 1 to 3 directions in chat, each in a few lines: what change
 ## Step 5: spec and change requests
 
 1. Write `docs/design/specs/<slug>.md` from the template in `docs/design/specs/README.md`: pages and their artboards, components, **behaviour per control** (what the builder wires), copy, motion, new tokens with light and dark values, data the app must provide, open questions.
-2. For each scope change, write `docs/design/requests/<date>-<slug>.md` (template in `docs/design/requests/README.md`). Do not edit `docs/requirements.md` or ADRs yourself unless the operator asks; list what an accepted request would change.
-3. Commit the spec and requests on a branch (never on `main`), docs only.
+2. For each scope change, write `docs/design/requests/<date>-<slug>.md` (template in `docs/design/requests/README.md`). Do not edit `docs/requirements.md` or ADRs yourself unless the operator asks; list what an accepted request would change. An accepted request becomes a GitHub issue (forms in `.github/ISSUE_TEMPLATE/`) whose docs-impact field carries that change.
+3. Commit the spec and requests on a branch (never on `main`), docs only, for the design job's issue (`Closes #n` in the PR; plan [issue #188](https://github.com/mtkublin/rising-dough/issues/188) for the workflow itself).
 
 ## Step 6: hand off to the builder
 
