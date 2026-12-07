@@ -56,6 +56,15 @@ yours -> ask. On `main`: `git switch -c <slug>`. Already on a work branch: reuse
 `MAIN=<branch>`; every item branches from it and merges back into it. Other sessions merge too:
 before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refuses on either).
 
+**Run charter (decision D6, #200).** Declare it here, before any dispatch:
+- `just orch --run <name> charter set <class>...`, classes from `scripts/ci/risk_classes.toml`
+  (`csp-headers`, `infra-drill-workflows`, `migrations`, `auth`); `check-item --run <name>` (or
+  `ORCH_RUN`) FAILs a changed path in a class the charter lacks, WARNs when no charter is given.
+- A mid-run ask becomes an issue. It joins the run only if it has the same theme, adds no new
+  risk class, and the last wave is still open.
+- At most one handover per item; a second failure goes to the operator.
+- Otherwise open a new PR: on a new risk class, or 24 h after the last planned merge.
+
 ## 4. Step 1: plan waves and items
 
 1. Read the request, the relevant `docs/requirements.md` parts, the plan's ready tasks
@@ -91,7 +100,9 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
    their tests; no new public function, schema, SQL or migration; every step copies a named
    `file:line` pattern; acceptance is commands. Else Sonnet. Escalate: Haiku fails once ->
    Sonnet; Sonnet fails twice -> Opus. Opus otherwise only on operator request.
-9. Show the wave table (item, role, model, owned files, wave, numbers). In auto mode show it and go on.
+9. Charter: the run's risk classes are declared at Step 0 (`just orch charter set ...`); an item
+   that needs an undeclared class is not dispatched in this run.
+10. Show the wave table (item, role, model, owned files, wave, numbers). In auto mode show it and go on.
 
 ## 5. Step 2: dispatch
 

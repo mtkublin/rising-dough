@@ -8,10 +8,12 @@ added suppressions and new top-level definitions (canonical-concept names flagge
 
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
-Usage: check_item.py --item <ID> [--work <branch>] [--owned <glob> ...]
+Usage: check_item.py --item <ID> [--run <name>] [--work <branch>] [--owned <glob> ...]
                      [--hotspots <glob> ...] [--allow-framework-rows] [--issue <n>]
        --work defaults to the current branch; when that is already ``wi/<work>/<ID>``
        the work branch is taken from it (never ``wi/wi/...``).
+       --run (or env ORCH_RUN): the ledger run whose charter must declare every risk class
+       (``risk_classes.toml``) a changed path falls in; none given -> WARN, not checked.
        --hotspots: scribe-owned files this item may touch (merged into the allowed set,
        reported separately). --allow-framework-rows: growth of ``[[framework]]``
        allowlist rows (permanent, ADR-0130 list) is WARN instead of FAIL.
@@ -24,6 +26,8 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import importlib.util
+import json
+import os
 import re
 import subprocess  # nosec B404
 import sys
@@ -401,6 +405,50 @@ def review_tier(rc: int, findings: Sequence[Finding], changed: Sequence[str]) ->
     return 0 if changed and all(_tier0_path(p) for p in changed) else 1
 
 
+RISK_CLASSES = Path(__file__).resolve().parent / "risk_classes.toml"
+
+
+def load_risk_classes(path: Path = RISK_CLASSES) -> dict[str, list[str]]:
+    """Class name -> globs, from ``risk_classes.toml``."""
+    raw = tomllib.loads(path.read_text())
+    return {name: list(body["globs"]) for name, body in raw.items()}
+
+
+def read_charter(run: str, home: Path | None = None) -> list[str] | None:
+    """Declared classes of ledger run ``run``; None when no run or no ledger state."""
+    if not run:
+        return None
+    state = (home or Path.home()) / ".cache" / "budget-orch" / run / "state.json"
+    if not state.exists():
+        return None
+    return list(json.loads(state.read_text()).get("charter", []))
+
+
+def risk_findings(
+    changed: Sequence[str], classes: Mapping[str, Sequence[str]], charter: Sequence[str] | None
+) -> list[Finding]:
+    """FAIL per touched risk class the charter does not declare; WARN without a charter."""
+    hits = {n: [p for p in changed if _matches(p, g)] for n, g in classes.items()}
+    hits = {n: paths for n, paths in hits.items() if paths}
+    if not hits:
+        return [Finding("PASS", "risk-class", "no risk-class path changed")]
+    if charter is None:
+        names = ", ".join(hits)
+        return [
+            Finding("WARN", "risk-class", f"no run charter; risk classes not checked ({names})")
+        ]
+    return [
+        Finding("PASS", "risk-class", f"{name} declared in the run charter")
+        if name in charter
+        else Finding(
+            "FAIL",
+            "risk-class",
+            f"{name} not declared in the run charter ({', '.join(paths)})",
+        )
+        for name, paths in hits.items()
+    ]
+
+
 def split_z(output: str) -> list[str]:
     """Split NUL-separated output of a `-z` command; paths may contain spaces."""
     return [p for p in output.split("\0") if p]
@@ -477,6 +525,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--hotspots", nargs="*", default=[])
     parser.add_argument("--allow-framework-rows", action="store_true")
     parser.add_argument("--issue", type=int, default=0)
+    parser.add_argument("--run", default="", help="orchestrator run name (or env ORCH_RUN)")
     args = parser.parse_args(argv)
     try:
         current = args.work or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
@@ -493,6 +542,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         branch = f"wi/{work}/{args.item}"
         base = _git("merge-base", work, branch).strip()
         changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+        charter = read_charter(args.run or os.environ.get("ORCH_RUN", ""))
+        findings += risk_findings(changed, load_risk_classes(), charter)
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1
