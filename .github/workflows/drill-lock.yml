@@ -15,6 +15,11 @@ on:
         type: boolean
         required: false
         default: false
+      check-vm:
+        description: "false skips the drill-VM and tailnet checks without the force warning (the sweeper, which deals with those VMs)."
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ jobs:
       TS_CLEANUP_CLIENT_ID: ${{ secrets.TS_CLEANUP_CLIENT_ID }}
       TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
       DRILL_LOCK_FORCE: ${{ inputs.force }}
+      DRILL_LOCK_CHECK_VM: ${{ inputs.check-vm }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

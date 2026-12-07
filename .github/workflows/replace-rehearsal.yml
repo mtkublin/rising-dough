@@ -216,13 +216,7 @@ jobs:
       # what the replaced host must report it restored.
       - name: Wait for replication and record the generation
         id: replicated
-        run: |
-          set -euo pipefail
-          sleep 35
-          gen="$(ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo cat /data/.budget.db-litestream/generation')"
-          if ! [[ "${gen}" =~ ^[0-9a-f]{16}$ ]]; then echo "::error::no Litestream generation (got '${gen}')" >&2; exit 1; fi
-          echo "seeded generation ${gen}"
-          echo "generation=${gen}" >> "$GITHUB_OUTPUT"
+        run: bash scripts/ci/await_generation.sh
 
   # Lets apply-replace start only once the writer is committing rows, so the
   # replacement happens under load.
@@ -255,7 +249,7 @@ jobs:
         id: started
         run: |
           set -euo pipefail
-          for i in $(seq 1 120); do
+          for _ in $(seq 1 120); do
             stats="$(ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo sh -s -- stats' < scripts/ci/rehearsal_marker.sh || true)"
             max="${stats%%|*}"
             if [[ "${max}" =~ ^[0-9]+$ ]] && [ "${max}" -gt 25 ]; then
@@ -369,18 +363,7 @@ jobs:
           TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
           # The old node never counts as settled: it was created before this.
           CREATED_AFTER: ${{ needs.writer-started.outputs.at }}
-        run: |
-          set -uo pipefail
-          for i in $(seq 1 40); do
-            if python3 scripts/tailnet_drill_cleanup.py --env drill --replaced-name "${DRILL_SSH_HOST}" \
-              --require --created-after "${CREATED_AFTER}"; then
-              echo "tailnet settled after attempt ${i}"
-              exit 0
-            fi
-            sleep 15
-          done
-          echo "::error::the old node was not removed or the new one not renamed" >&2
-          exit 1
+        run: bash scripts/ci/await_tailnet_settled.sh
 
       - name: SSH to the replaced drill
         timeout-minutes: 10
@@ -393,17 +376,7 @@ jobs:
 
       - name: Restore report names the seeded generation
         timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          report=""
-          for i in $(seq 1 60); do
-            report="$(ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo cat /data/restore-report.json 2>/dev/null' || true)"
-            if [ -n "${report}" ]; then break; fi
-            echo "attempt ${i}: no restore report yet"
-            sleep 10
-          done
-          echo "restore report: ${report}"
-          jq -e --arg gen "${SEED_GENERATION}" '.result == "restored" and .generation == $gen' <<<"${report}"
+        run: bash scripts/ci/await_restore_report.sh
 
       # The agent may first fail its /ready probe while Caddy waits for the
       # certificate of the renamed node; a failed generation is retried with

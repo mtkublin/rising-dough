@@ -92,13 +92,18 @@ def test_checks_cover_guard_restore_flush_and_integrity() -> None:
     assert "refusing to start empty" in _runs(jobs["check-empty"])
     verify = _runs(jobs["verify"])
     assert "--require-restore" in verify
-    assert '.result == "restored" and .generation == $gen' in verify
+    # T-CS32: the restore-report and tailnet loops live once in scripts/ci/, shared with drill.yml.
+    assert "bash scripts/ci/await_restore_report.sh" in verify
+    assert "bash scripts/ci/await_tailnet_settled.sh" in verify
+    report = (ROOT / "scripts/ci/await_restore_report.sh").read_text()
+    assert '.result == "restored" and .generation == $gen' in report
     assert 'if [ "${max}" -lt "${WRITER_LAST}" ]' in verify
     assert "PRAGMA integrity_check" in verify
-    assert "--replaced-name" in verify and "--require" in verify
+    settled = (ROOT / "scripts/ci/await_tailnet_settled.sh").read_text()
+    assert "--replaced-name" in settled and "--require" in settled
     # Review findings: the old node never counts as settled, and the writer must
     # have ended because the old host went away.
-    assert '--created-after "${CREATED_AFTER}"' in verify
+    assert '--created-after "${CREATED_AFTER}"' in settled
     assert (
         jobs["verify"]["steps"][2]["env"]["CREATED_AFTER"]
         == "${{ needs.writer-started.outputs.at }}"

@@ -278,28 +278,27 @@ def test_force_input_defaults_false(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "check_vm"),
+    ("name", "with_"),
     [
-        ("drill.yml", None),
-        ("restore-drill.yml", None),
-        ("drill-sweeper.yml", "false"),
+        ("drill.yml", {"force": "${{ inputs.force }}"}),
+        ("restore-drill.yml", {"force": "${{ inputs.force }}"}),
+        ("drill-sweeper.yml", {"check-vm": False}),
     ],
 )
-def test_lock_job_shape(name: str, check_vm: str | None) -> None:
-    job = _jobs(name)["drill-lock"]
-    if check_vm is None:
-        # T-CS32a: one implementation, the reusable drill-lock.yml (ungated drill-teardown).
-        assert job["uses"] == "./.github/workflows/drill-lock.yml"
-        assert job["secrets"] == "inherit"  # pragma: allowlist secret
-        assert job["permissions"] == {"contents": "read", "actions": "read"}
-        assert set(job.get("with", {})) <= {"force"}
-        job = _jobs("drill-lock.yml")["lock"]
+def test_lock_job_shape(name: str, with_: dict[str, object]) -> None:
+    caller = _jobs(name)["drill-lock"]
+    # One implementation, the reusable drill-lock.yml (ungated drill-teardown; T-CS32).
+    assert caller["uses"] == "./.github/workflows/drill-lock.yml"
+    assert caller["secrets"] == "inherit"  # pragma: allowlist secret
+    assert caller["permissions"] == {"contents": "read", "actions": "read"}
+    assert caller["with"] == with_
 
+    job = _jobs("drill-lock.yml")["lock"]
     assert job["environment"] == "drill-teardown"
     assert job["permissions"] == {"contents": "read", "actions": "read"}
     run = " ".join(str(s.get("run", "")) for s in job["steps"])
     assert "python3 scripts/ci/drill_lock.py" in run
-    assert job["env"].get("DRILL_LOCK_CHECK_VM") == check_vm
+    assert job["env"]["DRILL_LOCK_CHECK_VM"] == "${{ inputs.check-vm }}"
 
 
 def test_shared_lock_workflow_forwards_force_and_the_secrets() -> None:
