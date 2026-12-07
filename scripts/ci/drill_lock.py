@@ -14,7 +14,7 @@ run, with an explicit `::error::`, when something already holds the drill:
 Env:
   GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID   (a)
   DRILL_LOCK_FORCE      "true" skips b and c (never a); operator-only, loud warning
-  DRILL_LOCK_CHECK_VM   "false" skips b and c (drill-destroy / sweeper: they are
+  DRILL_LOCK_CHECK_VM   "false" skips b and c (sweeper: they are
                         how the VM is cleared); default "true"
   SCW_SECRET_KEY, SCW_DEFAULT_PROJECT_ID, [SCW_ZONE]   (b)
   TS_CLEANUP_CLIENT_ID, TS_CLEANUP_SECRET              (c)
@@ -49,10 +49,12 @@ DRILL_WORKFLOWS = frozenset(
     {
         "drill.yml",
         "restore-drill.yml",
-        "drill-destroy.yml",
         "drill-sweeper.yml",
         "rollback.yml",
         "replace-rehearsal.yml",
+        # ADR-0177: release.yml holds the `drill` group through its `drill` job. The
+        # caller run itself is excluded by id (own_run_id is the release run's id).
+        "release.yml",
     }
 )
 # GitHub run statuses that mean "bringing up or running".
@@ -206,17 +208,17 @@ def evaluate_servers(servers: Sequence[Mapping[str, Any]], *, now: datetime) -> 
         if expires_at is not None and expires_at <= now:
             findings.append(
                 f"expired drill still up: VM {name} expired at {expires} (created {created}), "
-                "the sweeper has not run yet; run drill-destroy.yml first"
+                "the sweeper has not run yet; run drill-sweeper.yml first"
             )
         elif expires_at is not None:
             findings.append(
                 f"drill VM {name} is up until {expires} (created {created}) "
-                "(kept explore drill?); run drill-destroy.yml or wait"
+                "(kept explore drill?); run drill-sweeper.yml or wait"
             )
         else:
             findings.append(
                 f"drill VM {name} is up with no usable expires-at tag (created {created}); "
-                "run drill-destroy.yml first"
+                "run drill-sweeper.yml first"
             )
     return findings
 
@@ -262,7 +264,7 @@ def evaluate_devices(devices: Sequence[Mapping[str, Any]], cleanup: ModuleType) 
             continue  # offline leftover: tailnet_drill_cleanup.py removes it, not a holder
         findings.append(
             f"tailnet node {cleanup._hostname(device)} (tag:drill) is online; "
-            "a drill VM is running; run drill-destroy.yml or wait"
+            "a drill VM is running; run drill-sweeper.yml or wait"
         )
     return findings
 

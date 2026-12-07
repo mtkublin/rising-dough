@@ -1,31 +1,34 @@
 # Drill deploy pipeline (T-D90, T-D98, ADR-0099 decision 3, ADR-0149). Runs on the
 # ephemeral drill environments only; never touches prod.
 #
-# Trigger: workflow_dispatch ONLY (T-D98). No push and no pull_request trigger, so
-# nothing is applied to the drill unless a human dispatches it:
-#   gh workflow run drill.yml --ref <branch> -f mode=gate      (default)
-#   gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90
+# Triggers (ADR-0177, T-CS19): `workflow_dispatch` for mode=explore, and `workflow_call`
+# from release.yml, the ONLY place the upgrade drill runs. No push and no pull_request
+# trigger, and no PR drill gate (ADR-0177 §1; `mode=gate` and the `drill-gate` commit
+# status are gone):
+#   gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>
 #
-#   mode=gate     merge gate for a PR to main: the UPGRADE drill (ADR-0149), one VM,
-#                 phases in order: baseline (prod's served version via
-#                 scripts/ci/prod_baseline.py; the apply uses terraform_ref = that
-#                 tag) -> seed (the tag's demo DB through this head's seed-demo,
-#                 rendered by scripts/ci/render_seed_demo.py) -> detect (plan of the PR
-#                 head, scripts/ci/host_release.py replaced) -> upgrade (apply with a
-#                 marker writer running; converge/verify in place, or the replacement
-#                 path: drain, restore, tailnet cleanup) -> rollback (in place only:
-#                 baseline image, PR templates) -> teardown (always). TTL 240 min
-#                 (sweeper backstop); `keep` is ignored (forced false).
-#                 Result: commit status `drill-gate` on the exact SHA that was built
-#                 (`pending` at start, then `success` iff every phase that ran passed,
-#                 else `failure` whose description names the failing phase: ci/build,
-#                 baseline, seed, upgrade or rollback). Branch protection on `main`
-#                 requires `drill-gate`. A later push produces a new head SHA without
-#                 the status, so the gate must be re-dispatched. A failing teardown
-#                 fails the run but not the status; the sweeper is the backstop.
-#   mode=explore  unchanged: a fresh boot of the dispatched ref to browse. `ttl_minutes`
-#                 (15..480, default 60), `keep` (false = tear down right after the
-#                 smoke test), `boot_logs`. Never posts a status.
+#   mode=upgrade  (workflow_call only; release.yml passes `image_ref` = vX.Y.Z@sha256:<digest>,
+#                 the image its `build` job pushed and prod will run.) The UPGRADE drill
+#                 (ADR-0149), one VM, phases in order: baseline (prod's served version via
+#                 scripts/ci/prod_baseline.py; the apply uses terraform_ref = that tag) ->
+#                 seed (the tag's demo DB through this checkout's seed-demo, rendered by
+#                 scripts/ci/render_seed_demo.py) -> detect (plan of the release, scripts/
+#                 ci/host_release.py replaced) -> upgrade (apply with a marker writer
+#                 running; converge/verify in place, or the replacement path: drain,
+#                 restore, tailnet cleanup) -> rollback (in place only: baseline image,
+#                 release templates) -> teardown (always). TTL 240 min (sweeper backstop).
+#                 It runs NO ci.yml and builds NO image: the `ci` and `build` jobs below
+#                 run only in explore, and the `image` job hands every later job the
+#                 release's own ref. The called workflow fails when any phase fails, so
+#                 `tf-apply-prod` (needs drill) never starts on a bad image. A failing
+#                 teardown also fails the run; the sweeper is the backstop.
+#                 Speed (T-CS28, target <= 15 min excl. queue): Terraform lints in a
+#                 parallel `lint` job, `detect` plans while the baseline boots, the
+#                 expiry is computed beside the image ref, /ready polls every 5 s; the
+#                 phases and what each asserts are unchanged.
+#   mode=explore  a fresh boot of the dispatched ref to browse (builds its own image).
+#                 `ttl_minutes` (15..480, default 60), `keep` (false = tear down right
+#                 after the smoke test), `boot_logs`.
 #
 # ADR-0111: the drill exercises the same release path as prod. The apply sets the image
 # ref `sha-<short>@sha256:<digest>` in instance metadata; the host agent cosign-verifies,
@@ -49,21 +52,42 @@
 name: drill
 
 on:
+  workflow_call:
+    inputs:
+      image_ref:
+        description: "Release image <tag>@sha256:<digest> to upgrade to (the one release.yml's build job pushed). Skips the internal ci and build jobs."
+        type: string
+        required: true
+      mode:
+        description: Always upgrade for a call.
+        type: string
+        required: false
+        default: upgrade
+      boot_logs:
+        description: Upload boot diagnostics to the drill bucket (boot_log_upload, ADR-0094)
+        type: boolean
+        required: false
+        default: false
+      force:
+        description: Always false for a call (no drill-lock override from a release).
+        type: boolean
+        required: false
+        default: false
   workflow_dispatch:
     inputs:
       mode:
-        description: "gate = PR merge gate (posts drill-gate status, always torn down); explore = browse until TTL"
+        description: "explore = browse until TTL (the upgrade drill runs from release.yml, ADR-0177)"
         type: choice
-        options: [gate, explore]
+        options: [explore]
         required: false
-        default: gate
+        default: explore
       ttl_minutes:
         description: Explore only. Minutes until the sweeper destroys the drill (15..480)
         type: number
         required: false
         default: 60
       keep:
-        description: Explore only. Keep the drill up until the TTL (false = destroy right after smoke). Ignored in gate mode (always destroyed).
+        description: Explore only. Keep the drill up until the TTL (false = destroy right after smoke).
         type: boolean
         required: false
         default: true
@@ -99,70 +123,36 @@ jobs:
   # concurrency group, so no other run can create a VM while it evaluates.
   drill-lock:
     name: drill lock
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: drill-teardown # ungated; holds SCW_SECRET_KEY and TS_CLEANUP_*
+    # One implementation: drill-lock.yml (T-CS32a).
     permissions:
       contents: read
       actions: read
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
-      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
-      TS_CLEANUP_CLIENT_ID: ${{ secrets.TS_CLEANUP_CLIENT_ID }}
-      TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
-      DRILL_LOCK_FORCE: ${{ inputs.force }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/ci/drill_lock.py
-            scripts/tailnet_drill_cleanup.py
+    uses: ./.github/workflows/drill-lock.yml
+    with:
+      force: ${{ inputs.force }}
+    secrets: inherit  # pragma: allowlist secret
 
-      - name: Acquire drill lock
-        run: python3 scripts/ci/drill_lock.py
-
-  # Gate mode only: mark the exact commit as pending as soon as the run starts
-  # (it may have queued behind other drill work).
-  gate-start:
-    name: gate status (pending)
+  # T-CS28: the upgrade drill lints Terraform here, beside the lock and the baseline
+  # lookup, instead of in front of the baseline apply (explore lints in its own apply).
+  lint:
+    name: fmt + validate + lint
     needs: drill-lock
-    if: ${{ inputs.mode == 'gate' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    if: ${{ inputs.mode == 'upgrade' }}
     permissions:
-      statuses: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      SHA: ${{ github.sha }}
-      REF_NAME: ${{ github.ref_name }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-    steps:
-      - name: Post drill-gate pending
-        run: |
-          set -euo pipefail
-          gh api "repos/${REPO}/statuses/${SHA}" \
-            -f state=pending -f context=drill-gate \
-            -f description="drill gate running" -f target_url="${RUN_URL}"
-          {
-            echo "### drill gate"
-            echo "- ref: \`${REF_NAME}\`"
-            echo "- sha: \`${SHA}\`"
-            echo "- status: pending (\`drill-gate\`)"
-          } >> "$GITHUB_STEP_SUMMARY"
+      contents: read
+    uses: ./.github/workflows/terraform-lint.yml
 
   ci:
     name: ci
     needs: drill-lock
+    if: ${{ inputs.image_ref == '' }}
     uses: ./.github/workflows/ci.yml
     secrets: inherit  # pragma: allowlist secret
 
   build:
     name: build
     needs: ci
+    if: ${{ inputs.image_ref == '' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -171,47 +161,85 @@ jobs:
     uses: ./.github/workflows/build.yml
     secrets: inherit  # pragma: allowlist secret
 
-  ttl:
-    name: compute expiry
-    needs: build
+  # The one image ref every later job deploys: the release's (input) or this run's build.
+  image:
+    name: image to deploy
+    needs: [drill-lock, build]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - name: Resolve the image ref
+        id: ref
+        env:
+          INPUT_REF: ${{ inputs.image_ref }}
+          BUILD_TAG: ${{ needs.build.outputs.image-tag }}
+          BUILD_DIGEST: ${{ needs.build.outputs.image-digest }}
+        run: |
+          set -euo pipefail
+          ref="${INPUT_REF:-${BUILD_TAG}@${BUILD_DIGEST}}"
+          if ! [[ "${ref}" =~ ^[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::image ref must be <tag>@sha256:<64 hex> (got '${ref}')" >&2
+            exit 1
+          fi
+          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
+          echo "image: ${ref}" >> "$GITHUB_STEP_SUMMARY"
+
+  # T-CS28: beside `image`, not behind it (an upgrade call has no build, so the expiry is
+  # computed right after the lock); explore still waits for its ci and build, as before.
+  ttl:
+    name: compute expiry
+    needs: [drill-lock, build]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # sparse checkout of the drill-expiry action
+    outputs:
       expires-at: ${{ steps.ttl.outputs.expires_at }}
       # T-UR22: the operator's sha256 (public-safe); explore only, empty otherwise.
       setup-token-hash: ${{ steps.setup-token.outputs.hash }}
     steps:
-      - name: Compute expires-at (RFC3339 UTC)
-        id: ttl
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/drill-expiry
+
+      - name: Pick the lifetime
+        id: minutes
         env:
           MODE: ${{ inputs.mode }}
           INPUT_TTL: ${{ inputs.ttl_minutes }}
         run: |
           set -euo pipefail
-          # Gate runs are torn down by the teardown job; the tag is the sweeper's
+          # Upgrade runs are torn down by the teardown job; the tag is the sweeper's
           # backstop if teardown itself fails. Explore uses ttl_minutes.
-          # T-Q306e / ADR-0149: the gate is an upgrade drill (baseline boot ~4 min,
-          # seed, in-place converge, rollback converge; a replacing PR adds a
+          # T-Q306e / ADR-0149: the release drill is an upgrade drill (baseline boot ~4 min,
+          # seed, in-place converge, rollback converge; a replacing release adds a
           # restore, up to 30 min), plus up to three approvals of the gated `drill`
           # environment (baseline, upgrade and rollback applies). The old gates took
           # 11-18 min; the new run time is NOT measured yet. 240 min is a generous
           # estimate (worst case with a replacement ~2.5 h incl. approvals), below the
           # 480 cap. Measure on the first runs and tighten (T-Q306).
           ttl=60
-          if [ "${MODE}" = "gate" ]; then ttl=240; fi
+          if [ "${MODE}" = "upgrade" ]; then ttl=240; fi
           if [ "${MODE}" = "explore" ] && [ -n "${INPUT_TTL}" ]; then ttl="${INPUT_TTL}"; fi
-          if ! [[ "${ttl}" =~ ^[0-9]+$ ]] || [ "${ttl}" -lt 15 ] || [ "${ttl}" -gt 480 ]; then
-            echo "::error::ttl_minutes must be an integer in 15..480 (got '${ttl}')" >&2
-            exit 1
-          fi
-          echo "expires_at=$(date -u -d "+${ttl} minutes" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "minutes=${ttl}" >> "$GITHUB_OUTPUT"
+
+      - name: Compute expires-at (RFC3339 UTC)
+        id: ttl
+        uses: ./.github/actions/drill-expiry
+        with:
+          minutes: ${{ steps.minutes.outputs.minutes }}
 
       # T-UR22 / ADR-0134 section 9 (amendment 2026-11-26): the repository is PUBLIC, so
       # the token never enters GitHub. The operator generates it locally and passes only
       # its sha256. Explore requires it (a drill has no bootstrap admin, so without it
-      # nobody could sign in); gate and upgrade drills accept none.
+      # nobody could sign in); an upgrade drill accepts none.
       - name: Validate the setup token hash
         id: setup-token
         env:
@@ -236,7 +264,7 @@ jobs:
   # mode=explore: a fresh boot of the dispatched ref, unchanged (ADR-0149 §1).
   apply:
     name: terraform apply (drill)
-    needs: [build, ttl]
+    needs: [image, ttl]
     if: ${{ inputs.mode == 'explore' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
@@ -245,7 +273,7 @@ jobs:
     uses: ./.github/workflows/terraform.yml
     with:
       env: drill
-      image_ref: ${{ needs.build.outputs.image-tag }}@${{ needs.build.outputs.image-digest }}
+      image_ref: ${{ needs.image.outputs.ref }}
       replace: module.compute.scaleway_instance_server.app tailscale_tailnet_key.vm
       drill_expires_at: ${{ needs.ttl.outputs.expires-at }}
       boot_log_upload: ${{ inputs.boot_logs }}
@@ -260,60 +288,48 @@ jobs:
     environment:
       name: drill-teardown # ungated: the apply job already waited for approval
       url: https://budget-planner-drill-${{ github.run_id }}.${{ vars.TAILNET_DNS_NAME }}
-    permissions: {}
+    permissions:
+      contents: read
     env:
       # ADR-0101: the drill has no public DNS or ports; probe its MagicDNS name over the tailnet.
       TARGET_URL: https://budget-planner-drill-${{ github.run_id }}.${{ vars.TAILNET_DNS_NAME }}
       TAILNET_DNS_NAME: ${{ vars.TAILNET_DNS_NAME }}
     steps:
-      - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-
-      - name: Wait for /ready (fresh boot ~3.5 min, budget 10 min)
-        run: |
-          set -euo pipefail
-          if [ -z "${TAILNET_DNS_NAME}" ]; then
-            echo "::error::vars.TAILNET_DNS_NAME is not set in the drill environments" >&2
-            exit 1
-          fi
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 5 "${TARGET_URL}/ready" >/dev/null; then
-              echo "drill /ready OK after attempt ${i}"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::drill /ready never came up within 10 minutes" >&2
-          exit 1
-
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
+      - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
+        uses: ./.github/actions/tailnet-join
+        with:
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+
+      - name: Check the tailnet DNS name is set
+        run: |
+          if [ -z "${TAILNET_DNS_NAME}" ]; then
+            echo "::error::vars.TAILNET_DNS_NAME is not set in the drill environments" >&2
+            exit 1
+          fi
+
       # ADR-0111: the host agent applied exactly this generation and runs the
-      # cosign-verified, digest-pinned image.
-      - name: Wait for host agent status
-        env:
-          GENERATION: ${{ needs.apply.outputs.host_config_generation }}
-          HOST_IMAGE_REF: ${{ needs.apply.outputs.host_image_ref }}
-        run: >-
-          python3 scripts/ci/host_release.py wait --timeout 300
-          --url "${TARGET_URL}/.well-known/bp-deploy-status.json"
-          --generation "${GENERATION}" --ref "${HOST_IMAGE_REF}"
+      # cosign-verified, digest-pinned image. A fresh boot takes ~3.5 min, budget 10 min.
+      - name: Wait for /ready and the host agent
+        uses: ./.github/actions/drill-ready
+        with:
+          target-url: ${{ env.TARGET_URL }}
+          generation: ${{ needs.apply.outputs.host_config_generation }}
+          image-ref: ${{ needs.apply.outputs.host_image_ref }}
 
 
   # ---------------------------------------------------------------------------
-  # mode=gate (T-Q306d/e, ADR-0149): the upgrade drill. Phases, one VM, in order:
+  # mode=upgrade (T-Q306d/e, ADR-0149, ADR-0177): the upgrade drill. Phases, one VM, in order:
   #   baseline  baseline -> apply-baseline -> smoke-baseline
   #   seed      seed (demo DB from the baseline tag, marker rows, replication)
   #   upgrade   detect -> writer-started/writer -> apply-upgrade -> converge -> verify
   #   rollback  apply-rollback -> verify-rollback (in-place path only)
-  # then teardown (always) and the verdict (gate-result) naming the failing phase.
+  # then teardown (always). The failing job names the phase; the run's result blocks the release.
   # ---------------------------------------------------------------------------
 
   # Resolve the version the server serves (T-Q306a): newest successful deployment,
@@ -321,7 +337,7 @@ jobs:
   baseline:
     name: resolve baseline version
     needs: drill-lock
-    if: ${{ inputs.mode == 'gate' }}
+    if: ${{ inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -362,20 +378,20 @@ jobs:
   # Phase baseline: the tag's Terraform and templates plus its signed image (ADR-0149 §2).
   apply-baseline:
     name: terraform apply (baseline)
-    needs: [baseline, ttl]
-    if: ${{ inputs.mode == 'gate' }}
+    needs: [baseline, image, ttl, lint]
+    if: ${{ inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS28: the `lint` job above lints once, beside the baseline lookup
       env: drill
       terraform_ref: ${{ needs.baseline.outputs.tag }}
       image_ref: ${{ needs.baseline.outputs.ref }}
       replace: module.compute.scaleway_instance_server.app tailscale_tailnet_key.vm
       drill_expires_at: ${{ needs.ttl.outputs.expires-at }}
-      drill_allow_empty_db: "true"
       boot_log_upload: ${{ inputs.boot_logs }}
     secrets: inherit  # pragma: allowlist secret
 
@@ -397,11 +413,10 @@ jobs:
           persist-credentials: false
 
       - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        uses: ./.github/actions/tailnet-join
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
 
       - name: Wait for /ready and the host agent (fresh boot of the baseline)
         uses: ./.github/actions/drill-ready
@@ -486,20 +501,14 @@ jobs:
       # the upgraded (or replaced) host must report.
       - name: Wait for replication and record the generation
         id: replicated
-        run: |
-          set -euo pipefail
-          sleep 35
-          gen="$(ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo cat /data/.budget.db-litestream/generation')"
-          if ! [[ "${gen}" =~ ^[0-9a-f]{16}$ ]]; then echo "::error::no Litestream generation (got '${gen}')" >&2; exit 1; fi
-          echo "seeded generation ${gen}"
-          echo "generation=${gen}" >> "$GITHUB_OUTPUT"
+        run: bash scripts/ci/await_generation.sh
 
-  # Phase upgrade, detection (ADR-0149 §5): plan this PR's Terraform against the drill's
+  # Phase upgrade, detection (ADR-0149 §5): plan this release's Terraform against the drill's
   # state and say whether it replaces the server. Mirrors terraform.yml's PR plan job
   # (ungated `drill-plan`, never applied).
   detect:
     name: detect VM replacement (plan)
-    needs: [build, ttl, seed]
+    needs: [image, ttl, apply-baseline]  # T-CS28: plans while the baseline boots (state only)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: drill-plan
@@ -520,7 +529,7 @@ jobs:
       SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
       TF_VAR_app_image_ref: ""
       TF_VAR_drill_expires_at: ${{ needs.ttl.outputs.expires-at }}
-      NEW_IMAGE_REF: ${{ needs.build.outputs.image-tag }}@${{ needs.build.outputs.image-digest }}
+      NEW_IMAGE_REF: ${{ needs.image.outputs.ref }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -662,19 +671,20 @@ jobs:
           fi
           echo "last=${last}" >> "$GITHUB_OUTPUT"
 
-  # Phase upgrade: this PR's Terraform and image on the same drill. In place, the host
+  # Phase upgrade: this release's Terraform and image on the same drill. In place, the host
   # agent converges; when the plan replaces the VM, terraform.yml drains the old host first.
   apply-upgrade:
     name: terraform apply (upgrade to this PR)
-    needs: [build, ttl, detect, writer-started]
+    needs: [image, ttl, detect, writer-started]
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: drill
-      image_ref: ${{ needs.build.outputs.image-tag }}@${{ needs.build.outputs.image-digest }}
+      image_ref: ${{ needs.image.outputs.ref }}
       drill_expires_at: ${{ needs.ttl.outputs.expires-at }}
       boot_log_upload: ${{ inputs.boot_logs }}
     secrets: inherit  # pragma: allowlist secret
@@ -697,7 +707,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # A plan that contradicts the apply fails the gate (ADR-0149 §5).
+      # A plan that contradicts the apply fails the drill (ADR-0149 §5).
       - name: The apply matched the detected path
         run: |
           echo "plan replaced=${EXPECTED}, apply server_replaced=${OBSERVED}"
@@ -712,18 +722,7 @@ jobs:
           TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
           # The old node never counts as settled: it was created before this.
           CREATED_AFTER: ${{ needs.writer-started.outputs.at }}
-        run: |
-          set -uo pipefail
-          for i in $(seq 1 40); do
-            if python3 scripts/tailnet_drill_cleanup.py --env drill --replaced-name "${DRILL_SSH_HOST}" \
-              --require --created-after "${CREATED_AFTER}"; then
-              echo "tailnet settled after attempt ${i}"
-              exit 0
-            fi
-            sleep 15
-          done
-          echo "::error::the old node was not removed or the new one not renamed" >&2
-          exit 1
+        run: bash scripts/ci/await_tailnet_settled.sh
 
       - name: SSH to the drill
         timeout-minutes: 10
@@ -740,7 +739,7 @@ jobs:
           target-url: ${{ env.TARGET_URL }}
           generation: ${{ needs.apply-upgrade.outputs.host_config_generation }}
           image-ref: ${{ needs.apply-upgrade.outputs.host_image_ref }}
-          ready-attempts: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' && '180' || '60' }}
+          ready-attempts: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' && '360' || '120' }}
           require-restore: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' }}
 
       # In place the writer survives the restart: stop it so its last committed row is known.
@@ -797,17 +796,7 @@ jobs:
       - name: Restore report names the seeded generation (replacement)
         if: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' }}
         timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          report=""
-          for i in $(seq 1 60); do
-            report="$(ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo cat /data/restore-report.json 2>/dev/null' || true)"
-            if [ -n "${report}" ]; then break; fi
-            echo "attempt ${i}: no restore report yet"
-            sleep 10
-          done
-          echo "restore report: ${report}"
-          jq -e --arg gen "${SEED_GENERATION}" '.result == "restored" and .generation == $gen' <<<"${report}"
+        run: bash scripts/ci/await_restore_report.sh
 
       - name: Replication continued in the seeded generation (in place)
         if: ${{ needs.apply-upgrade.outputs.server_replaced == 'false' }}
@@ -866,6 +855,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: drill
       image_ref: ${{ needs.baseline.outputs.ref }}
       rollback: true
@@ -942,7 +932,7 @@ jobs:
           echo "integrity_check=${result}"
           test "${result}" = "ok"
 
-  # Gate mode (always) and explore with keep=false: destroy even when a phase failed, as
+  # Upgrade mode (always) and explore with keep=false: destroy even when a phase failed, as
   # long as an apply was attempted (a partial apply can leave resources behind). Explore
   # with keep=true stays up until the TTL. Not after `writer`: in a failed run the writer
   # ends only when this destroy removes the host.
@@ -954,6 +944,7 @@ jobs:
       - apply-baseline
       - smoke-baseline
       - seed
+      - detect
       - writer-started
       - apply-upgrade
       - converge
@@ -963,13 +954,14 @@ jobs:
     if: >-
       ${{ always() &&
       (needs.apply.result != 'skipped' || needs.apply-baseline.result != 'skipped') &&
-      (inputs.mode == 'gate' || !inputs.keep) }}
+      (inputs.mode == 'upgrade' || !inputs.keep) }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: drill
       destroy: true
     secrets: inherit  # pragma: allowlist secret
@@ -984,91 +976,3 @@ jobs:
       contents: read
     uses: ./.github/workflows/tailnet-cleanup.yml
     secrets: inherit  # pragma: allowlist secret
-
-  # Gate mode: final verdict on the built SHA (ADR-0149 §7). Depends on the phase jobs
-  # ONLY (not teardown, not the writer), so a failing or slow teardown cannot flip or
-  # delay a verdict. `success` iff every phase that ran passed; otherwise the
-  # description names the first failing phase (ci/build, baseline, seed, upgrade,
-  # rollback). The only job that posts a final `drill-gate` state.
-  gate-result:
-    name: gate status (result)
-    needs:
-      - ci
-      - build
-      - baseline
-      - apply-baseline
-      - smoke-baseline
-      - seed
-      - detect
-      - apply-upgrade
-      - converge
-      - verify
-      - apply-rollback
-      - verify-rollback
-    if: ${{ always() && inputs.mode == 'gate' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      statuses: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      SHA: ${{ github.sha }}
-      REF_NAME: ${{ github.ref_name }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      CI_RESULT: ${{ needs.ci.result }}
-      BUILD_RESULT: ${{ needs.build.result }}
-      BASELINE_RESULT: ${{ needs.baseline.result }}
-      APPLY_BASELINE_RESULT: ${{ needs.apply-baseline.result }}
-      SMOKE_BASELINE_RESULT: ${{ needs.smoke-baseline.result }}
-      SEED_RESULT: ${{ needs.seed.result }}
-      DETECT_RESULT: ${{ needs.detect.result }}
-      APPLY_UPGRADE_RESULT: ${{ needs.apply-upgrade.result }}
-      CONVERGE_RESULT: ${{ needs.converge.result }}
-      VERIFY_RESULT: ${{ needs.verify.result }}
-      APPLY_ROLLBACK_RESULT: ${{ needs.apply-rollback.result }}
-      VERIFY_ROLLBACK_RESULT: ${{ needs.verify-rollback.result }}
-      REPLACED: ${{ needs.apply-upgrade.outputs.server_replaced }}
-    steps:
-      - name: Post drill-gate result
-        run: |
-          set -euo pipefail
-          # All jobs of a phase must be `success`; a skipped job after a failure counts as failed.
-          phase_ok() { for r in "$@"; do [ "${r}" = "success" ] || return 1; done; }
-          phase=""
-          path="in place + rollback"
-          if ! phase_ok "${CI_RESULT}" "${BUILD_RESULT}"; then
-            phase="ci/build"
-          elif ! phase_ok "${BASELINE_RESULT}" "${APPLY_BASELINE_RESULT}" "${SMOKE_BASELINE_RESULT}"; then
-            phase="baseline"
-          elif ! phase_ok "${SEED_RESULT}"; then
-            phase="seed"
-          elif ! phase_ok "${DETECT_RESULT}" "${APPLY_UPGRADE_RESULT}" "${CONVERGE_RESULT}" "${VERIFY_RESULT}"; then
-            phase="upgrade"
-          elif [ "${REPLACED}" = "false" ]; then
-            # In place: the rollback phase must have run and passed.
-            if ! phase_ok "${APPLY_ROLLBACK_RESULT}" "${VERIFY_ROLLBACK_RESULT}"; then phase="rollback"; fi
-          elif [ "${REPLACED}" = "true" ]; then
-            path="replacement"
-          else
-            phase="upgrade"
-          fi
-          state=failure
-          desc="drill gate failed in phase: ${phase}"
-          if [ -z "${phase}" ]; then
-            state=success
-            desc="drill gate passed (upgrade from baseline, ${path})"
-          fi
-          desc="${desc:0:140}"
-          gh api "repos/${REPO}/statuses/${SHA}" \
-            -f state="${state}" -f context=drill-gate \
-            -f description="${desc}" -f target_url="${RUN_URL}"
-          {
-            echo "### drill gate"
-            echo "- ref: \`${REF_NAME}\`"
-            echo "- sha: \`${SHA}\`"
-            echo "- server replaced: ${REPLACED:-unknown}"
-            echo "- baseline: ${BASELINE_RESULT}/${APPLY_BASELINE_RESULT}/${SMOKE_BASELINE_RESULT}, seed: ${SEED_RESULT}"
-            echo "- upgrade: ${DETECT_RESULT}/${APPLY_UPGRADE_RESULT}/${CONVERGE_RESULT}/${VERIFY_RESULT}, rollback: ${APPLY_ROLLBACK_RESULT}/${VERIFY_ROLLBACK_RESULT}"
-            echo "- status: ${state} (\`drill-gate\`) ${desc}"
-          } >> "$GITHUB_STEP_SUMMARY"

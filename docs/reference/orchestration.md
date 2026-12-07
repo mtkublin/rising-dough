@@ -30,10 +30,10 @@ Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-
 
 ## Testing in a run
 
-- Item agents commit with `SKIP=pytest-fast` and run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the lock, then push the `wi/**` branch and read `e2e.yml` (ADR-0150 §5, amendment 2026-11-25 §1).
+- Item agents commit with `SKIP=pytest-fast` and run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the lock, then push. Item branches get no CI runs (ADR-0177): the e2e evidence is the PR's `pr.yml` run (or `gh workflow run pr.yml --ref <branch>` once `pr.yml` is on `main`); before that the reviewer judges workflow changes statically (ADR-0150 §5).
 - Every implementer brief carries the pre-push checklist (`brief-common.md`): ruff check and format, `SKIP=pytest-fast pre-commit run --all-files`, `just guards`, `lint-imports`, mypy, regenerated `tests/contract/routes.md` and `tests/e2e/crawl_inventory.json` when routes change, frozen-clock-safe tests (ADR-0150 amendment 2026-11-26 item 1).
 - The first full-suite result is GitHub CI on the merged tip. Merge in a burst, then wait for the tip's CI; a cancelled run is no verdict (same amendment, item 2).
-- Wave verdict = GitHub CI + e2e on the branch tip; no local wave tester (operator decision 2026-11-26). The next wave's items may start meanwhile; merges wait for green. Locks (single-file pytest takes none) are in the next bullet.
+- Wave verdict = `gh workflow run pr.yml --ref <branch>` (the `pr-gate` result; [ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md)). That works only once `pr.yml` is on the default branch; until then the verdict is the `ci.yml`/`e2e.yml` run on the work branch's draft PR. No local wave tester (operator decision 2026-11-26). The next wave's items may start meanwhile; merges wait for green. Locks (single-file pytest takes none) are in the next bullet.
 - Locks: single-file pytest takes none; two slots (`/tmp/<plan>-heavy.lock`, `-heavy-2.lock`), the second only while the 5-minute load is under 2x cores. An agent that gives up on a lock stops its own waiter (ADR-0150 amendments 2026-11-25, 2026-11-26 item 5).
 
 ## Hook enforcement (`scripts/ci/agent_guard.py`, `.claude/settings.json`)

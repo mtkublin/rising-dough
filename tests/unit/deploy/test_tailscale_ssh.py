@@ -15,6 +15,10 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 # ADR-0111: deploy and rollback no longer SSH into hosts; only the restore drill does.
 SSH_WORKFLOWS = ("restore-drill.yml",)
 TAILSCALE_ACTION = re.compile(r"uses:\s*tailscale/github-action@[0-9a-f]{40}\b")
+# T-CS32a: the workflows join the tailnet through the drill-ssh composite, which wraps the
+# one pinned tailscale step (tailnet-join).
+DRILL_SSH_USE = re.compile(r"uses:\s*\./\.github/actions/drill-ssh\b")
+ACTIONS = ROOT / ".github" / "actions"
 SSH_CALL = re.compile(r"^\s*(?:result=\"\$\()?\s*ssh\s|\btimeout \d+ ssh\s", re.MULTILINE)
 
 
@@ -81,15 +85,19 @@ def test_auth_key_is_single_use_tagged_and_drill_ephemeral() -> None:
 @pytest.mark.parametrize("name", SSH_WORKFLOWS)
 def test_workflow_joins_tailnet_before_first_ssh(name: str) -> None:
     text = (WORKFLOWS / name).read_text()
-    action = TAILSCALE_ACTION.search(text)
+    action = DRILL_SSH_USE.search(text)
     first_ssh = SSH_CALL.search(text)
 
-    assert action is not None, "pinned tailscale/github-action step missing"
+    assert action is not None, "drill-ssh step missing"
     assert first_ssh is not None
     assert action.start() < first_ssh.start()
-    assert "tags: tag:ci" in text
     assert "secrets.TS_OAUTH_CLIENT_ID" in text
     assert "secrets.TS_OAUTH_SECRET" in text
+    join = (ACTIONS / "tailnet-join" / "action.yml").read_text()
+    assert TAILSCALE_ACTION.search(join) is not None, "pinned tailscale/github-action step missing"
+    assert "tags: tag:ci" in join
+    ssh_action = (ACTIONS / "drill-ssh" / "action.yml").read_text()
+    assert "uses: ./.github/actions/tailnet-join" in ssh_action
 
 
 def test_restore_drill_waits_for_tailnet_host_and_passes_oauth_vars() -> None:
@@ -99,16 +107,18 @@ def test_restore_drill_waits_for_tailnet_host_and_passes_oauth_vars() -> None:
     # T-D133: Terraform inputs (incl. the OAuth client) come from scripts/ci/tf_env.py.
     assert "uses: ./.github/workflows/terraform.yml" in text
     assert "tailscale_oauth_client_id" in (ROOT / "scripts/ci/tf_env.py").read_text()
-    wait = text.index("Wait for drill host on the tailnet")
+    wait = text.index("- name: Join the tailnet and wait for operator SSH")
     assert wait < text.index("Trigger restore on drill host")
+    ssh = (ACTIONS / "drill-ssh" / "action.yml").read_text()
+    assert "never answered on port 22 over the tailnet" in ssh
     assert 'operator@"${DRILL_HOST}"' not in text  # SSH never targets the public name
 
 
 def test_restore_drill_verifies_operator_ssh_login_before_restore() -> None:
     text = (WORKFLOWS / "restore-drill.yml").read_text()
-    login = text.index("- name: Verify operator SSH login")
+    login = text.index("- name: Print SSH key fingerprints")
     restore = text.index("- name: Trigger restore on drill host")
-    assert text.index("- name: Wait for drill host on the tailnet") < login < restore
+    assert text.index("- name: Join the tailnet and wait for operator SSH") < login < restore
     assert "ssh-keygen -lf -" in text
     assert "ssh-add -l" in text
 
@@ -126,10 +136,13 @@ def test_restore_waits_for_host_agent_status_before_restore() -> None:
     wait = text.index("- name: Wait for host agent status ok")
     restore = text.index("- name: Trigger restore on drill host")
 
-    assert text.index("- name: Verify operator SSH login") < wait < restore
+    assert text.index("- name: Print SSH key fingerprints") < wait < restore
     step = text[wait:restore]
-    assert "scripts/ci/host_release.py wait" in step
-    assert "/.well-known/bp-deploy-status.json" in step
+    assert "uses: ./.github/actions/drill-ready" in step
+    assert 'agent-timeout: "600"' in step
+    ready = (ACTIONS / "drill-ready" / "action.yml").read_text()
+    assert "scripts/ci/host_release.py wait" in ready
+    assert "/.well-known/bp-deploy-status.json" in ready
     assert "needs.apply.outputs.host_config_generation" in step
     assert "needs.apply.outputs.host_image_ref" in step
     assert "timeout-minutes:" in step

@@ -1,11 +1,11 @@
 # Runbook: GHCR image retention (T-D126, ADR-0099)
 
 ## Context
-Every release and drill gate pushes a `sha-...` image, its untagged child manifests (provenance, SBOM) and cosign signature artifacts (`sha256-<digest>.sig`) to `ghcr.io/mtkublin/budget-planner`. `image-retention.yml` prunes them weekly (Monday 03:17 UTC) with `scripts/ghcr_retention.py`.
+Every release (and explore drill) pushes a `sha-...` image, its untagged child manifests (provenance, SBOM) and cosign signature artifacts (`sha256-<digest>.sig`) to `ghcr.io/mtkublin/budget-planner`. `image-retention.yml` prunes them weekly (Monday 03:17 UTC) with `scripts/ghcr_retention.py`.
 
 Keep: newest 20 `sha-*` versions; anything tagged `main` or `v*`; every version younger than 7 days; child manifests of kept images; signatures of kept images. Delete (older than 7 days): untagged versions, orphaned `.sig`/`.att`/`.sbom` artifacts, `sha-*` beyond the newest 20. Unrecognised tags are kept.
 
-Assumption: prod's current and previous images are within the newest 20 `sha-*` (rollback depth 1; ~20 releases/drill gates would have to land between two weekly runs to break it). `main`/`v*` tags also protect the latest release.
+Assumption: prod's current and previous images are within the newest 20 `sha-*` (rollback depth 1; ~20 releases/explore drills would have to land between two weekly runs to break it). `main`/`v*` tags also protect the latest release.
 
 ## Preconditions
 - Package `budget-planner` is linked to the repo with Actions role Write (package settings > Manage Actions access).

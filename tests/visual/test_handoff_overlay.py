@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import http.client
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -96,9 +98,15 @@ def _plain(name: str, value: object) -> str:
     return str(value)
 
 
+@functools.lru_cache(maxsize=8)
+def _parsed(html: str) -> BeautifulSoup:
+    """Read-only parse of ``html``; callers must not mutate it."""
+    return BeautifulSoup(html, "html.parser")
+
+
 def skeleton(html: str) -> list[tuple[object, ...]]:
     """Tags in order, attributes except the allowed value and geometry ones; script/style bodies."""
-    soup = BeautifulSoup(html, "html.parser")
+    soup = _parsed(html)
     out: list[tuple[object, ...]] = []
     for el in soup.find_all(True):
         assert isinstance(el, Tag)
@@ -128,8 +136,14 @@ def expected_skeleton(pristine: str, rows: list[Row]) -> list[tuple[object, ...]
     return skeleton(str(soup))
 
 
+@functools.cache
+def overlaid_page(page: str) -> str:
+    """The overlaid handoff page, built once per page for every test that reads it."""
+    return overlay_page(page, (HANDOFF / page).read_text(encoding="utf-8"))
+
+
 def duplicate_ids(html: str) -> list[str]:
-    ids = [str(t["id"]) for t in BeautifulSoup(html, "html.parser").find_all(id=True)]
+    ids = [str(t["id"]) for t in _parsed(html).find_all(id=True)]
     return sorted({i for i in ids if ids.count(i) > 1})
 
 
@@ -151,30 +165,46 @@ def test_every_row_matches_a_vendored_page() -> None:
         assert any(row.applies_to(p) for p in pages), f"{row.page} matches no handoff page"
 
 
-def test_overlay_changes_only_text_and_allowed_attributes() -> None:
-    changed = 0
-    used: set[int] = set()
-    for page in PAGES:
-        todo = [r for r in ROWS if r.applies_to(page)]
-        if not todo:
-            continue
-        pristine = (HANDOFF / page).read_text(encoding="utf-8")
-        overlaid = apply_rows(page, pristine, ROWS)  # raises on a stale or ambiguous row
-        assert skeleton(overlaid) == expected_skeleton(pristine, todo), page
-        assert duplicate_ids(overlaid) == duplicate_ids(pristine), page
-        changed += overlaid != pristine
-        for i, row in enumerate(ROWS):
-            if row.applies_to(page) and BeautifulSoup(pristine, "html.parser").select(row.select):
-                used.add(i)
-    assert changed > 90
-    assert used == set(range(len(ROWS))), "a row matches no page (stale)"
+ROW_PAGES = [p for p in PAGES if any(r.applies_to(p) for r in ROWS)]
 
 
-def test_no_stale_today_key_after_overlay() -> None:
-    for page in PAGES:
-        html = overlay_page(page, (HANDOFF / page).read_text(encoding="utf-8"))
-        assert 'aria-keyshortcuts="g o"' not in html, page
-        assert ">g o<" not in html, page
+@pytest.mark.parametrize("page", ROW_PAGES)
+def test_overlay_changes_only_text_and_allowed_attributes(page: str) -> None:
+    todo = [r for r in ROWS if r.applies_to(page)]
+    pristine = (HANDOFF / page).read_text(encoding="utf-8")
+    overlaid = overlaid_page(page)  # raises on a stale or ambiguous row
+    assert skeleton(overlaid) == expected_skeleton(pristine, todo), page
+    assert duplicate_ids(overlaid) == duplicate_ids(pristine), page
+    assert overlaid != pristine, page
+
+
+def test_overlay_changes_most_pages() -> None:
+    assert len(ROW_PAGES) > 90  # each of them is asserted changed above
+
+
+@pytest.mark.parametrize("row", ROWS, ids=lambda r: f"{r.page}:{r.select}"[:90])
+def test_row_matches_some_page(row: Row) -> None:
+    pages = [p for p in PAGES if row.applies_to(p)]
+    if not row.optional:
+        # a required row raises on a page it misses (test above), so it matched wherever it applies
+        assert pages, "a row matches no page (stale)"
+        return
+    bare = re.sub(r'"[^"]*"|\'[^\']*\'', "", row.select)  # drop quoted text, keep the structure
+    needles = [] if re.search(r":(not|is|where|has)\(", bare) else re.findall(r"\.([\w-]+)", bare)
+    sources = (HANDOFF / p for p in pages)
+    texts = (
+        t for t in (p.read_text(encoding="utf-8") for p in sources) if all(n in t for n in needles)
+    )
+    assert any(_parsed(t).select(row.select) for t in texts), (
+        "an optional row matches no page (stale)"
+    )
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_no_stale_today_key_after_overlay(page: str) -> None:
+    html = overlaid_page(page)
+    assert 'aria-keyshortcuts="g o"' not in html, page
+    assert ">g o<" not in html, page
 
 
 def test_vendored_handoff_is_untouched() -> None:

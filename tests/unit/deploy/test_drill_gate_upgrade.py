@@ -1,4 +1,4 @@
-"""T-Q306(d)(e) / ADR-0149: drill.yml mode=gate is the upgrade drill (workflow wiring)."""
+"""ADR-0149, ADR-0177: drill.yml mode=upgrade is the release upgrade drill (wiring)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DRILL = ROOT / ".github" / "workflows" / "drill.yml"
 MARKER = ROOT / "scripts" / "ci" / "rehearsal_marker.sh"
 TERRAFORM = "./.github/workflows/terraform.yml"
-GATE_MIN_TTL = 240
+UPGRADE_MIN_TTL = 240
 
 
 def _jobs() -> dict[str, Any]:
@@ -57,7 +57,7 @@ def test_phase_order_follows_needs() -> None:
         "apply-baseline",
         "smoke-baseline",
         "seed",
-        "detect",
+        "writer-started",
         "apply-upgrade",
         "converge",
         "verify",
@@ -67,6 +67,12 @@ def test_phase_order_follows_needs() -> None:
     ]
     for earlier, later in itertools.pairwise(chain):
         assert earlier in _ancestors(jobs, later), f"{later} must come after {earlier}"
+    # T-CS28: detect only reads the baseline state, so it plans while the baseline boots
+    # (beside smoke-baseline and seed) instead of after the seed.
+    assert _needs(jobs["detect"]) == {"image", "ttl", "apply-baseline"}
+    assert "apply-baseline" in _ancestors(jobs, "detect")
+    assert "detect" in _ancestors(jobs, "apply-upgrade")
+    assert "detect" in _needs(jobs["teardown"])
     assert {"writer-started", "detect"} <= _needs(jobs["apply-upgrade"])
     assert {"writer", "converge"} <= _needs(jobs["verify"])
     assert "writer" not in _needs(jobs["teardown"])  # ends only when the host is destroyed
@@ -78,7 +84,7 @@ def test_baseline_apply_passes_terraform_ref_and_the_others_do_not() -> None:
     assert base["uses"] == TERRAFORM
     assert base["with"]["terraform_ref"] == "${{ needs.baseline.outputs.tag }}"
     assert base["with"]["image_ref"] == "${{ needs.baseline.outputs.ref }}"
-    assert base["with"]["drill_allow_empty_db"] == "true"
+    assert "drill_allow_empty_db" not in base["with"]  # terraform.yml default is "true"
     for name in ("apply-upgrade", "apply-rollback", "teardown", "apply"):
         assert jobs[name]["uses"] == TERRAFORM
         assert "terraform_ref" not in jobs[name]["with"], name
@@ -87,12 +93,10 @@ def test_baseline_apply_passes_terraform_ref_and_the_others_do_not() -> None:
         assert jobs[name]["with"]["drill_expires_at"] == "${{ needs.ttl.outputs.expires-at }}"
 
 
-def test_upgrade_apply_runs_the_pr_image_and_rollback_returns_the_baseline() -> None:
+def test_upgrade_apply_runs_the_release_image_and_rollback_returns_the_baseline() -> None:
     jobs = _jobs()
     upgrade = jobs["apply-upgrade"]["with"]
-    assert upgrade["image_ref"] == (
-        "${{ needs.build.outputs.image-tag }}@${{ needs.build.outputs.image-digest }}"
-    )
+    assert upgrade["image_ref"] == "${{ needs.image.outputs.ref }}"
     assert "rollback" not in upgrade
     rollback = jobs["apply-rollback"]["with"]
     assert rollback["rollback"] is True
@@ -129,11 +133,15 @@ def test_replacement_path_waits_for_restore_and_cleans_the_tailnet() -> None:
     steps = {str(s.get("name", "")): s for s in converge["steps"]}
     cleanup = next(s for n, s in steps.items() if n.startswith("Remove the old node"))
     assert "server_replaced == 'true'" in cleanup["if"]
-    assert "--replaced-name" in cleanup["run"] and "--created-after" in cleanup["run"]
+    assert cleanup["run"].strip() == "bash scripts/ci/await_tailnet_settled.sh"
+    script = (ROOT / "scripts" / "ci" / "await_tailnet_settled.sh").read_text()
+    assert "--replaced-name" in script and "--created-after" in script
     ready = next(s for n, s in steps.items() if n.startswith("Wait for /ready"))
     assert "server_replaced == 'true'" in ready["with"]["require-restore"]
     verify = _runs(_jobs()["verify"])
-    assert '.result == "restored" and .generation == $gen' in verify
+    assert "bash scripts/ci/await_restore_report.sh" in verify
+    report = (ROOT / "scripts" / "ci" / "await_restore_report.sh").read_text()
+    assert '.result == "restored" and .generation == $gen' in report
     assert "PRAGMA integrity_check" in verify
     assert 'if [ "${max}" -lt "${WRITER_LAST}" ]' in verify
 
@@ -166,45 +174,19 @@ def test_writer_steps_do_not_inherit_errexit() -> None:
     assert "writer-until" in step["run"]
 
 
-def test_drill_gate_is_posted_only_from_gate_start_and_gate_result() -> None:
-    jobs = _jobs()
-    posting = {
-        name
-        for name, job in jobs.items()
-        if "context=drill-gate" in _runs(job) or "statuses" in (job.get("permissions") or {})
-    }
-    assert posting == {"gate-start", "gate-result"}
-    start = _runs(jobs["gate-start"])
-    assert "state=pending" in start and "state=success" not in start
-    result = jobs["gate-result"]
-    assert "teardown" not in _needs(result)
-    run = _runs(result)
-    assert 'desc="${desc:0:140}"' in run
-    for phase in ("baseline", "seed", "upgrade", "rollback"):
-        assert f'phase="{phase}"' in run
-
-
-def test_verdict_names_the_failing_phase_and_stays_within_the_status_limit() -> None:
-    run = _runs(_jobs()["gate-result"])
-    assert 'desc="drill gate failed in phase: ${phase}"' in run
-    # A rollback phase is required on the in-place path and skipped by design otherwise.
-    assert '[ "${REPLACED}" = "false" ]' in run and '[ "${REPLACED}" = "true" ]' in run
-    assert len("drill gate failed in phase: ci/build") <= 140
-
-
 def test_teardown_always_runs_once_an_apply_was_attempted() -> None:
     teardown = _jobs()["teardown"]
     condition = " ".join(str(teardown["if"]).split())
     assert "always()" in condition
     assert "needs.apply-baseline.result != 'skipped'" in condition
-    assert teardown["with"] == {"env": "drill", "destroy": True}
+    assert teardown["with"] == {"lint": False, "env": "drill", "destroy": True}
 
 
-def test_gate_ttl_covers_the_longer_run() -> None:
+def test_upgrade_ttl_covers_the_longer_run() -> None:
     script = _runs(_jobs()["ttl"])
-    match = re.search(r'if \[ "\$\{MODE\}" = "gate" \]; then ttl=(\d+); fi', script)
+    match = re.search(r'if \[ "\$\{MODE\}" = "upgrade" \]; then ttl=(\d+); fi', script)
     assert match is not None
-    assert GATE_MIN_TTL <= int(match.group(1)) <= 480
+    assert UPGRADE_MIN_TTL <= int(match.group(1)) <= 480
 
 
 def test_never_reads_server_data_or_the_restore_environment() -> None:
@@ -213,16 +195,16 @@ def test_never_reads_server_data_or_the_restore_environment() -> None:
     assert "restore_source" not in code
 
 
-def test_explore_is_still_a_fresh_boot_and_the_gate_phases_skip_for_it() -> None:
+def test_explore_is_still_a_fresh_boot_and_the_upgrade_phases_skip_for_it() -> None:
     jobs = _jobs()
     assert jobs["apply"]["if"] == "${{ inputs.mode == 'explore' }}"
     assert jobs["smoke"]["needs"] == "apply"
     assert "terraform_ref" not in jobs["apply"]["with"]
     assert "rollback" not in jobs["apply"]["with"]
     for name in ("baseline", "apply-baseline"):
-        assert jobs[name]["if"] == "${{ inputs.mode == 'gate' }}"
-    # Every other gate job hangs off a gate-only job, so it is skipped in explore.
-    gate_roots = {"baseline", "apply-baseline"}
+        assert jobs[name]["if"] == "${{ inputs.mode == 'upgrade' }}"
+    # Every other upgrade job hangs off an upgrade-only job, so it is skipped in explore.
+    upgrade_roots = {"baseline", "apply-baseline"}
     for name in (
         "smoke-baseline",
         "seed",
@@ -235,7 +217,7 @@ def test_explore_is_still_a_fresh_boot_and_the_gate_phases_skip_for_it() -> None
         "apply-rollback",
         "verify-rollback",
     ):
-        assert _ancestors(jobs, name) & gate_roots, name
+        assert _ancestors(jobs, name) & upgrade_roots, name
 
 
 def test_ssh_jobs_use_the_drill_environment_and_shared_action() -> None:
