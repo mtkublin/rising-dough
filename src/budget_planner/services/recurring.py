@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.enums import Direction, OverrideState
+from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import (
     NewRecurringOverride,
@@ -64,6 +65,11 @@ from budget_planner.services.recurring_formula import (
     rt_expand,
 )
 from budget_planner.services.recurring_overrides import apply_overrides
+from budget_planner.services.recurring_promotion import (
+    CannotPromoteSkippedError,
+    PromotionEdits,
+    apply_override,
+)
 from budget_planner.services.recurring_rules import (
     create_rule,
     deactivate_rule,
@@ -79,15 +85,6 @@ from budget_planner.services.recurring_rules import (
 # ---------------------------------------------------------------------------
 # Promotion edit DTO + error classes
 # ---------------------------------------------------------------------------
-@dataclass(frozen=True, slots=True)
-class PromotionEdits:
-    """Explicit per-call overrides merged on top of override + default values."""
-
-    operation_date: dt.date | None = None
-    amount_minor: int | None = None
-    description: str | None = None
-
-
 class RecurringNotFoundError(LookupError):
     """Raised when the rule_id does not exist (or is soft-deleted)."""
 
@@ -96,12 +93,8 @@ class InactiveRecurringError(RuntimeError):
     """Raised when attempting to promote an inactive (deactivated) rule."""
 
 
-class CannotPromoteSkippedError(RuntimeError):
-    """Raised when the next-due occurrence has a ``state=skipped`` override.
-
-    The user must first delete the override (or wait for next_due to
-    advance via ``skip_and_advance``) before promoting the rule.
-    """
+class StaleOccurrenceError(ConflictError):
+    """The occurrence a skip or promote acted on is not the rule's ``next_due`` (T-MT13)."""
 
 
 def expand(
@@ -134,6 +127,14 @@ def with_anchor_day(data: NewRecurringRule) -> NewRecurringRule:
 # ---------------------------------------------------------------------------
 # T-118: promotion orchestrator
 # ---------------------------------------------------------------------------
+def _require_due(rule: RecurringRule, expected_due: dt.date) -> dt.date:
+    if rule.next_due != expected_due:
+        raise StaleOccurrenceError(
+            f"{expected_due} is already handled; next occurrence is {rule.next_due}"
+        )
+    return rule.next_due
+
+
 def _resolve_override_for_next_due(
     overrides: Iterable[RecurringOverride],
     due_date: dt.date,
@@ -152,13 +153,14 @@ def promote_recurring(
     edits: PromotionEdits,
     *,
     fx: FormulaFx,
+    expected_due: dt.date,
 ) -> Transaction:
     """Promote the next-due occurrence of a recurring rule to an actual txn.
 
     Behaviour per ADR-0038 §Promotion flow:
 
     1. Load rule (active + non-deleted guards).
-    2. ``due_date = rule.next_due``.
+    2. ``due_date = rule.next_due``; not ``expected_due`` -> ``StaleOccurrenceError``.
     3. Lookup override for ``(rule_id, due_date)``:
        - ``skipped`` → raise ``CannotPromoteSkippedError``.
        - ``overridden`` → merge amount / description / date defaults.
@@ -172,13 +174,12 @@ def promote_recurring(
     # ADR-0137: guard reads and writes share one write-locked transaction.
     with db_transaction(conn):
         rule = _load_active_rule(conn, user_id, rule_id)
-        due_date = rule.next_due
+        due_date = _require_due(rule, expected_due)
         overrides = recurring_repo.list_overrides(conn, user_id, rule_id)
         match = _resolve_override_for_next_due(overrides, due_date)
         amount, description, operation_date = _promotion_values(
             conn, user_id, rule, due_date, match=match, edits=edits, fx=fx
         )
-
         new_txn = _validated_promotion_txn(
             conn,
             user_id,
@@ -241,26 +242,6 @@ def _load_active_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> R
     return rule
 
 
-def _apply_override(
-    match: RecurringOverride | None,
-    rule: RecurringRule,
-    *,
-    amount: int,
-    description: str,
-    due_date: dt.date,
-) -> tuple[int, str, dt.date]:
-    """Merge an ``overridden`` row over the rule defaults; a ``skipped`` one cannot promote."""
-    if match is None:
-        return amount, description, due_date
-    if match.state is OverrideState.SKIPPED:
-        raise CannotPromoteSkippedError(rule.id)
-    return (
-        amount if match.amount_override is None else match.amount_override,
-        description if match.description_override is None else match.description_override,
-        due_date if match.date_override is None else match.date_override,
-    )
-
-
 def _promotion_values(
     conn: sqlite3.Connection,
     user_id: int,
@@ -280,7 +261,7 @@ def _promotion_values(
         raise ValidationError(
             f"{exc} \N{EM DASH} edit the formula or override this occurrence"
         ) from exc
-    default_amount, default_description, effective_date = _apply_override(
+    default_amount, default_description, effective_date = apply_override(
         match,
         rule,
         amount=live_amount,
@@ -343,6 +324,8 @@ def skip_and_advance(
     conn: sqlite3.Connection,
     user_id: int,
     rule_id: int,
+    *,
+    expected_due: dt.date,
 ) -> dt.date | None:
     """Skip the next-due occurrence and advance ``next_due`` without promoting.
 
@@ -356,7 +339,7 @@ def skip_and_advance(
     # ADR-0137: guard reads and writes share one write-locked transaction.
     with db_transaction(conn):
         rule = _load_active_rule(conn, user_id, rule_id)
-        due_date = rule.next_due
+        due_date = _require_due(rule, expected_due)
         new_next_due = advance_next_due(rule, due_date)
 
         # Record the skip (audit emitted by the override upsert path).
@@ -427,10 +410,12 @@ def batch_promote_due(
             )
             if override is not None and override.state is OverrideState.SKIPPED:
                 # Advance past the skip without creating a transaction.
-                skip_and_advance(conn, user_id, rule.id)
+                skip_and_advance(conn, user_id, rule.id, expected_due=rule.next_due)
                 skipped.append(rule.id)
                 continue
-            txn = promote_recurring(conn, user_id, rule.id, PromotionEdits(), fx=fx)
+            txn = promote_recurring(
+                conn, user_id, rule.id, PromotionEdits(), fx=fx, expected_due=rule.next_due
+            )
             promoted.append(txn.id)
             advanced.append(rule.id)
             audit_id = audit_repo.latest_entry_id(conn, user_id, "recurring_rule", rule.id)
@@ -766,6 +751,7 @@ __all__ = [
     "PendingItem",
     "PromotionEdits",
     "RecurringNotFoundError",
+    "StaleOccurrenceError",
     "advance_next_due",
     "apply_overrides",
     "batch_promote_due",
