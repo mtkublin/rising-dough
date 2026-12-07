@@ -113,7 +113,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
   `isolation: "worktree"` (the worktree starts from `main`; the role resets to the brief's base
   sha). Reviewer, tester, visual-auditor: no isolation, the brief names the path. Pass `model` only
   to override the role default (Haiku implementer, escalation).
-- Background; wait for completion notifications. No polling loops except the §6 heartbeat.
+- Background; wait for completion notifications. No polling loops except the §6 run watcher.
 - **The guard (ADR-0150 amendment 2026-11-25 "hook-enforced rules").** `.claude/settings.json` runs
   `scripts/ci/agent_guard.py` before every role agent's Bash call. It denies out-of-scope test
   runs per role, `-n auto`, foreground waits, implementer e2e runs past 4 per agent and heavy work
@@ -154,7 +154,10 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,
   independent items, scribe/test passes); (b) the run watcher always running as the one
-  heartbeat: `just orch-watch --run <run>` via Bash `run_in_background`. It polls CI once per
+  heartbeat: `just orch-watch --run <run> --branch <work branch>` via Bash `run_in_background`. Look at CI
+  once (`gh run list --branch <work branch> --limit 5`) before the first start, since the first
+  poll only baselines. It watches the work branch only (item `wi/**` branches are not: role
+  agents never wait on CI). It polls CI once per
   120 s and re-invokes you on a CI change (one line `<sha8> <workflow> <status>/<conclusion>`)
   or every 30 min (`tick`); restart it after each exit (a second start prints `already running`).
   A completion notification can fail to arrive; the watcher re-invokes you to check worktrees,

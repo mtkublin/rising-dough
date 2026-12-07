@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import signal
 import sys
 from pathlib import Path
 from typing import Any
@@ -168,3 +169,36 @@ def test_stale_pid_is_replaced_and_removed_on_exit(tmp_path: Path) -> None:
 
 def test_pidfile_path_is_under_run_dir() -> None:
     assert wt.pidfile_path("r1") == Path.home() / ".cache" / "budget-orch" / "r1" / "watch.pid"
+
+
+def test_two_changes_in_one_poll_are_reported_one_per_run(tmp_path: Path) -> None:
+    base = [_run(SHA_A, "pr-gate", "queued"), _run(SHA_B, "e2e", "queued")]
+    done = [
+        _run(SHA_A, "pr-gate", "completed", "success"),
+        _run(SHA_B, "e2e", "completed", "failure"),
+    ]
+    first = _watch(tmp_path, FakeTime(), [base, done], [])
+    second = _watch(tmp_path, FakeTime(), [done], [])
+    assert first == (0, "aaaaaaaa pr-gate completed/success")
+    assert second == (0, "bbbbbbbb e2e completed/failure")
+
+
+def test_sigterm_removes_pidfile_and_restores_handler(tmp_path: Path) -> None:
+    pidfile = wt.pidfile_path("r1", tmp_path)
+    before = signal.getsignal(signal.SIGTERM)
+
+    def gh(branch: str | None) -> list[dict[str, Any]]:
+        handler = signal.getsignal(signal.SIGTERM)
+        assert callable(handler)
+        handler(signal.SIGTERM, None)
+        return []
+
+    ft = FakeTime()
+    try:
+        wt.watch("r1", shas=(SHA_A,), gh=gh, clock=ft.clock, sleep=ft.sleep, base_dir=tmp_path)
+    except SystemExit as exc:
+        assert exc.code == 0
+    else:
+        raise AssertionError("SIGTERM handler must raise SystemExit")
+    assert not pidfile.exists()
+    assert signal.getsignal(signal.SIGTERM) == before

@@ -6,6 +6,10 @@ and exits on the first state change of a (sha, workflow) pair with ONE line
 background Bash call; its exit re-invokes the orchestrator, which restarts it. It is the one
 heartbeat of a run.
 
+Scope: only the work branch is watched (``--branch``, one gh call per poll). Item ``wi/**``
+branches are not: role agents never wait on CI (T-OR04) and items have no per-push CI to gate on.
+The first poll of a run only records a baseline, so look at CI once before the first start.
+
 State per run lives in ``~/.cache/budget-orch/<run>/``: ``watch.json`` (last seen state) and
 ``watch.pid`` (single instance). ``pidfile_path(run)`` is the pidfile location other tools
 (the T-OR09 guard rule) reuse. A second start while the pid is alive prints ``already running``
@@ -20,6 +24,7 @@ import argparse
 import importlib.util
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -108,6 +113,10 @@ def _save_seen(path: Path, seen: dict[str, str]) -> None:
     path.write_text(json.dumps(seen, indent=2, sort_keys=True) + "\n")
 
 
+def _raise_exit(_signum: int, _frame: object) -> None:
+    raise SystemExit(0)
+
+
 def watch(  # injected ports (gh, clock, sleep, pid) keep the loop testable
     run: str,
     *,
@@ -127,6 +136,7 @@ def watch(  # injected ports (gh, clock, sleep, pid) keep the loop testable
     if other is not None and pid_alive(other):
         return 0, "already running"
     pidfile.write_text(str(pid()))
+    previous = signal.signal(signal.SIGTERM, _raise_exit)  # so `finally` removes the pidfile
     try:
         return 0, _loop(
             run,
@@ -138,6 +148,7 @@ def watch(  # injected ports (gh, clock, sleep, pid) keep the loop testable
             branch=branch,
         )
     finally:
+        signal.signal(signal.SIGTERM, previous)
         pidfile.unlink(missing_ok=True)
 
 
@@ -163,7 +174,7 @@ def _loop(
         else:
             for key, (sha, name, label) in snap.items():
                 if seen.get(key) != label:
-                    _save_seen(state, {**seen, **current})
+                    _save_seen(state, {**seen, key: label})
                     return f"{sha[:8]} {name} {label}"
         sleep(POLL_S)
     return "tick"
