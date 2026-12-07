@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
 
 import pytest
 
+from budget_planner import clock
 from budget_planner.clock import DEFAULT_DISPLAY_TIMEZONE
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
@@ -92,7 +94,15 @@ def _plan(conn: sqlite3.Connection, ids: dict[str, int], cat: str, on: date, amo
 
 
 @pytest.fixture
-def ids(conn: sqlite3.Connection) -> dict[str, int]:
+def pinned_today() -> Iterator[None]:
+    """Pin "today": budget defaults and rule next_due start from the suite clock, so the
+    Dec 2026 expectations must not follow the shifted CI clock."""
+    with clock.frozen(datetime(2026, 12, 7, 12, tzinfo=UTC)):
+        yield
+
+
+@pytest.fixture
+def ids(conn: sqlite3.Connection, pinned_today: None) -> dict[str, int]:
     checking = accounts.create(
         conn, USER_ID, NewAccount(name="Checking", currency="PLN", opening_balance=OPENING)
     ).id
