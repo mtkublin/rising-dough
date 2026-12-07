@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "id": "T-A1",
+      "issue": 1,
+      "stage": "merged",
+      "tier": "1",
+      "merged_at": "2026-12-07T10:00:00.000Z"
+    },
+    {
+      "id": "T-B2",
+      "issue": 2,
+      "stage": "merged",
+      "tier": "2",
+      "merged_at": "2026-12-07T10:30:00.000Z"
+    },
+    {
+      "id": "T-C3",
+      "issue": 3,
+      "stage": "queued"
+    }
+  ],
+  "questions": [],
+  "decisions": [],
+  "charter": []
+}
