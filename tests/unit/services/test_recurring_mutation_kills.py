@@ -808,6 +808,7 @@ def _pending(
     include_overdue: bool = False,
     overdue_on: date | None = None,
     next_only: bool = False,
+    due_today_overdue: bool = False,
 ) -> tuple[rec_svc.PendingItem, ...]:
     return rec_svc.pending_occurrences(
         conn,
@@ -818,6 +819,7 @@ def _pending(
         include_overdue=include_overdue,
         overdue_on=overdue_on,
         next_only=next_only,
+        due_today_overdue=due_today_overdue,
         fx=formula_fx_of(conn, USER_ID),
     )
 
@@ -865,6 +867,32 @@ def test_pending_overdue_planned_row_is_placed_and_today_is_not_overdue(
     # The row dated ``today`` is below ``start`` but not overdue, so it stays out.
     assert [(i.description, i.due_date, i.on_date, i.is_overdue) for i in items] == [
         ("p1", date(2026, 3, 1), _PENDING_START, True)
+    ]
+
+
+def test_pending_due_today_overdue_places_today_item_on_overdue_on(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    planned_repo.create(
+        conn,
+        USER_ID,
+        NewPlannedTransaction(
+            operation_date=_PENDING_TODAY,
+            category_id=world["rent"],
+            account_id=world["checking"],
+            amount=5_000,
+            description="today",
+        ),
+    )
+    items = [
+        i
+        for i in _pending(
+            conn, include_overdue=True, overdue_on=_PENDING_START, due_today_overdue=True
+        )
+        if i.kind == "planned"
+    ]
+    assert [(i.description, i.due_date, i.on_date, i.is_overdue) for i in items] == [
+        ("today", _PENDING_TODAY, _PENDING_START, True)
     ]
 
 
