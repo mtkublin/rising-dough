@@ -139,7 +139,6 @@ def test_tester_runs_suites() -> None:
     [
         "while ! grep -q passed out.log; do sleep 5; done",
         "sleep 60",
-        "gh run watch 45452392502 --exit-status",
     ],
 )
 def test_foreground_waits_are_denied(command: str) -> None:

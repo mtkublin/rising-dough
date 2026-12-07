@@ -167,7 +167,10 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 ## 7. Step 3: review and merge, item by item (do not wait for the wave)
 
 1. Read the agent's report block. `PARTIAL`/`BLOCKED`: `SendMessage` the same agent, or split.
-2. Run `check-item` first (tier below). Dispatch a `reviewer` (tier 1) with the item brief (owned globs, steps, acceptance). It runs
+2. Run `check-item` first (tier below). Dispatch a `reviewer` (tier 1) when the orchestrator's
+   watcher (T-OR15; until then your own `gh run list` check) reports the item's e2e run concluded;
+   items without e2e impact go straight to review. The reviewer never waits for CI. Give it the
+   item brief (owned globs, steps, acceptance). It runs
    `just check-item <ID> <owned globs> --issue N` (executable DoD: branch ahead, owned files,
    hotspots, commit subjects, allowlist totals, audit record, AC ticked, `Closes #n`, docs impact;
    WARN lists suppressions and new definitions)

@@ -33,6 +33,7 @@ _KIND_MARKERS = {
     "e2e-file": "e2e evidence",
     _WAIT: "foreground waits",
     _WORKERS: "more than 2 workers",
+    "ci-watch": "never watch CI",
 }
 
 
