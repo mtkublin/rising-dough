@@ -1566,7 +1566,7 @@
       "kind": "hx-post",
       "name": "promote \u00b7 subscription \u2212 Amount PLN date note cancel [ promo...",
       "skipped": "triggered by input or form event, not a click",
-      "target": "/recurring/{id}/promote",
+      "target": "/recurring/{id}/promote?occurrence_date={date}",
       "via": "promote"
     },
     {
@@ -1580,7 +1580,7 @@
       "destructive": true,
       "kind": "submit",
       "name": "[ promote ]",
-      "target": "/recurring/{id}/promote",
+      "target": "/recurring/{id}/promote?occurrence_date={date}",
       "via": "promote"
     }
   ]

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.enums import Direction, OverrideState
+from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import (
     NewRecurringOverride,
@@ -104,7 +105,7 @@ class CannotPromoteSkippedError(RuntimeError):
     """
 
 
-class StaleOccurrenceError(RuntimeError):
+class StaleOccurrenceError(ConflictError):
     """The occurrence a skip or promote acted on is not the rule's ``next_due`` (T-MT13)."""
 
 

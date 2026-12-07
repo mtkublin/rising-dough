@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
@@ -23,10 +22,11 @@ from budget_planner.repositories import (
     preferences as preferences_repo,
     recurring as recurring_repo,
 )
-from tests.ui_map import _html, ledger, today
+from tests.ui_map import _html, errors, ledger, today
 from tests.ui_map.locator import by_id
 
 USER_ID = 1
+_HTMX = {"HX-Request": "true"}
 
 
 def _rule(
@@ -99,12 +99,12 @@ def test_stale_skip_is_refused_with_a_toast_and_changes_nothing(
     following = _next_due(_migrated, rule_id)
     assert following > due
 
-    second = client.post(url)
+    second = client.post(url, headers=_HTMX)
     assert second.status_code == 409
-    toast = json.loads(second.headers["HX-Trigger"])["toast"]
-    assert toast["variant"] == "error"
-    assert toast["message"] == (
-        f"{due.isoformat()} is already handled; next occurrence is {following.isoformat()}"
+    # One message only: the server's own flash, no toast and no generic client-side banner.
+    assert "HX-Trigger" not in second.headers
+    assert _html.text_of(second.text, errors.alert) == (
+        f"\u25b2 {due.isoformat()} is already handled; next occurrence is {following.isoformat()}"
     )
     assert _next_due(_migrated, rule_id) == following
 
@@ -118,7 +118,7 @@ def test_stale_promote_is_refused_and_creates_no_transaction(
 
     assert client.post(url, data={}).status_code == 200
     following = _next_due(_migrated, rule_id)
-    assert client.post(url, data={}).status_code == 409
+    assert client.post(url, data={}, headers=_HTMX).status_code == 409
     assert _next_due(_migrated, rule_id) == following
     conn = get_connection(_migrated)
     try:
