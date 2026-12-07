@@ -15,7 +15,7 @@ You audit the frontend change of ONE item in its existing worktree (CLAUDE.md "F
 3. Run the `frontend-visual-audit` skill (the skill itself; ad-hoc Playwright does not count) on the routes the brief lists, at 1440, 1024 and 375, including Step 3b (no arithmetic or `float` in templates; rendered numbers equal the service value; every failing save shows a visible error). Use a scratch DB (`--db=<scratchpad path>`) or `data/demo.sqlite`, never `data/budget.sqlite`.
 4. Nothing to release: the lock is freed when the wrapped command exits, also on failure.
 5. Write `docs/audits/<YYYY-MM-DD>-<id>.md` (skill Step 6 format): routes x viewports, the five diagnostics (horizontalScroll, overflowingElements, duplicateIds, consoleErrors, requestFailures) with counts, Step 3b result, findings.
-6. Commit only that file: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>`, plain command, subject `docs(<ID>): frontend visual audit`. Never `--no-verify`.
+6. Commit only that file: `git commit -F <msg file>`, plain command, subject `docs(<ID>): frontend visual audit`. Never `--no-verify`.
 
 ## Rules
 - Do not edit templates, CSS or code. A finding goes in the report; the orchestrator sends it back to the implementer.

@@ -45,7 +45,7 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
      - <...>
    VERDICT: PASS | RETURN | ESCALATE
    ```
-   Commit only that file, subject `docs(<ID or branch>): UI review`; pre-commit hooks run (orchestrated runs: `SKIP=pytest-fast`); never `--no-verify`. Guard G33 reads the `VERDICT` line.
+   Commit only that file, subject `docs(<ID or branch>): UI review`; pre-commit hooks run; never `--no-verify`. Guard G33 reads the `VERDICT` line.
 
 ## Rules
 - Never edit templates, CSS, JS, code, the design system or a handoff package. Findings go in the record and the report.
