@@ -549,6 +549,25 @@ def _month_totals(
     )
 
 
+def netted_remaining_minor(
+    budget_by_cat: Mapping[int, int | None],
+    spent_by_cat: Mapping[int, int],
+    committed_by_cat: Mapping[int, int],
+) -> int:
+    """Netted leftover budget: ``max(sum(budget - spent - committed), 0)`` over budgeted cats.
+
+    The one rule behind every forecast row's PLANNED BUDGET (F5.5, #405 D1/D2): an overspent
+    or over-committed category reduces the total, there is no per-category floor, only the
+    total is floored at zero. Categories without a budget (``None``) do not take part.
+    """
+    total = sum(
+        amount - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
+        for cat_id, amount in budget_by_cat.items()
+        if amount is not None
+    )
+    return max(total, 0)
+
+
 @dataclass(frozen=True, slots=True)
 class PickerMonth:
     """The month selected on the Plan page plus its neighbours (ADR-0064)."""

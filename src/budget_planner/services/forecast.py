@@ -346,13 +346,12 @@ def _planned_budget_per_month(
     ``windows`` are the forecast rows (pay periods, ADR-0175; default: ``horizon_months``
     calendar months from ``start_month``). Each window is budgeted by its label month.
 
-    Per window: ``Σ max(resolve_budget(cat, label) - spent(cat) - committed(cat), 0)`` over
+    Per window: ``max(Σ (resolve_budget(cat, label) - spent(cat) - committed(cat)), 0)`` over
     every expense category reserving budget in the label month (archived ones stop from their
     archive month, ADR-0136; their booked spend still counts). ``spent`` is actual expense in
     ``[window_start, min(today, last_day)]`` (zero for future windows) converted to base
     (Q-008); ``committed`` is unpromoted planned + active recurring expense after today in the
-    window. The clamp matches the ADR-0042 overlay semantics. The daily overlay
-    (``collect_budget_overlay``) still spreads by calendar month.
+    window. Only the total is floored (netted rule, ``budget_svc.netted_remaining_minor``).
     """
     expense_cat_ids = categories_svc.expense_category_ids(conn, user_id)
     anchor_month = start_month if start_month is not None else today.replace(day=1)
@@ -381,15 +380,12 @@ def _residual_budget(
     spent_by_cat: dict[int, int],
     committed_by_cat: dict[int, int],
 ) -> int:
-    """Per-category floored residual of one window (T-MT14 replaces this with the netted rule)."""
-    total = 0
-    for cat_id in category_ids:
-        amount = resolve(cat_id, month.year, month.month)
-        if amount is None:
-            continue
-        remaining = amount - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-        total += max(remaining, 0)
-    return total
+    """Netted leftover budget of one window, by the owner of Today's "remaining"."""
+    return budget_svc.netted_remaining_minor(
+        {cat_id: resolve(cat_id, month.year, month.month) for cat_id in category_ids},
+        spent_by_cat,
+        committed_by_cat,
+    )
 
 
 def _flow_events(
