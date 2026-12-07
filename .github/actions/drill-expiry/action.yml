@@ -1,0 +1,31 @@
+name: Drill expiry
+description: >-
+  Compute the drill's expires-at tag (RFC3339 UTC), the sweeper's backstop if teardown
+  fails (T-D90). Minutes must be an integer in 15..480 (T-CS32a: shared by drill.yml and
+  replace-rehearsal.yml).
+
+inputs:
+  minutes:
+    description: Lifetime of the drill in minutes (15..480).
+    required: true
+
+outputs:
+  expires_at:
+    description: RFC3339 UTC timestamp.
+    value: ${{ steps.ttl.outputs.expires_at }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute expires-at (RFC3339 UTC)
+      id: ttl
+      shell: bash
+      env:
+        TTL: ${{ inputs.minutes }}
+      run: |
+        set -euo pipefail
+        if ! [[ "${TTL}" =~ ^[0-9]+$ ]] || [ "${TTL}" -lt 15 ] || [ "${TTL}" -gt 480 ]; then
+          echo "::error::ttl_minutes must be an integer in 15..480 (got '${TTL}')" >&2
+          exit 1
+        fi
+        echo "expires_at=$(date -u -d "+${TTL} minutes" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"

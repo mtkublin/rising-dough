@@ -1,0 +1,49 @@
+# Reusable: the drill lock (T-D138, ADR-0115; one implementation, T-CS32a). Called as the
+# FIRST job of drill.yml, restore-drill.yml and replace-rehearsal.yml. Fails the run when
+# another drill run is active or (unless `force`) a drill VM / online tag:drill node exists.
+# The caller's `drill` concurrency group means no other run can create a VM while it
+# evaluates. Runs in the ungated environment `drill-teardown` (holds SCW_SECRET_KEY and
+# TS_CLEANUP_*); callers pass `secrets: inherit`.
+
+name: drill-lock
+
+on:
+  workflow_call:
+    inputs:
+      force:
+        description: Operator only. Skip the drill-VM and tailnet checks (the other-run check always applies).
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lock:
+    name: drill lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: drill-teardown # ungated; holds SCW_SECRET_KEY and TS_CLEANUP_*
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
+      TS_CLEANUP_CLIENT_ID: ${{ secrets.TS_CLEANUP_CLIENT_ID }}
+      TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
+      DRILL_LOCK_FORCE: ${{ inputs.force }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci/drill_lock.py
+            scripts/tailnet_drill_cleanup.py
+
+      - name: Acquire drill lock
+        run: python3 scripts/ci/drill_lock.py

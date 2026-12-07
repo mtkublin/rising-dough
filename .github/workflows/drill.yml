@@ -123,30 +123,14 @@ jobs:
   # concurrency group, so no other run can create a VM while it evaluates.
   drill-lock:
     name: drill lock
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: drill-teardown # ungated; holds SCW_SECRET_KEY and TS_CLEANUP_*
+    # One implementation: drill-lock.yml (T-CS32a).
     permissions:
       contents: read
       actions: read
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
-      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
-      TS_CLEANUP_CLIENT_ID: ${{ secrets.TS_CLEANUP_CLIENT_ID }}
-      TS_CLEANUP_SECRET: ${{ secrets.TS_CLEANUP_SECRET }}
-      DRILL_LOCK_FORCE: ${{ inputs.force }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/ci/drill_lock.py
-            scripts/tailnet_drill_cleanup.py
-
-      - name: Acquire drill lock
-        run: python3 scripts/ci/drill_lock.py
+    uses: ./.github/workflows/drill-lock.yml
+    with:
+      force: ${{ inputs.force }}
+    secrets: inherit  # pragma: allowlist secret
 
   # T-CS28: the upgrade drill lints Terraform here, beside the lock and the baseline
   # lookup, instead of in front of the baseline apply (explore lints in its own apply).
@@ -212,14 +196,21 @@ jobs:
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read # sparse checkout of the drill-expiry action
     outputs:
       expires-at: ${{ steps.ttl.outputs.expires_at }}
       # T-UR22: the operator's sha256 (public-safe); explore only, empty otherwise.
       setup-token-hash: ${{ steps.setup-token.outputs.hash }}
     steps:
-      - name: Compute expires-at (RFC3339 UTC)
-        id: ttl
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/drill-expiry
+
+      - name: Pick the lifetime
+        id: minutes
         env:
           MODE: ${{ inputs.mode }}
           INPUT_TTL: ${{ inputs.ttl_minutes }}
@@ -237,11 +228,13 @@ jobs:
           ttl=60
           if [ "${MODE}" = "upgrade" ]; then ttl=240; fi
           if [ "${MODE}" = "explore" ] && [ -n "${INPUT_TTL}" ]; then ttl="${INPUT_TTL}"; fi
-          if ! [[ "${ttl}" =~ ^[0-9]+$ ]] || [ "${ttl}" -lt 15 ] || [ "${ttl}" -gt 480 ]; then
-            echo "::error::ttl_minutes must be an integer in 15..480 (got '${ttl}')" >&2
-            exit 1
-          fi
-          echo "expires_at=$(date -u -d "+${ttl} minutes" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "minutes=${ttl}" >> "$GITHUB_OUTPUT"
+
+      - name: Compute expires-at (RFC3339 UTC)
+        id: ttl
+        uses: ./.github/actions/drill-expiry
+        with:
+          minutes: ${{ steps.minutes.outputs.minutes }}
 
       # T-UR22 / ADR-0134 section 9 (amendment 2026-11-26): the repository is PUBLIC, so
       # the token never enters GitHub. The operator generates it locally and passes only
@@ -295,51 +288,39 @@ jobs:
     environment:
       name: drill-teardown # ungated: the apply job already waited for approval
       url: https://budget-planner-drill-${{ github.run_id }}.${{ vars.TAILNET_DNS_NAME }}
-    permissions: {}
+    permissions:
+      contents: read
     env:
       # ADR-0101: the drill has no public DNS or ports; probe its MagicDNS name over the tailnet.
       TARGET_URL: https://budget-planner-drill-${{ github.run_id }}.${{ vars.TAILNET_DNS_NAME }}
       TAILNET_DNS_NAME: ${{ vars.TAILNET_DNS_NAME }}
     steps:
-      - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-
-      - name: Wait for /ready (fresh boot ~3.5 min, budget 10 min)
-        run: |
-          set -euo pipefail
-          if [ -z "${TAILNET_DNS_NAME}" ]; then
-            echo "::error::vars.TAILNET_DNS_NAME is not set in the drill environments" >&2
-            exit 1
-          fi
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 5 "${TARGET_URL}/ready" >/dev/null; then
-              echo "drill /ready OK after attempt ${i}"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::drill /ready never came up within 10 minutes" >&2
-          exit 1
-
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
+      - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
+        uses: ./.github/actions/tailnet-join
+        with:
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+
+      - name: Check the tailnet DNS name is set
+        run: |
+          if [ -z "${TAILNET_DNS_NAME}" ]; then
+            echo "::error::vars.TAILNET_DNS_NAME is not set in the drill environments" >&2
+            exit 1
+          fi
+
       # ADR-0111: the host agent applied exactly this generation and runs the
-      # cosign-verified, digest-pinned image.
-      - name: Wait for host agent status
-        env:
-          GENERATION: ${{ needs.apply.outputs.host_config_generation }}
-          HOST_IMAGE_REF: ${{ needs.apply.outputs.host_image_ref }}
-        run: >-
-          python3 scripts/ci/host_release.py wait --timeout 300
-          --url "${TARGET_URL}/.well-known/bp-deploy-status.json"
-          --generation "${GENERATION}" --ref "${HOST_IMAGE_REF}"
+      # cosign-verified, digest-pinned image. A fresh boot takes ~3.5 min, budget 10 min.
+      - name: Wait for /ready and the host agent
+        uses: ./.github/actions/drill-ready
+        with:
+          target-url: ${{ env.TARGET_URL }}
+          generation: ${{ needs.apply.outputs.host_config_generation }}
+          image-ref: ${{ needs.apply.outputs.host_image_ref }}
 
 
   # ---------------------------------------------------------------------------
@@ -432,11 +413,10 @@ jobs:
           persist-credentials: false
 
       - name: Connect to tailnet (tag:ci, ACL tag:ci -> tag:drill:443)
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        uses: ./.github/actions/tailnet-join
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+          ts-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          ts-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
 
       - name: Wait for /ready and the host agent (fresh boot of the baseline)
         uses: ./.github/actions/drill-ready
