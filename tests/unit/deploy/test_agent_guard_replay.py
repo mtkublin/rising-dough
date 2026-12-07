@@ -81,7 +81,7 @@ def test_every_reason_ends_with_a_backticked_command(name: str) -> None:
     assert re.search(r"`[^`\s][^`]*`$", text), f"{name} must end with a backticked command"
 
 
-_STALE = ("heartbeat", "skip=pytest-fast", "wave tester", "ci.yml", "e2e.yml")
+_STALE = ("heartbeat", "skip=pytest-fast", "wave tester", "ci.yml", "e2e.yml", "am. §")
 
 
 @pytest.mark.parametrize("name", sorted(_reasons()))
