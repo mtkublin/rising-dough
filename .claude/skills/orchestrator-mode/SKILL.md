@@ -112,11 +112,12 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 
 ### Heavy locks
 
-One lock per plan, never shared with another session: `/tmp/<plan>-heavy.lock`, named in every
-brief, plus a second slot `/tmp/<plan>-heavy-2.lock` while the 5-min load stays under 2x cores
+One lock per plan, never shared with another session: `/tmp/<plan>-heavy.lock`, plus a second slot `/tmp/<plan>-heavy-2.lock` while the 5-min load stays under 2x cores
 (the brief's two-slot rule lets capacity follow load without re-briefing). Locks serialize the
-wave tester, visual audits and local e2e file runs only. Agents acquire in a background Bash call, run, and `rmdir` in a separate call, also on failure. A stale lock may be
-removed only when `pgrep -fl pytest` shows no run.
+wave tester, visual audits and local e2e file runs only. Agents use one call, in the background:
+`uv run python scripts/ci/heavy.py run --plan <plan> [--wait-min 20] -- <cmd>`. The locks are
+`flock` files, so the OS frees one when its holder dies (no stale-lock judgement); waiting past
+the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 
 ### Heavy work goes to GitHub where a workflow exists
 

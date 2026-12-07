@@ -1,0 +1,112 @@
+"""One-call heavy lock wrapper (T-OR05, ADR-0177)."""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("heavy", ROOT / "scripts/ci/heavy.py")
+assert _spec is not None and _spec.loader is not None
+heavy = importlib.util.module_from_spec(_spec)
+sys.modules["heavy"] = heavy
+_spec.loader.exec_module(heavy)
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def time(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
+def _run(tmp_path: Path, command: list[str], load: float, cores: int, wait_min: float = 20) -> int:
+    clock = Clock()
+    code = heavy.run(
+        "p",
+        command,
+        lock_dir=tmp_path,
+        wait_min=wait_min,
+        load=lambda: load,
+        cores=lambda: cores,
+        clock=clock.time,
+        sleep=clock.sleep,
+    )
+    assert isinstance(code, int)
+    return code
+
+
+def _hold(path: Path) -> int:
+    fd = heavy.try_lock(path)
+    assert fd is not None
+    return int(fd)
+
+
+def test_slot_two_only_below_twice_cores(tmp_path: Path) -> None:
+    assert heavy.slots(1.9, 1) == 2
+    assert heavy.slots(2.0, 1) == 1
+    assert heavy.slots(7.9, 4) == 2
+    assert heavy.slots(8.0, 4) == 1
+
+
+def test_returns_command_exit_code(tmp_path: Path) -> None:
+    assert _run(tmp_path, [sys.executable, "-c", "raise SystemExit(7)"], 0.0, 4) == 7
+    assert _run(tmp_path, [sys.executable, "-c", "pass"], 0.0, 4) == 0
+
+
+def test_uses_slot_two_when_one_is_held_and_load_low(tmp_path: Path) -> None:
+    held = _hold(tmp_path / "p-heavy.lock")
+    code = _run(tmp_path, [sys.executable, "-c", "pass"], 0.5, 4)
+    heavy.unlock(held)
+    assert code == 0
+
+
+def test_busy_slot_one_and_high_load_times_out_75(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    held = _hold(tmp_path / "p-heavy.lock")
+    code = _run(tmp_path, [sys.executable, "-c", "pass"], 9.0, 4, wait_min=1)
+    heavy.unlock(held)
+    assert code == 75
+    err = capsys.readouterr().err.strip().splitlines()
+    assert len(err) == 1 and "1 min" in err[0] and "p-heavy.lock" in err[0]
+
+
+def test_killed_holder_frees_the_lock(tmp_path: Path) -> None:
+    lock = tmp_path / "p-heavy.lock"
+    script = textwrap.dedent(
+        f"""
+        import fcntl, sys, time
+        f = open({str(lock)!r}, "a")
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        print("held", flush=True)
+        time.sleep(60)
+        """
+    )
+    child = subprocess.Popen(  # noqa: S603 - fixed interpreter and test script
+        [sys.executable, "-c", script], stdout=subprocess.PIPE, text=True
+    )
+    try:
+        assert child.stdout is not None and child.stdout.readline().strip() == "held"
+        assert heavy.try_lock(lock) is None
+    finally:
+        child.kill()
+        child.wait()
+        if child.stdout is not None:
+            child.stdout.close()
+    deadline = time.time() + 5
+    fd = None
+    while fd is None and time.time() < deadline:
+        fd = heavy.try_lock(lock)
+    assert fd is not None
+    heavy.unlock(fd)

@@ -29,7 +29,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 - Commit with the pytest hook skipped, everything else on: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>`, as a plain command (no `&&` chain; the worktree guard refuses a chained commit). Never `--no-verify`. Commit-message files go in the session scratchpad under `<ID>/`.
 - Hooks fail (ruff, mypy, import-linter, sqlfluff, djlint, stylelint, bandit, detect-secrets): fix and commit again. ruff-format rewrote files: `git add` them and commit again.
 - Before the final commit: `git merge --no-edit <MAIN>`, resolve keeping both sides, then `just guards`, `uv run lint-imports`, `uv run ruff check src tests`, `uv run mypy src tests` (a clean merge runs no hooks).
-- Heavy lock: only for a local e2e file run (single-file pytest takes none). The brief names it. Separate Bash calls: acquire in the background (`until mkdir <lock> 2>/dev/null; do sleep 20; done; echo locked`, `run_in_background: true`; you are re-invoked when it exits), run, `rmdir <lock>`. Always release, also on failure.
+- Heavy lock: only for a local e2e file run (single-file pytest takes none). The brief names it. One call: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` in a background Bash call (`run_in_background: true`; it may wait, you are re-invoked when it exits). The lock is freed when the command exits; exit 75 means it stayed busy. `mkdir`/`rmdir` lock files are denied.
 - Waits: anything that waits (lock, server start, `gh run watch`, a long run) goes in a background Bash call. A foreground `sleep` over 30 s is denied.
 
 ## Limits
