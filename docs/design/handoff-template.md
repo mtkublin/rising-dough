@@ -80,7 +80,7 @@ Every designed element works as the canvas shows it:
 
 - Every artboard has a `[[board]]` row; every page has at least one light and one dark row (`coverage`).
 - `--parity <refs>` screenshots each row's page at the row's width and theme (full page, device scale 1, reduced motion) and compares it with `<refs>/<artboard stem>.png`: at most 0.1 % of pixels may differ (the ratio of the handoff comparison rules, [ui-harness.md](../reference/ui-harness.md)), or the row's `[[deviation]]` ratio, and the largest 8-connected differing region is at most `MAX_DIFF_CLUSTER_PX` (52 px, `tests/visual/handoff.py`) or the row's `[[deviation]]` cluster. Different sizes always fail.
-- References are renders of the artboards, made in the same run's scratch directory and not committed. How they are made: `.claude/agents/handoff-builder.md` (T-DW07 proves local rendering; the fallback is an operator export from the canvas).
+- References are artboard renders in a scratch directory, never committed. `--canvas <dir>` (check `artboards`) renders them offline from a canvas download at the board size and row theme; a canvas width other than the row's viewport fails. Fallback: an operator export (`.claude/agents/handoff-builder.md`).
 
 ## 8. README (check `readme`)
 

@@ -166,7 +166,7 @@ check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
 # Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
-# just check-handoff docs/design/<name> [--render] [--parity <refs>] [--write-manifest]
+# just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
 check-handoff DIR *FLAGS:
     uv run python scripts/ci/check_handoff.py "{{DIR}}" {{FLAGS}}
 
