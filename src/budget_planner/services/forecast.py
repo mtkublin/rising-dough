@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sqlite3
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -346,13 +346,12 @@ def _planned_budget_per_month(
     ``windows`` are the forecast rows (pay periods, ADR-0175; default: ``horizon_months``
     calendar months from ``start_month``). Each window is budgeted by its label month.
 
-    Per window: ``Σ max(resolve_budget(cat, label) - spent(cat) - committed(cat), 0)`` over
+    Per window: ``max(Σ (resolve_budget(cat, label) - spent(cat) - committed(cat)), 0)`` over
     every expense category reserving budget in the label month (archived ones stop from their
     archive month, ADR-0136; their booked spend still counts). ``spent`` is actual expense in
     ``[window_start, min(today, last_day)]`` (zero for future windows) converted to base
     (Q-008); ``committed`` is unpromoted planned + active recurring expense after today in the
-    window. The clamp matches the ADR-0042 overlay semantics. The daily overlay
-    (``collect_budget_overlay``) still spreads by calendar month.
+    window. Only the total is floored (netted rule, ``budget_svc.netted_remaining_minor``).
     """
     expense_cat_ids = categories_svc.expense_category_ids(conn, user_id)
     anchor_month = start_month if start_month is not None else today.replace(day=1)
@@ -364,32 +363,12 @@ def _planned_budget_per_month(
     out: dict[dt.date, int] = {}
     for window, (spent_by_cat, committed_by_cat) in zip(rows, inputs, strict=True):
         month = _row_month(window)
-        out[window.start] = _residual_budget(
-            expense_cat_ids,
-            resolve,
-            month,
+        out[window.start] = budget_svc.netted_remaining_minor(
+            {cat_id: resolve(cat_id, month.year, month.month) for cat_id in expense_cat_ids},
             spent_by_cat,
             committed_by_cat,
         )
     return out
-
-
-def _residual_budget(
-    category_ids: Sequence[int],
-    resolve: Callable[[int, int, int], int | None],
-    month: dt.date,
-    spent_by_cat: dict[int, int],
-    committed_by_cat: dict[int, int],
-) -> int:
-    """Per-category floored residual of one window (T-MT14 replaces this with the netted rule)."""
-    total = 0
-    for cat_id in category_ids:
-        amount = resolve(cat_id, month.year, month.month)
-        if amount is None:
-            continue
-        remaining = amount - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-        total += max(remaining, 0)
-    return total
 
 
 def _flow_events(
@@ -598,7 +577,7 @@ def _current_row_budget(totals: budget_svc.MonthTotals) -> tuple[int, int]:
     """
     return (
         totals.committed_minor + totals.unbudgeted_committed_minor,
-        max(totals.remaining_minor, 0),
+        budget_svc.planned_budget_minor(totals.remaining_minor),
     )
 
 

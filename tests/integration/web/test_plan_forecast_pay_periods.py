@@ -126,3 +126,50 @@ def test_forecast_tab_on_payday_starts_at_the_new_period(
         ("5,000.00 PLN", "300.00 PLN", "2,700.00 PLN", "18,300.00 PLN"),
         ("5,000.00 PLN", "400.00 PLN", "3,000.00 PLN", "19,900.00 PLN"),
     ]
+
+
+@pytest.fixture
+def over_committed_world(_migrated: Settings, world: None) -> None:
+    """Food budget 1,000.00, rent budget 2,000.00 with a 2,500.00 rent rule on the 15th."""
+    conn = get_connection(_migrated)
+    try:
+        cats = {c.name: c.id for c in categories_repo.list_all(conn, USER_ID)}
+        accts = accounts_repo.list_all(conn, USER_ID)
+        rent = categories_repo.create(
+            conn, USER_ID, NewCategory(name="Rent", direction=Direction.EXPENSE)
+        ).id
+        budgets_repo.set_default(
+            conn, USER_ID, NewBudgetDefault(category_id=cats["Food"], amount=100_000)
+        )
+        budgets_repo.set_default(conn, USER_ID, NewBudgetDefault(category_id=rent, amount=200_000))
+        recurring_repo.create_rule(
+            conn,
+            USER_ID,
+            NewRecurringRule(
+                cadence=Cadence.MONTHLY,
+                start_date=date(2026, 12, 15),
+                category_id=rent,
+                account_id=accts[0].id,
+                default_amount=250_000,
+                default_description="rent",
+            ),
+        )
+    finally:
+        conn.close()
+
+
+def test_forecast_tab_planned_budget_is_netted_on_every_row(
+    payday_clock: None, client: TestClient, over_committed_world: None
+) -> None:
+    r = client.get("/plan?tab=forecast&horizon=6")
+    assert r.status_code == 200
+    rows = _html.resolve(r.text, plan_forecast.rows)[1:]
+    cells = [_cells(row) for row in rows[:2]]
+    # Dec period: food 1,000 + rent 2,000 - rent rule 2,500 committed on the 15th = 500.00;
+    # expenses 2,500 rent + 200 + 500 unbudgeted "other" (Dec 15, Jan 3).
+    # Jan period: food 1,000 - 300 committed (Jan 20) + rent 2,000 - 2,500 (Jan 15) = 200.00
+    # netted (the per-category floor gave 700.00); expenses 300 + 2,500.
+    assert [(c[1], c[2]) for c in cells] == [
+        ("3,200.00 PLN", "500.00 PLN"),
+        ("2,800.00 PLN", "200.00 PLN"),
+    ]

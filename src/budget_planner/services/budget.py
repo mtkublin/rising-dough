@@ -544,8 +544,35 @@ def _month_totals(
         budgeted_minor=budgeted_total,
         spent_minor=sum(line.spent_minor for line in lines if line.budgeted_minor is not None),
         committed_minor=committed,
-        remaining_minor=sum(line.remaining_minor or 0 for line in lines) - committed,
+        remaining_minor=net_remaining_minor(
+            sum(line.remaining_minor or 0 for line in lines), committed
+        ),
         unbudgeted_committed_minor=unbudgeted_committed,
+    )
+
+
+def net_remaining_minor(unspent_minor: int, committed_minor: int) -> int:
+    """Netted rule core (may be < 0): Today's ``remaining_minor``; forecast rows floor it (#405)."""
+    return unspent_minor - committed_minor
+
+
+def planned_budget_minor(remaining_minor: int) -> int:
+    """A forecast row's PLANNED BUDGET: the netted remaining, floored at zero (total only)."""
+    return max(remaining_minor, 0)
+
+
+def netted_remaining_minor(
+    budget_by_cat: Mapping[int, int | None],
+    spent_by_cat: Mapping[int, int],
+    committed_by_cat: Mapping[int, int],
+) -> int:
+    """One window's PLANNED BUDGET: ``max(sum(budget - spent - committed), 0)``, budgeted cats."""
+    budgeted = [(cat_id, amount) for cat_id, amount in budget_by_cat.items() if amount is not None]
+    return planned_budget_minor(
+        net_remaining_minor(
+            sum(amount - spent_by_cat.get(cat_id, 0) for cat_id, amount in budgeted),
+            sum(committed_by_cat.get(cat_id, 0) for cat_id, _ in budgeted),
+        )
     )
 
 

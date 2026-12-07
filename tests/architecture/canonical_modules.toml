@@ -301,3 +301,13 @@ finding = "T-MT11b"
 epic = "MT"
 search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_windows"]
 banned = ["_calendar_windows*", "_pay_windows*"]
+
+[[row]]
+concept = "Netted remaining budget (Today's remaining, forecast PLANNED BUDGET)"
+module = "services/budget.py"
+symbol = "net_remaining_minor"
+status = "exists"
+finding = "T-MT14"
+epic = "MT"
+search = ["net_remaining_minor", "netted_remaining", "planned_budget_minor", "residual_budget"]
+banned = ["_residual_budget*", "*_netted_remaining*"]

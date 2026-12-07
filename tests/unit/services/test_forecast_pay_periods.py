@@ -210,3 +210,74 @@ def test_day_before_payday_promoted_early_salary_is_the_new_period(
     rows = _rows(conn, date(2026, 12, 6), 2)
     assert [r.month for r in rows] == [date(2026, 12, 1), date(2027, 1, 1)]
     assert [r.expense_base_minor for r in rows] == [70_000, 30_000]
+
+
+RENT_BUDGET = 200_000
+GROCERIES_BUDGET = 100_000
+
+
+def _netted_setup(conn: sqlite3.Connection, ids: dict[str, int]) -> int:
+    """Food = groceries (budget 100k), a new rent category (budget 200k); returns rent's id."""
+    budgets.set_default(
+        conn, USER_ID, NewBudgetDefault(category_id=ids["food"], amount=GROCERIES_BUDGET)
+    )
+    rent = categories.create(
+        conn, USER_ID, NewCategory(name="Rent", direction=Direction.EXPENSE)
+    ).id
+    budgets.set_default(conn, USER_ID, NewBudgetDefault(category_id=rent, amount=RENT_BUDGET))
+    return rent
+
+
+def _rent_rule(conn: sqlite3.Connection, ids: dict[str, int], rent: int, amount: int) -> None:
+    recurring.create_rule(
+        conn,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=date(2026, 12, 15),
+            category_id=rent,
+            account_id=ids["checking"],
+            default_amount=amount,
+            default_description="rent",
+        ),
+    )
+
+
+@pytest.mark.parametrize("anchored", [True, False])
+def test_over_committed_category_nets_to_zero_on_every_row(
+    conn: sqlite3.Connection, ids: dict[str, int], anchored: bool
+) -> None:
+    rent = _netted_setup(conn, ids)
+    if anchored:
+        _salary_state(conn, ids, promoted=False, second_rule=True)
+    else:
+        preferences_repo.delete(conn, USER_ID, PREF_INCOME_ANCHOR_CATEGORY_ID)
+    _rent_rule(conn, ids, rent, 300_000)
+    rows = _rows(conn, D, 3)
+    # Each row: rent 200k budget - 300k committed (the 15th) = -100k, groceries +100k
+    # unspent -> netted 0. The old per-category floor gave 100k on later rows.
+    assert [r.planned_budget_base_minor for r in rows] == [0, 0, 0]
+    assert [r.expense_base_minor for r in rows] == [300_000, 300_000, 300_000]
+
+
+def test_overspent_category_reduces_the_netted_budget_on_every_row(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    _netted_setup(conn, ids)
+    _salary_state(conn, ids, promoted=False, second_rule=True)
+    today = date(2026, 12, 10)
+    transactions.create(
+        conn,
+        USER_ID,
+        NewTransaction(
+            operation_date=date(2026, 12, 8),
+            category_id=ids["food"],
+            account_id=ids["checking"],
+            amount=150_000,
+        ),
+    )
+    _plan(conn, ids, "food", date(2027, 1, 20), 150_000)
+    rows = _rows(conn, today, 2)
+    # Dec row: groceries 100k - 150k spent = -50k, rent 200k unspent -> 150k.
+    # Jan row: groceries 100k - 150k committed (Jan 20) = -50k, rent 200k -> 150k.
+    assert [r.planned_budget_base_minor for r in rows] == [150_000, 150_000]
