@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -25,6 +26,41 @@ def _reason(role: str | None, command: str) -> str | None:
 
 def _expected(command: str) -> str:
     return str(guard.CD_GIT_REASON.format(command=command))
+
+
+def _backticked(reason: str) -> str:
+    found = re.search(r"`([^`]+)`$", reason)
+    assert found is not None
+    return found.group(1)
+
+
+REWRITES = [
+    ("cd /a/b && git status", "git -C /a/b status"),
+    ("cd /a/b; git log --oneline -3", "git -C /a/b log --oneline -3"),
+    (
+        'cd "/a b" && git add -A && git commit -m "x y"',
+        'git -C "/a b" add -A && git -C "/a b" commit -m "x y"',
+    ),
+    ("cd /P && git status | head", "git -C /P status | head"),
+    ("cd /P && git log -3 | grep fix | wc -l", "git -C /P log -3 | grep fix | wc -l"),
+    ("cd /P && GIT_DIR=x git status", "GIT_DIR=x git -C /P status"),
+]
+
+
+@pytest.mark.parametrize(("command", "rewritten"), REWRITES)
+def test_rewrite_round_trips_to_an_allowed_command(command: str, rewritten: str) -> None:
+    reason = _reason("implementer", command)
+    assert reason is not None
+    assert _backticked(reason) == rewritten
+    assert _reason("implementer", _backticked(reason)) is None
+
+
+@pytest.mark.parametrize("command", ["cd - && git status", "cd && git status", "cd -P && git log"])
+def test_unusable_cd_target_gets_a_generic_reason(command: str) -> None:
+    reason = _reason("implementer", command)
+    assert reason is not None
+    assert reason == guard.CD_GIT_GENERIC_REASON
+    assert _backticked(reason) == "git -C <abs path> <args>"
 
 
 @pytest.mark.parametrize(
