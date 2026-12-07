@@ -160,7 +160,11 @@ RETIRED_REASON = (
     "section or the PR description; decisions go to an ADR amendment "
     "(docs-structure ADR, lean generators). Allowed: `gh pr edit <n> --body-file <file>`"
 )
-RUN_STATE = re.compile(r"^RUN-STATE: (waiting|question|blocked|paused|done)\b", re.M)
+RUN_STATE = re.compile(
+    r"^RUN-STATE: (?:waiting|question|blocked|paused|done)"
+    r" merged=\d+ in-flight=\d+ queued=\d+ blocked=\d+ questions=\d+(?!\d)",
+    re.M,
+)
 
 WAIT_REASON = (
     "agent_guard: foreground waits are not allowed for role agents (ADR-0150 amendment "
@@ -230,10 +234,12 @@ BUDGET_REASON = (
 )
 STOP_REASON = (
     "agent_guard: an orchestrator turn must end with one line "
-    "'RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused | done' "
-    "(ADR-0150 amendment 2026-11-25 §4). If work is unblocked (finished reports to act on, "
+    "'RUN-STATE: <waiting|question|blocked|paused|done> merged=<n> in-flight=<n> queued=<n> "
+    "blocked=<n> questions=<n> <free text>' (ADR-0150 amendment 2026-11-25 §4; the counts are "
+    "the `orch status --line` output). If work is unblocked (finished reports to act on, "
     "items to merge or dispatch), do it now instead of stopping. If you wait, keep the "
-    "background heartbeat running. Allowed last line: `RUN-STATE: done`"
+    "background heartbeat running. Get the counts with: "
+    "`just orch status --line --run <run>`"
 )
 CANCEL_REASON = (
     "agent_guard: raw `gh run cancel` can kill a run mid terraform apply or teardown and "
