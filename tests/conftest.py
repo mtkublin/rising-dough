@@ -167,6 +167,40 @@ def _suite_bcrypt_floor(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(config_module, "PRODUCTION_MIN_BCRYPT_ROUNDS", FAST_ROUNDS)
 
 
+# #411: a git hook (pre-commit) runs the suite with git's repository-local variables exported,
+# GIT_INDEX_FILE among them in a worktree. A test's scratch `git init` repo inherited them and
+# wrote its paths into the real index. Same list as `git rev-parse --local-env-vars`.
+GIT_LOCAL_ENV_VARS = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_GRAFT_FILE",
+    "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_PREFIX",
+    "GIT_INTERNAL_SUPER_PREFIX",
+    "GIT_SHALLOW_FILE",
+    "GIT_COMMON_DIR",
+)
+
+
+def clear_git_local_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drop git's repository-local variables, so every ``git`` finds its repo from its cwd."""
+    for name in GIT_LOCAL_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    clear_git_local_env(monkeypatch)
+
+
 # T-Q312 (ADR-0065 amendment 2026-11-23): unsafe requests must be same-origin. Starlette's
 # TestClient sends neither ``Origin`` nor ``Sec-Fetch-Site``, so every client defaults to
 # the app's configured public origin. A test that needs the header absent passes
