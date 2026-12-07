@@ -170,6 +170,11 @@ check-item ID *OWNED:
 pr-green SHA *FLAGS:
     uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
 
+# Refuses unsafe drill dispatches (T-OR11): drill group busy, PR head != branch tip, pr-green not PASS. Prints the dispatch command; --yes dispatches (operator go, ADR-0099).
+# just drill-gate <pr> [--mode gate|explore] [--yes]
+drill-gate PR *FLAGS:
+    uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
+
 # Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
 # just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
 check-handoff DIR *FLAGS:
