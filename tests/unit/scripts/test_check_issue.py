@@ -328,3 +328,26 @@ def test_dispatch_refuses_operator_and_ideation() -> None:
     assert ci.transition_problems("todo", "in-progress", idea, "none") == [
         "ideation feature: break it into tasks and switch to planned first"
     ]
+
+
+def test_in_review_without_repo_finds_the_linked_pr(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#416: ``gh pr list`` gets no literal ``{owner}/{repo}``; without --repo it omits the flag."""
+    calls: list[tuple[str, ...]] = []
+
+    def fake_gh(*args: str) -> str:
+        calls.append(args)
+        if args[:2] == ("issue", "view"):
+            return json.dumps(
+                {"title": TITLE, "body": TASK_BODY, "assignees": [], "issueType": {"name": "Task"}}
+            )
+        if args[:2] == ("pr", "list"):
+            return json.dumps([{"state": "OPEN", "body": "Closes #7"}])
+        if args == ("api", "repos/{owner}/{repo}/issues/7"):
+            return json.dumps({"status": {"id": 4, "name": "In progress", "category": "started"}})
+        return "null"
+
+    monkeypatch.setattr(ci, "_gh", fake_gh)
+    assert ci.run(7, "", "in-review", "") == []
+    assert [c for c in calls if c[:2] == ("pr", "list")] == [
+        ("pr", "list", "--state", "all", "--search", "#7 in:body", "--json", "state,body")
+    ]
