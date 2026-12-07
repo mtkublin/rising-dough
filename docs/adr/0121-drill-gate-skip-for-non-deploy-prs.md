@@ -1,6 +1,6 @@
 # ADR-0121: Drill-Gate Skip for Non-Deploy PRs
 
-- **Status**: Superseded by [ADR-0176](0176-ci-shape-release-drill-and-single-pr-gate.md)
+- **Status**: Superseded by [ADR-0177](0177-ci-shape-release-drill-and-single-pr-gate.md)
 - **Date**: 2026-11-18
 - **Amends**: ADR-0099 (PR merge gate)
 - **Relates to**: ADR-0115

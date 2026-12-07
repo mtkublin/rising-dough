@@ -1,4 +1,4 @@
-"""ADR-0149, ADR-0176: drill.yml mode=upgrade is the release upgrade drill (wiring)."""
+"""ADR-0149, ADR-0177: drill.yml mode=upgrade is the release upgrade drill (wiring)."""
 
 from __future__ import annotations
 

@@ -33,7 +33,7 @@ def _triggers(name: str) -> dict[str, Any]:
 def test_drill_triggers() -> None:
     triggers = _triggers("drill.yml")
 
-    # ADR-0176: dispatch (explore only) and workflow_call (the release drill); no push,
+    # ADR-0177: dispatch (explore only) and workflow_call (the release drill); no push,
     # no pull_request trigger, and no gate mode.
     assert set(triggers) == {"workflow_dispatch", "workflow_call"}
     inputs = triggers["workflow_dispatch"]["inputs"]

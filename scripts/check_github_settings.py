@@ -12,7 +12,7 @@ Expectations come from ADR-0099/0100/0121 and
 - ungated environments (``prod-plan``, ``drill-teardown``, ``drill-plan``): no reviewers;
 - the drill environments (``drill``, ``drill-plan``, ``drill-teardown``): deployment refs
   unrestricted, or a tag policy ``v*`` (the release drill runs from the release tag,
-  ADR-0176);
+  ADR-0177);
 - no ``prod-deploy`` environment (ADR-0111);
 - no repo-level ``SCW_ACCESS_KEY`` / ``SCW_SECRET_KEY`` secrets;
 - ``main`` is protected (ruleset or classic) with a pull request requirement, the
@@ -86,7 +86,7 @@ def policies(api: Api, repo: str, env: str) -> set[tuple[str, str]]:
 
 
 def drill_runs_from_release_tag(env: Mapping[str, Any], tag_policies: set[tuple[str, str]]) -> bool:
-    """True when the environment accepts a run from a `v*` tag (ADR-0176).
+    """True when the environment accepts a run from a `v*` tag (ADR-0177).
 
     `deployment_branch_policy: null` means unrestricted; otherwise a `v*` tag policy is needed.
     """

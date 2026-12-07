@@ -15,14 +15,14 @@ Merging to `main` builds nothing for prod, so prod can lag `main`. The happy-pat
 ## Preconditions
 
 - Pre-merge CI (`.github/workflows/ci.yml`) is green on the merge commit.
-- The commit to release is on `main`. The release drill (`release.yml` job `drill`) runs on the release image itself, so there is no PR drill to wait for (ADR-0176).
+- The commit to release is on `main`. The release drill (`release.yml` job `drill`) runs on the release image itself, so there is no PR drill to wait for (ADR-0177).
 - Pick the next SemVer `vMAJOR.MINOR.PATCH` (no pre-release suffix). Tags are immutable (tag ruleset, `github-settings.md` section 3b); a wrong tag is superseded by a new version, never moved.
 - Image `ghcr.io/<owner>/budget-planner:vX.Y.Z` exists in GHCR and is signed (keyless cosign, GitHub OIDC).
 - Operator has access to the GitHub Actions environment named `prod` and 2FA active on their GitHub account.
 - Prod host DNS (`budget-planner-prod`) still resolves to the Scaleway Flex IPv4 recorded in `terraform output prod_host_ipv4`.
 - `budget-planner-prod-pl-waw` bucket is reachable from the host (Litestream health probe green in the last 5 min).
 
-## What the release drill proves (ADR-0176, ADR-0149)
+## What the release drill proves (ADR-0177, ADR-0149)
 
 The `drill` job of `release.yml` calls `drill.yml` (`mode=upgrade`) with the release image `vX.Y.Z@sha256:<digest>` that `build` pushed: an upgrade of a running, seeded drill host from the version prod serves to the release image. It runs no CI and builds no image of its own. `tf-apply-prod` needs it, so a failed drill stops the release before any prod apply.
 

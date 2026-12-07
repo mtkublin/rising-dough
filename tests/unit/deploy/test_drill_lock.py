@@ -298,7 +298,7 @@ def test_lock_job_shape(name: str, check_vm: str | None) -> None:
 
 
 def test_release_run_holds_the_drill_group_but_never_matches_itself() -> None:
-    """ADR-0176: release.yml runs the drill; its own run (the caller's id) is excluded."""
+    """ADR-0177: release.yml runs the drill; its own run (the caller's id) is excluded."""
     other = _run(11, "release.yml", "in_progress", "2026-11-18T10:00:00Z")
     own = _run(OWN_ID, "release.yml", "in_progress", "2026-11-18T11:00:00Z")
 

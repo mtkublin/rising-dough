@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -638,3 +638,73 @@ def test_current_row_unbudgeted_overdue_lowers_eom(
     oct_before, oct_after = before.months[0], after.months[0]
     assert oct_after.expense_base_minor - oct_before.expense_base_minor == 8_000
     assert oct_before.end_balance_base_minor - oct_after.end_balance_base_minor == 8_000
+
+
+# ---------------------------------------------------------------------------
+# F4.6e(7) / T-MT12: an unpromoted item dated today is counted once in the flows
+# ---------------------------------------------------------------------------
+def _salary_rule(conn: sqlite3.Connection, world: dict[str, int], next_due: date) -> None:
+    rule = recurring.create_rule(
+        conn,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=next_due,
+            category_id=world["salary"],
+            account_id=world["a1"],
+            default_amount=800_000,
+        ),
+    )
+    recurring.update_rule(conn, USER_ID, rule.id, PatchRecurringRule(next_due=next_due))
+
+
+def _a1_balances(conn: sqlite3.Connection, horizon: int) -> list[int]:
+    series = forecast_svc.forecast(
+        conn,
+        USER_ID,
+        _fx(conn),
+        TODAY,
+        horizon,
+        include_budget_overlay=False,
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    return [p.native_minor for d in series.days for p in d.by_account if p.account_id == 1]
+
+
+def test_salary_due_today_counts_in_daily_flows_once(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    _salary_rule(conn, world, TODAY)
+    balances = _a1_balances(conn, 2)
+    assert balances == [100_000, 900_000, 900_000]
+
+
+def test_salary_due_today_counts_in_month_income(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    _salary_rule(conn, world, TODAY)
+    monthly = forecast_svc.forecast_monthly(
+        conn, USER_ID, _fx(conn), TODAY, 1, display_timezone=DEFAULT_DISPLAY_TIMEZONE
+    )
+    assert _row_for(monthly, date(2026, 10, 1)).income_base_minor == 800_000
+
+
+def test_expense_due_today_counts_once_not_in_day_zero(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    _planned_expense(conn, world, "groceries", TODAY, 4_000)
+    assert _a1_balances(conn, 2) == [100_000, 96_000, 96_000]
+
+
+def test_salary_due_yesterday_lands_on_day_one(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    _salary_rule(conn, world, TODAY - timedelta(days=1))
+    assert _a1_balances(conn, 2) == [100_000, 900_000, 900_000]
+
+
+def test_salary_due_tomorrow_lands_on_day_one(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    _salary_rule(conn, world, TODAY + timedelta(days=1))
+    assert _a1_balances(conn, 2) == [100_000, 900_000, 900_000]

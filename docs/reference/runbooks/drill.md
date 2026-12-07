@@ -4,7 +4,7 @@ Policy: ADR-0099 decision 3. The drill is the only place a non-`main` branch run
 
 ## Deploy a branch to drill
 
-`drill.yml` starts from `workflow_dispatch` (T-D98) or `workflow_call` (`release.yml`, ADR-0176); no push or pull_request trigger. There is no PR drill gate and no `mode=gate`.
+`drill.yml` starts from `workflow_dispatch` (T-D98) or `workflow_call` (`release.yml`, ADR-0177); no push or pull_request trigger. There is no PR drill gate and no `mode=gate`.
 
 - **upgrade**, the release drill, called only by `release.yml` job `drill` with `image_ref` = the release image: baseline (prod's version) -> seed -> upgrade -> rollback -> teardown, no CI, no build (`docs/reference/runbooks/deploy.md`). Not dispatchable.
 - **explore**, to browse the drill: `gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>` (`ttl_minutes` 15..480, default 60; `-f keep=false` destroys right after the smoke test; `-f boot_logs=true` for boot diagnostics). Posts no status.
@@ -25,7 +25,7 @@ A manual dispatch is already a human action, so a required reviewer on the `dril
 
 ## No PR drill
 
-The `drill-gate` commit status and `drill-gate-skip.yml` are retired (ADR-0176, T-CS19): a PR runs no drill. The drill runs once per release, inside `release.yml`, before `tf-apply-prod`.
+The `drill-gate` commit status and `drill-gate-skip.yml` are retired (ADR-0177, T-CS19): a PR runs no drill. The drill runs once per release, inside `release.yml`, before `tf-apply-prod`.
 
 ## TTL and sweeper
 

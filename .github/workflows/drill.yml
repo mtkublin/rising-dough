@@ -1,9 +1,9 @@
 # Drill deploy pipeline (T-D90, T-D98, ADR-0099 decision 3, ADR-0149). Runs on the
 # ephemeral drill environments only; never touches prod.
 #
-# Triggers (ADR-0176, T-CS19): `workflow_dispatch` for mode=explore, and `workflow_call`
+# Triggers (ADR-0177, T-CS19): `workflow_dispatch` for mode=explore, and `workflow_call`
 # from release.yml, the ONLY place the upgrade drill runs. No push and no pull_request
-# trigger, and no PR drill gate (ADR-0176 §1; `mode=gate` and the `drill-gate` commit
+# trigger, and no PR drill gate (ADR-0177 §1; `mode=gate` and the `drill-gate` commit
 # status are gone):
 #   gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>
 #
@@ -72,7 +72,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "explore = browse until TTL (the upgrade drill runs from release.yml, ADR-0176)"
+        description: "explore = browse until TTL (the upgrade drill runs from release.yml, ADR-0177)"
         type: choice
         options: [explore]
         required: false
@@ -327,7 +327,7 @@ jobs:
 
 
   # ---------------------------------------------------------------------------
-  # mode=upgrade (T-Q306d/e, ADR-0149, ADR-0176): the upgrade drill. Phases, one VM, in order:
+  # mode=upgrade (T-Q306d/e, ADR-0149, ADR-0177): the upgrade drill. Phases, one VM, in order:
   #   baseline  baseline -> apply-baseline -> smoke-baseline
   #   seed      seed (demo DB from the baseline tag, marker rows, replication)
   #   upgrade   detect -> writer-started/writer -> apply-upgrade -> converge -> verify

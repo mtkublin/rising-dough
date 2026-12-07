@@ -3,7 +3,7 @@
 #   guard -> ci -> build -> drill -> tf-apply-prod (approval; apply, then wait for the host)
 #                                 -> tailnet-cleanup-prod (only when the apply replaced the VM, T-D156)
 #
-# ADR-0176 (T-CS19): the ADR-0149 upgrade drill runs HERE and nowhere else (no PR drill
+# ADR-0177 (T-CS19): the ADR-0149 upgrade drill runs HERE and nowhere else (no PR drill
 # gate). `drill` deploys the exact image `build` pushed (tag@digest, the ref prod gets),
 # runs no ci.yml and builds nothing, holds the shared `drill` concurrency group (queued,
 # never cancelled) and always tears down. tf-apply-prod needs it: a failed drill stops
@@ -93,7 +93,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     secrets: inherit  # pragma: allowlist secret
 
-  # ADR-0176 §2: upgrade drill of the release image against a seeded host running the
+  # ADR-0177 §2: upgrade drill of the release image against a seeded host running the
   # version prod serves; rollback; teardown. Reusable drill.yml, `image_ref` set, so it
   # skips its own ci/build. Permissions are the union its jobs request (a reusable
   # callee asking for more than the caller grants is a startup_failure, T-D121), even
