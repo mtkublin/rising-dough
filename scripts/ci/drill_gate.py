@@ -17,13 +17,14 @@ import contextlib
 import importlib.util
 import io
 import json
-import re
 import shlex
 import subprocess  # nosec B404
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType
+
+import yaml
 
 
 def _load_sibling(name: str) -> ModuleType:
@@ -41,7 +42,6 @@ pr_green = _load_sibling("pr_green")
 WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 DISPATCH_WORKFLOW = "drill.yml"
 ACTIVE = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
-_GROUP = re.compile(r"^\s*group:\s*drill\s*(#.*)?$", re.MULTILINE)
 
 # Full argv, program included (gh or git): the one injectable runner.
 Runner = Callable[[Sequence[str]], str]
@@ -60,9 +60,33 @@ def run_command(argv: Sequence[str]) -> str:
     return proc.stdout
 
 
+def _concurrency_is_drill(value: object) -> bool:
+    """Fail closed: any group naming `drill`, or a value we cannot read, counts."""
+    group = value.get("group") if isinstance(value, dict) else value
+    return not isinstance(group, str) or "drill" in group.lower()
+
+
+def _uses_drill_group(text: str) -> bool:
+    try:
+        doc = yaml.safe_load(text)
+        values: list[object] = []
+        if isinstance(doc, dict):
+            values += [doc["concurrency"]] if "concurrency" in doc else []
+            jobs = doc.get("jobs")
+            if isinstance(jobs, dict):
+                values += [
+                    j["concurrency"]
+                    for j in jobs.values()
+                    if isinstance(j, dict) and "concurrency" in j
+                ]
+    except yaml.YAMLError:
+        return True  # unparseable workflow: assume it is in the group
+    return any(_concurrency_is_drill(v) for v in values)
+
+
 def drill_workflows(directory: Path = WORKFLOWS_DIR) -> list[str]:
-    """Workflow files sharing the `drill` concurrency group."""
-    return sorted(p.name for p in directory.glob("*.yml") if _GROUP.search(p.read_text()))
+    """Workflow files whose workflow- or job-level concurrency group names `drill`."""
+    return sorted(p.name for p in directory.glob("*.yml") if _uses_drill_group(p.read_text()))
 
 
 def active_runs(runner: Runner, workflows: Sequence[str]) -> list[str]:

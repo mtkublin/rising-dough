@@ -139,3 +139,30 @@ def test_drill_workflows_come_from_the_concurrency_group() -> None:
         found
     )
     assert "drill-gate-skip.yml" not in found
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "concurrency:\n  group: drill\n",
+        'concurrency:\n  group: "drill"\n',
+        "concurrency:\n  group: 'drill'\n",
+        "concurrency:\n  group: drill-${{ github.run_id }}\n",
+        "concurrency: {group: drill}\n",
+        "concurrency: drill\n",
+        "jobs:\n  a:\n    concurrency:\n      group: drill\n",
+        "concurrency: [unreadable\n",
+    ],
+)
+def test_drill_group_detection_fails_closed(tmp_path: Path, body: str) -> None:
+    (tmp_path / "x.yml").write_text(f"name: x\non: push\n{body}")
+    assert drill_gate.drill_workflows(tmp_path) == ["x.yml"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["", "concurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n"],
+)
+def test_other_groups_are_not_drill(tmp_path: Path, body: str) -> None:
+    (tmp_path / "y.yml").write_text(f"name: y\non: push\n{body}")
+    assert drill_gate.drill_workflows(tmp_path) == []
