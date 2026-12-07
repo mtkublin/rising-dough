@@ -6,7 +6,7 @@ Standard release of a new version to production (a published GitHub release).
 
 ## Context
 
-v3 releases land on the single Scaleway Stardust VM. Prod is released only by `.github/workflows/release.yml`, when a GitHub release is published (ADR-0099, ADR-0109): `guard` (tag is SemVer `vMAJOR.MINOR.PATCH` and its commit is an ancestor of `origin/main`) -> `ci` -> `build` (pushes the immutable image to GHCR as `sha-<short>` and `vX.Y.Z`, cosign-signed) -> `tf-apply-prod`.
+v3 releases land on the single Scaleway Stardust VM. Prod is released only by `.github/workflows/release.yml`, when a GitHub release is published (ADR-0099, ADR-0109): `guard` (tag is SemVer `vMAJOR.MINOR.PATCH` and its commit is an ancestor of `origin/main`) -> `ci` beside `build` (pushes the immutable image to GHCR as `sha-<short>` and `vX.Y.Z`, cosign-signed) -> `drill`; `tf-apply-prod` needs `ci`, `build` and `drill`. An image whose `ci` fails stays in GHCR (image-retention.md) but is never deployed.
 
 ADR-0111: Terraform declares the whole host state in instance metadata (`user_data` keys `cloud-init`, `bp-agent`, `bp-config`). The release is that one apply: it sets `app_image_ref = vX.Y.Z@sha256:<digest>` and records the ref it replaces as `app_image_previous_ref`. On the host, `bp-converge.timer` runs the agent every 30 s; it reads `bp-config`, cosign-verifies the image, writes the managed files (compose, Caddyfile, Litestream, registry auth), runs `docker compose pull` + `up -d`, probes `/ready` and publishes `/.well-known/bp-deploy-status.json`. Nothing SSHes into the host.
 
@@ -15,37 +15,34 @@ Merging to `main` builds nothing for prod, so prod can lag `main`. The happy-pat
 ## Preconditions
 
 - Pre-merge CI (`.github/workflows/ci.yml`) is green on the merge commit.
-- The commit to release is on `main`, and the drill gate was green on the PR that merged it.
+- The commit to release is on `main`. The release drill (`release.yml` job `drill`) runs on the release image itself, so there is no PR drill to wait for (ADR-0177).
 - Pick the next SemVer `vMAJOR.MINOR.PATCH` (no pre-release suffix). Tags are immutable (tag ruleset, `github-settings.md` section 3b); a wrong tag is superseded by a new version, never moved.
 - Image `ghcr.io/<owner>/budget-planner:vX.Y.Z` exists in GHCR and is signed (keyless cosign, GitHub OIDC).
 - Operator has access to the GitHub Actions environment named `prod` and 2FA active on their GitHub account.
 - Prod host DNS (`budget-planner-prod`) still resolves to the Scaleway Flex IPv4 recorded in `terraform output prod_host_ipv4`.
 - `budget-planner-prod-pl-waw` bucket is reachable from the host (Litestream health probe green in the last 5 min).
 
-## What the drill gate proves (ADR-0149)
+## What the release drill proves (ADR-0177, ADR-0149)
 
-The `drill-gate` status on a PR comes from `drill.yml` `mode=gate`: an upgrade of a running, seeded drill host from the version prod serves to the PR head.
+The `drill` job of `release.yml` calls `drill.yml` (`mode=upgrade`) with the release image `vX.Y.Z@sha256:<digest>` that `build` pushed: an upgrade of a running, seeded drill host from the version prod serves to the release image. It runs no CI and builds no image of its own. `tf-apply-prod` needs it, so a failed drill stops the release before any prod apply.
 
 **Proves**
 
-- The prod -> PR upgrade step on a running host with data. In place: converge to the PR ref, replication continues, 0 lost committed rows, integrity check, then rollback to the baseline image with the PR templates. Replacement (the plan replaces the VM): drain, restore, 0 lost rows, tailnet cleanup.
+- The prod -> release upgrade on a running host with data, for the exact image prod will run. In place: converge to the release ref, replication continues, 0 lost committed rows, integrity check, then rollback to the baseline image with the release templates. Replacement (the plan replaces the VM): drain, restore, 0 lost rows, tailnet cleanup.
 
 **Does not prove**
 
-- A release bundles several PRs, and no drill runs on the release candidate. Each PR is proven alone against the prod version at the time it ran.
 - Host drift: the prod VM's cloud-init predates the baseline, the drill VM gets the baseline tag's cloud-init.
-- A fresh boot of the PR head. That is covered by `mode=explore`, the replace rehearsal and the monthly restore drill.
+- A fresh boot of the release. That is covered by `mode=explore`, the replace rehearsal and the monthly restore drill.
 
-**How to run**
+**How to run.** It starts with the release. To re-run after a fix, re-run the failed jobs of the `release.yml` run, or `gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z`. Check the `drill` group is idle first:
 
 ```sh
 gh run list --workflow drill.yml --status in_progress --status queued   # expect none: one drill at a time (group `drill`)
-gh workflow run drill.yml --ref <branch> -f mode=gate
 ```
 
-**How to read a failure.** The `drill-gate` description names the first failing phase: `ci/build`, `baseline`, `seed`, `upgrade` or `rollback`. A `baseline` failure is not the PR's fault (the prod version itself no longer deploys cleanly) but it still blocks the gate. Teardown runs in every case; a failed teardown fails the run, not the status.
+**How to read a failure.** The failing job of the called `drill.yml` names the phase: `baseline`/`apply-baseline`/`smoke-baseline`, `seed`, `detect`/`apply-upgrade`/`converge`/`verify`, `apply-rollback`/`verify-rollback`. A baseline failure is not the release's fault but still blocks it. Teardown runs in every case; a failed teardown fails the run, and the sweeper is the backstop.
 
-**First measured run:** 22 min 24 s (run 45247014045, 2026-11-23, in-place path). Measured on PR #52: 17 min 54 s (final gate, run 45281705301) to 25 min 00 s (VM replacement, run 45257355759); expect 18 to 25 min per PR.
 
 ## Procedure
 
@@ -56,7 +53,7 @@ gh workflow run drill.yml --ref <branch> -f mode=gate
    Publishing triggers `release.yml`. A draft does not. To re-run a failed release for the same tag: `gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z` (the ref and the input must be the same tag).
 1. Confirm the `release.yml` run for the tag is green up to the approval gates:
    - `gh run list --workflow=release.yml --limit=5`
-   - Expect `guard`, `ci` and `build` to be `success`. `guard` fails if the tag is not SemVer or its commit is not on `main`.
+   - Expect `guard`, `ci`, `build` and `drill` to be `success`. `guard` fails if the tag is not SemVer or its commit is not on `main`.
 2. Approve the `prod` environment once, for `tf-apply-prod` (review prompt in the Actions UI). This is the single human gate on prod.
    - Re-deploying an already built image (e.g. after rolling back) goes through `rollback.yml` with `target` (see [`rollback.md`](rollback.md)).
 3. The apply job (CI runner):

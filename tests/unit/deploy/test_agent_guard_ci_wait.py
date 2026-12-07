@@ -1,4 +1,4 @@
-"""agent_guard: role agents never watch CI (ADR-0177 §2, T-OR04); quoted text is not a wait."""
+"""agent_guard: role agents never watch CI (ADR-0178 §2, T-OR04); quoted text is not a wait."""
 
 from __future__ import annotations
 

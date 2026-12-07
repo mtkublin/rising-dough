@@ -10,7 +10,7 @@ This is a logged break-glass host change (ADR-0099 exception list): explicit use
 
 ## Preconditions
 
-- The T-D129 change is on `main`, and its PR had a green `drill-gate`. The drill boots a fresh VM through the new path: agent converges, cosign verifies, `/ready` and the status file report the generation.
+- The T-D129 change is on `main`, and the release drill (`release.yml` job `drill`) was green. The drill boots a fresh VM through the new path: agent converges, cosign verifies, `/ready` and the status file report the generation.
 - The PR's `plan (prod)` shows `scaleway_instance_server.app` **updated in-place** (`user_data`), with no replacement. Before the first new-style apply the plan uses a placeholder image ref (`sha-0000000@sha256:000…`); that is expected for a plan that is never applied.
 - Optional, recommended: an explore drill (`gh workflow run drill.yml -f mode=explore -f keep=true`) followed by `gh workflow run rollback.yml --ref main -f env=drill -f target=<older sha-tag>`. This checks the two things a fresh boot cannot: a metadata update is served to the running VM without a reboot, and the agent converges to it.
 - Prod is healthy: `curl -fsS https://budget.rising-dough.eu/ready | jq .`.

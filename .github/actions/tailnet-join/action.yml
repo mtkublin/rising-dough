@@ -1,0 +1,22 @@
+name: Join the tailnet as tag:ci
+description: >-
+  Join the tailnet as tag:ci (ACL tag:ci -> tag:drill:22,443). The one pinned
+  tailscale/github-action step for the drill jobs (T-CS32a); drill-ssh builds on it.
+
+inputs:
+  ts-oauth-client-id:
+    description: secrets.TS_OAUTH_CLIENT_ID
+    required: true
+  ts-oauth-secret:
+    description: secrets.TS_OAUTH_SECRET
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Connect to tailnet (tag:ci)
+      uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.ts-oauth-client-id }}
+        oauth-secret: ${{ inputs.ts-oauth-secret }}
+        tags: tag:ci

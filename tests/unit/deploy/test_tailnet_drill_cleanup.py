@@ -18,7 +18,6 @@ SCRIPT = ROOT / "scripts" / "tailnet_drill_cleanup.py"
 # (workflow, destroy job that the cleanup job must follow)
 DESTROY_PATHS = [
     ("drill.yml", "teardown"),
-    ("drill-destroy.yml", "destroy"),
     ("drill-sweeper.yml", "destroy"),
     ("restore-drill.yml", "destroy"),
     ("replace-rehearsal.yml", "teardown"),

@@ -92,16 +92,16 @@ def test_implementer_scope() -> None:
     assert _deny("implementer", UNIT) is None
     one = "`uv run pytest <file> -q --no-cov -p no:xdist`"
     assert _deny("implementer", "cd /wt && PYTEST_WORKERS=2 just test-changed main") == (
-        "agent_guard: implementer may not run this (ADR-0150): the full test suite is the wave "
-        f"tester's job; run one named file instead: {one}"
+        "agent_guard: implementer may not run this (ADR-0150): the full test suite runs in "
+        f"the PR's pr.yml run (pr-gate); run one named file instead: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/integration -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): directory runs are the wave "
-        f"tester's job; run a single test file your brief names: {one}"
+        "agent_guard: implementer may not run this (ADR-0150): directory runs belong to the "
+        f"PR's pr.yml run (pr-gate); run a single test file your brief names: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite is the wave "
-        "tester's job; e2e.yml covers a pushed branch: `git push -u origin <branch>`"
+        "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite runs in "
+        "the PR's pr.yml run (pr-gate), not locally: `git push -u origin <branch>`"
     )
 
 
@@ -110,8 +110,9 @@ def test_implementer_e2e_files_are_budgeted() -> None:
     assert first == guard.Decision(None, counts_e2e=True)
     spent = guard.AgentState(e2e_runs=4)
     assert _deny("implementer", E2E_FILE, state=spent) == (
-        "agent_guard: local e2e budget spent (4 runs). Commit, push your wi/** branch and read "
-        "the pr.yml run on it; the wave tester runs the e2e suite after merge. "
+        "agent_guard: local e2e budget spent (4 runs). Commit and push your wi/** branch (a "
+        "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+        "pr.yml run once; the wave verdict is pr-green. "
         "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
     )
 

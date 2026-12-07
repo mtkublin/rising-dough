@@ -1,23 +1,50 @@
 name: CI
 
-# ADR-0099: pushes to main are handled by release.yml (ci -> build -> tf apply
-# -> deploy), which calls this workflow via workflow_call. PRs run it directly.
+# ADR-0177: called by pr.yml (every PR) and release.yml (ci -> build -> tf apply);
+# no trigger of its own. The concurrency group lives in the caller (a callee group
+# built from github.workflow would equal the caller's and cancel it).
 on:
-  pull_request:
-    branches: [main]
   workflow_call:
+    inputs:
+      shifted_clock:
+        description: "Run the 4 shifted-clock jobs (pr.yml turns them off for docs-only PRs)"
+        type: boolean
+        default: true
+      docs_only:
+        description: "Docs-only PR: run the hooks and the architecture guards, skip shards and coverage"
+        type: boolean
+        default: false
+      store_durations:
+        description: "Run the suite unsharded and upload .test_durations (refreshes the shard weights)"
+        type: boolean
+        default: false
+  # Manual run to refresh .test_durations: gh workflow run ci.yml -f store_durations=true
+  workflow_dispatch:
+    inputs:
+      store_durations:
+        description: "Run the suite unsharded and upload .test_durations"
+        type: boolean
+        default: true
+      shifted_clock:
+        description: "Run the 4 shifted-clock jobs"
+        type: boolean
+        default: false
+
+# T-CS29: the non-e2e suite is split into SPLITS shards (pytest-split, least_duration over
+# .test_durations); each shard runs xdist inside. Keep SPLITS and the matrix `group` list equal.
+env:
+  SPLITS: "4"
 
 # T-Q255 (Q-068): least-privilege default; nothing in this workflow writes to the repo.
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  ci:
-    name: just ci (Python 3.12, ubuntu-latest)
+  # Hooks run beside the shards, not before them (ADR-0177 section 3). `uv sync --locked`
+  # is the lock check. In docs-only mode this job also runs the architecture guards
+  # (they read the docs); in code mode the shards run them as part of the suite.
+  hooks:
+    name: hooks and lock check
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,52 +54,20 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@5f42d5af6c403a722299fda36d451c39f302a433 # v4.1.0
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
         with:
-          version: "0.11.2"  # ADR-0120 amendment: pinned (T-Q240)
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          just: "true"
+          node: "true"
 
-      - name: Set up Python
-        run: uv python install 3.12
-
-      - name: Set up Node (dev-only toolchain — stylelint; ADR-0027)
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Install just
-        uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2.0.0
-        with:
-          just-version: "1.34.0"
-
-      - name: Sync Python dependencies
-        run: uv sync --group dev --frozen
+      # ADR-0177 section 3: --locked fails when uv.lock is out of sync with pyproject.toml.
+      - name: Sync Python dependencies (lock check)
+        run: uv sync --group dev --locked
 
       - name: Install Node dev toolchain
         run: npm ci
 
-      # ADR-0130 §8: CI runs every pre-commit hook locally enforced. Only the
-      # testmon-selected pytest hook is skipped; the full suite + coverage run
-      # in "Run full CI pipeline" below. All hooks run on a plain ubuntu
-      # runner: stylelint uses the npm toolchain installed above, lint-imports
-      # uses the uv env, remote hooks bring their own envs.
-      - name: Cache pre-commit environments
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-py3.12-${{ hashFiles('.pre-commit-config.yaml') }}
-
-      - name: Pre-commit hooks (parity with local, ADR-0130 §8)
-        env:
-          SKIP: pytest-fast
-        run: uv run pre-commit run --all-files --show-diff-on-failure
-
-      # ADR-0108 §3 / T-CS05: mypy stays whole-repo; the incremental cache
-      # makes reruns cheap. Exact key = deps + every checked file; the
-      # restore-key falls back to the newest cache for the same deps.
+      # ADR-0108 section 3 / T-CS05: mypy stays whole-repo inside the pre-commit step.
       - name: Cache mypy
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -81,11 +76,98 @@ jobs:
           restore-keys: |
             mypy-${{ runner.os }}-py3.12-${{ hashFiles('uv.lock') }}-
 
-      - name: Run full CI pipeline
+      - name: Cache pre-commit environments
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-py3.12-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # ADR-0130 section 8: every pre-commit hook; only the testmon pytest hook is skipped
+      # (the shards run the suite).
+      - name: Pre-commit hooks (parity with local, ADR-0130 section 8)
         env:
-          # ADR-0108 §1: one xdist worker per runner core.
+          SKIP: pytest-fast
+        run: uv run pre-commit run --all-files --show-diff-on-failure
+
+      - name: Architecture guards (docs-only PR)
+        if: inputs.docs_only
+        run: just guards
+
+  # One shard of the non-e2e suite. Coverage data goes to covdata/ (not a dotfile:
+  # upload-artifact skips hidden files); the `coverage` job combines and enforces fail_under.
+  shard:
+    name: pytest shard ${{ matrix.group }}/4
+    if: ${{ !inputs.docs_only && !inputs.store_durations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          just: "true"
+
+      - name: Sync Python dependencies
+        run: uv sync --group dev --frozen
+
+      - name: Run shard ${{ matrix.group }} of ${{ env.SPLITS }}
+        env:
+          # ADR-0108 section 1: one xdist worker per runner core.
           PYTEST_WORKERS: auto
-        run: just ci
+          COVERAGE_FILE: covdata/shard-${{ matrix.group }}
+        run: |
+          mkdir -p covdata
+          just test-shard "$SPLITS" ${{ matrix.group }}
+
+      - name: Upload coverage data
+        if: always()
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+        with:
+          name: covdata-${{ matrix.group }}
+          path: covdata/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Combine the shard data, enforce the same fail_under (pyproject), publish the reports.
+  coverage:
+    name: coverage (combined)
+    needs: shard
+    if: ${{ !inputs.docs_only && !inputs.store_durations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          just: "true"
+
+      - name: Sync Python dependencies
+        run: uv sync --group dev --frozen
+
+      - name: Download shard coverage data
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          pattern: covdata-*
+          path: covdata
+          merge-multiple: true
+
+      - name: Combine and enforce fail_under
+        run: |
+          set -euo pipefail
+          test "$(find covdata -type f | wc -l)" -eq "$SPLITS"
+          uv run coverage combine covdata/shard-*
+          uv run coverage xml
+          uv run coverage html
+          uv run coverage report
 
       - name: Upload coverage report
         if: always()
@@ -105,11 +187,73 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # Collection only: the shards together must select exactly the ids an unsharded run
+  # collects (a test in no shard, or in two, fails here).
+  collect-check:
+    name: shard ids equal unsharded ids
+    if: ${{ !inputs.docs_only && !inputs.store_durations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          just: "true"
+
+      - name: Sync Python dependencies
+        run: uv sync --group dev --frozen
+
+      - name: Compare collected ids
+        run: |
+          set -euo pipefail
+          collect() { uv run pytest --collect-only -q --no-cov -p no:cacheprovider "$@" | grep '::' | sort; }
+          collect > all.ids
+          : > union.ids
+          for g in $(seq 1 "$SPLITS"); do
+            collect --splits "$SPLITS" --group "$g" --splitting-algorithm least_duration >> union.ids
+          done
+          sort -o union.ids union.ids
+          echo "unsharded: $(wc -l < all.ids) ids, shards: $(wc -l < union.ids) ids"
+          diff all.ids union.ids
+
+  # Manual refresh of .test_durations (ci.yml workflow_dispatch / store_durations): the
+  # unsharded suite with timings, uploaded as an artifact to commit.
+  durations:
+    name: store test durations
+    if: ${{ inputs.store_durations }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          just: "true"
+
+      - name: Sync Python dependencies
+        run: uv sync --group dev --frozen
+
+      - name: Run the suite and store durations
+        run: uv run pytest -n auto --dist loadgroup --no-cov --store-durations --clean-durations --durations-path .test_durations -m "not visual and not smoke"
+
+      - name: Upload durations
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+        with:
+          name: test-durations
+          path: .test_durations
+          retention-days: 30
+
   # T-Q311 (ADR-0140 amendment 2026-11-23): the suite runs on dangerous dates, so a
   # date-dependent test fails on the PR instead of "after midnight". Not a required
   # check by itself; `just ci` above runs the default frozen instant.
   pytest-shifted-clock:
     name: pytest (shifted clock)
+    if: ${{ inputs.shifted_clock && !inputs.docs_only && !inputs.store_durations }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -124,15 +268,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@5f42d5af6c403a722299fda36d451c39f302a433 # v4.1.0
-        with:
-          version: "0.11.2"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.12
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
 
       - name: Sync Python dependencies
         run: uv sync --group dev --frozen

@@ -1,4 +1,4 @@
-"""Single run watcher (T-OR15, ADR-0177 §1): replaces the ``sleep 1200`` heartbeat.
+"""Single run watcher (T-OR15, ADR-0178 §1): replaces the ``sleep 1200`` heartbeat.
 
 Polls CI with ONE ``gh run list`` call per 120 s, filters the ledger's tracked shas client-side
 and exits on the first state change of a (sha, workflow) pair with ONE line

@@ -12,6 +12,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "terraform.yml"
+PR_WORKFLOW = ROOT / ".github" / "workflows" / "terraform-pr.yml"  # T-CS16: plan moved
 REPLACED = "steps.replace.outputs.replaced == 'true'"
 
 
@@ -92,7 +93,7 @@ def test_drain_wait_matches_the_agent_settle() -> None:
 
 def test_pr_plan_reports_a_replacement() -> None:
     """T-D158: the PR plan states whether the release replaces the VM."""
-    loaded: dict[Any, Any] = yaml.safe_load(WORKFLOW.read_text())
+    loaded: dict[Any, Any] = yaml.safe_load(PR_WORKFLOW.read_text())
     steps: list[dict[str, Any]] = loaded["jobs"]["plan"]["steps"]
     names = [s["name"] for s in steps]
     detect = names.index("Detect VM replacement (plan)")
