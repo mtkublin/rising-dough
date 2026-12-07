@@ -1,6 +1,6 @@
 ---
 name: orchestrator-mode
-description: Run a task as a pure orchestrator. The main agent makes NO code or doc changes itself. It plans conflict-free work items that pass a Definition of Ready, dispatches role agents (.claude/agents - implementer, scribe, reviewer, tester, visual-auditor, explorer) each in its own git worktree + work-item branch, reads the executable Definition of Done (just check-item) and the reviewer's verdict, merges with just merge-item, runs one tester pass per wave, and reports. Use when the user says "orchestrate", "orchestrator mode", "dispatch agents", "parallelize this", or invokes /orchestrator-mode.
+description: Run a task as a pure orchestrator. The main agent makes NO code or doc changes itself. It plans conflict-free work items that pass a Definition of Ready, dispatches role agents (.claude/agents - implementer, scribe, reviewer, tester, visual-auditor, explorer) each in its own git worktree + work-item branch, reads the executable Definition of Done (just check-item) and the reviewer's verdict, merges with just merge-item, reads GitHub CI on the work-branch tip as the wave verdict, and reports. Use when the user says "orchestrate", "orchestrator mode", "dispatch agents", "parallelize this", or invokes /orchestrator-mode.
 ---
 
 # Orchestrator Mode
@@ -19,7 +19,7 @@ Decisions: [ADR-0066](../../../docs/adr/0066-orchestrator-mode-skill.md),
 | `scribe` | haiku | own | per-wave parent-issue Status section, release CHANGELOG line, ADR index rows |
 | `reviewer` | sonnet | none (read-only, main checkout) | `just check-item` + reuse, guard-gaming, brief compliance -> MERGE/RETURN |
 | `visual-auditor` | sonnet | the item's worktree | `frontend-visual-audit` skill + `docs/audits/` record |
-| `tester` | haiku | none (main checkout) | one test pass per wave, failures blamed on merges |
+| `tester` | haiku | none (main checkout) | only on explicit operator ask: one local test pass, failures blamed on merges |
 
 The role file holds the standing rules and the report block. The brief
 ([brief-common.md](brief-common.md)) holds only the item. Do not paste repo rules into briefs.
@@ -36,7 +36,7 @@ merged worktrees and branches.
 via Bash (`sed -i`, redirects, `just format`, `ruff --fix`); any commit except a merge commit;
 `git rebase`, `cherry-pick`, `reset --hard`, force-push on shared branches; post-merge "quick
 fixes" (dispatch an `implementer`); reading full diffs to review an item (that is the reviewer's
-job); running test suites (that is the tester's job); anything touching `data/budget.sqlite`.
+job); running test suites (CI and the agents do that); anything touching `data/budget.sqlite`.
 
 If you are about to write code or review a diff, stop and dispatch an agent.
 
@@ -187,7 +187,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    `just orch item move <ID> review --tier <n>`.
    Template/CSS/HTMX item: dispatch a `visual-auditor` into the item worktree **in the same
    message**; audit and review run in parallel. `FINDINGS` or `RETURN` -> all findings go to the
-   implementer in one `SendMessage` (or a handover implementer), then audit and review again.
+   implementer in one `SendMessage` (or a handover implementer), then audit and review again; re-review after a `RETURN` goes to the same reviewer via `SendMessage`.
    Once the audit record is committed, dispatch the `ui-reviewer` (`.claude/agents/ui-reviewer.md`)
    into the same worktree with the routes and states, the design reference if any and the record
    path (ADR-0175 §5). `RETURN` findings go to the implementer with the others; `ESCALATE` goes into
@@ -202,7 +202,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    unpruned: dispatch an `implementer` to fix. Prune only on git's own exit code.
 5. **Conflict:** `just merge-item` aborts. Merge `<MAIN>` **into** the item branch (never rebase):
    `git -C <wt> merge --no-edit <MAIN>`. Trivial hunks (append-only docs, import lists, adjacent
-   independent hunks): resolve, `git add`, `SKIP=pytest-fast git -C <wt> commit --no-edit`.
+   independent hunks): resolve, `git add`, plain `git -C <wt> commit --no-edit` (`<wt>` is the item worktree on a `wi/` branch, where the pytest hook no-ops).
    Semantic: `SendMessage` the owner, or a handover `implementer` with the conflict context. Then
    step 4 again.
    State moves: PR opened with `Closes #n` -> `just issue-move N in-review --evidence "<PR url>"`;
@@ -214,14 +214,11 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 8. Step 4: wave test, then bookkeeping
 
-1. When the wave's items are all merged and no merge is in flight, dispatch one `tester`:
-   main checkout path, `<MAIN>`, the wave base sha (`<MAIN>` before the wave's first merge), the
-   lock, and whether the wave touched web/templates/static/e2e (then it also runs `just test-e2e`).
-2. `RED`: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
-   (reviewed as usual); test again. Do not wait for the tester to start the next wave: dispatch
-   its items (disjoint files, no dependency on an unmerged item) while the tester runs, and let
-   them build, audit and review. Merges into `<MAIN>` wait for `GREEN`, because the tester uses
-   the main checkout.
+1. Wave verdict = GitHub CI on the tip (see §9; `just pr-green <sha>`). No local wave `tester`
+   by default (operator, 2026-11-26; ADR-0177); dispatch a `tester` only when the operator asks.
+2. CI red: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
+   (reviewed as usual). Do not wait for CI to start the next wave: dispatch its items (disjoint
+   files, no dependency on an unmerged item) meanwhile.
 3. Dispatch one `scribe` for the wave: the values for the plan parent issue's Status section
    (overwritten each wave: where we are, open items, blockers, next step) and ADR index rows; a
    CHANGELOG line only at a release.
@@ -231,7 +228,8 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 9. Finish
 
-- All items merged, every wave `GREEN`, GitHub CI green on `<MAIN>`, no stray worktrees/branches.
+- A "green", "done" or GitHub-capability claim cites the command output it rests on.
+- All items merged, every wave `GREEN` (CI on the tip), GitHub CI green on `<MAIN>`, no stray worktrees/branches.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
   run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops,
   escalations). The scribe invents no values.
