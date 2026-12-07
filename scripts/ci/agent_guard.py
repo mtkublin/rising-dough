@@ -111,6 +111,10 @@ CD_GIT_REASON = (
     "agent_guard: never `cd X && git ...` (T-OR06): the worktree check cannot see the target "
     "directory. Use `git -C <abs path>` and absolute paths. Copy-ready rewrite: `{command}`"
 )
+CD_GIT_HEREDOC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and a heredoc body cannot be carried into a "
+    "rewrite. Write the message to a file and run: `git -C {path} commit -F <file>`"
+)
 LOCK_REASON = (
     "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
     "waits for the lock, runs the command while holding it and frees it when it exits; use it "
@@ -549,7 +553,7 @@ def lock_reason(text: str) -> str | None:
     return LOCK_REASON if _LOCK.search(text) else None
 
 
-def cd_git_reason(parts: Sequence[str]) -> str | None:
+def cd_git_reason(parts: Sequence[str], heredoc: bool = False) -> str | None:
     """Deny reason with the `git -C` rewrite for `cd <path> && git ...` (every segment git)."""
     if not parts[1:]:
         return None
@@ -566,6 +570,8 @@ def cd_git_reason(parts: Sequence[str]) -> str | None:
         if not words or _unquote(words[0]) != "git":
             return None
         rewritten.append(" ".join(["git", "-C", path, *words[1:]]))
+    if heredoc:
+        return CD_GIT_HEREDOC_REASON.format(path=path)
     return CD_GIT_REASON.format(command=" && ".join(rewritten))
 
 
@@ -579,7 +585,7 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
         CI_WATCH_REASON
         if watches_ci(text)
         else lock_reason(text)
-        or cd_git_reason(parts)
+        or cd_git_reason(parts, text != command)
         or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
     )
     if early:

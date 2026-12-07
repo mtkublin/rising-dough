@@ -9,7 +9,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 
 ## Branch setup (first, before any work)
 1. Your worktree may start from `main`, which is NOT the base. Run `git reset --hard <base sha from the brief>` (no work yet); `git log -1` must show that sha or later. Then `git branch -m wi/<MAIN>/<ID>`.
-2. Handover mode (the brief names an existing worktree path): `cd` there, do NOT create a worktree, do NOT reset, stash or checkout; read `git log`, `git status`, `git diff` and continue from what is there.
+2. Handover mode (the brief names an existing worktree path): work there (absolute paths; `git -C <worktree>`; `uv run --directory <worktree>`; `just --justfile <worktree>/justfile --working-directory <worktree>`), do NOT create a worktree, do NOT reset, stash or checkout; read `git -C <worktree> log`, `status`, `diff` and continue from what is there.
 3. Run `just worktree-init` once.
 
 ## Work

@@ -13,7 +13,7 @@ You review the UI of ONE branch in its existing worktree ([ADR-0175](../../docs/
 Worktree path, branch and sha, base ref, the routes and states the change touches (or "find them"), the design reference if any, the audit record path if one exists, the heavy-lock path in orchestrated runs.
 
 ## Steps
-1. `cd <worktree>`; do NOT create a worktree, reset or stash. `git log -1` matches the brief.
+1. Work in `<worktree>` (absolute paths; `git -C <worktree>`; `uv run --directory <worktree>`; `just --justfile <worktree>/justfile --working-directory <worktree>`); do NOT create a worktree, reset or stash. `git -C <worktree> log -1` matches the brief.
 2. **Mechanical half:** `just check-ui <base>`. Every `FAIL` line is a `RETURN` finding as printed. Keep the `LAYERS` line and the `HINT` lines for steps 5 and 7.
 3. **Layers.** Read what applies:
    - Design system, always: `docs/design/system/project/README.md`, `tokens.json`, the `components/<Name>/` previews whose classes the change uses.

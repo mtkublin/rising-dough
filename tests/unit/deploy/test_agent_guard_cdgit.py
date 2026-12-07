@@ -53,6 +53,14 @@ def test_non_git_follow_up_is_not_this_rule() -> None:
     assert _reason("implementer", "cd x && git status && ls") is None
 
 
+def test_heredoc_commit_reason_says_use_commit_file() -> None:
+    command = "cd /a/b && git commit -F - <<'EOF'\nfix it\nEOF"
+    reason = _reason("implementer", command)
+    assert reason == guard.CD_GIT_HEREDOC_REASON.format(path="/a/b")
+    assert reason is not None
+    assert reason.endswith("`git -C /a/b commit -F <file>`")
+
+
 def test_main_thread_and_git_dash_c_allowed() -> None:
     assert _reason(None, "cd /a/b && git status") is None
     assert _reason("implementer", "git -C /a status") is None
