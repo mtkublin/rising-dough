@@ -9,6 +9,8 @@ from types import ModuleType
 
 import pytest
 
+from tests.conftest import GIT_LOCAL_ENV_VARS, clear_git_local_env
+
 
 def _load() -> ModuleType:
     path = Path(__file__).resolve().parents[3] / "scripts" / "adr_number.py"
@@ -313,3 +315,28 @@ def test_untracked_draft_is_renamed_without_git_mv(
     assert M.main([]) == 0
     assert not (root / "docs/adr/NNNN-new.md").exists()
     assert (root / "docs/adr/0004-new.md").read_text(encoding="utf-8") == "# ADR-NNNN\n"
+
+
+def test_scratch_repo_ignores_a_hook_exported_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#411: under a hook, GIT_INDEX_FILE/GIT_DIR point at the real repo; the suite drops them."""
+    real_index = tmp_path / "real-index"
+    monkeypatch.setenv("GIT_INDEX_FILE", str(real_index))
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "real.git"))
+    clear_git_local_env(monkeypatch)
+    root = _repo(tmp_path / "scratch", monkeypatch)
+    assert not real_index.exists()
+    assert not (tmp_path / "real.git").exists()
+    assert (root / ".git" / "index").is_file()
+
+
+def test_cleared_variables_cover_git() -> None:
+    """Every repo-local variable the installed git knows is cleared (older gits list one more)."""
+    out = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"],  # noqa: S607 - git on PATH, as in the hooks
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert set(out.split()) <= set(GIT_LOCAL_ENV_VARS)

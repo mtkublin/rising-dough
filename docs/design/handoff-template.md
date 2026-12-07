@@ -25,6 +25,7 @@ id = 1
 page = "pages/goals/goals.html"
 reason = "Canvas draws the phone tab bar overlapping the toast; the package stacks them."
 ratio = 0.01                                    # optional: parity tolerance for this page instead of 0.1 %
+cluster = 120                                   # optional: largest differing region in px instead of 52
 ```
 
 ## 2. Layout (checks `layout`, `reachable`)
@@ -78,7 +79,7 @@ Every designed element works as the canvas shows it:
 ## 7. Visually 1-to-1 (check `parity`)
 
 - Every artboard has a `[[board]]` row; every page has at least one light and one dark row (`coverage`).
-- `--parity <refs>` screenshots each row's page at the row's width and theme (full page, device scale 1, reduced motion) and compares it with `<refs>/<artboard stem>.png`: at most 0.1 % of pixels may differ (the ratio of the handoff comparison rules, [ui-harness.md](../reference/ui-harness.md)), or the row's `[[deviation]]` ratio. Different sizes always fail. The cluster cap (`MAX_DIFF_CLUSTER_PX` in `tests/visual/handoff.py`) is not applied yet (T-DW08).
+- `--parity <refs>` screenshots each row's page at the row's width and theme (full page, device scale 1, reduced motion) and compares it with `<refs>/<artboard stem>.png`: at most 0.1 % of pixels may differ (the ratio of the handoff comparison rules, [ui-harness.md](../reference/ui-harness.md)), or the row's `[[deviation]]` ratio, and the largest 8-connected differing region is at most `MAX_DIFF_CLUSTER_PX` (52 px, `tests/visual/handoff.py`) or the row's `[[deviation]]` cluster. Different sizes always fail.
 - References are renders of the artboards, made in the same run's scratch directory and not committed. How they are made: `.claude/agents/handoff-builder.md` (T-DW07 proves local rendering; the fallback is an operator export from the canvas).
 
 ## 8. README (check `readme`)

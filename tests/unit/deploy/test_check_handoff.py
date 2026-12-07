@@ -148,6 +148,79 @@ def test_manifest_reads_boards_and_deviation_ratios() -> None:
         ("Goals-dark.dc.html", "dark", 1440),
     ]
     assert manifest.ratios == {"pages/goals.html": 0.01}
+    assert manifest.clusters == {}
+
+
+def test_manifest_reads_deviation_cluster_caps() -> None:
+    rows = '\n[[deviation]]\nid = 1\npage = "pages/goals.html"\ncluster = 120\n'
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + rows))
+    assert problems == []
+    assert manifest.clusters == {"pages/goals.html": 120}
+    bad = '\n[[deviation]]\nid = 2\npage = "pages/goals.html"\ncluster = 0\n'
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + bad))
+    assert manifest is None
+    assert problems == ["deviation 2: cluster must be a positive px count"]
+
+
+# --- parity (T-DW08) --------------------------------------------------------------
+
+VISUAL = check_handoff.visual_handoff()
+W, H = 400, 300  # 120000 px: the 0.1 % ratio allows 120 differing pixels
+
+
+def _png(path: Path, *, size: tuple[int, int] = (W, H), block: int = 0) -> Path:
+    """White image; ``block`` > 0 paints a black ``block`` x ``block`` square at (10, 10)."""
+    w, h = size
+    rows = bytearray(b"\xff" * (w * h * 3))
+    for y in range(10, 10 + block):
+        for x in range(10, 10 + block):
+            rows[(y * w + x) * 3 : (y * w + x) * 3 + 3] = b"\x00\x00\x00"
+    path.write_bytes(VISUAL._png(w, h, bytes(rows)))
+    return path
+
+
+def _problem(
+    ref: Path, actual: Path, *, cluster_cap: int = VISUAL.MAX_DIFF_CLUSTER_PX
+) -> str | None:
+    problem: str | None = check_handoff.parity_problem(
+        VISUAL,
+        "A.dc.html vs pages/a.html",
+        ref,
+        actual,
+        ratio_limit=check_handoff.PARITY_RATIO,
+        cluster_cap=cluster_cap,
+    )
+    return problem
+
+
+def test_parity_cluster_over_the_cap_fails_under_the_ratio(tmp_path: Path) -> None:
+    ref = _png(tmp_path / "ref.png")
+    actual = _png(tmp_path / "actual.png", block=10)  # 100 px: 0.083 % < 0.1 %, cluster 100 > 52
+    assert VISUAL.MAX_DIFF_CLUSTER_PX == 52
+    assert _problem(ref, actual) == (
+        "A.dc.html vs pages/a.html: a differing region over 52 px at (10, 10, 19, 19) "
+        "(left, top, right, bottom; 0.0833% differs)"
+    )
+    assert _problem(ref, actual, cluster_cap=120) is None  # a [[deviation]] cluster cap
+
+
+def test_parity_cluster_under_the_cap_passes(tmp_path: Path) -> None:
+    ref = _png(tmp_path / "ref.png")
+    assert _problem(ref, _png(tmp_path / "actual.png", block=7)) is None  # 49 px <= 52
+
+
+def test_parity_ratio_over_the_limit_fails(tmp_path: Path) -> None:
+    ref = _png(tmp_path / "ref.png")
+    actual = _png(tmp_path / "actual.png", block=12)  # 144 px: 0.12 % > 0.1 %
+    assert _problem(ref, actual) == "A.dc.html vs pages/a.html: 0.1200% differs (limit 0.10%)"
+
+
+def test_parity_size_mismatch_fails(tmp_path: Path) -> None:
+    ref = _png(tmp_path / "ref.png")
+    actual = _png(tmp_path / "actual.png", size=(W, H + 20))
+    assert _problem(ref, actual) == (
+        "A.dc.html vs pages/a.html: page is 400x320 px, artboard 400x300 px"
+    )
 
 
 # --- static checks ----------------------------------------------------------------
