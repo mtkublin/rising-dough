@@ -1,6 +1,6 @@
 # ADR-0041: Budget "Period" is Last-Anchor-Income → Next-Anchor-Income, Not Calendar Month
 
-- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §2.4; the window rule ("only landed money resets the window") is superseded by ADR-NNNN (draft, 2026-12-07)
 - **Date**: 2026-10-27
 - **Amends**: ADR-0025 §F4.6, ADR-0039
 - **Related**: ADR-0038 (`next_due`), ADR-0014 (budget tiers)
