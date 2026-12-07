@@ -1,6 +1,6 @@
 ---
 name: orchestrator-mode
-description: Run a task as a pure orchestrator. The main agent makes NO code or doc changes itself. It plans conflict-free work items that pass a Definition of Ready, dispatches role agents (.claude/agents - implementer, scribe, reviewer, tester, visual-auditor, explorer) each in its own git worktree + work-item branch, reads the executable Definition of Done (just check-item) and the reviewer's verdict, merges with just merge-item, runs one tester pass per wave, and reports. Use when the user says "orchestrate", "orchestrator mode", "dispatch agents", "parallelize this", or invokes /orchestrator-mode.
+description: Run a task as a pure orchestrator. The main agent makes NO code or doc changes itself. It plans conflict-free work items that pass a Definition of Ready, dispatches role agents (.claude/agents - implementer, scribe, reviewer, tester, visual-auditor, explorer) each in its own git worktree + work-item branch, reads the executable Definition of Done (just check-item) and the reviewer's verdict, merges with just merge-item, reads GitHub CI on the work-branch tip as the wave verdict, and reports. Use when the user says "orchestrate", "orchestrator mode", "dispatch agents", "parallelize this", or invokes /orchestrator-mode.
 ---
 
 # Orchestrator Mode
@@ -19,7 +19,7 @@ Decisions: [ADR-0066](../../../docs/adr/0066-orchestrator-mode-skill.md),
 | `scribe` | haiku | own | per-wave parent-issue Status section, release CHANGELOG line, ADR index rows |
 | `reviewer` | sonnet | none (read-only, main checkout) | `just check-item` + reuse, guard-gaming, brief compliance -> MERGE/RETURN |
 | `visual-auditor` | sonnet | the item's worktree | `frontend-visual-audit` skill + `docs/audits/` record |
-| `tester` | haiku | none (main checkout) | one test pass per wave, failures blamed on merges |
+| `tester` | haiku | none (main checkout) | only on explicit operator ask: one local test pass, failures blamed on merges |
 
 The role file holds the standing rules and the report block. The brief
 ([brief-common.md](brief-common.md)) holds only the item. Do not paste repo rules into briefs.
@@ -36,14 +36,14 @@ merged worktrees and branches.
 via Bash (`sed -i`, redirects, `just format`, `ruff --fix`); any commit except a merge commit;
 `git rebase`, `cherry-pick`, `reset --hard`, force-push on shared branches; post-merge "quick
 fixes" (dispatch an `implementer`); reading full diffs to review an item (that is the reviewer's
-job); running test suites (that is the tester's job); anything touching `data/budget.sqlite`.
+job); running test suites (CI and the agents do that); anything touching `data/budget.sqlite`.
 
 If you are about to write code or review a diff, stop and dispatch an agent.
 
 ## 2. Human contract (ADR-0150 §4)
 
-Stop and ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, opening a
-PR or marking it ready; GitHub settings, rulesets, secrets, or drill dispatch outside the gate
+Stop and ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, marking a
+PR ready or merging it (the draft PR is opened under the run's plan approval, §3); GitHub settings, rulesets, secrets, or drill dispatch outside the gate
 (prepare a reviewed command file; if the auto-mode check blocks it, do not work around it); scope
 creep into v2 / requirements §3.8; an item that failed on Opus; a decision the requirements and
 ADRs do not settle. Everything else goes into a deferred-questions list, asked at the end. Derive
@@ -55,6 +55,10 @@ every count you report from a command first.
 yours -> ask. On `main`: `git switch -c <slug>`. Already on a work branch: reuse it. Write down
 `MAIN=<branch>`; every item branches from it and merges back into it. Other sessions merge too:
 before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refuses on either).
+
+**Draft PR at run start (D2, #200).** Under the run's plan approval: after the first merge push the
+work branch and `gh pr create --draft` with one `Closes #n` line per item issue, so `pr.yml` tests
+each merge push. Marking it ready and merging stay with the operator (or a goal that says so).
 
 **Run charter (decision D6, #200).** Declare it here, before any dispatch:
 - `just orch --run <name> charter set <class>...`, classes from `scripts/ci/risk_classes.toml`
@@ -103,6 +107,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 9. Charter: the run's risk classes are declared at Step 0 (`just orch charter set ...`); an item
    that needs an undeclared class is not dispatched in this run.
 10. Show the wave table (item, role, model, owned files, wave, numbers). In auto mode show it and go on.
+11. CI and drill forensics (log reading, failed-run triage) go to an `explorer`, not the orchestrator's own context; an infra item (owned files in `infra-drill-workflows`) needs its issue's System model field filled before dispatch.
 
 ## 5. Step 2: dispatch
 
@@ -113,7 +118,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
   `isolation: "worktree"` (the worktree starts from `main`; the role resets to the brief's base
   sha). Reviewer, tester, visual-auditor: no isolation, the brief names the path. Pass `model` only
   to override the role default (Haiku implementer, escalation).
-- Background; wait for completion notifications. No polling loops except the §6 heartbeat.
+- Background; wait for completion notifications. No polling loops except the §6 run watcher.
 - **The guard (ADR-0150 amendment 2026-11-25 "hook-enforced rules").** `.claude/settings.json` runs
   `scripts/ci/agent_guard.py` before every role agent's Bash call. It denies out-of-scope test
   runs per role, `-n auto`, foreground waits, implementer e2e runs past 4 per agent and heavy work
@@ -132,8 +137,8 @@ the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 
 ### Heavy work goes to GitHub where a workflow exists
 
-More than ~2 min of local CPU and a workflow can run it: use the workflow, watched with a
-background `gh run watch`. E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
+More than ~2 min of local CPU and a workflow can run it: use the workflow, never watched by hand
+(no `gh run watch`; the run watcher re-invokes you). E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
 pushes its branch when its steps are done, and the reviewer reads that run for the item's sha.
 Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
@@ -153,9 +158,14 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the PR description.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,
-  independent items, scribe/test passes); (b) a background heartbeat always running:
-  `sleep 1200; echo heartbeat` via Bash `run_in_background`, restarted on every heartbeat. A
-  completion notification can fail to arrive; the heartbeat re-invokes you to check worktrees,
+  independent items, scribe/test passes); (b) the run watcher always running as the one
+  heartbeat: `just orch-watch --run <run> --branch <work branch>` via Bash `run_in_background`. Look at CI
+  once (`gh run list --branch <work branch> --limit 5`) before the first start, since the first
+  poll only baselines. It watches the work branch only (item `wi/**` branches are not: role
+  agents never wait on CI). It polls CI once per
+  120 s and re-invokes you on a CI change (one line `<sha8> <workflow> <status>/<conclusion>`)
+  or every 30 min (`tick`); restart it after each exit (a second start prints `already running`).
+  A completion notification can fail to arrive; the watcher re-invokes you to check worktrees,
   then merge and dispatch. Never end a turn whose only in-flight work is one agent waiting on
   its own background job. An operator question is answered in the same turn.
 - **`RUN-STATE` line.** End every turn of a run with one line: `RUN-STATE: waiting <agents and
@@ -186,7 +196,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    `just orch item move <ID> review --tier <n>`.
    Template/CSS/HTMX item: dispatch a `visual-auditor` into the item worktree **in the same
    message**; audit and review run in parallel. `FINDINGS` or `RETURN` -> all findings go to the
-   implementer in one `SendMessage` (or a handover implementer), then audit and review again.
+   implementer in one `SendMessage` (or a handover implementer), then audit and review again; re-review after a `RETURN` goes to the same reviewer via `SendMessage`.
    Once the audit record is committed, dispatch the `ui-reviewer` (`.claude/agents/ui-reviewer.md`)
    into the same worktree with the routes and states, the design reference if any and the record
    path (ADR-0175 §5). `RETURN` findings go to the implementer with the others; `ESCALATE` goes into
@@ -201,7 +211,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    unpruned: dispatch an `implementer` to fix. Prune only on git's own exit code.
 5. **Conflict:** `just merge-item` aborts. Merge `<MAIN>` **into** the item branch (never rebase):
    `git -C <wt> merge --no-edit <MAIN>`. Trivial hunks (append-only docs, import lists, adjacent
-   independent hunks): resolve, `git add`, `SKIP=pytest-fast git -C <wt> commit --no-edit`.
+   independent hunks): resolve, `git add`, plain `git -C <wt> commit --no-edit` (`<wt>` is the item worktree on a `wi/` branch, where the pytest hook no-ops).
    Semantic: `SendMessage` the owner, or a handover `implementer` with the conflict context. Then
    step 4 again.
    State moves: PR opened with `Closes #n` -> `just issue-move N in-review --evidence "<PR url>"`;
@@ -213,14 +223,11 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 8. Step 4: wave test, then bookkeeping
 
-1. When the wave's items are all merged and no merge is in flight, dispatch one `tester`:
-   main checkout path, `<MAIN>`, the wave base sha (`<MAIN>` before the wave's first merge), the
-   lock, and whether the wave touched web/templates/static/e2e (then it also runs `just test-e2e`).
-2. `RED`: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
-   (reviewed as usual); test again. Do not wait for the tester to start the next wave: dispatch
-   its items (disjoint files, no dependency on an unmerged item) while the tester runs, and let
-   them build, audit and review. Merges into `<MAIN>` wait for `GREEN`, because the tester uses
-   the main checkout.
+1. Wave verdict: after the merge burst run `just pr-green <tip sha>` on the work-branch tip. No local wave `tester`
+   by default (operator, 2026-11-26; ADR-0177); dispatch a `tester` only when the operator asks.
+2. CI red: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
+   (reviewed as usual). Do not wait for CI to start the next wave: dispatch its items (disjoint
+   files, no dependency on an unmerged item) meanwhile.
 3. Dispatch one `scribe` for the wave: the values for the plan parent issue's Status section
    (overwritten each wave: where we are, open items, blockers, next step) and ADR index rows; a
    CHANGELOG line only at a release.
@@ -230,7 +237,10 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 9. Finish
 
-- All items merged, every wave `GREEN`, GitHub CI green on `<MAIN>`, no stray worktrees/branches.
+- The PR is reported green only from `just pr-green <head sha>` output. A drill is requested only via
+  `just drill-gate <pr>` (operator go per ADR-0099; `--yes` only with that go).
+- A "green", "done" or GitHub-capability claim cites the command output it rests on.
+- All items merged, every wave `GREEN` (CI on the tip), GitHub CI green on `<MAIN>`, no stray worktrees/branches.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
   run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops,
   escalations). The scribe invents no values.
@@ -238,8 +248,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
   transcripts and the ledger, writes nothing); paste its table into the PR description.
 - Report: items (id, merge sha, role, model), wave test results, audit summaries, escalations,
   stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
-- Push and open a PR only with the operator's approval; once approved, open it as a draft early.
-  Before marking it ready: `just adr-number`.
+- The draft PR already exists (§3). Before marking it ready (operator): `just adr-number`.
 - Agent quirk: agents commit with plain commands (the worktree guard refuses a chained `git commit`).
 
 ## 10. Remote-session and CI lessons

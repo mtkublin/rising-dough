@@ -351,3 +351,40 @@ def test_in_review_without_repo_finds_the_linked_pr(monkeypatch: pytest.MonkeyPa
     assert [c for c in calls if c[:2] == ("pr", "list")] == [
         ("pr", "list", "--state", "all", "--search", "#7 in:body", "--json", "state,body")
     ]
+
+
+def test_infra_owned_file_needs_a_system_model() -> None:
+    fields = good()
+    fields["owned_files"] = "src/a.py\n.github/workflows/release.yml"
+    assert ci.dor_problems("Task", TITLE, fields, 7) == ["missing field: system_model"]
+    fields["system_model"] = "_No response_"
+    assert ci.dor_problems("Task", TITLE, fields, 7) == ["missing field: system_model"]
+
+
+def test_infra_owned_file_with_system_model_passes() -> None:
+    fields = ci.parse_form(
+        TASK_BODY.replace("src/a.py", "terraform/main.tf")
+        + "\n### System model\n\nref: image sha per phase; lock: drill group\n"
+    )
+    assert fields["system_model"].startswith("ref: image sha")
+    assert ci.dor_problems("Task", TITLE, fields, 7) == []
+
+
+def test_non_infra_task_passes_without_system_model() -> None:
+    assert "system_model" not in good()
+    assert ci.dor_problems("Task", TITLE, good(), 7) == []
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [".github/**", "scripts/**", "**", "terraform", "terraform/**", "scripts/ci/*", "deploy/x.sh"],
+)
+def test_owned_glob_overlapping_infra_counts_as_infra(entry: str) -> None:
+    assert ci.owns_infra(entry) is True
+
+
+@pytest.mark.parametrize(
+    "entry", ["src/**", "docs/**", "src/x.py", "scripts/issues/check_issue.py"]
+)
+def test_owned_paths_outside_infra_do_not_count(entry: str) -> None:
+    assert ci.owns_infra(entry) is False
