@@ -13,13 +13,20 @@ import importlib.util
 import json
 import os
 import re
-import subprocess  # nosec B404
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType
 
 SCRIPTS = Path(__file__).resolve().parents[1]
+ROLES = (
+    "implementer",
+    "reviewer",
+    "tester",
+    "visual-auditor",
+    "scribe",
+    "explorer",
+)  # = agent_guard.ROLES
 T_ID = re.compile(r"^(T-[A-Za-z0-9]+)\s+(.*)$")
 
 
@@ -58,34 +65,25 @@ def _load(name: str, path: Path) -> ModuleType:
 
 def gh_dor(number: int) -> list[str]:
     """DoR problems of the live issue (``check_issue.run`` with no transition, blockers on)."""
-    issue = _load("check_issue", SCRIPTS / "issues" / "check_issue.py")
+    issue = _issue()
     problems: list[str] = issue.run(number, "", "", "", True)
     return problems
 
 
+def _issue() -> ModuleType:
+    return _load("check_issue", SCRIPTS / "issues" / "check_issue.py")
+
+
 def gh_title(number: int) -> str:
-    proc = subprocess.run(  # noqa: S603  # nosec B603 (fixed gh argv, no shell)
-        ["gh", "issue", "view", str(number), "--json", "title"],  # noqa: S607  # nosec B607 (gh from PATH)
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"gh issue view {number}: {proc.stderr.strip()}")
-    title: str = json.loads(proc.stdout)["title"]
+    out: str = _issue()._gh("issue", "view", str(number), "--json", "title")
+    title: str = json.loads(out)["title"]
     return title
 
 
-def git_rev(ref: str) -> str:
-    proc = subprocess.run(  # noqa: S603  # nosec B603 (fixed git argv, no shell)
-        ["git", "rev-parse", ref],  # noqa: S607  # nosec B607 (git from PATH)
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"git rev-parse {ref}: {proc.stderr.strip()}")
-    return proc.stdout.strip()
+def gh_rev(ref: str) -> str:
+    """Tip sha of the pushed work branch (the draft PR keeps it on origin)."""
+    out: str = _issue()._gh("api", f"repos/{{owner}}/{{repo}}/commits/{ref}", "--jq", ".sha")
+    return out.strip()
 
 
 def ledger_work_branch(run: str) -> str:
@@ -105,7 +103,7 @@ def main(
     err: Callable[[str], None] = _stderr,
     dor: Callable[[int], list[str]] = gh_dor,
     title: Callable[[int], str] = gh_title,
-    rev: Callable[[str], str] = git_rev,
+    rev: Callable[[str], str] = gh_rev,
     work_branch: Callable[[str], str] = ledger_work_branch,
 ) -> int:
     parser = argparse.ArgumentParser(prog="orch brief", description=__doc__.splitlines()[0])
@@ -114,7 +112,7 @@ def main(
     parser.add_argument("--run", default="")
     parser.add_argument("--base", default="")
     parser.add_argument("--model", default="sonnet")
-    parser.add_argument("--role", default="implementer")
+    parser.add_argument("--role", default="implementer", choices=ROLES)
     args = parser.parse_args(argv)
     try:
         problems = dor(args.issue)

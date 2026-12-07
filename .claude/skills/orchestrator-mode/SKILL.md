@@ -34,7 +34,8 @@ suite, read no full diff to review, and never touch `data/budget.sqlite`. No `gi
 ## Human contract (ADR-0150 §4)
 
 Ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, marking a PR ready or
-merging it; GitHub settings, rulesets, secrets, drill dispatch outside the gate; scope creep
+merging it; GitHub settings, rulesets, secrets, drill dispatch outside the gate (prepare a reviewed command
+file; if the auto-mode check blocks it, do not work around it); scope creep
 (requirements §3.8); an item that failed on Opus; a decision no document settles. Everything else
 goes into a deferred-questions list, asked at the end. Derive every count you report from a command.
 

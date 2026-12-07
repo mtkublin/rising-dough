@@ -102,3 +102,8 @@ def test_title_without_a_task_id_is_an_error() -> None:
 @pytest.mark.parametrize(("main", "plan"), [("orch-x", "orch-x"), ("a/b", "orch-a-b")])
 def test_plan_name(main: str, plan: str) -> None:
     assert br.plan_name(main) == plan
+
+
+def test_unknown_role_is_rejected() -> None:
+    with pytest.raises(SystemExit):
+        _run(["217", "--main", "m", "--role", "wizard"], [])

@@ -324,24 +324,20 @@ def _issue_module() -> ModuleType:
     return module
 
 
-def _issue_texts(number: int) -> list[str]:
-    """The issue body and its comments (``gh`` edge); empty when gh fails."""
-    proc = subprocess.run(  # noqa: S603  # nosec B603 (fixed gh argv, no shell)
-        ["gh", "issue", "view", str(number), "--json", "body,comments"],  # noqa: S607  # nosec B607 (gh from PATH)
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
+def _issue_texts(issue: ModuleType, number: int) -> list[str]:
+    """The issue body and its comments (via the check_issue gh wrapper); empty when gh fails."""
+    try:
+        out: str = issue._gh("issue", "view", str(number), "--json", "body,comments")
+    except RuntimeError:
         return []
-    data = json.loads(proc.stdout)
+    data = json.loads(out)
     return [data.get("body") or "", *(c.get("body") or "" for c in data.get("comments") or [])]
 
 
 def issue_findings(number: int, work: str, item: str) -> list[Finding]:
     issue = _issue_module()
     fields: dict[str, str] = issue.issue_fields(number, "")
-    justified = justification(_issue_texts(number))
+    justified = justification(_issue_texts(issue, number))
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
     changed = split_z(_git("diff", "--name-only", "-z", base, branch))

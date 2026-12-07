@@ -2,7 +2,7 @@
 
 The role's standing rules live in its agent file (`.claude/agents/<role>.md`). The item's goal,
 owned files and acceptance criteria live in the Task issue: the agent reads them with
-`gh issue view <n>`, so the brief does not copy them. The brief is the header printed by
+`gh issue view <n>`, so the brief does not copy them. Do not paste repo rules into briefs: the agent file and CLAUDE.md hold them. The brief is the header printed by
 `just orch-brief <issue> --run <run> [--model M] [--base SHA] [--role R]` plus the steps below.
 `orch-brief` runs the DoR check and prints nothing (exit 1) when it fails: do not dispatch then.
 
