@@ -58,7 +58,9 @@ def test_workflow_pipes_plan_output_through_filter() -> None:
     wf = (ROOT / ".github" / "workflows" / "terraform.yml").read_text()
     assert "scripts/mask_plan.py" in wf
     assert "terraform plan -no-color -input=false -lock=false -out=plan.bin | tee" not in wf
-    assert "::add-mask::" in wf
+    assert "run: bash ../scripts/ci/mask_tf_inputs.sh" in wf
+    masker = (ROOT / "scripts" / "ci" / "mask_tf_inputs.sh").read_text()
+    assert "::add-mask::" in masker
 
 
 def test_justfile_has_safe_plan_recipe() -> None:

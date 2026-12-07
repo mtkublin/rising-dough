@@ -133,11 +133,15 @@ def test_replacement_path_waits_for_restore_and_cleans_the_tailnet() -> None:
     steps = {str(s.get("name", "")): s for s in converge["steps"]}
     cleanup = next(s for n, s in steps.items() if n.startswith("Remove the old node"))
     assert "server_replaced == 'true'" in cleanup["if"]
-    assert "--replaced-name" in cleanup["run"] and "--created-after" in cleanup["run"]
+    assert cleanup["run"].strip() == "bash scripts/ci/await_tailnet_settled.sh"
+    script = (ROOT / "scripts" / "ci" / "await_tailnet_settled.sh").read_text()
+    assert "--replaced-name" in script and "--created-after" in script
     ready = next(s for n, s in steps.items() if n.startswith("Wait for /ready"))
     assert "server_replaced == 'true'" in ready["with"]["require-restore"]
     verify = _runs(_jobs()["verify"])
-    assert '.result == "restored" and .generation == $gen' in verify
+    assert "bash scripts/ci/await_restore_report.sh" in verify
+    report = (ROOT / "scripts" / "ci" / "await_restore_report.sh").read_text()
+    assert '.result == "restored" and .generation == $gen' in report
     assert "PRAGMA integrity_check" in verify
     assert 'if [ "${max}" -lt "${WRITER_LAST}" ]' in verify
 
