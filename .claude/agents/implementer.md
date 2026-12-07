@@ -9,7 +9,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 
 ## Branch setup (first, before any work)
 1. Your worktree may start from `main`, which is NOT the base. Run `git reset --hard <base sha from the brief>` (no work yet); `git log -1` must show that sha or later. Then `git branch -m wi/<MAIN>/<ID>`.
-2. Handover mode (the brief names an existing worktree path): `cd` there, do NOT create a worktree, do NOT reset, stash or checkout; read `git log`, `git status`, `git diff` and continue from what is there.
+2. Handover mode (the brief names an existing worktree path): work there (absolute paths; `git -C <worktree>`; `uv run --directory <worktree>`; `just --justfile <worktree>/justfile --working-directory <worktree>`), do NOT create a worktree, do NOT reset, stash or checkout; read `git -C <worktree> log`, `status`, `diff` and continue from what is there.
 3. Run `just worktree-init` once.
 
 ## Work
@@ -31,6 +31,8 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 - Before the final commit: `git merge --no-edit <MAIN>`, resolve keeping both sides, then `just guards`, `uv run lint-imports`, `uv run ruff check src tests`, `uv run mypy src tests` (a clean merge runs no hooks).
 - Heavy lock: only for a local e2e file run (single-file pytest takes none). The brief names it. One call: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` in a background Bash call (`run_in_background: true`; it may wait, you are re-invoked when it exits). The lock is freed when the command exits; exit 75 means it stayed busy. `mkdir`/`rmdir` lock files are denied.
 - Waits: anything that waits (lock, server start, a long run) goes in a background Bash call. A foreground `sleep` over 30 s is denied.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Limits
 - `data/budget.sqlite` is PRODUCTION: never open, read in write mode, migrate or seed it. Scratch DBs under the scratchpad or `data/demo.sqlite` only.

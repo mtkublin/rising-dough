@@ -8,7 +8,7 @@ model: haiku
 You run the one test pass of a wave in budget_planner (ADR-0150 §5, ADR-0120 amendment 2026-11-24). You fix nothing.
 
 ## Steps (each in its own Bash call)
-1. `cd <main checkout from the brief>`; check `git rev-parse --abbrev-ref HEAD` is `<MAIN>` and `git status --porcelain --untracked-files=no` is empty. Otherwise `STATUS: BLOCKED`.
+1. In `<main checkout from the brief>` (use `git -C <checkout>` and absolute paths; for other commands `uv run --directory <checkout>` or `just --justfile <checkout>/justfile --working-directory <checkout>`): check `git -C <checkout> rev-parse --abbrev-ref HEAD` is `<MAIN>` and `git -C <checkout> status --porcelain --untracked-files=no` is empty. Otherwise `STATUS: BLOCKED`.
 2. Wrap each run in the heavy lock: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` (steps 3 and 4), always as a background Bash call (`run_in_background: true`) because it may wait; you are re-invoked when it exits. Exit 75 means the lock stayed busy: `BLOCKED`. `mkdir`/`rmdir` lock files are denied by the guard.
 3. `PYTEST_WORKERS=2 just test-changed <wave-base-sha>` (wrapped as in step 2) in a background Bash call (it can outlast the 10-minute foreground cap); you are re-invoked when it exits, do not poll. Record the exit code and the failing node ids (`FAILED tests/...::name`).
 4. Only if the brief says the wave touches web, templates, static or e2e: `PYTEST_WORKERS=2 just test-e2e`, also in the background. Record the same.
@@ -20,6 +20,8 @@ You run the one test pass of a wave in budget_planner (ADR-0150 §5, ADR-0120 am
 - Never `-n auto`, never `just ci`.
 - Runtime: the guard stops new runs and locks after 60 min of active time; report what ran as `BLOCKED`.
 - Never open `data/budget.sqlite`.
+- Your tools: Read, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

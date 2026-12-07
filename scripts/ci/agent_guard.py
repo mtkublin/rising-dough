@@ -174,6 +174,23 @@ CI_WATCH_REASON = (
     "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
     "once, allowed: `gh run view <id> --json conclusion,headSha`"
 )
+CD_GIT_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06): the worktree check cannot see the target "
+    "directory. Use `git -C <abs path>` and absolute paths. Copy-ready rewrite: `{command}`"
+)
+CD_WORDS_MAX = 2  # `cd <path>`
+CD_GIT_GENERIC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and this `cd` target cannot be passed to "
+    "`-C`. Use an absolute path: `git -C <abs path> <args>`"
+)
+CD_GIT_HEREDOC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and a heredoc body cannot be carried into a "
+    "rewrite. Write the message to a file and run: `git -C {path} commit -F <file>`"
+)
+CD_GIT_GENERIC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and this `cd` target cannot be passed to "
+    "`-C`. Use an absolute path: `git -C <abs path> <args>`"
+)
 LOCK_REASON = (
     "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
     "waits for the lock, runs the command while holding it and frees it when it exits; use it "
@@ -265,7 +282,7 @@ def strip_heredocs(command: str) -> str:
     return "\n".join(out)
 
 
-def segments(command: str) -> list[str]:
+def segments(command: str, pipes: bool = True) -> list[str]:
     """Split on shell operators outside quotes (a newline inside a quoted message is text)."""
     parts: list[str] = []
     buf: list[str] = []
@@ -287,7 +304,7 @@ def segments(command: str) -> list[str]:
             buf.append(ch + nxt)
             i += 2
             continue
-        elif ch in ";\n|" or (ch == "&" and _splits_amp(command, i)):
+        elif ch in ";\n" or (pipes and ch == "|") or (ch == "&" and _splits_amp(command, i)):
             parts.append("".join(buf))
             buf = []
             i += 2 if (ch in "&|" and nxt == ch) else 1
@@ -622,6 +639,32 @@ def lock_reason(text: str) -> str | None:
     return LOCK_REASON if _LOCK.search(text) else None
 
 
+def cd_git_reason(text: str, heredoc: bool = False) -> str | None:
+    """Deny reason with the `git -C` rewrite for `cd <path> && git ...` (every segment git).
+
+    A pipeline counts as git when its first command is git; its tail is kept verbatim.
+    """
+    parts = segments(text, pipes=False)
+    if not parts[1:]:
+        return None
+    head = _tokens(parts[0])
+    if not head or head[0] != "cd" or len(head) > CD_WORDS_MAX:
+        return None
+    path = _raw_words(parts[0])[-1] if len(head) == CD_WORDS_MAX else ""
+    rewritten: list[str] = []
+    for part in parts[1:]:
+        words = _raw_words(part)
+        at = next((i for i, w in enumerate(words) if not _ENV.match(w)), len(words))
+        if at >= len(words) or _unquote(words[at]) != "git":
+            return None
+        rewritten.append(" ".join([*words[:at], "git", "-C", path, *words[at + 1 :]]))
+    if not path or path.startswith("-"):
+        return CD_GIT_GENERIC_REASON
+    if heredoc:
+        return CD_GIT_HEREDOC_REASON.format(path=path)
+    return CD_GIT_REASON.format(command=" && ".join(rewritten))
+
+
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
     """PreToolUse decision for one Bash call of a role agent."""
     if role not in ROLES:
@@ -632,6 +675,7 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
         CI_WATCH_REASON
         if watches_ci(text)
         else lock_reason(text)
+        or cd_git_reason(text, text != command)
         or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
     )
     if early:

@@ -25,6 +25,8 @@ You do the doc bookkeeping for one wave of an orchestrated run in budget_planner
 - Commit: `git commit -F <msg file>` as a plain command, subject `docs(<ID>): <wave> bookkeeping` (body `Closes #n` only if the brief says). Never `--no-verify`.
 - Before the commit: `git merge --no-edit <MAIN>`; resolve append-only conflicts keeping both sides.
 - Never open `data/budget.sqlite`. Autonomous; no confirmation questions.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

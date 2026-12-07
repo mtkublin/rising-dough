@@ -21,6 +21,8 @@ You review ONE item branch `wi/<MAIN>/<ID>` of an orchestrated run in budget_pla
 - Read-only. Bash for `git`, `rg`, `gh run list/view`, `just check-item`, single-file `uv run pytest <file> -q --no-cov -p no:xdist` (not `tests/e2e`). No suites, no `-n auto`, no edits, no commits. The guard (`scripts/ci/agent_guard.py`) enforces this and stops your test runs after 30 min of active time: then give the verdict from what you have.
 - Inspect item tips only with `git show` or a detached worktree (`git worktree add --detach`); never `checkout`/`switch` in the main checkout or the work-branch checkout.
 - Never open `data/budget.sqlite`.
+- Your tools: Read, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 - Judge against the brief and CLAUDE.md, not taste. No style nits. Each finding names `path:line` and the rule.
 
 ## Report (end your final message with exactly this block)
