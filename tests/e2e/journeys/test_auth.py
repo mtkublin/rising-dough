@@ -24,6 +24,7 @@ pytestmark = pytest.mark.e2e
 NEW_SECRET = "a-brand-new-horse-battery"  # noqa: S105  # pragma: allowlist secret
 LIVE_SESSIONS = "SELECT COUNT(*) FROM sessions WHERE revoked_at IS NULL"
 STALE = "2000-01-01T00:00:00.000000Z"
+_LIVE_FOR_ANY_CLOCK_DAYS = 3650  # a seeded session must outlive the frozen suite clock
 
 
 def _sign_in(world: World, secret: str) -> None:
@@ -158,7 +159,16 @@ def test_stale_session_revoke_shows_the_generic_not_found_flash(world: World) ->
     settings_ = Settings(_env_file=None, database_url=f"sqlite:///{world.db_path.as_posix()}")
     conn = get_connection(settings_)
     try:
-        sessions_repo.create_session(conn, 1, ip="9.9.9.9", user_agent="Mozilla/5.0 Firefox/121.0")
+        # The test process runs under the frozen suite clock (2026-11-21, T-Q311) while the app
+        # subprocess reads the real one: a default 14-day lifetime lapses for the app on 2026-12-05.
+        sessions_repo.create_session(
+            conn,
+            1,
+            ip="9.9.9.9",
+            user_agent="Mozilla/5.0 Firefox/121.0",
+            lifetime_days=_LIVE_FOR_ANY_CLOCK_DAYS,
+            absolute_days=_LIVE_FOR_ANY_CLOCK_DAYS,
+        )
     finally:
         conn.close()
     world.goto("/settings/security")
