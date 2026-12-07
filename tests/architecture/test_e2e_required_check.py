@@ -1,4 +1,4 @@
-"""e2e runs on every PR to main (via pr.yml); its job is a required check (T-Q297, ADR-0176).
+"""e2e runs on every PR to main (via pr.yml); its job is a required check (T-Q297, ADR-0177).
 
 The job name is the status-check context of the ``protect-main`` ruleset, so it must equal the
 entry in ``scripts/check_github_settings.py`` ``REQUIRED_CHECKS`` (the operator-run G17b check).
@@ -42,7 +42,7 @@ def test_e2e_job_name_is_a_required_check() -> None:
 
 
 def test_e2e_runs_on_pull_requests_through_pr_workflow() -> None:
-    """ADR-0176 section 3: no push or pull_request trigger of its own; pr.yml calls it."""
+    """ADR-0177 section 3: no push or pull_request trigger of its own; pr.yml calls it."""
     triggers = _workflow()[True]  # YAML 1.1 parses the key `on` as True
     assert isinstance(triggers, dict)
     assert set(triggers) == {"workflow_call", "workflow_dispatch"}

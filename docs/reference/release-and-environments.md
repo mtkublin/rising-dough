@@ -29,7 +29,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Merge gate on `main`
 
-- Target ([ADR-0176](../adr/0176-ci-shape-release-drill-and-single-pr-gate.md)): the required set is `pr-gate` only (aggregate job of `pr.yml`). The operator switches the ruleset after `pr.yml` lands.
+- Target ([ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md)): the required set is `pr-gate` only (aggregate job of `pr.yml`). The operator switches the ruleset after `pr.yml` lands.
 - Until then (ADR-0099 T-Q298), 7 required contexts of `protect-main`, each bound to `integration_id` 15368: `drill-gate`; `just ci (Python 3.12, ubuntu-latest)`; `uv lock --check`; `pip-audit (uv.lock)`; `trivy fs (repo)`; `trivy image (rising-dough:scan)`; `tests/e2e (Chromium, Playwright container)`. `REQUIRED_CHECKS` in `scripts/check_github_settings.py` verifies 3 of them (`just ci`, `drill-gate`, Chromium e2e); the ruleset alone enforces the rest.
 - `visual-gate` becomes required only by operator decision (ADR-0099 amendment 2026-11-22).
 - `.github/CODEOWNERS` covers `.github/`, `scripts/ci/`, `terraform/`, `ci_environments.toml`, `workflow_trust.toml`; `test_codeowners.py` guards it. Code-owner review is not enforced (single maintainer, accepted risk) (ADR-0099 amendment 2026-11-23).
@@ -38,7 +38,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Drill (release only)
 
-- The drill runs at release only, in `release.yml` before `tf-apply-prod`: no PR drill, `drill-gate` retired ([ADR-0176](../adr/0176-ci-shape-release-drill-and-single-pr-gate.md), supersedes ADR-0121). A failed drill blocks the release (fix forward).
+- The drill runs at release only, in `release.yml` before `tf-apply-prod`: no PR drill, `drill-gate` retired ([ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md), supersedes ADR-0121). A failed drill blocks the release (fix forward).
 - Until T-CS19 (#421) the bullets below describe `mode=gate`.
 
 - Drill workflows are `workflow_dispatch` only and share the `drill` concurrency group (queued, never cancelled); `restore-drill.yml` joins it. Check no drill run is queued or running before a dispatch (ADR-0099 §3, amendment 2026-11-07 T-D98).
