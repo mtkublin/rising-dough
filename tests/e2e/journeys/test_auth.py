@@ -158,7 +158,16 @@ def test_stale_session_revoke_shows_the_generic_not_found_flash(world: World) ->
     settings_ = Settings(_env_file=None, database_url=f"sqlite:///{world.db_path.as_posix()}")
     conn = get_connection(settings_)
     try:
-        sessions_repo.create_session(conn, 1, ip="9.9.9.9", user_agent="Mozilla/5.0 Firefox/121.0")
+        # The suite clock is frozen (tests/conftest.py) but the e2e app runs on the real clock:
+        # a default lifetime expired on 2026-12-05, so the row must outlive any real date (#408).
+        sessions_repo.create_session(
+            conn,
+            1,
+            ip="9.9.9.9",
+            user_agent="Mozilla/5.0 Firefox/121.0",
+            lifetime_days=36500,
+            absolute_days=36500,
+        )
     finally:
         conn.close()
     world.goto("/settings/security")

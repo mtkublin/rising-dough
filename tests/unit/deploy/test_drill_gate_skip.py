@@ -263,6 +263,8 @@ REFERENCE_ONLY_DOCS = {
     "docs/adr/README.md",
     # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot name, never read by a pipeline.
     "docs/requirements.md",
+    # scripts/ci/check_handoff.py (T-DW04): named in its docstring; no pipeline runs it.
+    "docs/design/handoff-template.md",
 }
 
 

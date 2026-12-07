@@ -3,7 +3,7 @@
 - **Status**: Proposed (two open decisions, host and app subdomain: issue #98)
 - **Date**: 2026-11-26
 - **Amends**: none. Leaves [ADR-0101](0101-drill-environment-is-tailnet-only.md) (prod answers on `<subdomain>.<domain>`) and [ADR-0067](0067-auth-backend-sessions-and-passkey-challenges.md) §1 (WebAuthn RP ID = the app hostname) as they are.
-- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0036](0036-v3-reverse-proxy-caddy-auto-tls.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md), [ADR-0092](0092-drill-in-separate-scaleway-project.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0113](0113-csp-compatible-frontend.md); design gate: the designer-skill/handoff-builder ADR and the UI-reviewer ADR (open PR #59, `chore/designer-handoff`)
+- **Related**: [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0036](0036-v3-reverse-proxy-caddy-auto-tls.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md), [ADR-0092](0092-drill-in-separate-scaleway-project.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0113](0113-csp-compatible-frontend.md); design gate: [ADR-0155](0155-designer-skill-handoff-builder-and-package-template.md) and [ADR-0175](0175-ui-reviewer-layered-design-references.md)
 - **Requirements**: [`docs/requirements.md` §14, "Public Landing Page"](../requirements.md#14-public-landing-page-added-2026-12-05)
 - **Tasks**: T-LP01 to T-LP07 (https://github.com/mtkublin/rising-dough/issues/98)
 

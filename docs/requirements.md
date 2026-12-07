@@ -731,7 +731,7 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 - Published without a prod Terraform apply; an app outage does not take the landing page down (except the stopgap host of ADR-0170 D1 (b)).
 - HTTPS only, HSTS `max-age=31536000; includeSubDomains` without `preload`; CAA on the root domain names only the host's CA.
 - Root-domain DNS records are Terraform-managed in the existing zone, separate from the app's records (ADR-0088, ADR-0092).
-- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; the designer-skill/handoff-builder and UI-reviewer ADRs on PR #59).
+- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md)).
 
 ### Non-goals
 
@@ -764,3 +764,15 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 
 - Native apps, App Store or Play Store listings, WebView shells (ADR-0172 options B to E).
 - Offline data, offline editing, background sync, push notifications (a request for any of these re-opens ADR-0172).
+
+## 16. Design Workflow From the Repo (added 2026-11-25)
+
+Design work (proposals, canvases, handoff packages) runs from Claude Code in this repo, and every UI change is reviewed against the design. Decisions: [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md); mechanics: [design-workflow reference](reference/design-workflow.md); open work: [issue #188](https://github.com/mtkublin/rising-dough/issues/188).
+
+- **One design system**, *Rising Dough — Sourdough*, light and dark, kept in `docs/design/system/` with values generated from the shipped tokens, so design and app never disagree.
+- **Design gate:** new design (a new screen, flow, dialog, component, pattern or token, or a redesign) goes through `/designer` first and has an agreed reference (a spec or package page); anything else uses existing components and tokens only, so the app stays one design.
+- **UI review:** every UI-facing change passes `just check-ui` and a `ui-reviewer` `PASS` in its frontend audit record (guard G33), checked against the design system, the established app design and its reference, in both themes.
+- **Handoff packages** follow `docs/design/handoff-template.md`: one markup per page, colours from tokens only, self-contained with vendored fonts, every designed control wired, every artboard matched 1-to-1 in light and dark; new feature packages extend the base package instead of copying its chrome. Implementation is built against a package, so it must show exactly what was agreed.
+- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` stay as delivered; a base re-delivery goes through the `handoff-builder`.
+- Existing claude.ai artifacts (design systems, canvases) are never changed or deleted unless the operator asks in the session (operator lock).
+- A design proposal that changes scope is a designer change request; an accepted one becomes a GitHub issue whose docs-impact field names the requirements or ADR change (ADR-0156 §6).
