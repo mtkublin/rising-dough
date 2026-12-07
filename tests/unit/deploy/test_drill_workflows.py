@@ -66,9 +66,11 @@ def test_release_drill_skips_ci_and_build_and_deploys_the_given_image() -> None:
     ref = jobs["image"]["steps"][0]["env"]["INPUT_REF"]
     assert ref == "${{ inputs.image_ref }}"
     # Every consumer of the image takes it from the `image` job, never from `build`.
-    for name in ("apply", "detect", "apply-upgrade", "ttl"):
+    for name in ("apply", "detect", "apply-upgrade", "apply-baseline"):
         assert "image" in _needs(jobs[name]), name
         assert "build" not in _needs(jobs[name]), name
+    # T-CS28: the expiry is computed beside `image`, not behind it; explore waits for its build.
+    assert set(jobs["ttl"]["needs"]) == {"drill-lock", "build"}
     for name in ("apply", "apply-upgrade"):
         assert jobs[name]["with"]["image_ref"] == "${{ needs.image.outputs.ref }}"
     assert jobs["detect"]["env"]["NEW_IMAGE_REF"] == "${{ needs.image.outputs.ref }}"

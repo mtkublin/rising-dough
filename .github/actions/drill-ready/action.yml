@@ -15,9 +15,9 @@ inputs:
     description: host_image_ref output of the apply.
     required: true
   ready-attempts:
-    description: Attempts of 10 s for /ready (60 = a fresh boot, 180 = a replaced VM).
+    description: Attempts of 5 s for /ready (120 = a fresh boot, 360 = a replaced VM).
     required: false
-    default: "60"
+    default: "120"
   require-restore:
     description: "'true' after a VM replacement: the agent must also report restore.result == restored."
     required: false
@@ -38,9 +38,9 @@ runs:
             echo "drill /ready OK after attempt ${i}"
             exit 0
           fi
-          sleep 10
+          sleep 5
         done
-        echo "::error::drill /ready never came up (${ATTEMPTS} attempts of 10 s)" >&2
+        echo "::error::drill /ready never came up (${ATTEMPTS} attempts of 5 s)" >&2
         exit 1
 
     # A replaced host may fail its first agent probe while Caddy waits for the
@@ -57,11 +57,11 @@ runs:
         set -uo pipefail
         url="${TARGET_URL}/.well-known/bp-deploy-status.json"
         if [ "${REQUIRE_RESTORE}" != "true" ]; then
-          exec python3 scripts/ci/host_release.py wait --timeout 300 \
+          exec python3 scripts/ci/host_release.py wait --timeout 300 --interval 5 \
             --url "${url}" --generation "${GENERATION}" --ref "${HOST_IMAGE_REF}"
         fi
         for i in $(seq 1 12); do
-          if python3 scripts/ci/host_release.py wait --timeout 120 --require-restore \
+          if python3 scripts/ci/host_release.py wait --timeout 120 --interval 5 --require-restore \
             --url "${url}" --generation "${GENERATION}" --ref "${HOST_IMAGE_REF}"; then
             exit 0
           fi

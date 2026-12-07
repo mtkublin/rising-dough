@@ -14,7 +14,7 @@ TERRAFORM = "./.github/workflows/terraform.yml"
 # (workflow, job) -> value of `with.lint` (absent = default true = this call lints).
 CALLS: dict[tuple[str, str], bool] = {
     ("drill.yml", "apply"): True,
-    ("drill.yml", "apply-baseline"): True,
+    ("drill.yml", "apply-baseline"): False,
     ("drill.yml", "apply-upgrade"): False,
     ("drill.yml", "apply-rollback"): False,
     ("drill.yml", "teardown"): False,
@@ -53,10 +53,20 @@ def test_call_lint_flag(key: tuple[str, str], lints: bool) -> None:
 
 
 def test_one_lint_per_run_of_each_workflow() -> None:
-    """Drill modes are exclusive: explore lints in `apply`, upgrade in `apply-baseline`."""
+    """Drill modes are exclusive: explore lints in `apply`, upgrade in the drill's `lint` job."""
     for wf in ("restore-drill.yml", "replace-rehearsal.yml", "rollback.yml"):
         n = sum(1 for (w, _), lints in CALLS.items() if w == wf and lints)
         assert n == 1, wf
+
+
+def test_upgrade_drill_lints_beside_the_baseline_lookup_not_before_the_apply() -> None:
+    """T-CS28: one parallel lint job; the baseline apply waits for it, only in upgrade mode."""
+    jobs = _load("drill.yml")["jobs"]
+    lint = jobs["lint"]
+    assert lint["uses"] == "./.github/workflows/terraform-lint.yml"
+    assert lint["needs"] == "drill-lock"
+    assert lint["if"] == "${{ inputs.mode == 'upgrade' }}"
+    assert set(jobs["apply-baseline"]["needs"]) == {"baseline", "image", "ttl", "lint"}
 
 
 def test_release_prod_apply_still_needs_the_linting_drill() -> None:
