@@ -109,7 +109,7 @@ Rotation (prod changes are break-glass only, ADR-0099; drill: re-dispatch `drill
 ## Destroy
 
 ```sh
-# Routine drill teardown: `gh workflow run drill-sweeper.yml` (ADR-0099). The local form is break-glass only.
+# Routine drill teardown: `gh workflow run drill-destroy.yml` (ADR-0099). The local form is break-glass only.
 terraform destroy -var-file=envs/drill/terraform.tfvars
 ```
 
