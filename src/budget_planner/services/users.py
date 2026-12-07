@@ -91,6 +91,9 @@ class BootstrapSettings(Protocol):
     @property
     def admin_initial_password(self) -> _SecretValue | None: ...
 
+    @property
+    def planner_setup_token_hash(self) -> str | None: ...
+
 
 def resolve_bootstrap_credentials(settings: BootstrapSettings) -> BootstrapCredentials | None:
     """Return the credentials the bootstrap should use, or ``None``.
@@ -188,6 +191,9 @@ def bootstrap_admin(
 
     creds = resolve_bootstrap_credentials(settings)
     if creds is None:
+        if settings.planner_setup_token_hash:
+            # ADR-0134 §9: a drill boots without an admin; first-run setup creates one.
+            return _emit(BootstrapOutcome(action="noop", reason="setup_pending"), source=None)
         if settings.env == "production":
             raise BootstrapAdminMissingEnv(
                 "No admin exists and BUDGET_PLANNER_ADMIN_EMAIL / "

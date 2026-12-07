@@ -223,6 +223,16 @@ def test_bootstrap_admin_missing_env_raises_in_production(conn: sqlite3.Connecti
     assert _user(conn, 1)["is_admin"] == 0
 
 
+def test_bootstrap_admin_setup_token_hash_in_production_boots_without_admin(
+    conn: sqlite3.Connection,
+) -> None:
+    """A drill (ADR-0134 section 9) boots in production with a setup hash and no admin env."""
+    cfg = _settings("production", planner_setup_token_hash="ab" * 32)
+    outcome = bootstrap_admin(conn, cfg, hasher=FAKE_HASHER)
+    assert (outcome.action, outcome.reason) == ("noop", "setup_pending")
+    assert _user(conn, 1)["is_admin"] == 0
+
+
 def test_bootstrap_admin_missing_env_in_test_env_is_noop(conn: sqlite3.Connection) -> None:
     outcome = bootstrap_admin(conn, _settings("test"), hasher=FAKE_HASHER)
     assert (outcome.action, outcome.reason) == ("noop", "no_credentials")
