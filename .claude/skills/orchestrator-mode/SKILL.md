@@ -155,6 +155,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
   commit progress: split the rest into a new item, or `TaskStop` and hand the worktree (including
   uncommitted work) to a fresh `implementer` with the handover addition from brief-common.md.
   Never `git worktree remove`, `checkout .`, `stash` or `reset` a stopped agent's worktree.
+- **Compaction re-injects the ledger.** A `SessionStart` hook (`orch session-start`) prints the active run's counts, open items, questions and last decisions on `compact`/`resume`; keep the ledger current (`just orch`) so it is true.
 - Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the PR description.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,

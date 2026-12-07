@@ -193,9 +193,30 @@ CD_GIT_HEREDOC_REASON = (
     "agent_guard: never `cd X && git ...` (T-OR06), and a heredoc body cannot be carried into a "
     "rewrite. Write the message to a file and run: `git -C {path} commit -F <file>`"
 )
-CD_GIT_GENERIC_REASON = (
-    "agent_guard: never `cd X && git ...` (T-OR06), and this `cd` target cannot be passed to "
-    "`-C`. Use an absolute path: `git -C <abs path> <args>`"
+AGENT_REASON = (
+    "agent_guard: the orchestrator main thread dispatches only role agents or a fork "
+    "(T-OR09, ADR-0177). Use one of: "
+    "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer`"
+)
+SKILL_REASON = (
+    "agent_guard: load the orchestrator-mode skill before dispatching role agents "
+    "(T-OR09, ADR-0177): the run rules and guards depend on it. Load it with: "
+    "`Skill(orchestrator-mode)`"
+)
+WRITE_REASON = (
+    "agent_guard: the orchestrator main thread does not edit files in an item worktree "
+    "(T-OR09, ADR-0177); only trivial conflict hunks (file has conflict markers) are allowed. "
+    "Send the change to the item's agent: `SendMessage to: <implementer> message: <the change>`"
+)
+LOG_REASON = (
+    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0177): "
+    "they flood the context. Read the failing jobs only: "
+    "`gh run view <id> --json jobs --jq '.jobs[] | select(.conclusion == \"failure\") | .name'`"
+)
+WATCH_REASON = (
+    "agent_guard: a run watcher is already running (T-OR09, ADR-0177): one watcher per run, "
+    "and no heartbeat sleep loops. Its events re-invoke you. Check it with: "
+    "`cat ~/.cache/budget-orch/<run>/watch.json`"
 )
 LOCK_REASON = (
     "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0178 heavy lock). One call "
@@ -576,6 +597,11 @@ def retired_doc(path: str) -> str | None:
 
 
 _WORKTREES = "/.claude/worktrees/"
+_ITEM_WT = "/budget_planner-wt-"
+_CONFLICT = "<<<<<<<"
+_WATCH_START = re.compile(r"(?:\bjust\s+orch-watch\b|scripts/orch/watch\.py)")
+_HEARTBEAT = re.compile(r"\bsleep\s+\d+.*\becho\b.*heartbeat", re.I | re.S)
+_LOG_FLAGS = frozenset({"--log", "--log-failed"})
 
 
 def project_dir() -> str:
@@ -673,6 +699,81 @@ def cd_git_reason(text: str, heredoc: bool = False) -> str | None:
     if heredoc:
         return CD_GIT_HEREDOC_REASON.format(path=path)
     return CD_GIT_REASON.format(command=" && ".join(rewritten))
+
+
+def _watch_module() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "orch_watch", Path(__file__).resolve().parents[1] / "orch" / "watch.py"
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("scripts/orch/watch.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def watcher_running(base_dir: Path | None = None) -> bool:
+    """Whether a run's watcher pidfile (`watch.py` `pidfile_path`) names a live pid."""
+    watch = _watch_module()
+    root = watch.pidfile_path("x", base_dir).parent.parent
+    for pidfile in root.glob("*/watch.pid"):
+        try:
+            pid = int(pidfile.read_text().strip())
+        except (OSError, ValueError):
+            continue
+        if watch.pid_alive(pid):
+            return True
+    return False
+
+
+def agent_dispatch_reason(tool_input: Mapping[str, object]) -> str | None:
+    """Deny reason for an Agent call whose subagent_type is neither a role agent nor `fork`."""
+    kind = tool_input.get("subagent_type")
+    return None if kind in ROLES or kind == "fork" else AGENT_REASON
+
+
+def worktree_write_reason(tool_input: Mapping[str, object]) -> str | None:
+    """Deny reason for a main-thread edit inside a worktree, unless the file has conflict hunks."""
+    raw = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if not isinstance(raw, str) or not (_WORKTREES in raw or _ITEM_WT in raw):
+        return None
+    try:
+        if _CONFLICT in Path(raw).read_text(errors="replace"):
+            return None
+    except OSError:
+        pass
+    return WRITE_REASON
+
+
+def full_log_reason(text: str) -> str | None:
+    """Deny reason for `gh run view ... --log|--log-failed`."""
+    for part in segments(text):
+        tokens = _tokens(part)
+        if {"gh", "run", "view"} <= set(tokens) and _LOG_FLAGS & set(tokens):
+            return LOG_REASON
+    return None
+
+
+def second_watcher_reason(text: str, background: bool, base_dir: Path | None = None) -> str | None:
+    """Deny reason for a second background watcher or a heartbeat loop while one runs."""
+    starts = background and _WATCH_START.search(unquoted(text)) is not None
+    if (starts or _HEARTBEAT.search(text)) and watcher_running(base_dir):
+        return WATCH_REASON
+    return None
+
+
+def main_thread_reason(tool: str, tool_input: Mapping[str, object]) -> str | None:
+    """Orchestrator main-thread rules (T-OR09); the caller checks role and session."""
+    if tool == "Agent":
+        return agent_dispatch_reason(tool_input)
+    if tool in WRITE_TOOLS:
+        return worktree_write_reason(tool_input)
+    if tool == "Bash":
+        text = strip_heredocs(str(tool_input.get("command", "")))
+        return full_log_reason(text) or second_watcher_reason(
+            text, bool(tool_input.get("run_in_background"))
+        )
+    return None
 
 
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
@@ -880,25 +981,45 @@ def _deny(reason: str) -> dict[str, object]:
     }
 
 
+MAIN_TOOLS = frozenset({"Agent", "Bash", *WRITE_TOOLS})
+
+
+def _main_orchestrator(payload: Mapping[str, object]) -> bool:
+    transcript = Path(str(payload.get("transcript_path", "")))
+    session = str(payload.get("session_id", ""))
+    return transcript.is_file() and _scan_orchestrator(transcript, session)
+
+
+def _tool_reason(payload: Mapping[str, object], role: object) -> str | None:
+    """Deny reason from the rules that apply to every tool call, else None."""
+    tool_input = payload.get("tool_input")
+    tool = payload.get("tool_name")
+    if not (isinstance(tool_input, dict) and isinstance(tool, str)):
+        return None
+    cwd = str(payload.get("cwd") or "")
+    if not role and tool in MAIN_TOOLS:
+        if _main_orchestrator(payload):
+            reason = main_thread_reason(tool, tool_input)
+            if reason is not None:
+                return reason
+        elif tool == "Agent" and tool_input.get("subagent_type") in ROLES:
+            return SKILL_REASON
+    if tool in WRITE_TOOLS:
+        return decide_write(tool, tool_input, cwd, project_dir()).reason
+    if tool == "Bash":
+        command = str(tool_input.get("command", ""))
+        return bash_retired_write(command, cwd, project_dir()) or raw_run_control(command)
+    return None
+
+
 def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | None:
     role = payload.get("agent_type")
     tool_input = payload.get("tool_input")
-    tool = payload.get("tool_name")
-    if isinstance(tool_input, dict) and isinstance(tool, str):
-        if tool in WRITE_TOOLS:
-            reason = decide_write(
-                tool, tool_input, str(payload.get("cwd") or ""), project_dir()
-            ).reason
-            return None if reason is None else _deny(reason)
-        if tool == "Bash":
-            reason = bash_retired_write(
-                str(tool_input.get("command", "")), str(payload.get("cwd") or ""), project_dir()
-            )
-            if reason is not None:
-                return _deny(reason)
-            reason = raw_run_control(str(tool_input.get("command", "")))
-            if reason is not None:
-                return _deny(reason)
+    reason = _tool_reason(payload, role)
+    if reason is not None:
+        return _deny(reason)
+    if payload.get("tool_name") in WRITE_TOOLS:
+        return None
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):
         return None
     path = _state_path(str(payload.get("session_id", "")), str(payload.get("agent_id") or role))

@@ -63,6 +63,7 @@ def test_item_add_and_move_round_trip(home: Path) -> None:
             "agent_id": "a1",
             "verdict": "PASS",
             "tier": "T1",
+            "merged_at": None,
         }
     ]
 

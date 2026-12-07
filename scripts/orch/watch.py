@@ -52,7 +52,7 @@ def _state_file(run: str, base_dir: Path | None) -> Path:
     return run_dir(run, base_dir) / "watch.json"
 
 
-def _pid_alive(pid: int) -> bool:
+def pid_alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -126,7 +126,7 @@ def watch(  # injected ports (gh, clock, sleep, pid) keep the loop testable
     sleep: Callable[[float], None] = time.sleep,
     base_dir: Path | None = None,
     branch: str | None = None,
-    pid_alive: Callable[[int], bool] = _pid_alive,
+    pid_alive: Callable[[int], bool] = pid_alive,
     pid: Callable[[], int] = os.getpid,
 ) -> tuple[int, str]:
     """Return ``(exit code, the one output line)``."""

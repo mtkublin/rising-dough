@@ -4,27 +4,35 @@ Run state (items, deferred questions, decisions) lives outside the repo in
 ``$HOME/.cache/budget-orch/<run>/state.json``; every write is atomic. Stdlib only.
 The clock, the ``gh`` runner and the worktree lister are injected for tests.
 
-CLI: ``just orch [--run NAME] item add|move ... | question add | decision add |
+CLI: ``orch session-start`` (SessionStart hook, stdin payload) and
+``just orch [--run NAME] item add|move ... | question add | decision add |
 charter set <class>... | status [--line]``.
 """
 
+# Interpreter floor: the SessionStart hook runs under bare ``python3`` (3.9 on macOS), so this
+# module must import on 3.9: no ``datetime.UTC``, no top-level ``tomllib``, no runtime ``X | Y``.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
-import tomllib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 STAGES = ("queued", "in-flight", "review", "merged", "blocked")
 
+# ``datetime.UTC`` is 3.11+; the hook's python3 may be 3.9 (see the interpreter floor above).
+UTC_TZ = timezone(timedelta(0))
+MAX_BLOCK_ITEMS = 20
+MAX_BLOCK_LINES = 40
+STALE_AFTER = timedelta(hours=12)
 RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
 GhRunner = Callable[[str], list[dict[str, Any]]]
 WorktreeLister = Callable[[], list[str]]
@@ -40,6 +48,7 @@ class Item:
     agent_id: str | None = None
     verdict: str | None = None
     tier: str | None = None
+    merged_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +63,8 @@ class Run:
     questions: tuple[Question, ...] = ()
     decisions: tuple[str, ...] = ()
     charter: tuple[str, ...] = field(default=())
+    work_branch: str = ""
+    finished: bool = False
 
 
 def state_path(run: str) -> Path:
@@ -70,6 +81,8 @@ def load(run: str) -> Run:
         questions=tuple(Question(**q) for q in raw.get("questions", [])),
         decisions=tuple(raw.get("decisions", [])),
         charter=tuple(raw.get("charter", [])),
+        work_branch=raw.get("work_branch", ""),
+        finished=bool(raw.get("finished", False)),
     )
 
 
@@ -151,6 +164,10 @@ def _parser() -> argparse.ArgumentParser:
         q.add_parser("add", parents=[common]).add_argument("text")
     ch = sub.add_parser("charter", parents=[common]).add_subparsers(dest="sub", required=True)
     ch.add_parser("set", parents=[common]).add_argument("classes", nargs="+")
+    rn = sub.add_parser("run", parents=[common]).add_subparsers(dest="sub", required=True)
+    rset = rn.add_parser("set", parents=[common])
+    rset.add_argument("--work-branch")
+    rset.add_argument("--finished", action="store_true")
     st = sub.add_parser("status", parents=[common])
     st.add_argument("--line", action="store_true")
     return p
@@ -163,11 +180,13 @@ def _item_add(state: Run, args: argparse.Namespace) -> Run:
     return replace(state, items=(*state.items, item))
 
 
-def _item_move(state: Run, args: argparse.Namespace) -> Run:
+def _item_move(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if all(i.id != args.id for i in state.items):
         raise ValueError(f"unknown item {args.id}")
     opts = {"sha": args.sha, "agent_id": args.agent, "verdict": args.verdict, "tier": args.tier}
     changes: dict[str, Any] = {"stage": args.stage}
+    if args.stage == "merged":
+        changes["merged_at"] = now.isoformat(timespec="seconds")
     changes.update({k: v for k, v in opts.items() if v is not None})
     items = tuple(replace(i, **changes) if i.id == args.id else i for i in state.items)
     return replace(state, items=items)
@@ -175,17 +194,92 @@ def _item_move(state: Run, args: argparse.Namespace) -> Run:
 
 def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if args.cmd == "item":
-        return _item_add(state, args) if args.sub == "add" else _item_move(state, args)
+        return _item_add(state, args) if args.sub == "add" else _item_move(state, args, now)
     if args.cmd == "charter":
+        # lazy: the hook runs under bare python3 (3.9 floor), which has no tomllib
+        tomllib = importlib.import_module("tomllib")
         known = tomllib.loads(RISK_CLASSES.read_text())
         bad = [c for c in args.classes if c not in known]
         if bad:
             raise ValueError(f"unknown risk class {', '.join(bad)} (known: {', '.join(known)})")
         return replace(state, charter=tuple(dict.fromkeys(args.classes)))
+    if args.cmd == "run":
+        branch = args.work_branch if args.work_branch is not None else state.work_branch
+        return replace(state, work_branch=branch, finished=args.finished or state.finished)
     if args.cmd == "question":
         q = Question(text=args.text, added_at=now.isoformat(timespec="seconds"))
         return replace(state, questions=(*state.questions, q))
     return replace(state, decisions=(*state.decisions, args.text))
+
+
+def _root() -> Path:
+    return Path.home() / ".cache" / "budget-orch"
+
+
+def _live_mtime(path: Path) -> float | None:
+    """mtime of an unfinished, readable run; None for finished or corrupt state."""
+    try:
+        return None if load(path.parent.name).finished else path.stat().st_mtime
+    except Exception:  # a corrupt run is skipped, not fatal
+        return None
+
+
+def active_run(env_run: str | None, now: datetime | None = None) -> str | None:
+    """ORCH_RUN wins; else the most recently updated unfinished run touched in the last 12 h."""
+    if env_run:
+        return env_run if state_path(env_run).exists() else None
+    cutoff = (now or datetime.now(UTC_TZ)).timestamp() - STALE_AFTER.total_seconds()
+    best: tuple[float, str] | None = None
+    for path in _root().glob("*/state.json"):
+        mtime = _live_mtime(path)
+        if mtime is not None and mtime >= cutoff and (best is None or mtime > best[0]):
+            best = (mtime, path.parent.name)
+    return best[1] if best else None
+
+
+def _pending(state: Run) -> list[Item]:
+    """Reports not yet acted on: in review, or carrying a verdict while not merged."""
+    return [i for i in state.items if i.stage != "merged" and (i.stage == "review" or i.verdict)]
+
+
+def session_block(run: str, state: Run) -> list[str]:
+    """Compact re-injection block (at most 40 lines; the next-step line is always kept)."""
+    lines = [
+        f"ORCH RUN STATE (re-injected after compaction): run={run} "
+        f"work_branch={state.work_branch or '-'} charter={','.join(state.charter) or '-'}",
+        counts_line(state),
+    ]
+    pending = _pending(state)
+    lines.append(f"reports pending: {len(pending)} ({', '.join(i.id for i in pending) or '-'})")
+    open_items = [i for i in state.items if i.stage != "merged"]
+    for i in open_items[:MAX_BLOCK_ITEMS]:
+        lines.append(
+            f"item {i.id} #{i.issue} {i.stage} verdict={i.verdict or '-'} "
+            f"branch={i.branch or '-'} agent={i.agent_id or '-'} sha={(i.sha or '-')[:8]}"
+        )
+    if len(open_items) > MAX_BLOCK_ITEMS:
+        lines.append(f"... {len(open_items) - MAX_BLOCK_ITEMS} more items")
+    lines.extend(f"question: {q.text}" for q in state.questions[:6])
+    lines.extend(f"decision: {d}" for d in state.decisions[-5:])
+    nxt = (
+        "next: act on pending reports (merge MERGE verdicts, return RETURN findings), then "
+        f"dispatch queued items; read the ledger with `just orch status --run {run}`"
+    )
+    return [*lines[: MAX_BLOCK_LINES - 1], nxt]
+
+
+def session_start(payload_text: str, out: Callable[[str], None]) -> None:
+    """SessionStart hook body: block on compact/resume, silence otherwise or on any error."""
+    try:
+        payload = json.loads(payload_text or "{}")
+        if payload.get("source") not in ("compact", "resume"):
+            return
+        run = active_run(os.environ.get("ORCH_RUN"))
+        if run:
+            for ln in session_block(run, load(run)):
+                out(ln)
+    except Exception:  # a hook must never break session start
+        return
 
 
 def main(
@@ -195,7 +289,13 @@ def main(
     now: datetime | None = None,
     gh: GhRunner = gh_runs,
     worktrees: WorktreeLister = git_worktrees,
+    stdin: Callable[[], str] = sys.stdin.read,
 ) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["session-start"]:
+        session_start(stdin(), out)
+        return 0
     args = _parser().parse_args(argv)
     run = getattr(args, "run", None) or os.environ.get("ORCH_RUN")
     if not run:
@@ -207,7 +307,7 @@ def main(
         for ln in lines:
             out(ln)
         return 0
-    stamp = now or datetime.now(UTC)
+    stamp = now or datetime.now(UTC_TZ)
     try:
         save(run, _apply(state, args, stamp))
     except ValueError as exc:
