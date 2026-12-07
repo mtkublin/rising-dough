@@ -62,13 +62,13 @@ jobs:
           fi
 
   # Lint, types, guards, full non-e2e suite; `uv sync --locked` is the lock check.
-  # Always runs: architecture guards read the docs. The 4 shifted-clock jobs skip for
-  # docs-only PRs (T-CS10 moves them off the PR path later).
+  # Always runs: architecture guards read the docs. The shifted-clock matrix is off on
+  # every PR (T-CS10): it runs in main-ci.yml (main push, nightly) and release.yml.
   ci:
     needs: changes
     uses: ./.github/workflows/ci.yml
     with:
-      shifted_clock: ${{ needs.changes.outputs.docs-only != 'true' }}
+      shifted_clock: false
       docs_only: ${{ needs.changes.outputs.docs-only == 'true' }}
 
   e2e:
