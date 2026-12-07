@@ -5,7 +5,8 @@ Two modes, wired in ``.claude/settings.json``; the hook JSON arrives on stdin.
 ``pre-tool`` (PreToolUse, Bash): acts only when ``agent_type`` is one of the six role agents
 (``.claude/agents/``). Denies, with a reason the agent sees: out-of-scope test runs per role,
 ``-n auto``, foreground waits, local e2e runs past the implementer budget, and heavy work past the
-role's runtime budget. The main thread and other agents pass untouched.
+role's runtime budget. For every session, raw ``gh run cancel`` and drill dispatch are denied
+(T-OR12); otherwise the main thread and other agents pass untouched.
 
 ``stop`` (Stop): acts only in a session that loaded the ``orchestrator-mode`` skill. Refuses, once,
 a stop whose last message has no ``RUN-STATE:`` line.
@@ -121,6 +122,19 @@ STOP_REASON = (
     "(ADR-0150 amendment 2026-11-25 §4). If work is unblocked (finished reports to act on, "
     "items to merge or dispatch), do it now instead of stopping. If you wait, keep the "
     "background heartbeat running. Allowed last line: `RUN-STATE: done`"
+)
+CANCEL_REASON = (
+    "agent_guard: raw `gh run cancel` can kill a run mid terraform apply or teardown and "
+    "orphan drill resources (ADR-0099). The wrapper refuses those steps. "
+    "Allowed: `just run-cancel <run id>`"
+)
+DISPATCH_REASON = (
+    "agent_guard: raw drill dispatch skips the drill-group, head-sha and pr-green checks "
+    "(ADR-0099) and needs the operator's go. The wrapper checks them and prints the command. "
+    "Allowed: `just drill-gate <pr>`"
+)
+_DRILL_WORKFLOWS = frozenset(
+    {"drill.yml", "drill-destroy.yml", "restore-drill.yml", "replace-rehearsal.yml"}
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
@@ -490,6 +504,19 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     return _scope(role, kind, state)
 
 
+def raw_run_control(command: str) -> str | None:
+    """Deny reason for a raw `gh run cancel` or drill-group `gh workflow run` segment."""
+    for part in segments(strip_heredocs(command)):
+        words = _tokens(part)
+        if words[:3] == ["gh", "run", "cancel"]:
+            return CANCEL_REASON
+        if words[:3] == ["gh", "workflow", "run"] and any(
+            Path(w).name in _DRILL_WORKFLOWS for w in words[3:4]
+        ):
+            return DISPATCH_REASON
+    return None
+
+
 def _text_blocks(content: object) -> list[str]:
     if not isinstance(content, list):
         return []
@@ -588,6 +615,9 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
             reason = bash_retired_write(
                 str(tool_input.get("command", "")), str(payload.get("cwd") or ""), project_dir()
             )
+            if reason is not None:
+                return _deny(reason)
+            reason = raw_run_control(str(tool_input.get("command", "")))
             if reason is not None:
                 return _deny(reason)
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):

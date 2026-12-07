@@ -175,6 +175,11 @@ pr-green SHA *FLAGS:
 drill-gate PR *FLAGS:
     uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
 
+# Cancels a run unless an apply/teardown step is in progress (T-OR12, ADR-0099); the only way to cancel from an agent session.
+# just run-cancel <run id>
+run-cancel RUN:
+    uv run python scripts/ci/run_cancel.py {{RUN}}
+
 # Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
 # just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
 check-handoff DIR *FLAGS:
