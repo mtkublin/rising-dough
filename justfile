@@ -208,6 +208,10 @@ issue-check N:
 orch *ARGS:
     uv run python scripts/orch/ledger.py {{ARGS}}
 
+# Run header for an item brief; fails when the issue fails the DoR (T-OR17).
+orch-brief *ARGS:
+    uv run python scripts/orch/brief.py {{ARGS}}
+
 # Orchestrator run watcher, the one heartbeat: exits on a CI change or after 30 min (T-OR15).
 orch-watch *ARGS:
     uv run python scripts/orch/watch.py {{ARGS}}

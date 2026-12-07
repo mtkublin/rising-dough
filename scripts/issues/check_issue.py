@@ -304,7 +304,7 @@ def transition_problems(
     return problems
 
 
-def _gh(*args: str) -> str:
+def gh(*args: str) -> str:
     proc = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)  # noqa: S603, S607  # nosec B603 B607 (fixed gh argv, no shell)
     if proc.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args)}: {proc.stderr.strip()}")
@@ -313,7 +313,7 @@ def _gh(*args: str) -> str:
 
 def _api_or_none(path: str) -> object | None:
     try:
-        parsed: object = json.loads(_gh("api", path))
+        parsed: object = json.loads(gh("api", path))
         return parsed
     except (RuntimeError, ValueError):
         return None  # 404 or no such relation: treat as absent
@@ -323,7 +323,7 @@ def _linked_pr_state(number: int, repo: str) -> str:
     # ``gh pr list`` does not expand ``{owner}/{repo}`` (only ``gh api`` does): no --repo
     # means the current checkout's repo (#416).
     flag = ["--repo", repo] if repo else []
-    out = _gh(
+    out = gh(
         "pr",
         "list",
         *flag,
@@ -343,9 +343,7 @@ def _linked_pr_state(number: int, repo: str) -> str:
 
 def _view(number: int, repo: str) -> dict[str, Any]:
     flag = ["--repo", repo] if repo else []
-    out = _gh(
-        "issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType,labels"
-    )
+    out = gh("issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType,labels")
     issue: dict[str, Any] = json.loads(out)
     return issue
 
@@ -353,9 +351,7 @@ def _view(number: int, repo: str) -> dict[str, Any]:
 def _status_of(number: int, repo: str) -> str:
     """Status key from the REST ``status`` object (``gh issue view`` has no such field)."""
     slug = repo or "{owner}/{repo}"
-    status: dict[str, Any] | None = json.loads(_gh("api", f"repos/{slug}/issues/{number}"))[
-        "status"
-    ]
+    status: dict[str, Any] | None = json.loads(gh("api", f"repos/{slug}/issues/{number}"))["status"]
     return status_key(status)
 
 
@@ -399,8 +395,8 @@ def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list
         return problems
     flag = ["--repo", repo] if repo else []
     body = evidence_comment(state, f"PASS issue #{number} -> {state}", evidence)
-    _gh(*edit_args(number, state, repo))
-    _gh("issue", "comment", str(number), *flag, "--body", body)
+    gh(*edit_args(number, state, repo))
+    gh("issue", "comment", str(number), *flag, "--body", body)
     return []
 
 
