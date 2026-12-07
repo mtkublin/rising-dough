@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2026-12-07 v3.3.2: payday fixes: the period resets on the planned payday (ADR-0176) and forecast rows are pay periods with a netted planned budget; unpromoted items due today counted; recurring skip/promote tied to the occurrence date with confirms; no migrations.
 - 2026-12-07 v3.3.1: host monitoring and hardening (/health/host endpoints, image prune and low-disk guard, probe hardening), drill recovery tooling, UI follow-ups and the docs diet; no migrations.
 - 2026-11-28 v3.3.0: Rising Dough UI redesign (ui/sourdough) released: new shell, dialogs, pages and accepted visual baselines (ADR-0154); polish and release docs.
 - 2026-11-24 v3.2.1: Undo reload waits for in-flight htmx requests (T-Q317), plus CI and docs follow-ups; no migrations.
