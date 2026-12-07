@@ -101,8 +101,8 @@ Toolchain: [frontend-toolchain](docs/reference/frontend-toolchain.md).
 
 Policy: `docs/reference/release-and-environments.md`.
 
-- Prod is released **only** by GitHub Actions from `main` (ci, build, terraform apply prod with approval, deploy prod, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
-- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=gate` (default; the PR merge gate, posts the `drill-gate` commit status, always torn down) or `mode=explore` (`ttl_minutes`, default 60). Every PR to `main` needs a passing `drill-gate` on its head SHA (ADR-0099, ADR-0121). Agent-driven local drill work only with explicit user go.
+- Prod is released **only** by GitHub Actions from `main` (ci, build, drill, terraform apply prod with approval, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
+- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=explore` (`ttl_minutes`, default 60). The drill gate runs once per release inside `release.yml`, not per PR; the required PR check is `pr-gate` ([ADR-NNNN](docs/adr/NNNN-ci-shape-release-drill-and-single-pr-gate.md), ADR-0099). Agent-driven local drill work only with explicit user go.
 - All drill workflows share the `drill` concurrency group (queued, not cancelled).
 - Allowed non-GitHub exceptions: bootstrap stack (`terraform/bootstrap`, ADR-0096), logged break-glass runbook, one-time prod DB seed (explicit in-session user go).
 - Enforcement is by credentials: prod-write keys live only in the GitHub `prod` environment (ADR-0100); keep none in `terraform/.env`.

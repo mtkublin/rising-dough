@@ -121,8 +121,8 @@ removed only when `pgrep -fl pytest` shows no run.
 ### Heavy work goes to GitHub where a workflow exists
 
 More than ~2 min of local CPU and a workflow can run it: use the workflow, watched with a
-background `gh run watch`. E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
-pushes its branch when its steps are done, and the reviewer reads that run for the item's sha.
+background `gh run watch`. E2e: the PR workflow (`pr.yml`, `workflow_dispatch` with the branch as `--ref`; until `pr.yml` is on `main`, the draft PR's `ci.yml`/`e2e.yml` run) runs it; the implementer
+pushes its branch when its steps are done, and the reviewer reads the run for the item's sha. No push trigger on `wi/**` branches.
 Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
 
