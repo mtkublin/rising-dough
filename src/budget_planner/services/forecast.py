@@ -406,6 +406,7 @@ def _month_flow_sums(
         today=today,
         include_overdue=True,
         overdue_on=start,
+        due_today_overdue=True,
     ):
         ccy = acct_ccy.get(item.account_id)
         if ccy is None:
