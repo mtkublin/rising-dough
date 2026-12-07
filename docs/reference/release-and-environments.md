@@ -38,8 +38,8 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Drill (release only)
 
-- The drill runs at release only, in `release.yml` before `tf-apply-prod`: no PR drill, `drill-gate` retired ([ADR-NNNN](../adr/NNNN-ci-shape-release-drill-and-single-pr-gate.md), supersedes ADR-0121). A failed drill blocks the release; fix forward on `main`.
-- Until T-CS19 (#421), the bullets below describe `mode=gate`; the same phases then run in the release.
+- The drill runs at release only, in `release.yml` before `tf-apply-prod`: no PR drill, `drill-gate` retired ([ADR-NNNN](../adr/NNNN-ci-shape-release-drill-and-single-pr-gate.md), supersedes ADR-0121). A failed drill blocks the release (fix forward).
+- Until T-CS19 (#421) the bullets below describe `mode=gate`.
 
 - Drill workflows are `workflow_dispatch` only and share the `drill` concurrency group (queued, never cancelled); `restore-drill.yml` joins it. Check no drill run is queued or running before a dispatch (ADR-0099 §3, amendment 2026-11-07 T-D98).
 - `mode=gate` (default) is the pre-merge validation: always torn down once apply was attempted, posts commit status `drill-gate` on the dispatched SHA. `mode=explore` takes `ttl_minutes` (default 60) and `keep`, never posts a status (ADR-0099 amendment T-D98).
