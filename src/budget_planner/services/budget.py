@@ -552,12 +552,7 @@ def _month_totals(
 
 
 def net_remaining_minor(unspent_minor: int, committed_minor: int) -> int:
-    """The netted rule core: budget left after spend, minus what is committed (may be < 0).
-
-    Today's ``MonthTotals.remaining_minor`` is exactly this; every forecast row floors it
-    via ``planned_budget_minor`` (F5.5, #405 D1/D2). Overspent or over-committed categories
-    reduce the total; there is no per-category floor.
-    """
+    """Netted rule core (may be < 0): Today's ``remaining_minor``; forecast rows floor it (#405)."""
     return unspent_minor - committed_minor
 
 
@@ -571,10 +566,7 @@ def netted_remaining_minor(
     spent_by_cat: Mapping[int, int],
     committed_by_cat: Mapping[int, int],
 ) -> int:
-    """PLANNED BUDGET of one window: ``max(sum(budget - spent - committed), 0)`` per budgeted cat.
-
-    Categories without a budget (``None``) do not take part.
-    """
+    """One window's PLANNED BUDGET: ``max(sum(budget - spent - committed), 0)``, budgeted cats."""
     budgeted = [(cat_id, amount) for cat_id, amount in budget_by_cat.items() if amount is not None]
     return planned_budget_minor(
         net_remaining_minor(
