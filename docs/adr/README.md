@@ -102,6 +102,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0175 | [A UI Reviewer That Checks Every UI Change Against Layered Design References](0175-ui-reviewer-layered-design-references.md) (amends ADR-0155 §6; relates to ADR-0107, ADR-0130, ADR-0147, ADR-0150) |
 | 0176 | [The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place](0176-payday-period-boundary-is-planned-anchor-date.md) (Proposed; supersedes the window rule of ADR-0041 and ADR-0138 §4) |
 | 0177 | [CI Shape: Release-Only Drill, One PR Workflow, One Required Check](0177-ci-shape-release-drill-and-single-pr-gate.md) (supersedes ADR-0121; amends ADR-0099, ADR-0140) |
+| 0176 | [The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place](0176-payday-period-boundary-is-planned-anchor-date.md) (Accepted; supersedes the window rule of ADR-0041 and ADR-0138 §4) |
 
 ## Historical
 
