@@ -24,18 +24,18 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 
 ## Testing and CPU (ADR-0150 §5, §6)
 - Run ONLY the test files your steps name: `uv run pytest <file> -q --no-cov -p no:xdist`. No suites (`tests/unit`, `tests/integration`, `tests/contract`, `tests/e2e`), no `just test`, no `just ci`, never `-n auto`. The wave tester runs the suite after merge.
-- E2e: at most 4 local runs of the e2e files the brief names, each under the lock. Then, and in any case when your steps are done: `git push -u origin wi/<MAIN>/<ID>`; `e2e.yml` runs on the push. Find it with `gh run list --workflow e2e.yml --branch wi/<MAIN>/<ID> --limit 1` and watch it in the background. Report its run id and result under `CHECKS`.
+- E2e: at most 4 local runs of the e2e files the brief names, each under the lock. Then, and in any case when your steps are done: `git push -u origin wi/<MAIN>/<ID>`; the e2e run starts on the push. Never wait for CI and never watch a run (the guard denies it): the orchestrator's watcher tracks it. DONE means pushed. Note the run id if one exists (`gh run list --workflow e2e.yml --branch wi/<MAIN>/<ID> --limit 1`, read once) and report it on the `E2E:` line.
 - The guard (`scripts/ci/agent_guard.py`) denies out-of-scope runs, foreground waits and heavy work past your budget. A deny reason names the allowed path: take it. Never reword a command to get past the guard.
 - Commit with `git commit -F <msg file>`, as a plain command (all hooks on; the pytest hook is a no-op on wi/* by itself) (no `&&` chain; the worktree guard refuses a chained commit). Never `--no-verify`. Commit-message files go in the session scratchpad under `<ID>/`.
 - Hooks fail (ruff, mypy, import-linter, sqlfluff, djlint, stylelint, bandit, detect-secrets): fix and commit again. ruff-format rewrote files: `git add` them and commit again.
 - Before the final commit: `git merge --no-edit <MAIN>`, resolve keeping both sides, then `just guards`, `uv run lint-imports`, `uv run ruff check src tests`, `uv run mypy src tests` (a clean merge runs no hooks).
 - Heavy lock: only for a local e2e file run (single-file pytest takes none). The brief names it. One call: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` in a background Bash call (`run_in_background: true`; it may wait, you are re-invoked when it exits). The lock is freed when the command exits; exit 75 means it stayed busy. `mkdir`/`rmdir` lock files are denied.
-- Waits: anything that waits (lock, server start, `gh run watch`, a long run) goes in a background Bash call. A foreground `sleep` over 30 s is denied.
+- Waits: anything that waits (lock, server start, a long run) goes in a background Bash call. A foreground `sleep` over 30 s is denied.
 
 ## Limits
 - `data/budget.sqlite` is PRODUCTION: never open, read in write mode, migrate or seed it. Scratch DBs under the scratchpad or `data/demo.sqlite` only.
 - Commit subjects: `<type>(<ID>): ...`; the last commit body line is `Closes #<n>` (feat, fix, docs, refactor, test, chore, ci, perf, build).
-- Runtime: the item is sized under ~1 h. Past ~45 min, or looping (lock waits, conflicts, hook retries): commit what is green and report the rest as `PARTIAL`. At 60 min of active time the guard stops your test runs and locks. No gold-plating beyond the brief.
+- Runtime: the item is sized under ~1 h. Past ~45 min, or looping (lock waits, conflicts, hook retries): commit what is green and report the rest as `PARTIAL`. `PARTIAL` means brief steps not done, never "CI pending". At 60 min of active time the guard stops your test runs and locks. No gold-plating beyond the brief.
 - Autonomous: never stop to ask for confirmation (the prod DB is the only exception). A real blocker: `STATUS: BLOCKED` with the question under `QUESTIONS`.
 
 ## Report (end your final message with exactly this block, then optional prose)
@@ -46,6 +46,7 @@ SHA: <git rev-parse HEAD>
 STEPS:
   1. <step> -> <check command> rc=<n>
 CHECKS: <command> rc=<n>; ...
+E2E: pending <run id> | none
 SEARCHED/REUSED/NEW_HELPER: <queries>; <symbols>; <name + why, registered yes/no | none>
 ALLOWLISTS: <file: -n entries | none>
 LEFT: <what remains | none>

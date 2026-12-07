@@ -77,6 +77,8 @@ _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
+_MESSAGE_OPT = re.compile(r"^(?:--message|--body|--title|-[A-Za-z]*[mbt])$")
+_MESSAGE_EQ = re.compile(r"^(--message|--body|--title)=(.*)$", re.S)
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
 _RETIRED = re.compile(
@@ -99,6 +101,11 @@ WAIT_REASON = (
     "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
     "Allowed, with run_in_background: true: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
+CI_WATCH_REASON = (
+    "agent_guard: role agents never watch CI (ADR-0177 §2): report now, the orchestrator's "
+    "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
+    "once, allowed: `gh run view <id> --json conclusion,headSha`"
 )
 LOCK_REASON = (
     "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
@@ -223,13 +230,31 @@ def _splits_amp(command: str, i: int) -> bool:
 
 def _raw_words(segment: str) -> list[str]:
     """Words with their quotes kept, so a quoted `">x"` stays distinguishable from a redirect."""
-    lexer = shlex.shlex(segment, posix=False)
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    try:
-        return list(lexer)
-    except ValueError:
-        return segment.split()
+    words: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(segment):
+        ch = segment[i]
+        if ch == "\\" and quote != "'":  # an escaped quote does not end or start a string
+            buf.append(segment[i : i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch.isspace():
+            if buf:
+                words.append("".join(buf))
+                buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        words.append("".join(buf))
+    return words
 
 
 def _unquote(word: str) -> str:
@@ -372,10 +397,50 @@ def too_many_workers(segment: str) -> bool:
     return False
 
 
+def _plain_text(word: str) -> bool:
+    """A fully quoted word that cannot run anything: single-quoted, or double-quoted with no
+    `$(` and no backtick (those execute inside double quotes)."""
+    if word[:1] not in ("'", '"') or word[-1:] != word[:1] or word == word[:1]:
+        return False
+    return word[0] == "'" or not ("$(" in word or "`" in word)
+
+
+def _strip_messages(segment: str) -> str:
+    """Empty the quoted value of a message option (`-m`, `--message`, `-b`, `--body`, `-t`,
+    `--title`) of a git or gh command: a commit or PR text that mentions `sleep 60` is data.
+    Every other quoted string stays in the scan (`bash -c '...'`, `git -c alias.x='!sleep 9'`)."""
+    words = _raw_words(segment)
+    if not words or _unquote(words[0]) not in ("git", "gh"):
+        return segment
+    out: list[str] = []
+    after_opt = False
+    for word in words:
+        eq = _MESSAGE_EQ.match(word)
+        if after_opt and _plain_text(word):
+            out.append('""')
+        elif eq is not None and _plain_text(eq.group(2)):
+            out.append(f'{eq.group(1)}=""')
+        else:
+            out.append(word)
+        after_opt = _MESSAGE_OPT.match(word) is not None
+    return " ".join(out)
+
+
+def unquoted(text: str) -> str:
+    """Wait-scan text: only quoted message-option values of git/gh are emptied."""
+    return "\n".join(_strip_messages(seg) for seg in segments(text))
+
+
+def watches_ci(text: str) -> bool:
+    """Whether an (unquoted, heredoc-free) command runs `gh run watch`."""
+    return bool(_GH_WATCH.search(unquoted(text)))
+
+
 def foreground_wait(text: str) -> bool:
-    if _LOOP_WAIT.search(text) or _GH_WATCH.search(text):
+    plain = unquoted(text)
+    if _LOOP_WAIT.search(plain):
         return True
-    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(text))
+    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(plain))
 
 
 def advance(state: AgentState, now: float) -> AgentState:
@@ -486,8 +551,11 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
         return Decision(None)
     text = strip_heredocs(command)
     parts = segments(text)
-    early = lock_reason(text) or (
-        WORKERS_REASON if any(too_many_workers(p) for p in parts) else None
+    early = (
+        CI_WATCH_REASON
+        if watches_ci(text)
+        else lock_reason(text)
+        or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
     )
     if early:
         return Decision(early)
