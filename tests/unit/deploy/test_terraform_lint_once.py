@@ -26,7 +26,6 @@ CALLS: dict[tuple[str, str], bool] = {
     ("replace-rehearsal.yml", "apply-replace"): False,
     ("replace-rehearsal.yml", "teardown"): False,
     ("rollback.yml", "apply"): True,
-    ("drill-destroy.yml", "destroy"): False,
     ("drill-sweeper.yml", "destroy"): False,
 }
 
