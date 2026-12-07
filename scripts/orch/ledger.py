@@ -14,6 +14,7 @@ charter set <class>... | status [--line]``.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import subprocess
@@ -195,8 +196,8 @@ def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if args.cmd == "item":
         return _item_add(state, args) if args.sub == "add" else _item_move(state, args, now)
     if args.cmd == "charter":
-        import tomllib  # noqa: PLC0415  # lazy: hook runs under bare python3 (3.9 floor)
-
+        # lazy: the hook runs under bare python3 (3.9 floor), which has no tomllib
+        tomllib = importlib.import_module("tomllib")
         known = tomllib.loads(RISK_CLASSES.read_text())
         bad = [c for c in args.classes if c not in known]
         if bad:
