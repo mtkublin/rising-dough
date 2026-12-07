@@ -131,6 +131,26 @@ def test_fx_health_is_public_head_capable_and_read_only(
     assert audit_count(db, "fx_rate") == before
 
 
+@covers("GET /health/host")
+def test_host_health_is_public_head_capable_and_disabled_outside_production(
+    anon_client: TestClient,
+) -> None:
+    r = anon_client.get("/health/host", follow_redirects=False)
+    assert r.status_code == 200
+    assert (r.json()["status"], r.json()["level"]) == ("disabled", "critical")
+    assert anon_client.head("/health/host").status_code == 200
+
+
+@covers("GET /health/host/warning")
+def test_host_warning_health_is_public_head_capable_and_disabled_outside_production(
+    anon_client: TestClient,
+) -> None:
+    r = anon_client.get("/health/host/warning", follow_redirects=False)
+    assert r.status_code == 200
+    assert (r.json()["status"], r.json()["level"]) == ("disabled", "warning")
+    assert anon_client.head("/health/host/warning").status_code == 200
+
+
 @covers("GET /health/replication")
 def test_replication_health_is_public_and_head_capable(anon_client: TestClient) -> None:
     r = anon_client.get("/health/replication", follow_redirects=False)

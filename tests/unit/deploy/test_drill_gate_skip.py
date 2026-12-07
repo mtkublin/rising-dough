@@ -37,7 +37,7 @@ skip = _load()
         ["docs/adr/0121-x.md"],
         ["docs/plans/v3/tasks.md", "docs/CHANGELOG.md"],
         ["docs/diagram.png"],
-        ["docs/requirements.md", "docs/plans/v3/runbooks/drill.md"],
+        ["docs/requirements.md", "docs/reference/runbooks/drill.md"],
     ],
 )
 def test_non_deploy_changes_skip(paths: list[str]) -> None:
@@ -86,7 +86,7 @@ def test_non_deploy_changes_skip(paths: list[str]) -> None:
         "notes/idea.md",
         "./docs/x.md",
         "SRC/x.md",
-        "docs/plans/v3/runbooks/restore-log.md",
+        "docs/reference/runbooks/restore-log.md",
     ],
 )
 def test_deploy_relevant_paths_gate(path: str) -> None:
@@ -255,12 +255,14 @@ def test_missing_classifier_yields_gate_and_exits_zero(tmp_path: Path) -> None:
 
 # docs/ paths that appear only in comments or messages of .github/ and scripts/ci/.
 REFERENCE_ONLY_DOCS = {
-    "docs/plans/v3/runbooks/disaster-recovery.md",
-    "docs/plans/v3/runbooks/drill.md",
-    "docs/plans/v3/runbooks/key-rotation.md",
+    "docs/reference/runbooks/disaster-recovery.md",
+    "docs/reference/runbooks/drill.md",
+    "docs/reference/runbooks/key-rotation.md",
     # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot names, never read by a pipeline.
     "docs/CHANGELOG.md",
     "docs/adr/README.md",
+    # scripts/ci/check_item.py (T-Q326): orchestrator DoD hotspot name, never read by a pipeline.
+    "docs/requirements.md",
     # scripts/ci/check_handoff.py (T-DW04): named in its docstring; no pipeline runs it.
     "docs/design/handoff-template.md",
 }

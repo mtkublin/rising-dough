@@ -71,6 +71,7 @@ def plan(
             horizon=horizon,
             choices=plan_data.FORECAST_HORIZON_CHOICES,
         )
+        ctx["unconverted_note"] = plan_data.forecast_rate_note(conn, user_id, settings, today_d)
         return render(request, "pages/plan/forecast.html", nav_current="plan", **ctx)
     ctx["analytics"] = plan_data.analytics_page_for(
         conn, user_id, picked, request.query_params, settings=settings

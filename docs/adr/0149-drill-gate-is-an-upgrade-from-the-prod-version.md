@@ -1,9 +1,9 @@
 # ADR-0149: The Drill Gate Upgrades a Running Host From the Prod Version
 
-- **Status**: Accepted (2026-11-23; implementation T-Q306)
+- **Status**: Accepted (2026-11-23; implementation T-Q306); frozen 2026-12-04 (T-DD11): current rules in [reference/release-and-environments.md](../reference/release-and-environments.md)
 - **Date**: 2026-11-23
 - **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (PR merge gate; replaces the interim note of the 2026-11-22 T-Q305 amendment)
-- **Relates to**: [ADR-0071](0071-production-startup-migrations.md) §3–§4, [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0115](0115-drill-vm-is-exclusive-drill-lock.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md), [ADR-0127](0127-safe-prod-vm-replacement.md) §7, [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md), [ADR-0135](0135-per-drill-age-keypair-in-terraform.md)
+- **Relates to**: [ADR-0071](0071-production-startup-migrations.md) §3–§4, [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0115](0115-drill-vm-is-exclusive-drill-lock.md), [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md), [ADR-0127](0127-safe-prod-vm-replacement.md) §7, [ADR-0132](0132-ci-environments-split-by-data-sensitivity.md), [ADR-0135](historical/0135-per-drill-age-keypair-in-terraform.md)
 - **Task**: T-Q306 (re-scoped)
 
 ## Context
@@ -62,7 +62,7 @@
 - **Verdict.** `gate-result` posts `success` only when every phase job that ran succeeded (rollback jobs are required on the in-place path and skipped by design on a replacement). A failure names the first failing phase (`ci/build`, `baseline`, `seed`, `upgrade`, `rollback`) within 140 characters.
 - **TTL** for the gate is 240 minutes (was 90): three gated applies plus the longer run; the real run time is not measured yet and is to be tightened after the first runs (T-Q306).
 - The gate now needs up to three approvals of the gated `drill` environment (baseline, upgrade, rollback applies), plus the SSH jobs if `drill` is gated for them as well.
-- **Amendment 2026-11-23 (T-Q306f).** The last bullet is stale: the `drill` environment has no required reviewers today, so the gate needs no approvals. First measured run: 22 min 24 s (run 45247014045, in-place path); the 240 min TTL stays a generous backstop. `detect` names its secrets explicitly (`toJSON(secrets)` in a dispatched workflow's own job aborts the dispatch with `action_required`). Runbook: `docs/plans/v3/runbooks/deploy.md`, "What the drill gate proves".
+- **Amendment 2026-11-23 (T-Q306f).** The last bullet is stale: the `drill` environment has no required reviewers today, so the gate needs no approvals. First measured run: 22 min 24 s (run 45247014045, in-place path); the 240 min TTL stays a generous backstop. `detect` names its secrets explicitly (`toJSON(secrets)` in a dispatched workflow's own job aborts the dispatch with `action_required`). Runbook: `docs/reference/runbooks/deploy.md`, "What the drill gate proves".
 
 ## Implementation note 2026-11-23 (T-Q306g)
 

@@ -1,6 +1,8 @@
 # Guard docstrings and teaching messages are prose; long lines are intentional.
 # ruff: noqa: E501
-"""INV-10: one missing FX rate (EUR to PLN, nothing cached) degrades the same way everywhere (Q-007, ADR-0139)."""
+"""INV-10: one missing FX rate (EUR to PLN, nothing cached) degrades by one policy (Q-007, ADR-0139).
+
+Budget conversion raises; Accounts, Today and the forecast leave the account out (T-UR69, T-UR100)."""
 
 from __future__ import annotations
 
@@ -46,4 +48,4 @@ def test_missing_rate_degrades_consistently(seeded: sqlite3.Connection) -> None:
             outcomes[name] = "returns"
         except Exception as exc:
             outcomes[name] = type(exc).__name__
-    assert set(outcomes.values()) == {"FxUnavailableError"}, outcomes
+    assert outcomes == {"budget": "FxUnavailableError", "today": "returns", "forecast": "returns"}

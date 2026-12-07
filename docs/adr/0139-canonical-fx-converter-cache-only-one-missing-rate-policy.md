@@ -34,4 +34,8 @@ Four converter copies (`web/today_data.py`, `web/routers/forecast.py`, the budge
 
 ## Amendment 2026-11-22 (T-Q290)
 
-The refresh path and provider are replaced by [ADR-0145](0145-nbp-table-a-daily-fx-refresh-in-app-task.md): NBP table A through the `RateSource` port, refreshed by an in-app daily task and the CLI via `services/fx.refresh_rates` (a new signature, see ADR-0145). `RateFetcher` and the frankfurter adapter are gone. The cache-only converter and the missing-rate policy are unchanged.
+The refresh path and provider are replaced by [ADR-0145](historical/0145-nbp-table-a-daily-fx-refresh-in-app-task.md): NBP table A through the `RateSource` port, refreshed by an in-app daily task and the CLI via `services/fx.refresh_rates` (a new signature, see ADR-0145). `RateFetcher` and the frankfurter adapter are gone. The cache-only converter and the missing-rate policy are unchanged.
+
+## Amendment 2026-12-03 (T-UR69, T-UR100)
+
+Section 3 allows a surface to *omit* a figure it cannot compute. Accounts (T-UR69), Today and the Plan forecast tab (T-UR100) use that: an account whose currency has no cached rate is left out of their totals, together with its transactions and its planned and recurring rows (balances, budget spent, committed and left, the forecast series). The page shows the note "rate unavailable for <CCY>: left out of totals", so the omission is visible. This is omission, not substitution: no rate 1, no native amount, no figure invented for the account. The mechanism is `FxConverter.has_rate` and the `skip_unconvertible` parameter (default `False`); Budget and Plan budget still answer 503 (`FxUnavailableError`), Plan year does no FX conversion (`services/budget.yearly_grid` reads only budget tables, and FX503 verified a 200 with an unrated account that has transactions), and Plan analytics is not verified. The missing-rate policy is otherwise unchanged.

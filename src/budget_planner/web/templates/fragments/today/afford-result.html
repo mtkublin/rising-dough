@@ -1,5 +1,6 @@
 {# fragment: today/afford-result
-   Inputs: afford (view_models.AffordPanel with a result). The swap target of GET /today/afford. #}
+   Inputs: afford (view_models.AffordPanel), base_ccy; oob (endpoint answer only: the field rides along).
+   The swap target of GET /today/afford; 200 or 422 (message in #afford-error, field linked to it). #}
 <output class="rd-afford__output"
         id="afford-result"
         for="afford"
@@ -10,5 +11,10 @@
     {% else %}
       <span class="rd-afford__result">→ per day becomes {{ afford.result.per_day }} <span class="rd-muted">({{ afford.result.delta_arrow }} {{ afford.result.delta }})</span></span>
     {% endif %}
+  {% elif afford.invalid %}
+    <span class="rd-field__error" id="afford-error">▲ {{ afford.message }}</span>
   {% endif %}
 </output>
+{% if oob is defined and oob %}
+  {% include "fragments/today/afford-input.html" %}
+{% endif %}

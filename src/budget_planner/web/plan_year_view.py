@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from budget_planner.domain import category_colors
 from budget_planner.domain.money import format_figure, format_major
 from budget_planner.services import budget as budget_service
 from budget_planner.web.view_models import (
@@ -164,6 +165,7 @@ class YearPage:
     scope_labels: Mapping[
         str, str
     ]  # the editor's chip texts (``tier_labels``, one source with the dialog)
+    color_rules: str = ""  # nonce'd style rules for custom category hues (presets need none)
 
 
 def _cell(
@@ -269,6 +271,9 @@ def year_page(
         period=year_period(selected),
         reload_url=f"{YEAR_TAB_URL}{selected}",
         scope_labels=tier_labels(current_month),
+        color_rules=category_colors.color_rules(
+            (*(r.category_color for r in budgeted), *(u.category_color for u in unset))
+        ),
     )
 
 

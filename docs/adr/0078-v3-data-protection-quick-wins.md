@@ -4,7 +4,7 @@
 - **Date**: 2026-11-04
 - **Amends**: [ADR-0034](0034-v3-sqlite-replication-litestream.md) §3 (replica encryption, retention ceiling), [ADR-0071](0071-production-startup-migrations.md) (pre-migration backup pruning by age). Extends T-D06 structured logging with a redaction processor (§5).
 - **Related**: [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md) (admin must not see user data), [ADR-0076](0076-session-hardening-absolute-cap-step-up-hashed-ids.md) (session hardening), [ADR-0079](0079-v4-threat-model-and-data-protection-goals.md) (v4 threat model; this ADR is its v3 down-payment)
-- **Tasks**: T-D54..T-D61 (`docs/plans/v3/phase-5-data-protection/`)
+- **Tasks**: T-D54..T-D61 ([plan, deleted](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v3/phase-5-data-protection/))
 
 ## Context
 
@@ -23,7 +23,7 @@ Findings that drive this ADR:
 
 ## Decision
 
-All items are v3 scope, grouped as **Phase 5 — Data-protection quick wins** in `docs/plans/v3/tasks.md`. None of them changes user-visible behaviour except §2 (back-button after logout shows a fresh login instead of cached data).
+All items are v3 scope, grouped as **Phase 5 — Data-protection quick wins** in the T-D56 issue. None of them changes user-visible behaviour except §2 (back-button after logout shows a fresh login instead of cached data).
 
 ### 1. Audit tail is owner-scoped (T-D54)
 
@@ -79,7 +79,7 @@ Set in `db/connection.py` next to the Litestream PRAGMAs (ADR-0034 §2). Deleted
 
 ### 8. Data inventory and operator-visibility statement (T-D61)
 
-New `docs/plans/v3/runbooks/data-inventory.md`. It lists every place user data or secrets live, with retention and protection: live DB and WAL, Litestream bucket, pre-migration backups, drill host, Caddy and app logs, Terraform state (secrets, no user data), cloud-init user-data, and the browser (after §2).
+New `docs/reference/runbooks/data-inventory.md`. It lists every place user data or secrets live, with retention and protection: live DB and WAL, Litestream bucket, pre-migration backups, drill host, Caddy and app logs, Terraform state (secrets, no user data), cloud-init user-data, and the browser (after §2).
 
 It ends with a plain-language **"what the operator can technically see in v3"** statement, which is honest: the operator with host access can read everything. That statement is the baseline v4 improves on. It's also the text to share with users.
 

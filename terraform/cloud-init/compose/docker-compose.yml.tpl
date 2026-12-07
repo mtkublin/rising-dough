@@ -126,6 +126,14 @@ services:
       - /var/lib/budget-planner/replication:/status:rw
     networks:
       - edge_v2
+    # T-PR03: the probe writes every 5 min (ADR-0119); unhealthy when the status
+    # file is missing or older than 900 s. busybox stat/date only.
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /status/status.json && test $$(( $$(date +%s) - $$(stat -c %Y /status/status.json) )) -lt 900"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
     depends_on:
       litestream-restore:
         condition: service_completed_successfully

@@ -47,6 +47,12 @@ fail() {
     echo "FAILED: $1. The merge commit is left in place (not reset, not pushed, nothing pruned)." >&2
     exit 1
 }
+# Draft ADRs (docs/adr/NNNN-*.md) get their number here (ADR-0156 section 8, same as `just adr-number`).
+uv run python scripts/adr_number.py || fail "adr_number.py"
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    git add -u
+    env SKIP=pytest-fast git commit -q -m "chore(${id}): number ADR drafts" || fail "ADR number commit"
+fi
 just guards || fail "just guards"
 uv run lint-imports || fail "lint-imports"
 uv run ruff check src tests || fail "ruff check"

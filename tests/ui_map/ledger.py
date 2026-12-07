@@ -104,9 +104,8 @@ def day_heads(source: _html.Source) -> list[str]:
 
 
 def color_rules(source: _html.Source) -> str:
-    """CSS rules of the table's nonce'd style blocks (custom category hues), whitespace-free."""
-    root = _html.resolve_one(source, by_id("ledger-table"))
-    return "".join("".join(style.get_text().split()) for style in root.find_all("style"))
+    """CSS rules the table carries as inert data (custom category hues), whitespace-free."""
+    return _html.color_rules(_html.resolve_one(source, by_id("ledger-table")))
 
 
 def chips(source: _html.Source) -> dict[str, str | None]:

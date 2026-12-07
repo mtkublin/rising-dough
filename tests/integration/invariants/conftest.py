@@ -7,7 +7,7 @@ one linked planned row, recurring rules), migrated to head; each invariant adds 
 The production database is never referenced (CLAUDE.md Databases). The services read ``get_settings()`` internally, so
 the fixture points ``BUDGET_DATABASE_URL`` at the scratch copy and clears the settings cache around the test.
 
-Coverage of Track A (``docs/plans/quality-audit/repro/A``): the 16 differential invariants are
+Coverage of audit Track A: the 16 differential invariants are
 INV-1, INV-2, INV-3a/3b/3c, INV-4a/4b, INV-5, INV-6a/6b/6c, INV-7, INV-8a/8b, INV-9, INV-10.
 Fifteen are tests in this package. INV-6c (a static count of hard-coded ``/ 100`` in templates and Python) is
 deliberately not a test here: it fails today (51 template sites) and a strict ``xfail`` would need a new

@@ -9,24 +9,29 @@ added suppressions and new top-level definitions (canonical-concept names flagge
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
 Usage: check_item.py --item <ID> [--work <branch>] [--owned <glob> ...]
-                     [--hotspots <glob> ...] [--allow-framework-rows]
+                     [--hotspots <glob> ...] [--allow-framework-rows] [--issue <n>]
        --work defaults to the current branch; when that is already ``wi/<work>/<ID>``
        the work branch is taken from it (never ``wi/wi/...``).
        --hotspots: scribe-owned files this item may touch (merged into the allowed set,
        reported separately). --allow-framework-rows: growth of ``[[framework]]``
        allowlist rows (permanent, ADR-0130 list) is WARN instead of FAIL.
+       --issue: also check the GitHub issue (T-DD10, docs-diet): a commit says
+       ``Closes #n``, every acceptance criterion is ticked, the declared docs impact is present.
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import importlib.util
 import re
 import subprocess  # nosec B404
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
 
 HOTSPOTS = ("docs/CHANGELOG.md", "docs/adr/README.md", "docs/plans/*/tasks.md")
 ALLOWLISTS = "tests/architecture/allowlists/"
@@ -40,6 +45,16 @@ _CANONICAL = re.compile(
     r"convert|month|period|today|now|sign|parse|total|fx|rate|money|format|round|minor|major|balance|fortune|occurrence|tier",
     re.IGNORECASE,
 )
+FROZEN_ADRS = "tests/architecture/data/frozen_adrs.toml"
+_STATUS_LINE = re.compile(r"^\s*-\s*\*\*Status\*\*:")
+_IMPACT_GLOBS = (
+    "pyproject.toml",
+    "uv.lock",
+    ".github/workflows/*",
+    "terraform/*",
+    "src/*/ports.py",
+)
+_ADAPTERS = "src/budget_planner/adapters/*"
 _CANONICAL_TAG = " (canonical concept: check the Canonical modules table)"
 
 
@@ -142,6 +157,169 @@ def check_audit(changed: Sequence[str], added: Sequence[str]) -> Finding:
     return Finding("FAIL", "audit", detail)
 
 
+_ADR_NEW = re.compile(r"^docs/adr/\d{4}-.+\.md$")
+
+
+def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[str]) -> Finding:
+    """The issue's declared docs impact is present in the diff."""
+    rules = {
+        "adr-new": ("a new docs/adr/NNNN-*.md", any(_ADR_NEW.match(p) for p in added)),
+        "adr-amend": (
+            "a changed docs/adr/*.md",
+            any(fnmatch.fnmatch(p, "docs/adr/*.md") for p in changed),
+        ),
+        "requirements": ("a changed docs/requirements.md", "docs/requirements.md" in changed),
+        "reference": (
+            "a changed docs/reference/**",
+            any(p.startswith("docs/reference/") for p in changed),
+        ),
+    }
+    value = docs_impact.strip()
+    if value == "none":
+        return Finding("PASS", "docs-impact", "none declared")
+    if value not in rules:
+        return Finding("FAIL", "docs-impact", f"unknown docs impact: {value or '(empty)'}")
+    need, present = rules[value]
+    if present:
+        return Finding("PASS", "docs-impact", value)
+    return Finding("FAIL", "docs-impact", f"{value} declared but the diff has no {need}")
+
+
+_LINK_TARGET = re.compile(r"\]\([^)]*\)")
+
+
+def _strip_targets(line: str) -> str:
+    return _LINK_TARGET.sub("]()", line)
+
+
+def _hunk_is_status_or_links(hunk: Sequence[str]) -> bool:
+    """A hunk of signed lines changes only status lines or markdown link targets."""
+    removed = [line[1:] for line in hunk if line.startswith("-")]
+    added = [line[1:] for line in hunk if line.startswith("+")]
+    if all(_STATUS_LINE.match(line) for line in (*removed, *added)):
+        return True
+    if len(removed) != len(added):
+        return False
+    return all(_strip_targets(o) == _strip_targets(n) for o, n in zip(removed, added, strict=True))
+
+
+def frozen_adr_problems(frozen: set[str], changed: Mapping[str, list[list[str]]]) -> list[str]:
+    """Frozen ADRs (docs-diet ADR section 7) change only the status line or link targets.
+
+    ``changed`` maps a path to its hunks; a hunk is its ``+``/``-`` prefixed lines.
+    """
+    problems: list[str] = []
+    for path, hunks in changed.items():
+        if not (path.startswith("docs/adr/") and path.endswith(".md")):
+            continue
+        if path[len("docs/adr/") : -len(".md")] not in frozen:
+            continue
+        if not all(_hunk_is_status_or_links(h) for h in hunks):
+            problems.append(
+                f"{path}: frozen ADR changed outside its status line and link targets "
+                "(edit docs/reference/ instead; ADR-0156 §7)"
+            )
+    return problems
+
+
+def check_frozen_adrs(frozen: set[str], changed: Mapping[str, list[list[str]]]) -> Finding:
+    problems = frozen_adr_problems(frozen, changed)
+    if problems:
+        return Finding("FAIL", "frozen-adrs", "; ".join(problems))
+    return Finding("PASS", "frozen-adrs", f"{len(frozen)} frozen")
+
+
+def _impact_hits(paths: Sequence[str]) -> list[str]:
+    return [p for p in paths if _matches(p, (*_IMPACT_GLOBS, _ADAPTERS))]
+
+
+def docs_impact_problems(paths: Sequence[str], impact: str | None) -> list[str]:
+    """Threshold heuristic (docs-diet ADR section 6): a structural change with impact none.
+
+    ``paths`` are the changed paths, with adapters listed only when the file is new.
+    ``impact`` is the issue's declared docs impact, or None when no issue was given.
+    """
+    hits = _impact_hits(paths)
+    if impact != "none" or not hits:
+        return []
+    return [
+        f"docs impact none but {', '.join(hits)} changed: "
+        "declare ADR new/amend or requirements, or justify in the issue"
+    ]
+
+
+def impact_paths(changed: Sequence[str], added: Sequence[str]) -> list[str]:
+    """Changed paths for the threshold heuristic: adapters count only as new files."""
+    return [p for p in changed if not fnmatch.fnmatch(p, _ADAPTERS) or p in added]
+
+
+def impact_findings(paths: Sequence[str], impact: str | None) -> list[Finding]:
+    """FAIL with a declared impact of none, WARN when no issue gave an impact."""
+    hits = _impact_hits(paths)
+    if not hits:
+        return []
+    if impact is None:
+        return [
+            Finding(
+                "WARN",
+                "docs-threshold",
+                f"{', '.join(hits)} changed: check the docs impact (run with --issue)",
+            )
+        ]
+    problems = docs_impact_problems(paths, impact)
+    if problems:
+        return [Finding("FAIL", "docs-threshold", "; ".join(problems))]
+    return [Finding("PASS", "docs-threshold", impact)]
+
+
+def check_issue_acceptance(ticks: Sequence[bool]) -> Finding:
+    """Every acceptance criterion line of the issue is ticked (``ticks``: check_issue.criteria)."""
+    if not ticks:
+        return Finding("FAIL", "issue-ac", "the issue has no acceptance criteria checklist")
+    open_n = list(ticks).count(False)
+    if open_n:
+        return Finding("FAIL", "issue-ac", f"{open_n} of {len(ticks)} criteria not ticked")
+    return Finding("PASS", "issue-ac", f"{len(ticks)} criteria ticked")
+
+
+def check_closes(messages: str, number: int) -> Finding:
+    """A commit message of the branch says ``Closes #n`` (also Fixes, Resolves)."""
+    pattern = re.compile(rf"(?i)\b(?:closes|fixes|resolves)\s+#{number}\b")
+    if pattern.search(messages):
+        return Finding("PASS", "closes", f"#{number}")
+    return Finding("FAIL", "closes", f"no commit says 'Closes #{number}'")
+
+
+def _issue_module() -> ModuleType:
+    """scripts/issues/check_issue.py (not a package): load it by path."""
+    path = Path(__file__).resolve().parents[1] / "issues" / "check_issue.py"
+    spec = importlib.util.spec_from_file_location("check_issue", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("check_issue", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def issue_findings(number: int, work: str, item: str) -> list[Finding]:
+    issue = _issue_module()
+    fields: dict[str, str] = issue.issue_fields(number, "")
+    branch = f"wi/{work}/{item}"
+    base = _git("merge-base", work, branch).strip()
+    changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+    added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
+    messages = _git("log", "--no-merges", "--format=%B", f"{base}..{branch}")
+    return [
+        check_closes(messages, number),
+        check_issue_acceptance(issue.criteria(fields.get("acceptance_criteria", ""))),
+        check_docs_impact(fields.get("docs_impact", ""), changed, added),
+        *impact_findings(
+            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None
+        ),
+    ]
+
+
 def added_lines(diff: str) -> list[tuple[str, str]]:
     """(path, text) for each added line of a unified diff with ``-U0``."""
     out: list[tuple[str, str]] = []
@@ -173,6 +351,31 @@ def definition_findings(lines: Sequence[tuple[str, str]]) -> list[Finding]:
             tag = _CANONICAL_TAG if _CANONICAL.search(name) else ""
             found.append(Finding("WARN", "new-def", f"{path}: {name}{tag}"))
     return found
+
+
+def changed_hunks(diff: str) -> dict[str, list[list[str]]]:
+    """Path -> hunks (``+``/``-`` prefixed lines) of a unified diff with ``-U0``."""
+    out: dict[str, list[list[str]]] = {}
+    path = ""
+    for raw in diff.splitlines():
+        if raw.startswith("--- "):
+            path = raw[6:] if raw.startswith("--- a/") else ""
+        elif raw.startswith("+++ "):
+            path = raw[6:] if raw.startswith("+++ b/") else path
+        elif raw.startswith("@@") and path:
+            out.setdefault(path, []).append([])
+        elif raw[:1] in "+-" and path and out.get(path):
+            out[path][-1].append(raw)
+    return out
+
+
+def load_frozen(text: str) -> set[str]:
+    return set(tomllib.loads(text).get("frozen", [])) if text else set()
+
+
+def split_z(output: str) -> list[str]:
+    """Split NUL-separated output of a `-z` command; paths may contain spaces."""
+    return [p for p in output.split("\0") if p]
 
 
 def _git(*args: str) -> str:
@@ -207,8 +410,8 @@ def run(
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
     rng = f"{base}..{branch}"
-    changed = _git("diff", "--name-only", base, branch).split()
-    added = _git("diff", "--name-only", "--diff-filter=A", base, branch).split()
+    changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+    added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
     subjects = _git("log", "--no-merges", "--format=%s", rng).splitlines()
     ahead = int(_git("rev-list", "--count", f"{work}..{branch}").strip())
     lists = [p for p in changed if p.startswith(ALLOWLISTS) and p.endswith(".toml")]
@@ -223,8 +426,11 @@ def run(
         for p in lists
     }
     lines = added_lines(_git("diff", "-U0", base, branch, "--", "*.py"))
+    frozen = load_frozen(_show(work, FROZEN_ADRS) or _show(branch, FROZEN_ADRS))
+    adr_diff = changed_hunks(_git("diff", "-U0", base, branch, "--", "docs/adr/*.md"))
     return [
         check_ahead(ahead),
+        check_frozen_adrs(frozen, adr_diff),
         check_owned(changed, [*owned, *hotspots]),
         check_hotspots(changed, owned, hotspots),
         check_subjects(subjects, item),
@@ -242,11 +448,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--owned", nargs="*", default=[])
     parser.add_argument("--hotspots", nargs="*", default=[])
     parser.add_argument("--allow-framework-rows", action="store_true")
+    parser.add_argument("--issue", type=int, default=0)
     args = parser.parse_args(argv)
     try:
         current = args.work or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
         work = resolve_work(current, args.item)
         findings = run(args.item, work, args.owned, args.hotspots, args.allow_framework_rows)
+        if args.issue:
+            findings += issue_findings(args.issue, work, args.item)
+        else:
+            branch = f"wi/{work}/{args.item}"
+            base = _git("merge-base", work, branch).strip()
+            changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+            added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
+            findings += impact_findings(impact_paths(changed, added), None)
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1

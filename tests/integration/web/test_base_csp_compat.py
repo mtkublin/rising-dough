@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
 from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup, Tag
@@ -40,6 +43,29 @@ def test_base_declares_htmx_config_and_today_attribute(client: TestClient) -> No
     meta = soup.find("meta", attrs={"name": "htmx-config"})
     assert isinstance(meta, Tag)
     assert '"allowEval": false' in str(meta["content"])
+    config = json.loads(str(meta["content"]))
+    assert config["attributesToSettle"] == ["class", "width", "height"]
     body = soup.body
     assert body is not None
     assert body.get("data-today-local")
+
+
+_WEB = Path(__file__).resolve().parents[3] / "src" / "budget_planner" / "web"
+_CSSOM_FILES = {"row-menu.js", "app-year-cell.js"}
+
+
+def test_no_inline_style_in_templates_or_js() -> None:
+    """Our markup stays free of inline styles (ADR-0113 2026-12-03, WEBKIT).
+
+    The CSP allows ``style-src-attr 'unsafe-inline'`` only for WebKit's own select styling.
+    """
+    templates = (_WEB / "templates").rglob("*.html")
+    assert [p.name for p in templates if re.search(r"\sstyle\s*=", p.read_text())] == []
+    offenders: list[str] = []
+    for js in (_WEB / "static").rglob("*.js"):
+        text = js.read_text()
+        if re.search(r"setAttribute\(\s*['\"]style|cssText", text):
+            offenders.append(js.name)
+        if js.name not in _CSSOM_FILES and re.search(r"\.style\.", text):
+            offenders.append(js.name)
+    assert offenders == []

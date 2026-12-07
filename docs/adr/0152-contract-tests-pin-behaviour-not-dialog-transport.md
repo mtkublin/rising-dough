@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (orchestrator, 2026-11-25; confirmed by the operator 2026-11-25, operator QA Q16)
 - **Date**: 2026-11-25
-- **Amends**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (the "behaviour is pinned by the harness" guardrail in `docs/plans/ui-redesign/README.md`)
+- **Amends**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) (the "behaviour is pinned by the harness" guardrail in https://github.com/mtkublin/rising-dough/issues/123)
 - **Related**: [ADR-0143](0143-htmx-event-and-error-flash-contract.md), [ADR-0120](0120-pre-commit-is-the-local-gate.md)
 - **Tasks**: T-UR00 family, T-UR04e (dialog shell), T-UR13 (finding source)
 
@@ -29,7 +29,7 @@ Other contract tests pin real behaviour and must not move, for example `test_arc
    - The commit body lists each old -> new assertion.
    - The reviewer checks that no item from rule 1 changed.
 4. **A behaviour pin that conflicts with the new UI** (for example a 204 that cannot close a dialog) keeps the behaviour. The dialog closes client-side through an `HX-Trigger` event handled by the shell's non-vendored script (`static/rd/js/app-toast.js`, ADR-0143). Changing the status is not the fix.
-5. **Out of scope**: anything in rule 1. Example: the unknown or foreign account delete no-op (audit finding F5) stays as it is until the operator decides. Amendment 2026-11-25: the operator decided (Q15, `docs/plans/ui-redesign/operator-decisions-2026-11-25.md`): 404, no toast, identical for unknown and foreign accounts (T-UR08c).
+5. **Out of scope**: anything in rule 1. Example: the unknown or foreign account delete no-op (audit finding F5) stays as it is until the operator decides. Amendment 2026-11-25: the operator decided (Q15, `https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/ui-redesign/operator-decisions-2026-11-25.md`): 404, no toast, identical for unknown and foreign accounts (T-UR08c).
 
 ## Consequences
 

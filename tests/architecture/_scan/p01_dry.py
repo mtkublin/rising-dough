@@ -21,7 +21,6 @@ import hashlib
 from collections import defaultdict
 
 from tests.architecture._scan._common import (
-    ROOT,
     func_qualnames,
     layer,
     parse,
@@ -30,7 +29,6 @@ from tests.architecture._scan._common import (
     write,
 )
 
-BASE = ROOT / "docs" / "plans" / "quality-audit" / "baseline"
 IGNORE_NAMES = {
     "main",
     "index",
@@ -105,7 +103,7 @@ def p01_ast() -> None:
             rows.append((f"{f}:{ln}", "clone-group", f"G{gid:02d} {q} ({n} lines) x{len(members)}"))
     write(
         "p01-clones-ast",
-        "P1 structurally identical function bodies (type-2 clones). Script: repro/inventory/p01_dry.py",
+        "P1 structurally identical function bodies (type-2 clones). Scanner: p01_dry.py",
         rows,
     )
     rows = []
@@ -118,6 +116,6 @@ def p01_ast() -> None:
                 )
     write(
         "p01-same-name",
-        "P1 function name defined in >= 2 modules (candidate parallel implementations). Script: repro/inventory/p01_dry.py",
+        "P1 function name defined in >= 2 modules (candidate parallel implementations). Scanner: p01_dry.py",
         rows,
     )

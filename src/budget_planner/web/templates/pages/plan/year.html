@@ -39,6 +39,9 @@
       <li>• one-off override</li>
       <li>– unset</li>
     </ul>
+    {% if year_page.color_rules %}
+      <span hidden data-color-rules="{{ year_page.color_rules }}"></span>
+    {% endif %}
     <div class="rd-table-scroll rd-year__scroll"
          tabindex="0"
          role="region"

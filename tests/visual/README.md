@@ -67,7 +67,7 @@ Recalibration rule: rerun the calibration (`visual-actual/self-clusters.txt` fro
 
 ## Working with this harness
 
-Limits and the run that found them: [run log, environment and process limitations](../../docs/runs/2026-11-26-handoff-reference-comparison.md#environment-and-process-limitations).
+Limits and the run that found them: the handoff reference comparison run (its run log was retired, T-DD06; see the PR description).
 
 - Use `visual.yml` on a pushed `wi/**` branch as the lab: `gh workflow run visual.yml --ref <branch>`.
 - Branch names must be `wi/<main>/<id>` (for example `wi/ui/sourdough/B2`); `merge-item` and `check-item` derive the item branch from the current branch.

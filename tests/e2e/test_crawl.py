@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control
+from tests.e2e.crawl.dom import Control, normalise_name
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -111,7 +111,7 @@ NOT_PAGES: dict[str, str] = {
 }
 
 # Real app bugs found by the crawl (not fixed here, ADR-0106 / T-UT07 notes).
-# (Empty today: T-D-UT07-1 was a crawler artefact, see docs/audits/2026-11-21-plan-year-crawl.md.)
+# (Empty today: T-D-UT07-1 was a crawler artefact, see ADR-0106.)
 # route -> (task id, substring identifying the problem, reason). The page test
 # ignores matching problems; ``test_known_bug`` re-crawls and xfails strictly,
 # so the day the bug is fixed the xfail turns into a failure and the entry must go.
@@ -182,7 +182,7 @@ def crawl_page(
         # run but not inventoried per page: whether a page activates the shell
         # control depends on run order, and the inventory must not.
         if via is None or not via.shell:
-            entry = control.inventory(via.name if via else None)
+            entry = control.inventory(normalise_name(via.name) if via else None)
             reason = skip_reason(control)
             if reason:
                 entry["skipped"] = reason
@@ -274,6 +274,13 @@ def test_known_bug(
     )
     needle = KNOWN_BUGS[route_template][1]
     assert not [p for p in problems if needle in p]
+
+
+def test_normalise_month_label() -> None:
+    """The period-picker trigger label must not leak the current month (T-UR108)."""
+    assert normalise_name("December 2026 \u25be") == "{month} \u25be"
+    assert normalise_name("2026 \u25be") == "2026 \u25be"
+    assert normalise_name("Jan") == "Jan"
 
 
 def test_inventory_covers_exactly_the_pages() -> None:
