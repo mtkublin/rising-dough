@@ -107,7 +107,7 @@ def test_double_submit_promotes_planned_once(
     assert theirs["promoted_to_txn_id"] is None
 
 
-def test_double_submit_never_promotes_same_recurring_occurrence_twice(
+def test_double_submit_promotes_same_recurring_occurrence_once(
     conn: sqlite3.Connection,
     settings: Settings,
     make_account: Callable[..., int],
@@ -124,16 +124,21 @@ def test_double_submit_never_promotes_same_recurring_occurrence_twice(
     first_due = conn.execute(
         "SELECT next_due FROM recurring_rules WHERE id = ?", (rule_id,)
     ).fetchone()["next_due"]
+    seen = date.fromisoformat(first_due)
     outcomes = _race(
         settings,
         lambda c: recurring_svc.promote_recurring(
-            c, USER_ID, rule_id, recurring_svc.PromotionEdits(), fx=formula_fx_of(c, USER_ID)
+            c,
+            USER_ID,
+            rule_id,
+            recurring_svc.PromotionEdits(),
+            fx=formula_fx_of(c, USER_ID),
+            expected_due=seen,
         ),
     )
 
-    # The loser re-reads the advanced next_due inside the lock and promotes the
-    # NEXT occurrence, never the same one twice.
-    assert outcomes == ["ok", "ok"]
+    # Both submits saw the same occurrence: one promotes it, the other is refused (T-MT13).
+    assert outcomes == sorted(["ok", recurring_svc.StaleOccurrenceError.__name__])
     dates = [
         r["promoted_from_recurring_date"]
         for r in conn.execute(
@@ -142,12 +147,10 @@ def test_double_submit_never_promotes_same_recurring_occurrence_twice(
             (rule_id,),
         )
     ]
-    first = date.fromisoformat(first_due)
-    second = date(first.year + (first.month == 12), first.month % 12 + 1, first.day)
-    third = date(second.year + (second.month == 12), second.month % 12 + 1, second.day)
-    assert dates == [first.isoformat(), second.isoformat()]
+    second = date(seen.year + (seen.month == 12), seen.month % 12 + 1, seen.day)
+    assert dates == [seen.isoformat()]
     nxt = conn.execute("SELECT next_due FROM recurring_rules WHERE id = ?", (rule_id,)).fetchone()
-    assert nxt["next_due"] == third.isoformat()
+    assert nxt["next_due"] == second.isoformat()
 
 
 def test_concurrent_reconcile_second_sees_first_adjustment(

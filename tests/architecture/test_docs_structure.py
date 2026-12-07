@@ -48,9 +48,13 @@ WORD_TOLERANCE = 0.05
 
 
 def unexpected_top_level(entries: Iterable[str], transitional: Iterable[str]) -> list[str]:
-    """Top-level names that are neither target nor transitional."""
+    """Top-level names that are neither target nor transitional.
+
+    Hidden names (``.DS_Store`` and other dotfiles) are OS or editor metadata, not docs
+    structure, so they are never reported.
+    """
     allowed = TARGET_TOP_LEVEL | set(transitional)
-    return sorted(e for e in entries if e not in allowed)
+    return sorted(e for e in entries if not e.startswith(".") and e not in allowed)
 
 
 def stale_transitional(entries: Iterable[str], transitional: Iterable[str]) -> list[str]:
@@ -232,6 +236,29 @@ def test_top_level_extra_dir_fails_and_stale_entry_fails() -> None:
     assert unexpected_top_level([*base, "runs"], ["runs"]) == []
     assert stale_transitional(base, ["runs"]) == ["runs"]
     assert stale_transitional([*base, "runs"], ["runs"]) == []
+
+
+def test_top_level_ignores_hidden_files_such_as_ds_store() -> None:
+    base = sorted(TARGET_TOP_LEVEL)
+    assert unexpected_top_level([*base, ".DS_Store"], []) == []
+    assert unexpected_top_level([*base, ".DS_Store", "scratch"], []) == ["scratch"]
+
+
+def test_top_level_passes_with_real_ds_store_in_docs(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    for name in sorted(TARGET_TOP_LEVEL):
+        if name.endswith(".md"):
+            (docs / name).write_text("x", encoding="utf-8")
+        else:
+            (docs / name).mkdir()
+    (docs / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
+    entries = [p.name for p in docs.iterdir()]
+    assert ".DS_Store" in entries
+    assert unexpected_top_level(entries, TRANSITIONAL_TOP_LEVEL) == []
+    (docs / "scratch").mkdir()
+    entries = [p.name for p in docs.iterdir()]
+    assert unexpected_top_level(entries, TRANSITIONAL_TOP_LEVEL) == ["scratch"]
 
 
 def test_closed_plan_detected_open_plan_kept(tmp_path: Path) -> None:

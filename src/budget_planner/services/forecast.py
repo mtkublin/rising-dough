@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -29,7 +29,13 @@ from typing import Protocol
 from budget_planner.clock import HasDisplayTimezone
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.periods import month_bounds, shift_month
+from budget_planner.domain.periods import (
+    PeriodWindow,
+    following_windows,
+    month_bounds,
+    shift_month,
+    window_label_month,
+)
 from budget_planner.repositories import (
     accounts as accounts_repo,
 )
@@ -272,6 +278,11 @@ def _last_day_of_month(month: dt.date) -> dt.date:
     return month_bounds(month.year, month.month)[1]
 
 
+def _row_month(window: PeriodWindow) -> dt.date:
+    """The label month of a row: the month holding most of the window (ADR-0138)."""
+    return dt.date(*window_label_month(window), 1)
+
+
 def horizon_days_for_months(today: dt.date, horizon_months: int) -> int:
     """Convert a months-horizon into the daily horizon that covers it end-to-end."""
     last_month_start = _month_offset(today, horizon_months - 1)
@@ -305,17 +316,17 @@ def _current_month_budget_totals(
     return summary.totals
 
 
-def _month_spans(months: Sequence[dt.date], today: dt.date) -> list[MonthSpan]:
-    """Commit windows starting tomorrow (or the month start, if later) for each month."""
+def _month_spans(windows: Sequence[PeriodWindow], today: dt.date) -> list[MonthSpan]:
+    """Commit windows starting tomorrow (or the window start, if later) for each window."""
     tomorrow = today + dt.timedelta(days=1)
     return [
         MonthSpan(
-            month_start=m,
-            window_start=max(tomorrow, m),
-            month_end=_last_day_of_month(m),
-            include_overdue=max(tomorrow, m) == tomorrow,
+            month_start=w.start,
+            window_start=max(tomorrow, w.start),
+            month_end=w.last_day,
+            include_overdue=max(tomorrow, w.start) == tomorrow,
         )
-        for m in months
+        for w in windows
     ]
 
 
@@ -327,48 +338,65 @@ def _planned_budget_per_month(
     *,
     fx: fx_svc.FxConverter,
     start_month: dt.date | None = None,
+    windows: Sequence[PeriodWindow] | None = None,
     display_timezone: str,
 ) -> dict[dt.date, int]:
-    """Return per-month **remaining** budget, clamped at zero.
+    """Return per-window **remaining** budget keyed by window start, clamped at zero.
 
-    For each month ``m`` in the horizon:
+    ``windows`` are the forecast rows (pay periods, ADR-0176; default: ``horizon_months``
+    calendar months from ``start_month``). Each window is budgeted by its label month.
 
-    ``remaining(m) = Σ max(resolve_budget(cat, m) - spent_so_far(cat, m) -
-                            committed_future(cat, m), 0)``
-
-    across every expense category that reserves budget in ``m`` (archived ones stop from their
-    archive month, ADR-0136 / T-Q279; their booked ``spent`` still counts as actuals).
-
-    * ``spent_so_far`` counts actual expense transactions in
-      ``[month_start, min(today, month_end)]`` — zero for future months.
-    * ``committed_future`` counts unpromoted planned + active recurring
-      expense amounts in ``(max(today, month_start - 1 day), month_end]``.
-    * The clamp drops categories whose planned/recurring already covers
-      (or exceeds) their budget, matching the ADR-0042 overlay semantics
-      and the user's "only if remaining is positive" rule.
-
-    Budgets are stored in base currency; ``spent_so_far`` is converted to base (Q-008).
-    Budget-period consumption boundaries (ADR-0041) are approximated with
-    calendar months here, matching ``collect_budget_overlay``.
+    Per window: ``max(Σ (resolve_budget(cat, label) - spent(cat) - committed(cat)), 0)`` over
+    every expense category reserving budget in the label month (archived ones stop from their
+    archive month, ADR-0136; their booked spend still counts). ``spent`` is actual expense in
+    ``[window_start, min(today, last_day)]`` (zero for future windows) converted to base
+    (Q-008); ``committed`` is unpromoted planned + active recurring expense after today in the
+    window. Only the total is floored (netted rule, ``budget_svc.netted_remaining_minor``).
     """
     expense_cat_ids = categories_svc.expense_category_ids(conn, user_id)
     anchor_month = start_month if start_month is not None else today.replace(day=1)
+    rows = windows or following_windows(
+        PeriodWindow(start=anchor_month, end=_month_offset(anchor_month, 1)), (), horizon_months
+    )
     resolve = budget_batch.budget_resolver(conn, user_id, display_timezone=display_timezone)
-    months = [_month_offset(anchor_month, offset) for offset in range(horizon_months)]
-    spans = _month_spans(months, today)
-    inputs = month_inputs(conn, user_id, spans, today=today, fx=fx)
+    inputs = month_inputs(conn, user_id, _month_spans(rows, today), today=today, fx=fx)
     out: dict[dt.date, int] = {}
-    for month, (spent_by_cat, committed_by_cat) in zip(months, inputs, strict=True):
-        total = 0
-        for cat_id in expense_cat_ids:
-            amount = resolve(cat_id, month.year, month.month)
-            if amount is None:
-                continue
-            remaining = amount - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-            if remaining > 0:
-                total += remaining
-        out[month] = total
+    for window, (spent_by_cat, committed_by_cat) in zip(rows, inputs, strict=True):
+        month = _row_month(window)
+        out[window.start] = budget_svc.netted_remaining_minor(
+            {cat_id: resolve(cat_id, month.year, month.month) for cat_id in expense_cat_ids},
+            spent_by_cat,
+            committed_by_cat,
+        )
     return out
+
+
+def _flow_events(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    today: dt.date,
+    end_date: dt.date,
+    accounts: tuple[Account, ...],
+    fx: fx_svc.FxConverter,
+) -> Iterator[tuple[dt.date, Direction, int]]:
+    """Yield ``(on_date, direction, base_minor)`` of income + expense occurrences after today."""
+    start = today + dt.timedelta(days=1)
+    acct_ccy = {a.id: a.currency for a in accounts}
+    for item in recurring_svc.pending_occurrences(
+        conn,
+        user_id,
+        fx=formula_fx(conn, user_id, fx),
+        start=start,
+        end=end_date + dt.timedelta(days=1),
+        today=today,
+        include_overdue=True,
+        overdue_on=start,
+        due_today_overdue=True,
+    ):
+        ccy = acct_ccy.get(item.account_id)
+        if ccy is not None and item.direction in (Direction.INCOME, Direction.EXPENSE):
+            yield item.on_date, item.direction, fx.to_base(item.amount, ccy)
 
 
 def _month_flow_sums(
@@ -379,42 +407,31 @@ def _month_flow_sums(
     end_date: dt.date,
     accounts: tuple[Account, ...],
     fx: fx_svc.FxConverter,
+    windows: Sequence[PeriodWindow] | None = None,
 ) -> dict[dt.date, tuple[int, int]]:
-    """Sum signed income + expense events per calendar month, in base currency.
+    """Sum signed income + expense events per window, in base currency.
 
-    Returns ``{month_first_day: (income_base_minor, expense_base_minor)}``.
+    ``windows`` are the forecast rows (default: calendar months). Each event lands in
+    exactly one window; the key is the window start (the month's first day for calendar
+    rows). Returns ``{window_start: (income_base_minor, expense_base_minor)}``.
     Transits + adjustments are excluded (see MonthlyPoint docstring).
     """
-    acct_ccy = {a.id: a.currency for a in accounts}
-    sums: dict[dt.date, list[int]] = {}  # month -> [income, expense]
-
-    def _add(on_date: dt.date, idx: int, delta: int) -> None:
-        key = on_date.replace(day=1)
-        bucket = sums.setdefault(key, [0, 0])
-        bucket[idx] += delta
-
     start = today + dt.timedelta(days=1)
     if start > end_date:
         return {}
-
-    for item in recurring_svc.pending_occurrences(
-        conn,
-        user_id,
-        fx=formula_fx(conn, user_id, fx),
-        start=start,
-        end=end_date + dt.timedelta(days=1),
-        today=today,
-        include_overdue=True,
-        overdue_on=start,
+    first = start.replace(day=1)
+    rows = windows or following_windows(
+        PeriodWindow(start=first, end=_month_offset(first, 1)),
+        (),
+        (end_date.year - start.year) * 12 + end_date.month - start.month + 1,
+    )
+    sums: dict[dt.date, list[int]] = {}  # window start -> [income, expense]
+    for on_date, direction, base in _flow_events(
+        conn, user_id, today=today, end_date=end_date, accounts=accounts, fx=fx
     ):
-        ccy = acct_ccy.get(item.account_id)
-        if ccy is None:
-            continue
-        base = fx.to_base(item.amount, ccy)
-        if item.direction is Direction.INCOME:
-            _add(item.on_date, 0, base)
-        elif item.direction is Direction.EXPENSE:
-            _add(item.on_date, 1, base)
+        key = next((w.start for w in rows if w.start <= on_date < w.end), None)
+        if key is not None:
+            sums.setdefault(key, [0, 0])[0 if direction is Direction.INCOME else 1] += base
 
     return {month: (bucket[0], bucket[1]) for month, bucket in sums.items()}
 
@@ -425,47 +442,41 @@ def _monthly_table(
     fx: fx_svc.FxConverter,
     *,
     today: dt.date,
-    start_month: dt.date,
-    horizon_months: int,
+    windows: tuple[PeriodWindow, ...],
     display_timezone: str,
 ) -> tuple[MonthlyPoint, ...]:
-    """The monthly rows: daily projection, residual budget per month, flows, chained balances."""
-    end_date = _last_day_of_month(_month_offset(start_month, horizon_months - 1))
+    """The rows: daily projection, residual budget per window, flows, chained balances."""
     series = forecast(
         conn,
         user_id,
         fx,
         today,
-        max((end_date - today).days, 0),
+        max((windows[-1].last_day - today).days, 0),
         display_timezone=display_timezone,
     )
-    planned_budget_by_month = _planned_budget_per_month(
+    planned_budget_by_window = _planned_budget_per_month(
         conn,
         user_id,
         today,
-        horizon_months,
+        len(windows),
         fx=fx,
-        start_month=start_month,
+        windows=windows,
         display_timezone=display_timezone,
     )
     accounts = _rated_accounts(accounts_repo.list_all(conn, user_id), fx)
     if accounts:
-        rows = _monthly_rows(
+        return _monthly_rows(
             conn,
             user_id,
             today=today,
-            end_date=end_date,
             accounts=accounts,
             fx=fx,
-            start_month=start_month,
-            horizon_months=horizon_months,
+            windows=windows,
             opening_balance=series.days[0].totals_base_minor,
-            planned_budget_by_month=planned_budget_by_month,
+            planned_budget_by_window=planned_budget_by_window,
             display_timezone=display_timezone,
         )
-    else:
-        rows = _zero_flow_rows(start_month, horizon_months, planned_budget_by_month)
-    return rows
+    return _zero_flow_rows(windows, planned_budget_by_window)
 
 
 def forecast_monthly(
@@ -477,51 +488,43 @@ def forecast_monthly(
     *,
     display_timezone: str,
 ) -> MonthlySeries:
-    """Monthly aggregate projection over ``horizon_months`` months (ADR-0043).
+    """Pay-period aggregate projection over ``horizon_months`` rows (ADR-0043, ADR-0176).
 
-    One row per month from the fiscal month: income, expense, ``net`` and the projected
-    month-end fortune. End balances chain from today's net worth (ADR-0042 overlay enabled in
-    the daily projection); income/expense come from the explicit event stream only (no overlay);
-    ``planned_budget_base_minor`` is the per-month residual budget.
+    One row per pay period ``[payday n, payday n+1)`` from the current period on (calendar
+    months without an anchor category), labelled by the month holding most of its days:
+    income, expense, ``net`` and the projected period-end fortune. End balances chain from
+    today's net worth (ADR-0042 overlay enabled in the daily projection); income/expense
+    come from the explicit event stream only (no overlay); ``planned_budget_base_minor`` is
+    the per-row residual budget. Each occurrence lands in exactly one row.
     """
     if horizon_months < 1:
         raise ValueError(f"horizon_months must be >= 1, got {horizon_months}")
-    # Start at the fiscal cycle, not the calendar month, so the "current" row lines up with
-    # the Plan hub's landing month (ADR-0064).
-    fiscal_year, fiscal_month = budget_svc.fiscal_month_for(conn, user_id, today)
-    start_month = dt.date(fiscal_year, fiscal_month, 1)
-    last_month = _month_offset(start_month, horizon_months - 1)
+    windows = budget_svc.pay_period_windows(conn, user_id, today, horizon_months)
     rows = _monthly_table(
-        conn,
-        user_id,
-        fx,
-        today=today,
-        start_month=start_month,
-        horizon_months=horizon_months,
-        display_timezone=display_timezone,
+        conn, user_id, fx, today=today, windows=windows, display_timezone=display_timezone
     )
     return MonthlySeries(
         base_currency=fx.base_currency,
-        start_month=start_month,
-        end_month=last_month,
+        start_month=_row_month(windows[0]),
+        end_month=_row_month(windows[-1]),
         months=rows,
     )
 
 
 def _zero_flow_rows(
-    start_month: dt.date, horizon_months: int, planned_budget_by_month: dict[dt.date, int]
+    windows: Sequence[PeriodWindow], planned_budget_by_window: dict[dt.date, int]
 ) -> tuple[MonthlyPoint, ...]:
     """No accounts: only the planned budget moves (all balances zero)."""
     return tuple(
         MonthlyPoint(
-            month=month,
+            month=_row_month(w),
             income_base_minor=0,
             expense_base_minor=0,
-            planned_budget_base_minor=planned_budget_by_month[month],
-            net_base_minor=-planned_budget_by_month[month],
+            planned_budget_base_minor=planned_budget_by_window[w.start],
+            net_base_minor=-planned_budget_by_window[w.start],
             end_balance_base_minor=0,
         )
-        for month in (_month_offset(start_month, offset) for offset in range(horizon_months))
+        for w in windows
     )
 
 
@@ -530,77 +533,84 @@ def _monthly_rows(
     user_id: int,
     *,
     today: dt.date,
-    end_date: dt.date,
     accounts: tuple[Account, ...],
     fx: fx_svc.FxConverter,
-    start_month: dt.date,
-    horizon_months: int,
+    windows: tuple[PeriodWindow, ...],
     opening_balance: int,
-    planned_budget_by_month: dict[dt.date, int],
+    planned_budget_by_window: dict[dt.date, int],
     display_timezone: str,
 ) -> tuple[MonthlyPoint, ...]:
-    """Load the flow sums and the fiscal-month totals, then chain the rows."""
+    """Load the flow sums and the current-period totals, then chain the rows."""
     flows = _month_flow_sums(
-        conn, user_id, today=today, end_date=end_date, accounts=accounts, fx=fx
+        conn,
+        user_id,
+        today=today,
+        end_date=windows[-1].last_day,
+        accounts=accounts,
+        fx=fx,
+        windows=windows,
     )
-    fiscal_totals = _current_month_budget_totals(
+    label = _row_month(windows[0])
+    current_totals = _current_month_budget_totals(
         conn,
         user_id,
         today,
         base_currency=fx.base_currency,
-        fiscal_year=start_month.year,
-        fiscal_month=start_month.month,
+        fiscal_year=label.year,
+        fiscal_month=label.month,
         display_timezone=display_timezone,
     )
     return _chain_rows(
-        start_month=start_month,
-        horizon_months=horizon_months,
+        windows=windows,
         opening_balance=opening_balance,
         flows=flows,
-        planned_budget_by_month=planned_budget_by_month,
-        current_month_totals=fiscal_totals,
+        planned_budget_by_window=planned_budget_by_window,
+        current_month_totals=current_totals,
+    )
+
+
+def _current_row_budget(totals: budget_svc.MonthTotals) -> tuple[int, int]:
+    """The current row's ``(expense, planned_budget)`` from the Budget page totals.
+
+    ADR-0085: unbudgeted bills still leave the account. T-MT14 replaces the planned
+    budget formula; this is its one call site for the current row.
+    """
+    return (
+        totals.committed_minor + totals.unbudgeted_committed_minor,
+        budget_svc.planned_budget_minor(totals.remaining_minor),
     )
 
 
 def _chain_rows(
     *,
-    start_month: dt.date,
-    horizon_months: int,
+    windows: Sequence[PeriodWindow],
     opening_balance: int,
     flows: dict[dt.date, tuple[int, int]],
-    planned_budget_by_month: dict[dt.date, int],
+    planned_budget_by_window: dict[dt.date, int],
     current_month_totals: budget_svc.MonthTotals | None,
 ) -> tuple[MonthlyPoint, ...]:
-    """One row per month; ``start_month`` is the fiscal row.
+    """One row per pay-period window; the first window is the current period.
 
     EOM is a running chain anchored at today's net worth, so each row
     answers "what will my balance be at the end of this row's period
     given the plan it displays?". The identity previous_EOM + Net = EOM
-    is the user-visible contract: mixing daily-projection EOM for
-    non-fiscal rows with current+Net for the fiscal row broke that
-    contract across the fiscal/calendar seam.
+    is the user-visible contract.
     """
     running_balance = opening_balance
     rows: list[MonthlyPoint] = []
-    for offset in range(horizon_months):
-        month = _month_offset(start_month, offset)
-        income, expense = flows.get(month, (0, 0))
-        if month == start_month and current_month_totals is not None:
-            # Current fiscal period reuses services.budget.month_summary so the
+    for offset, window in enumerate(windows):
+        income, expense = flows.get(window.start, (0, 0))
+        if offset == 0 and current_month_totals is not None:
+            # The current period reuses services.budget.month_summary so the
             # Forecast table lines up with the Budget page + Overview panel.
-            # ADR-0085: unbudgeted bills still leave the account.
-            expense = (
-                current_month_totals.committed_minor
-                + current_month_totals.unbudgeted_committed_minor
-            )
-            planned_budget = max(current_month_totals.remaining_minor, 0)
+            expense, planned_budget = _current_row_budget(current_month_totals)
         else:
-            planned_budget = planned_budget_by_month[month]
+            planned_budget = planned_budget_by_window[window.start]
         net = income - expense - planned_budget
         running_balance += net
         rows.append(
             MonthlyPoint(
-                month=month,
+                month=_row_month(window),
                 income_base_minor=income,
                 expense_base_minor=expense,
                 planned_budget_base_minor=planned_budget,

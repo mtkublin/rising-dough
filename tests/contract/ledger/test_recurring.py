@@ -336,12 +336,14 @@ def test_skip_next_advances_without_a_transaction(
     rid = seeded["rule"]
     due_before = _next_due(_migrated, rid)
     txns_before = scalar(_migrated, "SELECT COUNT(*) FROM transactions")
-    r = client.post(f"/recurring/{rid}/skip-next")
+    r = client.post(f"/recurring/{rid}/skip-next?occurrence_date={due_before}")
     assert r.status_code == 200
     assert hx_events(r) == PROMOTE_EVENTS
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Next occurrence skipped")
     assert _next_due(_migrated, rid) > due_before
     assert scalar(_migrated, "SELECT COUNT(*) FROM transactions") == txns_before
     assert client.post("/recurring/99999/skip-next").status_code == 404
+    assert client.post(f"/recurring/{rid}/skip-next").status_code == 422  # no occurrence_date
     client.post(f"/recurring/{rid}/deactivate")
-    assert client.post(f"/recurring/{rid}/skip-next").status_code == 422
+    stale = f"/recurring/{rid}/skip-next?occurrence_date={_next_due(_migrated, rid)}"
+    assert client.post(stale).status_code == 422

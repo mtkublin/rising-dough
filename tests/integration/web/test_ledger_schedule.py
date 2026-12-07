@@ -155,7 +155,10 @@ def test_recurring_row_menu_opens_the_dialogs(client: TestClient, ids: dict[str,
     rule = ids["rule"]
     html = client.get("/ledger?view=recurring&date_from=2000-01-01&date_to=2099-12-31").text
     actions = ledger.menu_actions(html, ledger.recurring_row(rule))
-    assert {k: (v.get("hx-get") or v.get("hx-post")) for k, v in actions.items()} == {
+    assert {
+        k: str(v.get("hx-get") or v.get("hx-post") or "").split("?")[0] or None
+        for k, v in actions.items()
+    } == {
         "promote": f"/recurring/{rule}/promote",
         "override": f"/recurring/{rule}/overrides/new",
         "skip next": f"/recurring/{rule}/skip-next",
