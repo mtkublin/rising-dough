@@ -8,6 +8,7 @@ whole suite is skipped with a clear message instead of crashing.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import socket
@@ -32,6 +33,7 @@ from budget_planner.web.middleware.csrf import (
 from tests.auth_support import TEST_EMAIL, TEST_PASSWORD, seed_login_user
 from tests.e2e import ui_actions
 from tests.e2e.mockup_target import journey, mockup_base_url, target  # noqa: F401
+from tests.e2e.sharding import assign_files_to_shards, parse_shard_env
 
 # Loaded machines can take well over 15s to boot uvicorn. Override with
 # E2E_SERVER_READY_TIMEOUT_S; a server that exits early fails at once anyway.
@@ -96,7 +98,24 @@ def _selected_browser(config: pytest.Config) -> str:
     return str(config.getoption("--e2e-browser"))
 
 
+def _apply_shard(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keep only this shard's files when E2E_SHARD / E2E_SHARDS are set (T-CS27)."""
+    parsed = parse_shard_env(os.environ.get("E2E_SHARD"), os.environ.get("E2E_SHARDS"))
+    if parsed is None:
+        return
+    index, total = parsed
+    weights = json.loads((Path(__file__).parent / "shard_weights.json").read_text())
+    files = [item.nodeid.split("::", 1)[0] for item in items]
+    assignment = assign_files_to_shards(files, weights, total)
+    kept = [i for i in items if assignment[i.nodeid.split("::", 1)[0]] == index]
+    dropped = [i for i in items if assignment[i.nodeid.split("::", 1)[0]] != index]
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+    items[:] = kept
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    _apply_shard(config, items)
     browser = _selected_browser(config)
     if browser == "chromium":
         return
