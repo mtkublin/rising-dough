@@ -77,11 +77,13 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       ref: ${{ inputs.ref }}
+      # ADR-0177 s3: firefox and webkit (advisory) only for a frontend PR.
+      browsers: ${{ needs.changes.outputs.frontend == 'true' }}
 
-  # Advisory today (T-CS12 gates firefox, webkit, perf and a11y later).
+  # Advisory perf (Lighthouse), only for a frontend PR (T-CS12); axe runs in the e2e shards.
   a11y-perf:
     needs: changes
-    if: needs.changes.outputs.docs-only != 'true'
+    if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.frontend == 'true'
     uses: ./.github/workflows/a11y-perf.yml
     with:
       ref: ${{ inputs.ref }}
