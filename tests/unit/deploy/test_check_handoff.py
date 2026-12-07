@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tomllib
 from pathlib import Path
@@ -377,3 +378,94 @@ def test_render_flags_an_unwired_button_and_passes_a_wired_one(tmp_path: Path) -
         "FAIL wiring: pages/goals.html: 'dead' does nothing (wire it or mark data-handoff-inert)"
         in found
     )
+
+
+# --- artboard references from a canvas download (T-DW07) ---------------------------
+
+# Stand-in for the Design type's dc-runtime.js: unwraps <x-dc> the way the runtime mounts it.
+STUB_RUNTIME = """
+addEventListener("DOMContentLoaded", () => {
+  const dc = document.querySelector("x-dc");
+  if (dc) dc.replaceWith(...dc.childNodes);
+});
+"""
+FONT_LINK = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono">'
+
+
+def _artboard(body: str) -> str:
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<script src="./support.js"></script></head><body><x-dc><helmet>'
+        f"{FONT_LINK}<style>body{{margin:0}}</style></helmet>{body}</x-dc></body></html>"
+    )
+
+
+def _canvas(tmp_path: Path, artboards: dict[str, tuple[int, int, str]]) -> Path:
+    canvas = tmp_path / "canvas"
+    (canvas / "project").mkdir(parents=True)
+    (canvas / "artifact-type").mkdir()
+    (canvas / "artifact-type" / "dc-runtime.js").write_text(STUB_RUNTIME)
+    boards = {name: {"x": 0, "y": 0, "w": w, "h": h} for name, (w, h, _) in artboards.items()}
+    (canvas / "project" / "canvas.json").write_text(json.dumps({"v": 3, "boards": boards}))
+    for name, (_, _, body) in artboards.items():
+        (canvas / "project" / name).write_text(_artboard(body))
+    return canvas
+
+
+def test_font_faces_inline_the_base_fonts(tmp_path: Path) -> None:
+    (tmp_path / "static" / "css").mkdir(parents=True)
+    (tmp_path / "static" / "fonts").mkdir()
+    (tmp_path / "static" / "fonts" / "mono.woff2").write_bytes(b"abc")
+    (tmp_path / "static" / "css" / "base.css").write_text(
+        '@font-face {\n  font-family: "Geist Mono";\n'
+        '  src: url("../fonts/mono.woff2") format("woff2");\n}\nbody { margin: 0; }\n'
+    )
+    assert check_handoff.font_faces_css(tmp_path) == (
+        '@font-face {\n  font-family: "Geist Mono";\n'
+        '  src: url("data:font/woff2;base64,YWJj") format("woff2");\n}'
+    )
+
+
+def test_canvas_without_the_runtime_is_named(tmp_path: Path) -> None:
+    manifest = check_handoff.Manifest("demo", "extension", None, ())
+    assert check_handoff.artboard_refs(None, tmp_path, manifest, tmp_path / "refs", "") == [
+        f"{tmp_path}: needs project/canvas.json and artifact-type/dc-runtime.js"
+    ]
+
+
+@pytest.mark.skipif(not _chromium_available(), reason="Playwright Chromium is not installed")
+def test_artboard_refs_render_offline_at_the_board_size(tmp_path: Path) -> None:
+    square = '<div style="width:200px;height:120px;background:#123456"></div>'
+    canvas = _canvas(
+        tmp_path,
+        {
+            "A.dc.html": (200, 120, square),
+            "Wide.dc.html": (300, 120, square),
+            "Leak.dc.html": (200, 120, '<img src="https://example.test/x.png" alt="">'),
+        },
+    )
+    board = check_handoff.Board
+    manifest = check_handoff.Manifest(
+        "demo",
+        "extension",
+        None,
+        (
+            board("A.dc.html", "pages/a.html", 200, "light"),
+            board("Wide.dc.html", "pages/a.html", 200, "dark"),
+            board("Leak.dc.html", "pages/a.html", 200, "dark"),
+            board("Gone.dc.html", "pages/a.html", 200, "light"),
+        ),
+    )
+    refs = tmp_path / "refs"
+    refs.mkdir()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        problems = check_handoff.artboard_refs(browser, canvas, manifest, refs, "")
+        browser.close()
+    assert problems == [
+        "Wide.dc.html: canvas width 300, row viewport 200",
+        "Leak.dc.html: outside https://example.test/x.png",
+        "Gone.dc.html: not on the canvas",
+    ]
+    assert check_handoff.png_size(refs / "A.png") == (200, 120)
+    assert not (refs / "Wide.png").exists()
