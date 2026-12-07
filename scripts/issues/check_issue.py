@@ -19,12 +19,15 @@ Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] 
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import subprocess  # nosec B404
 import sys
+import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 # Form label (as GitHub renders the section heading) -> stable field id.
@@ -33,6 +36,7 @@ LABELS = {
     "Acceptance criteria": "acceptance_criteria",
     "Scope out": "scope_out",
     "Owned files": "owned_files",
+    "System model": "system_model",
     "Docs impact": "docs_impact",
     "Links": "links",
     "Status": "status_section",
@@ -45,6 +49,8 @@ REQUIRED = {
     "Task": ("why", "acceptance_criteria", "owned_files", "docs_impact"),
     "Bug": ("repro", "expected_actual", "acceptance_criteria", "docs_impact"),
 }
+RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
+INFRA_CLASS = "infra-drill-workflows"
 TRACKS = ("product", "platform", "devex", "ops")
 NEEDS_TRIAGE = "needs-triage"
 TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
@@ -122,6 +128,33 @@ def _filled(value: str | None) -> bool:
     return bool(value) and value != NO_RESPONSE
 
 
+def infra_globs() -> list[str]:
+    """Globs of the infra risk class (``scripts/ci/risk_classes.toml``)."""
+    raw = tomllib.loads(RISK_CLASSES.read_text())
+    return [str(g) for g in raw[INFRA_CLASS]["globs"]]
+
+
+def _literal_prefix(pattern: str) -> str:
+    """Text before the first wildcard."""
+    match = re.search(r"[*?\[]", pattern)
+    return pattern[: match.start()] if match else pattern
+
+
+def owns_infra(owned_files: str) -> bool:
+    """True when an owned-files entry overlaps the infra risk class (entry may be a glob)."""
+    globs = infra_globs()
+    for line in owned_files.splitlines():
+        path = re.sub(r"^[-*]\s+", "", line.strip()).strip("`")
+        if not path:
+            continue
+        entry = _literal_prefix(path)
+        for glob in globs:
+            prefix = _literal_prefix(glob)
+            if fnmatch.fnmatch(path, glob) or entry.startswith(prefix) or prefix.startswith(entry):
+                return True
+    return False
+
+
 def criteria(text: str) -> list[bool]:
     """One entry per checklist line: True when ticked."""
     return [m.group(1) in "xX" for m in _AC_LINE.finditer(text)]
@@ -145,6 +178,9 @@ def dor_problems(
     ]
     if kind not in REQUIRED:
         problems.append(f"unknown issue type: {kind or '(none)'}")
+    infra = kind == "Task" and owns_infra(fields.get("owned_files") or "")
+    if infra and not _filled(fields.get("system_model")):
+        problems.append("missing field: system_model")
     ac = fields.get("acceptance_criteria")
     if kind in ("Task", "Feature") and _filled(ac) and not criteria(ac or ""):
         problems.append("acceptance criteria has no checklist line (- [ ] ...)")

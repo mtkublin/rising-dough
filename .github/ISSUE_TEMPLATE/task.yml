@@ -26,6 +26,13 @@ body:
       description: Files and globs the task may change.
     validations:
       required: true
+  - type: textarea
+    id: system_model
+    attributes:
+      label: System model
+      description: "For infra tasks: the ref each drill phase applies, resources with names and lifetimes, state-lock behaviour, what cannot be undone."
+    validations:
+      required: false
   - type: dropdown
     id: docs_impact
     attributes:
