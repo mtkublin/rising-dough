@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import http.client
 import json
 import shutil
@@ -128,6 +129,12 @@ def expected_skeleton(pristine: str, rows: list[Row]) -> list[tuple[object, ...]
     return skeleton(str(soup))
 
 
+@functools.cache
+def overlaid_page(page: str) -> str:
+    """The overlaid handoff page, built once per page for every test that reads it."""
+    return overlay_page(page, (HANDOFF / page).read_text(encoding="utf-8"))
+
+
 def duplicate_ids(html: str) -> list[str]:
     ids = [str(t["id"]) for t in BeautifulSoup(html, "html.parser").find_all(id=True)]
     return sorted({i for i in ids if ids.count(i) > 1})
@@ -159,12 +166,16 @@ def test_overlay_changes_only_text_and_allowed_attributes() -> None:
         if not todo:
             continue
         pristine = (HANDOFF / page).read_text(encoding="utf-8")
-        overlaid = apply_rows(page, pristine, ROWS)  # raises on a stale or ambiguous row
+        overlaid = overlaid_page(page)  # raises on a stale or ambiguous row
         assert skeleton(overlaid) == expected_skeleton(pristine, todo), page
         assert duplicate_ids(overlaid) == duplicate_ids(pristine), page
         changed += overlaid != pristine
+        pristine_soup = BeautifulSoup(pristine, "html.parser")  # once per page, not per row
         for i, row in enumerate(ROWS):
-            if row.applies_to(page) and BeautifulSoup(pristine, "html.parser").select(row.select):
+            if i in used or not row.applies_to(page):
+                continue
+            # a required row that applied without error matched; only optional ones need a look
+            if not row.optional or pristine_soup.select(row.select):
                 used.add(i)
     assert changed > 90
     assert used == set(range(len(ROWS))), "a row matches no page (stale)"
@@ -172,7 +183,7 @@ def test_overlay_changes_only_text_and_allowed_attributes() -> None:
 
 def test_no_stale_today_key_after_overlay() -> None:
     for page in PAGES:
-        html = overlay_page(page, (HANDOFF / page).read_text(encoding="utf-8"))
+        html = overlaid_page(page)
         assert 'aria-keyshortcuts="g o"' not in html, page
         assert ">g o<" not in html, page
 
