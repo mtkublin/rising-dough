@@ -1,15 +1,19 @@
 name: Terraform
 
 on:
-  pull_request:
-    branches: [main, v3]
-    paths:
-      - "terraform/**"
-      - ".github/workflows/terraform.yml"
   # ADR-0099: apply is reachable only via workflow_call (release.yml for prod;
-  # the pre-merge drill validation workflow for drill). No push trigger.
+  # the pre-merge drill validation workflow for drill). No push or PR trigger:
+  # the PR lint + plan live in terraform-pr.yml (T-CS16).
   workflow_call:
     inputs:
+      lint:
+        description: >-
+          T-CS16 - run the shared fmt + validate + lint job (terraform-lint.yml) before apply. A run that
+          calls this workflow several times lints once: later calls pass false. Skipped lint never blocks
+          apply; a failed one does.
+        type: boolean
+        required: false
+        default: true
       env:
         description: Target environment (drill | prod). prod requires ref main.
         type: string
@@ -125,236 +129,18 @@ permissions:
   pull-requests: write
 
 jobs:
-  fmt-validate:
+  lint:
     name: fmt + validate + lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: terraform
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: ${{ inputs.env != 'prod' && 1 || 0 }}
-
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
-        with:
-          terraform_version: 1.17.1
-          terraform_wrapper: false
-
-      - name: terraform fmt -check
-        run: terraform fmt -check -recursive
-
-      - name: terraform init (no backend)
-        run: terraform init -backend=false
-
-      - name: terraform validate
-        run: terraform validate
-
-      - name: terraform init + validate (bootstrap stack, no backend)
-        working-directory: terraform/bootstrap
-        run: terraform init -backend=false && terraform validate
-
-      # T-D77: offline render of the real user-data path (mock providers,
-      # dummy values, no credentials) + cloud-init schema validation.
-      - name: terraform test (mocked providers)
-        run: terraform test
-
-      - name: Install cloud-init
-        run: |
-          if ! command -v cloud-init >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y cloud-init
-          fi
-          cloud-init --version
-
-      - name: Render user-data + cloud-init schema
-        run: python3 tests/render/render_check.py --require-schema
-
-      - name: Set up tflint
-        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
-        with:
-          tflint_version: v0.53.0
-
-      - name: tflint --recursive
-        run: tflint --recursive --init && tflint --recursive
-
-      - name: Trivy config scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          # T-D131: trivy 0.70.0 (action default) panics on sensitive() values
-          # ("value is marked"); 0.76.2 scans the ADR-0111 user_data cleanly.
-          version: v0.76.2
-          scan-type: config
-          scan-ref: terraform
-          exit-code: "1"
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-
-  plan:
-    name: plan (${{ matrix.env }})
-    needs: fmt-validate
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        env: [drill, prod]
-    # ADR-0093 / ADR-0101: `prod` and `drill` have required reviewers, which
-    # would gate every PR plan. Both legs read ungated plan environments
-    # (`prod-plan`, `drill-plan`: same secret names, per-env values) instead.
-    environment: ${{ matrix.env == 'prod' && 'prod-plan' || 'drill-plan' }}
-    defaults:
-      run:
-        working-directory: terraform
-
-    env:
-      TF_IN_AUTOMATION: "true"
-      TF_INPUT: "0"
-      SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
-      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.SCW_ACCESS_KEY }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.SCW_SECRET_KEY }}
-      SCW_DEFAULT_PROJECT_ID: ${{ secrets.SCW_DEFAULT_PROJECT_ID }}
-      # T-D70 / ADR-0093 / T-D133: the TF_VAR_* inputs are exported by the
-      # terraform-env action (mapping in scripts/ci/tf_env.py).
-      # ADR-0111: placeholder; Terraform steps set it from the "Resolve image
-      # refs" step outputs as step-level env.
-      TF_VAR_app_image_ref: ""
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Terraform inputs (TF_VAR_*, T-D133)
-        uses: ./.github/actions/terraform-env
-        with:
-          env: ${{ matrix.env }}
-          # T-Q309 / ADR-0132: prod-plan holds no Tailscale OAuth client.
-          plan-only: ${{ matrix.env == 'prod' }}
-          secrets-json: ${{ toJSON(secrets) }}
-          vars-json: ${{ toJSON(vars) }}
-
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
-        with:
-          terraform_version: 1.17.1
-          terraform_wrapper: false
-
-      - name: Mask secret inputs (T-D83)
-        run: |
-          # GitHub secrets are masked already; this also covers each line of
-          # multi-line values. Secrets minted inside Terraform (Tailscale key,
-          # IAM keys) are only caught by scripts/mask_plan.py patterns.
-          for v in TF_VAR_ghcr_pull_pat TF_VAR_litestream_age_identity TF_VAR_tailscale_oauth_client_secret TF_VAR_app_scw_secret_key SCW_SECRET_KEY; do
-            while IFS= read -r line; do
-              if [ -n "$line" ]; then echo "::add-mask::$line"; fi
-            done <<< "${!v:-}"
-          done
-
-      - name: terraform init (${{ matrix.env }})
-        run: terraform init -input=false -backend-config=envs/${{ matrix.env }}/backend.hcl -reconfigure
-
-      # ADR-0111: a PR plan keeps the image ref recorded in state; never applied,
-      # so an empty state (drill after teardown) may use a placeholder. Steps
-      # that need the refs get them as step-level env (wins over job env).
-      - name: Resolve image refs
-        id: refs
-        run: |
-          set -euo pipefail
-          current="$(terraform output -raw app_image_ref 2>/dev/null || true)"
-          previous="$(terraform output -raw app_image_previous_ref 2>/dev/null || true)"
-          python3 ../scripts/ci/host_release.py refs --current "${current}" --current-previous "${previous}" --plan-only | tee -a "$GITHUB_OUTPUT"
-
-      - name: Check required Terraform inputs
-        env:
-          TF_VAR_app_image_ref: ${{ steps.refs.outputs.ref }}
-          TF_VAR_app_image_previous_ref: ${{ steps.refs.outputs.previous }}
-        run: python3 scripts/check_tf_vars.py
-
-      - name: terraform plan (${{ matrix.env }})
-        id: plan
-        env:
-          TF_VAR_app_image_ref: ${{ steps.refs.outputs.ref }}
-          TF_VAR_app_image_previous_ref: ${{ steps.refs.outputs.previous }}
-        run: |
-          # T-D83 / ADR-0098: never print raw plan output (cloud_init embeds
-          # secrets and Terraform may show the prior state value unmasked).
-          set -o pipefail
-          # T-Q309 / ADR-0132 amendment: prod-plan holds no Tailscale OAuth client,
-          # so the prod plan cannot refresh tailscale_tailnet_key; it plans from
-          # state (-refresh=false). Apply always refreshes. Drill refreshes.
-          refresh=true
-          if [ "${{ matrix.env }}" = "prod" ]; then refresh=false; fi
-          terraform plan -no-color -input=false -lock=false -refresh="${refresh}" -out=plan.bin | python3 scripts/mask_plan.py | tee plan.out
-          terraform show -no-color plan.bin | python3 scripts/mask_plan.py > plan.txt
-
-      # T-D158: the masked text plan can hide the server diff, so the PR plan
-      # also says whether the app server would be replaced (JSON, no secrets
-      # printed: only `replaced=` and the server id).
-      - name: Detect VM replacement (plan)
-        run: |
-          set -euo pipefail
-          terraform show -json plan.bin | python3 ../scripts/ci/host_release.py replaced | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload plan artifact
-        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
-        with:
-          name: tfplan-${{ matrix.env }}
-          # plan.bin is not uploaded: the binary plan embeds raw config and
-          # state values, including the rendered user-data (T-D83).
-          path: terraform/plan.txt
-          retention-days: 7
-
-      - name: Comment plan on PR
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
-        env:
-          ENV_NAME: ${{ matrix.env }}
-        with:
-          script: |
-            const fs = require('fs');
-            const envName = process.env.ENV_NAME;
-            const planText = fs.readFileSync('terraform/plan.txt', 'utf8');
-            const truncated = planText.length > 60000 ? planText.slice(0, 60000) + '\n... (truncated) ...' : planText;
-            const body = [
-              `### Terraform plan — \`${envName}\``,
-              '',
-              '```hcl',
-              truncated,
-              '```',
-            ].join('\n');
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const marker = `### Terraform plan — \`${envName}\``;
-            const existing = comments.find(c => c.body && c.body.startsWith(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
+    if: ${{ inputs.lint }}
+    uses: ./.github/workflows/terraform-lint.yml
+    permissions:
+      contents: read
 
   apply:
     name: apply (${{ inputs.env }})
-    needs: fmt-validate
-    if: github.event_name != 'pull_request'
+    needs: lint
+    # lint is skipped when `lint: false`; only a failed or cancelled lint stops the apply.
+    if: ${{ !cancelled() && contains(fromJSON('["success","skipped"]'), needs.lint.result) }}
     runs-on: ubuntu-latest
     # T-D156: plan + apply + up to 1800 s host wait when the VM is replaced;
     # T-D157: plus up to 300 s for the drain.

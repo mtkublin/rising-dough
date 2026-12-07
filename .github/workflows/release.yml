@@ -120,6 +120,7 @@ jobs:
     needs: [guard, ci, build, drill]
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: prod
       image_ref: ${{ needs.guard.outputs.tag }}@${{ needs.build.outputs.image-digest }}
     secrets: inherit  # pragma: allowlist secret

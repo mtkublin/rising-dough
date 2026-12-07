@@ -38,6 +38,7 @@ jobs:
       frontend: ${{ steps.classify.outputs.frontend }}
       image: ${{ steps.classify.outputs.image }}
       python: ${{ steps.classify.outputs.python }}
+      terraform: ${{ steps.classify.outputs.terraform }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -58,7 +59,7 @@ jobs:
             python3 scripts/ci/pr_changes.py classify --base "$BASE_SHA" --head "$HEAD_SHA" | tee -a "$GITHUB_OUTPUT"
           else
             # dispatch: no diff to read, run everything
-            printf 'docs-only=false\nfrontend=true\nimage=true\npython=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'docs-only=false\nfrontend=true\nimage=true\npython=true\nterraform=false\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
   # Lint, types, guards, full non-e2e suite; `uv sync --locked` is the lock check.
@@ -106,12 +107,24 @@ jobs:
       contents: read
       security-events: write
 
+  # Terraform fmt + validate + lint and the masked plan comment (T-CS16); only when Terraform
+  # inputs changed. A dispatch has no PR to comment on, so the classifier says false there.
+  terraform:
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    uses: ./.github/workflows/terraform-pr.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    secrets: inherit  # pragma: allowlist secret
+
   # The one required check. Every other job is in `needs`; `always()` so that a failed
   # or cancelled dependency fails the gate instead of skipping it. A job the classifier
   # skipped counts as a pass.
   pr-gate:
     name: pr-gate
-    needs: [changes, ci, e2e, a11y-perf, visual, security]
+    needs: [changes, ci, e2e, a11y-perf, visual, security, terraform]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
