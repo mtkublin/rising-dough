@@ -373,3 +373,18 @@ def test_infra_owned_file_with_system_model_passes() -> None:
 def test_non_infra_task_passes_without_system_model() -> None:
     assert "system_model" not in good()
     assert ci.dor_problems("Task", TITLE, good(), 7) == []
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [".github/**", "scripts/**", "**", "terraform", "terraform/**", "scripts/ci/*", "deploy/x.sh"],
+)
+def test_owned_glob_overlapping_infra_counts_as_infra(entry: str) -> None:
+    assert ci.owns_infra(entry) is True
+
+
+@pytest.mark.parametrize(
+    "entry", ["src/**", "docs/**", "src/x.py", "scripts/issues/check_issue.py"]
+)
+def test_owned_paths_outside_infra_do_not_count(entry: str) -> None:
+    assert ci.owns_infra(entry) is False

@@ -134,13 +134,24 @@ def infra_globs() -> list[str]:
     return [str(g) for g in raw[INFRA_CLASS]["globs"]]
 
 
+def _literal_prefix(pattern: str) -> str:
+    """Text before the first wildcard."""
+    match = re.search(r"[*?\[]", pattern)
+    return pattern[: match.start()] if match else pattern
+
+
 def owns_infra(owned_files: str) -> bool:
-    """True when an owned-files entry falls in the infra risk class."""
+    """True when an owned-files entry overlaps the infra risk class (entry may be a glob)."""
     globs = infra_globs()
     for line in owned_files.splitlines():
-        path = line.strip().lstrip("-*").strip().strip("`")
-        if path and any(fnmatch.fnmatch(path, g) for g in globs):
-            return True
+        path = re.sub(r"^[-*]\s+", "", line.strip()).strip("`")
+        if not path:
+            continue
+        entry = _literal_prefix(path)
+        for glob in globs:
+            prefix = _literal_prefix(glob)
+            if fnmatch.fnmatch(path, glob) or entry.startswith(prefix) or prefix.startswith(entry):
+                return True
     return False
 
 
