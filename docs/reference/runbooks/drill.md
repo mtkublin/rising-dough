@@ -19,6 +19,10 @@ The drill has no public DNS record and no public 80/443. Browse it from a device
 
 A manual dispatch is already a human action, so a required reviewer on the `drill` GitHub environment is optional (T-D96; recommended off for a single-maintainer repo, see `github-settings.md`). If one is configured, a run waiting for approval holds the `drill` concurrency group: approve or cancel it promptly. Teardown, sweeper and plan never wait (`drill-teardown`, `drill-plan`).
 
+## Drill lock and the release
+
+`drill-lock` (check a) also counts active `release.yml` runs, so a release run that holds the group (drill, or waiting at the `tf-apply-prod` approval) blocks an explore drill. The reverse also holds: a kept explore drill (VM up, until its TTL) makes the release drill fail at `drill-lock` (fails closed). Destroy it first (`drill-destroy.yml`) or wait for the sweeper, then re-run the failed jobs of the release. The caller run is excluded by its run id, so a release never blocks itself.
+
 ## No PR drill
 
 The `drill-gate` commit status and `drill-gate-skip.yml` are retired (ADR-0176, T-CS19): a PR runs no drill. The drill runs once per release, inside `release.yml`, before `tf-apply-prod`.
