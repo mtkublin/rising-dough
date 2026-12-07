@@ -174,7 +174,7 @@ def main(
     try:
         wfs = workflows if workflows is not None else drill_workflows()
         branch, refusal = preflight(runner, args.pr, args.repo, wfs)
-    except (CommandError, OSError, ValueError, KeyError) as exc:
+    except (CommandError, OSError, ValueError, KeyError, ImportError) as exc:
         print(f"REFUSED: cannot decide: {exc}")
         return 1
     if refusal:

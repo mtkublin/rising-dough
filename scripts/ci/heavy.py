@@ -63,9 +63,15 @@ class _InterruptedError(Exception):
 
 def _run_child(command: Sequence[str], state: dict[str, Any]) -> int:
     """Run the child in its own group; a signal that landed before it started kills it at once."""
-    child = subprocess.Popen(list(command), start_new_session=True)  # noqa: S603 - caller's own command
-    state["child"] = child
-    if state["caught"]:  # signal landed inside Popen: the handler saw no child yet
+    # A signal during the spawn is only recorded (masking it would hand the child a blocked
+    # SIGTERM); it is forwarded as soon as the child is known.
+    state["spawning"] = True
+    try:
+        child = subprocess.Popen(list(command), start_new_session=True)  # noqa: S603 - caller's own command
+        state["child"] = child
+    finally:
+        state["spawning"] = False
+    if state["caught"]:
         with contextlib.suppress(ProcessLookupError):
             os.killpg(child.pid, state["caught"][0])
     code = child.wait()
@@ -115,12 +121,14 @@ def run(
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Handlers go in before the lock and the child; every path drops the lock in `finally`."""
-    state: dict[str, Any] = {"child": None, "caught": [], "fd": None}
+    state: dict[str, Any] = {"child": None, "caught": [], "fd": None, "spawning": False}
 
     def handle(signum: int, _frame: object) -> None:
         state["caught"].append(signum)
         child = state["child"]
         if child is None:
+            if state["spawning"]:
+                return  # recorded; `_run_child` forwards it once the child exists
             raise _InterruptedError(signum)
         with contextlib.suppress(ProcessLookupError):
             os.killpg(child.pid, signum)

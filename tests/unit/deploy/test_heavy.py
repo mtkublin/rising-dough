@@ -10,6 +10,7 @@ import sys
 import textwrap
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -164,6 +165,32 @@ def test_signal_between_acquire_and_spawn_leaves_no_child_and_no_lock(
     assert spawned == []
     assert signal.getsignal(signal.SIGTERM) is old_term
     monkeypatch.setattr(heavy, "try_lock", real_try_lock)
+    fd = heavy.try_lock(tmp_path / "p-heavy.lock")
+    assert fd is not None
+    heavy.unlock(fd)
+
+
+def test_signal_right_after_popen_kills_the_child_and_frees_the_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pidfile = tmp_path / "child.pid"
+    child_cmd = f"import os,time;open({str(pidfile)!r},'w').write(str(os.getpid()));time.sleep(60)"
+    real_popen: Any = subprocess.Popen
+
+    def popen_then_signal(*args: Any, **kwargs: Any) -> Any:
+        child = real_popen(*args, **kwargs)
+        deadline = time.time() + 10
+        while time.time() < deadline and not (pidfile.exists() and pidfile.read_text()):
+            time.sleep(0.02)
+        os.kill(os.getpid(), signal.SIGTERM)  # inside the masked window
+        return child
+
+    monkeypatch.setattr(heavy.subprocess, "Popen", popen_then_signal)
+    code = _run(tmp_path, [sys.executable, "-c", child_cmd], 0.0, 4)
+    assert code == 128 + signal.SIGTERM
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pidfile.read_text()), 0)
+    monkeypatch.undo()
     fd = heavy.try_lock(tmp_path / "p-heavy.lock")
     assert fd is not None
     heavy.unlock(fd)

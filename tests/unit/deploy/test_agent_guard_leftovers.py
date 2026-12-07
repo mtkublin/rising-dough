@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
+import shutil
+import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -129,3 +133,112 @@ def test_hook_scripts_parse_and_import_on_python_39(rel: str) -> None:
             assert node.module != "yaml", rel
         if isinstance(node, ast.Import):
             assert "yaml" not in [a.name for a in node.names], rel
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "from time import sleep; sleep(90)",
+        "import time as t; t.sleep(60)",
+        "import time; time.sleep(1e3)",
+        "import time; time.sleep(120.0)",
+        "import time; time.sleep(60*5)",
+        "import asyncio; asyncio.run(asyncio.sleep(300))",
+    ],
+)
+def test_python_sleep_spellings_are_waits(code: str) -> None:
+    assert _deny(f'python3 -c "{code}"') == guard.WAIT_REASON
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["from time import sleep; sleep(5)", "import time as t; t.sleep(59.9)", "x = 60 * 5"],
+)
+def test_python_short_sleep_spellings_pass(code: str) -> None:
+    assert _deny(f'python3 -c "{code}"') is None
+
+
+# pr_green.py is not in HOOK_SCRIPTS: drill_gate loads it in a try block; an ImportError (no
+# tomllib on 3.9) leaves pr_green None and the gate refuses
+# (test_drill_gate_refuses_without_pr_green).
+_HOOK_FILES = [ROOT / rel for rel in HOOK_SCRIPTS]
+
+
+@pytest.mark.parametrize("path", _HOOK_FILES, ids=lambda p: p.name)
+def test_no_runtime_310_constructs(path: Path) -> None:
+    for node in ast.walk(ast.parse(path.read_text(), feature_version=(3, 9))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in {
+            "isinstance",
+            "issubclass",
+        }:
+            second = node.args[1] if len(node.args) > 1 else None
+            assert not (isinstance(second, ast.BinOp) and isinstance(second.op, ast.BitOr)), (
+                f"{path.name}:{node.lineno} `X | Y` in isinstance fails on 3.9"
+            )
+        assert type(node).__name__ != "Match", f"{path.name}: match statement"
+
+
+def _python39() -> str | None:
+    for candidate in ("/usr/bin/python3", shutil.which("python3.9") or ""):
+        if not candidate or not Path(candidate).exists():
+            continue
+        out = subprocess.run(  # noqa: S603 - fixed interpreter probe
+            [candidate, "-c", "import sys;print(sys.version_info[:2] == (3, 9))"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.strip()
+        if out == "True":
+            return candidate
+    return None
+
+
+def test_pre_tool_denies_under_python_39(tmp_path: Path) -> None:
+    python39 = _python39()
+    if python39 is None:
+        pytest.skip("no Python 3.9 interpreter")
+    payload = {
+        "agent_type": "implementer",
+        "tool_name": "Bash",
+        "tool_input": {"command": "gh w 1"},
+        "session_id": "py39",
+        "agent_id": "py39",
+        "cwd": str(tmp_path),
+    }
+    proc = subprocess.run(  # noqa: S603 - fixed interpreter and repo script
+        [python39, str(ROOT / "scripts/ci/agent_guard.py"), "pre-tool"],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path), "CLAUDE_PROJECT_DIR": str(ROOT)},
+    )
+    out = json.loads(proc.stdout)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert out["hookSpecificOutput"]["permissionDecisionReason"].startswith(
+        "agent_guard: `gh w` is not a known gh command"
+    )
+
+
+def test_drill_gate_refuses_without_pr_green(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = importlib.util.spec_from_file_location("drill_gate_t", ROOT / "scripts/ci/drill_gate.py")
+    assert spec is not None and spec.loader is not None
+    gate = importlib.util.module_from_spec(spec)
+    sys.modules["drill_gate_t"] = gate
+    spec.loader.exec_module(gate)
+    monkeypatch.setattr(gate, "pr_green", None)
+    calls: list[list[str]] = []
+
+    def runner(argv: Sequence[str]) -> str:
+        calls.append(list(argv))
+        if argv[:3] == ["gh", "run", "list"]:
+            return "[]"
+        if argv[:2] == ["git", "rev-parse"]:
+            return "a" * 40
+        return json.dumps({"headRefName": "b", "headRefOid": "a" * 40, "state": "OPEN"})
+
+    assert gate.main(["5", "--yes"], runner=runner, workflows=["drill.yml"]) == 1
+    assert capsys.readouterr().out.startswith("REFUSED: cannot decide")
+    assert not any(c[:3] == ["gh", "workflow", "run"] for c in calls)

@@ -23,6 +23,7 @@ Usage: agent_guard.py pre-tool|stop|subagent-stop   (hook JSON on stdin)
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import os
@@ -610,13 +611,48 @@ GH_COMMANDS = frozenset(
 )
 _PY_MIN_SLEEP_S = 60
 _PY_PROGRAM = re.compile(r"^python[\d.]*$")
-_PY_TIME_SLEEP = re.compile(r"\btime\.sleep\(\s*(\d+(?:\.\d+)?)")
 _PY_SHELL_SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _PY_SPAWN = re.compile(r"\b(?:subprocess|os\.system|os\.popen)\b")
 
 
+def _py_number(node: ast.expr) -> float | None:
+    """Value of a numeric literal expression (`120`, `1e3`, `60 * 5`, `2 + 60`), else None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp):
+        left, right = _py_number(node.left), _py_number(node.right)
+        if left is not None and right is not None:
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+    return None
+
+
+def _py_code_sleeps(code: str) -> bool:
+    """`<anything>.sleep(N)` / `sleep(N)` with N >= 60 (time, `time as t`, `from time import
+    sleep`, asyncio), or a spawned `sleep N` of 60 s or more."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return _PY_SPAWN.search(code) is not None and any(
+            int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code)
+        )
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and node.args:
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            value = _py_number(node.args[0]) if name == "sleep" else None
+            if value is not None and value >= _PY_MIN_SLEEP_S:
+                return True
+    spawns = _PY_SPAWN.search(code) is not None
+    return spawns and any(int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code))
+
+
 def python_sleep(text: str) -> bool:
-    """Whether a `python -c` one-liner sleeps 60 s or more (time.sleep or a spawned `sleep N`)."""
+    """Whether a `python -c` one-liner sleeps 60 s or more."""
     for part in segments(text):
         words = _tokens(part)
         if words[:2] == ["uv", "run"]:
@@ -624,13 +660,8 @@ def python_sleep(text: str) -> bool:
         if not words or _PY_PROGRAM.match(Path(words[0]).name) is None:
             continue
         for i, flag in enumerate(words[1:-1], 1):
-            if re.fullmatch(r"-[A-Za-z]*c", flag):
-                code = words[i + 1]
-                if any(float(n) >= _PY_MIN_SLEEP_S for n in _PY_TIME_SLEEP.findall(code)):
-                    return True
-                spawns = _PY_SPAWN.search(code) is not None
-                if spawns and any(int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code)):
-                    return True
+            if re.fullmatch(r"-[A-Za-z]*c", flag) and _py_code_sleeps(words[i + 1]):
+                return True
     return False
 
 
@@ -1068,7 +1099,7 @@ def _save(path: Path, data: Mapping[str, object]) -> None:
 
 
 def _number(value: object, default: float = 0.0) -> float:
-    return float(value) if isinstance(value, int | float) else default
+    return float(value) if isinstance(value, (int, float)) else default
 
 
 def _deny(reason: str) -> dict[str, object]:
@@ -1127,7 +1158,7 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
     last = raw.get("last")
     state = AgentState(
         active_s=_number(raw.get("active_s")),
-        last=_number(last) if isinstance(last, int | float) else None,
+        last=_number(last) if isinstance(last, (int, float)) else None,
         e2e_runs=int(_number(raw.get("e2e_runs"))),
     )
     state = advance(state, now)
