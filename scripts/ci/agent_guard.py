@@ -77,10 +77,8 @@ _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
-_DATA_COMMANDS = frozenset(
-    {"git", "echo", "printf", "gh", "rg", "grep", "egrep", "fgrep", "python", "python3"}
-)
-_QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
+_MESSAGE_OPT = re.compile(r"^(?:--message|--body|--title|-[A-Za-z]*[mbt])$")
+_MESSAGE_EQ = re.compile(r"^(--message|--body|--title)=(.*)$", re.S)
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
 _RETIRED = re.compile(
@@ -399,23 +397,38 @@ def too_many_workers(segment: str) -> bool:
     return False
 
 
-def _is_data_command(segment: str) -> bool:
-    """Commands whose quoted arguments are plainly data (messages, patterns, `python -c` code).
+def _plain_text(word: str) -> bool:
+    """A fully quoted word that cannot run anything: single-quoted, or double-quoted with no
+    `$(` and no backtick (those execute inside double quotes)."""
+    if word[:1] not in ("'", '"') or word[-1:] != word[:1] or word == word[:1]:
+        return False
+    return word[0] == "'" or not ("$(" in word or "`" in word)
 
-    Shell wrappers (`bash -c`, `sh -c`, `eval`, `ssh host '...'`, `timeout N ...`) are not data:
-    their quoted argument is a command line and stays in the scan.
-    """
-    tokens = _tokens(segment)
-    if tokens[:2] == ["uv", "run"]:
-        tokens = tokens[2:]
-    return bool(tokens) and tokens[0] in _DATA_COMMANDS
+
+def _strip_messages(segment: str) -> str:
+    """Empty the quoted value of a message option (`-m`, `--message`, `-b`, `--body`, `-t`,
+    `--title`) of a git or gh command: a commit or PR text that mentions `sleep 60` is data.
+    Every other quoted string stays in the scan (`bash -c '...'`, `git -c alias.x='!sleep 9'`)."""
+    words = _raw_words(segment)
+    if not words or _unquote(words[0]) not in ("git", "gh"):
+        return segment
+    out: list[str] = []
+    after_opt = False
+    for word in words:
+        eq = _MESSAGE_EQ.match(word)
+        if after_opt and _plain_text(word):
+            out.append('""')
+        elif eq is not None and _plain_text(eq.group(2)):
+            out.append(f'{eq.group(1)}=""')
+        else:
+            out.append(word)
+        after_opt = _MESSAGE_OPT.match(word) is not None
+    return " ".join(out)
 
 
 def unquoted(text: str) -> str:
-    """Wait-scan text: quoted strings are emptied only in the segments of data commands."""
-    return "\n".join(
-        _QUOTED.sub('""', seg) if _is_data_command(seg) else seg for seg in segments(text)
-    )
+    """Wait-scan text: only quoted message-option values of git/gh are emptied."""
+    return "\n".join(_strip_messages(seg) for seg in segments(text))
 
 
 def watches_ci(text: str) -> bool:

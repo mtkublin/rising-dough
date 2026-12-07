@@ -48,7 +48,6 @@ def test_main_thread_may_watch() -> None:
         'git commit -m "sleep 60 then gh run watch"',
         "git commit -m 'do not gh run watch 5'",
         HEREDOC_COMMIT,
-        'echo "until x; do sleep 20; done"',
     ],
 )
 def test_quoted_text_is_not_a_wait(command: str) -> None:
@@ -82,4 +81,33 @@ def test_wrapped_waits_and_watches_are_denied(command: str) -> None:
 def test_escaped_quotes_in_python_c_are_not_a_run() -> None:
     command = 'python3 -c "print(\\"uv run pytest .\\")"'
     assert guard.run_kind(command) is None
+    assert _reason("implementer", command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -c alias.x='!sleep 600' x",
+        "git -c core.pager='sleep 100' log",
+        'echo "$(sleep 100)"',
+        "python3 -c \"import os; os.system('sleep 600')\"",
+        'git commit -m "$(sleep 100)"',
+        'git commit -m "`sleep 100`"',
+    ],
+)
+def test_executing_quotes_are_still_waits(command: str) -> None:
+    assert _reason("implementer", command) == guard.WAIT_REASON
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git commit -m "sleep 600"',
+        'git commit -am "sleep 600"',
+        'git commit --message="gh run watch 1"',
+        'gh pr comment 1 -b "gh run watch"',
+        'gh pr create --title "sleep 90" --body "gh run watch 1"',
+    ],
+)
+def test_message_option_values_are_data(command: str) -> None:
     assert _reason("implementer", command) is None
