@@ -31,6 +31,7 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.periods import (
     PeriodWindow,
+    following_windows,
     month_bounds,
     shift_month,
     window_label_month,
@@ -277,14 +278,6 @@ def _last_day_of_month(month: dt.date) -> dt.date:
     return month_bounds(month.year, month.month)[1]
 
 
-def _calendar_windows(start_month: dt.date, count: int) -> tuple[PeriodWindow, ...]:
-    """Consecutive calendar-month windows: the no-anchor shape of the rows (F5.5)."""
-    return tuple(
-        PeriodWindow(start=_month_offset(start_month, i), end=_month_offset(start_month, i + 1))
-        for i in range(count)
-    )
-
-
 def _row_month(window: PeriodWindow) -> dt.date:
     """The label month of a row: the month holding most of the window (ADR-0138)."""
     return dt.date(*window_label_month(window), 1)
@@ -363,7 +356,9 @@ def _planned_budget_per_month(
     """
     expense_cat_ids = categories_svc.expense_category_ids(conn, user_id)
     anchor_month = start_month if start_month is not None else today.replace(day=1)
-    rows = windows or _calendar_windows(anchor_month, horizon_months)
+    rows = windows or following_windows(
+        PeriodWindow(start=anchor_month, end=_month_offset(anchor_month, 1)), (), horizon_months
+    )
     resolve = budget_batch.budget_resolver(conn, user_id, display_timezone=display_timezone)
     inputs = month_inputs(conn, user_id, _month_spans(rows, today), today=today, fx=fx)
     out: dict[dt.date, int] = {}
@@ -445,8 +440,11 @@ def _month_flow_sums(
     start = today + dt.timedelta(days=1)
     if start > end_date:
         return {}
-    rows = windows or _calendar_windows(
-        start.replace(day=1), (end_date.year - start.year) * 12 + end_date.month - start.month + 1
+    first = start.replace(day=1)
+    rows = windows or following_windows(
+        PeriodWindow(start=first, end=_month_offset(first, 1)),
+        (),
+        (end_date.year - start.year) * 12 + end_date.month - start.month + 1,
     )
     sums: dict[dt.date, list[int]] = {}  # window start -> [income, expense]
     for on_date, direction, base in _flow_events(

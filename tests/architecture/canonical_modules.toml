@@ -291,3 +291,13 @@ finding = "T-MT11"
 epic = "MT"
 search = ["fiscal_month_for", "resolve_period_start", "_anchor_due_on", "next_anchor_date"]
 banned = ["_anchor_due_on*", "_resolve_period_start*", "*fiscal_period*"]
+
+[[row]]
+concept = "Pay-period windows (forecast rows: successive paydays, calendar fallback)"
+module = "services/budget.py"
+symbol = "pay_period_windows"
+status = "exists"
+finding = "T-MT11b"
+epic = "MT"
+search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_windows"]
+banned = ["_calendar_windows*", "_pay_windows*"]

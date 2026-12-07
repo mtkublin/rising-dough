@@ -197,3 +197,16 @@ def test_no_anchor_rule_rows_are_calendar_months(
     # Calendar: Dec 15 in Dec; Jan 3 + Jan 20 in Jan; Feb 10 in Feb.
     assert [r.expense_base_minor for r in rows] == [20_000, 80_000, 40_000]
     assert [r.planned_budget_base_minor for r in rows] == [300_000, 270_000, 300_000]
+
+
+def test_day_before_payday_promoted_early_salary_is_the_new_period(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    """Salary for D landed early on D-1 (promoted): the period starts D-1 (ADR-0175)."""
+    rule_id = _rule(conn, ids, date(2026, 1, 7), JAN)
+    _land(conn, ids, NOV, rule_id)
+    _land(conn, ids, date(2026, 12, 6), rule_id)
+    _plans(conn, ids)
+    rows = _rows(conn, date(2026, 12, 6), 2)
+    assert [r.month for r in rows] == [date(2026, 12, 1), date(2027, 1, 1)]
+    assert [r.expense_base_minor for r in rows] == [70_000, 30_000]
