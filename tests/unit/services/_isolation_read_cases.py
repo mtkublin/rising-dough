@@ -23,6 +23,7 @@ from budget_planner.domain.accounts import AccountStats, NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.fx import NewFxRate
+from budget_planner.domain.periods import PeriodWindow
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
@@ -381,6 +382,29 @@ def _case_month_summary_for_picker(conn: sqlite3.Connection, world: World) -> No
         assert summary.next_income_date == dt.date(2027, 1, 1)
 
 
+@covers("budget.current_period")
+def _case_current_period(conn: sqlite3.Connection, world: World) -> None:
+    month = PeriodWindow(start=dt.date(2026, 11, 1), end=INCOME_RULE_DUE)
+    assert budget.current_period(conn, OWNER_ID, T) == month
+    _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
+    assert budget.current_period(conn, OTHER_ID, T) == PeriodWindow(
+        start=dt.date(2026, 11, 5), end=INCOME_RULE_DUE
+    )
+    assert budget.current_period(conn, OWNER_ID, T) == month
+
+
+@covers("budget.pay_period_windows")
+def _case_pay_period_windows(conn: sqlite3.Connection, world: World) -> None:
+    owner = budget.pay_period_windows(conn, OWNER_ID, T, 2)
+    assert owner[0] == PeriodWindow(start=dt.date(2026, 11, 1), end=INCOME_RULE_DUE)
+    assert owner[1].start == INCOME_RULE_DUE
+    _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
+    assert budget.pay_period_windows(conn, OTHER_ID, T, 1) == (
+        PeriodWindow(start=dt.date(2026, 11, 5), end=INCOME_RULE_DUE),
+    )
+    assert budget.pay_period_windows(conn, OWNER_ID, T, 2) == owner
+
+
 @covers("budget.resolve_period_start")
 def _case_resolve_period_start(conn: sqlite3.Connection, world: World) -> None:
     assert budget.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 1)
@@ -573,6 +597,28 @@ def _case_next_anchor_date(conn: sqlite3.Connection, world: World) -> None:
     # A category id owned by someone else never yields a date.
     assert income.next_anchor_date(conn, OTHER_ID, world.owner.income_category_id, after=T) is None
     assert income.next_anchor_date(conn, OWNER_ID, world.other.income_category_id, after=T) is None
+
+
+@covers("income.anchor_occurrence_dates")
+def _case_anchor_occurrence_dates(conn: sqlite3.Connection, world: World) -> None:
+    for user_id, rows in ((OWNER_ID, world.owner), (OTHER_ID, world.other)):
+        dates = income.anchor_occurrence_dates(conn, user_id, rows.income_category_id, today=T)
+        assert dates[:2] == (INCOME_RULE_DUE, dt.date(2027, 1, 1))
+    # A category id owned by someone else never yields a date.
+    assert (
+        income.anchor_occurrence_dates(conn, OTHER_ID, world.owner.income_category_id, today=T)
+        == ()
+    )
+
+
+@covers("income.landed_boundary_dates")
+def _case_landed_boundary_dates(conn: sqlite3.Connection, world: World) -> None:
+    _land_anchor_income(conn, OWNER_ID, world.owner, dt.date(2026, 11, 5))
+    assert income.landed_boundary_dates(conn, OWNER_ID, world.owner.income_category_id) == (
+        dt.date(2026, 11, 5),
+    )
+    assert income.landed_boundary_dates(conn, OTHER_ID, world.other.income_category_id) == ()
+    assert income.landed_boundary_dates(conn, OTHER_ID, world.owner.income_category_id) == ()
 
 
 @covers("preferences.get_income_anchor_category_id")

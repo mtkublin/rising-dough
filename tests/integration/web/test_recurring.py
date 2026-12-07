@@ -613,15 +613,16 @@ def _get_rule_next_due(_migrated: Settings, rule_id: int) -> date:
         conn.close()
 
 
-def test_promote_form_renders(client: TestClient, ctx: dict[str, int]) -> None:
+def test_promote_form_renders(client: TestClient, ctx: dict[str, int], _migrated: Settings) -> None:
     r = client.get(f"/recurring/{ctx['rule']}/promote", headers=_HTMX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
     dialog = _html.resolve_one(r.text, role("dialog", re.compile("^promote ·")))
     form = dialog.find("form")
     assert form is not None
+    due = _get_rule_next_due(_migrated, ctx["rule"]).isoformat()
     assert (form.get("hx-post"), form.get("hx-target")) == (
-        f"/recurring/{ctx['rule']}/promote",
+        f"/recurring/{ctx['rule']}/promote?occurrence_date={due}",
         "#modal-root",
     )
     assert _html.resolve_one(r.text, entries.promote_amount).get("name") == "amount"
@@ -748,7 +749,9 @@ def test_promote_submit_cross_currency_transit_422(client: TestClient, _migrated
 
 def test_skip_next_advances(client: TestClient, ctx: dict[str, int], _migrated: Settings) -> None:
     before = _get_rule_next_due(_migrated, ctx["rule"])
-    r = client.post(f"/recurring/{ctx['rule']}/skip-next", headers=_HTMX)
+    r = client.post(
+        f"/recurring/{ctx['rule']}/skip-next?occurrence_date={before.isoformat()}", headers=_HTMX
+    )
     assert r.status_code == 200
     payload = json.loads(r.headers["HX-Trigger"])
     assert payload == {
@@ -796,13 +799,14 @@ def test_recurring_row_renders_next_due_column(
     # The skip action names the rule's next_due date (not start_date).
     expected_next = _get_rule_next_due(_migrated, ctx["rule"]).isoformat()
     actions = ledger.menu_actions(r.text, ledger.recurring_row(ctx["rule"]))
-    assert actions["skip next"].get("hx-confirm") == f"Skip {expected_next}?"
+    assert str(actions["skip next"].get("hx-confirm")).startswith(f"Skip {expected_next}?")
+    assert str(actions["skip next"].get("hx-post")).endswith(f"?occurrence_date={expected_next}")
     # Five action buttons (promote / override-next / skip-next / edit / delete).
     rid = ctx["rule"]
     assert {label: (b.get("hx-get") or b.get("hx-post")) for label, b in actions.items()} == {
         "promote": f"/recurring/{rid}/promote",
         "override": f"/recurring/{rid}/overrides/new",
-        "skip next": f"/recurring/{rid}/skip-next",
+        "skip next": f"/recurring/{rid}/skip-next?occurrence_date={expected_next}",
         "edit": f"/recurring/{rid}/edit",
         "delete": f"/recurring/{rid}/deactivate",
         "cancel": None,
@@ -860,7 +864,7 @@ def test_recurring_skip_next_advances_without_txn(
 ) -> None:
     """T-122: Skip next advances next_due but does not create a transaction."""
     before = _get_rule_next_due(_migrated, ctx["rule"])
-    r = client.post(f"/recurring/{ctx['rule']}/skip-next")
+    r = client.post(f"/recurring/{ctx['rule']}/skip-next?occurrence_date={before.isoformat()}")
     assert r.status_code == 200
     after = _get_rule_next_due(_migrated, ctx["rule"])
     assert after > before

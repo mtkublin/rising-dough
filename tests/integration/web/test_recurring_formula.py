@@ -36,6 +36,7 @@ from budget_planner.services import (
 )
 from budget_planner.services._promotion import ValidationError
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
+from tests.recurring_support import due_of
 from tests.ui_map import _html, errors, rd_shell as shell
 
 USER_ID = 1
@@ -421,7 +422,12 @@ class TestOverrideSoftConsume:
         assert pre == 144_000  # 12 % x 12 000.00
 
         b_txn = recurring_svc.promote_recurring(
-            conn, USER_ID, b_id, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            b_id,
+            recurring_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, b_id),
         )
         assert b_txn.amount == 12_000_00
         assert recurring_repo.list_overrides(conn, USER_ID, b_id) == []
@@ -462,7 +468,12 @@ class TestPromoteRecurring:
             amount_formula=_formula(("+", 1200, (income_a,))),
         )
         txn = recurring_svc.promote_recurring(
-            conn, USER_ID, tax_id, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            tax_id,
+            recurring_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, tax_id),
         )
         assert txn.amount == 120_000  # 12 % x 10 000.00
 
@@ -505,6 +516,7 @@ class TestPromoteRecurring:
                 tax_id,
                 recurring_svc.PromotionEdits(),
                 fx=formula_fx_of(conn, USER_ID),
+                expected_due=due_of(conn, USER_ID, tax_id),
             )
 
     def test_explicit_amount_bypasses_non_positive_guard(  # noqa: PLR0917
@@ -545,6 +557,7 @@ class TestPromoteRecurring:
             tax_id,
             recurring_svc.PromotionEdits(amount_minor=100_00),
             fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, tax_id),
         )
         assert txn.amount == 100_00
 
@@ -719,7 +732,12 @@ class TestFormulaSourceOverrides:
         parent = _formula(("+", 10_000, (expense_tax,)))
         self._override(conn, tax_id, 700_00)
         recurring_svc.promote_recurring(
-            conn, USER_ID, tax_id, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            tax_id,
+            recurring_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, tax_id),
         )
         assert self._compute(conn, parent) == 700_00
 
@@ -846,7 +864,12 @@ class TestFormulaSourceOverrides:
             self._override(conn, rid, amt)
         for rid in (w, wv):
             recurring_svc.promote_recurring(
-                conn, USER_ID, rid, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+                conn,
+                USER_ID,
+                rid,
+                recurring_svc.PromotionEdits(),
+                fx=formula_fx_of(conn, USER_ID),
+                expected_due=due_of(conn, USER_ID, rid),
             )
 
         expected = (12_000 + 6_000 - 700 - 300) * 100

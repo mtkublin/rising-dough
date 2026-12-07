@@ -28,6 +28,7 @@ from budget_planner.repositories._unaudited import set_next_due
 from budget_planner.services import forecast as forecast_svc, fx as fx_svc
 from budget_planner.services.recurring import PromotionEdits, promote_recurring
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 
 USER_ID = 1
 TODAY = date(2026, 11, 6)
@@ -89,6 +90,7 @@ def _promote_early(conn: sqlite3.Connection, rule_id: int) -> None:
         rule_id,
         PromotionEdits(operation_date=TODAY),
         fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
 
 
@@ -166,6 +168,7 @@ def test_on_time_promotion_matches_early(conn: sqlite3.Connection, world: dict[s
         rid,
         PromotionEdits(operation_date=date(2026, 11, 5)),
         fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rid),
     )
     series = _monthly(conn)
     assert _row(series, NOV).income_base_minor == 0
