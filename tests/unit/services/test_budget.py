@@ -40,6 +40,7 @@ from budget_planner.services import (
     recurring as recurring_svc,
 )
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 
 USER_ID = 1
 
@@ -732,7 +733,12 @@ def test_month_summary_promote_moves_committed_into_spent_zero_net(
         display_timezone=DEFAULT_DISPLAY_TIMEZONE,
     )
     recurring_svc.promote_recurring(
-        conn, USER_ID, rule.id, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule.id,
+        recurring_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule.id),
     )
     after = bs.month_summary(
         conn,
@@ -1439,8 +1445,8 @@ def test_fiscal_month_label_is_the_month_with_most_days(
     _salary_period_fixture(conn, seed)
     # Oct 25 to Nov 25: 7 days in Oct, 25 in Nov -> November.
     assert bs.fiscal_month_for(conn, USER_ID, date(2026, 11, 3)) == (2026, 11)
-    # Nov 25 to Dec 25 starts on payday (planned, not landed): still the Oct window until it lands.
-    assert bs.fiscal_month_for(conn, USER_ID, date(2026, 11, 25)) == (2026, 11)
+    # ADR-0176: the planned Nov 25 payday opens Nov 25 to Dec 25 before it lands.
+    assert bs.fiscal_month_for(conn, USER_ID, date(2026, 11, 25)) == (2026, 12)
 
 
 def test_picker_non_current_month_clamps_anchor_day_and_zeroes_committed(

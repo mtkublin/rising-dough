@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 MONTHS_IN_YEAR = 12
@@ -70,6 +71,22 @@ def fiscal_window(
     return PeriodWindow(start=start, end=end)
 
 
+def period_from_boundaries(boundaries: Iterable[dt.date], today: dt.date) -> PeriodWindow:
+    """Return the paycheck period containing ``today`` (ADR-0176 section 2).
+
+    ``start`` is the latest boundary ``<= today``, else the first of ``today``'s month;
+    ``end`` is the first boundary strictly after ``start``, else ``start`` plus one
+    month (day clamped). No boundaries gives the calendar month.
+    """
+    ordered = sorted(set(boundaries))
+    start = max((b for b in ordered if b <= today), default=today.replace(day=1))
+    end = next(
+        (b for b in ordered if b > start),
+        clamp_day(*shift_month(start.year, start.month, 1), start.day),
+    )
+    return PeriodWindow(start=start, end=end)
+
+
 def days_remaining(today: dt.date, end: dt.date) -> int:
     """Return days left in the period counting ``today``; floored at 1 (degenerate input guard)."""
     return max((end - today).days, 1)
@@ -86,3 +103,25 @@ def window_label_month(window: PeriodWindow) -> tuple[int, int]:
     if not counts:
         return window.start.year, window.start.month
     return max(counts, key=lambda ym: (counts[ym], ym))
+
+
+def following_windows(
+    first: PeriodWindow, boundaries: Iterable[dt.date], count: int
+) -> tuple[PeriodWindow, ...]:
+    """Return ``count`` successive half-open windows beginning with ``first`` (ADR-0176).
+
+    Each next window starts where the previous ends and ends at the first boundary
+    strictly after its start, else one month later (day clamped). With no boundaries and a
+    calendar-month ``first`` this yields consecutive calendar months, so each date falls in
+    exactly one window.
+    """
+    ordered = sorted(set(boundaries))
+    windows = [first]
+    while len(windows) < count:
+        start = windows[-1].end
+        end = next(
+            (b for b in ordered if b > start),
+            clamp_day(*shift_month(start.year, start.month, 1), start.day),
+        )
+        windows.append(PeriodWindow(start=start, end=end))
+    return tuple(windows[: max(count, 0)])

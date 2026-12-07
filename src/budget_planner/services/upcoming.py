@@ -47,6 +47,8 @@ class UpcomingItem:
     rule_id: int | None
     override_present: bool
     is_formula: bool
+    # recurring only: the canonical schedule date (the rule's ``next_due``), not the shown date.
+    occurrence_date: dt.date | None = None
 
 
 def _item(item: recurring_svc.PendingItem, *, is_formula: bool) -> UpcomingItem:
@@ -65,6 +67,7 @@ def _item(item: recurring_svc.PendingItem, *, is_formula: bool) -> UpcomingItem:
         rule_id=item.rule_id,
         override_present=item.is_overridden,
         is_formula=is_formula,
+        occurrence_date=item.occurrence_date,
     )
 
 

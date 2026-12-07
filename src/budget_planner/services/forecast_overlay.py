@@ -13,6 +13,7 @@ from budget_planner.domain.periods import month_bounds
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.repositories import transactions as transactions_repo
 from budget_planner.services import (
+    budget as budget_svc,
     budget_batch,
     categories as categories_svc,
     fx as fx_svc,
@@ -189,7 +190,9 @@ def collect_budget_overlay(
     fx: fx_svc.FxConverter,
     display_timezone: str,
 ) -> list[CashEvent]:
-    """Return synthetic expense events for per-category per-month unaccounted budget.
+    """Return synthetic expense events for the per-month netted unaccounted budget.
+
+    One total per month (``budget_svc.netted_remaining_minor``), the same rule as the rows.
 
     A category archived in or before a month adds nothing for it (ADR-0136, T-Q279).
     """
@@ -207,19 +210,19 @@ def collect_budget_overlay(
 
     events: list[CashEvent] = []
     for month, (spent_by_cat, committed_by_cat) in zip(months, inputs, strict=True):
-        for cat_id in expense_cat_ids:
-            budget = resolve(cat_id, month.year, month.month)
-            if budget is None:
-                continue
-            unaccounted = budget - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-            if unaccounted > 0:
-                events.extend(
-                    distribute_overlay(
-                        unaccounted_minor=unaccounted,
-                        window_start=month.span.window_start,
-                        window_end_inclusive=month.window_end,
-                        account_id=primary_account_id,
-                    )
+        unaccounted = budget_svc.netted_remaining_minor(
+            {cat_id: resolve(cat_id, month.year, month.month) for cat_id in expense_cat_ids},
+            spent_by_cat,
+            committed_by_cat,
+        )
+        if unaccounted > 0:
+            events.extend(
+                distribute_overlay(
+                    unaccounted_minor=unaccounted,
+                    window_start=month.span.window_start,
+                    window_end_inclusive=month.window_end,
+                    account_id=primary_account_id,
                 )
+            )
 
     return events

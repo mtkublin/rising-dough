@@ -163,7 +163,7 @@ def render_promote_modal(
     context = promote_context(
         conn,
         user_id,
-        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}",
+        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}?occurrence_date={rule.next_due.isoformat()}",
         category_id=rule.category_id,
         account=account,
         amount_minor=prefill[1],
@@ -616,3 +616,16 @@ def render_override_error(
     return invalid_dialog_response(
         request, OCCURRENCE_TEMPLATE, context, {error.field: error.message}
     )
+
+
+def promoted_response(request: Request) -> Response:
+    """The success response of a recurring promote: flash, stale events, refetch off the Ledger."""
+    response = saved_response(
+        request,
+        None,
+        {},
+        message="Recurring occurrence promoted",
+        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
+    )
+    refresh_unless_on(request, response, LEDGER_PATH)
+    return response
