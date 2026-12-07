@@ -13,7 +13,7 @@ Ready: do not dispatch it; finish planning or send an `explorer` first.
 - [ ] Numbered steps, each naming its file and function and a check command with the expected result.
 - [ ] Acceptance criteria written as commands (single test files or node ids, `rg` expectations,
       `just check-item <ID> <globs> --issue N`). No suites, no `tests/e2e` directory, no `just test*`: the guard denies
-      them to the implementer and the reviewer. E2e evidence is the `e2e.yml` run on the pushed
+      them to the implementer and the reviewer. E2e evidence is the e2e job of the `pr.yml` run (until `pr.yml` is on `main`: the `e2e.yml` run) on the pushed
       item branch.
 - [ ] Estimate in minutes (at most 60). A frontend item: one page, or at most two dialogs.
 - [ ] Frontend item: the audit expectations (routes, the failing save per form and its visible
@@ -36,7 +36,7 @@ Source: the ui-sourdough run, where CI found these after merges ([ADR-0150 amend
 - [ ] No real-clock expectations: four CI jobs run the suite under shifted frozen clocks. Use the clock pattern the nearby tests use (`rg -n "frozen|clock" tests/<area>`), and seed dates inside the window the test checks.
 - [ ] Strings you change: `grep` `tests/` (e2e, `ui_map`, visual) for the old text and update every hit. A 422 that now renders differently: tests assert the rendered field error, not the raw field key.
 - [ ] Single test files only (`uv run pytest tests/<path>.py -p no:xdist`). No directory runs, no suites, no `just test*`, no `2>&1`, pipes or `&&` chains before pytest (the guard reads them as directory runs).
-- [ ] Push the `wi/<MAIN>/<ID>` branch. `e2e.yml` runs on the push; the reviewer reads that run on your sha. Do not wait for it in the foreground.
+- [ ] Push the `wi/<MAIN>/<ID>` branch. The e2e run for your sha is the `pr.yml` run (until `pr.yml` is on `main`: `e2e.yml` on the push or the draft PR); the reviewer reads it. Orchestrator dispatches it with `gh workflow run pr.yml --ref <branch>` once `pr.yml` exists on `main`. Do not wait for it in the foreground.
 - [ ] Never push with a hook skipped. If a hook fails, fix the cause and commit again.
 
 ## Template
@@ -62,7 +62,7 @@ Steps (do in order; run each check, report its result):
 
 Acceptance (all must pass; the reviewer reruns the single non-e2e files and `rg` checks):
 - `<command>` -> <expected>
-- e2e: the `e2e.yml` run on the pushed `wi/<MAIN>/<ID>` sha -> success | none (no e2e impact)
+- e2e: the `pr.yml` e2e job (until `pr.yml` is on `main`: the `e2e.yml` run) on the pushed `wi/<MAIN>/<ID>` sha -> success | none (no e2e impact)
 - `just check-item <ID> <owned globs> --issue <n>` -> rc=0
 
 Local e2e files you may run (at most 4 runs in total, under the lock): <tests/e2e/test_x.py | none>
