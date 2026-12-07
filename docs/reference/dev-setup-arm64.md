@@ -10,4 +10,6 @@ Moved out of ADR-0168 §1 (ADR-0156 §7: setup steps live in `reference/`). Why:
 
 Never commit the arch-specific key to `.python-version`: Linux CI and the Docker build read it.
 
-A first attempt to install a native uv on 2026-11-26 failed; it is retried in T-SC07.
+Native uv install failed 2026-11-26: T-SC07.
+
+Supported: Linux, macOS arm64 only (`[tool.uv] environments`; T-MT17).
