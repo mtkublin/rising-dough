@@ -77,6 +77,11 @@ def test_apply_waits_for_a_skipped_lint_but_not_a_failed_one() -> None:
 def test_terraform_yml_is_call_only_and_pr_workflow_has_no_apply() -> None:
     assert set(_load("terraform.yml")[True]) == {"workflow_call"}
     pr = _load("terraform-pr.yml")
-    assert set(pr[True]) == {"pull_request"}
+    assert set(pr[True]) == {"workflow_call"}  # #191: a PR starts pr.yml only
+    caller = _load("pr.yml")["jobs"]["terraform"]
+    assert caller["uses"] == "./.github/workflows/terraform-pr.yml"
+    assert caller["if"] == "needs.changes.outputs.terraform == 'true'"
+    assert caller["permissions"]["pull-requests"] == "write"
+    assert "terraform" in _load("pr.yml")["jobs"]["pr-gate"]["needs"]
     assert set(pr["jobs"]) == {"lint", "plan"}
     assert set(_load("terraform-lint.yml")[True]) == {"workflow_call"}

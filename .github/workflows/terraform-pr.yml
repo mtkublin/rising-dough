@@ -1,20 +1,12 @@
 name: Terraform PR
 
 # T-CS16 (audit D8/D9): the PR-only part of the old terraform.yml (lint + masked plan comment),
-# split out so terraform.yml is call-only and PRs no longer list its skipped `apply` job.
+# called by pr.yml, split out so terraform.yml is call-only and PRs no longer list its skipped `apply` job.
 # Apply stays reachable only via workflow_call (ADR-0099).
 on:
-  pull_request:
-    branches: [main, v3]
-    paths:
-      - "terraform/**"
-      - ".github/workflows/terraform.yml"
-      - ".github/workflows/terraform-lint.yml"
-      - ".github/workflows/terraform-pr.yml"
-
-concurrency:
-  group: terraform-pr-${{ github.ref }}
-  cancel-in-progress: true
+  # T-CS16 / #191: no own trigger, so a PR starts only pr.yml (job `terraform`, gated by the
+  # classifier output of the same name). The caller's PR context drives the plan comment.
+  workflow_call:
 
 permissions:
   contents: read
@@ -143,6 +135,7 @@ jobs:
           retention-days: 7
 
       - name: Comment plan on PR
+        if: github.event_name == 'pull_request'
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         env:
           ENV_NAME: ${{ matrix.env }}

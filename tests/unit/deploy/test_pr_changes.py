@@ -22,27 +22,57 @@ def _load() -> ModuleType:
 
 M = _load()
 
-EVERYTHING = {"docs-only": False, "frontend": True, "image": True, "python": True}
+EVERYTHING = {
+    "docs-only": False,
+    "frontend": True,
+    "image": True,
+    "python": True,
+    "terraform": True,
+}
 
 
 def test_docs_only() -> None:
     flags = M.classify(["docs/adr/0177-x.md", "README.md", "docs/reference/a.md"])
-    assert flags == {"docs-only": True, "frontend": False, "image": False, "python": False}
+    assert flags == {
+        "docs-only": True,
+        "frontend": False,
+        "image": False,
+        "python": False,
+        "terraform": False,
+    }
 
 
 def test_design_docs_are_frontend_not_docs_only() -> None:
     flags = M.classify(["docs/design/rising-dough-frontend/a.html"])
-    assert flags == {"docs-only": False, "frontend": True, "image": False, "python": True}
+    assert flags == {
+        "docs-only": False,
+        "frontend": True,
+        "image": False,
+        "python": True,
+        "terraform": False,
+    }
 
 
 def test_frontend_change() -> None:
     flags = M.classify(["src/budget_planner/web/templates/base.html"])
-    assert flags == {"docs-only": False, "frontend": True, "image": True, "python": True}
+    assert flags == {
+        "docs-only": False,
+        "frontend": True,
+        "image": True,
+        "python": True,
+        "terraform": False,
+    }
 
 
 def test_backend_change_in_tests_only() -> None:
     flags = M.classify(["tests/unit/test_x.py"])
-    assert flags == {"docs-only": False, "frontend": False, "image": False, "python": True}
+    assert flags == {
+        "docs-only": False,
+        "frontend": False,
+        "image": False,
+        "python": True,
+        "terraform": False,
+    }
 
 
 @pytest.mark.parametrize("path", ["Dockerfile", "uv.lock", "pyproject.toml", "migrations/0001.sql"])
@@ -89,3 +119,15 @@ def test_gate_main_exit_codes(capsys: pytest.CaptureFixture[str]) -> None:
     assert M.main(["gate", ok]) == 0
     assert M.main(["gate", bad]) == 1
     assert "e2e" in capsys.readouterr().err
+
+
+def test_terraform_flag_for_terraform_paths_only() -> None:
+    assert M.classify(["terraform/main.tf"])["terraform"] is True
+    assert M.classify(["terraform/host/agent/bp_agent.py"])["terraform"] is True
+    assert M.classify(["src/budget_planner/x.py", "tests/unit/test_x.py"])["terraform"] is False
+    assert M.classify(["docs/a.md"])["terraform"] is False
+
+
+def test_terraform_flag_true_for_workflow_and_action_paths() -> None:
+    assert M.classify([".github/workflows/terraform-lint.yml"])["terraform"] is True
+    assert M.classify([".github/actions/terraform-env/action.yml"])["terraform"] is True
