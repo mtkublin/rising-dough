@@ -1,6 +1,6 @@
 # Orchestration: role agents, DoD and wave testing
 
-Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) and [ADR-0066](../adr/0066-orchestrator-mode-skill.md) (both frozen). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
+Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered review, `pr-green`) is decided in the [run-lifecycle ADR](../adr/NNNN-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft); it supersedes the parts of ADR-0150 named there. A mechanism marked (T-ORnn) is not merged yet: until it is, the text it replaces still applies. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) and [ADR-0066](../adr/0066-orchestrator-mode-skill.md) (both frozen). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
 
 ## Work branches and worktrees
 
@@ -15,7 +15,7 @@ Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-
 ## Roles
 
 - The orchestrator plans, dispatches, merges and reads verdicts; it writes no repo files and reviews no diffs. Per item it reads the `scripts/ci/check_item.py` output and the `reviewer` verdict (ADR-0150 §1). Merging is `just merge-item`; trivial conflict hunks stay with the orchestrator, semantic ones go to an `implementer`.
-- Roles (`.claude/agents/`): `explorer` (haiku, read-only), `implementer` (sonnet, full), `scribe` (haiku, docs), `reviewer` (sonnet, read-only plus Bash), `tester` (haiku, no edits), `visual-auditor` (sonnet, full; commits `docs/audits/<date>-<id>.md`, fixes no templates). The model on the Agent call overrides the frontmatter (ADR-0150 §2).
+- Roles (`.claude/agents/`): `explorer` (haiku, read-only), `implementer` (sonnet, full), `scribe` (haiku, docs), `reviewer` (sonnet, read-only plus Bash), `tester` (haiku, no edits; no wave tester any more, T-OR19), `visual-auditor` (sonnet, full; commits `docs/audits/<date>-<id>.md`, fixes no templates). The model on the Agent call overrides the frontmatter (ADR-0150 §2).
 - No layer agents, no devops agent: prod, GitHub settings and drills are operator-gated (ADR-0150 §2).
 - Frontend item: implementer, then `visual-auditor` and `reviewer` dispatched together; the orchestrator reruns `just check-item` on the final sha before merging (ADR-0150 amendment 2026-11-25, §5).
 
@@ -30,11 +30,20 @@ Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-
 
 ## Testing in a run
 
-- Item agents commit with `SKIP=pytest-fast` and run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the lock, then push the `wi/**` branch and read `e2e.yml` (ADR-0150 §5, amendment 2026-11-25 §1).
-- Every implementer brief carries the pre-push checklist (`brief-common.md`): ruff check and format, `SKIP=pytest-fast pre-commit run --all-files`, `just guards`, `lint-imports`, mypy, regenerated `tests/contract/routes.md` and `tests/e2e/crawl_inventory.json` when routes change, frozen-clock-safe tests (ADR-0150 amendment 2026-11-26 item 1).
-- The first full-suite result is GitHub CI on the merged tip. Merge in a burst, then wait for the tip's CI; a cancelled run is no verdict (same amendment, item 2).
-- Wave verdict = GitHub CI + e2e on the branch tip; no local wave tester (operator decision 2026-11-26). The next wave's items may start meanwhile; merges wait for green. Locks (single-file pytest takes none) are in the next bullet.
-- Locks: single-file pytest takes none; two slots (`/tmp/<plan>-heavy.lock`, `-heavy-2.lock`), the second only while the 5-minute load is under 2x cores. An agent that gives up on a lock stops its own waiter (ADR-0150 amendments 2026-11-25, 2026-11-26 item 5).
+- Item agents commit on `wi/*` branches, where the `pytest-fast` hook is a no-op and every other hook runs (T-OR03; until it merges: `SKIP=pytest-fast`). They run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the heavy lock, then push the `wi/**` branch ([run-lifecycle ADR](../adr/NNNN-orchestrator-run-lifecycle.md) §3; ADR-0150 amendment 2026-11-25 §1).
+- DONE means pushed: an implementer never waits on, polls or watches CI; the reviewer is dispatched after the e2e run of the pushed sha has concluded (T-OR04; run-lifecycle ADR §2).
+- Every implementer brief carries the pre-push checklist (`brief-common.md`): ruff check and format, `pre-commit run --all-files` (with `SKIP=pytest-fast` until T-OR03 merges), `just guards`, `lint-imports`, mypy, regenerated `tests/contract/routes.md` and `tests/e2e/crawl_inventory.json` when routes change, frozen-clock-safe tests (ADR-0150 amendment 2026-11-26 item 1).
+- `pr-green` is the only definition of green: every required check of the PR head complete and successful, e2e included; a cancelled or missing run is no verdict (T-OR10). The wave verdict is `pr-green` on the branch tip; there is no local wave tester and no `tester` per wave (T-OR19). Merge in a burst, then read the tip; the next wave's items may start meanwhile, merges wait for green.
+- A draft PR opens at run start under the plan approval (D2); its description carries the run charter (T-OR20) and the run metrics (T-OR23).
+- Heavy lock: one call, `scripts/ci/heavy.py` (T-OR05; until it merges: `/tmp/<plan>-heavy.lock`, second slot `-heavy-2.lock` only while the 5-minute load is under 2x cores). Single-file pytest takes none.
+
+## Run state, review tiers, wrappers (run-lifecycle ADR §1, §6 to §9)
+
+- Run state lives in a ledger outside the repo, `just orch item` / `just orch status` (T-OR14); one run watcher replaces the 20-minute heartbeat (T-OR15); a `SessionStart` `compact` hook re-injects run state and rules after compaction (T-OR16); the `RUN-STATE:` line carries counts (T-OR22).
+- `check-item` prints `TIER 0` or `TIER 1`. Tier 0 merges without a `reviewer` agent; Tier 1 keeps it (D1, T-OR18).
+- `drill-gate` (T-OR11) and `run-cancel` (T-OR12) wrap drill dispatch and run cancel and refuse unsafe calls (another drill-group run active; `terraform apply` in progress). The operator go per drill (ADR-0099) stays.
+- A run has a charter and one risk class; CSP/security headers, terraform/drills/workflows, migrations and auth each get their own PR (D6, T-OR20). Before an infra task the planner writes the system model into the issue (T-OR21).
+- Briefs are generated from the issue and the skill core stays at most 6 KB (T-OR17); `autoCompactWindow` stays 400000 (D4).
 
 ## Hook enforcement (`scripts/ci/agent_guard.py`, `.claude/settings.json`)
 
@@ -42,11 +51,12 @@ Current rules. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-
 - Runtime budget per role (active minutes, idle gap capped at 15): implementer 60, tester 60, visual-auditor 45, reviewer 30, scribe 20, explorer 20. Past it: commit what is green, report `PARTIAL` (same amendment, §3).
 - `stop` hook: an orchestrator session must end its last message with `RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused <operator asked> | done`; the second stop in a row passes (§4).
 - The guard fails open and is a guardrail, not a security boundary; a suite run disguised past it is guard-gaming for the reviewer (§6).
+- Worktree git: a denied `cd <path> && git <args>` names the `git -C <path> <args>` command to use (T-OR06); every deny reason is copy-ready (T-OR07); a `SubagentStop` hook checks the report block once (T-OR08); main-thread rules for the orchestrator (T-OR09).
 - A role agent's single-pytest-file command is plain: no `2>&1`, pipes, `&&` or `cd ... &&` before pytest (ADR-0150 amendment 2026-11-26 item 3).
 
 ## Run discipline
 
-- No idle turns: in a run told to keep going, end no turn without 2 or more agents in flight when load allows and unblocked work exists, plus a background heartbeat (`sleep 1200; echo heartbeat`, restarted each time). A finished agent with an unread report is not in flight; act on every report in the turn it arrives (ADR-0150 amendment 2026-11-25 "no idle turns", §5).
+- No idle turns: in a run told to keep going, end no turn without 2 or more agents in flight when load allows and unblocked work exists, plus the run watcher (T-OR15; until it merges: a background heartbeat, `sleep 1200; echo heartbeat`, restarted each time). A finished agent with an unread report is not in flight; act on every report in the turn it arrives (ADR-0150 amendment 2026-11-25 "no idle turns", §5).
 - Hotspots with one writer: `tasks.md` marks, `CHANGELOG.md`, the ADR index (scribe). Two items needing a missing shared helper: carve it out as an earlier item with one owner; `check_item.py` lists new top-level definitions and flags canonical-looking names (ADR-0150 §4; ADR-0130 §7).
 - A GitHub workflow an item depends on that has never finished is run once first and its duration checked against `timeout-minutes` (ADR-0150 amendment 2026-11-25 §5).
 - Review rules: security review for any public route (path secrets redacted in `uvicorn.access`; anonymous and credential responses carry `Cache-Control: no-store`); audits cover the failing-save error per form; a weakened or deleted test names its replacement assertion; flaky required checks get diagnostics and a deterministic experiment, never silent retries (ADR-0150 amendment 2026-11-26 items 7, 8).
