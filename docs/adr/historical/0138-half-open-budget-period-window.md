@@ -1,6 +1,6 @@
 # ADR-0138: The Budget Period Is a Half-Open `[start, end)` Window Owned by `domain/periods.py`
 
-- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.7 and 2.4 (F4.6e)
+- **Status**: Accepted; historical (T-DD11, 2026-12-03): product rule folded into requirements §3.7 and 2.4 (F4.6e); §4 (payday-only reset) is superseded by ADR-0175 (draft, 2026-12-07)
 - **Date**: 2026-11-21
 - **Amends**: [ADR-0041](0041-budget-period-anchor-window.md), [ADR-0064](0064-plan-default-fiscal-month.md), [ADR-0085](0085-budget-left-counts-only-budgeted-commitments.md)
 - **Related**: T-Q208, Q-003 (A-05, A-14, B-05), OQ-14 (answered 2026-11-21), [ADR-0130](../0130-prevention-regime-and-full-architectural-compliance.md)
