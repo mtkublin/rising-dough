@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
+import os
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -59,12 +62,16 @@ def test_compact_prints_block(home: Path) -> None:
     assert len(out) <= 40
     assert "run=r1 work_branch=orch-remediation charter=auth" in out[0]
     assert "merged=1 in-flight=1 queued=0 blocked=0 questions=1" in out
-    assert "item T-A #11 in-flight branch=wi/x/T-A agent=ag1 sha=01234567" in out
+    assert "item T-A #11 in-flight verdict=- branch=wi/x/T-A agent=ag1 sha=01234567" in out
     assert not any("T-B" in ln for ln in out)
     assert "question: which colour?" in out
     decisions = [ln for ln in out if ln.startswith("decision:")]
     assert decisions == [f"decision: d{n}" for n in range(2, 7)]
-    assert out[-1] == "next: read the ledger with `just orch status --run r1`"
+    assert out[-1] == (
+        "next: act on pending reports (merge MERGE verdicts, return RETURN findings), then "
+        "dispatch queued items; read the ledger with `just orch status --run r1`"
+    )
+    assert "reports pending: 0 (-)" in out
 
 
 def test_resume_prints_and_env_run_wins(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -110,3 +117,62 @@ def test_merge_stamps_merged_at(home: Path) -> None:
     by_id = {i["id"]: i for i in state["items"]}
     assert by_id["T-B"]["merged_at"] == "2026-12-07T10:00:00+00:00"
     assert by_id["T-A"]["merged_at"] is None
+
+
+def test_pending_reports_and_verdict(home: Path) -> None:
+    _seed()
+    _orch(["--run", "r1", "item", "add", "T-C", "--issue", "13"])
+    _orch(["--run", "r1", "item", "move", "T-C", "review", "--verdict", "RETURN"])
+    out = _hook("compact")[1]
+    assert "reports pending: 1 (T-C)" in out
+    assert any(ln.startswith("item T-C #13 review verdict=RETURN ") for ln in out)
+    assert "merged=1 in-flight=1 queued=0 blocked=0 questions=1" in out
+
+
+def test_cap_keeps_next_line(home: Path) -> None:
+    block = lg.session_block("r1", lg.Run(decisions=tuple(f"d{n}" for n in range(60))))
+    assert len(block) <= 40
+    assert block[-1].startswith("next: act on pending reports")
+
+
+def test_stale_run_ignored_without_env(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _seed()
+    old = time.time() - 13 * 3600
+    os.utime(home / ".cache/budget-orch/r1/state.json", (old, old))
+    assert _hook("compact") == (0, [])
+    monkeypatch.setenv("ORCH_RUN", "r1")
+    assert "run=r1" in _hook("compact")[1][0]
+
+
+def test_corrupt_run_skipped_valid_used(home: Path) -> None:
+    _seed()
+    bad = home / ".cache/budget-orch/bad"
+    bad.mkdir(parents=True)
+    (bad / "state.json").write_text("{broken")
+    assert "run=r1" in _hook("compact")[1][0]
+
+
+def test_legacy_state_without_new_fields(home: Path) -> None:
+    legacy = {
+        "items": [{"id": "T-L", "issue": 5, "branch": None, "sha": None, "stage": "queued",
+                   "agent_id": None, "verdict": None, "tier": None}],
+        "questions": [],
+        "decisions": [],
+        "charter": [],
+    }  # fmt: skip
+    path = home / ".cache/budget-orch/old/state.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(legacy))
+    status: list[str] = []
+    assert lg.main(["--run", "old", "status", "--line"], out=status.append) == 0
+    assert status == ["merged=0 in-flight=0 queued=1 blocked=0 questions=0"]
+    out = _hook("compact")[1]
+    assert "run=old work_branch=- charter=-" in out[0]
+    assert "item T-L #5 queued verdict=- branch=- agent=- sha=-" in out
+
+
+def test_module_parses_under_python39_grammar() -> None:
+    src = (ROOT / "scripts/orch/ledger.py").read_text()
+    ast.parse(src, feature_version=(3, 9))
+    assert "datetime import UTC" not in src
+    assert not any(ln.startswith("import tomllib") for ln in src.splitlines())

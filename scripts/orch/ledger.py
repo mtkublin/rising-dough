@@ -9,6 +9,8 @@ CLI: ``orch session-start`` (SessionStart hook, stdin payload) and
 charter set <class>... | status [--line]``.
 """
 
+# Interpreter floor: the SessionStart hook runs under bare ``python3`` (3.9 on macOS), so this
+# module must import on 3.9: no ``datetime.UTC``, no top-level ``tomllib``, no runtime ``X | Y``.
 from __future__ import annotations
 
 import argparse
@@ -17,16 +19,19 @@ import os
 import subprocess
 import sys
 import tempfile
-import tomllib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 STAGES = ("queued", "in-flight", "review", "merged", "blocked")
 
+# ``datetime.UTC`` is 3.11+; the hook's python3 may be 3.9 (see the interpreter floor above).
+UTC_TZ = timezone(timedelta(0))
 MAX_BLOCK_ITEMS = 20
+MAX_BLOCK_LINES = 40
+STALE_AFTER = timedelta(hours=12)
 RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
 GhRunner = Callable[[str], list[dict[str, Any]]]
 WorktreeLister = Callable[[], list[str]]
@@ -190,6 +195,8 @@ def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if args.cmd == "item":
         return _item_add(state, args) if args.sub == "add" else _item_move(state, args, now)
     if args.cmd == "charter":
+        import tomllib  # noqa: PLC0415  # lazy: hook runs under bare python3 (3.9 floor)
+
         known = tomllib.loads(RISK_CLASSES.read_text())
         bad = [c for c in args.classes if c not in known]
         if bad:
@@ -208,39 +215,56 @@ def _root() -> Path:
     return Path.home() / ".cache" / "budget-orch"
 
 
-def active_run(env_run: str | None) -> str | None:
-    """ORCH_RUN wins; else the most recently updated run that is not finished."""
+def _live_mtime(path: Path) -> float | None:
+    """mtime of an unfinished, readable run; None for finished or corrupt state."""
+    try:
+        return None if load(path.parent.name).finished else path.stat().st_mtime
+    except Exception:  # a corrupt run is skipped, not fatal
+        return None
+
+
+def active_run(env_run: str | None, now: datetime | None = None) -> str | None:
+    """ORCH_RUN wins; else the most recently updated unfinished run touched in the last 12 h."""
     if env_run:
         return env_run if state_path(env_run).exists() else None
+    cutoff = (now or datetime.now(UTC_TZ)).timestamp() - STALE_AFTER.total_seconds()
     best: tuple[float, str] | None = None
     for path in _root().glob("*/state.json"):
-        if load(path.parent.name).finished:
-            continue
-        mtime = path.stat().st_mtime
-        if best is None or mtime > best[0]:
+        mtime = _live_mtime(path)
+        if mtime is not None and mtime >= cutoff and (best is None or mtime > best[0]):
             best = (mtime, path.parent.name)
     return best[1] if best else None
 
 
+def _pending(state: Run) -> list[Item]:
+    """Reports not yet acted on: in review, or carrying a verdict while not merged."""
+    return [i for i in state.items if i.stage != "merged" and (i.stage == "review" or i.verdict)]
+
+
 def session_block(run: str, state: Run) -> list[str]:
-    """Compact re-injection block (at most 40 lines)."""
+    """Compact re-injection block (at most 40 lines; the next-step line is always kept)."""
     lines = [
         f"ORCH RUN STATE (re-injected after compaction): run={run} "
         f"work_branch={state.work_branch or '-'} charter={','.join(state.charter) or '-'}",
         counts_line(state),
     ]
+    pending = _pending(state)
+    lines.append(f"reports pending: {len(pending)} ({', '.join(i.id for i in pending) or '-'})")
     open_items = [i for i in state.items if i.stage != "merged"]
     for i in open_items[:MAX_BLOCK_ITEMS]:
         lines.append(
-            f"item {i.id} #{i.issue} {i.stage} branch={i.branch or '-'} "
-            f"agent={i.agent_id or '-'} sha={(i.sha or '-')[:8]}"
+            f"item {i.id} #{i.issue} {i.stage} verdict={i.verdict or '-'} "
+            f"branch={i.branch or '-'} agent={i.agent_id or '-'} sha={(i.sha or '-')[:8]}"
         )
     if len(open_items) > MAX_BLOCK_ITEMS:
         lines.append(f"... {len(open_items) - MAX_BLOCK_ITEMS} more items")
     lines.extend(f"question: {q.text}" for q in state.questions[:6])
     lines.extend(f"decision: {d}" for d in state.decisions[-5:])
-    lines.append(f"next: read the ledger with `just orch status --run {run}`")
-    return lines[:40]
+    nxt = (
+        "next: act on pending reports (merge MERGE verdicts, return RETURN findings), then "
+        f"dispatch queued items; read the ledger with `just orch status --run {run}`"
+    )
+    return [*lines[: MAX_BLOCK_LINES - 1], nxt]
 
 
 def session_start(payload_text: str, out: Callable[[str], None]) -> None:
@@ -282,7 +306,7 @@ def main(
         for ln in lines:
             out(ln)
         return 0
-    stamp = now or datetime.now(UTC)
+    stamp = now or datetime.now(UTC_TZ)
     try:
         save(run, _apply(state, args, stamp))
     except ValueError as exc:
