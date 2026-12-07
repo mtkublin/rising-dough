@@ -62,9 +62,16 @@ _VALUE_OPTS = frozenset(
         "--tb", "--durations", "--cov", "--cov-report", "--numprocesses", "--dist",
     }
 )  # fmt: skip
+_NON_RUNNERS = frozenset(
+    {
+        "rg", "grep", "egrep", "fgrep", "git", "cat", "ls", "echo", "sed", "awk", "head", "tail",
+        "find", "printf", "gh", "wc", "less", "more", "diff", "cp", "mv", "rm", "mkdir", "touch",
+        "cd", "test", "which", "type", "stat", "file", "tee", "sort", "uniq", "cut", "tr", "jq",
+        "bat", "fd", "tree", "date", "pwd", "basename", "dirname", "realpath", "readlink",
+    }
+)  # fmt: skip
 _ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-_SPLIT = re.compile(r"\|\||&&|(?<![<>&])&(?![>&])|;|\||\n")
 _REDIR = re.compile(r"^(?:\d*|&)(?:>>?|<)(?P<target>.*)$")
 _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
@@ -81,41 +88,49 @@ WRITE_TOOLS = frozenset({"Write", "Edit", "NotebookEdit"})
 RETIRED_REASON = (
     "{path} is a retired doc generator output (run logs, HANDOFF, operator-decisions, "
     "operator-options, operator-review). Put the content in the plan's parent issue Status "
-    "section or the PR description; decisions go to an ADR amendment. "
-    "See the docs-structure ADR (lean generators)."
+    "section or the PR description; decisions go to an ADR amendment "
+    "(docs-structure ADR, lean generators). Allowed: `gh pr edit <n> --body-file <file>`"
 )
 RUN_STATE = re.compile(r"^RUN-STATE: (waiting|question|blocked|paused|done)\b", re.M)
 
 WAIT_REASON = (
     "agent_guard: foreground waits are not allowed for role agents (ADR-0150 amendment "
     "2026-11-25 §2). Run the wait or watch with run_in_background: true; you are re-invoked "
-    "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving."
+    "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
+    "Allowed, with run_in_background: true: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
-    "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2."
+    "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2. "
+    "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
 E2E_BUDGET_REASON = (
     "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the e2e.yml run on it (gh run list --branch <branch>, then gh run watch in the "
-    "background). The wave tester runs the e2e suite after merge."
+    "the pr.yml run on it; the wave tester runs the e2e suite after merge. "
+    "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
 )
 BUDGET_REASON = (
     "agent_guard: the {role} runtime budget ({minutes} min of active time) is spent. No more "
-    "test runs, locks or audits: commit what is green and report now ({report})."
+    "test runs, locks or audits: commit what is green and report now ({report}). "
+    "Allowed: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>`"
 )
 STOP_REASON = (
     "agent_guard: an orchestrator turn must end with one line "
     "'RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused | done' "
     "(ADR-0150 amendment 2026-11-25 §4). If work is unblocked (finished reports to act on, "
     "items to merge or dispatch), do it now instead of stopping. If you wait, keep the "
-    "background heartbeat running."
+    "background heartbeat running. Allowed last line: `RUN-STATE: done`"
 )
+_ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
-    FULL: "the full test suite is the wave tester's job",
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job (or e2e.yml on a pushed branch)",
-    DIR: "directory runs are the wave tester's job; run the single test files your brief names",
-    E2E_FILE: "e2e evidence comes from the e2e.yml run on the pushed wi/** branch",
+    FULL: "the full test suite is the wave tester's job; run one named file instead: " + _ONE_FILE,
+    E2E_SUITE: "the e2e/visual suite is the wave tester's job; e2e.yml covers a pushed branch: "
+    "`git push -u origin <branch>`",
+    DIR: "directory runs are the wave tester's job; run a single test file your brief names: "
+    + _ONE_FILE,
+    E2E_FILE: "e2e evidence comes from the pr.yml run on the pushed wi/** branch: "
+    "`gh run list --workflow pr.yml --branch <branch> --limit 1`",
 }
 _REPORT = {
     "implementer": "STATUS: PARTIAL with the rest under LEFT",
@@ -161,7 +176,43 @@ def strip_heredocs(command: str) -> str:
 
 
 def segments(command: str) -> list[str]:
-    return [s.strip() for s in _SPLIT.split(command) if s.strip()]
+    """Split on shell operators outside quotes (a newline inside a quoted message is text)."""
+    parts: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        nxt = command[i + 1 : i + 2]
+        if quote:
+            if ch == "\\" and quote == '"':
+                buf.append(ch + nxt)
+                i += 2
+                continue
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "\\":
+            buf.append(ch + nxt)
+            i += 2
+            continue
+        elif ch in ";\n|" or (ch == "&" and _splits_amp(command, i)):
+            parts.append("".join(buf))
+            buf = []
+            i += 2 if (ch in "&|" and nxt == ch) else 1
+            continue
+        buf.append(ch)
+        i += 1
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _splits_amp(command: str, i: int) -> bool:
+    """`&&` and a lone `&` split; `>&`, `&>`, `2>&1` are redirects."""
+    if command[i + 1 : i + 2] == "&":
+        return True
+    return command[i - 1 : i] not in ("<", ">") and command[i + 1 : i + 2] != ">"
 
 
 def _raw_words(segment: str) -> list[str]:
@@ -207,11 +258,19 @@ def _drop_redirects(words: Sequence[str]) -> list[str]:
 
 
 def _pytest_args(tokens: Sequence[str]) -> list[str] | None:
-    for i, word in enumerate(tokens):
+    """Arguments of a pytest run: pytest as a command word, unless the command is a non-runner."""
+    words = list(tokens)
+    if words and words[0].startswith("("):
+        words[0] = words[0].lstrip("(")
+        words[-1] = words[-1].rstrip(")")
+        words = [w for w in words if w]
+    if not words or words[0] in _NON_RUNNERS:
+        return None  # rg, git, cat...: pytest is only an argument
+    for i, word in enumerate(words):
         if word == "pytest" or word.endswith("/pytest"):
-            return list(tokens[i + 1 :])
-        if word == "-m" and i + 1 < len(tokens) and tokens[i + 1] == "pytest":
-            return list(tokens[i + 2 :])
+            return words[i + 1 :]
+        if word == "-m" and i + 1 < len(words) and words[i + 1] == "pytest":
+            return words[i + 2 :]
     return None
 
 
@@ -228,8 +287,21 @@ def _paths(args: Sequence[str]) -> list[str]:
     return paths
 
 
-def _path_kind(path: str) -> str:
+def _is_non_test_file(target: str) -> bool:
+    """Clearly not a test: under docs/, or a file with a non-.py extension."""
+    if any(c in target for c in "$`("):
+        return False
+    if target == "docs" or target.startswith("docs/"):
+        return True
+    name = target.rsplit("/", maxsplit=1)[-1]
+    return "." in name.strip(".") and not name.endswith(".py")
+
+
+def _path_kind(path: str) -> str | None:
+    """Kind of one pytest path argument; None for a clearly non-test file (not a run)."""
     target = path.split("::", maxsplit=1)[0].rstrip("/")
+    if _is_non_test_file(target):
+        return None
     e2e = target == "tests/e2e" or target.startswith("tests/e2e/")
     if target.endswith(".py"):
         return E2E_FILE if e2e else FILE
@@ -259,7 +331,11 @@ def _just_kind(tokens: Sequence[str]) -> str | None:
 
 
 def run_kind(segment: str) -> str | None:
-    """The kind of test run one command segment starts, or None."""
+    """The worst kind of test run a command (one or more segments) starts, or None."""
+    return worst(k for k in (_segment_kind(p) for p in segments(segment)) if k is not None)
+
+
+def _segment_kind(segment: str) -> str | None:
     tokens = _tokens(segment)
     if tokens[:1] == ["just"]:
         return _just_kind(tokens)
@@ -269,7 +345,8 @@ def run_kind(segment: str) -> str | None:
     paths = _paths(args)
     if not paths:
         return FULL
-    return worst(_path_kind(p) for p in paths)
+    kinds = [k for k in (_path_kind(p) for p in paths) if k is not None]
+    return worst(kinds)
 
 
 def too_many_workers(segment: str) -> bool:
@@ -306,7 +383,7 @@ def advance(state: AgentState, now: float) -> AgentState:
 def _scope(role: str, kind: str, state: AgentState) -> Decision:
     allowed = _ALLOWED.get(role, _DEFAULT_ALLOWED)
     if kind not in allowed:
-        return Decision(f"agent_guard: {role} may not run this: {_SCOPE_REASON[kind]} (ADR-0150).")
+        return Decision(f"agent_guard: {role} may not run this (ADR-0150): {_SCOPE_REASON[kind]}")
     if role == "implementer" and kind == E2E_FILE:
         if state.e2e_runs >= E2E_LOCAL_BUDGET:
             return Decision(E2E_BUDGET_REASON.format(n=state.e2e_runs))
