@@ -59,7 +59,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0115 | [A Drill VM Is Exclusive; Every Drill Workflow Starts With a Drill Lock](0115-drill-vm-is-exclusive-drill-lock.md) (amends ADR-0099; relates to ADR-0101, ADR-0092) |
 | 0117 | [One Source for Shared GitHub Workflow Logic](0117-dry-github-workflows.md) (relates to ADR-0099, ADR-0111, ADR-0115, ADR-0116) |
 | 0120 | [Pre-commit Is the Local Gate; the Full Suite Runs Only in PR CI](0120-pre-commit-is-the-local-gate.md) (amends ADR-0108 §4, ADR-0097; relates to ADR-0066, ADR-0099, ADR-0027) |
-| 0121 | [Drill-Gate Skip for Non-Deploy PRs](0121-drill-gate-skip-for-non-deploy-prs.md) (superseded by ADR-0177, 2026-12-07; amends ADR-0099; amended 2026-11-21: docs-only allowlist, head-SHA-bound verdict, T-Q238; relates to ADR-0115) |
+| 0121 | [Drill-Gate Skip for Non-Deploy PRs](0121-drill-gate-skip-for-non-deploy-prs.md) (superseded by ADR-0176, 2026-12-07; amends ADR-0099; amended 2026-11-21: docs-only allowlist, head-SHA-bound verdict, T-Q238; relates to ADR-0115) |
 | 0122 | [Domain Audit Rows Record Owner and Actor](0122-domain-audit-rows-record-owner-and-actor.md) (amends ADR-0019, ADR-0022, ADR-0061, ADR-0073; relates to ADR-0078) |
 | 0123 | [Frontend Stays Server-Rendered (Jinja + HTMX); No SPA Framework; Animation via CSS and Web APIs](0123-frontend-stays-server-rendered-no-spa-framework.md) (renumbered from 0112; relates to ADR-0107, ADR-0027, ADR-0080, ADR-0081) |
 | 0127 | [A Prod VM Replacement Is Safe Unattended](0127-safe-prod-vm-replacement.md) (amended 2026-11-19: drain before the replacing apply, T-D157; the drain-capable agent ships before the first replacing release, T-D158; amends ADR-0071, ADR-0094, ADR-0111, ADR-0118; relates to ADR-0034, ADR-0099, ADR-0110, ADR-0114) |
@@ -100,7 +100,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0173 | [Private Repository With a Self-Hosted CI Runner on Scaleway](0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md) (Proposed; amends ADR-0099, ADR-0120; relates to ADR-0032, ADR-0100, ADR-0108, ADR-0111, ADR-0121, ADR-0132) |
 | 0174 | [A Host Resource Health Path for the External Monitor](0174-host-resource-health-path.md) (Accepted; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
 | 0175 | [A UI Reviewer That Checks Every UI Change Against Layered Design References](0175-ui-reviewer-layered-design-references.md) (amends ADR-0155 §6; relates to ADR-0107, ADR-0130, ADR-0147, ADR-0150) |
-| 0177 | [CI Shape: Release-Only Drill, One PR Workflow, One Required Check](0177-ci-shape-release-drill-and-single-pr-gate.md) (supersedes ADR-0121; amends ADR-0099, ADR-0140) |
+| 0176 | [CI Shape: Release-Only Drill, One PR Workflow, One Required Check](0176-ci-shape-release-drill-and-single-pr-gate.md) (supersedes ADR-0121; amends ADR-0099, ADR-0140) |
 
 ## Historical
 
