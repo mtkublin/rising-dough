@@ -1,4 +1,4 @@
-"""e2e runs on every PR to main and its job is a required check (T-Q297, ADR-0120).
+"""e2e runs on every PR to main (via pr.yml); its job is a required check (T-Q297, ADR-0176).
 
 The job name is the status-check context of the ``protect-main`` ruleset, so it must equal the
 entry in ``scripts/check_github_settings.py`` ``REQUIRED_CHECKS`` (the operator-run G17b check).
@@ -41,10 +41,15 @@ def test_e2e_job_name_is_a_required_check() -> None:
     assert E2E_JOB_NAME in _required_checks()
 
 
-def test_e2e_runs_on_pull_requests_to_main() -> None:
+def test_e2e_runs_on_pull_requests_through_pr_workflow() -> None:
+    """ADR-0176 section 3: no push or pull_request trigger of its own; pr.yml calls it."""
     triggers = _workflow()[True]  # YAML 1.1 parses the key `on` as True
     assert isinstance(triggers, dict)
+    assert set(triggers) == {"workflow_call", "workflow_dispatch"}
 
-    assert triggers["pull_request"] == {"branches": ["main"]}
-    assert "push" in triggers
-    assert "workflow_dispatch" in triggers
+    pr = yaml.safe_load((REPO_ROOT / ".github/workflows/pr.yml").read_text())
+    pr_triggers = pr[True]
+    assert set(pr_triggers) == {"pull_request", "workflow_dispatch"}
+    assert pr_triggers["pull_request"] == {"branches": ["main"]}
+    assert pr["jobs"]["e2e"]["uses"] == "./.github/workflows/e2e.yml"
+    assert "e2e" in pr["jobs"]["pr-gate"]["needs"]
