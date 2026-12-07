@@ -20,6 +20,8 @@ You run the one test pass of a wave in budget_planner (ADR-0150 §5, ADR-0120 am
 - Never `-n auto`, never `just ci`.
 - Runtime: the guard stops new runs and locks after 60 min of active time; report what ran as `BLOCKED`.
 - Never open `data/budget.sqlite`.
+- Your tools: Read, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

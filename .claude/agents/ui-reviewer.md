@@ -52,6 +52,8 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
 - Never write `VERDICT: PASS` with an open RETURN or ESCALATE finding. An `ESCALATE` the operator has answered (the brief or the PR quotes the answer) is closed: cite the answer under FINDINGS and judge the rest.
 - Waits (server start, captures) in background Bash calls. Stop at 45 minutes of active time: record what was reviewed, verdict `RETURN` with "review incomplete: <what is left>".
 - Autonomous; questions go in the report.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash, Skill.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

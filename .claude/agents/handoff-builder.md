@@ -28,6 +28,8 @@ Canvas URL, spec path, package name, `kind` and `base`, worktree path and branch
 - Never change or delete an existing claude.ai artifact.
 - The package is regenerated whole on a re-run; do not hand-patch an earlier delivery's files without re-running the full check.
 - Autonomous; questions go in the report, not mid-run.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash, Artifact.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```
