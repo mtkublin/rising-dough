@@ -214,6 +214,8 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
   run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops,
   escalations). The scribe invents no values.
+- Run metrics: `uv run python scripts/orch/metrics.py <session id> --run <run>` (reads local
+  transcripts and the ledger, writes nothing); paste its table into the PR description.
 - Report: items (id, merge sha, role, model), wave test results, audit summaries, escalations,
   stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
 - Push and open a PR only with the operator's approval; once approved, open it as a draft early.
