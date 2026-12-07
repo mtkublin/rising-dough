@@ -164,10 +164,11 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    --item <ID> --owned ... --hotspots <globs> --allow-framework-rows`): `--hotspots` lists scribe
    files the item may touch; `--allow-framework-rows` makes growth of permanent `[[framework]]`
    allowlist rows a WARN (other growth still FAILs).
-   **Review tier:** `check-item` ends with `TIER: 0|1`. Tier 0 (rc=0, no WARN, only docs, tests or
-   template files changed) merges on `check-item` rc=0 + `TIER: 0` (+ a concluded green `e2e.yml`
-   run where the item has e2e impact) with no reviewer agent. Tier 1 gets one `reviewer`. Record
-   it: `just orch item move <ID> review --tier <n>`.
+   **Review tier:** `check-item` ends with `TIER: 0|1`. Tier 0 (rc=0, no WARN, only docs or tests
+   changed, none under `.claude/`, `.github/`, `scripts/`, `tests/architecture/`, conftest, fixtures
+   or config files) merges on rc=0 + `TIER: 0` (+ a green `e2e.yml` run where the item has e2e
+   impact) with no reviewer agent. Tier 1 gets one `reviewer`. Record it:
+   `just orch item move <ID> review --tier <n>`.
    Template/CSS/HTMX item: dispatch a `visual-auditor` into the item worktree **in the same
    message**; audit and review run in parallel. `FINDINGS` or `RETURN` -> all findings go to the
    implementer in one `SendMessage` (or a handover implementer), then audit and review again.

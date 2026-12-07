@@ -373,17 +373,25 @@ def load_frozen(text: str) -> set[str]:
     return set(tomllib.loads(text).get("frozen", [])) if text else set()
 
 
-_TEMPLATES = "src/budget_planner/web/templates/"
-_TEMPLATE_SUFFIXES = (".html", ".jinja", ".j2", ".txt")
+_TIER1_PREFIXES = (".claude/", ".github/", "scripts/", "tests/architecture/")
+_TIER1_NAMES = ("CLAUDE.md", "justfile", ".pre-commit-config.yaml", "pyproject.toml", "uv.lock")
+_TIER1_SUFFIXES = (".toml", ".yml", ".yaml", ".json")
+
+
+def _tier1_only(path: str) -> bool:
+    """Gate, harness and config paths: never tier 0, whatever else the diff holds."""
+    parts = path.split("/")
+    return (
+        path.startswith(_TIER1_PREFIXES)
+        or path in _TIER1_NAMES
+        or path.endswith(_TIER1_SUFFIXES)
+        or (path.startswith("tests/") and ("fixtures" in parts or parts[-1] == "conftest.py"))
+    )
 
 
 def _tier0_path(path: str) -> bool:
-    """Docs, tests, markdown outside src, or template files (never CSS/JS/Python)."""
-    if path.startswith(_TEMPLATES):
-        return path.endswith(_TEMPLATE_SUFFIXES)
-    if path.startswith("src/"):
-        return False
-    return path.startswith(("docs/", "tests/")) or path.endswith(".md")
+    """Docs and tests outside the deny-list (templates are UI: tier 1)."""
+    return not _tier1_only(path) and path.startswith(("docs/", "tests/"))
 
 
 def review_tier(rc: int, findings: Sequence[Finding], changed: Sequence[str]) -> int:

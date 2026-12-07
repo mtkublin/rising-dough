@@ -308,21 +308,33 @@ def _tier(rc: int, findings: list[object], changed: list[str]) -> int:
     return int(check_item.review_tier(rc, findings, changed))
 
 
-def test_tier_zero_for_docs_tests_and_templates_only() -> None:
+def test_tier_zero_for_docs_and_tests_only() -> None:
     ok = [check_item.Finding("PASS", "ahead")]
-    assert _tier(0, ok, ["docs/reference/x.md", "README.md"]) == 0
-    assert _tier(0, ok, ["tests/unit/test_a.py"]) == 0
-    assert _tier(0, ok, ["src/budget_planner/web/templates/pages/a.html"]) == 0
+    assert _tier(0, ok, ["docs/reference/x.md", "tests/unit/test_x.py"]) == 0
+    assert _tier(0, ok, []) == 1
 
 
-def test_tier_one_for_code_css_js_or_src_markdown() -> None:
+def test_tier_one_for_code_gates_config_and_templates() -> None:
     ok = [check_item.Finding("PASS", "ahead")]
-    assert _tier(0, ok, ["src/budget_planner/services/a.py"]) == 1
-    assert _tier(0, ok, ["src/budget_planner/web/static/app.css"]) == 1
-    assert _tier(0, ok, ["src/budget_planner/web/static/app.js"]) == 1
-    assert _tier(0, ok, ["src/budget_planner/web/templates/x.py"]) == 1
-    assert _tier(0, ok, ["src/README.md"]) == 1
-    assert _tier(0, ok, ["docs/a.md", "scripts/x.py"]) == 1
+    for path in (
+        "src/budget_planner/services/a.py",
+        "src/budget_planner/web/static/app.css",
+        "src/budget_planner/web/templates/x.html",
+        "README.md",
+        "scripts/x.py",
+        ".claude/agents/reviewer.md",
+        "CLAUDE.md",
+        "tests/architecture/allowlists/x.toml",
+        "tests/architecture/data/x",
+        ".github/workflows/pr.yml",
+        "justfile",
+        "pyproject.toml",
+        "tests/conftest.py",
+        "tests/unit/conftest.py",
+        "tests/unit/fixtures/a.txt",
+        "docs/x.json",
+    ):
+        assert _tier(0, ok, ["docs/a.md", path]) == 1, path
 
 
 def test_tier_one_on_failure_or_any_warn() -> None:
