@@ -13,6 +13,7 @@ claude_md_words = 2131
 # 2026-12-04 CLOSEOUT: +380 words, enforcement matrix moved to reference/guards.md
 # 2026-12-05 PRs #60 #61 #62 #64 #65: +1185 words (scaling, landing page, invite email, PWA, runner docs)
 # 2026-12-05 MERGEMAIN: +6860 words, branch docs/audits/2026-12-03-* records (6255, required by G31 for the branch UI changes, deleted at release) and ADR-0174 (1036)
-# 2026-12-07 RELDOCS (v3.3.1 release bookkeeping) + PR #59 (design workflow, ADR-0155/0175, +697 words): audit records deleted
-# (main had 2026-11-28/12-03 records, deleted at release); measured by test_word_budgets = 50558 on the merged tree
-searchable_docs_words = 50558
+# 2026-12-07 PR #59: +697 words, design workflow (ADR-0155/0175): reference/design-workflow.md (624), G33 row in guards.md, ui-harness pointer
+# 2026-12-07 T-MT08: +12 words, ADR-0121 amendment and skip-rule note (docs_budget.toml is skip-eligible)
+# 2026-12-07 RELDOCS (v3.3.1 release bookkeeping): audit records dated before the release deleted; measured on the merged tree
+searchable_docs_words = 50570

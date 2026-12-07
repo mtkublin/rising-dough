@@ -44,3 +44,7 @@ Decisions:
 3. **Verdict bound to the head SHA.** Before posting `success`, `drill-gate-skip.yml` reads the live PR head (`gh api repos/.../pulls/<n> --jq .head.sha`) and posts nothing when it differs from the event's SHA, so a push between the file listing and the status cannot inherit a skip.
 
 Amends [ADR-0099](0099-release-and-environment-policy.md) amendment 2026-11-21.
+
+## Amendment 2026-12-07 (T-MT08, #393): the docs word budget is docs-only
+
+`tests/architecture/data/docs_budget.toml` joins the skip set by exact path, through the tuple `DOCS_GUARD_DATA` in `scripts/ci/drill_gate_skip.py`. It is the docs word ratchet, read only by `tests/architecture/test_docs_structure.py`, and every release-bookkeeping PR moves it. It deploys nothing, and the full `ci` job still runs the guard. Any other file under `tests/` still gates; a file joins the tuple only with its reason recorded here.
