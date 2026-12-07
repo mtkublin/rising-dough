@@ -23,6 +23,7 @@ Usage: agent_guard.py pre-tool|stop|subagent-stop   (hook JSON on stdin)
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import os
@@ -258,6 +259,21 @@ DISPATCH_REASON = (
     "agent_guard: raw drill dispatch skips the drill-group, head-sha and pr-green checks "
     "(ADR-0099) and needs the operator's go. The wrapper checks them and prints the command. "
     "Allowed: `just drill-gate <pr>`"
+)
+ALIAS_REASON = (
+    "agent_guard: `gh alias` can rename a denied gh command into one the guard cannot see "
+    "(run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+UNKNOWN_GH_REASON = (
+    "agent_guard: `gh {word}` is not a known gh command, so it may be an alias for a denied "
+    "one (run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+PY_SLEEP_REASON = (
+    "agent_guard: a python one-liner that sleeps 60 s or more is a foreground wait "
+    "(ADR-0150 amendment 2026-11-25 §2). Run it with run_in_background: true. Allowed: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
@@ -561,9 +577,115 @@ def watches_ci(text: str) -> bool:
     return bool(_GH_WATCH.search(unquoted(text)))
 
 
+GH_COMMANDS = frozenset(
+    {
+        "alias",
+        "api",
+        "attestation",
+        "auth",
+        "browse",
+        "cache",
+        "codespace",
+        "completion",
+        "config",
+        "extension",
+        "gist",
+        "gpg-key",
+        "help",
+        "issue",
+        "label",
+        "org",
+        "pr",
+        "project",
+        "release",
+        "repo",
+        "ruleset",
+        "run",
+        "search",
+        "secret",
+        "ssh-key",
+        "status",
+        "variable",
+        "workflow",
+    }
+)
+_PY_MIN_SLEEP_S = 60
+_PY_PROGRAM = re.compile(r"^python[\d.]*$")
+_PY_SHELL_SLEEP = re.compile(r"\bsleep\s+(\d+)")
+_PY_SPAWN = re.compile(r"\b(?:subprocess|os\.system|os\.popen)\b")
+
+
+def _py_number(node: ast.expr) -> float | None:
+    """Value of a numeric literal expression (`120`, `1e3`, `60 * 5`, `2 + 60`), else None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp):
+        left, right = _py_number(node.left), _py_number(node.right)
+        if left is not None and right is not None:
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+    return None
+
+
+def _py_code_sleeps(code: str) -> bool:
+    """`<anything>.sleep(N)` / `sleep(N)` with N >= 60 (time, `time as t`, `from time import
+    sleep`, asyncio), or a spawned `sleep N` of 60 s or more."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return _PY_SPAWN.search(code) is not None and any(
+            int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code)
+        )
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and node.args:
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            value = _py_number(node.args[0]) if name == "sleep" else None
+            if value is not None and value >= _PY_MIN_SLEEP_S:
+                return True
+    spawns = _PY_SPAWN.search(code) is not None
+    return spawns and any(int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code))
+
+
+def python_sleep(text: str) -> bool:
+    """Whether a `python -c` one-liner sleeps 60 s or more."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words[:2] == ["uv", "run"]:
+            words = words[2:]
+        if not words or _PY_PROGRAM.match(Path(words[0]).name) is None:
+            continue
+        for i, flag in enumerate(words[1:-1], 1):
+            if re.fullmatch(r"-[A-Za-z]*c", flag) and _py_code_sleeps(words[i + 1]):
+                return True
+    return False
+
+
+def gh_alias_reason(text: str, depth: int = 0) -> str | None:
+    """Deny reason for `gh alias set|import` or a `gh <word>` that is no gh command (alias)."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words and Path(words[0]).name == "gh":
+            pos = _gh_positionals(words[1:])
+            if pos[:2] in (["alias", "set"], ["alias", "import"]):
+                return ALIAS_REASON
+            if pos and pos[0] not in GH_COMMANDS:
+                return UNKNOWN_GH_REASON.format(word=pos[0])
+        if depth < _MAX_UNWRAP:
+            for inner in _inner_strings(words):
+                reason = gh_alias_reason(inner, depth + 1)
+                if reason is not None:
+                    return reason
+    return None
+
+
 def foreground_wait(text: str) -> bool:
     plain = unquoted(text)
-    if _LOOP_WAIT.search(plain):
+    if _LOOP_WAIT.search(plain) or python_sleep(plain):
         return True
     return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(plain))
 
@@ -785,7 +907,8 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     early = (
         CI_WATCH_REASON
         if watches_ci(text)
-        else lock_reason(text)
+        else gh_alias_reason(text)
+        or lock_reason(text)
         or cd_git_reason(text, text != command)
         or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
     )
@@ -815,6 +938,14 @@ _WORKFLOW_ARG = 2  # index of the workflow in `workflow run <x>`
 _MAX_UNWRAP = 3  # nested `bash -c` levels scanned
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
 _WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+
+def _dispatch_allowed(name: str) -> bool:
+    """Whether `name` may be dispatched; an unreadable workflows dir denies (never fail open)."""
+    try:
+        return name.lower() in allowed_workflows()
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 def allowed_workflows() -> frozenset[str]:
@@ -871,7 +1002,7 @@ def _gh_reason(words: Sequence[str]) -> str | None:
         if pos[:2] == ["run", "cancel"]:
             return CANCEL_REASON
         if pos[:2] == ["workflow", "run"] and (
-            len(pos) <= _WORKFLOW_ARG or pos[_WORKFLOW_ARG].lower() not in allowed_workflows()
+            len(pos) <= _WORKFLOW_ARG or not _dispatch_allowed(pos[_WORKFLOW_ARG])
         ):
             return DISPATCH_REASON
         if pos[:1] == ["api"]:
@@ -968,7 +1099,7 @@ def _save(path: Path, data: Mapping[str, object]) -> None:
 
 
 def _number(value: object, default: float = 0.0) -> float:
-    return float(value) if isinstance(value, int | float) else default
+    return float(value) if isinstance(value, (int, float)) else default
 
 
 def _deny(reason: str) -> dict[str, object]:
@@ -1027,7 +1158,7 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
     last = raw.get("last")
     state = AgentState(
         active_s=_number(raw.get("active_s")),
-        last=_number(last) if isinstance(last, int | float) else None,
+        last=_number(last) if isinstance(last, (int, float)) else None,
         e2e_runs=int(_number(raw.get("e2e_runs"))),
     )
     state = advance(state, now)
