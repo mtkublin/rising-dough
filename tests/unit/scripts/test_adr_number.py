@@ -331,11 +331,12 @@ def test_scratch_repo_ignores_a_hook_exported_index(
     assert (root / ".git" / "index").is_file()
 
 
-def test_cleared_variables_match_git() -> None:
+def test_cleared_variables_cover_git() -> None:
+    """Every repo-local variable the installed git knows is cleared (older gits list one more)."""
     out = subprocess.run(
         ["git", "rev-parse", "--local-env-vars"],  # noqa: S607 - git on PATH, as in the hooks
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    assert set(GIT_LOCAL_ENV_VARS) == set(out.split())
+    assert set(out.split()) <= set(GIT_LOCAL_ENV_VARS)

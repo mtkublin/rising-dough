@@ -169,7 +169,7 @@ def _suite_bcrypt_floor(monkeypatch: pytest.MonkeyPatch) -> None:
 
 # #411: a git hook (pre-commit) runs the suite with git's repository-local variables exported,
 # GIT_INDEX_FILE among them in a worktree. A test's scratch `git init` repo inherited them and
-# wrote its paths into the real index. Same list as `git rev-parse --local-env-vars`.
+# wrote its paths into the real index. The union of `git rev-parse --local-env-vars` lists.
 GIT_LOCAL_ENV_VARS = (
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_CONFIG",
