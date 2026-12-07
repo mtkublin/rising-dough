@@ -97,9 +97,15 @@ def _plain(name: str, value: object) -> str:
     return str(value)
 
 
+@functools.lru_cache(maxsize=8)
+def _parsed(html: str) -> BeautifulSoup:
+    """Read-only parse of ``html``; callers must not mutate it."""
+    return BeautifulSoup(html, "html.parser")
+
+
 def skeleton(html: str) -> list[tuple[object, ...]]:
     """Tags in order, attributes except the allowed value and geometry ones; script/style bodies."""
-    soup = BeautifulSoup(html, "html.parser")
+    soup = _parsed(html)
     out: list[tuple[object, ...]] = []
     for el in soup.find_all(True):
         assert isinstance(el, Tag)
@@ -136,7 +142,7 @@ def overlaid_page(page: str) -> str:
 
 
 def duplicate_ids(html: str) -> list[str]:
-    ids = [str(t["id"]) for t in BeautifulSoup(html, "html.parser").find_all(id=True)]
+    ids = [str(t["id"]) for t in _parsed(html).find_all(id=True)]
     return sorted({i for i in ids if ids.count(i) > 1})
 
 
@@ -170,7 +176,7 @@ def test_overlay_changes_only_text_and_allowed_attributes() -> None:
         assert skeleton(overlaid) == expected_skeleton(pristine, todo), page
         assert duplicate_ids(overlaid) == duplicate_ids(pristine), page
         changed += overlaid != pristine
-        pristine_soup = BeautifulSoup(pristine, "html.parser")  # once per page, not per row
+        pristine_soup = _parsed(pristine)  # once per page, not per row
         for i, row in enumerate(ROWS):
             if i in used or not row.applies_to(page):
                 continue
