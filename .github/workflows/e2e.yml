@@ -21,10 +21,9 @@ on:
 permissions:
   contents: read
 
-env:
-  # T-CS27: shards of the Chromium job. tests/e2e/conftest.py splits whole files by
-  # tests/e2e/shard_weights.json (test counts; refresh from the --durations output).
-  E2E_SHARDS: "4"
+# T-CS27: tests/e2e/conftest.py splits whole files by tests/e2e/shard_weights.json
+# (test counts; refresh from the --durations output). The shard count is the matrix length
+# of e2e-shard (strategy.job-total); e2e-shards-check repeats it as a literal: keep equal.
 
 jobs:
   e2e-shard:
@@ -40,6 +39,7 @@ jobs:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031
     env:
       E2E_SHARD: ${{ matrix.shard }}
+      E2E_SHARDS: ${{ strategy.job-total }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -83,6 +83,8 @@ jobs:
     name: tests/e2e (shard coverage check)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      E2E_SHARDS: "4"
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
