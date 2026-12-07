@@ -1,4 +1,4 @@
-"""The one payday period resolver ``current_period`` (T-MT11, ADR-0175, F4.6a)."""
+"""The one payday period resolver ``current_period`` (T-MT11, ADR-0176, F4.6a)."""
 
 from __future__ import annotations
 

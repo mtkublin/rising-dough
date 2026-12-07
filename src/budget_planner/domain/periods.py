@@ -72,7 +72,7 @@ def fiscal_window(
 
 
 def period_from_boundaries(boundaries: Iterable[dt.date], today: dt.date) -> PeriodWindow:
-    """Return the paycheck period containing ``today`` (ADR-0175 section 2).
+    """Return the paycheck period containing ``today`` (ADR-0176 section 2).
 
     ``start`` is the latest boundary ``<= today``, else the first of ``today``'s month;
     ``end`` is the first boundary strictly after ``start``, else ``start`` plus one
@@ -108,7 +108,7 @@ def window_label_month(window: PeriodWindow) -> tuple[int, int]:
 def following_windows(
     first: PeriodWindow, boundaries: Iterable[dt.date], count: int
 ) -> tuple[PeriodWindow, ...]:
-    """Return ``count`` successive half-open windows beginning with ``first`` (ADR-0175).
+    """Return ``count`` successive half-open windows beginning with ``first`` (ADR-0176).
 
     Each next window starts where the previous ends and ends at the first boundary
     strictly after its start, else one month later (day clamped). With no boundaries and a

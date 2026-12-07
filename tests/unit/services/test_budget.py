@@ -1445,7 +1445,7 @@ def test_fiscal_month_label_is_the_month_with_most_days(
     _salary_period_fixture(conn, seed)
     # Oct 25 to Nov 25: 7 days in Oct, 25 in Nov -> November.
     assert bs.fiscal_month_for(conn, USER_ID, date(2026, 11, 3)) == (2026, 11)
-    # ADR-0175: the planned Nov 25 payday opens Nov 25 to Dec 25 before it lands.
+    # ADR-0176: the planned Nov 25 payday opens Nov 25 to Dec 25 before it lands.
     assert bs.fiscal_month_for(conn, USER_ID, date(2026, 11, 25)) == (2026, 12)
 
 

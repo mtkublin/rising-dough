@@ -75,7 +75,7 @@ Any change to templates, CSS, breakpoints or HTMX swap targets is checked with t
 
 ## New handoff, in order
 
-1. Drop the handoff under `docs/design/<name>/` with a `.sha256` (PR #59 brings more).
+1. Drop the handoff under `docs/design/<name>/` with a `.sha256` (new packages follow `docs/design/handoff-template.md`, ADR-0155).
 2. Write the requirement and any ADR (CLAUDE.md change policy).
 3. Mockup variant, mockup route map, journey on `--target=mockup`.
 4. Build the app page; run the same journey on `--target=app`.

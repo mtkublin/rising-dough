@@ -343,7 +343,7 @@ def _planned_budget_per_month(
 ) -> dict[dt.date, int]:
     """Return per-window **remaining** budget keyed by window start, clamped at zero.
 
-    ``windows`` are the forecast rows (pay periods, ADR-0175; default: ``horizon_months``
+    ``windows`` are the forecast rows (pay periods, ADR-0176; default: ``horizon_months``
     calendar months from ``start_month``). Each window is budgeted by its label month.
 
     Per window: ``max(Σ (resolve_budget(cat, label) - spent(cat) - committed(cat)), 0)`` over
@@ -488,7 +488,7 @@ def forecast_monthly(
     *,
     display_timezone: str,
 ) -> MonthlySeries:
-    """Pay-period aggregate projection over ``horizon_months`` rows (ADR-0043, ADR-0175).
+    """Pay-period aggregate projection over ``horizon_months`` rows (ADR-0043, ADR-0176).
 
     One row per pay period ``[payday n, payday n+1)`` from the current period on (calendar
     months without an anchor category), labelled by the month holding most of its days:

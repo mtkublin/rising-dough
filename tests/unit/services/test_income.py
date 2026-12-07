@@ -318,14 +318,14 @@ def test_override_skipped_moves_to_following_occurrence(
             state=OverrideState.SKIPPED,
         ),
     )
-    # ADR-0175: the full expansion continues past the skipped occurrence.
+    # ADR-0176: the full expansion continues past the skipped occurrence.
     assert income_svc.next_anchor_date(
         conn, USER_ID, ids["salary"], dt.date(2026, 1, 20)
     ) == dt.date(2026, 2, 25)
 
 
 # ---------------------------------------------------------------------------
-# T-MT11 (ADR-0175): full expansion, no single next_due
+# T-MT11 (ADR-0176): full expansion, no single next_due
 # ---------------------------------------------------------------------------
 def _monthly_rule(
     conn: sqlite3.Connection, ids: dict[str, int], start: dt.date, next_due: dt.date

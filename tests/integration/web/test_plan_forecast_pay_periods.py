@@ -1,4 +1,4 @@
-"""T-MT11b: Plan · Forecast rows are pay periods on payday (ADR-0175, F5.5)."""
+"""T-MT11b: Plan · Forecast rows are pay periods on payday (ADR-0176, F5.5)."""
 
 from __future__ import annotations
 
