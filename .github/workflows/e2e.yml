@@ -1,6 +1,6 @@
 name: e2e
 
-# ADR-0176 section 3: called by pr.yml (the PR run); no push or pull_request trigger of
+# ADR-0177 section 3: called by pr.yml (the PR run); no push or pull_request trigger of
 # its own, so wi/** pushes run nothing. The orchestrator wave verdict is the pr.yml run
 # (`gh workflow run pr.yml --ref <branch>`). Dispatch stays for a one-off run of any ref.
 # The concurrency group lives in the caller (pr.yml).

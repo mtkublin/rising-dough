@@ -1,7 +1,7 @@
 name: Visual
 
 # ADR-0027 amendment 2026-11-22 (T-Q251). The visual regression suite runs
-# (a) on PRs to main (called by pr.yml, ADR-0176), but only does work when the PR touches templates, CSS or
+# (a) on PRs to main (called by pr.yml, ADR-0177), but only does work when the PR touches templates, CSS or
 # static JS; otherwise the required `visual-gate` check is auto-satisfied
 # (skipped job -> success), mirroring the drill gate skip (ADR-0121);
 # (b) weekly; (c) on demand. It runs in a pinned Playwright container

@@ -72,8 +72,19 @@
         <button type="button"
                 class="rd-menu__item"
                 role="menuitem"
-                hx-post="/recurring/{{ row.item.row.rule_id }}/skip-next"
+                hx-post="/recurring/{{ row.item.row.rule_id }}/skip-next?occurrence_date={{ row.occurrence }}"
+                hx-confirm="{{ row.skip_confirm }}"
+                hx-disabled-elt="this"
                 hx-swap="none">skip</button>
+        {% if row.item.row.override_present %}
+          <a class="rd-menu__item"
+             role="menuitem"
+             href="{{ row.remove_url }}"
+             hx-get="{{ row.remove_url }}"
+             hx-target="#modal-root"
+             hx-select="unset"
+             hx-swap="innerHTML">remove override</a>
+        {% endif %}
         <a class="rd-menu__item"
            role="menuitem"
            href="/recurring/{{ row.item.row.rule_id }}/overrides/new?occurrence_date={{ row.occurrence }}"

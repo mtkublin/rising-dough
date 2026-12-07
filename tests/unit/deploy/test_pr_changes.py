@@ -1,4 +1,4 @@
-"""pr.yml classifier and gate verdict (ADR-0176 section 3, T-CS25)."""
+"""pr.yml classifier and gate verdict (ADR-0177 section 3, T-CS25)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ EVERYTHING = {"docs-only": False, "frontend": True, "image": True, "python": Tru
 
 
 def test_docs_only() -> None:
-    flags = M.classify(["docs/adr/0176-x.md", "README.md", "docs/reference/a.md"])
+    flags = M.classify(["docs/adr/0177-x.md", "README.md", "docs/reference/a.md"])
     assert flags == {"docs-only": True, "frontend": False, "image": False, "python": False}
 
 

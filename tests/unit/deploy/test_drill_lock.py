@@ -295,3 +295,15 @@ def test_lock_job_shape(name: str, check_vm: str | None) -> None:
     run = " ".join(str(s.get("run", "")) for s in job["steps"])
     assert "python3 scripts/ci/drill_lock.py" in run
     assert job["env"].get("DRILL_LOCK_CHECK_VM") == check_vm
+
+
+def test_release_run_holds_the_drill_group_but_never_matches_itself() -> None:
+    """ADR-0177: release.yml runs the drill; its own run (the caller's id) is excluded."""
+    other = _run(11, "release.yml", "in_progress", "2026-11-18T10:00:00Z")
+    own = _run(OWN_ID, "release.yml", "in_progress", "2026-11-18T11:00:00Z")
+
+    assert "release.yml" in lock.DRILL_WORKFLOWS
+    assert _acquire(FakeApi(runs=[own]))[0] == 0
+    code, lines = _acquire(FakeApi(runs=[own, other]))
+    assert code == 1
+    assert len(lines) == 1 and "run 11" in lines[0]

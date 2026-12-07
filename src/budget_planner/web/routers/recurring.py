@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.domain.enums import OverrideState
@@ -22,9 +22,8 @@ from budget_planner.web import recurring_forms as forms, recurring_views as view
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, today_for
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, refresh_unless_on
+from budget_planner.web.htmx import Event
 from budget_planner.web.params import parse_date, parse_int, query_date
-from budget_planner.web.paths import LEDGER_PATH
 from budget_planner.web.view_models import month_name
 
 router = APIRouter(prefix="/recurring", tags=["recurring"])
@@ -294,6 +293,7 @@ def promote_submit(
     operation_date: str = Form(""),
     amount: str = Form(""),
     description: str = Form(""),
+    occurrence_date: str = Query(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
     fx: FormulaFx = Depends(get_formula_fx),
@@ -301,6 +301,7 @@ def promote_submit(
     rule = recurring_svc.find_rule(conn, user_id, rule_id)
     if rule is None:
         return not_found_response(request, "rule", rule_id)
+    expected_due = parse_date(occurrence_date) or rule.next_due
     account = accounts_service.find_by_id(conn, user_id, rule.account_id, include_deleted=True)
     parsed = forms.parse_promote_input(operation_date, amount, account)
     posted = {"amount": amount, "operation_date": operation_date, "description": description}
@@ -314,7 +315,9 @@ def promote_submit(
         description=description or None,
     )
     try:
-        recurring_svc.promote_recurring(conn, user_id, rule_id, edits, fx=fx)
+        recurring_svc.promote_recurring(
+            conn, user_id, rule_id, edits, fx=fx, expected_due=expected_due
+        )
     except recurring_svc.RecurringNotFoundError:
         return not_found_response(request, "rule", rule_id)
     except (
@@ -327,29 +330,25 @@ def promote_submit(
         return views.render_promote_modal(
             request, conn, user_id, rule_id, fx, errors=errors, posted=posted
         )
-    response = saved_response(
-        request,
-        None,
-        {},
-        message="Recurring occurrence promoted",
-        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
-    )
-    refresh_unless_on(request, response, LEDGER_PATH)
-    return response
+    return views.promoted_response(request)
 
 
 @router.post("/{rule_id:int}/skip-next")
 def skip_next(
     rule_id: int,
     request: Request,
+    occurrence_date: str = Query(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
     rule = recurring_svc.find_rule(conn, user_id, rule_id)
     if rule is None:
         return not_found_response(request, "rule", rule_id)
+    expected_due = parse_date(occurrence_date)
+    if expected_due is None:
+        return Response(status_code=422, content="occurrence_date is required")
     try:
-        recurring_svc.skip_and_advance(conn, user_id, rule_id)
+        recurring_svc.skip_and_advance(conn, user_id, rule_id, expected_due=expected_due)
     except recurring_svc.InactiveRecurringError:
         return Response(status_code=422, content="rule is inactive")
     return saved_response(

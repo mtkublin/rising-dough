@@ -1,4 +1,4 @@
-"""PR classifier and aggregate gate verdict for `pr.yml` (ADR-0176 section 3).
+"""PR classifier and aggregate gate verdict for `pr.yml` (ADR-0177 section 3).
 
 Subcommands (stdlib only: the workflow runs it on a bare runner):
   classify --base SHA --head SHA   print `docs-only=`, `frontend=`, `image=`, `python=` lines

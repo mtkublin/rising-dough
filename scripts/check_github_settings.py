@@ -10,6 +10,9 @@ Expectations come from ADR-0099/0100/0121 and
 - environment ``prod``: required reviewer, deployment branches ``main`` + tag ``v*``;
 - ``prod-tailnet``: deployment branches ``main`` + tag ``v*``;
 - ungated environments (``prod-plan``, ``drill-teardown``, ``drill-plan``): no reviewers;
+- the drill environments (``drill``, ``drill-plan``, ``drill-teardown``): deployment refs
+  unrestricted, or a tag policy ``v*`` (the release drill runs from the release tag,
+  ADR-0177);
 - no ``prod-deploy`` environment (ADR-0111);
 - no repo-level ``SCW_ACCESS_KEY`` / ``SCW_SECRET_KEY`` secrets;
 - ``main`` is protected (ruleset or classic) with a pull request requirement, the
@@ -44,6 +47,7 @@ REQUIRED_CHECKS = (
 GATED_ENVS = {"prod": True}
 UNGATED_ENVS = ("prod-plan", "drill-teardown", "drill-plan")
 RELEASE_REFS = {("branch", "main"), ("tag", "v*")}
+DRILL_ENVS = ("drill", "drill-plan", "drill-teardown")
 FORBIDDEN_REPO_SECRETS = ("SCW_ACCESS_KEY", "SCW_SECRET_KEY")
 
 Api = Callable[[str], Any]
@@ -81,6 +85,14 @@ def policies(api: Api, repo: str, env: str) -> set[tuple[str, str]]:
     return {(p.get("type", "branch"), p["name"]) for p in data.get("branch_policies", [])}
 
 
+def drill_runs_from_release_tag(env: Mapping[str, Any], tag_policies: set[tuple[str, str]]) -> bool:
+    """True when the environment accepts a run from a `v*` tag (ADR-0177).
+
+    `deployment_branch_policy: null` means unrestricted; otherwise a `v*` tag policy is needed.
+    """
+    return env.get("deployment_branch_policy") is None or ("tag", "v*") in tag_policies
+
+
 def check_environments(api: Api, repo: str) -> list[Result]:
     envs = {e["name"]: e for e in api(f"repos/{repo}/environments").get("environments", [])}
     out: list[Result] = []
@@ -94,6 +106,19 @@ def check_environments(api: Api, repo: str) -> list[Result]:
                 f"env {name}: deploy refs main + tag v*",
                 PASS if got == RELEASE_REFS else FAIL,
                 f"found {sorted(got) or 'none (all branches allowed)'}",
+            )
+        )
+    for name in DRILL_ENVS:
+        if name not in envs:
+            out.append(Result(f"env {name}", FAIL, "environment missing"))
+            continue
+        unrestricted = envs[name].get("deployment_branch_policy") is None
+        got = set() if unrestricted else policies(api, repo, name)
+        out.append(
+            Result(
+                f"env {name}: deploys from tag v* (release drill)",
+                PASS if drill_runs_from_release_tag(envs[name], got) else FAIL,
+                "unrestricted" if unrestricted else f"found {sorted(got) or 'none'}",
             )
         )
     if "prod" in envs:

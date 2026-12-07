@@ -14,6 +14,7 @@ PLANNED_PATH: Final = "/planned"
 DELETE_PATH: Final = "/delete"
 EDIT_PATH: Final = "/edit"
 PROMOTE_PATH: Final = "/promote"
+RECURRING_PATH: Final = "/recurring"
 RESTORE_SEGMENT: Final = "restore"
 
 GET_HEAD_METHODS: Final = ("GET", "HEAD")
