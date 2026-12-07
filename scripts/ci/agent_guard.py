@@ -256,6 +256,21 @@ DISPATCH_REASON = (
     "(ADR-0099) and needs the operator's go. The wrapper checks them and prints the command. "
     "Allowed: `just drill-gate <pr>`"
 )
+ALIAS_REASON = (
+    "agent_guard: `gh alias` can rename a denied gh command into one the guard cannot see "
+    "(run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+UNKNOWN_GH_REASON = (
+    "agent_guard: `gh {word}` is not a known gh command, so it may be an alias for a denied "
+    "one (run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+PY_SLEEP_REASON = (
+    "agent_guard: a python one-liner that sleeps 60 s or more is a foreground wait "
+    "(ADR-0150 amendment 2026-11-25 §2). Run it with run_in_background: true. Allowed: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
     FULL: "the full test suite is the wave tester's job; run one named file instead: " + _ONE_FILE,
@@ -557,9 +572,85 @@ def watches_ci(text: str) -> bool:
     return bool(_GH_WATCH.search(unquoted(text)))
 
 
+GH_COMMANDS = frozenset(
+    {
+        "alias",
+        "api",
+        "attestation",
+        "auth",
+        "browse",
+        "cache",
+        "codespace",
+        "completion",
+        "config",
+        "extension",
+        "gist",
+        "gpg-key",
+        "help",
+        "issue",
+        "label",
+        "org",
+        "pr",
+        "project",
+        "release",
+        "repo",
+        "ruleset",
+        "run",
+        "search",
+        "secret",
+        "ssh-key",
+        "status",
+        "variable",
+        "workflow",
+    }
+)
+_PY_MIN_SLEEP_S = 60
+_PY_PROGRAM = re.compile(r"^python[\d.]*$")
+_PY_TIME_SLEEP = re.compile(r"\btime\.sleep\(\s*(\d+(?:\.\d+)?)")
+_PY_SHELL_SLEEP = re.compile(r"\bsleep\s+(\d+)")
+_PY_SPAWN = re.compile(r"\b(?:subprocess|os\.system|os\.popen)\b")
+
+
+def python_sleep(text: str) -> bool:
+    """Whether a `python -c` one-liner sleeps 60 s or more (time.sleep or a spawned `sleep N`)."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words[:2] == ["uv", "run"]:
+            words = words[2:]
+        if not words or _PY_PROGRAM.match(Path(words[0]).name) is None:
+            continue
+        for i, flag in enumerate(words[1:-1], 1):
+            if re.fullmatch(r"-[A-Za-z]*c", flag):
+                code = words[i + 1]
+                if any(float(n) >= _PY_MIN_SLEEP_S for n in _PY_TIME_SLEEP.findall(code)):
+                    return True
+                spawns = _PY_SPAWN.search(code) is not None
+                if spawns and any(int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code)):
+                    return True
+    return False
+
+
+def gh_alias_reason(text: str, depth: int = 0) -> str | None:
+    """Deny reason for `gh alias set|import` or a `gh <word>` that is no gh command (alias)."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words and Path(words[0]).name == "gh":
+            pos = _gh_positionals(words[1:])
+            if pos[:2] in (["alias", "set"], ["alias", "import"]):
+                return ALIAS_REASON
+            if pos and pos[0] not in GH_COMMANDS:
+                return UNKNOWN_GH_REASON.format(word=pos[0])
+        if depth < _MAX_UNWRAP:
+            for inner in _inner_strings(words):
+                reason = gh_alias_reason(inner, depth + 1)
+                if reason is not None:
+                    return reason
+    return None
+
+
 def foreground_wait(text: str) -> bool:
     plain = unquoted(text)
-    if _LOOP_WAIT.search(plain):
+    if _LOOP_WAIT.search(plain) or python_sleep(plain):
         return True
     return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(plain))
 
@@ -781,7 +872,8 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     early = (
         CI_WATCH_REASON
         if watches_ci(text)
-        else lock_reason(text)
+        else gh_alias_reason(text)
+        or lock_reason(text)
         or cd_git_reason(text, text != command)
         or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
     )
@@ -811,6 +903,14 @@ _WORKFLOW_ARG = 2  # index of the workflow in `workflow run <x>`
 _MAX_UNWRAP = 3  # nested `bash -c` levels scanned
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
 _WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+
+def _dispatch_allowed(name: str) -> bool:
+    """Whether `name` may be dispatched; an unreadable workflows dir denies (never fail open)."""
+    try:
+        return name.lower() in allowed_workflows()
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 def allowed_workflows() -> frozenset[str]:
@@ -867,7 +967,7 @@ def _gh_reason(words: Sequence[str]) -> str | None:
         if pos[:2] == ["run", "cancel"]:
             return CANCEL_REASON
         if pos[:2] == ["workflow", "run"] and (
-            len(pos) <= _WORKFLOW_ARG or pos[_WORKFLOW_ARG].lower() not in allowed_workflows()
+            len(pos) <= _WORKFLOW_ARG or not _dispatch_allowed(pos[_WORKFLOW_ARG])
         ):
             return DISPATCH_REASON
         if pos[:1] == ["api"]:

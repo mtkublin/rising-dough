@@ -17,14 +17,13 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import shlex
 import subprocess  # nosec B404
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType
-
-import yaml
 
 
 def _load_sibling(name: str) -> ModuleType:
@@ -38,7 +37,10 @@ def _load_sibling(name: str) -> ModuleType:
     return module
 
 
-pr_green = _load_sibling("pr_green")
+try:
+    pr_green: ModuleType | None = _load_sibling("pr_green")
+except ImportError:  # the agent hook runs this under bare python3 (3.9: no tomllib)
+    pr_green = None
 WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 DISPATCH_WORKFLOW = "drill.yml"
 ACTIVE = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
@@ -47,7 +49,12 @@ ACTIVE = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
 Runner = Callable[[Sequence[str]], str]
 
 
-CommandError = pr_green.GhError  # one error type: pr_green's discovery tolerates it per source
+class _GhFailedError(RuntimeError):
+    """A gh or git call failed (stand-in when pr_green cannot load on bare python3)."""
+
+
+# one error type: pr_green's discovery tolerates it per source
+CommandError: type[Exception] = pr_green.GhError if pr_green is not None else _GhFailedError
 
 
 def run_command(argv: Sequence[str]) -> str:
@@ -66,7 +73,20 @@ def _concurrency_is_drill(value: object) -> bool:
     return not isinstance(group, str) or "drill" in group.lower()
 
 
+def _need_pr_green() -> ModuleType:
+    if pr_green is None:
+        raise ImportError("pr_green needs Python 3.11 (tomllib)")
+    return pr_green
+
+
+_GROUP_LINE = re.compile(r"^\s*group:.*drill", re.I | re.M)
+
+
 def _uses_drill_group(text: str) -> bool:
+    try:
+        yaml = importlib.import_module("yaml")
+    except ImportError:  # bare python3 (the agent hook) has no PyYAML: a group line naming drill
+        return bool(_GROUP_LINE.search(text))
     try:
         doc = yaml.safe_load(text)
         values: list[object] = []
@@ -107,7 +127,7 @@ def green_verdict(runner: Runner, pr: int, sha: str, repo: str | None) -> tuple[
     argv = [sha, "--pr", str(pr), *(["--repo", repo] if repo else [])]
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        code = pr_green.main(argv, runner=lambda a: runner(["gh", *a]))
+        code = _need_pr_green().main(argv, runner=lambda a: runner(["gh", *a]))
     lines = buf.getvalue().splitlines()
     return code, lines[0] if lines else "PR-GREEN: FAIL"
 

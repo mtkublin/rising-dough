@@ -21,10 +21,12 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 EXIT_TIMEOUT = 75
 POLL_S = 5.0
 DEFAULT_WAIT_MIN = 20.0
+_SIGNALS = (signal.SIGTERM, signal.SIGINT)
 
 
 def slots(load: float, cores: int) -> int:
@@ -51,23 +53,54 @@ def unlock(fd: int) -> None:
     os.close(fd)  # closing drops the flock
 
 
-def _run_child(command: Sequence[str]) -> int:
-    """Run the child in its own group; SIGTERM/SIGINT to us reach it before the lock drops."""
+class _InterruptedError(Exception):
+    """SIGTERM/SIGINT arrived while no child ran: unwind (the lock drops in `finally`)."""
+
+    def __init__(self, signum: int) -> None:
+        super().__init__(signum)
+        self.signum = signum
+
+
+def _run_child(command: Sequence[str], state: dict[str, Any]) -> int:
+    """Run the child in its own group; a signal that landed before it started kills it at once."""
     child = subprocess.Popen(list(command), start_new_session=True)  # noqa: S603 - caller's own command
-    caught: list[int] = []
-
-    def forward(signum: int, _frame: object) -> None:
-        caught.append(signum)
+    state["child"] = child
+    if state["caught"]:  # signal landed inside Popen: the handler saw no child yet
         with contextlib.suppress(ProcessLookupError):
-            os.killpg(child.pid, signum)
+            os.killpg(child.pid, state["caught"][0])
+    code = child.wait()
+    return 128 + state["caught"][0] if state["caught"] else code
 
-    old = {sig: signal.signal(sig, forward) for sig in (signal.SIGTERM, signal.SIGINT)}
-    try:
-        code = child.wait()
-    finally:
-        for sig, handler in old.items():
-            signal.signal(sig, handler)
-    return 128 + caught[0] if caught else code
+
+def _acquire(
+    plan: str,
+    *,
+    lock_dir: Path,
+    deadline: float,
+    wait_min: float,
+    load: Callable[[], float],
+    cores: Callable[[], int],
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+    state: dict[str, Any],
+) -> int | None:
+    """The held lock fd (also in `state`, so `run` frees it), None after the wait ran out."""
+    while True:
+        for slot in range(1, slots(load(), cores()) + 1):
+            # a signal during the flock-to-store window would leak the fd: hold it back
+            mask = signal.pthread_sigmask(signal.SIG_BLOCK, _SIGNALS)
+            try:
+                fd = try_lock(lock_path(lock_dir, plan, slot))
+                state["fd"] = fd
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, mask)  # pending signal fires here
+            if fd is not None:
+                return fd
+        if clock() >= deadline:
+            first = lock_path(lock_dir, plan, 1)
+            print(f"heavy: waited {wait_min:g} min, {first} still held", file=sys.stderr)
+            return None
+        sleep(POLL_S)
 
 
 def run(
@@ -81,20 +114,41 @@ def run(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
-    deadline = clock() + wait_min * 60
-    while True:
-        for slot in range(1, slots(load(), cores()) + 1):
-            fd = try_lock(lock_path(lock_dir, plan, slot))
-            if fd is not None:
-                try:
-                    return _run_child(command)
-                finally:
-                    unlock(fd)
-        if clock() >= deadline:
-            first = lock_path(lock_dir, plan, 1)
-            print(f"heavy: waited {wait_min:g} min, {first} still held", file=sys.stderr)
+    """Handlers go in before the lock and the child; every path drops the lock in `finally`."""
+    state: dict[str, Any] = {"child": None, "caught": [], "fd": None}
+
+    def handle(signum: int, _frame: object) -> None:
+        state["caught"].append(signum)
+        child = state["child"]
+        if child is None:
+            raise _InterruptedError(signum)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signum)
+
+    old = {sig: signal.signal(sig, handle) for sig in _SIGNALS}
+    try:
+        deadline = clock() + wait_min * 60
+        fd = _acquire(
+            plan,
+            lock_dir=lock_dir,
+            deadline=deadline,
+            wait_min=wait_min,
+            load=load,
+            cores=cores,
+            clock=clock,
+            sleep=sleep,
+            state=state,
+        )
+        if fd is None:
             return EXIT_TIMEOUT
-        sleep(POLL_S)
+        return _run_child(command, state)
+    except _InterruptedError as stop:
+        return 128 + stop.signum
+    finally:
+        if state["fd"] is not None:
+            unlock(state["fd"])
+        for sig, handler in old.items():
+            signal.signal(sig, handler)
 
 
 def main(argv: Sequence[str]) -> int:

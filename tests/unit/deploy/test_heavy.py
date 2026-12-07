@@ -143,3 +143,27 @@ def test_sigterm_reaches_child_and_lock_is_released(tmp_path: Path) -> None:
     fd = heavy.try_lock(tmp_path / "p-heavy.lock")
     assert fd is not None
     heavy.unlock(fd)
+
+
+def test_signal_between_acquire_and_spawn_leaves_no_child_and_no_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spawned: list[object] = []
+    real_try_lock = heavy.try_lock
+
+    def lock_then_signal(path: Path) -> int | None:
+        fd = real_try_lock(path)
+        os.kill(os.getpid(), signal.SIGTERM)  # lands right after the acquire, before Popen
+        return int(fd) if fd is not None else None
+
+    monkeypatch.setattr(heavy, "try_lock", lock_then_signal)
+    monkeypatch.setattr(heavy.subprocess, "Popen", lambda *a, **_kw: spawned.append(a))
+    old_term = signal.getsignal(signal.SIGTERM)
+    code = _run(tmp_path, [sys.executable, "-c", "pass"], 0.0, 4)
+    assert code == 128 + signal.SIGTERM
+    assert spawned == []
+    assert signal.getsignal(signal.SIGTERM) is old_term
+    monkeypatch.setattr(heavy, "try_lock", real_try_lock)
+    fd = heavy.try_lock(tmp_path / "p-heavy.lock")
+    assert fd is not None
+    heavy.unlock(fd)
