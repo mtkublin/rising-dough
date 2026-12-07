@@ -12,22 +12,33 @@ from light; every visible control is wired (a click navigates, changes the hash 
 changes the DOM; ``data-handoff-inert`` exempts).
 ``--parity <refs>``: each board's page against ``<refs>/<artboard stem>.png`` with the
 handoff comparison of ``tests/visual/handoff.py`` (pixel ratio and largest differing cluster).
+``--canvas <dir>`` (with ``--parity``): first render each board's artboard from a canvas
+download (``<dir>/project/*.dc.html`` with the Design type's ``artifact-type/dc-runtime.js``)
+to ``<refs>/<artboard stem>.png``, offline (Google Fonts from the base package's fonts).
 ``--write-manifest``: (re)write ``docs/design/<name>.sha256`` after the checks pass.
 
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
-Usage: check_handoff.py <dir> [--render] [--parity <refs-dir>] [--write-manifest]
+Usage: check_handoff.py <dir> [--render] [--parity <refs-dir> [--canvas <dir>]] [--write-manifest]
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import functools
 import hashlib
+import http.server
 import importlib.util
+import json
 import re
+import shutil
+import struct
 import sys
+import threading
 import tomllib
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -486,7 +497,9 @@ def _page_url(root: Path, page: str, theme: str) -> str:
     return (root / page).resolve().as_uri() + f"?theme={theme}"
 
 
-def render_checks(pkg: Package, manifest: Manifest, refs: Path | None) -> list[Finding]:
+def render_checks(
+    pkg: Package, manifest: Manifest, refs: Path | None, canvas: Path | None = None
+) -> list[Finding]:
     allowed = [pkg.root.resolve().as_uri()] + (
         [pkg.base_root.resolve().as_uri()] if pkg.base_root else []
     )
@@ -497,12 +510,13 @@ def render_checks(pkg: Package, manifest: Manifest, refs: Path | None) -> list[F
     theme_problems: list[str] = []
     wiring_problems: list[str] = []
     parity_problems: list[str] = []
+    artboard_problems: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def context(width: int, theme: str) -> Any:
+        def context(width: int, theme: str, height: int = VIEWPORT_HEIGHT) -> Any:
             return browser.new_context(
-                viewport={"width": width, "height": VIEWPORT_HEIGHT},
+                viewport={"width": width, "height": height},
                 color_scheme=cast("Literal['light', 'dark']", theme),
                 reduced_motion="reduce",
                 device_scale_factor=1,
@@ -543,6 +557,9 @@ def render_checks(pkg: Package, manifest: Manifest, refs: Path | None) -> list[F
             if shots.get("light") == shots.get("dark"):
                 theme_problems.append(f"{page}: dark renders the same as light")
             wiring_problems.extend(_wiring(context, pkg.root, page))
+        if refs is not None and canvas is not None:
+            fonts = font_faces_css(pkg.base_root or pkg.root)
+            artboard_problems = artboard_refs(browser, canvas, manifest, refs, fonts)
         if refs is not None:
             parity_problems = _parity(context, pkg.root, manifest, refs)
         browser.close()
@@ -555,6 +572,10 @@ def render_checks(pkg: Package, manifest: Manifest, refs: Path | None) -> list[F
         _verdict("themes", theme_problems, "dark differs from light on every page"),
         _verdict("wiring", wiring_problems, "every visible control is wired"),
     ]
+    if refs is not None and canvas is not None:
+        findings.append(
+            _verdict("artboards", artboard_problems, f"{len(manifest.boards)} references rendered")
+        )
     if refs is not None:
         findings.append(
             _verdict("parity", parity_problems, f"{len(manifest.boards)} boards within tolerance")
@@ -604,6 +625,8 @@ def visual_handoff() -> Any:
     )
     if spec is None or spec.loader is None:
         raise RuntimeError("tests/visual/handoff.py not found")
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))  # it imports tests.visual.*; a script run lacks the root
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # its dataclasses resolve their module by name
     spec.loader.exec_module(module)
@@ -628,9 +651,129 @@ def parity_problem(
     )
 
 
-def _parity(
-    context: Callable[[int, str], Any], root: Path, manifest: Manifest, refs: Path
+_FONT_URL: Final = re.compile(r"""url\(\s*["']?([^"')]+\.woff2)["']?\s*\)""")
+_FONT_FACE: Final = re.compile(r"@font-face\s*\{[^}]*\}")
+GOOGLE_FONTS: Final = ("https://fonts.googleapis.com/", "https://fonts.gstatic.com/")
+
+
+def font_faces_css(base: Path) -> str:
+    """The base package's ``@font-face`` rules with each font inlined as a data URI."""
+    rules: list[str] = []
+    for css in sorted((base / "static" / "css").glob("*.css")):
+        for rule in _FONT_FACE.findall(css.read_text(encoding="utf-8")):
+
+            def inline(m: re.Match[str], folder: Path = css.parent) -> str:
+                data = base64.b64encode((folder / m.group(1)).read_bytes()).decode("ascii")
+                return f'url("data:font/woff2;base64,{data}")'
+
+            rules.append(_FONT_URL.sub(inline, rule))
+    return "\n".join(rules)
+
+
+@contextmanager
+def _serve(root: Path) -> Iterator[str]:
+    """``root`` on a free loopback port: the Design runtime ``fetch``es artboards (no file://)."""
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_: Any) -> None:
+            return
+
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Quiet, directory=str(root))
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    """Width and height from a PNG's IHDR chunk."""
+    width, height = struct.unpack(">II", path.read_bytes()[16:24])
+    return int(width), int(height)
+
+
+def artboard_refs(
+    browser: Any, canvas: Path, manifest: Manifest, refs: Path, fonts_css: str
 ) -> list[str]:
+    """Render each board's artboard to ``<refs>/<artboard stem>.png`` with the Design runtime.
+
+    The artboards load ``./support.js``: a scratch copy of ``<canvas>/project`` gets the
+    type's ``dc-runtime.js`` under that name. Google Fonts requests are answered with
+    ``fonts_css`` (the package's own vendored fonts); any other request leaving the copy fails.
+    """
+    project, runtime = canvas / "project", canvas / "artifact-type" / "dc-runtime.js"
+    if not (project / "canvas.json").is_file() or not runtime.is_file():
+        return [f"{canvas}: needs project/canvas.json and artifact-type/dc-runtime.js"]
+    boards = json.loads((project / "canvas.json").read_text(encoding="utf-8")).get("boards", {})
+    work = refs / "_canvas"
+    shutil.copytree(project, work, dirs_exist_ok=True)
+    shutil.copyfile(runtime, work / "support.js")
+    problems: list[str] = []
+    with _serve(work) as local:
+        for b in manifest.boards:
+            problems += _artboard_ref(
+                browser, local, boards.get(b.artboard), b, refs=refs, fonts_css=fonts_css
+            )
+    return problems
+
+
+def _artboard_ref(
+    browser: Any,
+    local: str,
+    size: Mapping[str, Any] | None,
+    b: Board,
+    *,
+    refs: Path,
+    fonts_css: str,
+) -> list[str]:
+    if size is None:
+        return [f"{b.artboard}: not on the canvas"]
+    if int(size["w"]) != b.viewport:
+        return [f"{b.artboard}: canvas width {size['w']}, row viewport {b.viewport}"]
+    ctx = browser.new_context(
+        viewport={"width": int(size["w"]), "height": int(size["h"])},
+        color_scheme=cast("Literal['light', 'dark']", b.theme),
+        reduced_motion="reduce",
+        device_scale_factor=1,
+    )
+    errors: list[str] = []
+
+    def route(r: Any) -> None:
+        url: str = r.request.url
+        if url.startswith(GOOGLE_FONTS[0]):
+            r.fulfill(status=200, content_type="text/css", body=fonts_css)
+        elif url.startswith((local, "data:", "blob:")):
+            r.continue_()
+        else:
+            errors.append(f"outside {url}")
+            r.abort()
+
+    pg = ctx.new_page()
+    pg.route("**/*", route)
+    pg.on("pageerror", lambda exc: errors.append(str(exc)))
+    pg.on("response", lambda r: errors.append(f"{r.status} {r.url}") if not r.ok else None)
+    pg.on(  # a failed load is named above, by URL
+        "console",
+        lambda m: (
+            errors.append(m.text)
+            if m.type == "error" and not m.text.startswith("Failed to load resource")
+            else None
+        ),
+    )
+    pg.goto(f"{local}/{b.artboard}", wait_until="networkidle")
+    pg.evaluate("document.fonts.ready.then(() => undefined)")
+    if pg.evaluate("!!document.querySelector('x-dc')"):
+        errors.append("the runtime did not render the artboard")
+    ref = refs / (b.artboard.removesuffix(".dc.html") + ".png")
+    pg.screenshot(path=str(ref), full_page=True, animations="disabled", caret="hide")
+    ctx.close()
+    return [f"{b.artboard}: {e}" for e in errors]
+
+
+def _parity(context: Callable[..., Any], root: Path, manifest: Manifest, refs: Path) -> list[str]:
     visual = visual_handoff()
     problems: list[str] = []
     out = refs / "_actual"
@@ -640,7 +783,7 @@ def _parity(
         if not ref.is_file():
             problems.append(f"{b.artboard}: no reference {ref.name}")
             continue
-        ctx = context(b.viewport, b.theme)
+        ctx = context(b.viewport, b.theme, png_size(ref)[1])  # a short artboard sets the floor
         pg = ctx.new_page()
         pg.goto(_page_url(root, b.page, b.theme), wait_until="load")
         pg.evaluate("document.fonts.ready.then(() => undefined)")
@@ -663,7 +806,14 @@ def _parity(
 # --- main ------------------------------------------------------------------------
 
 
-def run(root: Path, *, render: bool, refs: Path | None, write_manifest: bool) -> list[Finding]:
+def run(
+    root: Path,
+    *,
+    render: bool,
+    refs: Path | None,
+    write_manifest: bool,
+    canvas: Path | None = None,
+) -> list[Finding]:
     toml_path = root / "handoff.toml"
     if not toml_path.is_file():
         return [Finding("FAIL", "manifest", f"no handoff.toml in {root}")]
@@ -678,7 +828,7 @@ def run(root: Path, *, render: bool, refs: Path | None, write_manifest: bool) ->
         *static_checks(pkg, manifest, recorded),
     ]
     if render or refs is not None:
-        findings += render_checks(pkg, manifest, refs)
+        findings += render_checks(pkg, manifest, refs, canvas)
     others_pass = all(f.level != "FAIL" for f in findings if f.check != "checksums")
     if write_manifest and others_pass:
         sums.write_text(manifest_lines(pkg.files))
@@ -692,13 +842,17 @@ def main(argv: Sequence[str]) -> int:
     parser.add_argument("package", type=Path)
     parser.add_argument("--render", action="store_true")
     parser.add_argument("--parity", type=Path, default=None, metavar="REFS")
+    parser.add_argument("--canvas", type=Path, default=None, metavar="DIR")
     parser.add_argument("--write-manifest", action="store_true")
     args = parser.parse_args(argv)
+    if args.canvas is not None and args.parity is None:
+        parser.error("--canvas renders the --parity references: give --parity too")
     findings = run(
         args.package.resolve(),
         render=args.render,
         refs=args.parity,
         write_manifest=args.write_manifest,
+        canvas=args.canvas,
     )
     for f in findings:
         print(f.line())
