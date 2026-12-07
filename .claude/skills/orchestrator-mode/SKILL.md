@@ -142,9 +142,11 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the PR description.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,
-  independent items, scribe/test passes); (b) a background heartbeat always running:
-  `sleep 1200; echo heartbeat` via Bash `run_in_background`, restarted on every heartbeat. A
-  completion notification can fail to arrive; the heartbeat re-invokes you to check worktrees,
+  independent items, scribe/test passes); (b) the run watcher always running as the one
+  heartbeat: `just orch-watch --run <run>` via Bash `run_in_background`. It polls CI once per
+  120 s and re-invokes you on a CI change (one line `<sha8> <workflow> <status>/<conclusion>`)
+  or every 30 min (`tick`); restart it after each exit (a second start prints `already running`).
+  A completion notification can fail to arrive; the watcher re-invokes you to check worktrees,
   then merge and dispatch. Never end a turn whose only in-flight work is one agent waiting on
   its own background job. An operator question is answered in the same turn.
 - **`RUN-STATE` line.** End every turn of a run with one line: `RUN-STATE: waiting <agents and
