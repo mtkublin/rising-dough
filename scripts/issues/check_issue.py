@@ -284,11 +284,13 @@ def _api_or_none(path: str) -> object | None:
 
 
 def _linked_pr_state(number: int, repo: str) -> str:
+    # ``gh pr list`` does not expand ``{owner}/{repo}`` (only ``gh api`` does): no --repo
+    # means the current checkout's repo (#416).
+    flag = ["--repo", repo] if repo else []
     out = _gh(
         "pr",
         "list",
-        "--repo",
-        repo,
+        *flag,
         "--state",
         "all",
         "--search",
@@ -394,7 +396,7 @@ def run(
         if NEEDS_TRIAGE in labels or not with_blockers:
             return dor
         return dor + blocker_problems(open_blockers) + _ideation_problems(fields)
-    pr_state = _linked_pr_state(number, slug) if transition in ("in-review", "closed") else "none"
+    pr_state = _linked_pr_state(number, repo) if transition in ("in-review", "closed") else "none"
     return transition_problems(
         _status_of(number, repo), transition, fields, pr_state, dor, blockers=open_blockers
     )
