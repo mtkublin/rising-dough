@@ -59,3 +59,27 @@ def test_foreground_sleep_still_denied() -> None:
     assert _reason("implementer", "sleep 60") == guard.WAIT_REASON
     assert _reason("implementer", "sleep 60", background=True) is None
     assert _reason("implementer", 'git commit -m "x"; sleep 60') == guard.WAIT_REASON
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'bash -c "sleep 600"',
+        "sh -c 'gh run watch 1'",
+        'eval "sleep 300"',
+        "timeout 900 bash -c 'until x; do sleep 30; done'",
+        "bash -c 'sleep 60'",
+        "ssh h 'sleep 100'",
+        "bash -c 'gh run watch 1' &",
+    ],
+)
+def test_wrapped_waits_and_watches_are_denied(command: str) -> None:
+    assert _reason("implementer", command) is not None
+    watch = "watch" in command
+    assert (_reason("implementer", command, True) == guard.CI_WATCH_REASON) is watch
+
+
+def test_escaped_quotes_in_python_c_are_not_a_run() -> None:
+    command = 'python3 -c "print(\\"uv run pytest .\\")"'
+    assert guard.run_kind(command) is None
+    assert _reason("implementer", command) is None

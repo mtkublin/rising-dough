@@ -137,7 +137,6 @@ def test_tester_runs_suites() -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "until mkdir /tmp/ui-redesign-heavy.lock 2>/dev/null; do sleep 20; done",
         "while ! grep -q passed out.log; do sleep 5; done",
         "sleep 60",
     ],

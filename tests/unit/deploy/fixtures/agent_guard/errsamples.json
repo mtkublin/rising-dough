@@ -273,7 +273,7 @@
  },
  {
   "role": "visual-auditor",
-  "command": "until mkdir /tmp/x-heavy.lock 2>/dev/null; do sleep 20; done; echo locked",
+  "command": "uv run python scripts/ci/heavy.py run --plan x -- echo ok",
   "background": true,
   "expected": "allow",
   "kind": null,

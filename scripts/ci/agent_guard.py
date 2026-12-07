@@ -77,6 +77,9 @@ _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
+_DATA_COMMANDS = frozenset(
+    {"git", "echo", "printf", "gh", "rg", "grep", "egrep", "fgrep", "python", "python3"}
+)
 _QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'", re.S)
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
@@ -105,6 +108,12 @@ CI_WATCH_REASON = (
     "agent_guard: role agents never watch CI (ADR-0177 §2): report now, the orchestrator's "
     "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
     "once, allowed: `gh run view <id> --json conclusion,headSha`"
+)
+LOCK_REASON = (
+    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
+    "waits for the lock, runs the command while holding it and frees it when it exits; use it "
+    "in a background Bash call when it may wait. Allowed: "
+    "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
@@ -223,13 +232,31 @@ def _splits_amp(command: str, i: int) -> bool:
 
 def _raw_words(segment: str) -> list[str]:
     """Words with their quotes kept, so a quoted `">x"` stays distinguishable from a redirect."""
-    lexer = shlex.shlex(segment, posix=False)
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    try:
-        return list(lexer)
-    except ValueError:
-        return segment.split()
+    words: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(segment):
+        ch = segment[i]
+        if ch == "\\" and quote != "'":  # an escaped quote does not end or start a string
+            buf.append(segment[i : i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch.isspace():
+            if buf:
+                words.append("".join(buf))
+                buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        words.append("".join(buf))
+    return words
 
 
 def _unquote(word: str) -> str:
@@ -372,9 +399,23 @@ def too_many_workers(segment: str) -> bool:
     return False
 
 
+def _is_data_command(segment: str) -> bool:
+    """Commands whose quoted arguments are plainly data (messages, patterns, `python -c` code).
+
+    Shell wrappers (`bash -c`, `sh -c`, `eval`, `ssh host '...'`, `timeout N ...`) are not data:
+    their quoted argument is a command line and stays in the scan.
+    """
+    tokens = _tokens(segment)
+    if tokens[:2] == ["uv", "run"]:
+        tokens = tokens[2:]
+    return bool(tokens) and tokens[0] in _DATA_COMMANDS
+
+
 def unquoted(text: str) -> str:
-    """Text with quoted strings emptied: a message that mentions `sleep 60` is not a wait."""
-    return _QUOTED.sub('""', text)
+    """Wait-scan text: quoted strings are emptied only in the segments of data commands."""
+    return "\n".join(
+        _QUOTED.sub('""', seg) if _is_data_command(seg) else seg for seg in segments(text)
+    )
 
 
 def watches_ci(text: str) -> bool:
@@ -486,17 +527,25 @@ def bash_retired_write(command: str, cwd: str = "", project: str = "") -> str | 
     return None
 
 
+def lock_reason(text: str) -> str | None:
+    """Deny reason when the command creates a `*.lock` directory (the retired mkdir lock)."""
+    return LOCK_REASON if _LOCK.search(text) else None
+
+
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
     """PreToolUse decision for one Bash call of a role agent."""
     if role not in ROLES:
         return Decision(None)
     text = strip_heredocs(command)
     parts = segments(text)
-    refused = CI_WATCH_REASON if watches_ci(text) else None
-    if refused is None and any(too_many_workers(p) for p in parts):
-        refused = WORKERS_REASON
-    if refused is not None:
-        return Decision(refused)
+    early = (
+        CI_WATCH_REASON
+        if watches_ci(text)
+        else lock_reason(text)
+        or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
+    )
+    if early:
+        return Decision(early)
     kind = worst(k for k in (run_kind(p) for p in parts) if k is not None)
     waits = not background and foreground_wait(text)
     heavy = kind is not None or bool(_LOCK.search(text) or _AUDIT.search(text))
