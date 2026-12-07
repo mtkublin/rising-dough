@@ -29,7 +29,7 @@ Ready: do not dispatch it; finish planning or send an `explorer` first.
 Source: the ui-sourdough run, where CI found these after merges ([ADR-0150 amendment 2026-11-26](../../../docs/adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md), §1). Run each step in the item worktree before the final push; report the results in `STEPS`.
 
 - [ ] `uv run ruff check src tests` and `uv run ruff format --check src tests` pass (CI failed on import order and format after merges).
-- [ ] `npm ci --ignore-scripts` first, then `SKIP=pytest-fast uv run pre-commit run --all-files`. No hook is skipped except `pytest-fast`; `--no-verify` is banned.
+- [ ] `npm ci --ignore-scripts` first, then `uv run pre-commit run --all-files`. No hook is skipped (the pytest hook is a no-op on wi/* by itself); `--no-verify` is banned.
 - [ ] `just guards`, `uv run lint-imports` and `uv run mypy` pass.
 - [ ] Routes changed: `uv run python -m tests.contract.routes_md` and commit the regenerated `tests/contract/routes.md`.
 - [ ] Routes or controls changed: update `tests/e2e/crawl_inventory.json` and the classification in `tests/e2e/test_crawl.py` (`NOT_PAGES`) for the new routes.

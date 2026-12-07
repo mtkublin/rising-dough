@@ -154,9 +154,10 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 ## 7. Step 3: review and merge, item by item (do not wait for the wave)
 
 1. Read the agent's report block. `PARTIAL`/`BLOCKED`: `SendMessage` the same agent, or split.
-2. Dispatch a `reviewer` (Tier 1) when the orchestrator's watcher (T-OR15; until then your own
-   `gh run list` check) reports the item's e2e run concluded; items without e2e impact go straight
-   to review. The reviewer never waits for CI. Give it the item brief (owned globs, steps, acceptance). It runs
+2. Run `check-item` first (tier below). Dispatch a `reviewer` (tier 1) when the orchestrator's
+   watcher (T-OR15; until then your own `gh run list` check) reports the item's e2e run concluded;
+   items without e2e impact go straight to review. The reviewer never waits for CI. Give it the
+   item brief (owned globs, steps, acceptance). It runs
    `just check-item <ID> <owned globs> --issue N` (executable DoD: branch ahead, owned files,
    hotspots, commit subjects, allowlist totals, audit record, AC ticked, `Closes #n`, docs impact;
    WARN lists suppressions and new definitions)
@@ -166,6 +167,11 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    --item <ID> --owned ... --hotspots <globs> --allow-framework-rows`): `--hotspots` lists scribe
    files the item may touch; `--allow-framework-rows` makes growth of permanent `[[framework]]`
    allowlist rows a WARN (other growth still FAILs).
+   **Review tier:** `check-item` ends with `TIER: 0|1`. Tier 0 (rc=0, no WARN, only docs or tests
+   changed, none under `.claude/`, `.github/`, `scripts/`, `tests/architecture/`, conftest, fixtures
+   or config files) merges on rc=0 + `TIER: 0` (+ a green `e2e.yml` run where the item has e2e
+   impact) with no reviewer agent. Tier 1 gets one `reviewer`. Record it:
+   `just orch item move <ID> review --tier <n>`.
    Template/CSS/HTMX item: dispatch a `visual-auditor` into the item worktree **in the same
    message**; audit and review run in parallel. `FINDINGS` or `RETURN` -> all findings go to the
    implementer in one `SendMessage` (or a handover implementer), then audit and review again.
