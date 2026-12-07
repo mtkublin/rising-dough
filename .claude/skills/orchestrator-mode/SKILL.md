@@ -103,6 +103,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 9. Charter: the run's risk classes are declared at Step 0 (`just orch charter set ...`); an item
    that needs an undeclared class is not dispatched in this run.
 10. Show the wave table (item, role, model, owned files, wave, numbers). In auto mode show it and go on.
+11. CI and drill forensics (log reading, failed-run triage) go to an `explorer`, not the orchestrator's own context; an infra item (owned files in `infra-drill-workflows`) needs its issue's System model field filled before dispatch.
 
 ## 5. Step 2: dispatch
 
@@ -113,7 +114,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
   `isolation: "worktree"` (the worktree starts from `main`; the role resets to the brief's base
   sha). Reviewer, tester, visual-auditor: no isolation, the brief names the path. Pass `model` only
   to override the role default (Haiku implementer, escalation).
-- Background; wait for completion notifications. No polling loops except the §6 heartbeat.
+- Background; wait for completion notifications. No polling loops except the §6 run watcher.
 - **The guard (ADR-0150 amendment 2026-11-25 "hook-enforced rules").** `.claude/settings.json` runs
   `scripts/ci/agent_guard.py` before every role agent's Bash call. It denies out-of-scope test
   runs per role, `-n auto`, foreground waits, implementer e2e runs past 4 per agent and heavy work
@@ -153,9 +154,14 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - Second stall on one item: escalate the model (§4.8). Record every overrun and stop in the PR description.
 - **No idle turns (ADR-0150 amendment 2026-11-25).** In a run told to keep going, before ending
   any turn: (a) at least 2 agents in flight when load allows and unblocked work exists (follow-ups,
-  independent items, scribe/test passes); (b) a background heartbeat always running:
-  `sleep 1200; echo heartbeat` via Bash `run_in_background`, restarted on every heartbeat. A
-  completion notification can fail to arrive; the heartbeat re-invokes you to check worktrees,
+  independent items, scribe/test passes); (b) the run watcher always running as the one
+  heartbeat: `just orch-watch --run <run> --branch <work branch>` via Bash `run_in_background`. Look at CI
+  once (`gh run list --branch <work branch> --limit 5`) before the first start, since the first
+  poll only baselines. It watches the work branch only (item `wi/**` branches are not: role
+  agents never wait on CI). It polls CI once per
+  120 s and re-invokes you on a CI change (one line `<sha8> <workflow> <status>/<conclusion>`)
+  or every 30 min (`tick`); restart it after each exit (a second start prints `already running`).
+  A completion notification can fail to arrive; the watcher re-invokes you to check worktrees,
   then merge and dispatch. Never end a turn whose only in-flight work is one agent waiting on
   its own background job. An operator question is answered in the same turn.
 - **`RUN-STATE` line.** End every turn of a run with one line: `RUN-STATE: waiting <agents and
