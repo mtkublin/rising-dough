@@ -38,16 +38,18 @@ def test_main_tag_stays_gated_by_default_branch() -> None:
     assert workflow.count("value=main") == 1
 
 
-def test_release_chain_is_guard_ci_build_tf_apply() -> None:
+def test_release_chain_runs_ci_beside_build_and_gates_the_apply() -> None:
     jobs = _load("release.yml")["jobs"]
 
     assert jobs["guard"].get("needs") is None
     assert jobs["ci"]["needs"] == "guard"
-    assert set(jobs["build"]["needs"]) == {"guard", "ci"}
-    assert set(jobs["tf-apply-prod"]["needs"]) == {"guard", "build"}
+    # ADR-0177 §2 (T-CS11): build does not wait for ci; the apply needs all of them.
+    assert jobs["build"]["needs"] == "guard"
+    assert set(jobs["tf-apply-prod"]["needs"]) == {"guard", "ci", "build", "drill"}
+    assert "if" not in jobs["tf-apply-prod"]
     # ADR-0111: the apply is the release; no SSH deploy job. T-D156: the tailnet
     # cleanup after a VM replacement is not a deploy step.
-    assert set(jobs) == {"guard", "ci", "build", "tf-apply-prod", "tailnet-cleanup-prod"}
+    assert set(jobs) == {"guard", "ci", "build", "drill", "tf-apply-prod", "tailnet-cleanup-prod"}
 
 
 def test_release_triggers_on_published_release_not_push() -> None:
