@@ -8,12 +8,15 @@ holds 3:1 contrast on the light panel colour. Pure: no I/O, no clock.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
 PANEL_BACKGROUND: Final = "#faf7f3"
 """``--color-panel`` (light theme): the surface the edge must hold ``MIN_EDGE_CONTRAST`` on."""
 MIN_EDGE_CONTRAST: Final = 3.0
+_HEX: Final = re.compile(r"#?[0-9a-f]{6}")
 _SCALE_BITS: Final = 7
 _SCALE_STEPS: Final = 1 << _SCALE_BITS
 _CHANNEL_MAX: Final = 255
@@ -168,7 +171,8 @@ def category_color(color: str | None) -> CategoryColor:
     """Map a stored 6-digit hex (``categories.color``) to a ``data-color`` choice.
 
     ``None``/empty -> neutral default (no ``data-color``). Preset hex -> its name.
-    Other hex -> ``c-<hex>`` with a computed edge (rendered in a nonce'd rule).
+    Other hex -> ``c-<hex>`` with a computed edge; its rule travels as inert
+    ``data-color-rules`` data (ADR-0113).
     """
     if not color:
         return CategoryColor(name=None, cat=None, edge=None, custom=False)
@@ -177,3 +181,13 @@ def category_color(color: str | None) -> CategoryColor:
         return CategoryColor(name=preset.name, cat=preset.cat, edge=preset.edge, custom=False)
     hue = "#" + color.lstrip("#").lower()
     return CategoryColor(name="c-" + hue[1:], cat=hue, edge=edge_color(hue), custom=True)
+
+
+def color_rules(colors: Iterable[str | None]) -> str:
+    """One style rule per distinct custom hue among stored ``colors`` (presets need none).
+
+    A value that is not a 6-digit hex gets no rule: the text lands in a ``data-color-rules``
+    attribute that is fed to a stylesheet.
+    """
+    rules = (category_color(c).rule for c in colors if c and _HEX.fullmatch(c.lower()))
+    return "".join(dict.fromkeys(rule for rule in rules if rule))

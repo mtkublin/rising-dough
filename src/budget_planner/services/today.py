@@ -115,6 +115,7 @@ def afford(
         today=today,
         base_currency=base_currency,
         display_timezone=display_timezone,
+        skip_unconvertible=True,
     )
     days_left = max(summary.days_until_next_income, 1)
     raw_remaining_minor = summary.totals.remaining_minor

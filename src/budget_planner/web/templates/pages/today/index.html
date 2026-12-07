@@ -40,16 +40,8 @@
             hx-swap="outerHTML"
             hx-indicator="#afford-result">
         <label class="rd-afford__label" for="afford">can i afford it?</label>
-        <span class="rd-input rd-input--afford"><input class="rd-input__control rd-input__control--end"
-       id="afford"
-       name="amount"
-       inputmode="decimal"
-       autocomplete="off"
-       value="{{ afford.input_text }}"
-       data-js="amount-input"
-       {% if afford.invalid %}aria-invalid="true" aria-describedby="afford-error"{% endif %}><span class="rd-input__suffix">{{ base_ccy }}</span></span>
+        {% include "fragments/today/afford-input.html" %}
         {% include "fragments/today/afford-result.html" %}
-        {% if afford.invalid %}<p class="rd-field__error" id="afford-error">▲ {{ afford.message }}</p>{% endif %}
       </form>
     </div>
     <div class="rd-today__networth" id="today-networth">

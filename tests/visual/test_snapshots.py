@@ -112,7 +112,13 @@ def _shoot(
             page.wait_for_selector("#modal-root dialog[open]", timeout=15000)
         elif case.dialog_page and (recipe := click_recipe(case.dialog_page)) is not None:
             recipe(page)  # the key press a user makes (command palette)
-        page.add_style_tag(content=FREEZE_CSS)
+        # Constructed stylesheet: style-src does not govern the CSSOM, so the page keeps the
+        # production nonce-only CSP (add_style_tag injects an inline <style> and is blocked).
+        page.evaluate(
+            "css => { const s = new CSSStyleSheet(); s.replaceSync(css);"
+            " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }",
+            FREEZE_CSS,
+        )
         page.evaluate("document.fonts.ready.then(() => undefined)")
         page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         page.screenshot(path=str(out), full_page=True)

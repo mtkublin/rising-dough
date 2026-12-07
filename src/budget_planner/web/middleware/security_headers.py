@@ -38,11 +38,13 @@ _DEFAULT_HEADERS: tuple[tuple[str, str], ...] = (
     ),
 )
 
-# ADR-0036 §1 as amended by ADR-0113: strict script-src, no nonce in style-src
-# (a nonce would make browsers ignore 'unsafe-inline').
+# ADR-0036 §1 as amended by ADR-0113 (2026-12 amendment, T-UR99): strict script-src and
+# a nonce-only style-src (no inline style element remains); style-src-attr allows inline
+# style attributes because WebKit's native <select> sets one itself (ADR-0113, WEBKIT).
 _CSP_TEMPLATE = (
     "default-src 'self'; script-src 'self' 'nonce-{nonce}'; "
-    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
+    "style-src 'self' 'nonce-{nonce}'; "
+    "style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
     "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
     "object-src 'none'; form-action 'self'"
 )

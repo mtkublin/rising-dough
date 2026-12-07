@@ -47,9 +47,7 @@
           <span class="rd-anchor__note">each period starts on its next date · saves on change</span>
         </form>
         {% if color_rules %}
-          <style nonce="{{ csp_nonce }}">
-              {{ color_rules|safe }}
-          </style>
+          <span hidden data-color-rules="{{ color_rules }}"></span>
         {% endif %}
         {% for group in groups %}
           <section class="rd-catlist" aria-labelledby="cg-{{ group.key }}">

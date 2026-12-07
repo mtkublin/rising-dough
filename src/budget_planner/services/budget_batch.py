@@ -75,6 +75,7 @@ def committed_by_category_windows(
     windows: Sequence[CommitWindow],
     today: dt.date,
     base_currency: str,
+    skip_unconvertible: bool = False,
 ) -> list[dict[int, int]]:
     """``budget.committed_by_category`` for many windows with ONE expansion.
 
@@ -87,7 +88,13 @@ def committed_by_category_windows(
     out: list[dict[int, int]] = [{} for _ in windows]
     if not live:
         return out
-    base_of = planned_base_amounts(conn, user_id, today=today, base_currency=base_currency)
+    base_of = planned_base_amounts(
+        conn,
+        user_id,
+        today=today,
+        base_currency=base_currency,
+        skip_unconvertible=skip_unconvertible,
+    )
     items = recurring_svc.pending_occurrences(
         conn,
         user_id,

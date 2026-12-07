@@ -60,3 +60,11 @@ The drill now starts only from `workflow_dispatch` (ADR-0099 amendment, T-D98), 
 ## Amendment 2026-11-22 (T-Q255, Q-078): where the drill port control sits
 
 Caddy runs with `network_mode: host` (ADR-0133), so Docker publishes no port for it and `DOCKER-USER` never sees that traffic; the control for 443 on the drill is the host INPUT filter: `ufw allow in on tailscale0 to any port 443` with default deny, plus no public security-group rule. The app is the only published port and is bound to `127.0.0.1:8000`. `render.tftest.hcl` now asserts that the drill renders no published port other than that loopback bind. Binding Caddy to the tailnet address is not done: the address is assigned at join time, after the template is rendered.
+
+## Amendment 2026-12-03 (T-PR15): drill-destroy recovers a cancelled apply
+
+Decision: a cancelled drill `terraform apply` (gate drill 47139237523: S3 lockfile held, server `budget-planner-drill-vm` never in state) is recovered by `drill-destroy.yml` itself, with the drill environment secrets only (`drill-teardown`, ADR-0092), instead of the org-admin key. It takes an optional `force_unlock_lock_id` input and always sweeps orphan `budget-planner-drill*` servers that are not in state. Safe because the run holds the `drill` concurrency group after `drill-lock` verified no other drill run is active, so the lock can only be a leftover. The procedure and sweep rules are in [drill.md](../reference/runbooks/drill.md) ("Early destroy").
+
+## Amendment 2026-12-04 (T-PR17): the drill bucket keeps its name
+
+The drill durability bucket stays `budget-planner-drill-pl-waw`. A rename cannot work: the gate's baseline apply checks out the released terraform (old name) and the upgrade would replace the bucket. A future rename lands in a release first (see drill.md, "Bucket names").

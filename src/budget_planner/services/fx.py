@@ -85,6 +85,14 @@ class FxConverter:
             )
         return found.rates[idx]
 
+    def has_rate(self, currency: str, on_date: dt.date | None = None) -> bool:
+        """Whether ``currency`` converts on ``on_date``: the one skip test (T-UR69, T-UR100)."""
+        if currency == self.base_currency:
+            return True
+        found = self.series.get(currency)
+        day = self.today if on_date is None else on_date
+        return found is not None and bisect_right(found.dates, day) > 0
+
     def to_base(self, amount_minor: int, currency: str, on_date: dt.date | None = None) -> int:
         """``amount_minor`` of ``currency`` in base-currency minor units."""
         if currency == self.base_currency:
@@ -142,12 +150,21 @@ def currency_by_account(
 
 
 def txn_base_of(
-    converter: FxConverter, currency_by_account: Mapping[int, str]
+    converter: FxConverter,
+    currency_by_account: Mapping[int, str],
+    *,
+    skip_unconvertible: bool = False,
 ) -> Callable[[Transaction], int]:
-    """Return ``txn -> base minor`` at the rate on the txn's own date (ADR-0006, ADR-0139)."""
+    """Return ``txn -> base minor`` at the rate on the txn's own date (ADR-0006, ADR-0139).
+
+    With ``skip_unconvertible`` a transaction whose rate is missing counts 0 (left out, never
+    a native amount; T-UR100); otherwise it raises :class:`FxUnavailableError`.
+    """
 
     def _to_base(txn: Transaction) -> int:
         ccy = currency_by_account.get(txn.account_id, converter.base_currency)
+        if skip_unconvertible and not converter.has_rate(ccy, txn.operation_date):
+            return 0
         return converter.to_base(txn.amount, ccy, txn.operation_date)
 
     return _to_base

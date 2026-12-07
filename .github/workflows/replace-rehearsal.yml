@@ -134,6 +134,7 @@ jobs:
           persist-credentials: false
 
       - name: SSH to the drill
+        timeout-minutes: 10
         uses: ./.github/actions/drill-ssh
         with:
           host: ${{ env.DRILL_SSH_HOST }}
@@ -204,6 +205,7 @@ jobs:
           test "${REPLACED}" = "false"
 
       - name: SSH to the drill
+        timeout-minutes: 10
         uses: ./.github/actions/drill-ssh
         with:
           host: ${{ env.DRILL_SSH_HOST }}
@@ -258,6 +260,7 @@ jobs:
           persist-credentials: false
 
       - name: SSH to the drill
+        timeout-minutes: 10
         uses: ./.github/actions/drill-ssh
         with:
           host: ${{ env.DRILL_SSH_HOST }}
@@ -300,6 +303,7 @@ jobs:
           persist-credentials: false
 
       - name: SSH to the drill
+        timeout-minutes: 10
         uses: ./.github/actions/drill-ssh
         with:
           host: ${{ env.DRILL_SSH_HOST }}
@@ -395,6 +399,7 @@ jobs:
           exit 1
 
       - name: SSH to the replaced drill
+        timeout-minutes: 10
         uses: ./.github/actions/drill-ssh
         with:
           host: ${{ env.DRILL_SSH_HOST }}
