@@ -98,7 +98,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0172 | [The Mobile App Is the Installable Web App (PWA); No Native or Store App for Now](0172-installable-pwa-as-the-mobile-app.md) (Proposed; amends ADR-0134 §4; relates to ADR-0123, ADR-0113, ADR-0036, ADR-0107, ADR-0099) |
 | 0173 | [Private Repository With a Self-Hosted CI Runner on Scaleway](0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md) (Proposed; amends ADR-0099, ADR-0120; relates to ADR-0032, ADR-0100, ADR-0108, ADR-0111, ADR-0121, ADR-0132) |
 | 0174 | [A Host Resource Health Path for the External Monitor](0174-host-resource-health-path.md) (Proposed; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
-| NNNN | [The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place](NNNN-payday-period-boundary-is-planned-anchor-date.md) (Proposed; supersedes the window rule of ADR-0041 and ADR-0138 §4) |
+| 0175 | [The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place](0175-payday-period-boundary-is-planned-anchor-date.md) (Proposed; supersedes the window rule of ADR-0041 and ADR-0138 §4) |
 
 ## Historical
 
