@@ -1,4 +1,4 @@
-"""agent_guard subagent-stop checks each role agent's final report block (T-OR08, ADR-0177)."""
+"""agent_guard subagent-stop checks each role agent's final report block (T-OR08, ADR-0178)."""
 
 from __future__ import annotations
 

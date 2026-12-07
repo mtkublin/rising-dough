@@ -1,4 +1,4 @@
-# ADR-0177: Orchestrator Run Lifecycle: Ledger, Watcher, DONE Means Pushed, Tiered Review and `pr-green`
+# ADR-0178: Orchestrator Run Lifecycle: Ledger, Watcher, DONE Means Pushed, Tiered Review and `pr-green`
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`)
 - **Date**: 2026-12-07

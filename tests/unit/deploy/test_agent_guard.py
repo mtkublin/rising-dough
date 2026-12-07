@@ -101,7 +101,7 @@ def test_implementer_scope() -> None:
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
         "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite is the wave "
-        "tester's job; e2e.yml covers a pushed branch: `git push -u origin <branch>`"
+        "tester's job; pr.yml covers the pushed branch: `git push -u origin <branch>`"
     )
 
 
@@ -110,8 +110,9 @@ def test_implementer_e2e_files_are_budgeted() -> None:
     assert first == guard.Decision(None, counts_e2e=True)
     spent = guard.AgentState(e2e_runs=4)
     assert _deny("implementer", E2E_FILE, state=spent) == (
-        "agent_guard: local e2e budget spent (4 runs). Commit, push your wi/** branch and read "
-        "the pr.yml run on it; the wave tester runs the e2e suite after merge. "
+        "agent_guard: local e2e budget spent (4 runs). Commit and push your wi/** branch (a "
+        "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+        "pr.yml run once; the wave verdict is pr-green. "
         "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
     )
 

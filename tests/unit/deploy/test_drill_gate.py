@@ -135,9 +135,7 @@ def test_yes_dispatches_exactly_once(capsys: pytest.CaptureFixture[str]) -> None
 
 def test_drill_workflows_come_from_the_concurrency_group() -> None:
     found = drill_gate.drill_workflows()
-    assert {"drill.yml", "restore-drill.yml", "drill-destroy.yml", "drill-sweeper.yml"} <= set(
-        found
-    )
+    assert {"drill.yml", "restore-drill.yml", "drill-sweeper.yml"} <= set(found)
     assert "drill-gate-skip.yml" not in found
 
 

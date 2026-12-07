@@ -106,7 +106,9 @@ BUDGET_MIN = {
     "scribe": 20,
     "explorer": 20,
 }
-E2E_LOCAL_BUDGET = 4  # local e2e-file runs per implementer, then e2e.yml on the pushed branch
+E2E_LOCAL_BUDGET = (
+    4  # local e2e-file runs per implementer, then the pr.yml run on the pushed branch
+)
 IDLE_CAP_S = 15 * 60  # an idle gap counts at most this much active time
 MAX_FG_SLEEP_S = 30
 MAX_WORKERS = 2
@@ -174,7 +176,7 @@ WAIT_REASON = (
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 CI_WATCH_REASON = (
-    "agent_guard: role agents never watch CI (ADR-0177 §2): report now, the orchestrator's "
+    "agent_guard: role agents never watch CI (ADR-0178 §2): report now, the orchestrator's "
     "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
     "once, allowed: `gh run view <id> --json conclusion,headSha`"
 )
@@ -196,7 +198,7 @@ CD_GIT_GENERIC_REASON = (
     "`-C`. Use an absolute path: `git -C <abs path> <args>`"
 )
 LOCK_REASON = (
-    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
+    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0178 heavy lock). One call "
     "waits for the lock, runs the command while holding it and frees it when it exits; use it "
     "in a background Bash call when it may wait. Allowed: "
     "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
@@ -207,8 +209,9 @@ WORKERS_REASON = (
     "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
 E2E_BUDGET_REASON = (
-    "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the pr.yml run on it; the wave tester runs the e2e suite after merge. "
+    "agent_guard: local e2e budget spent ({n} runs). Commit and push your wi/** branch (a "
+    "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+    "pr.yml run once; the wave verdict is pr-green. "
     "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
 )
 BUDGET_REASON = (
@@ -238,7 +241,7 @@ DISPATCH_REASON = (
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
     FULL: "the full test suite is the wave tester's job; run one named file instead: " + _ONE_FILE,
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job; e2e.yml covers a pushed branch: "
+    E2E_SUITE: "the e2e/visual suite is the wave tester's job; pr.yml covers the pushed branch: "
     "`git push -u origin <branch>`",
     DIR: "directory runs are the wave tester's job; run a single test file your brief names: "
     + _ONE_FILE,

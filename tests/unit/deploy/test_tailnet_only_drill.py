@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 TF = ROOT / "terraform"
 WORKFLOWS = ROOT / ".github" / "workflows"
+ACTIONS = ROOT / ".github" / "actions"
 SCRIPTS_CI = ROOT / "scripts" / "ci"
 TAILSCALE_ACTION = re.compile(r"uses:\s*tailscale/github-action@([0-9a-f]{40})\b")
 
@@ -88,13 +89,16 @@ def test_ci_drill_has_no_dns_permission_on_prod() -> None:
 
 def test_drill_smoke_joins_tailnet_and_probes_magicdns_name() -> None:
     wf = _text(WORKFLOWS / "drill.yml")
-    pin = TAILSCALE_ACTION.search(wf)
-    other_pin = TAILSCALE_ACTION.search(_text(WORKFLOWS / "restore-drill.yml"))
+    join = _text(ACTIONS / "tailnet-join" / "action.yml")
+    ssh = _text(ACTIONS / "drill-ssh" / "action.yml")
 
-    assert pin is not None
-    assert other_pin is not None
-    assert pin.group(1) == other_pin.group(1)
-    assert "tags: tag:ci" in wf
+    # T-CS32a: the one pinned tailscale step lives in tailnet-join; drill.yml and drill-ssh use it.
+    assert TAILSCALE_ACTION.search(join) is not None
+    assert TAILSCALE_ACTION.search(wf) is None
+    assert TAILSCALE_ACTION.search(ssh) is None
+    assert wf.count("uses: ./.github/actions/tailnet-join") == 2
+    assert "uses: ./.github/actions/tailnet-join" in ssh
+    assert "tags: tag:ci" in join
     assert "budget-planner-drill-${{ github.run_id }}.${{ vars.TAILNET_DNS_NAME }}" in wf
     assert "vars.DRILL_URL" not in _code(WORKFLOWS / "drill.yml")
 
@@ -114,8 +118,9 @@ def test_drill_tailnet_name_is_unique_per_run() -> None:
     prod = tf_env.build_env("prod", {}, {}, owner="o", run_id="4242")
     assert drill["TF_VAR_drill_run_id"] == "4242"
     assert prod["TF_VAR_drill_run_id"] == ""
-    # Both terraform.yml jobs export the inputs through the one action.
-    tf = _text(WORKFLOWS / "terraform.yml")
+    # The apply job (terraform.yml) and the PR plan job (terraform-pr.yml) export the inputs
+    # through the one action.
+    tf = _text(WORKFLOWS / "terraform.yml") + _text(WORKFLOWS / "terraform-pr.yml")
     assert tf.count("uses: ./.github/actions/terraform-env") == 2
     restore = _text(WORKFLOWS / "restore-drill.yml")
     assert "DRILL_HOST: budget-planner-drill-${{ github.run_id }}." in restore

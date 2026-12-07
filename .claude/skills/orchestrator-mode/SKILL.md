@@ -138,8 +138,8 @@ the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 ### Heavy work goes to GitHub where a workflow exists
 
 More than ~2 min of local CPU and a workflow can run it: use the workflow, never watched by hand
-(no `gh run watch`; the run watcher re-invokes you). E2e: every push of a `wi/**` branch runs `e2e.yml`; the implementer
-pushes its branch when its steps are done, and the reviewer reads that run for the item's sha.
+(no `gh run watch`; the run watcher re-invokes you). E2e: the PR workflow `pr.yml` (job `pr-gate`; `pull_request` and `workflow_dispatch` with the branch as `--ref`, no push trigger on `wi/**`) runs it; the implementer
+pushes its branch when its steps are done, the orchestrator opens the PR or dispatches `pr.yml`, and the reviewer reads that run for the item's sha.
 Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
 
@@ -191,7 +191,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    `just check-item <ID> <owned globs> --issue N` (executable DoD: branch ahead, owned files,
    hotspots, commit subjects, allowlist totals, audit record, AC ticked, `Closes #n`, docs impact;
    WARN lists suppressions and new definitions)
-   and checks reuse, guard-gaming, brief compliance and the `e2e.yml` run on the item's sha.
+   and checks reuse, guard-gaming, brief compliance and the `pr.yml` run on the item's sha.
    From inside an item worktree the work branch is derived from `wi/<work>/<ID>` (or pass
    `--work`). Extra flags (run the script directly: `uv run python scripts/ci/check_item.py
    --item <ID> --owned ... --hotspots <globs> --allow-framework-rows`): `--hotspots` lists scribe
@@ -232,7 +232,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 ## 8. Step 4: wave test, then bookkeeping
 
 1. Wave verdict: after the merge burst run `just pr-green <tip sha>` on the work-branch tip. No local wave `tester`
-   by default (operator, 2026-11-26; ADR-0177); dispatch a `tester` only when the operator asks.
+   by default (operator, 2026-11-26; ADR-0178); dispatch a `tester` only when the operator asks.
 2. CI red: dispatch an `implementer` per blamed item with the failing node ids; merge the fix
    (reviewed as usual). Do not wait for CI to start the next wave: dispatch its items (disjoint
    files, no dependency on an unmerged item) meanwhile.
@@ -246,7 +246,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 ## 9. Finish
 
 - The PR is reported green only from `just pr-green <head sha>` output. A drill is requested only via
-  `just drill-gate <pr>` (operator go per ADR-0099; `--yes` only with that go).
+  `just drill-gate <pr>` (explore only, ADR-0177; operator go per ADR-0099; `--yes` only with that go).
 - A "green", "done" or GitHub-capability claim cites the command output it rests on.
 - All items merged, every wave `GREEN` (CI on the tip), GitHub CI green on `<MAIN>`, no stray worktrees/branches.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
