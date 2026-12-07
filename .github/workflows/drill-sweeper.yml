@@ -118,6 +118,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: cleanup must not wait on a lint; destroy only
       env: drill
       destroy: true
     secrets: inherit  # pragma: allowlist secret

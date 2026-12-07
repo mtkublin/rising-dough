@@ -172,6 +172,7 @@ def test_destroy_is_dispatch_only() -> None:
 
     assert set(triggers) == {"workflow_dispatch"}
     assert job["with"] == {
+        "lint": False,
         "env": "drill",
         "destroy": True,
         "sweep_orphans": True,
@@ -200,8 +201,9 @@ def test_drill_apply_is_gated_and_teardown_paths_are_not() -> None:
     # Drill destroy never waits for approval.
     assert "inputs.destroy && inputs.env == 'drill'" in apply_env
     assert "'drill-teardown'" in apply_env
-    assert "'drill-plan'" in tf["plan"]["environment"]
-    assert "'prod-plan'" in tf["plan"]["environment"]
+    plan = _load("terraform-pr.yml")["jobs"]["plan"]
+    assert "'drill-plan'" in plan["environment"]
+    assert "'prod-plan'" in plan["environment"]
 
     drill = _load("drill.yml")["jobs"]
     assert drill["smoke"]["environment"]["name"] == "drill-teardown"
@@ -226,7 +228,7 @@ def test_restore_drill_uses_the_shared_terraform_jobs() -> None:
     assert "destroy" not in jobs["apply"]["with"]
     assert set(jobs["apply"]["needs"]) == {"drill-lock", "image"}
     assert jobs["destroy"]["uses"] == "./.github/workflows/terraform.yml"
-    assert jobs["destroy"]["with"] == {"env": "drill", "destroy": True}
+    assert jobs["destroy"]["with"] == {"lint": False, "env": "drill", "destroy": True}
     # Destroy always runs once apply was attempted, even after a failed restore.
     assert "always()" in jobs["destroy"]["if"]
     assert "needs.apply.result != 'skipped'" in jobs["destroy"]["if"]
