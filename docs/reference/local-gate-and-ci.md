@@ -1,6 +1,6 @@
 # Local gate and CI
 
-Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md).
+Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md), decided in the [run-lifecycle ADR](../adr/NNNN-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft).
 
 ## Local gate (single-agent work)
 
@@ -40,4 +40,5 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 
 ## Orchestrated item agents
 
-- Item agents commit with `SKIP=pytest-fast`; every other hook runs; they run only the test files their brief names, serially (ADR-0120 amendment 2026-11-24; ADR-0150 §5).
+- On a branch named `wi/*` the `pytest-fast` hook is a no-op (exits 0); every other hook runs, so item agents commit with no `SKIP` variable (T-OR03; until it merges: `SKIP=pytest-fast`). Other branches keep the hook as above. `--no-verify` stays banned. ADR-0120 is frozen: its status line points to the run-lifecycle ADR §3, which holds this rule.
+- Item agents run only the test files their brief names, serially, then push; they never wait on CI. Green is `pr-green` on the PR head (T-OR10, T-OR19; the ADR-0150 §5 wave tester is superseded).
