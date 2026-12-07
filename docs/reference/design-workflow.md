@@ -1,12 +1,12 @@
 # Design workflow: designer skill, handoff builder, package template, UI reviewer
 
-Current mechanics of the repo-based design workflow. Why: [ADR-NNNN designer skill, handoff builder and package template](../adr/NNNN-designer-skill-handoff-builder-and-package-template.md) and [ADR-NNNN UI reviewer, layered design references](../adr/NNNN-ui-reviewer-layered-design-references.md). Moved out of those ADRs under ADR-0156 §7 (procedures live in `reference/`, the ADRs keep the decisions). Later tweaks edit this file.
+Current mechanics of the repo-based design workflow. Why: [ADR-0155 designer skill, handoff builder and package template](../adr/0155-designer-skill-handoff-builder-and-package-template.md) and [ADR-0175 UI reviewer, layered design references](../adr/0175-ui-reviewer-layered-design-references.md). Moved out of those ADRs under ADR-0156 §7 (procedures live in `reference/`, the ADRs keep the decisions). Later tweaks edit this file.
 
 ## UI-facing change (definition)
 
-A **UI-facing change** is any change a user can see or interact with: templates, CSS, static JS, user-visible copy, icons and images, layout and breakpoints, HTMX swap targets and what they render, a new screen, state, dialog, flow or interaction. (Moved from the designer ADR's former §6; the design gate itself is the UI reviewer ADR §2.)
+A **UI-facing change** is any change a user can see or interact with: templates, CSS, static JS, user-visible copy, icons and images, layout and breakpoints, HTMX swap targets and what they render, a new screen, state, dialog, flow or interaction. (Moved from ADR-0155's former §6; the design gate itself is ADR-0175 §2.)
 
-## Designer skill (ADR §2)
+## Designer skill (ADR-0155 §2)
 
 `.claude/skills/designer/SKILL.md` (`/designer`) runs in the operator's main session, because design is a conversation:
 
@@ -15,7 +15,7 @@ A **UI-facing change** is any change a user can see or interact with: templates,
 3. Discuss through canvas comments; edits saved by another agent on the same canvas URL reach the session as republish notices and are re-read.
 4. Write the handoff spec (`docs/design/specs/<slug>.md`, template in §3) and, for anything that changes scope, a **designer change request** (`docs/design/requests/<date>-<slug>.md`). Requirements and ADRs are updated from a change request before any code (CLAUDE.md change policy); the designer proposes, the operator decides.
 
-## Handoff package template (ADR §3)
+## Handoff package template (ADR-0155 §3)
 
 `docs/design/handoff-template.md` defines the package. Summary:
 
@@ -28,7 +28,7 @@ A **UI-facing change** is any change a user can see or interact with: templates,
 - **Visually 1-to-1.** Every artboard maps to a package page at the artboard's width and theme (`[[board]]` rows), and every page in the package maps to at least one artboard. The rendered page matches the rendered artboard within the ADR-0147 tolerance (0.1 % of pixels; the cluster cap once `tests/visual/handoff.py` on `main` carries it, T-DW08).
 - **README sections**: Source, What changed, Deviations (numbered; each one also an exception the parity check reads from `handoff.toml`), Not in this package.
 
-## Handoff builder and check (ADR §4)
+## Handoff builder and check (ADR-0155 §4)
 
 - `.claude/agents/handoff-builder.md` (model `sonnet`, full tools, its own worktree): reads the canvas and the spec, writes the package under `docs/design/<name>/`, and finishes only when the check passes. It writes no app code; package-to-Jinja stays with `implementer` + `visual-auditor` (ADR-0150).
 - `scripts/ci/check_handoff.py` (`just check-handoff <dir>`) is the builder's Definition of Done. Static checks: manifest and layout, no theme copies, no colour literals outside `tokens.css`, no base-token redefinition, no outside URLs, every relative link resolves, every page reachable from `index.html`, every page covered by a `[[board]]` row, README sections present. With `--render` (Playwright Chromium, already a dev dependency): every page at its viewports in light and dark with 0 console errors, 0 failed requests, 0 requests outside the allowed roots, no horizontal scroll, dark differs from light, and every visible control is wired (a click navigates, changes the URL hash or changes the DOM; `data-handoff-inert` exempts). With `--parity <refs>`: each `[[board]]` page against its artboard reference PNG. `--write-manifest` writes `docs/design/<name>.sha256`.
@@ -36,7 +36,7 @@ A **UI-facing change** is any change a user can see or interact with: templates,
 
 ## UI reviewer
 
-### Mechanical half: `check_ui.py` and G33 (ADR §3)
+### Mechanical half: `check_ui.py` and G33 (ADR-0175 §3)
 
 **`scripts/ci/check_ui.py` (`just check-ui [base]`)** checks the lines a branch adds under `src/budget_planner/web/templates/` and `src/budget_planner/web/static/` against its merge base:
 
@@ -58,7 +58,7 @@ Verdicts:
 
 The reviewer never approves a deviation from a handoff on its own judgement of the reasoning: it checks that the reason exists and that the design's intent survives; changed intent is `ESCALATE`.
 
-### Aesthetics and UX rubric (ADR §4)
+### Aesthetics and UX rubric (ADR-0175 §4)
 
 The agent judges against a fixed list, so findings are comparable and the noise stays low:
 
@@ -66,7 +66,7 @@ The agent judges against a fixed list, so findings are comparable and the noise 
 - **UX:** affordance; feedback for every action (pending, success, error); error recovery; empty states that say what to do next; destructive actions confirmed or undoable; keyboard reach and focus order; touch targets and thumb reach at 375; clear, consistent copy.
 - Only a finding with evidence (route, viewport, theme, screenshot, file:line) can `RETURN`. Taste is a suggestion.
 
-### Where it runs (ADR §5)
+### Where it runs (ADR-0175 §5)
 
 - **Orchestrated runs** (ADR-0150): for a template, CSS or HTMX item, the orchestrator dispatches the `ui-reviewer` after the `visual-auditor`'s record exists and before merging; only `PASS` merges a UI item. `ESCALATE` goes into the operator question batch; the operator's answer, quoted in the PR, closes it on the re-review.
 - **Single sessions**: the `/ui-review` skill dispatches the agent for the current branch.

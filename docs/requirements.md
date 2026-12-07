@@ -731,7 +731,7 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 - Published without a prod Terraform apply; an app outage does not take the landing page down (except the stopgap host of ADR-0170 D1 (b)).
 - HTTPS only, HSTS `max-age=31536000; includeSubDomains` without `preload`; CAA on the root domain names only the host's CA.
 - Root-domain DNS records are Terraform-managed in the existing zone, separate from the app's records (ADR-0088, ADR-0092).
-- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; the designer-skill/handoff-builder and UI-reviewer ADRs on PR #59).
+- New design goes through the design gate (`/designer`, spec, `handoff-builder` package as an `extension` of the base package; [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md)).
 
 ### Non-goals
 
@@ -767,7 +767,7 @@ v4 (ADR-0079..0083) defends against the operator and infrastructure, not against
 
 ## 16. Design Workflow From the Repo (added 2026-11-25)
 
-Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. Plan: [issue #188](https://github.com/mtkublin/rising-dough/issues/188) (T-DW01..T-DW12; open: T-DW07, T-DW08). Decisions: [ADR-0154](adr/NNNN-designer-skill-handoff-builder-and-package-template.md), [ADR-0155](adr/NNNN-ui-reviewer-layered-design-references.md).
+Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. Plan: [issue #188](https://github.com/mtkublin/rising-dough/issues/188) (T-DW01..T-DW12; open: T-DW07, T-DW08). Decisions: [ADR-0155](adr/0155-designer-skill-handoff-builder-and-package-template.md), [ADR-0175](adr/0175-ui-reviewer-layered-design-references.md).
 
 ### 16.1 Outputs
 
@@ -775,7 +775,7 @@ Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. 
 - `/designer` skill (main session): current UI from the running demo app, a Canvas with a light and a dark artboard for every designed screen, component and state, the comment loop with the operator, a handoff spec (`docs/design/specs/`) and designer change requests (`docs/design/requests/`) for scope changes.
 - `handoff-builder` agent: canvas + spec to a static package in `docs/design/<name>/` following `docs/design/handoff-template.md`.
 - `just check-handoff <dir>` (`scripts/ci/check_handoff.py`): the package's executable Definition of Done.
-- `/ui-review` skill and `ui-reviewer` agent, with `just check-ui` (`scripts/ci/check_ui.py`) and guard G33: the UI review of every UI-facing change (ADR-0155).
+- `/ui-review` skill and `ui-reviewer` agent, with `just check-ui` (`scripts/ci/check_ui.py`) and guard G33: the UI review of every UI-facing change (ADR-0175).
 
 ### 16.2 Constraints
 
@@ -785,5 +785,5 @@ Design work (proposals, canvases, handoffs) runs from Claude Code in this repo. 
 - Existing claude.ai artifacts (design systems, canvases) are never changed or deleted without the operator asking in the session.
 - `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` stay as delivered; the base package is re-delivered through the builder only after the `ui/sourdough` migration is merged.
 - A design proposal that changes scope is a change request; `docs/requirements.md` or an ADR changes before code.
-- **Design gate:** new design (a new screen, flow, dialog, component, pattern or token, or a redesign) goes through the designer first and has an agreed design reference (a handoff package page or a spec). Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HTMX swaps) complies with the design system, the established app design once the base UI is on `main`, and its design reference when it has one (ADR-0154 §6 as amended by ADR-0155).
-- **UI review:** every UI-facing change passes `just check-ui` (no colour literal, no literal spacing, radius or type length, every token defined, no design-system token outside the system) and a `ui-reviewer` verdict of `PASS` recorded in its frontend audit record, which adds an aesthetics and UX rubric; guard G33 (ADR-0155).
+- **Design gate:** new design (a new screen, flow, dialog, component, pattern or token, or a redesign) goes through the designer first and has an agreed design reference (a handoff package page or a spec). Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HTMX swaps) complies with the design system, the established app design once the base UI is on `main`, and its design reference when it has one (ADR-0155 §6 as amended by ADR-0175).
+- **UI review:** every UI-facing change passes `just check-ui` (no colour literal, no literal spacing, radius or type length, every token defined, no design-system token outside the system) and a `ui-reviewer` verdict of `PASS` recorded in its frontend audit record, which adds an aesthetics and UX rubric; guard G33 (ADR-0175).

@@ -1,10 +1,10 @@
-# ADR-NNNN: Design Work From the Repo: a Designer Skill, a Handoff Builder and One Package Template
+# ADR-0155: Design Work From the Repo: a Designer Skill, a Handoff Builder and One Package Template
 
-- **Status**: Accepted (§6 superseded by the UI reviewer ADR §2)
+- **Status**: Accepted (§6 superseded by ADR-0175 §2)
 - **Date**: 2026-11-25
 - **Amends**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) §1 (who produces a handoff and the "byte-identical" rule, for new packages only); [ADR-0129](historical/0129-goals-starter-handoff-vendored-standalone.md) (new feature packages extend the base package instead of standing alone)
 - **Related**: [ADR-0106](0106-ui-behaviour-test-harness.md), [ADR-0113](0113-csp-compatible-frontend.md), [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md), [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md), [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md)
-- **Tasks**: T-DW01 to T-DW08 (plan moved to issues, see PR #59 body)
+- **Tasks**: T-DW01 to T-DW08 (plan: [issue #188](https://github.com/mtkublin/rising-dough/issues/188))
 
 ## Context
 
@@ -37,15 +37,15 @@ A canvas made from the claude.ai Design type is a set of `.dc.html` artboards un
 
 ### 2. The designer is a skill, not a subagent
 
-`.claude/skills/designer/SKILL.md` (`/designer`) runs in the operator's main session, because design is a conversation: propose on a canvas, discuss through comments, write the spec and change requests. Procedure: [design-workflow reference](../reference/design-workflow.md#designer-skill-adr-2).
+`.claude/skills/designer/SKILL.md` (`/designer`) runs in the operator's main session, because design is a conversation: propose on a canvas, discuss through comments, write the spec and change requests. Procedure: [design-workflow reference](../reference/design-workflow.md#designer-skill-adr-0155-2).
 
 ### 3. One handoff package template
 
-`docs/design/handoff-template.md` defines the package: a `handoff.toml` manifest, one markup per page (light and dark from tokens only), self-contained, every control wired, every artboard mapped 1-to-1 to a page. Details: [design-workflow reference](../reference/design-workflow.md#handoff-package-template-adr-3).
+`docs/design/handoff-template.md` defines the package: a `handoff.toml` manifest, one markup per page (light and dark from tokens only), self-contained, every control wired, every artboard mapped 1-to-1 to a page. Details: [design-workflow reference](../reference/design-workflow.md#handoff-package-template-adr-0155-3).
 
 ### 4. A handoff builder agent and an executable check
 
-`.claude/agents/handoff-builder.md` builds the package in its own worktree and `scripts/ci/check_handoff.py` (`just check-handoff <dir>`) is its Definition of Done; the builder writes no app code (package-to-Jinja stays with `implementer` + `visual-auditor`, ADR-0150). Checks and artboard references: [design-workflow reference](../reference/design-workflow.md#handoff-builder-and-check-adr-4).
+`.claude/agents/handoff-builder.md` builds the package in its own worktree and `scripts/ci/check_handoff.py` (`just check-handoff <dir>`) is its Definition of Done; the builder writes no app code (package-to-Jinja stays with `implementer` + `visual-auditor`, ADR-0150). Checks and artboard references: [design-workflow reference](../reference/design-workflow.md#handoff-builder-and-check-adr-0155-4).
 
 ### 5. Vendoring and the existing packages
 
@@ -55,7 +55,7 @@ A canvas made from the claude.ai Design type is a set of `.dc.html` artboards un
 
 ### 6. Design gate
 
-Superseded by [the UI reviewer ADR](NNNN-ui-reviewer-layered-design-references.md) §2; the definition of a UI-facing change is in the [design-workflow reference](../reference/design-workflow.md#ui-facing-change-definition).
+Superseded by [ADR-0175](0175-ui-reviewer-layered-design-references.md) §2; the definition of a UI-facing change is in the [design-workflow reference](../reference/design-workflow.md#ui-facing-change-definition).
 
 ## Consequences
 
