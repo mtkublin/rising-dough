@@ -19,4 +19,4 @@ claude_md_words = 2131
 # 2026-12-07 T-MT08: +12 words, ADR-0121 amendment and skip-rule note (docs_budget.toml is skip-eligible)
 # 2026-12-07 RELDOCS (v3.3.1 release bookkeeping): audit records dated before the release deleted; measured on the merged tree
 # 2026-12-07 MERGEMAIN2 payday-fixes: merged main (#414 #415 #418 #407)
-searchable_docs_words = 50570
+searchable_docs_words = 52155
