@@ -6,11 +6,15 @@ name: a11y-perf
 #   - Lighthouse (@lhci/cli, pinned) budgets: LCP, CLS, TBT, JS and CSS size.
 # Both run tests/e2e files that skip unless A11Y_SWEEP=1 / PERF_LHCI=1, so the required
 # e2e job is unaffected. Same pinned Playwright container as e2e.yml and visual.yml.
+# ADR-0176 section 3: called by pr.yml; no push or pull_request trigger. T-CS12 gates it.
+# The concurrency group lives in the caller (pr.yml).
 on:
-  push:
-    branches: ["wi/**"]
-  pull_request:
-    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to test (default: the caller's ref)"
+        required: false
+        type: string
   workflow_dispatch:
     inputs:
       ref:
@@ -20,10 +24,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   a11y:
