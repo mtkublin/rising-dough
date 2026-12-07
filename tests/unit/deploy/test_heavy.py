@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import signal
 import subprocess
 import sys
 import textwrap
@@ -108,5 +110,36 @@ def test_killed_holder_frees_the_lock(tmp_path: Path) -> None:
     fd = None
     while fd is None and time.time() < deadline:
         fd = heavy.try_lock(lock)
+    assert fd is not None
+    heavy.unlock(fd)
+
+
+def test_sigterm_reaches_child_and_lock_is_released(tmp_path: Path) -> None:
+    pidfile = tmp_path / "child.pid"
+    child_cmd = f"import os,time;open({str(pidfile)!r},'w').write(str(os.getpid()));time.sleep(60)"
+    proc = subprocess.Popen(  # noqa: S603 - fixed interpreter and repo script
+        [
+            sys.executable,
+            str(ROOT / "scripts/ci/heavy.py"),
+            "run",
+            "--plan",
+            "p",
+            "--lock-dir",
+            str(tmp_path),
+            "--",
+            sys.executable,
+            "-c",
+            child_cmd,
+        ]
+    )
+    deadline = time.time() + 10
+    while time.time() < deadline and not (pidfile.exists() and pidfile.read_text()):
+        time.sleep(0.05)
+    child_pid = int(pidfile.read_text())
+    proc.send_signal(signal.SIGTERM)
+    assert proc.wait(timeout=10) == 128 + signal.SIGTERM
+    with pytest.raises(ProcessLookupError):
+        os.kill(child_pid, 0)
+    fd = heavy.try_lock(tmp_path / "p-heavy.lock")
     assert fd is not None
     heavy.unlock(fd)

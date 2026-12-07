@@ -12,8 +12,10 @@ dies, so there is no stale-lock judgement. Waiting past --wait-min exits 75 with
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fcntl
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -49,6 +51,25 @@ def unlock(fd: int) -> None:
     os.close(fd)  # closing drops the flock
 
 
+def _run_child(command: Sequence[str]) -> int:
+    """Run the child in its own group; SIGTERM/SIGINT to us reach it before the lock drops."""
+    child = subprocess.Popen(list(command), start_new_session=True)  # noqa: S603 - caller's own command
+    caught: list[int] = []
+
+    def forward(signum: int, _frame: object) -> None:
+        caught.append(signum)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signum)
+
+    old = {sig: signal.signal(sig, forward) for sig in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        code = child.wait()
+    finally:
+        for sig, handler in old.items():
+            signal.signal(sig, handler)
+    return 128 + caught[0] if caught else code
+
+
 def run(
     plan: str,
     command: Sequence[str],
@@ -66,8 +87,7 @@ def run(
             fd = try_lock(lock_path(lock_dir, plan, slot))
             if fd is not None:
                 try:
-                    done = subprocess.run(list(command), check=False)  # noqa: S603 - caller's own command
-                    return done.returncode
+                    return _run_child(command)
                 finally:
                     unlock(fd)
         if clock() >= deadline:
