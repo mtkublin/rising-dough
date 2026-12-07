@@ -41,3 +41,9 @@ def test_body_nightly_and_push() -> None:
     assert nightly.startswith("CI failed (nightly schedule) at `0123456789`.\n\nRun: https://x/1\n")
     push = mod.render_body(event="push", ref="main", sha="abcdef0123456", run_url="u")
     assert push.startswith("CI failed (push on main) at `abcdef0123`.")
+
+
+def test_plan_matches_a_custom_title_only() -> None:
+    issues = [{"number": 3, "title": mod.TITLE}, {"number": 9, "title": "Weekly"}]
+    assert mod.plan(issues, body="b", title="Weekly") == mod.Action("comment", 9, "b")
+    assert mod.plan(issues, body="b", title="Other") == mod.Action("create", None, "b")

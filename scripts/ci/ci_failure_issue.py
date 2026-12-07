@@ -37,9 +37,9 @@ def render_body(*, event: str, ref: str, sha: str, run_url: str) -> str:
     )
 
 
-def plan(open_issues: list[dict[str, object]], *, body: str) -> Action:
+def plan(open_issues: list[dict[str, object]], *, body: str, title: str = TITLE) -> Action:
     """Comment on the open issue with the exact title (lowest number first), else create."""
-    numbers = sorted(int(str(i["number"])) for i in open_issues if i.get("title") == TITLE)
+    numbers = sorted(int(str(i["number"])) for i in open_issues if i.get("title") == title)
     if numbers:
         return Action("comment", numbers[0], body)
     return Action("create", None, body)
@@ -47,11 +47,18 @@ def plan(open_issues: list[dict[str, object]], *, body: str) -> Action:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--event", required=True)
-    ap.add_argument("--ref", required=True)
-    ap.add_argument("--sha", required=True)
-    ap.add_argument("--run-url", required=True)
+    ap.add_argument("--title", default=TITLE)
+    ap.add_argument("--body", help="verbatim body; replaces the event/ref/sha/run-url body")
+    ap.add_argument("--event")
+    ap.add_argument("--ref")
+    ap.add_argument("--sha")
+    ap.add_argument("--run-url")
     args = ap.parse_args(argv)
+    if args.body is None and not (args.event and args.ref and args.sha and args.run_url):
+        ap.error("--body, or all of --event --ref --sha --run-url, is required")
+    body = args.body or render_body(
+        event=args.event, ref=args.ref, sha=args.sha, run_url=args.run_url
+    )
     listed = subprocess.run(  # noqa: S603 - fixed argv, no shell
         [  # noqa: S607 - gh from PATH on the runner
             "gh",
@@ -62,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
             "--state",
             "open",
             "--search",
-            f'"{TITLE}" in:title',
+            f'"{args.title}" in:title',
             "--json",
             "number,title",
         ],
@@ -70,14 +77,21 @@ def main(argv: list[str] | None = None) -> int:
         capture_output=True,
         text=True,
     ).stdout
-    action = plan(
-        json.loads(listed),
-        body=render_body(event=args.event, ref=args.ref, sha=args.sha, run_url=args.run_url),
-    )
+    action = plan(json.loads(listed), body=body, title=args.title)
     if action.kind == "comment":
         cmd = ["gh", "issue", "comment", str(action.number), "--body", action.body]
     else:
-        cmd = ["gh", "issue", "create", "--title", TITLE, "--label", LABEL, "--body", action.body]
+        cmd = [
+            "gh",
+            "issue",
+            "create",
+            "--title",
+            args.title,
+            "--label",
+            LABEL,
+            "--body",
+            action.body,
+        ]
     subprocess.run(cmd, check=True)  # noqa: S603 - fixed argv, gh from PATH
     return 0
 
