@@ -101,7 +101,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0174 | [A Host Resource Health Path for the External Monitor](0174-host-resource-health-path.md) (Accepted; disk, memory and load thresholds on `/health/host` and `/health/host/warning`; relates to ADR-0032, ADR-0033, ADR-0111, ADR-0118, ADR-0119, ADR-0146) |
 | 0175 | [A UI Reviewer That Checks Every UI Change Against Layered Design References](0175-ui-reviewer-layered-design-references.md) (amends ADR-0155 §6; relates to ADR-0107, ADR-0130, ADR-0147, ADR-0150) |
 | 0176 | [The Payday Period Boundary Is the Planned Anchor Date, Resolved in One Place](0176-payday-period-boundary-is-planned-anchor-date.md) (Accepted; supersedes the window rule of ADR-0041 and ADR-0138 §4) |
-| 0178 | [Orchestrator Run Lifecycle: Ledger, Watcher, DONE Means Pushed, Tiered Review and `pr-green`](0178-orchestrator-run-lifecycle.md) (supersedes parts of ADR-0150; amends ADR-0120 §1, ADR-0066; relates to ADR-0099, ADR-0130) |
+| 0177 | [Orchestrator Run Lifecycle: Ledger, Watcher, DONE Means Pushed, Tiered Review and `pr-green`](0177-orchestrator-run-lifecycle.md) (supersedes parts of ADR-0150; amends ADR-0120 §1, ADR-0066; relates to ADR-0099, ADR-0130) |
 
 ## Historical
 

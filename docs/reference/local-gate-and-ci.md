@@ -1,6 +1,6 @@
 # Local gate and CI
 
-Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md), decided in the [run-lifecycle ADR](../adr/0178-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft).
+Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md), decided in the [run-lifecycle ADR](../adr/0177-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft).
 
 ## Local gate (single-agent work)
 

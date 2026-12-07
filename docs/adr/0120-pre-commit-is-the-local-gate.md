@@ -1,6 +1,6 @@
 # ADR-0120: Pre-commit Is the Local Gate; the Full Suite Runs Only in PR CI
 
-- **Status**: Accepted; frozen 2026-12-03 (T-DD11): current rules in [reference/local-gate-and-ci.md](../reference/local-gate-and-ci.md); amended by [the orchestrator run-lifecycle ADR](0178-orchestrator-run-lifecycle.md) (the pytest hook is a no-op on `wi/*` branches)
+- **Status**: Accepted; frozen 2026-12-03 (T-DD11): current rules in [reference/local-gate-and-ci.md](../reference/local-gate-and-ci.md); amended by [the orchestrator run-lifecycle ADR](0177-orchestrator-run-lifecycle.md) (the pytest hook is a no-op on `wi/*` branches)
 - **Date**: 2026-11-18
 - **Amends**: [ADR-0108](0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) §4 (gates table), [ADR-0097](0097-per-batch-ci-policy-and-fast-precommit-pytest.md) §§1, 2, 5, 7 (item-agent checks, batch CI, single-agent handoff, fast-subset hook); compatible with and extends the ADR-0097 amendment of 2026-11-18 (orchestrator pre-PR checks) to single-agent work
 - **Amended by**: [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (2026-11-20: CI additionally runs `pre-commit run --all-files` with `SKIP=pytest-fast`); amended 2026-11-21 (T-Q240, see Amendment below); [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) §5 (2026-11-24: orchestrated item agents skip the pytest hook; one tester run per wave)
