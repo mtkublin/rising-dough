@@ -112,11 +112,12 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 
 ### Heavy locks
 
-One lock per plan, never shared with another session: `/tmp/<plan>-heavy.lock`, named in every
-brief, plus a second slot `/tmp/<plan>-heavy-2.lock` while the 5-min load stays under 2x cores
+One lock per run, never shared with another session: `--plan orch-<plan>` gives `/tmp/orch-<plan>-heavy.lock`, plus a second slot `/tmp/orch-<plan>-heavy-2.lock` while the 5-min load stays under 2x cores
 (the brief's two-slot rule lets capacity follow load without re-briefing). Locks serialize the
-wave tester, visual audits and local e2e file runs only. Agents acquire in a background Bash call, run, and `rmdir` in a separate call, also on failure. A stale lock may be
-removed only when `pgrep -fl pytest` shows no run.
+wave tester, visual audits and local e2e file runs only. Agents use one call, in the background:
+`uv run python scripts/ci/heavy.py run --plan orch-<plan> [--wait-min 20] -- <cmd>`. The locks are
+`flock` files, so the OS frees one when its holder dies (no stale-lock judgement); waiting past
+the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 
 ### Heavy work goes to GitHub where a workflow exists
 
@@ -219,6 +220,8 @@ an agent commits it). Mutation: weekly `mutation.yml`.
 - The run log is the parent issue's Status section plus the PR description (one row per agent
   run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops,
   escalations). The scribe invents no values.
+- Run metrics: `uv run python scripts/orch/metrics.py <session id> --run <run>` (reads local
+  transcripts and the ledger, writes nothing); paste its table into the PR description.
 - Report: items (id, merge sha, role, model), wave test results, audit summaries, escalations,
   stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
 - Push and open a PR only with the operator's approval; once approved, open it as a draft early.

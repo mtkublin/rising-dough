@@ -101,6 +101,12 @@ WAIT_REASON = (
     "Allowed, with run_in_background: true: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
+LOCK_REASON = (
+    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
+    "waits for the lock, runs the command while holding it and frees it when it exits; use it "
+    "in a background Bash call when it may wait. Allowed: "
+    "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
+)
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
     "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2. "
@@ -483,14 +489,22 @@ def bash_retired_write(command: str, cwd: str = "", project: str = "") -> str | 
     return None
 
 
+def lock_reason(text: str) -> str | None:
+    """Deny reason when the command creates a `*.lock` directory (the retired mkdir lock)."""
+    return LOCK_REASON if _LOCK.search(text) else None
+
+
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
     """PreToolUse decision for one Bash call of a role agent."""
     if role not in ROLES:
         return Decision(None)
     text = strip_heredocs(command)
     parts = segments(text)
-    if any(too_many_workers(p) for p in parts):
-        return Decision(WORKERS_REASON)
+    early = lock_reason(text) or (
+        WORKERS_REASON if any(too_many_workers(p) for p in parts) else None
+    )
+    if early:
+        return Decision(early)
     kind = worst(k for k in (run_kind(p) for p in parts) if k is not None)
     waits = not background and foreground_wait(text)
     heavy = kind is not None or bool(_LOCK.search(text) or _AUDIT.search(text))
