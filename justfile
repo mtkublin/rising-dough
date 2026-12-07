@@ -178,7 +178,7 @@ pr-green SHA *FLAGS:
     uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
 
 # Refuses unsafe drill dispatches (T-OR11): drill group busy, PR head != branch tip, pr-green not PASS. Prints the dispatch command; --yes dispatches (operator go, ADR-0099).
-# just drill-gate <pr> [--mode gate|explore] [--yes]
+# just drill-gate <pr> [--mode explore] [--yes]
 drill-gate PR *FLAGS:
     uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
 

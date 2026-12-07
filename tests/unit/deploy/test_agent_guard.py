@@ -92,16 +92,16 @@ def test_implementer_scope() -> None:
     assert _deny("implementer", UNIT) is None
     one = "`uv run pytest <file> -q --no-cov -p no:xdist`"
     assert _deny("implementer", "cd /wt && PYTEST_WORKERS=2 just test-changed main") == (
-        "agent_guard: implementer may not run this (ADR-0150): the full test suite is the wave "
-        f"tester's job; run one named file instead: {one}"
+        "agent_guard: implementer may not run this (ADR-0150): the full test suite runs in "
+        f"the PR's pr.yml run (pr-gate); run one named file instead: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/integration -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): directory runs are the wave "
-        f"tester's job; run a single test file your brief names: {one}"
+        "agent_guard: implementer may not run this (ADR-0150): directory runs belong to the "
+        f"PR's pr.yml run (pr-gate); run a single test file your brief names: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
-        "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite is the wave "
-        "tester's job; pr.yml covers the pushed branch: `git push -u origin <branch>`"
+        "agent_guard: implementer may not run this (ADR-0150): the e2e/visual suite runs in "
+        "the PR's pr.yml run (pr-gate), not locally: `git push -u origin <branch>`"
     )
 
 

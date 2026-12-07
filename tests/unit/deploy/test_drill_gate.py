@@ -22,7 +22,7 @@ _spec.loader.exec_module(drill_gate)
 HEAD = "01234567" * 5
 OTHER = "fedcba98" * 5
 WORKFLOWS = ["drill.yml", "restore-drill.yml"]
-EXPECTED = "gh workflow run drill.yml --ref payday-fixes -f mode=gate"
+EXPECTED = "gh workflow run drill.yml --ref payday-fixes -f mode=explore"
 
 
 class FakeRunner:
@@ -164,3 +164,16 @@ def test_drill_group_detection_fails_closed(tmp_path: Path, body: str) -> None:
 def test_other_groups_are_not_drill(tmp_path: Path, body: str) -> None:
     (tmp_path / "y.yml").write_text(f"name: y\non: push\n{body}")
     assert drill_gate.drill_workflows(tmp_path) == []
+
+
+@pytest.mark.parametrize("mode", ["gate", "upgrade"])
+def test_refuses_retired_modes_without_any_call(
+    capsys: pytest.CaptureFixture[str], mode: str
+) -> None:
+    runner = FakeRunner()
+    code, out = _run(runner, capsys, "--mode", mode, "--yes")
+    assert code == 1
+    assert len(out) == 1
+    assert out[0].startswith(f"REFUSED: mode={mode} is not dispatchable")
+    assert "inside release.yml (ADR-0177)" in out[0]
+    assert runner.calls == []

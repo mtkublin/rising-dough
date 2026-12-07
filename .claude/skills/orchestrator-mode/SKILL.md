@@ -140,7 +140,7 @@ the limit exits 75. `mkdir ...lock` loops are denied by the guard.
 More than ~2 min of local CPU and a workflow can run it: use the workflow, never watched by hand
 (no `gh run watch`; the run watcher re-invokes you). E2e: the PR workflow `pr.yml` (job `pr-gate`; `pull_request` and `workflow_dispatch` with the branch as `--ref`, no push trigger on `wi/**`) runs it; the implementer
 pushes its branch when its steps are done, the orchestrator opens the PR or dispatches `pr.yml`, and the reviewer reads that run for the item's sha.
-Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `ci.yml` tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
+Delete pushed `wi/**` branches after the merge. Full suite: once the operator approves, open the PR as a draft early so `pr.yml` (job `pr-gate`) tests each merge push. Visual baselines: only from `visual.yml` (download the artifact;
 an agent commits it). Mutation: weekly `mutation.yml`.
 
 ## 6. Supervise
@@ -199,7 +199,7 @@ an agent commits it). Mutation: weekly `mutation.yml`.
    allowlist rows a WARN (other growth still FAILs).
    **Review tier:** `check-item` ends with `TIER: 0|1`. Tier 0 (rc=0, no WARN, only docs or tests
    changed, none under `.claude/`, `.github/`, `scripts/`, `tests/architecture/`, conftest, fixtures
-   or config files) merges on rc=0 + `TIER: 0` (+ a green `e2e.yml` run where the item has e2e
+   or config files) merges on rc=0 + `TIER: 0` (+ a green `pr.yml` run (`pr-gate`) where the item has e2e
    impact) with no reviewer agent. Tier 1 gets one `reviewer`. Record it:
    `just orch item move <ID> review --tier <n>`.
    Template/CSS/HTMX item: dispatch a `visual-auditor` into the item worktree **in the same

@@ -240,11 +240,12 @@ DISPATCH_REASON = (
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
-    FULL: "the full test suite is the wave tester's job; run one named file instead: " + _ONE_FILE,
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job; pr.yml covers the pushed branch: "
-    "`git push -u origin <branch>`",
-    DIR: "directory runs are the wave tester's job; run a single test file your brief names: "
+    FULL: "the full test suite runs in the PR's pr.yml run (pr-gate); run one named file instead: "
     + _ONE_FILE,
+    E2E_SUITE: "the e2e/visual suite runs in the PR's pr.yml run (pr-gate), not locally: "
+    "`git push -u origin <branch>`",
+    DIR: "directory runs belong to the PR's pr.yml run (pr-gate); run a single test file "
+    "your brief names: " + _ONE_FILE,
     E2E_FILE: "e2e evidence comes from the pr.yml run on the pushed wi/** branch: "
     "`gh run list --workflow pr.yml --branch <branch> --limit 1`",
 }
