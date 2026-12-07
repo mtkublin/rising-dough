@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sqlite3
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -363,29 +363,12 @@ def _planned_budget_per_month(
     out: dict[dt.date, int] = {}
     for window, (spent_by_cat, committed_by_cat) in zip(rows, inputs, strict=True):
         month = _row_month(window)
-        out[window.start] = _residual_budget(
-            expense_cat_ids,
-            resolve,
-            month,
+        out[window.start] = budget_svc.netted_remaining_minor(
+            {cat_id: resolve(cat_id, month.year, month.month) for cat_id in expense_cat_ids},
             spent_by_cat,
             committed_by_cat,
         )
     return out
-
-
-def _residual_budget(
-    category_ids: Sequence[int],
-    resolve: Callable[[int, int, int], int | None],
-    month: dt.date,
-    spent_by_cat: dict[int, int],
-    committed_by_cat: dict[int, int],
-) -> int:
-    """Netted leftover budget of one window, by the owner of Today's "remaining"."""
-    return budget_svc.netted_remaining_minor(
-        {cat_id: resolve(cat_id, month.year, month.month) for cat_id in category_ids},
-        spent_by_cat,
-        committed_by_cat,
-    )
 
 
 def _flow_events(
@@ -594,7 +577,7 @@ def _current_row_budget(totals: budget_svc.MonthTotals) -> tuple[int, int]:
     """
     return (
         totals.committed_minor + totals.unbudgeted_committed_minor,
-        max(totals.remaining_minor, 0),
+        budget_svc.planned_budget_minor(totals.remaining_minor),
     )
 
 

@@ -544,9 +544,26 @@ def _month_totals(
         budgeted_minor=budgeted_total,
         spent_minor=sum(line.spent_minor for line in lines if line.budgeted_minor is not None),
         committed_minor=committed,
-        remaining_minor=sum(line.remaining_minor or 0 for line in lines) - committed,
+        remaining_minor=net_remaining_minor(
+            sum(line.remaining_minor or 0 for line in lines), committed
+        ),
         unbudgeted_committed_minor=unbudgeted_committed,
     )
+
+
+def net_remaining_minor(unspent_minor: int, committed_minor: int) -> int:
+    """The netted rule core: budget left after spend, minus what is committed (may be < 0).
+
+    Today's ``MonthTotals.remaining_minor`` is exactly this; every forecast row floors it
+    via ``planned_budget_minor`` (F5.5, #405 D1/D2). Overspent or over-committed categories
+    reduce the total; there is no per-category floor.
+    """
+    return unspent_minor - committed_minor
+
+
+def planned_budget_minor(remaining_minor: int) -> int:
+    """A forecast row's PLANNED BUDGET: the netted remaining, floored at zero (total only)."""
+    return max(remaining_minor, 0)
 
 
 def netted_remaining_minor(
@@ -554,18 +571,17 @@ def netted_remaining_minor(
     spent_by_cat: Mapping[int, int],
     committed_by_cat: Mapping[int, int],
 ) -> int:
-    """Netted leftover budget: ``max(sum(budget - spent - committed), 0)`` over budgeted cats.
+    """PLANNED BUDGET of one window: ``max(sum(budget - spent - committed), 0)`` per budgeted cat.
 
-    The one rule behind every forecast row's PLANNED BUDGET (F5.5, #405 D1/D2): an overspent
-    or over-committed category reduces the total, there is no per-category floor, only the
-    total is floored at zero. Categories without a budget (``None``) do not take part.
+    Categories without a budget (``None``) do not take part.
     """
-    total = sum(
-        amount - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-        for cat_id, amount in budget_by_cat.items()
-        if amount is not None
+    budgeted = [(cat_id, amount) for cat_id, amount in budget_by_cat.items() if amount is not None]
+    return planned_budget_minor(
+        net_remaining_minor(
+            sum(amount - spent_by_cat.get(cat_id, 0) for cat_id, amount in budgeted),
+            sum(committed_by_cat.get(cat_id, 0) for cat_id, _ in budgeted),
+        )
     )
-    return max(total, 0)
 
 
 @dataclass(frozen=True, slots=True)
