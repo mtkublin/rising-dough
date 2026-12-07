@@ -49,12 +49,13 @@ import functools
 import http.server
 import re
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 from urllib.parse import unquote, urlsplit
 
+import soupsieve
 from bs4 import BeautifulSoup, Tag
 from bs4.element import AttributeValueList, NavigableString
 
@@ -285,6 +286,65 @@ def _insert_row(page: str, row: Row, source: Tag) -> None:
         source.insert_before(clone)
 
 
+def _necessary(part: Any) -> Any:
+    """Predicate every element matching one selector compound must pass, or None for any."""
+    classes = set(part.classes)
+    ids = set(part.ids)
+    attrs = {a.attribute.lower() for a in part.attributes if a.prefix == ""}
+    name = part.tag.name.lower() if part.tag and part.tag.prefix is None else "*"
+    if not (classes or ids or attrs or name != "*"):
+        return None
+    return lambda el: (
+        name in ("*", el.name)
+        and (not attrs or attrs <= el.attrs.keys())
+        and (not ids or el.get("id") in ids)
+        and (not classes or classes <= set(el.get("class") or ()))
+    )
+
+
+def _select(soup: BeautifulSoup, selector: str) -> list[Tag]:
+    """``soup.select(selector)``, same elements and order, without full matching of every element.
+
+    Only elements that pass the cheap necessary checks of the last compound, inside the
+    elements that pass those of the outermost ancestor compound (descendant ``" "`` and child
+    ``">"`` combinators only), get the full match. Anything else (several comma parts,
+    ``:scope``/``:root``, sibling combinators, nothing to pre-filter on) takes plain ``select``.
+    """
+    compiled = soupsieve.compile(selector)
+    parts = compiled.selectors.selectors
+    if len(parts) != 1 or ":scope" in selector or ":root" in selector:
+        return list(soup.select(selector))
+    last: Any = parts[0]
+    outer: Any = None
+    cur: Any = last
+    while cur.relation.selectors:
+        cur = cur.relation.selectors[0]
+        if cur.rel_type not in (" ", ">"):
+            outer = None
+            break
+        outer = cur
+    here = _necessary(last)
+    top = _necessary(outer) if outer is not None else None
+    if here is None and top is None:
+        return list(soup.select(selector))
+    if top is None:
+        scan: list[Any] | Iterator[Any] = soup.descendants
+    else:
+        roots = [el for el in soup.descendants if isinstance(el, Tag) and top(el)]
+        seen: set[int] = set()
+        scan = listed = []
+        for root in roots:
+            for el in root.descendants:
+                if id(el) not in seen:
+                    seen.add(id(el))
+                    listed.append(el)
+    return [
+        el
+        for el in scan
+        if isinstance(el, Tag) and (here is None or here(el)) and compiled.match(el)
+    ]
+
+
 def apply_rows(page: str, html: str, rows: Sequence[Row]) -> str:
     """Return ``html`` with every row that applies to ``page`` applied.
 
@@ -297,7 +357,7 @@ def apply_rows(page: str, html: str, rows: Sequence[Row]) -> str:
     for row in todo:
         if message := kind_violation(row):
             raise OverlayError(f"{page}: {row.select!r}: {message}")
-        found = soup.select(row.select)
+        found = _select(soup, row.select)
         if not found and row.optional:
             continue
         if len(found) != row.count:

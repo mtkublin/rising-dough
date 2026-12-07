@@ -106,7 +106,9 @@ BUDGET_MIN = {
     "scribe": 20,
     "explorer": 20,
 }
-E2E_LOCAL_BUDGET = 4  # local e2e-file runs per implementer, then e2e.yml on the pushed branch
+E2E_LOCAL_BUDGET = (
+    4  # local e2e-file runs per implementer, then the pr.yml run on the pushed branch
+)
 IDLE_CAP_S = 15 * 60  # an idle gap counts at most this much active time
 MAX_FG_SLEEP_S = 30
 MAX_WORKERS = 2
@@ -174,7 +176,7 @@ WAIT_REASON = (
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
 CI_WATCH_REASON = (
-    "agent_guard: role agents never watch CI (ADR-0177 §2): report now, the orchestrator's "
+    "agent_guard: role agents never watch CI (ADR-0178 §2): report now, the orchestrator's "
     "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
     "once, allowed: `gh run view <id> --json conclusion,headSha`"
 )
@@ -193,43 +195,44 @@ CD_GIT_HEREDOC_REASON = (
 )
 AGENT_REASON = (
     "agent_guard: the orchestrator main thread dispatches only role agents or a fork "
-    "(T-OR09, ADR-0177). Use one of: "
+    "(T-OR09, ADR-0178). Use one of: "
     "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer`"
 )
 SKILL_REASON = (
     "agent_guard: load the orchestrator-mode skill before dispatching role agents "
-    "(T-OR09, ADR-0177): the run rules and guards depend on it. Load it with: "
+    "(T-OR09, ADR-0178): the run rules and guards depend on it. Load it with: "
     "`Skill(orchestrator-mode)`"
 )
 WRITE_REASON = (
     "agent_guard: the orchestrator main thread does not edit files in an item worktree "
-    "(T-OR09, ADR-0177); only trivial conflict hunks (file has conflict markers) are allowed. "
+    "(T-OR09, ADR-0178); only trivial conflict hunks (file has conflict markers) are allowed. "
     "Send the change to the item's agent: `SendMessage to: <implementer> message: <the change>`"
 )
 LOG_REASON = (
-    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0177): "
+    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0178): "
     "they flood the context. Read the failing jobs only: "
     "`gh run view <id> --json jobs --jq '.jobs[] | select(.conclusion == \"failure\") | .name'`"
 )
 WATCH_REASON = (
-    "agent_guard: a run watcher is already running (T-OR09, ADR-0177): one watcher per run, "
+    "agent_guard: a run watcher is already running (T-OR09, ADR-0178): one watcher per run, "
     "and no heartbeat sleep loops. Its events re-invoke you. Check it with: "
     "`cat ~/.cache/budget-orch/<run>/watch.json`"
 )
 LOCK_REASON = (
-    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0177 heavy lock). One call "
+    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0178 heavy lock). One call "
     "waits for the lock, runs the command while holding it and frees it when it exits; use it "
     "in a background Bash call when it may wait. Allowed: "
     "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
-    "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2. "
+    "Use -p no:xdist for single files; full runs belong to the PR's pr.yml run (pr-gate). "
     "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
 E2E_BUDGET_REASON = (
-    "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the pr.yml run on it; the wave tester runs the e2e suite after merge. "
+    "agent_guard: local e2e budget spent ({n} runs). Commit and push your wi/** branch (a "
+    "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+    "pr.yml run once; the wave verdict is pr-green. "
     "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
 )
 BUDGET_REASON = (
@@ -273,11 +276,12 @@ PY_SLEEP_REASON = (
 )
 _ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
-    FULL: "the full test suite is the wave tester's job; run one named file instead: " + _ONE_FILE,
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job; e2e.yml covers a pushed branch: "
-    "`git push -u origin <branch>`",
-    DIR: "directory runs are the wave tester's job; run a single test file your brief names: "
+    FULL: "the full test suite runs in the PR's pr.yml run (pr-gate); run one named file instead: "
     + _ONE_FILE,
+    E2E_SUITE: "the e2e/visual suite runs in the PR's pr.yml run (pr-gate), not locally: "
+    "`git push -u origin <branch>`",
+    DIR: "directory runs belong to the PR's pr.yml run (pr-gate); run a single test file "
+    "your brief names: " + _ONE_FILE,
     E2E_FILE: "e2e evidence comes from the pr.yml run on the pushed wi/** branch: "
     "`gh run list --workflow pr.yml --branch <branch> --limit 1`",
 }

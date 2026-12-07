@@ -2,8 +2,8 @@
 
 A cancelled `terraform apply` can leave a Scaleway server that exists in the drill project
 but never reached state (the create call was still running). `terraform destroy` cannot
-remove it, and the drill lock refuses the next drill while it is up. `drill-destroy.yml`
-runs, inside the drill concurrency group (no apply can be live):
+remove it, and the drill lock refuses the next drill while it is up. `drill-sweeper.yml`
+(manual dispatch) runs, inside the drill concurrency group (no apply can be live):
 
   sweep   stdin = `terraform show -json` (state). Lists servers named `budget-planner-drill*`
           in SCW_DEFAULT_PROJECT_ID and terminates those whose id is NOT in state.

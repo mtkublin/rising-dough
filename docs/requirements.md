@@ -201,7 +201,8 @@ Local setup runs both `uv sync` (Python) and `npm ci` (Node dev toolchain) throu
 ### 3.6 CI
 
 - GitHub Actions.
-- Runners: secret-free workflows (`ci`, `e2e`, `security`, `visual`, `lock-check`, `a11y-perf`, `mutation`) run where `vars.CI_RUNS_ON` points (self-hosted `rd-ci` on Scaleway, fallback `ubuntu-latest`); jobs with an environment, secrets or OIDC stay on `ubuntu-latest` ([ADR-0173](adr/0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md), Proposed).
+- Runners: secret-free workflows (`ci`, `e2e`, `security`, `visual`, `pr`, `mutation`) run where `vars.CI_RUNS_ON` points (self-hosted `rd-ci` on Scaleway, fallback `ubuntu-latest`); jobs with an environment, secrets or OIDC stay on `ubuntu-latest` ([ADR-0173](adr/0173-private-repository-with-self-hosted-ci-runner-on-scaleway.md), Proposed).
+- One PR workflow, `pr.yml`; the one required check is `pr-gate` (ADR-0177). Old contexts stay required until the operator switches the ruleset (T-CS26). The lock check is `uv sync --locked` in `ci.yml`.
 - Single matrix row: `ubuntu-latest` + Python 3.12 + Node 20 (dev-only, for the stylelint + Playwright toolchain).
 - Setup steps: `actions/setup-python@v5` + `actions/setup-node@v4` + `npm ci`.
 - Runs `just ci` on push/PR.
@@ -381,8 +382,8 @@ v3 keeps the v2-redesigned functional surface unchanged and layers a hardened pu
 
 Release and environment policy (ADR-0099):
 
-- Prod is released only by GitHub Actions from `main`: `ci` -> `build` (signed immutable image) -> `terraform apply prod` (environment `prod`, reviewer approval; the release itself, ADR-0111) -> wait for the host agent status (`/ready` included), orchestrated by `release.yml` (T-D89). Nothing builds, applies or deploys prod from a laptop or another branch.
-- Drill deploys run through one reusable drill pipeline (T-D90, T-D98), started only by `workflow_dispatch`: `mode=gate` (default; ephemeral, always torn down, posts commit status `drill-gate` on the built SHA, required by branch protection on every PR to `main`; an upgrade drill since ADR-0149: boot the version prod serves, seed the demo DB, upgrade the same host to the PR head (in place, or the replacing path when the PR replaces the VM), roll back to the prod image (in place only), all on one VM) or `mode=explore` (`ttl_minutes`, default 60, swept every 15 min). All drill workflows share the `drill` concurrency group.
+- Prod is released only by GitHub Actions from `main`: `build` (signed immutable image) and `ci` in parallel, the drill on the built image -> `terraform apply prod` (environment `prod`, reviewer approval; the release itself, ADR-0111) -> wait for the host agent status (`/ready` included), orchestrated by `release.yml` (T-D89). Nothing builds, applies or deploys prod from a laptop or another branch.
+- The drill runs at release only (ADR-0177): `release.yml` calls the reusable drill pipeline on the built image alongside `ci`, and `tf-apply-prod` needs `ci`, `build` and the drill green. No PR runs a drill and there is no `mode=gate`; `drill.yml` also starts by `workflow_dispatch` with `mode=explore` (`ttl_minutes`, default 60). The drill is an upgrade drill (ADR-0149): boot the version prod serves, seed the demo DB, upgrade the same VM, roll back (in place only). Drill workflows share the `drill` concurrency group.
 - Only exceptions: initial prod bring-up (2026-11-07), the local-only bootstrap stack (ADR-0096), a logged break-glass runbook, and a one-time prod DB seed copy (explicit user go). Enforced by credentials: prod-write secrets exist only in the GitHub `prod` environment (ADR-0100, T-D92).
 - The drill is tailnet-only (ADR-0101, T-D97): no public DNS record and no public 80/443; the app answers on its MagicDNS name `budget-planner-drill.<tailnet>.ts.net` with a certificate from the local tailscaled. The smoke job joins the tailnet (`tag:ci`, ACL `tag:ci -> tag:drill:443`) and probes that URL (environment variable `TAILNET_DNS_NAME`). `ci-drill` holds no DNS permission on the prod project.
 

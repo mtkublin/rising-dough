@@ -52,6 +52,7 @@ dev = [
   # Dev only (visual compare PNG decode in tests/visual/handoff.py, never imported by src/);
   # one C call (Image.tobytes) where numpy has no PNG decoder (ADR-0153, historical).
   "pillow>=10.4",
+  "pytest-split>=0.11.0",
 ]
 
 [build-system]

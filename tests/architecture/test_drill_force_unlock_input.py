@@ -23,7 +23,7 @@ def _steps(name: str) -> list[dict[str, Any]]:
 
 
 def test_lock_id_is_never_interpolated_into_run() -> None:
-    for name in ("terraform.yml", "drill-destroy.yml"):
+    for name in ("terraform.yml", "drill-sweeper.yml"):
         for step in _steps(name):
             run = str(step.get("run", ""))
             assert f"inputs.{INPUT}" not in run, (
@@ -45,10 +45,11 @@ def test_unlock_step_validates_uuid_uses_env_and_is_drill_destroy_only() -> None
     assert INPUT in str(job_env["FORCE_UNLOCK_LOCK_ID"])
 
 
-def test_drill_destroy_passes_the_input_and_sweeps() -> None:
-    wf = _workflow("drill-destroy.yml")
+def test_sweeper_passes_the_input_and_sweeps_on_manual_teardown() -> None:
+    wf = _workflow("drill-sweeper.yml")
     triggers = {str(k): v for k, v in wf.items()}.get("True") or wf["on"]  # YAML reads `on` as True
     assert triggers["workflow_dispatch"]["inputs"][INPUT]["default"] == ""
     call = wf["jobs"]["destroy"]["with"]
     assert call[INPUT] == "${{ inputs.force_unlock_lock_id }}"
-    assert call["sweep_orphans"] is True
+    assert "workflow_dispatch" in call["sweep_orphans"]
+    assert "inputs.teardown_now || inputs.force_unlock_lock_id != ''" in call["sweep_orphans"]

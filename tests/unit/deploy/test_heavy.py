@@ -1,4 +1,4 @@
-"""One-call heavy lock wrapper (T-OR05, ADR-0177)."""
+"""One-call heavy lock wrapper (T-OR05, ADR-0178)."""
 
 from __future__ import annotations
 

@@ -6,8 +6,9 @@ Checks, in order, each refusal one output line and exit 1:
   3. pr-green (scripts/ci/pr_green.py) is PASS on that head.
 All clear: print the exact `gh workflow run` command for the operator. The workflow
 is dispatched only with --yes; dispatch needs the operator's go (ADR-0099).
+Only mode=explore is dispatchable (ADR-0177): the upgrade drill runs inside release.yml.
 
-Usage: drill_gate.py <pr> [--repo o/r] [--mode gate|explore] [--yes]
+Usage: drill_gate.py <pr> [--repo o/r] [--mode explore] [--yes]
 """
 
 from __future__ import annotations
@@ -160,10 +161,16 @@ def main(
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     ap.add_argument("pr", type=int)
     ap.add_argument("--repo")
-    ap.add_argument("--mode", choices=["gate", "explore"], default="gate")
+    ap.add_argument("--mode", choices=["explore", "gate", "upgrade"], default="explore")
     ap.add_argument("--yes", action="store_true", help="dispatch (operator go given)")
     args = ap.parse_args(argv)
 
+    if args.mode != "explore":
+        print(
+            f"REFUSED: mode={args.mode} is not dispatchable: the PR drill gate is retired and "
+            "the upgrade drill runs inside release.yml (ADR-0177); only mode=explore"
+        )
+        return 1
     try:
         wfs = workflows if workflows is not None else drill_workflows()
         branch, refusal = preflight(runner, args.pr, args.repo, wfs)

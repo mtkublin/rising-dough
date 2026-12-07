@@ -1,6 +1,6 @@
 # Orchestration: role agents, DoD and wave testing
 
-Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered review, `pr-green`) is decided in the [run-lifecycle ADR](../adr/0177-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft); it supersedes the parts of ADR-0150 named there. A mechanism marked (T-ORnn) is not merged yet: until it is, the text it replaces still applies. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) and [ADR-0066](../adr/0066-orchestrator-mode-skill.md) (both frozen). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
+Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered review, `pr-green`) is decided in the [ADR-0178](../adr/0178-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft); it supersedes the parts of ADR-0150 named there. A mechanism marked (T-ORnn) is not merged yet: until it is, the text it replaces still applies. Why and history: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) and [ADR-0066](../adr/0066-orchestrator-mode-skill.md) (both frozen). The flow lives in `.claude/skills/orchestrator-mode/SKILL.md`, role rules in `.claude/agents/`, the item brief template in `.claude/skills/orchestrator-mode/brief-common.md`.
 
 ## Work branches and worktrees
 
@@ -30,18 +30,18 @@ Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered rev
 
 ## Testing in a run
 
-- Item agents commit on `wi/*` branches, where the `pytest-fast` hook is a no-op and every other hook runs (T-OR03; until it merges: `SKIP=pytest-fast`). They run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the heavy lock, then push the `wi/**` branch ([run-lifecycle ADR](../adr/0177-orchestrator-run-lifecycle.md) §3; ADR-0150 amendment 2026-11-25 §1).
-- DONE means pushed: an implementer never waits on, polls or watches CI; the reviewer is dispatched after the e2e run of the pushed sha has concluded (T-OR04; run-lifecycle ADR §2).
+- Item agents commit on `wi/*` branches, where the `pytest-fast` hook is a no-op and every other hook runs (T-OR03; until it merges: `SKIP=pytest-fast`). They run only the test files their steps name, serially (`-p no:xdist`); never `-n auto`, suites or directories; at most 4 local e2e-file runs under the heavy lock, then push the `wi/**` branch; item branches get no push-triggered CI (`pr.yml` is `pull_request`/`workflow_dispatch` only, [ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md)), so the e2e evidence is the PR's `pr.yml` run (the orchestrator opens the PR or dispatches `pr.yml` on the branch); before that the reviewer judges workflow changes statically ([ADR-0178](../adr/0178-orchestrator-run-lifecycle.md) §3; ADR-0150 amendment 2026-11-25 §1).
+- DONE means pushed: an implementer never waits on, polls or watches CI; the reviewer is dispatched after the `pr.yml` run of the pushed sha has concluded (T-OR04; ADR-0178 §2).
 - Every implementer brief carries the pre-push checklist (`brief-common.md`): ruff check and format, `pre-commit run --all-files` (with `SKIP=pytest-fast` until T-OR03 merges), `just guards`, `lint-imports`, mypy, regenerated `tests/contract/routes.md` and `tests/e2e/crawl_inventory.json` when routes change, frozen-clock-safe tests (ADR-0150 amendment 2026-11-26 item 1).
-- `pr-green` is the only definition of green: every required check of the PR head complete and successful, e2e included; a cancelled or missing run is no verdict (T-OR10). The wave verdict is `pr-green` on the branch tip; there is no local wave tester and no `tester` per wave (T-OR19). Merge in a burst, then read the tip; the next wave's items may start meanwhile, merges wait for green.
+- `pr-green` is the only definition of green: every required check of the PR head (the `pr-gate` job) complete and successful, e2e included; a cancelled or missing run is no verdict (T-OR10). The wave verdict is `pr-green` on the branch tip; there is no local wave tester and no `tester` per wave (T-OR19). Merge in a burst, then read the tip; the next wave's items may start meanwhile, merges wait for green.
 - A draft PR opens at run start under the plan approval (D2); its description carries the run charter (T-OR20) and the run metrics (T-OR23).
 - Heavy lock: one call, `scripts/ci/heavy.py` (T-OR05; until it merges: `/tmp/<plan>-heavy.lock`, second slot `-heavy-2.lock` only while the 5-minute load is under 2x cores). Single-file pytest takes none.
 
-## Run state, review tiers, wrappers (run-lifecycle ADR §1, §6 to §9)
+## Run state, review tiers, wrappers (ADR-0178 §1, §6 to §9)
 
 - Run state lives in a ledger outside the repo, `just orch item` / `just orch status` (T-OR14); one run watcher replaces the 20-minute heartbeat (T-OR15); a `SessionStart` `compact` hook re-injects run state and rules after compaction (T-OR16); the `RUN-STATE:` line carries counts (T-OR22).
 - `check-item` prints `TIER 0` or `TIER 1`. Tier 0 merges without a `reviewer` agent; Tier 1 keeps it (D1, T-OR18).
-- `drill-gate` (T-OR11) and `run-cancel` (T-OR12) wrap drill dispatch and run cancel and refuse unsafe calls (another drill-group run active; `terraform apply` in progress). The operator go per drill (ADR-0099) stays.
+- `drill-gate` (T-OR11) and `run-cancel` (T-OR12) wrap drill dispatch and run cancel and refuse unsafe calls (another drill-group run active; `terraform apply` in progress). The operator go per drill (ADR-0099) stays; only `mode=explore` is dispatchable, the upgrade drill runs inside `release.yml` ([ADR-0177](../adr/0177-ci-shape-release-drill-and-single-pr-gate.md)).
 - A run has a charter and one risk class; CSP/security headers, terraform/drills/workflows, migrations and auth each get their own PR (D6, T-OR20). Before an infra task the planner writes the system model into the issue (T-OR21).
 - Briefs are generated from the issue and the skill core stays at most 6 KB (T-OR17); `autoCompactWindow` stays 400000 (D4).
 

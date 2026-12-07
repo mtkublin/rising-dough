@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-call heavy lock for orchestrated runs (T-OR05, ADR-0177 heavy lock).
+"""One-call heavy lock for orchestrated runs (T-OR05, ADR-0178 heavy lock).
 
     uv run python scripts/ci/heavy.py run --plan <plan> [--wait-min 20] -- <cmd...>
 

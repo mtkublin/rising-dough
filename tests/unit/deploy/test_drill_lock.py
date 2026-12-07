@@ -103,7 +103,7 @@ def test_expired_vm_fails_with_destroy_hint() -> None:
     assert code == 1
     assert lines[0].startswith("::error::")
     assert "expired drill still up" in lines[0]
-    assert "run drill-destroy.yml first" in lines[0]
+    assert "run drill-sweeper.yml first" in lines[0]
 
 
 def test_unexpired_vm_fails_with_expiry() -> None:
@@ -253,7 +253,6 @@ def _reaches(
     [
         "drill.yml",
         "restore-drill.yml",
-        "drill-destroy.yml",
         "drill-sweeper.yml",
         "replace-rehearsal.yml",
     ],
@@ -279,19 +278,55 @@ def test_force_input_defaults_false(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "check_vm"),
+    ("name", "with_"),
     [
-        ("drill.yml", None),
-        ("restore-drill.yml", None),
-        ("drill-destroy.yml", "false"),
-        ("drill-sweeper.yml", "false"),
+        ("drill.yml", {"force": "${{ inputs.force }}"}),
+        ("restore-drill.yml", {"force": "${{ inputs.force }}"}),
+        ("drill-sweeper.yml", {"check-vm": False}),
     ],
 )
-def test_lock_job_shape(name: str, check_vm: str | None) -> None:
-    job = _jobs(name)["drill-lock"]
+def test_lock_job_shape(name: str, with_: dict[str, object]) -> None:
+    caller = _jobs(name)["drill-lock"]
+    # One implementation, the reusable drill-lock.yml (ungated drill-teardown; T-CS32).
+    assert caller["uses"] == "./.github/workflows/drill-lock.yml"
+    assert caller["secrets"] == "inherit"  # pragma: allowlist secret
+    assert caller["permissions"] == {"contents": "read", "actions": "read"}
+    assert caller["with"] == with_
 
+    job = _jobs("drill-lock.yml")["lock"]
     assert job["environment"] == "drill-teardown"
     assert job["permissions"] == {"contents": "read", "actions": "read"}
     run = " ".join(str(s.get("run", "")) for s in job["steps"])
     assert "python3 scripts/ci/drill_lock.py" in run
-    assert job["env"].get("DRILL_LOCK_CHECK_VM") == check_vm
+    assert job["env"]["DRILL_LOCK_CHECK_VM"] == "${{ inputs.check-vm }}"
+
+
+def test_shared_lock_workflow_forwards_force_and_the_secrets() -> None:
+    loaded: dict[Any, Any] = yaml.safe_load((WORKFLOWS / "drill-lock.yml").read_text())
+    triggers = loaded[True] if True in loaded else loaded["on"]
+    force = triggers["workflow_call"]["inputs"]["force"]
+    env = _jobs("drill-lock.yml")["lock"]["env"]
+
+    assert force["type"] == "boolean" and force["default"] is False
+    assert env["DRILL_LOCK_FORCE"] == "${{ inputs.force }}"
+    assert {k: v for k, v in env.items() if "secrets." in v} == {
+        "SCW_SECRET_KEY": "${{ secrets.SCW_SECRET_KEY }}",
+        "SCW_DEFAULT_PROJECT_ID": "${{ secrets.SCW_DEFAULT_PROJECT_ID }}",
+        "TS_CLEANUP_CLIENT_ID": "${{ secrets.TS_CLEANUP_CLIENT_ID }}",
+        "TS_CLEANUP_SECRET": "${{ secrets.TS_CLEANUP_SECRET }}",
+    }
+    assert _jobs("restore-drill.yml")["drill-lock"]["with"] == {"force": "${{ inputs.force }}"}
+    assert _jobs("drill.yml")["drill-lock"]["with"] == {"force": "${{ inputs.force }}"}
+    assert "with" not in _jobs("replace-rehearsal.yml")["drill-lock"]
+
+
+def test_release_run_holds_the_drill_group_but_never_matches_itself() -> None:
+    """ADR-0177: release.yml runs the drill; its own run (the caller's id) is excluded."""
+    other = _run(11, "release.yml", "in_progress", "2026-11-18T10:00:00Z")
+    own = _run(OWN_ID, "release.yml", "in_progress", "2026-11-18T11:00:00Z")
+
+    assert "release.yml" in lock.DRILL_WORKFLOWS
+    assert _acquire(FakeApi(runs=[own]))[0] == 0
+    code, lines = _acquire(FakeApi(runs=[own, other]))
+    assert code == 1
+    assert len(lines) == 1 and "run 11" in lines[0]

@@ -139,6 +139,13 @@ typecheck:
 test:
     uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup
 
+# One shard (K of N, 1-based) of the non-e2e suite as CI runs it (T-CS29): pytest-split
+# over .test_durations, xdist inside, coverage data only (COVERAGE_FILE names it; the CI
+# `coverage` job combines the shards and enforces fail_under). Refresh the durations with
+# `gh workflow run ci.yml -f store_durations=true`.
+test-shard N K:
+    uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup --splits {{N}} --group {{K}} --splitting-algorithm least_duration --override-ini="addopts=-ra --strict-config --strict-markers --cov=src/budget_planner" --cov-report= --cov-fail-under=0 -m "not visual and not smoke"
+
 # --- mutation testing + guards (ADR-0131, ADR-0130) --------------------------
 
 # Mutation run over domain + services (advisory, never a gate). 20-35 min: run
@@ -171,7 +178,7 @@ pr-green SHA *FLAGS:
     uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
 
 # Refuses unsafe drill dispatches (T-OR11): drill group busy, PR head != branch tip, pr-green not PASS. Prints the dispatch command; --yes dispatches (operator go, ADR-0099).
-# just drill-gate <pr> [--mode gate|explore] [--yes]
+# just drill-gate <pr> [--mode explore] [--yes]
 drill-gate PR *FLAGS:
     uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
 

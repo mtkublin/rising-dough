@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-WORKFLOW = ROOT / ".github" / "workflows" / "terraform.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "terraform-lint.yml"  # T-CS16: lint lives here
 TFTEST = ROOT / "terraform" / "tests" / "render.tftest.hcl"
 JUSTFILE = ROOT / "justfile"
 

@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOWS = (ROOT / ".github/workflows/terraform.yml",)
+WORKFLOWS = (ROOT / ".github/workflows/terraform.yml", ROOT / ".github/workflows/terraform-pr.yml")
 _ENV_SCRIPT = ROOT / "scripts/ci/tf_env.py"
 _env_spec = importlib.util.spec_from_file_location("tf_env", _ENV_SCRIPT)
 assert _env_spec is not None and _env_spec.loader is not None

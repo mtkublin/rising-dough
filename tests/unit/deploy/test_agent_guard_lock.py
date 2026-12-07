@@ -1,4 +1,4 @@
-"""agent_guard denies the retired mkdir heavy lock (T-OR05, ADR-0177)."""
+"""agent_guard denies the retired mkdir heavy lock (T-OR05, ADR-0178)."""
 
 from __future__ import annotations
 

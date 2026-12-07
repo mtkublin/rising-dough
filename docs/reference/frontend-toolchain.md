@@ -17,7 +17,7 @@ Current rules. Why and history: [ADR-0027](../adr/0027-frontend-toolchain-harden
 ## Visual regression
 
 - The suite is `tests/visual/`, run by `visual.yml` in the digest-pinned Playwright container, Linux only; baselines are regenerated only there (`workflow_dispatch` with `update_baselines`, or `just visual-update`), never on a laptop host. A missing baseline fails in CI. Baseline rules, tolerance (`MAX_DIFF_PIXEL_RATIO = 0.001` in `tests/visual/test_snapshots.py`) and the required `visual-gate`: [ui-harness.md](ui-harness.md) "Visual baselines" (ADR-0027 amendment 2026-11-22).
-- `visual.yml` runs on pull requests (path-filtered by a `changes` job), weekly (Mondays) and on dispatch. The always-run `visual-gate` job auto-satisfies when no template, CSS, static JS or visual file changed; it is the required context (ADR-0027 amendment 2026-11-22; the same pattern as the drill-gate skip).
+- `visual.yml` runs on pull requests (path-filtered by a `changes` job), weekly (Mondays) and on dispatch. The always-run `visual-gate` job auto-satisfies when no template, CSS, static JS or visual file changed; it is the required context (ADR-0027 amendment 2026-11-22).
 - The container image pin is one value in `visual.yml`, the justfile and `uv.lock` (Playwright version equals the image tag); `tests/architecture/test_visual_image_pin.py` keeps them equal. `scripts/ci/visual_in_container.sh` is the single entry for CI, `just visual` and `just visual-update` (docker required, also on macOS).
 - The `visual` marker is excluded from default pytest (`-m "not visual"`).
 - `frontend-visual-audit` stays the primary frontend verification; visual regression is a secondary net (ADR-0027 §6).
@@ -30,5 +30,5 @@ Workflow `a11y-perf.yml`; both jobs are advisory, never a required check; existi
 - Lighthouse budgets live in one file, `tests/perf/lighthouserc.json` (median of 3, desktop preset): LCP < 2.5 s, CLS < 0.1, TBT < 200 ms, JS < 300 kB, CSS < 50 kB (transfer size). `@lhci/cli` is pinned at 0.15.1 via `npx`; the login reuses the e2e `live_server` fixtures and passes the session cookie.
 - The perf job measures through a Caddy front with prod's `encode zstd gzip` (`tests/perf/Caddyfile`); the binary is extracted by `tests/perf/fetch_caddy.sh` from the same digest-pinned image as prod (read from `docker-compose.yml.tpl`, no second pin). Without `PERF_CADDY_BIN` the app is measured bare. The app has no compression middleware: Caddy owns it (ADR-0027 amendment 2026-11-24, T-Q322).
 - Redirect-only routes are detected by an un-followed GET (`tests/e2e/redirect_routes.py`, shared) and skipped by name in both checks.
-- Both test files skip unless `A11Y_SWEEP=1` / `PERF_LHCI=1` (set only by `a11y-perf.yml`), so the required Chromium e2e job is unaffected.
+- Both test files skip unless `A11Y_SWEEP=1` / `PERF_LHCI=1` (`A11Y_SWEEP` set on the e2e shards).
 - `tests/e2e/vendor/` is excluded from the whitespace and EOF fixers, detect-secrets and (axe only) the size check.

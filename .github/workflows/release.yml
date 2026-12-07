@@ -1,7 +1,16 @@
 # Prod release pipeline (ADR-0099) — the ONLY path to production.
 #
-#   ci -> build -> tf-apply-prod (approval; apply, then wait for the host)
-#      -> tailnet-cleanup-prod (only when the apply replaced the VM, T-D156)
+#   guard -> ci    -+
+#   guard -> build -> drill -> tf-apply-prod (needs ci, build, drill; approval; apply, wait)
+#                                 -> tailnet-cleanup-prod (only when the apply replaced the VM, T-D156)
+#
+# ADR-0177 (T-CS19): the ADR-0149 upgrade drill runs HERE and nowhere else (no PR drill
+# gate). `drill` deploys the exact image `build` pushed (tag@digest, the ref prod gets),
+# runs no ci.yml and builds nothing, holds the shared `drill` concurrency group (queued,
+# never cancelled) and always tears down. tf-apply-prod needs it: a failed drill stops
+# the release before any prod apply. T-CS11: build and drill run beside ci (build needs
+# guard only); tf-apply-prod needs ci too, so an image whose CI fails stays in GHCR
+# (image-retention.md) but is never deployed.
 #
 # ADR-0109 (T-D125): runs when a GitHub release is published (tag vX.Y.Z),
 # not on push to main. Cut one with `gh release create vX.Y.Z --target main`.
@@ -11,7 +20,7 @@
 # It sets the image ref `vX.Y.Z@sha256:<digest>` in the host's instance
 # metadata; the host agent cosign-verifies and converges, and the same job
 # waits for the host's status and rolls back to the previous ref on failure.
-# No SSH deploy job. No drill stage here: drill is validated pre-merge (T-D90).
+# No SSH deploy job.
 
 name: release
 
@@ -83,14 +92,35 @@ jobs:
     secrets: inherit  # pragma: allowlist secret
 
   build:
-    needs: [guard, ci]
+    needs: guard
     uses: ./.github/workflows/build.yml
     secrets: inherit  # pragma: allowlist secret
 
-  tf-apply-prod:
+  # ADR-0177 §2: upgrade drill of the release image against a seeded host running the
+  # version prod serves; rollback; teardown. Reusable drill.yml, `image_ref` set, so it
+  # skips its own ci/build. Permissions are the union its jobs request (a reusable
+  # callee asking for more than the caller grants is a startup_failure, T-D121), even
+  # for the jobs skipped here (ci/build/apply).
+  drill:
+    name: upgrade drill (release image)
     needs: [guard, build]
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      packages: write
+      id-token: write
+      pull-requests: write
+    uses: ./.github/workflows/drill.yml
+    with:
+      image_ref: ${{ needs.guard.outputs.tag }}@${{ needs.build.outputs.image-digest }}
+    secrets: inherit  # pragma: allowlist secret
+
+  tf-apply-prod:
+    needs: [guard, ci, build, drill]
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: prod
       image_ref: ${{ needs.guard.outputs.tag }}@${{ needs.build.outputs.image-digest }}
     secrets: inherit  # pragma: allowlist secret

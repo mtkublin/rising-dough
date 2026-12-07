@@ -39,7 +39,7 @@ Locators come from `tests/ui_map/locator.py` (`role`, `label`, `by_id`, `testid`
 - Journeys call `journey.ui("today")` (or `tests.ui_map.target.surface(name, target)`), so `today.<name>` resolves on either target.
 - Run: `uv run pytest --target=mockup tests/e2e/test_today_journey.py` against the handoff, the same file without the flag against the app. Handoff-only flows (for example the promote overlay) skip on `--target=app` with a reason.
 - When the redesign lands, the app module takes the mockup definitions and the variant under `tests/ui_map/mockup/` is deleted.
-- E2e runs on GitHub (`.github/workflows/e2e.yml`, pinned Playwright container) on every PR and branch push; local runs are optional (CLAUDE.md).
+- E2e runs on GitHub (`.github/workflows/e2e.yml`, pinned Playwright container) inside `pr.yml` on every PR (item branches get no runs); local runs are optional (CLAUDE.md).
 
 ## Visual baselines
 
