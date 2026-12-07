@@ -1,4 +1,4 @@
-# ADR-NNNN: CI Shape: Release-Only Drill, One PR Workflow, One Required Check
+# ADR-0177: CI Shape: Release-Only Drill, One PR Workflow, One Required Check
 
 - **Status**: Accepted (operator decision 2026-12-07)
 - **Date**: 2026-12-07
