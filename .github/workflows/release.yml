@@ -1,13 +1,16 @@
 # Prod release pipeline (ADR-0099) — the ONLY path to production.
 #
-#   guard -> ci -> build -> drill -> tf-apply-prod (approval; apply, then wait for the host)
+#   guard -> ci    -+
+#   guard -> build -> drill -> tf-apply-prod (needs ci, build, drill; approval; apply, wait)
 #                                 -> tailnet-cleanup-prod (only when the apply replaced the VM, T-D156)
 #
 # ADR-0177 (T-CS19): the ADR-0149 upgrade drill runs HERE and nowhere else (no PR drill
 # gate). `drill` deploys the exact image `build` pushed (tag@digest, the ref prod gets),
 # runs no ci.yml and builds nothing, holds the shared `drill` concurrency group (queued,
 # never cancelled) and always tears down. tf-apply-prod needs it: a failed drill stops
-# the release before any prod apply. (Letting build and drill run beside ci is T-CS11.)
+# the release before any prod apply. T-CS11: build and drill run beside ci (build needs
+# guard only); tf-apply-prod needs ci too, so an image whose CI fails stays in GHCR
+# (image-retention.md) but is never deployed.
 #
 # ADR-0109 (T-D125): runs when a GitHub release is published (tag vX.Y.Z),
 # not on push to main. Cut one with `gh release create vX.Y.Z --target main`.
@@ -89,7 +92,7 @@ jobs:
     secrets: inherit  # pragma: allowlist secret
 
   build:
-    needs: [guard, ci]
+    needs: guard
     uses: ./.github/workflows/build.yml
     secrets: inherit  # pragma: allowlist secret
 
@@ -114,7 +117,7 @@ jobs:
     secrets: inherit  # pragma: allowlist secret
 
   tf-apply-prod:
-    needs: [guard, build, drill]
+    needs: [guard, ci, build, drill]
     uses: ./.github/workflows/terraform.yml
     with:
       env: prod

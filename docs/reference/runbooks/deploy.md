@@ -6,7 +6,7 @@ Standard release of a new version to production (a published GitHub release).
 
 ## Context
 
-v3 releases land on the single Scaleway Stardust VM. Prod is released only by `.github/workflows/release.yml`, when a GitHub release is published (ADR-0099, ADR-0109): `guard` (tag is SemVer `vMAJOR.MINOR.PATCH` and its commit is an ancestor of `origin/main`) -> `ci` -> `build` (pushes the immutable image to GHCR as `sha-<short>` and `vX.Y.Z`, cosign-signed) -> `tf-apply-prod`.
+v3 releases land on the single Scaleway Stardust VM. Prod is released only by `.github/workflows/release.yml`, when a GitHub release is published (ADR-0099, ADR-0109): `guard` (tag is SemVer `vMAJOR.MINOR.PATCH` and its commit is an ancestor of `origin/main`) -> `ci` beside `build` (pushes the immutable image to GHCR as `sha-<short>` and `vX.Y.Z`, cosign-signed) -> `drill`; `tf-apply-prod` needs `ci`, `build` and `drill`. An image whose `ci` fails stays in GHCR (image-retention.md) but is never deployed.
 
 ADR-0111: Terraform declares the whole host state in instance metadata (`user_data` keys `cloud-init`, `bp-agent`, `bp-config`). The release is that one apply: it sets `app_image_ref = vX.Y.Z@sha256:<digest>` and records the ref it replaces as `app_image_previous_ref`. On the host, `bp-converge.timer` runs the agent every 30 s; it reads `bp-config`, cosign-verifies the image, writes the managed files (compose, Caddyfile, Litestream, registry auth), runs `docker compose pull` + `up -d`, probes `/ready` and publishes `/.well-known/bp-deploy-status.json`. Nothing SSHes into the host.
 
