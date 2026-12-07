@@ -103,3 +103,25 @@ def window_label_month(window: PeriodWindow) -> tuple[int, int]:
     if not counts:
         return window.start.year, window.start.month
     return max(counts, key=lambda ym: (counts[ym], ym))
+
+
+def following_windows(
+    first: PeriodWindow, boundaries: Iterable[dt.date], count: int
+) -> tuple[PeriodWindow, ...]:
+    """Return ``count`` successive half-open windows beginning with ``first`` (ADR-0175).
+
+    Each next window starts where the previous ends and ends at the first boundary
+    strictly after its start, else one month later (day clamped). With no boundaries and a
+    calendar-month ``first`` this yields consecutive calendar months, so each date falls in
+    exactly one window.
+    """
+    ordered = sorted(set(boundaries))
+    windows = [first]
+    while len(windows) < count:
+        start = windows[-1].end
+        end = next(
+            (b for b in ordered if b > start),
+            clamp_day(*shift_month(start.year, start.month, 1), start.day),
+        )
+        windows.append(PeriodWindow(start=start, end=end))
+    return tuple(windows[: max(count, 0)])
