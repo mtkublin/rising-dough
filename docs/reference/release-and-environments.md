@@ -15,7 +15,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 
 ## Versioning (T-MT02)
 
-- Strict SemVer: MAJOR only for breaking changes, MINOR for features, PATCH for fixes. Plans are named by feature, not version.
+- Strict SemVer: MAJOR only for breaking changes, MINOR for features, PATCH for fixes. Operational or infra-only changes (monitoring, host agent, CI, drill tooling, docs) are PATCH even when they add endpoints or tooling; MINOR is for user-facing features. Plans are named by feature, not version.
 - Milestones are titled "<version> — <feature>" (for example "3.4.0 — Invite email"; unsequenced: "Data protection (version TBD)"); renumbered at release if another release lands first.
 
 ## Credentials and supply chain
