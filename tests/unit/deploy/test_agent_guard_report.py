@@ -5,9 +5,11 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -154,16 +156,40 @@ def test_main_prints_block_json(
     assert json.loads(capsys.readouterr().out)["decision"] == "block"
 
 
+def _agent_report(role: str) -> list[str]:
+    text = (ROOT / f".claude/agents/{role}.md").read_text()
+    return text.split("## Report", 1)[1].split("```")[1].splitlines()
+
+
+def sync_problems(role: str, schema: dict[str, Any]) -> list[str]:
+    """Differences between a role's schema and the key list in its agent file."""
+    lines = _agent_report(role)
+    file_keys: set[str] = set()
+    for line in lines:
+        if not line[:1].isspace():
+            file_keys.update(re.findall(r"(?:^|  )([A-Z][A-Z_0-9/]*):", line))
+    problems = []
+    if file_keys != set(schema["keys"]):
+        problems.append(f"keys differ: file {sorted(file_keys)} schema {sorted(schema['keys'])}")
+    for key, values in schema["enums"].items():
+        line = next((ln for ln in lines if ln.startswith(f"{key}:")), "")
+        found = {v.strip() for v in line.split(":", 1)[1].split("|")} if line else set()
+        if key not in schema["keys"] or found != set(values):
+            problems.append(f"enum {key} differs")
+    return problems
+
+
 @pytest.mark.parametrize("role", sorted(BLOCKS))
 def test_schema_matches_agent_file(role: str) -> None:
-    text = (ROOT / f".claude/agents/{role}.md").read_text()
-    report = text.split("## Report", 1)[1]
+    assert sync_problems(role, guard.REPORT_SCHEMA[role]) == []
+
+
+@pytest.mark.parametrize("role", sorted(BLOCKS))
+def test_sync_check_detects_a_removed_key(role: str) -> None:
     schema = guard.REPORT_SCHEMA[role]
     for key in schema["keys"]:
-        assert f"{key}:" in report, f"{role}: {key}"
-    for key, values in schema["enums"].items():
-        line = next(ln for ln in report.splitlines() if ln.startswith(f"{key}:"))
-        assert set(values) == {v.strip() for v in line.split(":", 1)[1].split("|")}
+        cut = {**schema, "keys": [k for k in schema["keys"] if k != key]}
+        assert sync_problems(role, cut), f"{role}: dropping {key} went unnoticed"
 
 
 def test_schema_roles_are_the_guard_roles() -> None:
