@@ -1524,7 +1524,7 @@
       "destructive": true,
       "kind": "hx-post",
       "name": "skip",
-      "target": "/recurring/{id}/skip-next",
+      "target": "/recurring/{id}/skip-next?occurrence_date={date}",
       "via": "Row menu"
     },
     {

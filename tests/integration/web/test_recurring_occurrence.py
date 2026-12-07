@@ -1,0 +1,168 @@
+"""Skip and promote are tied to the occurrence the user saw (T-MT13, ADR-0038)."""
+
+from __future__ import annotations
+
+import json
+from datetime import date, timedelta
+
+from fastapi.testclient import TestClient
+
+from budget_planner import clock
+from budget_planner.config import Settings
+from budget_planner.db.connection import get_connection
+from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.budgets import NewBudgetDefault
+from budget_planner.domain.categories import NewCategory
+from budget_planner.domain.enums import Cadence, Direction, OverrideState
+from budget_planner.domain.preferences import PREF_INCOME_ANCHOR_CATEGORY_ID
+from budget_planner.domain.recurring import NewRecurringOverride, NewRecurringRule
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    budgets as budgets_repo,
+    categories as categories_repo,
+    preferences as preferences_repo,
+    recurring as recurring_repo,
+)
+from tests.ui_map import _html, ledger, today
+from tests.ui_map.locator import by_id
+
+USER_ID = 1
+
+
+def _rule(
+    settings: Settings,
+    *,
+    start: date,
+    direction: Direction = Direction.EXPENSE,
+    override: bool = False,
+    anchor: bool = False,
+) -> int:
+    conn = get_connection(settings)
+    try:
+        acc = accounts_repo.create(conn, USER_ID, NewAccount(name="Main", currency="PLN"))
+        cat = categories_repo.create(conn, USER_ID, NewCategory(name="Pay", direction=direction))
+        rule = recurring_repo.create_rule(
+            conn,
+            USER_ID,
+            NewRecurringRule(
+                cadence=Cadence.MONTHLY,
+                start_date=start,
+                category_id=cat.id,
+                account_id=acc.id,
+                default_amount=50_000,
+                default_description="Pay",
+            ),
+        )
+        if override:
+            recurring_repo.upsert_override(
+                conn,
+                USER_ID,
+                NewRecurringOverride(
+                    rule_id=rule.id,
+                    occurrence_date=start,
+                    state=OverrideState.OVERRIDDEN,
+                    amount_override=900_000,
+                ),
+            )
+        if anchor:
+            groceries = categories_repo.create(
+                conn, USER_ID, NewCategory(name="Groceries", direction=Direction.EXPENSE)
+            )
+            budgets_repo.set_default(
+                conn, USER_ID, NewBudgetDefault(category_id=groceries.id, amount=100_000)
+            )
+            preferences_repo.upsert(conn, USER_ID, PREF_INCOME_ANCHOR_CATEGORY_ID, str(cat.id))
+        return rule.id
+    finally:
+        conn.close()
+
+
+def _next_due(settings: Settings, rule_id: int) -> date:
+    conn = get_connection(settings)
+    try:
+        rule = recurring_repo.find_rule(conn, USER_ID, rule_id)
+        assert rule is not None
+        return rule.next_due
+    finally:
+        conn.close()
+
+
+def test_stale_skip_is_refused_with_a_toast_and_changes_nothing(
+    client: TestClient, _migrated: Settings
+) -> None:
+    due = clock.today_local(_migrated) + timedelta(days=3)
+    rule_id = _rule(_migrated, start=due)
+    url = f"/recurring/{rule_id}/skip-next?occurrence_date={due.isoformat()}"
+
+    first = client.post(url)
+    assert first.status_code == 200
+    following = _next_due(_migrated, rule_id)
+    assert following > due
+
+    second = client.post(url)
+    assert second.status_code == 409
+    toast = json.loads(second.headers["HX-Trigger"])["toast"]
+    assert toast["variant"] == "error"
+    assert toast["message"] == (
+        f"{due.isoformat()} is already handled; next occurrence is {following.isoformat()}"
+    )
+    assert _next_due(_migrated, rule_id) == following
+
+
+def test_stale_promote_is_refused_and_creates_no_transaction(
+    client: TestClient, _migrated: Settings
+) -> None:
+    due = clock.today_local(_migrated) + timedelta(days=3)
+    rule_id = _rule(_migrated, start=due)
+    url = f"/recurring/{rule_id}/promote?occurrence_date={due.isoformat()}"
+
+    assert client.post(url, data={}).status_code == 200
+    following = _next_due(_migrated, rule_id)
+    assert client.post(url, data={}).status_code == 409
+    assert _next_due(_migrated, rule_id) == following
+    conn = get_connection(_migrated)
+    try:
+        count = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
+    finally:
+        conn.close()
+    assert count == 1
+
+
+def test_today_skip_names_the_date_and_asks_first(client: TestClient, _migrated: Settings) -> None:
+    due = clock.today_local(_migrated) + timedelta(days=3)
+    rule_id = _rule(_migrated, start=due, override=True)
+    html = client.get("/today/upcoming").text
+    actions = ledger.menu_actions(html, today.upcoming_recurring(rule_id))
+    skip = actions["skip"]
+    assert skip.get("hx-confirm") == f"Skip {due.isoformat()}? Its override is removed."
+    assert skip.get("hx-disabled-elt") == "this"
+    assert (
+        skip.get("hx-post") == f"/recurring/{rule_id}/skip-next?occurrence_date={due.isoformat()}"
+    )
+    assert actions["remove override"].get("hx-post") == (
+        f"/recurring/{rule_id}/overrides/{due.isoformat()}/delete"
+    )
+
+
+def test_today_skip_without_override_offers_no_remove(
+    client: TestClient, _migrated: Settings
+) -> None:
+    due = clock.today_local(_migrated) + timedelta(days=3)
+    rule_id = _rule(_migrated, start=due)
+    html = client.get("/today/upcoming").text
+    actions = ledger.menu_actions(html, today.upcoming_recurring(rule_id))
+    assert actions["skip"].get("hx-confirm") == f"Skip {due.isoformat()}?"
+    assert "remove override" not in actions
+
+
+def test_removing_the_override_keeps_the_occurrence_due(
+    client: TestClient, _migrated: Settings
+) -> None:
+    due = clock.today_local(_migrated) + timedelta(days=31)
+    rule_id = _rule(_migrated, start=due, direction=Direction.INCOME, override=True, anchor=True)
+
+    removed = client.post(f"/recurring/{rule_id}/overrides/{due.isoformat()}/delete")
+    assert removed.status_code == 200
+    assert _next_due(_migrated, rule_id) == due
+    hero = _html.text_of(client.get("/today").text, by_id("today-hero"))
+    assert "31 days until next income" in hero

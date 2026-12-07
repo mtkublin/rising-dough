@@ -69,6 +69,7 @@ def test_world_items_exact_scoped_and_without_tombstones(
             rule_id=owner.rule_id,
             override_present=False,
             is_formula=False,
+            occurrence_date=EXPENSE_RULE_DUE,
         ),
         upcoming_svc.UpcomingItem(
             kind="recurring",
@@ -83,6 +84,7 @@ def test_world_items_exact_scoped_and_without_tombstones(
             rule_id=owner.income_rule_id,
             override_present=False,
             is_formula=False,
+            occurrence_date=INCOME_RULE_DUE,
         ),
     )
     other = upcoming_svc.list_upcoming(

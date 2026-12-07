@@ -29,6 +29,7 @@ from budget_planner.repositories import (
 from budget_planner.services import recurring as rec_svc
 from budget_planner.services._promotion import UnsupportedDirectionError, ValidationError
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 
 USER_ID = 1
 
@@ -608,7 +609,12 @@ def test_promote_happy_path_advances_next_due(
     assert before is not None
     due = before.next_due
     txn = rec_svc.promote_recurring(
-        conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule_id,
+        rec_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
     assert txn.promoted_from_recurring_rule_id == rule_id
     assert txn.promoted_from_recurring_date == due
@@ -637,7 +643,12 @@ def test_promote_overridden_amount_merges(conn: sqlite3.Connection, world: dict[
         ),
     )
     txn = rec_svc.promote_recurring(
-        conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule_id,
+        rec_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
     assert txn.amount == 250_000
     assert txn.description == "rent + utilities"
@@ -663,7 +674,12 @@ def test_promote_skipped_blocks(conn: sqlite3.Connection, world: dict[str, int])
     )
     with pytest.raises(rec_svc.CannotPromoteSkippedError):
         rec_svc.promote_recurring(
-            conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            rule_id,
+            rec_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, rule_id),
         )
 
 
@@ -687,6 +703,7 @@ def test_promote_edits_override_defaults(conn: sqlite3.Connection, world: dict[s
         rule_id,
         rec_svc.PromotionEdits(amount_minor=180_000, description="edited"),
         fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
     assert txn.amount == 180_000
     assert txn.description == "edited"
@@ -709,7 +726,12 @@ def test_promote_end_of_rule_deactivates(conn: sqlite3.Connection, world: dict[s
         ),
     )
     rec_svc.promote_recurring(
-        conn, USER_ID, one_off.id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        one_off.id,
+        rec_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, one_off.id),
     )
     after = recurring_repo.find_rule(conn, USER_ID, one_off.id, include_deleted=True)
     assert after is not None
@@ -724,6 +746,7 @@ def test_promote_zero_amount_rejected(conn: sqlite3.Connection, world: dict[str,
             world["rule"],
             rec_svc.PromotionEdits(amount_minor=0),
             fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, world["rule"]),
         )
 
 
@@ -749,6 +772,7 @@ def test_promote_transit_cross_currency_rejected(
             transit_rule.id,
             rec_svc.PromotionEdits(),
             fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, transit_rule.id),
         )
 
 
@@ -768,14 +792,24 @@ def test_promote_adjustment_direction_unsupported(
     )
     with pytest.raises(UnsupportedDirectionError):
         rec_svc.promote_recurring(
-            conn, USER_ID, adj_rule.id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            adj_rule.id,
+            rec_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, adj_rule.id),
         )
 
 
 def test_promote_unknown_rule(conn: sqlite3.Connection) -> None:
     with pytest.raises(rec_svc.RecurringNotFoundError):
         rec_svc.promote_recurring(
-            conn, USER_ID, 9999, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            9999,
+            rec_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, 9999),
         )
 
 
@@ -783,7 +817,12 @@ def test_promote_inactive_rule(conn: sqlite3.Connection, world: dict[str, int]) 
     recurring_repo.deactivate_rule(conn, USER_ID, world["rule"])
     with pytest.raises(rec_svc.InactiveRecurringError):
         rec_svc.promote_recurring(
-            conn, USER_ID, world["rule"], rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            world["rule"],
+            rec_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, world["rule"]),
         )
 
 
@@ -791,7 +830,12 @@ def test_promote_writes_audit(conn: sqlite3.Connection, world: dict[str, int]) -
     rule_id = world["rule"]
     entries_before = len(audit_repo.list_entries(conn, 1, "recurring_rule", rule_id))
     rec_svc.promote_recurring(
-        conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule_id,
+        rec_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
     entries_after = audit_repo.list_entries(conn, 1, "recurring_rule", rule_id)
     # Promotion adds one audit entry on the rule mutation (update).
@@ -806,7 +850,9 @@ def test_skip_and_advance_advances_without_promotion(
     before = recurring_repo.find_rule(conn, USER_ID, rule_id)
     assert before is not None
     due = before.next_due
-    new_due = rec_svc.skip_and_advance(conn, USER_ID, rule_id)
+    new_due = rec_svc.skip_and_advance(
+        conn, USER_ID, rule_id, expected_due=due_of(conn, USER_ID, rule_id)
+    )
     assert new_due is not None
     assert new_due > due
 
@@ -838,7 +884,9 @@ def test_skip_and_advance_end_of_rule_deactivates(
             default_amount=100,
         ),
     )
-    out = rec_svc.skip_and_advance(conn, USER_ID, one_off.id)
+    out = rec_svc.skip_and_advance(
+        conn, USER_ID, one_off.id, expected_due=due_of(conn, USER_ID, one_off.id)
+    )
     assert out is None
     after = recurring_repo.find_rule(conn, USER_ID, one_off.id, include_deleted=True)
     assert after is not None
@@ -847,13 +895,15 @@ def test_skip_and_advance_end_of_rule_deactivates(
 
 def test_skip_and_advance_unknown_rule(conn: sqlite3.Connection) -> None:
     with pytest.raises(rec_svc.RecurringNotFoundError):
-        rec_svc.skip_and_advance(conn, USER_ID, 9999)
+        rec_svc.skip_and_advance(conn, USER_ID, 9999, expected_due=due_of(conn, USER_ID, 9999))
 
 
 def test_skip_and_advance_inactive_rule(conn: sqlite3.Connection, world: dict[str, int]) -> None:
     recurring_repo.deactivate_rule(conn, USER_ID, world["rule"])
     with pytest.raises(rec_svc.InactiveRecurringError):
-        rec_svc.skip_and_advance(conn, USER_ID, world["rule"])
+        rec_svc.skip_and_advance(
+            conn, USER_ID, world["rule"], expected_due=due_of(conn, USER_ID, world["rule"])
+        )
 
 
 def test_promote_date_override_shifts_operation_date(
@@ -874,7 +924,12 @@ def test_promote_date_override_shifts_operation_date(
         ),
     )
     txn = rec_svc.promote_recurring(
-        conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule_id,
+        rec_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule_id),
     )
     assert txn.operation_date == shifted
     # Provenance keeps the canonical occurrence date for dedup.
@@ -896,7 +951,12 @@ def test_promote_rollback_on_set_next_due_failure(
     monkeypatch.setattr("budget_planner.services.recurring.set_next_due", _boom)
     with pytest.raises(RuntimeError):
         rec_svc.promote_recurring(
-            conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+            conn,
+            USER_ID,
+            rule_id,
+            rec_svc.PromotionEdits(),
+            fx=formula_fx_of(conn, USER_ID),
+            expected_due=due_of(conn, USER_ID, rule_id),
         )
 
     txns_after = len(transactions_repo.list_filtered(conn, USER_ID, empty))
@@ -904,3 +964,70 @@ def test_promote_rollback_on_set_next_due_failure(
     after = recurring_repo.find_rule(conn, USER_ID, rule_id)
     assert after is not None
     assert after.next_due == before.next_due
+
+
+# ---------------------------------------------------------------------------
+# T-MT13: skip / promote are tied to the occurrence the user saw
+# ---------------------------------------------------------------------------
+def _rule_update_audits(conn: sqlite3.Connection, rule_id: int) -> int:
+    return sum(
+        1
+        for e in audit_repo.list_entries(conn, USER_ID, "recurring_rule", rule_id)
+        if e.operation == "update"
+    )
+
+
+def _jan_rule(conn: sqlite3.Connection, world: dict[str, int]) -> int:
+    rule = recurring_repo.create_rule(
+        conn,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=date(2027, 1, 7),
+            category_id=world["rent"],
+            account_id=world["checking"],
+            default_amount=100,
+        ),
+    )
+    assert rule.next_due == date(2027, 1, 7)
+    return rule.id
+
+
+def test_second_skip_for_same_occurrence_is_stale(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    rule_id = _jan_rule(conn, world)
+    audits_before = _rule_update_audits(conn, rule_id)
+    first = rec_svc.skip_and_advance(conn, USER_ID, rule_id, expected_due=date(2027, 1, 7))
+    assert first == date(2027, 2, 7)
+    with pytest.raises(rec_svc.StaleOccurrenceError):
+        rec_svc.skip_and_advance(conn, USER_ID, rule_id, expected_due=date(2027, 1, 7))
+    after = recurring_repo.find_rule(conn, USER_ID, rule_id)
+    assert after is not None
+    assert after.next_due == date(2027, 2, 7)
+    assert _rule_update_audits(conn, rule_id) == audits_before + 1
+    assert [o.occurrence_date for o in recurring_repo.list_overrides(conn, USER_ID, rule_id)] == []
+
+
+def test_second_promote_for_same_occurrence_is_stale(
+    conn: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    rule_id = _jan_rule(conn, world)
+    fx = formula_fx_of(conn, USER_ID)
+    txn = rec_svc.promote_recurring(
+        conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=fx, expected_due=date(2027, 1, 7)
+    )
+    assert txn.promoted_from_recurring_date == date(2027, 1, 7)
+    with pytest.raises(rec_svc.StaleOccurrenceError):
+        rec_svc.promote_recurring(
+            conn, USER_ID, rule_id, rec_svc.PromotionEdits(), fx=fx, expected_due=date(2027, 1, 7)
+        )
+    after = recurring_repo.find_rule(conn, USER_ID, rule_id)
+    assert after is not None
+    assert after.next_due == date(2027, 2, 7)
+    promoted = [
+        t
+        for t in transactions_repo.list_filtered(conn, USER_ID, TransactionFilter())
+        if t.promoted_from_recurring_rule_id == rule_id
+    ]
+    assert [t.id for t in promoted] == [txn.id]

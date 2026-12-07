@@ -40,6 +40,7 @@ from budget_planner.services import (
     recurring as recurring_svc,
 )
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 
 USER_ID = 1
 
@@ -732,7 +733,12 @@ def test_month_summary_promote_moves_committed_into_spent_zero_net(
         display_timezone=DEFAULT_DISPLAY_TIMEZONE,
     )
     recurring_svc.promote_recurring(
-        conn, USER_ID, rule.id, recurring_svc.PromotionEdits(), fx=formula_fx_of(conn, USER_ID)
+        conn,
+        USER_ID,
+        rule.id,
+        recurring_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, USER_ID),
+        expected_due=due_of(conn, USER_ID, rule.id),
     )
     after = bs.month_summary(
         conn,

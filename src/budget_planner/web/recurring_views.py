@@ -34,7 +34,7 @@ from budget_planner.web.form_responses import (
     PROMOTE_TEMPLATE,
     new_entry_errors,
 )
-from budget_planner.web.htmx import Event, refresh_unless_on
+from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
 from budget_planner.web.params import parse_int
 from budget_planner.web.paths import LEDGER_PATH, PROMOTE_PATH
 from budget_planner.web.recurring_forms import (
@@ -163,7 +163,7 @@ def render_promote_modal(
     context = promote_context(
         conn,
         user_id,
-        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}",
+        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}?occurrence_date={rule.next_due.isoformat()}",
         category_id=rule.category_id,
         account=account,
         amount_minor=prefill[1],
@@ -616,3 +616,28 @@ def render_override_error(
     return invalid_dialog_response(
         request, OCCURRENCE_TEMPLATE, context, {error.field: error.message}
     )
+
+
+def stale_occurrence_response(exc: recurring_svc.StaleOccurrenceError) -> Response:
+    """409 with an error toast and a refetch: the occurrence on screen is no longer the next one."""
+    response = Response(status_code=409, content=str(exc))
+    trigger(
+        response,
+        Event.LEDGER_STALE,
+        Event.TODAY_STALE,
+        toast=toast_payload("error", str(exc)),
+    )
+    return response
+
+
+def promoted_response(request: Request) -> Response:
+    """The success response of a recurring promote: flash, stale events, refetch off the Ledger."""
+    response = saved_response(
+        request,
+        None,
+        {},
+        message="Recurring occurrence promoted",
+        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
+    )
+    refresh_unless_on(request, response, LEDGER_PATH)
+    return response
