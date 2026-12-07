@@ -40,7 +40,7 @@ def test_pr_gate_is_the_only_required_check() -> None:
     assert jobs["e2e"]["name"] == E2E_JOB_NAME
     assert _required_checks() == ("pr-gate",)
     pr = yaml.safe_load((REPO_ROOT / ".github/workflows/pr.yml").read_text())
-    assert "pr-gate" in pr["jobs"]
+    assert pr["jobs"]["pr-gate"]["name"] == "pr-gate"
 
 
 def test_e2e_runs_on_pull_requests_through_pr_workflow() -> None:
