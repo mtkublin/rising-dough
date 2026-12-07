@@ -6,7 +6,6 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
-import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -178,24 +177,20 @@ def test_no_runtime_310_constructs(path: Path) -> None:
         assert type(node).__name__ != "Match", f"{path.name}: match statement"
 
 
-def _python39() -> str | None:
-    for candidate in ("/usr/bin/python3", shutil.which("python3.9") or ""):
-        if not candidate or not Path(candidate).exists():
-            continue
-        out = subprocess.run(  # noqa: S603 - fixed interpreter probe
-            [candidate, "-c", "import sys;print(sys.version_info[:2] == (3, 9))"],
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout.strip()
-        if out == "True":
-            return candidate
-    return None
+def _has_python39() -> bool:
+    if not Path("/usr/bin/python3").exists():
+        return False
+    out = subprocess.run(
+        ["/usr/bin/python3", "-c", "import sys;print(sys.version_info[:2] == (3, 9))"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    return out == "True"
 
 
 def test_pre_tool_denies_under_python_39(tmp_path: Path) -> None:
-    python39 = _python39()
-    if python39 is None:
+    if not _has_python39():
         pytest.skip("no Python 3.9 interpreter")
     payload = {
         "agent_type": "implementer",
@@ -205,8 +200,9 @@ def test_pre_tool_denies_under_python_39(tmp_path: Path) -> None:
         "agent_id": "py39",
         "cwd": str(tmp_path),
     }
-    proc = subprocess.run(  # noqa: S603 - fixed interpreter and repo script
-        [python39, str(ROOT / "scripts/ci/agent_guard.py"), "pre-tool"],
+    proc = subprocess.run(
+        ["/usr/bin/python3", "scripts/ci/agent_guard.py", "pre-tool"],
+        cwd=ROOT,
         input=json.dumps(payload),
         capture_output=True,
         text=True,
