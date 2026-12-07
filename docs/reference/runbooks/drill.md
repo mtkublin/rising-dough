@@ -21,7 +21,7 @@ A manual dispatch is already a human action, so a required reviewer on the `dril
 
 ## Drill lock and the release
 
-`drill-lock` (check a) also counts active `release.yml` runs, so a release run that holds the group (drill, or waiting at the `tf-apply-prod` approval) blocks an explore drill. The reverse also holds: a kept explore drill (VM up, until its TTL) makes the release drill fail at `drill-lock` (fails closed). Destroy it first (`drill-destroy.yml`) or wait for the sweeper, then re-run the failed jobs of the release. The caller run is excluded by its run id, so a release never blocks itself.
+`drill-lock` (check a) also counts active `release.yml` runs, so a release run that holds the group (drill, or waiting at the `tf-apply-prod` approval) blocks an explore drill. The reverse also holds: a kept explore drill (VM up, until its TTL) makes the release drill fail at `drill-lock` (fails closed). Destroy it (`drill-destroy.yml`) or wait for the sweeper, then re-run the failed jobs. A release never blocks itself (own run id excluded).
 
 ## No PR drill
 

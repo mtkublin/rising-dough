@@ -35,17 +35,14 @@ The `drill` job of `release.yml` calls `drill.yml` (`mode=upgrade`) with the rel
 - Host drift: the prod VM's cloud-init predates the baseline, the drill VM gets the baseline tag's cloud-init.
 - A fresh boot of the release. That is covered by `mode=explore`, the replace rehearsal and the monthly restore drill.
 
-**No PR drill.** A deploy-breaking change merges on a green PR check and shows at the next release drill, which blocks that release until the fix is on `main` (accepted, ADR-0176 section 2).
-
 **How to run.** It starts with the release. To re-run after a fix, re-run the failed jobs of the `release.yml` run, or `gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z`. Check the `drill` group is idle first:
 
 ```sh
 gh run list --workflow drill.yml --status in_progress --status queued   # expect none: one drill at a time (group `drill`)
 ```
 
-**How to read a failure.** The failing job of the called `drill.yml` names the phase: `baseline`/`apply-baseline`/`smoke-baseline`, `seed`, `detect`/`apply-upgrade`/`converge`/`verify`, `apply-rollback`/`verify-rollback`. A baseline failure is not the release's fault (the prod version itself no longer deploys cleanly) but it still blocks the release. Teardown runs in every case; a failed teardown fails the run, and the sweeper is the backstop.
+**How to read a failure.** The failing job of the called `drill.yml` names the phase: `baseline`/`apply-baseline`/`smoke-baseline`, `seed`, `detect`/`apply-upgrade`/`converge`/`verify`, `apply-rollback`/`verify-rollback`. A baseline failure is not the release's fault but still blocks it. Teardown runs in every case; a failed teardown fails the run, and the sweeper is the backstop.
 
-**Measured:** 18 to 25 min per drill on the old PR gate (run 45281705301 in place, 45257355759 replacement), which included CI and a build; the release drill budget is 15 min excluding queue (ADR-0176).
 
 ## Procedure
 
