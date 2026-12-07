@@ -224,7 +224,15 @@ def test_stop_decision() -> None:
     assert guard.decide_stop(False, False, "done for now") is None
     assert guard.decide_stop(True, True, "done for now") is None
     assert guard.decide_stop(True, False, "Merged UR04g.") == guard.STOP_REASON
-    assert guard.decide_stop(True, False, "Merged UR04g.\nRUN-STATE: waiting UR09a, UR10b") is None
+    assert (
+        guard.decide_stop(
+            True,
+            False,
+            "Merged UR04g.\nRUN-STATE: waiting merged=1 in-flight=2 queued=0 "
+            "blocked=0 questions=0 UR09a",
+        )
+        is None
+    )
     assert guard.decide_stop(True, False, "RUN-STATE: maybe") == guard.STOP_REASON
 
 
@@ -244,7 +252,16 @@ def test_run_stop_reads_the_transcript(tmp_path: Path, monkeypatch: pytest.Monke
     path = _transcript(tmp_path, records)
     payload = {"session_id": "s2", "transcript_path": str(path)}
     assert guard.run_stop(payload) == guard.STOP_REASON
-    assert guard.run_stop({**payload, "last_assistant_message": "RUN-STATE: done"}) is None
+    assert (
+        guard.run_stop(
+            {
+                **payload,
+                "last_assistant_message": "RUN-STATE: done merged=1 in-flight=0 queued=0 "
+                "blocked=0 questions=0",
+            }
+        )
+        is None
+    )
     assert guard.run_stop({**payload, "agent_type": "implementer"}) is None
     empty = tmp_path / "plain"
     empty.mkdir()

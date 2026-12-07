@@ -168,10 +168,18 @@ an agent commits it). Mutation: weekly `mutation.yml`.
   A completion notification can fail to arrive; the watcher re-invokes you to check worktrees,
   then merge and dispatch. Never end a turn whose only in-flight work is one agent waiting on
   its own background job. An operator question is answered in the same turn.
-- **`RUN-STATE` line.** End every turn of a run with one line: `RUN-STATE: waiting <agents and
-  jobs in flight>`, `question <for the operator>` (human contract, §2), `blocked <why>`,
-  `paused` (the operator asked) or `done`. The guard's stop hook refuses, once, a turn that ends
-  without it.
+- **`RUN-STATE` line.** End every turn of a run with one line, the state word then the counts
+  exactly as `just orch status --line --run <run>` prints them, then free text:
+  `RUN-STATE: waiting merged=3 in-flight=2 queued=5 blocked=0 questions=1 <agents and jobs in
+  flight>`. State words: `waiting`, `question <for the operator>` (human contract, §2),
+  `blocked <why>`, `paused` (the operator asked) and `done`; every word needs the counts.
+  The guard's stop hook refuses, once, a turn that ends without the counts and names the
+  command to run.
+- **Task list.** One `TaskCreate` per item at dispatch; `TaskUpdate` on each stage move
+  (queued, in-flight, review, merged, blocked), so the operator sees the run without asking.
+- **Status line (optional, doc only).** A Claude Code `statusLine` command that runs
+  `just orch status --line --run <run>` shows the counts in the terminal footer; add it to your
+  own user settings, the repo settings are not changed.
 
 ## 7. Step 3: review and merge, item by item (do not wait for the wave)
 
