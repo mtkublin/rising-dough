@@ -77,7 +77,7 @@ From the [#201 comment](https://github.com/mtkublin/rising-dough/issues/201#issu
 1. `SubagentStop` input has `agent_transcript_path`, `agent_type` and `stop_hook_active`; it can block once. YES.
 2. `PreToolUse` `updatedInput` is documented, its effect on the subagent worktree check is not. PARTLY: no item relies on a rewrite.
 3. `SessionStart` supports matcher `compact` and plain-stdout context injection. YES.
-4. `gh event listen` exists in gh 2.105.0 (check-suite events, `--timeout`); keep a `gh run list` fallback. YES.
+4. `gh event listen` exists in gh 2.105.0, but on this account it returns `HTTP 403: Event subscriptions are not enabled for this account` (preview). The run watcher polls `gh run list` instead. NO.
 
 ## Operator decisions
 
