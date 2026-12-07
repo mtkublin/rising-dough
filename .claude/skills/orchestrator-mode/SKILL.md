@@ -103,6 +103,7 @@ before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refus
 9. Charter: the run's risk classes are declared at Step 0 (`just orch charter set ...`); an item
    that needs an undeclared class is not dispatched in this run.
 10. Show the wave table (item, role, model, owned files, wave, numbers). In auto mode show it and go on.
+11. CI and drill forensics (log reading, failed-run triage) go to an `explorer`, not the orchestrator's own context; an infra item (owned files in `infra-drill-workflows`) needs its issue's System model field filled before dispatch.
 
 ## 5. Step 2: dispatch
 
