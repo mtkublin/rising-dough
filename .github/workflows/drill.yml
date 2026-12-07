@@ -144,6 +144,16 @@ jobs:
       - name: Acquire drill lock
         run: python3 scripts/ci/drill_lock.py
 
+  # T-CS28: the upgrade drill lints Terraform here, beside the lock and the baseline
+  # lookup, instead of in front of the baseline apply (explore lints in its own apply).
+  lint:
+    name: fmt + validate + lint
+    needs: drill-lock
+    if: ${{ inputs.mode == 'upgrade' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/terraform-lint.yml
+
   ci:
     name: ci
     needs: drill-lock
@@ -190,9 +200,11 @@ jobs:
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
           echo "image: ${ref}" >> "$GITHUB_STEP_SUMMARY"
 
+  # T-CS28: beside `image`, not behind it (an upgrade call has no build, so the expiry is
+  # computed right after the lock); explore still waits for its ci and build, as before.
   ttl:
     name: compute expiry
-    needs: image
+    needs: [drill-lock, build]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -381,7 +393,7 @@ jobs:
   # Phase baseline: the tag's Terraform and templates plus its signed image (ADR-0149 §2).
   apply-baseline:
     name: terraform apply (baseline)
-    needs: [baseline, ttl]
+    needs: [baseline, image, ttl, lint]
     if: ${{ inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
@@ -389,6 +401,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/terraform.yml
     with:
+      lint: false  # T-CS28: the `lint` job above lints once, beside the baseline lookup
       env: drill
       terraform_ref: ${{ needs.baseline.outputs.tag }}
       image_ref: ${{ needs.baseline.outputs.ref }}
@@ -517,7 +530,7 @@ jobs:
   # (ungated `drill-plan`, never applied).
   detect:
     name: detect VM replacement (plan)
-    needs: [image, ttl, seed]
+    needs: [image, ttl, apply-baseline]  # T-CS28: plans while the baseline boots (state only)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: drill-plan
@@ -759,7 +772,7 @@ jobs:
           target-url: ${{ env.TARGET_URL }}
           generation: ${{ needs.apply-upgrade.outputs.host_config_generation }}
           image-ref: ${{ needs.apply-upgrade.outputs.host_image_ref }}
-          ready-attempts: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' && '180' || '60' }}
+          ready-attempts: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' && '360' || '120' }}
           require-restore: ${{ needs.apply-upgrade.outputs.server_replaced == 'true' }}
 
       # In place the writer survives the restart: stop it so its last committed row is known.
@@ -974,6 +987,7 @@ jobs:
       - apply-baseline
       - smoke-baseline
       - seed
+      - detect
       - writer-started
       - apply-upgrade
       - converge
