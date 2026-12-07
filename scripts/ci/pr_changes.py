@@ -1,7 +1,7 @@
 """PR classifier and aggregate gate verdict for `pr.yml` (ADR-0177 section 3).
 
 Subcommands (stdlib only: the workflow runs it on a bare runner):
-  classify --base SHA --head SHA   print `docs-only=`, `frontend=`, `image=`, `python=` lines
+  classify --base SHA --head SHA   print `docs-only=` `frontend=` `image=` `python=` `terraform=`
                                    (append them to $GITHUB_OUTPUT). Fails closed: an empty
                                    diff or a git error sets every output except `docs-only`
                                    to true; an unknown path is never docs-only.
@@ -13,6 +13,8 @@ Outputs:
   frontend   templates, static assets, visual or e2e suites, the design handoff, npm files.
   image      Dockerfile, pyproject.toml, uv.lock, src/, migrations/, the entrypoint.
   python     any change that is not docs-only (code, tests, config, workflows).
+  terraform  terraform/, the terraform workflows or the terraform-env action (T-CS16);
+             true for "everything" (the workflow dir is an everything prefix).
 The `ci` job always runs: architecture guards read the docs. Workflow, justfile and this
 script count as "everything".
 """
@@ -53,6 +55,11 @@ IMAGE_PREFIXES = (
     "migrations/",
     "deploy/docker-entrypoint.sh",
 )
+TERRAFORM_PREFIXES = (
+    "terraform/",
+    ".github/workflows/terraform",
+    ".github/actions/terraform-env/",
+)
 FAILING = frozenset({"failure", "cancelled"})
 
 
@@ -68,13 +75,20 @@ def classify(files: Iterable[str]) -> dict[str, bool]:
     """Output flags for the changed paths; no paths means run everything."""
     paths = [f for f in (p.strip() for p in files) if f]
     if not paths or any(p.startswith(EVERYTHING_PREFIXES) for p in paths):
-        return {"docs-only": False, "frontend": True, "image": True, "python": True}
+        return {
+            "docs-only": False,
+            "frontend": True,
+            "image": True,
+            "python": True,
+            "terraform": True,
+        }
     docs_only = all(_is_doc(p) for p in paths)
     return {
         "docs-only": docs_only,
         "frontend": any(p.startswith(FRONTEND_PREFIXES) for p in paths),
         "image": any(p.startswith(IMAGE_PREFIXES) for p in paths),
         "python": not docs_only,
+        "terraform": any(p.startswith(TERRAFORM_PREFIXES) for p in paths),
     }
 
 
