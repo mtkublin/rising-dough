@@ -17,7 +17,7 @@ Current rules. Why and history: [ADR-0027](../adr/0027-frontend-toolchain-harden
 ## Visual regression
 
 - The suite is `tests/visual/`, run by `visual.yml` in the digest-pinned Playwright container, Linux only; baselines are regenerated only there (`workflow_dispatch` with `update_baselines`, or `just visual-update`), never on a laptop host. A missing baseline fails in CI. Baseline rules, tolerance (`MAX_DIFF_PIXEL_RATIO = 0.001` in `tests/visual/test_snapshots.py`) and the required `visual-gate`: [ui-harness.md](ui-harness.md) "Visual baselines" (ADR-0027 amendment 2026-11-22).
-- `visual.yml` runs on pull requests (path-filtered by a `changes` job), weekly (Mondays) and on dispatch. The always-run `visual-gate` job auto-satisfies when no template, CSS, static JS or visual file changed; it is the required context (ADR-0027 amendment 2026-11-22; the same pattern as the drill-gate skip).
+- `visual.yml` runs on pull requests (path-filtered by a `changes` job), weekly (Mondays) and on dispatch. The always-run `visual-gate` job auto-satisfies when no template, CSS, static JS or visual file changed; it is the required context (ADR-0027 amendment 2026-11-22).
 - The container image pin is one value in `visual.yml`, the justfile and `uv.lock` (Playwright version equals the image tag); `tests/architecture/test_visual_image_pin.py` keeps them equal. `scripts/ci/visual_in_container.sh` is the single entry for CI, `just visual` and `just visual-update` (docker required, also on macOS).
 - The `visual` marker is excluded from default pytest (`-m "not visual"`).
 - `frontend-visual-audit` stays the primary frontend verification; visual regression is a secondary net (ADR-0027 §6).

@@ -1,6 +1,6 @@
-"""e2e runs on every PR to main (via pr.yml); its job is a required check (T-Q297, ADR-0177).
+"""e2e runs on every PR to main inside pr.yml; the one required check is ``pr-gate`` (ADR-0177).
 
-The job name is the status-check context of the ``protect-main`` ruleset, so it must equal the
+``pr-gate`` is the status-check context of the ``protect-main`` ruleset, so it must be the only
 entry in ``scripts/check_github_settings.py`` ``REQUIRED_CHECKS`` (the operator-run G17b check).
 """
 
@@ -33,12 +33,14 @@ def _required_checks() -> tuple[str, ...]:
     raise AssertionError("REQUIRED_CHECKS not found")
 
 
-def test_e2e_job_name_is_a_required_check() -> None:
+def test_pr_gate_is_the_only_required_check() -> None:
     jobs = _workflow()["jobs"]
     assert isinstance(jobs, dict)
 
     assert jobs["e2e"]["name"] == E2E_JOB_NAME
-    assert E2E_JOB_NAME in _required_checks()
+    assert _required_checks() == ("pr-gate",)
+    pr = yaml.safe_load((REPO_ROOT / ".github/workflows/pr.yml").read_text())
+    assert "pr-gate" in pr["jobs"]
 
 
 def test_e2e_runs_on_pull_requests_through_pr_workflow() -> None:
