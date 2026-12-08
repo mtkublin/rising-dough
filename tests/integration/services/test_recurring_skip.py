@@ -12,7 +12,7 @@ from budget_planner import clock
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
-from budget_planner.domain.recurring import NewRecurringRule
+from budget_planner.domain.recurring import NewRecurringOverride, NewRecurringRule
 from budget_planner.repositories import (
     accounts as accounts_repo,
     audit as audit_repo,
@@ -189,3 +189,98 @@ def test_skip_off_cadence_next_due_keeps_override_and_advances(
     assert new_due == FEB
     assert _next_due(conn, rule_id) == FEB
     assert _overrides(conn, rule_id) == [(off, OverrideState.SKIPPED)]
+
+
+def _ended_rule(conn: sqlite3.Connection, user_id: int, account_id: int, category_id: int) -> int:
+    rule = recurring_repo.create_rule(
+        conn,
+        user_id,
+        NewRecurringRule(
+            start_date=JAN,
+            end_date=FEB,
+            category_id=category_id,
+            account_id=account_id,
+            default_amount=100,
+            cadence=Cadence.MONTHLY,
+        ),
+    )
+    return rule.id
+
+
+def test_undo_of_deactivating_skip_reactivates_rule(
+    conn: sqlite3.Connection, make_account: Callable[..., int], make_category: Callable[..., int]
+) -> None:
+    rid = _ended_rule(conn, USER_ID, make_account(), make_category())
+    skip_occurrence(conn, USER_ID, rid, JAN)
+    assert skip_occurrence(conn, USER_ID, rid, FEB) is None
+    ended = recurring_repo.find_rule(conn, USER_ID, rid)
+    assert ended is not None
+    assert ended.active is False
+    audits = _audit_ops(conn, "recurring_rule", rid)
+
+    assert undo_skip(conn, USER_ID, rid, FEB) == FEB
+
+    rule = recurring_repo.find_rule(conn, USER_ID, rid)
+    assert rule is not None
+    assert (rule.active, rule.next_due) == (True, FEB)
+    assert _overrides(conn, rid) == [(JAN, OverrideState.SKIPPED)]
+    assert _audit_ops(conn, "recurring_rule", rid) == [*audits, "update"]
+
+
+def test_undo_on_manually_deactivated_rule_still_raises(
+    conn: sqlite3.Connection, rule_id: int
+) -> None:
+    skip_occurrence(conn, USER_ID, rule_id, JAN)
+    recurring_repo.deactivate_rule(conn, USER_ID, rule_id)
+    with pytest.raises(rec_svc.InactiveRecurringError):
+        undo_skip(conn, USER_ID, rule_id, JAN)
+    assert _overrides(conn, rule_id) == [(JAN, OverrideState.SKIPPED)]
+
+
+def test_skip_keeps_overridden_amount_and_undo_restores_it(
+    conn: sqlite3.Connection, rule_id: int
+) -> None:
+    recurring_repo.upsert_override(
+        conn,
+        USER_ID,
+        NewRecurringOverride(
+            rule_id=rule_id,
+            occurrence_date=FEB,
+            state=OverrideState.OVERRIDDEN,
+            amount_override=250,
+        ),
+    )
+    oid = _override_id(conn, rule_id, FEB)
+
+    skip_occurrence(conn, USER_ID, rule_id, FEB)
+    (skipped,) = recurring_repo.list_overrides_all(conn, USER_ID, rule_id)
+    assert (skipped.state, skipped.amount_override) == (OverrideState.SKIPPED, 250)
+
+    undo_skip(conn, USER_ID, rule_id, FEB)
+    (restored,) = recurring_repo.list_overrides_all(conn, USER_ID, rule_id)
+    assert (restored.id, restored.state, restored.amount_override) == (
+        oid,
+        OverrideState.OVERRIDDEN,
+        250,
+    )
+    assert _audit_ops(conn, "recurring_override", oid) == ["create", "update", "update"]
+    assert _next_due(conn, rule_id) == JAN
+
+
+def test_second_user_untouched_by_undo_reactivation(
+    conn: sqlite3.Connection, make_account: Callable[..., int], make_category: Callable[..., int]
+) -> None:
+    rid = _ended_rule(conn, USER_ID, make_account(), make_category())
+    conn.execute("INSERT INTO users(id, name) VALUES (?, 'other')", (OTHER_USER_ID,))
+    acct = accounts_repo.create(conn, OTHER_USER_ID, NewAccount(name="Theirs", currency="PLN"))
+    cat = categories_repo.create(
+        conn, OTHER_USER_ID, NewCategory(name="Theirs cat", direction=Direction.EXPENSE)
+    )
+    theirs = _ended_rule(conn, OTHER_USER_ID, acct.id, cat.id)
+    skip_occurrence(conn, USER_ID, rid, JAN)
+    skip_occurrence(conn, USER_ID, rid, FEB)
+    undo_skip(conn, USER_ID, rid, FEB)
+    other = recurring_repo.find_rule(conn, OTHER_USER_ID, theirs)
+    assert other is not None
+    assert (other.active, other.next_due) == (True, JAN)
+    assert recurring_repo.list_overrides_all(conn, OTHER_USER_ID, theirs) == []

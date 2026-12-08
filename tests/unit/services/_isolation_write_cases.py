@@ -407,6 +407,32 @@ def _case_is_skipped(conn: sqlite3.Connection, world: World) -> None:
     assert not recurring_skip.is_skipped(conn, OTHER_ID, world.owner.rule_id, EXPENSE_RULE_DUE)
 
 
+@covers("recurring_skip.override_on")
+def _case_override_on(conn: sqlite3.Connection, world: World) -> None:
+    recurring_repo.upsert_override(
+        conn,
+        OWNER_ID,
+        NewRecurringOverride(
+            rule_id=world.owner.rule_id,
+            occurrence_date=EXPENSE_RULE_DUE,
+            state=OverrideState.OVERRIDDEN,
+            amount_override=7,
+        ),
+    )
+    mine = recurring_skip.override_on(conn, OWNER_ID, world.owner.rule_id, EXPENSE_RULE_DUE)
+    assert mine is not None
+    assert mine.amount_override == 7
+    assert recurring_skip.override_on(conn, OTHER_ID, world.owner.rule_id, EXPENSE_RULE_DUE) is None
+
+
+@covers("recurring_skip.load_active_rule")
+def _case_load_active_rule(conn: sqlite3.Connection, world: World) -> None:
+    rule = recurring_skip.load_active_rule(conn, OWNER_ID, world.owner.rule_id)
+    assert rule.id == world.owner.rule_id
+    with pytest.raises(recurring_skip.RecurringNotFoundError):
+        recurring_skip.load_active_rule(conn, OTHER_ID, world.owner.rule_id)
+
+
 @covers("recurring_skip.ensure_skippable")
 def _case_ensure_skippable(conn: sqlite3.Connection, world: World) -> None:
     mine = _rule(conn, OWNER_ID, world.owner.rule_id)
