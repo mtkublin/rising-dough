@@ -1,0 +1,294 @@
+"""Ledger > Upcoming list service (T-LU12, F3.12a-g): the one call the router makes.
+
+Builds from ``occurrences.list_occurrences`` (every planned row and rule occurrence with
+its state) over an ``UpcomingRange``: an overdue group pinned first while the range
+includes today, then day groups by date ascending. Within a day: income, transfers, then
+outflows, largest base amount first. The day net excludes transfers and uses the Actual
+view's sign rule (``ledger_totals.signed_effect``) in base currency (ADR-0006, ADR-0008).
+Pure reads: ``today`` is an argument and nothing is written.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import sqlite3
+from dataclasses import dataclass
+from typing import Literal
+
+from budget_planner.domain.enums import Direction
+from budget_planner.domain.periods import UpcomingRange
+from budget_planner.services import upcoming_range
+from budget_planner.services.fx import FxUnavailableError
+from budget_planner.services.ledger_totals import signed_effect
+from budget_planner.services.occurrences import Occurrence, list_occurrences
+from budget_planner.services.recurring_formula import FormulaFx
+
+logger = logging.getLogger(__name__)
+
+UpcomingType = Literal["all", "planned", "recurring", "recurring_overridden"]
+
+# A cleared range starts today; overdue items older than this are still pinned (F3.12c).
+OVERDUE_LOOKBACK_DAYS = 366
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpcomingFilters:
+    """F3.12f filters; ``None`` / empty means no restriction. ``search`` matches the description."""
+
+    type: UpcomingType = "all"
+    category_id: int | None = None
+    account_id: int | None = None  # matches the source or the destination account
+    direction: Direction | None = None
+    search: str = ""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpcomingRow:
+    """One occurrence with its base-currency amount (``None`` when the FX rate is missing)."""
+
+    occurrence: Occurrence
+    base_amount: int | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpcomingDay:
+    """One day group; ``net_base`` excludes transfers (``None`` when a rate is missing)."""
+
+    day: dt.date
+    rows: tuple[UpcomingRow, ...]
+    net_base: int | None
+    is_today: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StateCounts:
+    """Number of listed rows per occurrence state."""
+
+    to_come: int = 0
+    due_today: int = 0
+    overdue: int = 0
+    promoted: int = 0
+    skipped: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpcomingHero:
+    """Range totals in base currency, transfers and skipped rows excluded (F3.12g).
+
+    ``in_base``/``out_base`` are magnitudes, ``net_base = in_base - out_base``.
+    ``still_to_come_base`` is the signed net of rows in state ``to_come`` + ``due_today``.
+    ``fx_incomplete`` is set when a row had no rate and was left out of the totals.
+    """
+
+    net_base: int
+    in_base: int
+    out_base: int
+    still_to_come_base: int
+    counts: StateCounts
+    fx_incomplete: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UpcomingView:
+    """Everything the Upcoming list renders for one range and filter set."""
+
+    range: UpcomingRange
+    overdue: tuple[UpcomingRow, ...]
+    days: tuple[UpcomingDay, ...]
+    hero: UpcomingHero
+    next_match_date: dt.date | None
+
+
+def _type_matches(o: Occurrence, kind: UpcomingType) -> bool:
+    if kind == "all":
+        return True
+    if kind == "planned":
+        return o.source == "planned"
+    return o.source == "recurring" and (kind == "recurring" or o.is_overridden)
+
+
+def _matches(o: Occurrence, f: UpcomingFilters) -> bool:
+    needle = f.search.strip().casefold()
+    return (
+        _type_matches(o, f.type)
+        and (f.category_id is None or o.category_id == f.category_id)
+        and (f.account_id is None or f.account_id in (o.account_id, o.dest_account_id))
+        and (f.direction is None or o.direction is f.direction)
+        and (not needle or needle in o.description.casefold())
+    )
+
+
+def _base(o: Occurrence, fx: FormulaFx) -> int | None:
+    try:
+        return fx.converter.to_base(
+            o.amount, fx.currency_by_account[o.account_id], o.effective_date
+        )
+    except FxUnavailableError:
+        logger.warning("no FX rate for %s on %s", o.account_id, o.effective_date)
+        return None
+
+
+def _signed_base(row: UpcomingRow) -> int | None:
+    o = row.occurrence
+    if o.is_transfer:
+        return 0
+    return None if row.base_amount is None else signed_effect(row.base_amount, o.direction)
+
+
+def _group_rank(o: Occurrence) -> int:
+    if o.is_transfer:
+        return 1
+    return 0 if o.direction is Direction.INCOME else 2
+
+
+def _order(row: UpcomingRow) -> tuple[int, int, int, int]:
+    o = row.occurrence
+    size = row.base_amount if row.base_amount is not None else o.amount
+    return (_group_rank(o), -size, o.rule_id or 0, o.planned_id or 0)
+
+
+def _day_net(rows: list[UpcomingRow]) -> int | None:
+    nets = [_signed_base(r) for r in rows]
+    return None if None in nets else sum(n for n in nets if n is not None)
+
+
+def _hero(rows: list[UpcomingRow]) -> UpcomingHero:
+    in_base = out_base = still = 0
+    incomplete = False
+    for r in rows:
+        state = r.occurrence.state
+        if state == "skipped":
+            continue
+        signed = _signed_base(r)
+        if signed is None:
+            incomplete = True
+            continue
+        if signed > 0:
+            in_base += signed
+        else:
+            out_base -= signed
+        if state in ("to_come", "due_today"):
+            still += signed
+    states = [r.occurrence.state for r in rows]
+    counts = StateCounts(
+        to_come=states.count("to_come"),
+        due_today=states.count("due_today"),
+        overdue=states.count("overdue"),
+        promoted=states.count("promoted"),
+        skipped=states.count("skipped"),
+    )
+    return UpcomingHero(
+        net_base=in_base - out_base,
+        in_base=in_base,
+        out_base=out_base,
+        still_to_come_base=still,
+        counts=counts,
+        fx_incomplete=incomplete,
+    )
+
+
+def _next_match(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    fx: FormulaFx,
+    after: dt.date,
+    filters: UpcomingFilters,
+    today: dt.date,
+) -> dt.date | None:
+    """First matching date from ``after`` (a range end) up to the forecast horizon."""
+    horizon_end = upcoming_range.cleared(today).end
+    if after >= horizon_end:
+        return None
+    found = [
+        o.effective_date
+        for o in list_occurrences(conn, user_id, fx=fx, start=after, end=horizon_end, today=today)
+        if _matches(o, filters)
+    ]
+    return min(found, default=None)
+
+
+def _day_groups(rows: list[UpcomingRow], today: dt.date) -> tuple[UpcomingDay, ...]:
+    by_day: dict[dt.date, list[UpcomingRow]] = {}
+    for r in rows:
+        by_day.setdefault(r.occurrence.effective_date, []).append(r)
+    return tuple(
+        UpcomingDay(
+            day=day,
+            rows=tuple(sorted(items, key=_order)),
+            net_base=_day_net(items),
+            is_today=day == today,
+        )
+        for day, items in sorted(by_day.items())
+    )
+
+
+def _collect_rows(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    fx: FormulaFx,
+    range: UpcomingRange,
+    filters: UpcomingFilters,
+    today: dt.date,
+) -> list[UpcomingRow]:
+    """Matching rows in the range, plus older overdue ones while the range includes today."""
+    pinned = range.start <= today < range.end
+    start = (
+        min(range.start, today - dt.timedelta(days=OVERDUE_LOOKBACK_DAYS))
+        if pinned
+        else range.start
+    )
+    return [
+        UpcomingRow(occurrence=o, base_amount=_base(o, fx))
+        for o in list_occurrences(conn, user_id, fx=fx, start=start, end=range.end, today=today)
+        if _matches(o, filters)
+        and (o.effective_date >= range.start or (pinned and o.state == "overdue"))
+    ]
+
+
+def build_upcoming(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    fx: FormulaFx,
+    range: UpcomingRange,
+    filters: UpcomingFilters,
+    today: dt.date,
+) -> UpcomingView:
+    """Return the Upcoming view data for ``range`` and ``filters`` (F3.12a-g).
+
+    The overdue group (state ``overdue``, F3.12c) is listed first only while the range
+    includes today, and then also holds overdue items dated before the range start (a
+    cleared range starts today). Other rows are grouped by effective date inside the
+    range. "Still to come" is ``to_come`` + ``due_today``. With a search and no match in
+    the range, ``next_match_date`` is the first matching date from the range end to the
+    forecast horizon (``upcoming_range.cleared``), else ``None``.
+    """
+    pinned = range.start <= today < range.end
+    rows = _collect_rows(conn, user_id, fx=fx, range=range, filters=filters, today=today)
+    pinned_rows = [r for r in rows if pinned and r.occurrence.state == "overdue"]
+    overdue = tuple(sorted(pinned_rows, key=lambda r: (r.occurrence.effective_date, *_order(r))))
+    days = _day_groups([r for r in rows if r not in pinned_rows], today)
+    next_match = None
+    if filters.search.strip() and not rows:
+        next_match = _next_match(
+            conn, user_id, fx=fx, after=range.end, filters=filters, today=today
+        )
+    return UpcomingView(
+        range=range, overdue=overdue, days=days, hero=_hero(rows), next_match_date=next_match
+    )
+
+
+__all__ = [
+    "OVERDUE_LOOKBACK_DAYS",
+    "StateCounts",
+    "UpcomingDay",
+    "UpcomingFilters",
+    "UpcomingHero",
+    "UpcomingRow",
+    "UpcomingType",
+    "UpcomingView",
+    "build_upcoming",
+]
