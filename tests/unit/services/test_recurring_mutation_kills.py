@@ -37,7 +37,7 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.repositories._unaudited import set_next_due
-from budget_planner.services import recurring as rec_svc
+from budget_planner.services import occurrences as occurrences_svc, recurring as rec_svc
 from budget_planner.services._promotion import ValidationError
 from tests.formula_fx_support import formula_fx_of
 from tests.recurring_support import due_of
@@ -787,9 +787,11 @@ def test_linked_occurrence_keys_only_unpromoted_linked_rows(
     )
     planned_repo.stamp_promotion(conn, USER_ID, promoted_id, txn.id)
 
-    assert rec_svc.linked_occurrence_keys(conn, USER_ID) == frozenset({(rule_id, date(2026, 1, 5))})
+    assert occurrences_svc.linked_occurrence_keys(conn, USER_ID) == frozenset(
+        {(rule_id, date(2026, 1, 5))}
+    )
     _seed_second_user(conn)
-    assert rec_svc.linked_occurrence_keys(conn, OTHER_USER_ID) == frozenset()
+    assert occurrences_svc.linked_occurrence_keys(conn, OTHER_USER_ID) == frozenset()
 
 
 # ---------------------------------------------------------------------------

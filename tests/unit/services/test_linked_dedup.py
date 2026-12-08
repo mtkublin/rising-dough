@@ -19,7 +19,7 @@ from budget_planner.services import (
     account_planned as ap,
     budget as bs,
     forecast_events,
-    recurring as recurring_svc,
+    occurrences as occurrences_svc,
 )
 from tests.formula_fx_support import formula_fx_of
 
@@ -124,7 +124,7 @@ def test_linked_occurrence_keys_ignores_unlinked(
     conn: sqlite3.Connection, ids: dict[str, int]
 ) -> None:
     _planned(conn, ids, OCC, linked=False)
-    assert recurring_svc.linked_occurrence_keys(conn, USER_ID) == frozenset()
+    assert occurrences_svc.linked_occurrence_keys(conn, USER_ID) == frozenset()
 
     _planned(conn, ids, OCC, linked=True)
-    assert recurring_svc.linked_occurrence_keys(conn, USER_ID) == frozenset({(ids["rule"], OCC)})
+    assert occurrences_svc.linked_occurrence_keys(conn, USER_ID) == frozenset({(ids["rule"], OCC)})
