@@ -5,10 +5,8 @@ The pure-function surface (``generate_occurrences`` / ``apply_overrides`` /
 the rule and its overrides and pass them in. Downstream consumers (planned
 log, forecast, recurring router) call :func:`expand` as a one-liner.
 
-T-118 adds the promotion lifecycle (ADR-0038): ``advance_next_due`` +
-``first_due_on_or_after`` are pure cadence helpers; ``promote_recurring`` +
-``skip_and_advance`` orchestrate single-DB-transaction mutations against the
-recurring repository, the transactions repository, and the audit log.
+T-118 adds the promotion lifecycle (ADR-0038); ``promote_recurring``,
+``skip_occurrence`` and ``undo_skip`` are single-DB-transaction mutations.
 """
 
 from __future__ import annotations
@@ -21,7 +19,6 @@ from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.enums import Direction, OverrideState
-from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import (
     NewRecurringOverride,
@@ -80,21 +77,18 @@ from budget_planner.services.recurring_rules import (
     update_rule,
     upsert_override,
 )
-
+from budget_planner.services.recurring_skip import (
+    InactiveRecurringError,
+    RecurringNotFoundError,
+    StaleOccurrenceError,
+    ensure_skippable,
+    is_skipped,
+    recompute_next_due,
+)
 
 # ---------------------------------------------------------------------------
 # Promotion edit DTO + error classes
 # ---------------------------------------------------------------------------
-class RecurringNotFoundError(LookupError):
-    """Raised when the rule_id does not exist (or is soft-deleted)."""
-
-
-class InactiveRecurringError(RuntimeError):
-    """Raised when attempting to promote an inactive (deactivated) rule."""
-
-
-class StaleOccurrenceError(ConflictError):
-    """The occurrence a skip or promote acted on is not the rule's ``next_due`` (T-MT13)."""
 
 
 def expand(
@@ -107,9 +101,6 @@ def expand(
     return apply_overrides(generate_occurrences(rule, range_start, range_end), overrides)
 
 
-# ---------------------------------------------------------------------------
-# T-118: pure next-due helpers
-# ---------------------------------------------------------------------------
 # T-118 / T-Q211: pure next-due helpers (ADR-0038 amendment 2026-11-21)
 # ---------------------------------------------------------------------------
 def default_day_of_month(start_date: dt.date, day_of_month: int | None) -> int:
@@ -190,7 +181,7 @@ def promote_recurring(
             operation_date=operation_date,
         )
         txn = create_promoted_transaction(conn, user_id, new_txn)
-        _advance_rule(conn, user_id, rule, due_date, last_promoted_date=due_date)
+        _apply_next_due(conn, user_id, rule, floor=due_date, last_promoted_date=due_date)
         if match is not None:
             # ADR-0046: soft-consume (stamp the txn id) so formula history keeps seeing it.
             mark_override_promoted(conn, user_id, match.id, txn_id=txn.id)
@@ -230,16 +221,6 @@ def _validated_promotion_txn(
         promoted_from_recurring_rule_id=rule.id,
         promoted_from_recurring_date=due_date,
     )
-
-
-def _load_active_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
-    """Load a live, active rule or raise the matching not-found / inactive error."""
-    rule = recurring_repo.find_rule(conn, user_id, rule_id)
-    if rule is None:
-        raise RecurringNotFoundError(rule_id)
-    if not rule.active:
-        raise InactiveRecurringError(rule_id)
-    return rule
 
 
 def _promotion_values(
@@ -284,26 +265,33 @@ def _promotion_values(
     return amount, description, operation_date
 
 
-def _advance_rule(
+def _load_active_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Load a live, active rule or raise the matching not-found / inactive error."""
+    rule = recurring_repo.find_rule(conn, user_id, rule_id)
+    if rule is None:
+        raise RecurringNotFoundError(rule_id)
+    if not rule.active:
+        raise InactiveRecurringError(rule_id)
+    return rule
+
+
+def _apply_next_due(
     conn: sqlite3.Connection,
     user_id: int,
     rule: RecurringRule,
-    due_date: dt.date,
     *,
+    floor: dt.date,
     last_promoted_date: dt.date | None,
-) -> None:
-    """Move ``next_due`` past ``due_date`` or deactivate the rule when it ended."""
-    new_next_due = advance_next_due(rule, due_date)
+) -> dt.date | None:
+    """Recompute and persist ``next_due`` (or deactivate an ended rule); returns the new value."""
+    new_next_due = recompute_next_due(conn, user_id, rule, floor=floor)
     if new_next_due is None:
         set_inactive(conn, user_id, rule.id)
     else:
         set_next_due(
-            conn,
-            user_id,
-            rule.id,
-            next_due=new_next_due,
-            last_promoted_date=last_promoted_date,
+            conn, user_id, rule.id, next_due=new_next_due, last_promoted_date=last_promoted_date
         )
+    return new_next_due
 
 
 def _audit_rule_update(conn: sqlite3.Connection, user_id: int, prev: RecurringRule) -> None:
@@ -320,6 +308,62 @@ def _audit_rule_update(conn: sqlite3.Connection, user_id: int, prev: RecurringRu
     )
 
 
+def _refresh_next_due(
+    conn: sqlite3.Connection, user_id: int, rule: RecurringRule, *, floor: dt.date
+) -> dt.date | None:
+    """Recompute ``next_due`` from ``floor``; audit the rule only when it changed."""
+    new_next_due = _apply_next_due(
+        conn, user_id, rule, floor=floor, last_promoted_date=rule.last_promoted_date
+    )
+    if new_next_due != rule.next_due:
+        _audit_rule_update(conn, user_id, rule)
+    return new_next_due
+
+
+def skip_occurrence(
+    conn: sqlite3.Connection,
+    user_id: int,
+    rule_id: int,
+    occurrence_date: dt.date,
+    *,
+    expected_due: dt.date | None = None,
+) -> dt.date | None:
+    """Keep a ``skipped`` override for any canonical occurrence and recompute ``next_due`` (D6).
+
+    ``expected_due`` (skip-next) must equal the rule's ``next_due`` else
+    ``StaleOccurrenceError``. A non-occurrence or already promoted date is a
+    ``ValidationError`` (422). Returns the new ``next_due`` (``None``: rule ended).
+    """
+    with db_transaction(conn):
+        rule = _load_active_rule(conn, user_id, rule_id)
+        if expected_due is not None and rule.next_due != expected_due:
+            raise StaleOccurrenceError(
+                f"{expected_due} is already handled; next occurrence is {rule.next_due}"
+            )
+        already_skipped = ensure_skippable(conn, user_id, rule, occurrence_date)
+        if not already_skipped:
+            recurring_repo.upsert_override(
+                conn,
+                user_id,
+                NewRecurringOverride(
+                    rule_id=rule_id, occurrence_date=occurrence_date, state=OverrideState.SKIPPED
+                ),
+            )
+        return _refresh_next_due(conn, user_id, rule, floor=rule.next_due)
+
+
+def undo_skip(
+    conn: sqlite3.Connection, user_id: int, rule_id: int, occurrence_date: dt.date
+) -> dt.date | None:
+    """Delete the ``skipped`` override; ``next_due`` rewinds to it when earlier (F3.6)."""
+    with db_transaction(conn):
+        rule = _load_active_rule(conn, user_id, rule_id)
+        if not is_skipped(conn, user_id, rule_id, occurrence_date):
+            raise ValidationError(f"{occurrence_date.isoformat()} is not skipped")
+        recurring_repo.delete_override(conn, user_id, rule_id, occurrence_date)
+        return _refresh_next_due(conn, user_id, rule, floor=min(rule.next_due, occurrence_date))
+
+
 def skip_and_advance(
     conn: sqlite3.Connection,
     user_id: int,
@@ -327,37 +371,8 @@ def skip_and_advance(
     *,
     expected_due: dt.date,
 ) -> dt.date | None:
-    """Skip the next-due occurrence and advance ``next_due`` without promoting.
-
-    Writes a ``state=skipped`` override, advances ``next_due`` to the
-    following canonical occurrence (or deactivates the rule when the
-    advancement would exceed ``end_date``), and then deletes the just-
-    written skip override — its purpose is served by the advancement.
-    ``last_promoted_date`` is unchanged (a skip is not a promotion).
-    Returns the new ``next_due`` or ``None`` when the rule was deactivated.
-    """
-    # ADR-0137: guard reads and writes share one write-locked transaction.
-    with db_transaction(conn):
-        rule = _load_active_rule(conn, user_id, rule_id)
-        due_date = _require_due(rule, expected_due)
-        new_next_due = advance_next_due(rule, due_date)
-
-        # Record the skip (audit emitted by the override upsert path).
-        recurring_repo.upsert_override(
-            conn,
-            user_id,
-            NewRecurringOverride(
-                rule_id=rule_id,
-                occurrence_date=due_date,
-                state=OverrideState.SKIPPED,
-            ),
-        )
-        _advance_rule(conn, user_id, rule, due_date, last_promoted_date=rule.last_promoted_date)
-        # The skip override has served its purpose — remove it so the next
-        # occurrence isn't re-skipped if ``next_due`` ever cycles back.
-        recurring_repo.delete_override(conn, user_id, rule_id, due_date)
-        _audit_rule_update(conn, user_id, rule)
-    return new_next_due
+    """Skip the next-due occurrence (F3.9) via :func:`skip_occurrence`."""
+    return skip_occurrence(conn, user_id, rule_id, expected_due, expected_due=expected_due)
 
 
 # ---------------------------------------------------------------------------
@@ -773,6 +788,8 @@ __all__ = [
     "restore_progress",
     "rt_expand",
     "skip_and_advance",
+    "skip_occurrence",
+    "undo_skip",
     "update_rule",
     "upsert_override",
     "with_anchor_day",
