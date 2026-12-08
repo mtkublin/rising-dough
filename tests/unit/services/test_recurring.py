@@ -863,10 +863,10 @@ def test_skip_and_advance_advances_without_promotion(
     assert after.next_due == new_due
     # Skip is not a promotion: last_promoted_date must stay as it was.
     assert after.last_promoted_date == before.last_promoted_date
-    # The ephemeral skip override has been removed after advancing.
-    assert all(
-        o.occurrence_date != due for o in recurring_repo.list_overrides(conn, USER_ID, rule_id)
-    )
+    # D6: the skip override is kept (not deleted on advance).
+    assert [
+        (o.occurrence_date, o.state) for o in recurring_repo.list_overrides(conn, USER_ID, rule_id)
+    ] == [(due, OverrideState.SKIPPED)]
 
 
 def test_skip_and_advance_end_of_rule_deactivates(
@@ -1016,7 +1016,9 @@ def test_second_skip_for_same_occurrence_is_stale(
     assert after is not None
     assert after.next_due == date(2027, 2, 7)
     assert _rule_update_audits(conn, rule_id) == audits_before + 1
-    assert [o.occurrence_date for o in recurring_repo.list_overrides(conn, USER_ID, rule_id)] == []
+    assert [o.occurrence_date for o in recurring_repo.list_overrides(conn, USER_ID, rule_id)] == [
+        date(2027, 1, 7)
+    ]
 
 
 def test_second_promote_for_same_occurrence_is_stale(
