@@ -207,24 +207,48 @@ def test_signal_in_acquire_window_with_a_live_other_thread_leaves_no_lock(
     heavy.unlock(fd)
 
 
-def test_signal_at_start_of_cleanup_still_unlocks_and_restores_handlers(
+def _signal_on_first_restore(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SIGTERM to main at the first handler restore, i.e. inside `run`'s cleanup."""
+    real = signal.signal
+    seen: list[int] = []
+
+    def wrapper(sig: int, handler: Any) -> Any:
+        if getattr(handler, "__name__", "") != "handle" and not seen:
+            seen.append(sig)
+            _to_main(signal.SIGTERM)
+        return real(sig, handler)
+
+    monkeypatch.setattr(heavy.signal, "signal", wrapper)
+
+
+def test_signal_during_cleanup_after_success_is_not_swallowed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real_unlock = heavy.unlock
-
-    def signal_then_unlock(fd: int) -> None:
-        _to_main(signal.SIGTERM)
-        real_unlock(fd)
-
-    monkeypatch.setattr(heavy, "unlock", signal_then_unlock)
+    _signal_on_first_restore(monkeypatch)
     old_term = signal.getsignal(signal.SIGTERM)
     code = _run(tmp_path, [sys.executable, "-c", "pass"], 0.0, 4)
-    assert code == 0
+    monkeypatch.undo()
+    assert code == 128 + signal.SIGTERM
     assert signal.getsignal(signal.SIGTERM) is old_term
-    monkeypatch.setattr(heavy, "unlock", real_unlock)
     fd = heavy.try_lock(tmp_path / "p-heavy.lock")
     assert fd is not None
     heavy.unlock(fd)
+
+
+def test_signal_during_cleanup_after_timeout_keeps_75_and_restores_handlers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = heavy.try_lock(tmp_path / "p-heavy.lock")
+    assert held is not None
+    _signal_on_first_restore(monkeypatch)
+    old_term = signal.getsignal(signal.SIGTERM)
+    try:
+        code = _run(tmp_path, [sys.executable, "-c", "pass"], 99.0, 1, wait_min=0.0)
+        monkeypatch.undo()
+        assert code == heavy.EXIT_TIMEOUT
+        assert signal.getsignal(signal.SIGTERM) is old_term
+    finally:
+        heavy.unlock(held)
 
 
 def test_signal_right_after_popen_kills_the_child_and_frees_the_lock(

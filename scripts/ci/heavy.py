@@ -140,10 +140,12 @@ def run(
             if state["spawning"] or state["acquiring"] or state["closing"]:
                 return  # recorded; acted on once the window closes
             raise _InterruptedError(signum)
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(child.pid, signum)
+        if child.poll() is None:  # a reaped child's group id may already belong to someone else
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(child.pid, signum)
 
     old = {sig: signal.signal(sig, handle) for sig in _SIGNALS}
+    result = 0
     try:
         deadline = clock() + wait_min * 60
         fd = _acquire(
@@ -157,17 +159,18 @@ def run(
             sleep=sleep,
             state=state,
         )
-        if fd is None:
-            return EXIT_TIMEOUT
-        return _run_child(command, state)
+        result = EXIT_TIMEOUT if fd is None else _run_child(command, state)
     except _InterruptedError as stop:
-        return 128 + stop.signum
+        result = 128 + stop.signum
     finally:
         state["closing"] = True  # record-only: a signal here must not skip the unlock
         if state["fd"] is not None:
             unlock(state["fd"])
         for sig, handler in old.items():
             signal.signal(sig, handler)
+    if result == 0 and state["caught"]:
+        return 128 + state["caught"][0]  # a signal recorded during cleanup is not swallowed
+    return result
 
 
 def main(argv: Sequence[str]) -> int:
