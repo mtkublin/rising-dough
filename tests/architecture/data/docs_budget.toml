@@ -25,4 +25,5 @@ claude_md_words = 2131
 # 2026-12-07 T-OR24: merged main (#441, #460) into orch-remediation; measured on the merged tree
 # 2026-12-07 T-OR17: +2143 words, orchestrator procedure detail moved from SKILL.md (.claude/, not counted; 22 KB -> 5.9 KB) into reference/orchestration.md; net of two duplicate bullets removed there
 # 2026-12-08 T-CR05: +16 words (measured on the merged tree), v3.3.3 changelog line notes the app fix
-searchable_docs_words = 54780
+# 2026-12-08 T-CR01: +22 words (measured on the merged tree), v3.3.3 changelog line covers the full release
+searchable_docs_words = 54802
