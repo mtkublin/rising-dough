@@ -308,7 +308,7 @@ def _audit_rule_update(conn: sqlite3.Connection, user_id: int, prev: RecurringRu
     )
 
 
-def _refresh_next_due(
+def refresh_next_due(
     conn: sqlite3.Connection, user_id: int, rule: RecurringRule, *, floor: dt.date
 ) -> dt.date | None:
     """Recompute ``next_due`` from ``floor``; audit the rule only when it changed."""
@@ -349,7 +349,7 @@ def skip_occurrence(
                     rule_id=rule_id, occurrence_date=occurrence_date, state=OverrideState.SKIPPED
                 ),
             )
-        return _refresh_next_due(conn, user_id, rule, floor=rule.next_due)
+        return refresh_next_due(conn, user_id, rule, floor=rule.next_due)
 
 
 def undo_skip(
@@ -361,7 +361,7 @@ def undo_skip(
         if not is_skipped(conn, user_id, rule_id, occurrence_date):
             raise ValidationError(f"{occurrence_date.isoformat()} is not skipped")
         recurring_repo.delete_override(conn, user_id, rule_id, occurrence_date)
-        return _refresh_next_due(conn, user_id, rule, floor=min(rule.next_due, occurrence_date))
+        return refresh_next_due(conn, user_id, rule, floor=min(rule.next_due, occurrence_date))
 
 
 def skip_and_advance(
@@ -784,6 +784,7 @@ __all__ = [
     "occurrence_in_month",
     "pending_occurrences",
     "promote_recurring",
+    "refresh_next_due",
     "resolve_rule_amount",
     "restore_progress",
     "rt_expand",
