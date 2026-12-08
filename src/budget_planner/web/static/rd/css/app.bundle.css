@@ -5674,8 +5674,24 @@ form.htmx-request .rd-btn[type="submit"]::after {
     padding: 0 var(--space-3);
   }
 
+  /* Room between the arrows and the label; export drops to its own row */
+  .rd-up-period {
+    gap: var(--space-2);
+  }
+
   .rd-up-period .rd-ledger-head__export {
+    flex: 1 0 100%;
     margin-inline-start: 0;
+  }
+
+  /* From and to stack at full width so the date values are not cut off */
+  .rd-up-range-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rd-up-range-form__actions {
+    flex-wrap: wrap;
+    padding-inline-end: var(--space-1);
   }
 
   .rd-ledger--upcoming .rd-up-status,

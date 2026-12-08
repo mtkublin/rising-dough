@@ -33,6 +33,7 @@ horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, 
 ## Findings (none blocking, diagnostics are zero)
 
 1. Layout, 375 (light-375-picker.png, dark-375-this.png): the range bar is tight, the left arrow touches the "dec" label; in the picker the native date inputs are truncated ("01/12/20") and "apply range" abuts the right edge. Visual polish only.
+   Fixed in commit "fix(T-LU15): phone range bar and picker spacing": wider gaps in the range bar, export on its own row, from/to stacked full width, actions row wraps.
 2. Declared deviations confirmed: pay-period cells without year stepper, promote hidden on phone with state in the sub line, skipped-row "undo" present (disabled until T-LU17 per brief), no filter bar yet (T-LU16).
 
 Verdict: CLEAN on the blocking signals; finding 1 is a polish note for the implementer.
