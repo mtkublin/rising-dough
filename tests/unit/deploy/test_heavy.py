@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,14 @@ assert _spec is not None and _spec.loader is not None
 heavy = importlib.util.module_from_spec(_spec)
 sys.modules["heavy"] = heavy
 _spec.loader.exec_module(heavy)
+
+
+def _to_main(sig: int) -> None:
+    signal.pthread_kill(threading.main_thread().ident or 0, sig)
+
+
+def _no_spawn(*_a: object, **_kw: object) -> None:
+    pytest.fail("spawned")
 
 
 class Clock:
@@ -154,7 +163,7 @@ def test_signal_between_acquire_and_spawn_leaves_no_child_and_no_lock(
 
     def lock_then_signal(path: Path) -> int | None:
         fd = real_try_lock(path)
-        os.kill(os.getpid(), signal.SIGTERM)  # lands right after the acquire, before Popen
+        _to_main(signal.SIGTERM)  # lands right after the acquire, before Popen
         return int(fd) if fd is not None else None
 
     monkeypatch.setattr(heavy, "try_lock", lock_then_signal)
@@ -164,6 +173,34 @@ def test_signal_between_acquire_and_spawn_leaves_no_child_and_no_lock(
     assert code == 128 + signal.SIGTERM
     assert spawned == []
     assert signal.getsignal(signal.SIGTERM) is old_term
+    monkeypatch.setattr(heavy, "try_lock", real_try_lock)
+    fd = heavy.try_lock(tmp_path / "p-heavy.lock")
+    assert fd is not None
+    heavy.unlock(fd)
+
+
+def test_signal_in_acquire_window_with_a_live_other_thread_leaves_no_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The kernel may hand a process-directed signal to another thread (T-MT30)."""
+    stop = threading.Event()
+    other = threading.Thread(target=stop.wait, daemon=True)
+    other.start()
+    real_try_lock = heavy.try_lock
+
+    def lock_then_signal(path: Path) -> int | None:
+        fd = real_try_lock(path)
+        os.kill(os.getpid(), signal.SIGTERM)  # any thread may take it; the handler runs in main
+        return int(fd) if fd is not None else None
+
+    monkeypatch.setattr(heavy, "try_lock", lock_then_signal)
+    monkeypatch.setattr(heavy.subprocess, "Popen", _no_spawn)
+    try:
+        code = _run(tmp_path, [sys.executable, "-c", "pass"], 0.0, 4)
+    finally:
+        stop.set()
+        other.join()
+    assert code == 128 + signal.SIGTERM
     monkeypatch.setattr(heavy, "try_lock", real_try_lock)
     fd = heavy.try_lock(tmp_path / "p-heavy.lock")
     assert fd is not None
@@ -182,7 +219,7 @@ def test_signal_right_after_popen_kills_the_child_and_frees_the_lock(
         deadline = time.time() + 10
         while time.time() < deadline and not (pidfile.exists() and pidfile.read_text()):
             time.sleep(0.02)
-        os.kill(os.getpid(), signal.SIGTERM)  # inside the masked window
+        _to_main(signal.SIGTERM)  # inside the masked window
         return child
 
     monkeypatch.setattr(heavy.subprocess, "Popen", popen_then_signal)

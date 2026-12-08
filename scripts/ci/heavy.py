@@ -93,13 +93,16 @@ def _acquire(
     """The held lock fd (also in `state`, so `run` frees it), None after the wait ran out."""
     while True:
         for slot in range(1, slots(load(), cores()) + 1):
-            # a signal during the flock-to-store window would leak the fd: hold it back
-            mask = signal.pthread_sigmask(signal.SIG_BLOCK, _SIGNALS)
+            # A signal in the flock-to-store window would leak the fd. Masking is per thread (the
+            # kernel may deliver to another one), so the handler only records while `acquiring`.
+            state["acquiring"] = True
             try:
                 fd = try_lock(lock_path(lock_dir, plan, slot))
                 state["fd"] = fd
             finally:
-                signal.pthread_sigmask(signal.SIG_SETMASK, mask)  # pending signal fires here
+                state["acquiring"] = False
+            if state["caught"]:
+                raise _InterruptedError(state["caught"][0])  # fd is in `state`: `run` frees it
             if fd is not None:
                 return fd
         if clock() >= deadline:
@@ -121,14 +124,20 @@ def run(
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Handlers go in before the lock and the child; every path drops the lock in `finally`."""
-    state: dict[str, Any] = {"child": None, "caught": [], "fd": None, "spawning": False}
+    state: dict[str, Any] = {
+        "child": None,
+        "caught": [],
+        "fd": None,
+        "spawning": False,
+        "acquiring": False,
+    }
 
     def handle(signum: int, _frame: object) -> None:
         state["caught"].append(signum)
         child = state["child"]
         if child is None:
-            if state["spawning"]:
-                return  # recorded; `_run_child` forwards it once the child exists
+            if state["spawning"] or state["acquiring"]:
+                return  # recorded; acted on once the window closes
             raise _InterruptedError(signum)
         with contextlib.suppress(ProcessLookupError):
             os.killpg(child.pid, signum)
