@@ -22,9 +22,11 @@ You do the doc bookkeeping for one wave of an orchestrated run in budget_planner
 - Runtime: about 20 min of active time; the guard (`scripts/ci/agent_guard.py`) denies test runs and foreground waits for this role. Report what you have.
 - Copy values from the brief exactly. Never invent ids, shas, durations or counts; a missing value is `?` and goes under `LEFT`.
 - Keep the surrounding format: compare with the previous entries before you write.
-- Commit: `SKIP=pytest-fast PYTEST_WORKERS=2 git commit -F <msg file>` as a plain command, subject `docs(<ID>): <wave> bookkeeping` (body `Closes #n` only if the brief says). Never `--no-verify`.
+- Commit: `git commit -F <msg file>` as a plain command, subject `docs(<ID>): <wave> bookkeeping` (body `Closes #n` only if the brief says). Never `--no-verify`.
 - Before the commit: `git merge --no-edit <MAIN>`; resolve append-only conflicts keeping both sides.
 - Never open `data/budget.sqlite`. Autonomous; no confirmation questions.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

@@ -1,0 +1,1 @@
+{"jobs": [{"name": "drill (gate)", "status": "in_progress", "steps": [{"name": "Checkout", "status": "completed"}, {"name": "Wait for SSH on the drill host", "status": "in_progress"}, {"name": "terraform apply (drill)", "status": "pending"}]}]}

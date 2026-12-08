@@ -20,5 +20,8 @@ claude_md_words = 2131
 # 2026-12-07 RELDOCS (v3.3.1 release bookkeeping): audit records dated before the release deleted; measured on the merged tree
 # 2026-12-07 MERGEMAIN2 payday-fixes: merged main (#414 #415 #418 #407)
 # 2026-12-07 v3.3.2 release bookkeeping: +27 words (changelog line); no audit record predates the release (test_audit_records_current), so none deleted
+# 2026-12-07 T-OR02: +401 words, orchestrator run-lifecycle ADR draft, status lines and reference rules (ADR-0156 threshold: adr-new)
 # 2026-12-07 v3.3.3 release bookkeeping: +49 words (changelog line); no audit record predates the release
-searchable_docs_words = 52231
+# 2026-12-07 T-OR24: merged main (#441, #460) into orch-remediation; measured on the merged tree
+# 2026-12-07 T-OR17: +2143 words, orchestrator procedure detail moved from SKILL.md (.claude/, not counted; 22 KB -> 5.9 KB) into reference/orchestration.md; net of two duplicate bullets removed there
+searchable_docs_words = 54764
