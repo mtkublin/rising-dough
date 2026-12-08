@@ -2,7 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
-- 2026-12-07 v3.3.3: CI shape (ADR-0177): one pr.yml with the single required pr-gate, sharded pytest and e2e, drill only at release inside release.yml (lean, always torn down), shifted clock on main push and nightly, shared drill and setup actions with the DRY guard G35; no app changes, no migrations.
+- 2026-12-07 v3.3.3: CI shape (ADR-0177): one pr.yml with the single required pr-gate, sharded pytest and e2e, drill only at release inside release.yml (lean, always torn down), shifted clock on main push and nightly, shared drill and setup actions with the DRY guard G35; one app fix (startup no longer exits when a setup token is set and no admin exists, explore drills), no migrations.
 - 2026-12-07 v3.3.2: payday fixes: the period resets on the planned payday (ADR-0176) and forecast rows are pay periods with a netted planned budget; unpromoted items due today counted; recurring skip/promote tied to the occurrence date with confirms; no migrations.
 - 2026-12-07 v3.3.1: host monitoring and hardening (/health/host endpoints, image prune and low-disk guard, probe hardening), drill recovery tooling, UI follow-ups and the docs diet; no migrations.
 - 2026-11-28 v3.3.0: Rising Dough UI redesign (ui/sourdough) released: new shell, dialogs, pages and accepted visual baselines (ADR-0154); polish and release docs.

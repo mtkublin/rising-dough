@@ -227,10 +227,38 @@ def test_bootstrap_admin_setup_token_hash_in_production_boots_without_admin(
     conn: sqlite3.Connection,
 ) -> None:
     """A drill (ADR-0134 section 9) boots in production with a setup hash and no admin env."""
-    cfg = _settings("production", planner_setup_token_hash="ab" * 32)
-    outcome = bootstrap_admin(conn, cfg, hasher=FAKE_HASHER)
+    with capture_logs() as logs:
+        outcome = bootstrap_admin(
+            conn, _settings("production"), hasher=FAKE_HASHER, setup_pending=True
+        )
     assert (outcome.action, outcome.reason) == ("noop", "setup_pending")
     assert _user(conn, 1)["is_admin"] == 0
+    assert [(e["log_level"], e["reason"]) for e in logs] == [("warning", "setup_pending")]
+
+
+def test_bootstrap_admin_setup_hash_keeps_admin_exists_noop(conn: sqlite3.Connection) -> None:
+    conn.execute("UPDATE users SET is_admin = 1, password_hash = ? WHERE id = 1", (KEPT_HASH,))
+
+    outcome = bootstrap_admin(conn, _settings("production"), hasher=FAKE_HASHER, setup_pending=True)
+
+    assert (outcome.action, outcome.reason) == ("noop", "admin_exists")
+    assert _user(conn, 1)["password_hash"] == KEPT_HASH
+
+
+def test_bootstrap_admin_credentials_win_over_setup_hash(conn: sqlite3.Connection) -> None:
+    _retire_legacy_row(conn)
+    cfg = _settings(
+        "production",
+        admin_email=ADMIN_EMAIL,
+        admin_initial_password=ADMIN_PASSWORD,
+    )
+
+    outcome = bootstrap_admin(conn, cfg, hasher=FAKE_HASHER, setup_pending=True)
+
+    assert outcome.action == "created"
+    assert outcome.admin_email == ADMIN_EMAIL.lower()
+    assert outcome.user_id is not None
+    assert _user(conn, outcome.user_id)["is_admin"] == 1
 
 
 def test_bootstrap_admin_missing_env_in_test_env_is_noop(conn: sqlite3.Connection) -> None:

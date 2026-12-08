@@ -36,7 +36,10 @@ _EMPTY_REQUEST_CTX: RequestCtx = RequestCtx.empty()
 
 
 class SetupSettings(BootstrapSettings, Protocol):
-    """The slice of ``Settings`` first-run setup reads (hash inherited)."""
+    """The slice of ``Settings`` first-run setup reads."""
+
+    @property
+    def planner_setup_token_hash(self) -> str | None: ...
 
 
 class SetupClosedError(Exception):

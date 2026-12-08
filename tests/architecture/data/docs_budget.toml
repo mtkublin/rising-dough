@@ -21,4 +21,5 @@ claude_md_words = 2131
 # 2026-12-07 MERGEMAIN2 payday-fixes: merged main (#414 #415 #418 #407)
 # 2026-12-07 v3.3.2 release bookkeeping: +27 words (changelog line); no audit record predates the release (test_audit_records_current), so none deleted
 # 2026-12-07 v3.3.3 release bookkeeping: +49 words (changelog line); no audit record predates the release
-searchable_docs_words = 52231
+searchable_docs_words = 52239
+# 2026-12-08 T-CR05: +8 words, v3.3.3 changelog line notes the app fix
