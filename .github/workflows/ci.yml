@@ -246,6 +246,9 @@ jobs:
         with:
           name: test-durations
           path: .test_durations
+          # v4.4+ skips hidden files by default; without this the artifact was never produced.
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 30
 
   # T-Q311 (ADR-0140 amendment 2026-11-23): the suite runs on dangerous dates, so a
