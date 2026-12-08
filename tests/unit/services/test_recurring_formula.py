@@ -16,12 +16,12 @@ from budget_planner.domain.recurring import (
 )
 from budget_planner.services.recurring_formula import (
     FormulaError,
-    _apply_coefficient,
     _collect_referenced_category_ids,
     build_formula,
     build_term,
     parse_percent_to_bps,
 )
+from budget_planner.services.recurring_formula_breakdown import apply_coefficient
 
 
 class TestParsePercentToBps:
@@ -99,7 +99,7 @@ class TestApplyCoefficient:
         ],
     )
     def test_rounding(self, sum_minor: int, bps: int, expected: int) -> None:
-        assert _apply_coefficient(sum_minor, bps) == expected
+        assert apply_coefficient(sum_minor, bps) == expected
 
 
 class TestCollectReferencedCategoryIds:
