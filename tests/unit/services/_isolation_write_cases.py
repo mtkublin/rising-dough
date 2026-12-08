@@ -33,6 +33,7 @@ from budget_planner.services import (
     categories,
     forecast,
     fx,
+    occurrences,
     planned,
     reconciliation,
     recurring,
@@ -235,7 +236,7 @@ def _case_pending_occurrences(conn: sqlite3.Connection, world: World) -> None:
     ]  # inactive rules expand to nothing
 
 
-@covers("recurring.linked_occurrence_keys")
+@covers("occurrences.linked_occurrence_keys")
 def _case_linked_occurrence_keys(conn: sqlite3.Connection, world: World) -> None:
     for user_id in (OWNER_ID, OTHER_ID):
         rows = _rows(world, user_id)
@@ -265,10 +266,10 @@ def _case_linked_occurrence_keys(conn: sqlite3.Connection, world: World) -> None
         ),
     )
     planned_repo.soft_delete(conn, OWNER_ID, dead.id)
-    assert recurring.linked_occurrence_keys(conn, OWNER_ID) == frozenset(
+    assert occurrences.linked_occurrence_keys(conn, OWNER_ID) == frozenset(
         {(world.owner.rule_id, EXPENSE_RULE_DUE)}
     )
-    assert recurring.linked_occurrence_keys(conn, OTHER_ID) == frozenset(
+    assert occurrences.linked_occurrence_keys(conn, OTHER_ID) == frozenset(
         {(world.other.rule_id, EXPENSE_RULE_DUE)}
     )
 

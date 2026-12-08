@@ -14,7 +14,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import sqlite3
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -53,6 +53,10 @@ from budget_planner.services._promotion import (
     ValidationError,
     create_promoted_transaction,
     validate_promotion,
+)
+from budget_planner.services.occurrences import (
+    Occurrence as ExpandedOccurrence,
+    list_occurrences,
 )
 from budget_planner.services.recurring_formula import (
     DatesOnly,
@@ -495,6 +499,7 @@ def restore_progress(
 
 
 PendingKind = Literal["planned", "recurring"]
+_PENDING_STATES = frozenset({"to_come", "due_today", "overdue"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -559,141 +564,114 @@ class _Window:
         return due
 
 
-def _planned_items(
-    conn: sqlite3.Connection,
-    user_id: int,
-    win: _Window,
-    kinds: Mapping[int, Direction],
-    wanted: Callable[[int], bool],
-) -> list[PendingItem]:
-    rows = planned_repo.list_filtered(
-        conn,
-        user_id,
-        PlannedFilter(
-            date_from=None if win.include_overdue else win.start,
-            date_to=win.end - dt.timedelta(days=1) if win.end is not None else None,
-            promoted=False,
-            live_accounts_only=True,
-        ),
+def _planned_item(o: ExpandedOccurrence, win: _Window) -> PendingItem:
+    return PendingItem(
+        kind="planned",
+        due_date=o.effective_date,
+        on_date=win.placed(o.effective_date, o.occurrence_date),
+        category_id=o.category_id,
+        direction=o.direction,
+        account_id=o.account_id,
+        dest_account_id=o.dest_account_id,
+        amount=o.amount,
+        description=o.description,
+        is_overdue=win.is_overdue(o.occurrence_date),
+        planned_id=o.planned_id,
+        rule_id=None,
+        occurrence_date=None,
+        is_overridden=False,
     )
-    return [
-        PendingItem(
-            kind="planned",
-            due_date=row.operation_date,
-            on_date=win.placed(row.operation_date, row.operation_date),
-            category_id=row.category_id,
-            direction=kinds[row.category_id],
-            account_id=row.account_id,
-            dest_account_id=row.dest_account_id,
-            amount=row.amount,
-            description=row.description,
-            is_overdue=win.is_overdue(row.operation_date),
-            planned_id=row.id,
-            rule_id=None,
-            occurrence_date=None,
-            is_overridden=False,
-        )
-        for row in rows
-        if wanted(row.category_id) and win.contains(row.operation_date)
-    ]
 
 
-def _rule_occurrences(
-    conn: sqlite3.Connection,
-    user_id: int,
-    rule: RecurringRule,
+def _rule_item(o: ExpandedOccurrence, win: _Window) -> PendingItem:
+    return PendingItem(
+        kind="recurring",
+        due_date=o.effective_date,
+        on_date=win.placed(o.effective_date, o.occurrence_date),
+        category_id=o.category_id,
+        direction=o.direction,
+        account_id=o.account_id,
+        dest_account_id=o.dest_account_id,
+        amount=o.amount,
+        description=o.description,
+        is_overdue=win.is_overdue(o.occurrence_date),
+        planned_id=None,
+        rule_id=o.rule_id,
+        occurrence_date=o.occurrence_date,
+        is_overridden=o.is_overridden,
+    )
+
+
+def _from_next_due(o: ExpandedOccurrence, rule: RecurringRule, *, next_only: bool) -> bool:
+    """Old expansion started a rule at ``next_due``; ``next_only`` kept just that day."""
+    return o.occurrence_date == rule.next_due if next_only else o.occurrence_date >= rule.next_due
+
+
+def _is_pending_wanted(
+    o: ExpandedOccurrence,
     win: _Window,
-    overrides: list[RecurringOverride],
+    category_ids: Collection[int] | None,
+    directions: Collection[Direction] | None,
+) -> bool:
+    """Pending state, inside the window, and passing the category / direction filters."""
+    return (
+        o.state in _PENDING_STATES
+        and win.contains(o.occurrence_date)
+        and (category_ids is None or o.category_id in category_ids)
+        and (directions is None or o.direction in directions)
+    )
+
+
+def _pending_items(
+    occs: Iterable[ExpandedOccurrence],
+    win: _Window,
+    rules: Mapping[int, RecurringRule],
+    live_planned: Mapping[int, dt.date],
+    *,
+    category_ids: Collection[int] | None,
+    directions: Collection[Direction] | None,
+    next_only: bool,
+) -> tuple[PendingItem, ...]:
+    """Planned rows first, then each active rule's occurrences in rule order."""
+    planned: list[PendingItem] = []
+    recurring: list[ExpandedOccurrence] = []
+    for o in occs:
+        if not _is_pending_wanted(o, win, category_ids, directions):
+            continue
+        if o.source == "planned":
+            if o.planned_id in live_planned:
+                planned.append(_planned_item(o, win))
+        else:
+            rule = rules.get(o.rule_id) if o.rule_id is not None else None
+            if rule is not None and _from_next_due(o, rule, next_only=next_only):
+                recurring.append(o)
+    order = {rule_id: i for i, rule_id in enumerate(rules)}
+    recurring.sort(key=lambda o: order[o.rule_id or 0])  # stable: date order within a rule
+    return tuple(planned + [_rule_item(o, win) for o in recurring])
+
+
+def _expansion_bounds(
+    rules: Iterable[RecurringRule],
+    planned: Iterable[dt.date],
+    win: _Window,
     *,
     next_only: bool,
-    fx: FormulaFx | DatesOnly,
-) -> tuple[Occurrence, ...]:
-    """Expand ``rule`` over the window (from ``next_due``); empty when the window misses it."""
-    lo = rule.next_due
+) -> tuple[dt.date, dt.date] | None:
+    """``[lo, hi)`` that covers every candidate; ``None`` when nothing can be pending."""
+    firsts = [r.next_due for r in rules]
+    days = [*firsts, *planned]
+    if not days:
+        return None
+    lo = min(days)
     if win.start is not None and not win.include_overdue:
         lo = max(lo, win.start)
-    if next_only:
-        hi = rule.next_due
-    elif win.end is not None:
-        hi = win.end - dt.timedelta(days=1)
+    if win.end is not None:
+        hi = win.end
+    elif next_only:
+        hi = max(days) + dt.timedelta(days=1)
     else:
         raise ValueError("an unbounded end needs next_only")
-    if lo > hi:
-        return ()
-    return rt_expand(
-        conn,
-        user_id,
-        rule=rule,
-        overrides=overrides,
-        range_start=lo,
-        range_end=hi,
-        fx=fx,
-    )
-
-
-def _rule_items(
-    conn: sqlite3.Connection,
-    user_id: int,
-    rule: RecurringRule,
-    win: _Window,
-    direction: Direction,
-    *,
-    overrides: list[RecurringOverride],
-    dedup: frozenset[tuple[int, dt.date]],
-    next_only: bool,
-    fx: FormulaFx | DatesOnly,
-) -> list[PendingItem]:
-    occs = _rule_occurrences(conn, user_id, rule, win, overrides, next_only=next_only, fx=fx)
-    return [
-        PendingItem(
-            kind="recurring",
-            due_date=occ.effective_date,
-            on_date=win.placed(occ.effective_date, occ.occurrence_date),
-            category_id=rule.category_id,
-            direction=direction,
-            account_id=occ.account_id,
-            dest_account_id=occ.dest_account_id,
-            amount=occ.amount,
-            description=occ.description,
-            is_overdue=win.is_overdue(occ.occurrence_date),
-            planned_id=None,
-            rule_id=rule.id,
-            occurrence_date=occ.occurrence_date,
-            is_overridden=occ.is_overridden,
-        )
-        for occ in occs
-        if (rule.id, occ.occurrence_date) not in dedup and win.contains(occ.occurrence_date)
-    ]
-
-
-def _all_rule_items(
-    conn: sqlite3.Connection,
-    user_id: int,
-    win: _Window,
-    kinds: Mapping[int, Direction],
-    wanted: Callable[[int], bool],
-    *,
-    dedup: frozenset[tuple[int, dt.date]],
-    next_only: bool,
-    fx: FormulaFx | DatesOnly,
-) -> list[PendingItem]:
-    """Pending items of every wanted active rule (overrides loaded once)."""
-    overrides = recurring_repo.list_pending_overrides_by_rule(conn, user_id)
-    items: list[PendingItem] = []
-    for rule in recurring_repo.list_rules(conn, user_id, active_only=True):
-        if wanted(rule.category_id):
-            items += _rule_items(
-                conn,
-                user_id,
-                rule,
-                win,
-                kinds[rule.category_id],
-                overrides=overrides.get(rule.id, []),
-                dedup=dedup,
-                next_only=next_only,
-                fx=fx,
-            )
-    return items
+    return (lo, hi) if lo < hi else None
 
 
 def pending_occurrences(
@@ -713,11 +691,13 @@ def pending_occurrences(
 ) -> tuple[PendingItem, ...]:
     """Every unpromoted planned row and rule occurrence in ``[start, end)`` (ADR-0087, ADR-0138).
 
-    The one "planned x active rules x overrides x linked-dedup x window" expander
-    (T-Q207). ``None`` bounds are open; membership is on the canonical date.
-    ``include_overdue`` adds items dated before ``today`` even below ``start`` (ADR-0105),
-    placed on ``overdue_on``. Rules expand from ``next_due``; skipped and linked-row
-    occurrences drop; ``next_only`` yields at most ``next_due`` per rule. ``fx`` converts
+    Reads the range expander (``occurrences.list_occurrences``, T-LU13): pending means
+    state to_come | due_today | overdue, so promoted and skipped occurrences drop.
+    ``None`` bounds are open; membership is on the canonical date. ``include_overdue`` adds
+    items dated before ``today`` even below ``start`` (ADR-0105), placed on ``overdue_on``.
+    Caller-visible rules kept from the old expansion: only active rules count, each from its
+    ``next_due`` on (earlier occurrences are never listed), planned rows on live accounts only,
+    and ``next_only`` yields just the occurrence at ``next_due`` per rule. ``fx`` converts
     formula amounts (T-Q286); ``DATES_ONLY`` for date-only callers.
     ``due_today_overdue`` also treats an item dated exactly ``today`` as overdue
     (requirements F4.6e(7): the day-0 balance holds landed transactions only, so a
@@ -725,37 +705,29 @@ def pending_occurrences(
     """
     if include_overdue and start is not None and today is None:
         raise ValueError("include_overdue with a bounded start needs today")
-    kinds = {
-        c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
-    }
-
-    def wanted(category_id: int) -> bool:
-        in_ids = category_ids is None or category_id in category_ids
-        return in_ids and (directions is None or kinds[category_id] in directions)
-
     win = _Window(start, end, today, include_overdue, overdue_on, due_today_overdue)
-    dedup = linked_occurrence_keys(conn, user_id)
-    items = _planned_items(conn, user_id, win, kinds, wanted)
-    items += _all_rule_items(
-        conn, user_id, win, kinds, wanted, dedup=dedup, next_only=next_only, fx=fx
-    )
-    return tuple(items)
 
-
-def linked_occurrence_keys(
-    conn: sqlite3.Connection, user_id: int
-) -> frozenset[tuple[int, dt.date]]:
-    """Return ``(rule_id, occurrence_date)`` for every unpromoted linked planned row.
-
-    Window-independent (ADR-0087 amendment): a linked row represents its
-    occurrence wherever it was re-dated, so consumers skip matching virtual
-    occurrences. Unlinked rows never suppress anything.
-    """
-    rows = planned_repo.list_filtered(conn, user_id, PlannedFilter(promoted=False))
-    return frozenset(
-        (row.recurring_rule_id, row.occurrence_date)
-        for row in rows
-        if row.recurring_rule_id is not None and row.occurrence_date is not None
+    rules = {r.id: r for r in recurring_repo.list_rules(conn, user_id, active_only=True)}
+    live_planned = {
+        row.id: row.operation_date
+        for row in planned_repo.list_filtered(
+            conn, user_id, PlannedFilter(promoted=False, live_accounts_only=True)
+        )
+    }
+    bounds = _expansion_bounds(rules.values(), live_planned.values(), win, next_only=next_only)
+    if bounds is None:
+        return ()
+    # Pending is to_come | due_today | overdue, so any ``today`` works when the caller has none.
+    as_of = bounds[0] if today is None else today
+    occs = list_occurrences(conn, user_id, fx=fx, start=bounds[0], end=bounds[1], today=as_of)
+    return _pending_items(
+        occs,
+        win,
+        rules,
+        live_planned,
+        category_ids=category_ids,
+        directions=directions,
+        next_only=next_only,
     )
 
 
@@ -778,7 +750,6 @@ __all__ = [
     "find_rule",
     "first_due_on_or_after",
     "generate_occurrences",
-    "linked_occurrence_keys",
     "list_overrides",
     "list_rules",
     "occurrence_in_month",
