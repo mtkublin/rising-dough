@@ -20,3 +20,5 @@ CONTENT_DISPOSITION: Final = "Content-Disposition"
 
 JSON_MEDIA_TYPE: Final = "application/json"
 HTML_MEDIA_TYPE: Final = "text/html"
+CSV_MEDIA_TYPE: Final = "text/csv; charset=utf-8"
+PARQUET_MEDIA_TYPE: Final = "application/vnd.apache.parquet"

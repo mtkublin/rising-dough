@@ -20,9 +20,14 @@ from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, g
 from budget_planner.web.dialogs import removed_response, saved_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
-from budget_planner.web.http_headers import CONTENT_DISPOSITION, HTML_MEDIA_TYPE
+from budget_planner.web.http_headers import (
+    CONTENT_DISPOSITION,
+    CSV_MEDIA_TYPE,
+    HTML_MEDIA_TYPE,
+    PARQUET_MEDIA_TYPE,
+)
 from budget_planner.web.params import EXPORT_FORMATS, query_choice
-from budget_planner.web.paths import LEDGER_PATH, PLANNED_PATH, TABLE_PATH
+from budget_planner.web.paths import EXPORT_PATH, LEDGER_PATH, PLANNED_PATH, TABLE_PATH
 
 router = APIRouter(prefix="/planned", tags=["planned"])
 
@@ -345,7 +350,7 @@ def promote_submit(
     return html
 
 
-@router.get("/export")
+@router.get(EXPORT_PATH)
 def export(
     request: Request,
     conn: sqlite3.Connection = Depends(get_db),
@@ -378,11 +383,11 @@ def export(
     if fmt == "parquet":
         return Response(
             content=export_service.export_parquet(rows, columns),
-            media_type="application/vnd.apache.parquet",
+            media_type=PARQUET_MEDIA_TYPE,
             headers={CONTENT_DISPOSITION: f'attachment; filename="planned_{stamp}.parquet"'},
         )
     return Response(
         content=export_service.export_csv(rows, columns),
-        media_type="text/csv; charset=utf-8",
+        media_type=CSV_MEDIA_TYPE,
         headers={CONTENT_DISPOSITION: f'attachment; filename="planned_{stamp}.csv"'},
     )

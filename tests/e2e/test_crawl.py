@@ -91,6 +91,7 @@ NOT_PAGES: dict[str, str] = {
     "/recurring/{rule_id}/edit": "dialog fragment",
     "/recurring/{rule_id}/overrides/new": "dialog fragment",
     "/recurring/{rule_id}/promote": "dialog fragment",
+    "/upcoming/export": "download",
     "/settings/close": "fragment",
     "/invite/{token}": "public page behind an invite token (T-UR20a)",
     "/settings/users/invites/new": "dialog fragment",

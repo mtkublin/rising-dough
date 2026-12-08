@@ -22,9 +22,14 @@ from budget_planner.web import entry_forms, form_responses, ledger_data
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, toast_payload, trigger
-from budget_planner.web.http_headers import CONTENT_DISPOSITION, HTML_MEDIA_TYPE
+from budget_planner.web.http_headers import (
+    CONTENT_DISPOSITION,
+    CSV_MEDIA_TYPE,
+    HTML_MEDIA_TYPE,
+    PARQUET_MEDIA_TYPE,
+)
 from budget_planner.web.params import EXPORT_FORMATS, query_choice, query_int
-from budget_planner.web.paths import TABLE_PATH
+from budget_planner.web.paths import EXPORT_PATH, TABLE_PATH
 from budget_planner.web.rendering import render
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -240,7 +245,7 @@ def restore_txn(
     return resp
 
 
-@router.get("/export")
+@router.get(EXPORT_PATH)
 def export(
     request: Request,
     conn: sqlite3.Connection = Depends(get_db),
@@ -279,12 +284,12 @@ def export(
         body = export_service.export_parquet(export_rows, columns)
         return Response(
             content=body,
-            media_type="application/vnd.apache.parquet",
+            media_type=PARQUET_MEDIA_TYPE,
             headers={CONTENT_DISPOSITION: f'attachment; filename="transactions_{stamp}.parquet"'},
         )
     body = export_service.export_csv(export_rows, columns)
     return Response(
         content=body,
-        media_type="text/csv; charset=utf-8",
+        media_type=CSV_MEDIA_TYPE,
         headers={CONTENT_DISPOSITION: f'attachment; filename="transactions_{stamp}.csv"'},
     )
