@@ -8,17 +8,41 @@ service helpers and renders a v2 template.
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from budget_planner import clock
 from budget_planner.config import Settings
-from budget_planner.services import budget as budget_service, forecast as forecast_service
-from budget_planner.web import plan_data
-from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
-from budget_planner.web.params import query_choice, query_int, require_year_month
+from budget_planner.services import (
+    budget as budget_service,
+    export as export_service,
+    forecast as forecast_service,
+    upcoming_ledger,
+)
+from budget_planner.services.recurring_formula import FormulaFx
+from budget_planner.web import plan_data, upcoming_export, upcoming_params
+from budget_planner.web.deps import (
+    current_user_id,
+    get_db,
+    get_formula_fx,
+    get_settings_dep,
+    get_today,
+)
+from budget_planner.web.http_headers import (
+    CONTENT_DISPOSITION,
+    CSV_MEDIA_TYPE,
+    PARQUET_MEDIA_TYPE,
+)
+from budget_planner.web.params import (
+    EXPORT_FORMATS,
+    query_choice,
+    query_int,
+    require_year_month,
+)
+from budget_planner.web.paths import UPCOMING_EXPORT_PATH
 from budget_planner.web.rendering import render
 
 router = APIRouter(tags=["plan"])
@@ -77,3 +101,41 @@ def plan(
         conn, user_id, picked, request.query_params, settings=settings
     )
     return render(request, "pages/plan/analytics.html", nav_current="plan", **ctx)
+
+
+@router.get(UPCOMING_EXPORT_PATH)
+def upcoming_export_download(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+    fx: FormulaFx = Depends(get_formula_fx),
+) -> Response:
+    """Ledger > Upcoming export (F1.4): every row of the view for the query's range and filters.
+
+    Lives here because this router has no path prefix (the URL is ``/upcoming/export``).
+    """
+    params = request.query_params
+    fmt = query_choice("format", params.get("format"), EXPORT_FORMATS) or "csv"
+    view = upcoming_ledger.build_upcoming(
+        conn,
+        user_id,
+        fx=fx,
+        range=upcoming_params.parse_upcoming_range(conn, user_id, params, today),
+        filters=upcoming_params.parse_upcoming_filters(params),
+        today=today,
+    )
+    rows = upcoming_export.export_rows(conn, user_id, view)
+    columns = upcoming_export.COLUMNS
+    stamp = today.strftime("%Y%m%d")
+    if fmt == "parquet":
+        return Response(
+            content=export_service.export_parquet(rows, columns),
+            media_type=PARQUET_MEDIA_TYPE,
+            headers={CONTENT_DISPOSITION: f'attachment; filename="upcoming_{stamp}.parquet"'},
+        )
+    return Response(
+        content=export_service.export_csv(rows, columns),
+        media_type=CSV_MEDIA_TYPE,
+        headers={CONTENT_DISPOSITION: f'attachment; filename="upcoming_{stamp}.csv"'},
+    )

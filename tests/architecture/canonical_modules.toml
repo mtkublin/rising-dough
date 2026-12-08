@@ -42,13 +42,14 @@ banned = ["*month_bounds*", "end_of_month", "_month_range", "*month_range*", "_s
 
 [[row]]
 concept = "Recurring occurrence expansion"
-module = "services/recurring.py"
-symbol = "pending_occurrences"
+module = "services/occurrences.py"
+symbol = "list_occurrences"
 status = "exists"
+# services/recurring.py pending_occurrences and Today's Upcoming read list_occurrences (T-LU13).
 finding = "Q-002"
 epic = "E01"
 search = ["pending_occurrences", "generate_occurrences", "next_due"]
-banned = ["*occurrences_between*", "_expand_occurrences*"]
+banned = ["*occurrences_between*", "_expand_occurrences*", "_rule_occurrences", "_rule_items", "_all_rule_items", "_planned_items"]
 
 [[row]]
 concept = "Direction to sign"

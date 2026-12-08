@@ -351,6 +351,8 @@ def skip_next(
         recurring_svc.skip_and_advance(conn, user_id, rule_id, expected_due=expected_due)
     except recurring_svc.InactiveRecurringError:
         return Response(status_code=422, content="rule is inactive")
+    except ValidationError as exc:
+        return Response(status_code=422, content=str(exc))
     return saved_response(
         request,
         None,

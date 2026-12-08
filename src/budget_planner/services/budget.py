@@ -331,25 +331,7 @@ def current_period(conn: sqlite3.Connection, user_id: int, today: date) -> Perio
     plus landed anchor income (``min(planned, landed)`` for a promoted occurrence). No anchor
     category gives the calendar month.
     """
-    return period_from_boundaries(_anchor_boundaries(conn, user_id, today), today)
-
-
-def _anchor_boundaries(
-    conn: sqlite3.Connection,
-    user_id: int,
-    today: date,
-    horizon_days: int = income_svc.DEFAULT_HORIZON_DAYS,
-) -> tuple[date, ...]:
-    """Landed + expanded income-anchor dates; empty without an anchor category."""
-    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    if anchor is None:
-        return ()
-    return (
-        *income_svc.landed_boundary_dates(conn, user_id, anchor.id),
-        *income_svc.anchor_occurrence_dates(
-            conn, user_id, anchor.id, today=today, horizon_days=horizon_days
-        ),
-    )
+    return period_from_boundaries(income_svc.anchor_boundaries(conn, user_id, today), today)
 
 
 def pay_period_windows(
@@ -361,7 +343,7 @@ def pay_period_windows(
     steps after the last known payday, calendar months without an anchor category.
     """
     horizon = max(income_svc.DEFAULT_HORIZON_DAYS, _MAX_WINDOW_DAYS * (count + 1))
-    boundaries = _anchor_boundaries(conn, user_id, today, horizon_days=horizon)
+    boundaries = income_svc.anchor_boundaries(conn, user_id, today, horizon_days=horizon)
     first = period_from_boundaries(boundaries, today)
     return following_windows(first, boundaries, count)
 

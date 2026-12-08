@@ -17,7 +17,7 @@ import sqlite3
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.transactions import TransactionFilter
 from budget_planner.repositories import transactions as transactions_repo
-from budget_planner.services import recurring as recurring_svc
+from budget_planner.services import preferences as preferences_svc, recurring as recurring_svc
 from budget_planner.services.recurring_formula import DATES_ONLY
 
 DEFAULT_HORIZON_DAYS = 400
@@ -81,6 +81,22 @@ def landed_boundary_dates(
     )
 
 
+def anchor_boundaries(
+    conn: sqlite3.Connection,
+    user_id: int,
+    today: dt.date,
+    horizon_days: int = DEFAULT_HORIZON_DAYS,
+) -> tuple[dt.date, ...]:
+    """Landed + expanded income-anchor dates; empty without an anchor category."""
+    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
+    if anchor is None:
+        return ()
+    return (
+        *landed_boundary_dates(conn, user_id, anchor.id),
+        *anchor_occurrence_dates(conn, user_id, anchor.id, today=today, horizon_days=horizon_days),
+    )
+
+
 def next_anchor_date(
     conn: sqlite3.Connection,
     user_id: int,
@@ -101,4 +117,9 @@ def next_anchor_date(
     return next((d for d in dates if d > after), None)
 
 
-__all__ = ["anchor_occurrence_dates", "landed_boundary_dates", "next_anchor_date"]
+__all__ = [
+    "anchor_boundaries",
+    "anchor_occurrence_dates",
+    "landed_boundary_dates",
+    "next_anchor_date",
+]

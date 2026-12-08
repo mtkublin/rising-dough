@@ -33,7 +33,6 @@ from budget_planner.services.recurring_formula import (
     FormulaError,
     PreviewError,
     PreviewOk,
-    _apply_coefficient,
     build_formula,
     build_term,
     compute_formula_amount,
@@ -44,6 +43,7 @@ from budget_planner.services.recurring_formula import (
     rt_expand,
     validate_formula_sources,
 )
+from budget_planner.services.recurring_formula_breakdown import apply_coefficient
 from budget_planner.services.recurring_formula_terms import _parse_sign
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
 from tests.unit.services.conftest import (
@@ -138,7 +138,7 @@ class TestApplyCoefficientHalfEven:
         ],
     )
     def test_ties_round_to_even(self, sum_minor: int, bps: int, expected: int) -> None:
-        assert _apply_coefficient(sum_minor, bps) == expected
+        assert apply_coefficient(sum_minor, bps) == expected
 
 
 class TestComputeFormulaAmount:

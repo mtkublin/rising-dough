@@ -21,6 +21,7 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import bps_to_percent, format_figure
+from budget_planner.domain.periods import MONTH_ABBR
 from budget_planner.domain.recurring import AmountFormula, RecurringOverride
 from budget_planner.services.ledger_totals import (
     DeltaDirection,
@@ -320,20 +321,7 @@ _CHECK: Final = "\N{CHECK MARK}"
 _REPEAT: Final = "\N{CLOCKWISE OPEN CIRCLE ARROW}"
 _MINUS: Final = "\N{MINUS SIGN}"
 _FORMULA_SIGNS: Final[Mapping[str, str]] = MappingProxyType({"+": "+", "-": _MINUS})
-_MONTH_NAMES: Final = (
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-)
+_MONTH_NAMES: Final = tuple(m.capitalize() for m in MONTH_ABBR)
 
 
 def _days(count: int) -> str:

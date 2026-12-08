@@ -20,6 +20,7 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import format_figure, format_money, percent_of, round_div
+from budget_planner.domain.periods import MONTH_ABBR
 from budget_planner.services import (
     budget as budget_service,
     ledger_totals,
@@ -30,20 +31,7 @@ from budget_planner.services.categories import CategoryUsage
 if TYPE_CHECKING:
     from budget_planner.web.today_data import UpcomingRow
 
-MONTH_SHORT: Final[tuple[str, ...]] = (
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-)
+MONTH_SHORT: Final[tuple[str, ...]] = tuple(m.capitalize() for m in MONTH_ABBR)
 MONTH_LONG: Final[tuple[str, ...]] = (
     "January",
     "February",
