@@ -14,7 +14,22 @@ screen has **one markup**; both themes come from tokens.
 
 ---
 
-## What changed in this update (design change T-UT06)
+## Source
+- Canvas: https://claude.ai/artifact/JAjAyWFFX1mg8ZEwpjMWNA (*Rising Dough · Ledger upcoming + Plan rules*, dark page and light page; agreed with the operator 2026-12-08).
+- Spec: `docs/design/specs/upcoming-and-rules.md`; change request `docs/design/requests/2026-12-08-upcoming-paid-by.md`; feature #474, task T-LU04 (#480).
+- Design system: Rising Dough · Sourdough (`docs/design/system/`). Delivered 2026-12-08. The earlier sources are named in the paragraph above.
+
+## What changed
+This delivery (T-LU04) changes the package in place; the earlier T-UT06 notes follow it.
+
+- **Ledger tabs are `actual · upcoming`; Plan tabs are `budget · year · rules · forecast · analytics`** on every ledger and plan page, in `index.html` and in the structure below. `ledger/planned*` and `ledger/recurring*` and the overlays `row-menu--planned`, `row-menu--recurring` and `row-menu--upcoming` are gone; every link to them now goes to the new pages.
+- **New pages:** `ledger/upcoming` (+ `--next`, `--all`, `--empty`, `--no-match`, `--phone`, `--linked`, `--phone-link`), `plan/rules` (+ `--expanded`, `--empty`, `--phone`).
+- **New overlays:** `period-picker--range`, `upcoming-type-filter`, six `row-menu--upcoming-*` menus, two phone action sheets, `row-menu--rule`, `toasts--upcoming`, `paid-by` (+ `--search`, `--empty`, `--error`, `--phone`), `delete-rule`, `delete-account--blocked-planned-rules`.
+- **Changed in place:** `overlays/override--occurrence` (Taxes, "formula gives 3,080.65 for nov"), `overlays/edit-category` ("locked by 41 entries" with `2 planned` and `3 rules` links), `overlays/delete-account--blocked-planned` (link `view recurring rules` to `plan/rules`).
+- **One feature stylesheet:** `static/css/upcoming.css` (tokens only, linked from the pages that need it; not part of `main.css`, so the base stylesheets are untouched).
+- Example figures are checked page by page: day nets, hero in, out and net equal the sums of the rows shown (Taxes is 3,080.65 for nov on every page it appears).
+
+### Earlier update (design change T-UT06)
 The canvas gained and changed boards; this package follows them:
 
 - **Ledger › actual and planned:** `export ▾` to the right of the tabs, a menu with *export as csv* and
@@ -46,6 +61,32 @@ top of this base.
 
 ---
 
+## Deviations
+
+Numbered like the `[[deviation]]` rows in `handoff.toml` (this delivery: 1 to 8). The earlier deviations of the base package are in §6 below.
+
+1. upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels. Pages: `ledger/upcoming--linked`, `overlays/paid-by`, `overlays/paid-by--empty`, `overlays/paid-by--error`, `overlays/paid-by--phone`, `overlays/paid-by--search`, `overlays/row-menu--rule`, `overlays/row-menu--upcoming-linked-planned`, `overlays/row-menu--upcoming-linked-recurring`, `overlays/row-menu--upcoming-phone`, `overlays/row-menu--upcoming-phone-linked`, `overlays/row-menu--upcoming-planned`, `overlays/row-menu--upcoming-promoted`, `overlays/row-menu--upcoming-recurring`, `overlays/row-menu--upcoming-skipped`.
+2. Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship. Pages: `ledger/upcoming--linked`, `overlays/row-menu--upcoming-linked-planned`, `overlays/row-menu--upcoming-linked-recurring`, `overlays/row-menu--upcoming-phone`, `overlays/row-menu--upcoming-phone-linked`, `overlays/row-menu--upcoming-planned`, `overlays/row-menu--upcoming-promoted`, `overlays/row-menu--upcoming-recurring`, `overlays/row-menu--upcoming-skipped`.
+3. The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space. Pages: `ledger/upcoming--phone`, `overlays/paid-by--phone`, `overlays/row-menu--upcoming-phone`, `overlays/row-menu--upcoming-phone-linked`, `plan/rules--phone`.
+4. The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome. Pages: `ledger/upcoming--empty`, `ledger/upcoming--no-match`, `ledger/upcoming--phone-link`, `overlays/delete-account--blocked-planned`, `overlays/delete-account--blocked-planned-rules`, `overlays/delete-rule`, `overlays/edit-category`, `overlays/override--occurrence`, `overlays/paid-by`, `overlays/paid-by--empty`, `overlays/paid-by--error`, `overlays/paid-by--phone`, `overlays/paid-by--search`, `overlays/period-picker--range`, `overlays/row-menu--rule`, `overlays/row-menu--upcoming-linked-planned`, `overlays/row-menu--upcoming-linked-recurring`, `overlays/row-menu--upcoming-phone`, `overlays/row-menu--upcoming-phone-linked`, `overlays/row-menu--upcoming-planned`, `overlays/row-menu--upcoming-promoted`, `overlays/row-menu--upcoming-recurring`, `overlays/row-menu--upcoming-skipped`, `overlays/toasts--upcoming`, `overlays/upcoming-type-filter`, `plan/rules--empty`.
+5. No phone board for Rules: the page is derived from ledger/upcoming--phone (rows with the state in the sub line, the row menu opens the action sheet). Pages: `plan/rules--phone`.
+6. plan/rules--expanded has the Taxes formula rule open and Salary collapsed; the PlanRules board draws both open. Pages: `plan/rules--expanded`.
+7. overlays/delete-rule (delete confirmation of a rule, D2) has no board; it follows the delete-account confirm dialog on the Rules page and is mapped to the PlanRules board for the backdrop. Pages: `overlays/delete-rule`.
+8. Pages are drawn at 1440 (and 375 for phone) like the canvas; 1024 is held by the base layout rules (rd-table-scroll, phone rows) and has no board.
+
+Also recorded here: `up-menu-anchor` is not shipped (deviation 2). The scaffolding classes `up-anno`, `up-board`, `up-piece` and `up-bar` are not shipped (spec). `rd-menu--static` and `rd-dialog--static` stay canvas-only; open states are their own pages.
+The parity ratios in `handoff.toml` are the measured differences of each page against its artboard, rounded up; pages without a ratio match within the default 0.1 %.
+
+## Not in this package
+
+- Boards at 1024 and a Rules board at 375 (deviations 5 and 8).
+- The server side of the stand-in: the export download, undo of skip and unlink, the filters reloading the list, and linking to a transaction are shown with toasts (`stand-in.js`), not computed.
+- A detail row for every formula rule: only the Salary and Taxes rules have one on the canvas; the other `▸` buttons are marked `data-handoff-inert`.
+- A later-period page after `nov` and `dec`: the canvas ends at `upcoming--next`; its `dec →` button is inert.
+- The base package's other pages are not covered by `handoff.toml` boards: they predate the handoff template (ADR-0155 §5).
+
+---
+
 ## 1. Structure
 
 ```
@@ -58,16 +99,17 @@ rising-dough-frontend/
 │   ├── today.html  today--empty  --loading  --afford-over  --afford-invalid  --flash
 │   ├── accounts.html  accounts--empty
 │   ├── auth/        login, reauth, register (first run), invite (+ --expired, --used, --invalid), force-password; each with --error where drawn
-│   ├── ledger/      actual (+ --empty, --no-matches, --long), planned (+ --empty), recurring (+ --empty), recently-deleted
-│   ├── plan/        budget, year, forecast, analytics
+│   ├── ledger/      actual (+ --empty, --no-matches, --long), upcoming (+ --next, --all, --empty, --no-match, --phone, --linked, --phone-link), recently-deleted
+│   ├── plan/        budget, year, rules (+ --expanded, --empty, --phone), forecast, analytics
 │   ├── settings/    categories, currency-fx, preferences, security (+ --error), users
 │   ├── errors/      404, 409, 422, 500, offline
-│   └── overlays/    each overlay open on top of its page (62 files, see index.html)
+│   └── overlays/    each overlay open on top of its page (see index.html)
 ├── static/
 │   ├── css/main.css               @layer order + @import list only
 │   ├── css/tokens.css             every colour, size, space, radius, z-index, duration; themes; breakpoints
 │   ├── css/reset.css base.css layout.css utilities.css
 │   ├── css/components/            one file per component
+│   ├── css/upcoming.css           Ledger › Upcoming and Plan › Rules pieces (tokens only; linked from those pages)
 │   ├── css/pages/                 only where a screen needs its own rules
 │   ├── js/                        one file per behaviour (+ theme.js)
 │   ├── fonts/                     woff2 + OFL licences
