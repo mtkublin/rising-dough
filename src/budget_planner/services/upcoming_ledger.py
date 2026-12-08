@@ -223,11 +223,15 @@ def _day_groups(rows: list[UpcomingRow], today: dt.date) -> tuple[UpcomingDay, .
 
 
 def _earliest_unresolved(conn: sqlite3.Connection, user_id: int, today: dt.date) -> dt.date:
-    """Earliest date an overdue item can have: the oldest live planned row or rule start."""
+    """Earliest date an overdue item can have: the oldest live planned row or rule ``next_due``.
+
+    Rule occurrences before ``next_due`` are legacy-resolved (the old model advanced it
+    past them), as ``recurring_skip.recompute_next_due`` floors it.
+    """
     planned = [
         p.operation_date for p in planned_repo.list_in_window(conn, user_id, dt.date.min, today)
     ]
-    rules = [r.start_date for r in recurring_repo.list_rules(conn, user_id)]
+    rules = [r.next_due for r in recurring_repo.list_rules(conn, user_id)]
     return min([*planned, *rules, today])
 
 
@@ -235,6 +239,23 @@ def _latest_planned(conn: sqlite3.Connection, user_id: int, after: dt.date) -> d
     """End (exclusive) of a window holding every live planned row dated from ``after``."""
     rows = planned_repo.list_in_window(conn, user_id, after, dt.date.max)
     return max((p.operation_date for p in rows), default=after) + dt.timedelta(days=1)
+
+
+def _legacy_resolved(o: Occurrence, floors: dict[int, dt.date]) -> bool:
+    """An overdue rule occurrence dated before its rule's ``next_due`` is not owed."""
+    return (
+        o.source == "recurring"
+        and o.state == "overdue"
+        and o.rule_id in floors
+        and o.occurrence_date < floors[o.rule_id]
+    )
+
+
+def _in_view(o: Occurrence, floors: dict[int, dt.date], start: dt.date, *, pinned: bool) -> bool:
+    """In the range, or an owed overdue item pinned above it."""
+    if _legacy_resolved(o, floors):
+        return False
+    return o.effective_date >= start or (pinned and o.state == "overdue")
 
 
 def _collect_rows(
@@ -254,11 +275,11 @@ def _collect_rows(
     """
     pinned = range.start <= today < range.end
     start = min(range.start, _earliest_unresolved(conn, user_id, today)) if pinned else range.start
+    floors = {r.id: r.next_due for r in recurring_repo.list_rules(conn, user_id)}
     rows = [
         UpcomingRow(occurrence=o, base_amount=_base(o, fx))
         for o in list_occurrences(conn, user_id, fx=fx, start=start, end=range.end, today=today)
-        if _matches(o, filters)
-        and (o.effective_date >= range.start or (pinned and o.state == "overdue"))
+        if _matches(o, filters) and _in_view(o, floors, range.start, pinned=pinned)
     ]
     if range.kind == "all":
         far_end = _latest_planned(conn, user_id, range.end)
