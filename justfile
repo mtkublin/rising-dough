@@ -442,3 +442,7 @@ tf-plan-safe env:
 # Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number. Pass --dry-run to plan.
 adr-number *ARGS:
     uv run python scripts/adr_number.py {{ARGS}}
+
+# Regenerate .test_durations (ci.yml artifact) and tests/e2e/shard_weights.json (shard logs) of a run (T-CR08).
+shard-data RUN_ID *ARGS:
+    uv run python scripts/ci/sharding_data.py {{RUN_ID}} {{ARGS}}

@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e.sharding import assign_files_to_shards, parse_shard_env
+from tests.e2e.sharding import (
+    assign_files_to_shards,
+    assign_nodes_to_shards,
+    parse_shard_env,
+    unit_of,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,4 +59,33 @@ def test_parse_shard_env() -> None:
 
 def test_weight_map_has_no_stale_files() -> None:
     weights = json.loads((REPO_ROOT / "tests/e2e/shard_weights.json").read_text())
-    assert [p for p in weights if not (REPO_ROOT / p).is_file()] == []
+    assert [p for p in weights if not (REPO_ROOT / p.split("::", 1)[0]).is_file()] == []
+
+
+def test_unit_of_prefers_node_weight_over_file() -> None:
+    weights = {"f.py::t[a]": 5, "g.py": 3}
+    assert unit_of("f.py::t[a]", weights) == "f.py::t[a]"
+    assert unit_of("f.py::t[b]", weights) == "f.py"  # unweighed test of a chunked file
+    assert unit_of("g.py::t", weights) == "g.py"
+
+
+def test_heavy_file_is_split_per_test_and_light_files_stay_whole() -> None:
+    weights = {"h.py::t[a]": 10, "h.py::t[b]": 10, "h.py::t[c]": 10, "h.py::t[d]": 10, "l.py": 4}
+    ids = [*(f"h.py::t[{c}]" for c in "abcd"), "l.py::x", "l.py::y"]
+    got = assign_nodes_to_shards(ids, weights, 2)
+    # a->1, b->2, c->1, d->2 (20/20); l.py (4, both tests together) -> shard 1
+    assert got == {
+        "h.py::t[a]": 1,
+        "h.py::t[b]": 2,
+        "h.py::t[c]": 1,
+        "h.py::t[d]": 2,
+        "l.py::x": 1,
+        "l.py::y": 1,
+    }
+
+
+def test_committed_weights_pack_within_five_seconds_per_shard() -> None:
+    weights = json.loads((REPO_ROOT / "tests/e2e/shard_weights.json").read_text())
+    assignment = assign_files_to_shards(list(weights), weights, 4)
+    loads = [sum(w for k, w in weights.items() if assignment[k] == n) for n in (1, 2, 3, 4)]
+    assert max(loads) - min(loads) <= 5, loads
