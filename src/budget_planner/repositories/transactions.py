@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from budget_planner.domain.transactions import (
     NewTransaction,
@@ -369,8 +369,10 @@ __all__ = [
     "create",
     "find_by_id",
     "list_filtered",
+    "list_link_candidates",
     "list_promoted_occurrences",
     "list_recently_deleted",
+    "set_occurrence_link",
     "soft_delete",
     "sum_legs_by_account",
     "sum_legs_by_day",
@@ -430,6 +432,81 @@ def list_promoted_occurrences(
         )
         for r in rows
     ]
+
+
+def list_link_candidates(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    account_id: int,
+    direction: str,
+    around: date,
+    amount: int,
+    days: int = 15,
+    search: str | None = None,
+    txn_id: int | None = None,
+) -> list[Transaction]:
+    """Live unlinked transactions a manual link may pick (F3.12k, D7).
+
+    Same account and category direction, ``operation_date`` within ``days`` of
+    ``around``, not stamped as promoted/linked (no ``promoted_from_*`` and no
+    planned row pointing at it), closest amount first then closest date.
+    ``txn_id`` narrows the read to one row (the link-time eligibility check).
+    """
+    cols = ", ".join(f"t.{c}" for c in _COLUMNS.split(", "))
+    sql = (
+        f"SELECT {cols} FROM transactions t "
+        "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.account_id = ? "
+        "AND c.direction = ? "
+        "AND t.promoted_from_planned_id IS NULL "
+        "AND t.promoted_from_recurring_rule_id IS NULL "
+        "AND t.id NOT IN (SELECT p.promoted_to_txn_id FROM planned_transactions p "
+        "WHERE p.user_id = t.user_id AND p.promoted_to_txn_id IS NOT NULL) "
+        "AND t.operation_date >= ? AND t.operation_date <= ?"
+    )
+    params: list[object] = [
+        user_id,
+        account_id,
+        direction,
+        (around - timedelta(days=days)).isoformat(),
+        (around + timedelta(days=days)).isoformat(),
+    ]
+    if txn_id is not None:
+        sql += " AND t.id = ?"
+        params.append(txn_id)
+    if search:
+        sql += " AND t.description LIKE ?"
+        params.append(f"%{search}%")
+    sql += (
+        " ORDER BY ABS(t.amount - ?) ASC, "
+        "ABS(julianday(t.operation_date) - julianday(?)) ASC, t.id ASC"
+    )
+    params.extend([amount, around.isoformat()])
+    return [_row_to_txn(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def set_occurrence_link(
+    conn: sqlite3.Connection,
+    user_id: int,
+    txn_id: int,
+    *,
+    planned_id: int | None = None,
+    rule_id: int | None = None,
+    rule_date: date | None = None,
+) -> Transaction:
+    """Stamp (or, with all ``None``, clear) the promotion columns of a transaction; audited."""
+    return update_owned(
+        conn,
+        _TRANSACTIONS,
+        user_id,
+        txn_id,
+        {
+            "promoted_from_planned_id": planned_id,
+            "promoted_from_recurring_rule_id": rule_id,
+            "promoted_from_recurring_date": rule_date.isoformat() if rule_date else None,
+        },
+    )
 
 
 def category_usage(
