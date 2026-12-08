@@ -14,12 +14,13 @@ from typing import Final
 from urllib.parse import urlencode
 
 from budget_planner.web.ledger_types import LedgerFilters, ViewKind
+from budget_planner.web.paths import UPCOMING_EXPORT_PATH
 
 _EXPORT_PATHS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "actual": "/transactions/export",
         "planned": "/planned/export",
-        "upcoming": "/upcoming/export",  # Upcoming replaces Planned (T-LU14, T-LU22)
+        "upcoming": UPCOMING_EXPORT_PATH,  # Upcoming replaces Planned (T-LU14, T-LU22)
     }
 )
 
