@@ -4,11 +4,9 @@ Pure parsing + validation helpers plus DB-backed compute primitives. Isolated
 from the pure cadence generator so ``generate_occurrences`` / ``apply_overrides``
 remain DB-free.
 
-The three private primitives (``_sum_category_in_month``, ``_apply_coefficient``,
-``_collect_referenced_category_ids``) are the leaf operators of any future tier
-B (nested AST) or tier C (text DSL) evaluator. The top-level evaluator
-``compute_formula_amount`` iterates linear-combination terms today; swapping
-it for a tree walker leaves the primitives untouched.
+The evaluation core (``sum_category_in_month``, ``apply_coefficient``, term
+evaluation) lives in ``recurring_formula_breakdown`` and is shared with the
+per-period derivation; ``compute_formula_amount`` sums its terms.
 """
 
 from __future__ import annotations
@@ -22,8 +20,6 @@ from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.errors import require_present
-from budget_planner.domain.money import round_div
-from budget_planner.domain.periods import month_bounds
 from budget_planner.domain.recurring import (
     AmountFormula,
     FormulaTerm,
@@ -35,6 +31,12 @@ from budget_planner.domain.recurring_schedule import generate_occurrences
 from budget_planner.repositories import categories as categories_repo, recurring as recurring_repo
 from budget_planner.services import fx as fx_service
 from budget_planner.services.fx import FxConverter
+from budget_planner.services.recurring_formula_breakdown import (
+    FormulaFx,
+    FormulaMemo,
+    evaluate_rule_terms,
+    sum_category_in_month,
+)
 from budget_planner.services.recurring_formula_terms import (
     FORMULA_CYCLE_MARK,
     FormulaCycleError,
@@ -48,44 +50,16 @@ from budget_planner.services.recurring_overrides import apply_overrides
 
 logger = logging.getLogger(__name__)
 
-_FULL_BPS = 10_000  # 100% in basis points.
-
 
 # ---------------------------------------------------------------------------
 # Pure compute primitives (future tier B / C leaf operators)
 # ---------------------------------------------------------------------------
-def _apply_coefficient(sum_minor: int, coefficient_bps: int) -> int:
-    """Return ``round_half_even(sum_minor * coefficient_bps / 10 000)`` as int."""
-    return round_div(sum_minor * coefficient_bps, _FULL_BPS)
-
-
 def _collect_referenced_category_ids(formula: AmountFormula) -> set[int]:
     """Flat set of every category id referenced across the formula's terms."""
     out: set[int] = set()
     for term in formula.terms:
         out.update(term.source_category_ids)
     return out
-
-
-_Memo = Mapping[tuple[int, int, int], int]
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class FormulaFx:
-    """Cache-only FX context so formula source sums convert across currencies (T-Q215).
-
-    A formula's value is in its own rule's account currency; each source rule's
-    monthly value is converted from the source account's currency at the rate
-    on the first day of the month. Required everywhere a formula amount is
-    computed (T-Q286, ADR-0139 amendment 2026-11-22): there is no same-currency
-    fallback, so one rule shows one number on every surface.
-    """
-
-    converter: FxConverter
-    currency_by_account: Mapping[int, str]
-
-    def currency_of(self, account_id: int) -> str:
-        return self.currency_by_account.get(account_id, self.converter.base_currency)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -111,133 +85,6 @@ def formula_fx_for(
     return formula_fx(conn, user_id, fx_service.converter_for(conn, settings, today))
 
 
-def _into_target(value: int, account_id: int, fx: FormulaFx, target_ccy: str, on: dt.date) -> int:
-    """``value`` (in the source account's currency) in ``target_ccy``."""
-    return fx.converter.to_currency(value, fx.currency_of(account_id), target_ccy, on)
-
-
-def _source_rule_month_value(
-    conn: sqlite3.Connection,
-    user_id: int,
-    rule: RecurringRule,
-    start: dt.date,
-    end: dt.date,
-    *,
-    in_progress: frozenset[int],
-    cache: _Memo,
-    fx: FormulaFx,
-) -> tuple[int, _Memo]:
-    """Sum the effective amounts of ``rule``'s occurrences in ``[start, end]``.
-
-    Per ADR-0086 every source rule (fixed or formula) contributes its
-    *effective* per-occurrence amount: the computed formula value (or
-    ``default_amount`` for fixed rules) replaced by any ``amount_override``;
-    ``skipped`` occurrences contribute 0. Overrides come from
-    ``list_overrides_all`` so soft-consumed (promoted) overrides stay visible
-    (ADR-0046). A formula source whose schedule has no occurrence in the
-    month contributes 0 without being evaluated (ADR-0047 month-scope gate).
-    """
-    occs = generate_occurrences(rule, start, end)
-    if not occs:
-        return 0, cache
-    if rule.amount_formula is not None:
-        per_occurrence, cache = _evaluate(
-            conn,
-            user_id,
-            rule.amount_formula,
-            start.year,
-            start.month,
-            exclude_rule_id=rule.id,
-            in_progress=in_progress | {rule.id},
-            cache=cache,
-            fx=fx,
-            target_ccy=fx.currency_of(rule.account_id),
-        )
-        occs = tuple(dataclasses.replace(occ, amount=per_occurrence) for occ in occs)
-    overrides = recurring_repo.list_overrides_all(conn, user_id, rule.id)
-    return sum(occ.amount for occ in apply_overrides(occs, overrides)), cache
-
-
-def _sum_category_in_month(
-    conn: sqlite3.Connection,
-    user_id: int,
-    category_ids: Iterable[int],
-    year: int,
-    month: int,
-    *,
-    exclude_rule_id: int | None,
-    in_progress: frozenset[int],
-    cache: _Memo,
-    fx: FormulaFx,
-    target_ccy: str,
-) -> tuple[int, _Memo]:
-    """Sum monthly occurrence amounts across rules in ``category_ids``.
-
-    Recurses into formula source rules (chaining per ADR-0047). ``in_progress``
-    tracks the current ancestor chain for runtime cycle protection; ``cache``
-    memoises child-rule results (an immutable mapping, threaded through and
-    returned, never mutated) keyed by ``(rule_id, year, month)`` so diamond
-    deps compute once.
-
-    Fixed source rules go through :func:`services.recurring.expand` with
-    ``list_overrides_all`` (ADR-0046 soft-consume contract — historical
-    overrides stay visible).
-    """
-    start, end = month_bounds(year, month)
-    cat_set = set(category_ids)
-    total = 0
-    for rule in recurring_repo.list_rules(conn, user_id, active_only=True):
-        if rule.id == exclude_rule_id:
-            continue
-        if rule.category_id not in cat_set:
-            continue
-        if rule.id in in_progress:
-            raise FormulaCycleError(
-                f"formula cycle detected via rule {rule.id} (ancestors: {sorted(in_progress)})"
-            )
-        key = (rule.id, year, month)
-        if key not in cache:
-            value, cache = _source_rule_month_value(
-                conn, user_id, rule, start, end, in_progress=in_progress, cache=cache, fx=fx
-            )
-            cache = {**cache, key: value}
-        total += _into_target(cache[key], rule.account_id, fx, target_ccy, start)
-    return total, cache
-
-
-def _evaluate(
-    conn: sqlite3.Connection,
-    user_id: int,
-    formula: AmountFormula,
-    year: int,
-    month: int,
-    *,
-    exclude_rule_id: int | None,
-    in_progress: frozenset[int],
-    cache: _Memo,
-    fx: FormulaFx,
-    target_ccy: str,
-) -> tuple[int, _Memo]:
-    """Evaluate the linear-combination formula for ``(year, month)``."""
-    total = 0
-    for term in formula.terms:
-        term_sum, cache = _sum_category_in_month(
-            conn,
-            user_id,
-            term.source_category_ids,
-            year,
-            month,
-            exclude_rule_id=exclude_rule_id,
-            in_progress=in_progress,
-            cache=cache,
-            fx=fx,
-            target_ccy=target_ccy,
-        )
-        magnitude = _apply_coefficient(term_sum, term.coefficient_bps)
-        total += magnitude if term.sign == "+" else -magnitude
-    return total, cache
-
-
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -256,24 +103,20 @@ def compute_formula_amount(
 
     Every source rule is converted into ``target_ccy`` (the owning rule's account
     currency) through ``fx`` before summing (T-Q215, T-Q286); a missing cached
-    rate raises :class:`FxUnavailableError`.
+    rate raises :class:`FxUnavailableError`. Same evaluation path as
+    ``recurring_formula_breakdown.formula_breakdown``.
     """
-    in_progress: frozenset[int] = (
-        frozenset({exclude_rule_id}) if exclude_rule_id is not None else frozenset()
-    )
-    total, _ = _evaluate(
+    terms = evaluate_rule_terms(
         conn,
         user_id,
         formula,
         year,
         month,
-        exclude_rule_id=exclude_rule_id,
-        in_progress=in_progress,
-        cache={},
         fx=fx,
         target_ccy=target_ccy,
+        exclude_rule_id=exclude_rule_id,
     )
-    return total
+    return sum(t.contribution_minor for t in terms)
 
 
 def resolve_rule_amount(
@@ -525,9 +368,9 @@ def _no_sources_message(
     in_progress: frozenset[int] = (
         frozenset({exclude_rule_id}) if exclude_rule_id is not None else frozenset()
     )
-    cache: _Memo = {}
+    cache: FormulaMemo = {}
     for term in formula.terms:
-        total, cache = _sum_category_in_month(
+        total, cache = sum_category_in_month(
             conn,
             user_id,
             term.source_category_ids,
