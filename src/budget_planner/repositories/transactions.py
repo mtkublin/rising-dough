@@ -10,6 +10,7 @@ every SELECT / UPDATE / DELETE carries ``user_id = :user_id``; the
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import dataclass
 from datetime import date
 
 from budget_planner.domain.transactions import (
@@ -360,6 +361,7 @@ def count_referencing_account(conn: sqlite3.Connection, user_id: int, account_id
 
 
 __all__ = [
+    "PromotedOccurrence",
     "account_last_used",
     "category_usage",
     "count_filtered",
@@ -367,6 +369,7 @@ __all__ = [
     "create",
     "find_by_id",
     "list_filtered",
+    "list_promoted_occurrences",
     "list_recently_deleted",
     "soft_delete",
     "sum_legs_by_account",
@@ -391,6 +394,42 @@ def latest_operation_date_by_account(
         (user_id, category_id),
     ).fetchall()
     return {row["account_id"]: date.fromisoformat(row["d"]) for row in rows if row["d"] is not None}
+
+
+@dataclass(frozen=True)
+class PromotedOccurrence:
+    """A live transaction promoted from a recurring rule occurrence (T-LU06)."""
+
+    rule_id: int
+    occurrence_date: date
+    txn_id: int
+
+
+def list_promoted_occurrences(
+    conn: sqlite3.Connection, user_id: int, start: date, end: date
+) -> list[PromotedOccurrence]:
+    """Live transactions promoted from a rule, recurring date in ``[start, end)``."""
+    rows = conn.execute(
+        """
+        SELECT promoted_from_recurring_rule_id AS rule_id,
+               promoted_from_recurring_date AS occurrence_date,
+               id AS txn_id
+        FROM transactions
+        WHERE user_id = ? AND deleted_at IS NULL
+          AND promoted_from_recurring_rule_id IS NOT NULL
+          AND promoted_from_recurring_date >= ? AND promoted_from_recurring_date < ?
+        ORDER BY promoted_from_recurring_date ASC, id ASC
+        """,
+        (user_id, start.isoformat(), end.isoformat()),
+    ).fetchall()
+    return [
+        PromotedOccurrence(
+            rule_id=r["rule_id"],
+            occurrence_date=date.fromisoformat(r["occurrence_date"]),
+            txn_id=r["txn_id"],
+        )
+        for r in rows
+    ]
 
 
 def category_usage(

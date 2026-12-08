@@ -312,6 +312,22 @@ def list_pending_overrides_by_rule(
     return out
 
 
+def list_overrides_in_window(
+    conn: sqlite3.Connection, user_id: int, start: date, end: date
+) -> list[RecurringOverride]:
+    """Overrides (skipped and overridden, consumed too) of live rules, date in ``[start, end)``."""
+    cols = ", ".join(f"o.{c}" for c in _OVERRIDE_COLUMNS.split(", "))
+    rows = conn.execute(
+        f"SELECT {cols} FROM recurring_rule_overrides o "
+        "JOIN recurring_rules r ON r.id = o.rule_id "
+        "WHERE r.user_id = ? AND r.deleted_at IS NULL "
+        "AND o.occurrence_date >= ? AND o.occurrence_date < ? "
+        "ORDER BY o.occurrence_date ASC, o.id ASC",
+        (user_id, start.isoformat(), end.isoformat()),
+    ).fetchall()
+    return [_row_to_override(r) for r in rows]
+
+
 def list_overrides_all(
     conn: sqlite3.Connection, user_id: int, rule_id: int
 ) -> list[RecurringOverride]:
@@ -462,6 +478,7 @@ __all__ = [
     "find_rule",
     "list_overrides",
     "list_overrides_all",
+    "list_overrides_in_window",
     "list_rules",
     "soft_delete_rule",
     "update_rule",
