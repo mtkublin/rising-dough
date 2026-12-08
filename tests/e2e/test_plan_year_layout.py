@@ -20,7 +20,7 @@ _REGION_JS = (
 )
 _OUTSIDE_JS = """() => [...document.querySelectorAll('body *')]
   .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1
-    && !el.closest('.rd-table-scroll'))
+    && !el.closest('.rd-table-scroll, .rd-tabs'))
   .map((el) => el.tagName.toLowerCase() + '.' + el.className)"""
 
 
@@ -39,5 +39,6 @@ def test_year_grid_scrolls_in_its_region_not_the_page(
     region_scroll, region_client, right = region.evaluate(_REGION_JS)
     assert region_scroll > region_client
     assert right <= inner_width
-    # Only the grid inside its scroll region may reach past the viewport; no ancestor does.
+    # Only the grid inside its scroll region and the tab pills inside their own scrolling nav
+    # (five Plan tabs since T-LU20) may reach past the viewport; no ancestor does.
     assert page.evaluate(_OUTSIDE_JS) == []
