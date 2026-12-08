@@ -98,7 +98,8 @@ repos:
         name: pytest (affected tests, testmon)
         # The local gate (ADR-0120): testmon-selected tests across the whole
         # suite, xdist workers from PYTEST_WORKERS. Recipe lives in the justfile.
-        entry: just test-fast
+        # A no-op on wi/* branches (ADR-0178 §3): PR CI runs it.
+        entry: uv run --quiet python scripts/ci/pytest_fast.py
         language: system
         pass_filenames: false
         stages: [pre-commit]

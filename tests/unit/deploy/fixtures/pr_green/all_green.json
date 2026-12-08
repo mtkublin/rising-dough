@@ -1,0 +1,5 @@
+{"total_count": 3, "check_runs": [
+  {"id": 1, "name": "pr-gate", "status": "completed", "conclusion": "success"},
+  {"id": 2, "name": "e2e / chromium", "status": "completed", "conclusion": "success"},
+  {"id": 3, "name": "e2e / webkit", "status": "completed", "conclusion": "success"}
+]}

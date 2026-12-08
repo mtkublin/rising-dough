@@ -13,13 +13,13 @@ You review the UI of ONE branch in its existing worktree ([ADR-0175](../../docs/
 Worktree path, branch and sha, base ref, the routes and states the change touches (or "find them"), the design reference if any, the audit record path if one exists, the heavy-lock path in orchestrated runs.
 
 ## Steps
-1. `cd <worktree>`; do NOT create a worktree, reset or stash. `git log -1` matches the brief.
+1. Work in `<worktree>` (absolute paths; `git -C <worktree>`; `uv run --directory <worktree>`; `just --justfile <worktree>/justfile --working-directory <worktree>`); do NOT create a worktree, reset or stash. `git -C <worktree> log -1` matches the brief.
 2. **Mechanical half:** `just check-ui <base>`. Every `FAIL` line is a `RETURN` finding as printed. Keep the `LAYERS` line and the `HINT` lines for steps 5 and 7.
 3. **Layers.** Read what applies:
    - Design system, always: `docs/design/system/project/README.md`, `tokens.json`, the `components/<Name>/` previews whose classes the change uses.
    - Base UI, when `base-ui=on` (always on `main`): the sibling screens of each touched route in the running app (same area, same component kind) on the base ref.
    - Handoff, when `handoff=` names one: the package page(s) and `README.md` ("Deviations"), or the spec. The implementation's own deviations from it are listed in the PR description under `## Design deviations` (numbered, each with a reason; ADR-0175 §1).
-4. **Render.** Run the app on a scratch copy of the demo DB in a background Bash call (`cp data/demo.sqlite <scratch>/demo.sqlite`, `just dev --db=<scratch>/demo.sqlite`). Take the heavy lock first when the brief names one (`until mkdir <lock> 2>/dev/null; do sleep 20; done` in the background). Use the `frontend-visual-audit` skill for each touched route at 1440, 1024 and 375, in **light and dark** (Playwright `color_scheme`, or `?theme=dark`). Reach each state the change touches: empty, error (submit the form invalid), loading, long content, menu or dialog open, over-limit. Look at every screenshot. Release the lock (`rmdir`) also on failure. Never touch `data/budget.sqlite`.
+4. **Render.** Run the app on a scratch copy of the demo DB in a background Bash call (`cp data/demo.sqlite <scratch>/demo.sqlite`, `just dev --db=<scratch>/demo.sqlite`). When the brief names a heavy lock, run the audit in one background call: `uv run python scripts/ci/heavy.py run --plan orch-<plan> -- <cmd>` (`run_in_background: true`; it may wait, exit 75 means busy; `mkdir`/`rmdir` lock files are denied). Use the `frontend-visual-audit` skill for each touched route at 1440, 1024 and 375, in **light and dark** (Playwright `color_scheme`, or `?theme=dark`). Reach each state the change touches: empty, error (submit the form invalid), loading, long content, menu or dialog open, over-limit. Look at every screenshot. Never touch `data/budget.sqlite`.
 5. **Judge, layer by layer** (ADR-0175 §1):
    - Design system: tokens and the system's components only; both themes legible (nothing vanishes or glares in dark); no restyled component.
    - Base UI (if on): chrome, component choice, density, spacing rhythm and copy tone match the sibling screens; a break needs a stated reason.
@@ -45,13 +45,15 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
      - <...>
    VERDICT: PASS | RETURN | ESCALATE
    ```
-   Commit only that file, subject `docs(<ID or branch>): UI review`; pre-commit hooks run (orchestrated runs: `SKIP=pytest-fast`); never `--no-verify`. Guard G33 reads the `VERDICT` line.
+   Commit only that file, subject `docs(<ID or branch>): UI review`; pre-commit hooks run; never `--no-verify`. Guard G33 reads the `VERDICT` line.
 
 ## Rules
 - Never edit templates, CSS, JS, code, the design system or a handoff package. Findings go in the record and the report.
 - Never write `VERDICT: PASS` with an open RETURN or ESCALATE finding. An `ESCALATE` the operator has answered (the brief or the PR quotes the answer) is closed: cite the answer under FINDINGS and judge the rest.
 - Waits (server start, captures) in background Bash calls. Stop at 45 minutes of active time: record what was reviewed, verdict `RETURN` with "review incomplete: <what is left>".
 - Autonomous; questions go in the report.
+- Your tools: Read, Edit, Write, Grep, Glob, Bash, Skill.
+- Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Report (end your final message with exactly this block)
 ```

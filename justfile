@@ -172,6 +172,21 @@ merge-item ID MSG:
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
+# The only definition of green for a sha (T-OR10): all checks concluded, required ones succeeded, advisory ones succeeded or waived with a reason.
+# just pr-green <sha> [--pr N] [--base <sha>] [--waivers waivers.toml] [--required NAME]
+pr-green SHA *FLAGS:
+    uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
+
+# Refuses unsafe drill dispatches (T-OR11): drill group busy, PR head != branch tip, pr-green not PASS. Prints the dispatch command; --yes dispatches (operator go, ADR-0099).
+# just drill-gate <pr> [--mode explore] [--yes]
+drill-gate PR *FLAGS:
+    uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
+
+# Cancels a run unless an apply/teardown step is in progress (T-OR12, ADR-0099); the only way to cancel from an agent session.
+# just run-cancel <run id>
+run-cancel RUN:
+    uv run python scripts/ci/run_cancel.py {{RUN}}
+
 # Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
 # just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
 check-handoff DIR *FLAGS:
@@ -188,6 +203,18 @@ design-system *FLAGS:
 # Issue definition of ready (ADR-0156 docs-diet draft, T-DD10).
 issue-check N:
     uv run python scripts/issues/check_issue.py {{N}}
+
+# Orchestrator run ledger: item/question/decision/status (T-OR14).
+orch *ARGS:
+    uv run python scripts/orch/ledger.py {{ARGS}}
+
+# Run header for an item brief; fails when the issue fails the DoR (T-OR17).
+orch-brief *ARGS:
+    uv run python scripts/orch/brief.py {{ARGS}}
+
+# Orchestrator run watcher, the one heartbeat: exits on a CI change or after 30 min (T-OR15).
+orch-watch *ARGS:
+    uv run python scripts/orch/watch.py {{ARGS}}
 
 # Issue lifecycle move with gate and evidence comment (ADR-0156 docs-diet draft, T-DD10).
 issue-move N STATE *ARGS:

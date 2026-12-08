@@ -8,10 +8,12 @@ added suppressions and new top-level definitions (canonical-concept names flagge
 
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
-Usage: check_item.py --item <ID> [--work <branch>] [--owned <glob> ...]
+Usage: check_item.py --item <ID> [--run <name>] [--work <branch>] [--owned <glob> ...]
                      [--hotspots <glob> ...] [--allow-framework-rows] [--issue <n>]
        --work defaults to the current branch; when that is already ``wi/<work>/<ID>``
        the work branch is taken from it (never ``wi/wi/...``).
+       --run (or env ORCH_RUN): the ledger run whose charter must declare every risk class
+       (``risk_classes.toml``) a changed path falls in; none given -> WARN, not checked.
        --hotspots: scribe-owned files this item may touch (merged into the allowed set,
        reported separately). --allow-framework-rows: growth of ``[[framework]]``
        allowlist rows (permanent, ADR-0130 list) is WARN instead of FAIL.
@@ -24,6 +26,8 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import importlib.util
+import json
+import os
 import re
 import subprocess  # nosec B404
 import sys
@@ -157,7 +161,7 @@ def check_audit(changed: Sequence[str], added: Sequence[str]) -> Finding:
     return Finding("FAIL", "audit", detail)
 
 
-_ADR_NEW = re.compile(r"^docs/adr/\d{4}-.+\.md$")
+_ADR_NEW = re.compile(r"^docs/adr/(?:\d{4}|NNNN)-.+\.md$")
 
 
 def check_docs_impact(docs_impact: str, changed: Sequence[str], added: Sequence[str]) -> Finding:
@@ -244,7 +248,8 @@ def docs_impact_problems(paths: Sequence[str], impact: str | None) -> list[str]:
         return []
     return [
         f"docs impact none but {', '.join(hits)} changed: "
-        "declare ADR new/amend or requirements, or justify in the issue"
+        "declare ADR new/amend or requirements, or add 'Docs impact justification: <text>' "
+        "to the issue"
     ]
 
 
@@ -253,11 +258,28 @@ def impact_paths(changed: Sequence[str], added: Sequence[str]) -> list[str]:
     return [p for p in changed if not fnmatch.fnmatch(p, _ADAPTERS) or p in added]
 
 
-def impact_findings(paths: Sequence[str], impact: str | None) -> list[Finding]:
-    """FAIL with a declared impact of none, WARN when no issue gave an impact."""
+_JUSTIFICATION = re.compile(r"(?im)^\s*docs impact justification:[ \t]*(.*?)\s*$")
+
+
+def justification(texts: Sequence[str]) -> str:
+    """First non-empty ``Docs impact justification: <text>`` line of the issue body or comments."""
+    for text in texts:
+        for match in _JUSTIFICATION.finditer(text):
+            if match.group(1):
+                return match.group(1)
+    return ""
+
+
+def impact_findings(paths: Sequence[str], impact: str | None, justified: str = "") -> list[Finding]:
+    """FAIL with a declared impact of none, WARN when no issue gave an impact.
+
+    A ``Docs impact justification`` line in the issue turns the FAIL into a PASS.
+    """
     hits = _impact_hits(paths)
     if not hits:
         return []
+    if impact == "none" and justified:
+        return [Finding("PASS", "docs-threshold", f"justified: {justified}")]
     if impact is None:
         return [
             Finding(
@@ -302,9 +324,20 @@ def _issue_module() -> ModuleType:
     return module
 
 
+def _issue_texts(issue: ModuleType, number: int) -> list[str]:
+    """The issue body and its comments (via the check_issue gh wrapper); empty when gh fails."""
+    try:
+        out: str = issue.gh("issue", "view", str(number), "--json", "body,comments")
+    except RuntimeError:
+        return []
+    data = json.loads(out)
+    return [data.get("body") or "", *(c.get("body") or "" for c in data.get("comments") or [])]
+
+
 def issue_findings(number: int, work: str, item: str) -> list[Finding]:
     issue = _issue_module()
     fields: dict[str, str] = issue.issue_fields(number, "")
+    justified = justification(_issue_texts(issue, number))
     branch = f"wi/{work}/{item}"
     base = _git("merge-base", work, branch).strip()
     changed = split_z(_git("diff", "--name-only", "-z", base, branch))
@@ -315,7 +348,7 @@ def issue_findings(number: int, work: str, item: str) -> list[Finding]:
         check_issue_acceptance(issue.criteria(fields.get("acceptance_criteria", ""))),
         check_docs_impact(fields.get("docs_impact", ""), changed, added),
         *impact_findings(
-            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None
+            impact_paths(changed, added), fields.get("docs_impact", "").strip() or None, justified
         ),
     ]
 
@@ -371,6 +404,78 @@ def changed_hunks(diff: str) -> dict[str, list[list[str]]]:
 
 def load_frozen(text: str) -> set[str]:
     return set(tomllib.loads(text).get("frozen", [])) if text else set()
+
+
+_TIER1_PREFIXES = (".claude/", ".github/", "scripts/", "tests/architecture/")
+_TIER1_NAMES = ("CLAUDE.md", "justfile", ".pre-commit-config.yaml", "pyproject.toml", "uv.lock")
+_TIER1_SUFFIXES = (".toml", ".yml", ".yaml", ".json")
+
+
+def _tier1_only(path: str) -> bool:
+    """Gate, harness and config paths: never tier 0, whatever else the diff holds."""
+    parts = path.split("/")
+    return (
+        path.startswith(_TIER1_PREFIXES)
+        or path in _TIER1_NAMES
+        or path.endswith(_TIER1_SUFFIXES)
+        or (path.startswith("tests/") and ("fixtures" in parts or parts[-1] == "conftest.py"))
+    )
+
+
+def _tier0_path(path: str) -> bool:
+    """Docs and tests outside the deny-list (templates are UI: tier 1)."""
+    return not _tier1_only(path) and path.startswith(("docs/", "tests/"))
+
+
+def review_tier(rc: int, findings: Sequence[Finding], changed: Sequence[str]) -> int:
+    """0 = merge on check-item alone; 1 = needs one reviewer (T-OR18)."""
+    if rc != 0 or any(f.level != "PASS" for f in findings):
+        return 1
+    return 0 if changed and all(_tier0_path(p) for p in changed) else 1
+
+
+RISK_CLASSES = Path(__file__).resolve().parent / "risk_classes.toml"
+
+
+def load_risk_classes(path: Path = RISK_CLASSES) -> dict[str, list[str]]:
+    """Class name -> globs, from ``risk_classes.toml``."""
+    raw = tomllib.loads(path.read_text())
+    return {name: list(body["globs"]) for name, body in raw.items()}
+
+
+def read_charter(run: str, home: Path | None = None) -> list[str] | None:
+    """Declared classes of ledger run ``run``; None when no run or no ledger state."""
+    if not run:
+        return None
+    state = (home or Path.home()) / ".cache" / "budget-orch" / run / "state.json"
+    if not state.exists():
+        return None
+    return list(json.loads(state.read_text()).get("charter", []))
+
+
+def risk_findings(
+    changed: Sequence[str], classes: Mapping[str, Sequence[str]], charter: Sequence[str] | None
+) -> list[Finding]:
+    """FAIL per touched risk class the charter does not declare; WARN without a charter."""
+    hits = {n: [p for p in changed if _matches(p, g)] for n, g in classes.items()}
+    hits = {n: paths for n, paths in hits.items() if paths}
+    if not hits:
+        return [Finding("PASS", "risk-class", "no risk-class path changed")]
+    if charter is None:
+        names = ", ".join(hits)
+        return [
+            Finding("WARN", "risk-class", f"no run charter; risk classes not checked ({names})")
+        ]
+    return [
+        Finding("PASS", "risk-class", f"{name} declared in the run charter")
+        if name in charter
+        else Finding(
+            "FAIL",
+            "risk-class",
+            f"{name} not declared in the run charter ({', '.join(paths)})",
+        )
+        for name, paths in hits.items()
+    ]
 
 
 def split_z(output: str) -> list[str]:
@@ -449,6 +554,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--hotspots", nargs="*", default=[])
     parser.add_argument("--allow-framework-rows", action="store_true")
     parser.add_argument("--issue", type=int, default=0)
+    parser.add_argument("--run", default="", help="orchestrator run name (or env ORCH_RUN)")
     args = parser.parse_args(argv)
     try:
         current = args.work or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
@@ -462,12 +568,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             changed = split_z(_git("diff", "--name-only", "-z", base, branch))
             added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
             findings += impact_findings(impact_paths(changed, added), None)
+        branch = f"wi/{work}/{args.item}"
+        base = _git("merge-base", work, branch).strip()
+        changed = split_z(_git("diff", "--name-only", "-z", base, branch))
+        charter = read_charter(args.run or os.environ.get("ORCH_RUN", ""))
+        findings += risk_findings(changed, load_risk_classes(), charter)
     except RuntimeError as exc:
         print(f"FAIL git: {exc}")
         return 1
     for finding in findings:
         print(finding.line())
-    return 1 if any(f.level == "FAIL" for f in findings) else 0
+    rc = 1 if any(f.level == "FAIL" for f in findings) else 0
+    print(f"TIER: {review_tier(rc, findings, changed)}")
+    return rc
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ Columns: capability, workflow, entry point (trigger, inputs), used by, verdict.
 | Key-expiry alert (Scaleway IAM) | `key-expiry.yml` | weekly cron; dispatch (`warn_days`); opens or updates one issue | schedule; `docs/reference/runbooks/key-rotation.md`, `deploy.md` | keep |
 | Mutation run (advisory) | `mutation.yml` | weekly cron; dispatch | schedule; orchestrator `SKILL.md`; `scripts/mutate_report.py`; `scripts/mutation_baseline.json` | keep |
 | Issue automation (DoR check) | `issues.yml` | `issues` opened, edited, status_changed, unlabeled | GitHub events; `just issue-check` is the local mirror; `docs/reference/guards.md` | keep |
-| Orchestrator wave verdict | `pr.yml` | no own workflow: the verdict is `gh workflow run pr.yml --ref <branch>` (works once `pr.yml` is on `main`; until then the `ci.yml`/`e2e.yml` run on the draft PR) | orchestrator `SKILL.md`, `brief-common.md`; `docs/reference/orchestration.md`; `just check-item` | keep |
+| Orchestrator wave verdict | `pr.yml` | no own workflow: the verdict is `gh workflow run pr.yml --ref <branch>` (the `pr-gate` result of the run on the branch or its PR) | orchestrator `SKILL.md`, `brief-common.md`; `docs/reference/orchestration.md`; `just check-item` | keep |
 
 Uptime monitoring is not a workflow (no scheduled prod probe exists).
 

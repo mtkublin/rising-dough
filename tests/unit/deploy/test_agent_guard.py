@@ -90,17 +90,21 @@ def test_main_thread_and_other_agents_are_untouched() -> None:
 
 def test_implementer_scope() -> None:
     assert _deny("implementer", UNIT) is None
+    one = "`uv run pytest <file> -q --no-cov -p no:xdist`"
     assert _deny("implementer", "cd /wt && PYTEST_WORKERS=2 just test-changed main") == (
-        "agent_guard: implementer may not run this: the full test suite is the wave tester's "
-        "job (ADR-0150)."
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): the full test suite runs in "
+        f"the PR's pr.yml run (pr-gate); run one named file instead: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/integration -q") == (
-        "agent_guard: implementer may not run this: directory runs are the wave tester's job; "
-        "run the single test files your brief names (ADR-0150)."
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): directory runs belong to the "
+        f"PR's pr.yml run (pr-gate); run a single test file your brief names: {one}"
     )
     assert _deny("implementer", "uv run pytest tests/e2e -q") == (
-        "agent_guard: implementer may not run this: the e2e/visual suite is the wave tester's "
-        "job (or the pr.yml run on the branch) (ADR-0150)."
+        "agent_guard: implementer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): the e2e/visual suite runs in "
+        "the PR's pr.yml run (pr-gate), not locally: `git push -u origin <branch>`"
     )
 
 
@@ -109,18 +113,20 @@ def test_implementer_e2e_files_are_budgeted() -> None:
     assert first == guard.Decision(None, counts_e2e=True)
     spent = guard.AgentState(e2e_runs=4)
     assert _deny("implementer", E2E_FILE, state=spent) == (
-        "agent_guard: local e2e budget spent (4 runs). Commit and push your branch (a push "
-        "runs no CI). The e2e evidence is the pr.yml run: on the PR, or gh workflow run pr.yml "
-        "--ref <branch> once pr.yml is on main (then gh run watch in the background). The wave "
-        "tester runs the e2e suite after merge."
+        "agent_guard: local e2e budget spent (4 runs). Commit and push your wi/** branch (a "
+        "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+        "pr.yml run once; the wave verdict is pr-green. "
+        "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
     )
 
 
 def test_reviewer_runs_single_unit_files_only() -> None:
     assert _deny("reviewer", UNIT) is None
     assert _deny("reviewer", E2E_FILE) == (
-        "agent_guard: reviewer may not run this: e2e evidence comes from the pr.yml run on "
-        "the branch (the PR run, or gh workflow run pr.yml --ref <branch>) (ADR-0150)."
+        "agent_guard: reviewer may not run this "
+        "(ADR-0150 am. 2026-11-25 §1): e2e evidence comes from the "
+        "pr.yml run on the pushed wi/** branch: "
+        "`gh run list --workflow pr.yml --branch <branch> --limit 1`"
     )
     assert _deny("reviewer", "uv run pytest tests/contract -q") is not None
     assert _deny("visual-auditor", "just test-e2e") is not None
@@ -136,10 +142,8 @@ def test_tester_runs_suites() -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        "until mkdir /tmp/ui-redesign-heavy.lock 2>/dev/null; do sleep 20; done",
         "while ! grep -q passed out.log; do sleep 5; done",
         "sleep 60",
-        "gh run watch 45452392502 --exit-status",
     ],
 )
 def test_foreground_waits_are_denied(command: str) -> None:
@@ -156,7 +160,8 @@ def test_runtime_budget_blocks_heavy_work_only() -> None:
     assert _deny("implementer", UNIT, state=over) == (
         "agent_guard: the implementer runtime budget (60 min of active time) is spent. No more "
         "test runs, locks or audits: commit what is green and report now (STATUS: PARTIAL with "
-        "the rest under LEFT)."
+        "the rest under LEFT). "
+        "Allowed: `git commit -F <msg file>`"
     )
     assert _deny("implementer", "mkdir /tmp/ui-redesign-heavy.lock", state=over) is not None
     assert _deny("implementer", "git commit -F msg.txt", state=over) is None
@@ -224,7 +229,15 @@ def test_stop_decision() -> None:
     assert guard.decide_stop(False, False, "done for now") is None
     assert guard.decide_stop(True, True, "done for now") is None
     assert guard.decide_stop(True, False, "Merged UR04g.") == guard.STOP_REASON
-    assert guard.decide_stop(True, False, "Merged UR04g.\nRUN-STATE: waiting UR09a, UR10b") is None
+    assert (
+        guard.decide_stop(
+            True,
+            False,
+            "Merged UR04g.\nRUN-STATE: waiting merged=1 in-flight=2 queued=0 "
+            "blocked=0 questions=0 UR09a",
+        )
+        is None
+    )
     assert guard.decide_stop(True, False, "RUN-STATE: maybe") == guard.STOP_REASON
 
 
@@ -244,7 +257,16 @@ def test_run_stop_reads_the_transcript(tmp_path: Path, monkeypatch: pytest.Monke
     path = _transcript(tmp_path, records)
     payload = {"session_id": "s2", "transcript_path": str(path)}
     assert guard.run_stop(payload) == guard.STOP_REASON
-    assert guard.run_stop({**payload, "last_assistant_message": "RUN-STATE: done"}) is None
+    assert (
+        guard.run_stop(
+            {
+                **payload,
+                "last_assistant_message": "RUN-STATE: done merged=1 in-flight=0 queued=0 "
+                "blocked=0 questions=0",
+            }
+        )
+        is None
+    )
     assert guard.run_stop({**payload, "agent_type": "implementer"}) is None
     empty = tmp_path / "plain"
     empty.mkdir()
