@@ -197,12 +197,12 @@ def test_never_reads_server_data_or_the_restore_environment() -> None:
 
 def test_explore_is_still_a_fresh_boot_and_the_upgrade_phases_skip_for_it() -> None:
     jobs = _jobs()
-    assert jobs["apply"]["if"] == "${{ inputs.mode == 'explore' }}"
+    assert jobs["apply"]["if"] == "${{ !cancelled() && !failure() && inputs.mode == 'explore' }}"
     assert jobs["smoke"]["needs"] == "apply"
     assert "terraform_ref" not in jobs["apply"]["with"]
     assert "rollback" not in jobs["apply"]["with"]
     for name in ("baseline", "apply-baseline"):
-        assert jobs[name]["if"] == "${{ inputs.mode == 'upgrade' }}"
+        assert "inputs.mode == 'upgrade'" in jobs[name]["if"]
     # Every other upgrade job hangs off an upgrade-only job, so it is skipped in explore.
     upgrade_roots = {"baseline", "apply-baseline"}
     for name in (

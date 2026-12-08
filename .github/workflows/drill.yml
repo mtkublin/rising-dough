@@ -265,7 +265,7 @@ jobs:
   apply:
     name: terraform apply (drill)
     needs: [image, ttl]
-    if: ${{ inputs.mode == 'explore' }}
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'explore' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -283,6 +283,7 @@ jobs:
   smoke:
     name: smoke (/ready)
     needs: apply
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'explore' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -379,7 +380,7 @@ jobs:
   apply-baseline:
     name: terraform apply (baseline)
     needs: [baseline, image, ttl, lint]
-    if: ${{ inputs.mode == 'upgrade' }}
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -398,6 +399,7 @@ jobs:
   smoke-baseline:
     name: smoke baseline (/ready)
     needs: apply-baseline
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment:
@@ -431,6 +433,7 @@ jobs:
   seed:
     name: seed demo DB and marker rows
     needs: [baseline, smoke-baseline]
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: drill
@@ -509,6 +512,7 @@ jobs:
   detect:
     name: detect VM replacement (plan)
     needs: [image, ttl, apply-baseline]  # T-CS28: plans while the baseline boots (state only)
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: drill-plan
@@ -581,6 +585,7 @@ jobs:
   writer-started:
     name: writer is committing
     needs: seed
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: drill
@@ -627,6 +632,7 @@ jobs:
   writer:
     name: write through the upgrade
     needs: seed
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: drill
@@ -676,6 +682,7 @@ jobs:
   apply-upgrade:
     name: terraform apply (upgrade to this PR)
     needs: [image, ttl, detect, writer-started]
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -692,6 +699,7 @@ jobs:
   converge:
     name: upgraded host converged
     needs: [detect, writer-started, apply-upgrade]
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: drill
@@ -752,6 +760,7 @@ jobs:
   verify:
     name: verify the upgraded host
     needs: [seed, detect, writer, apply-upgrade, converge]
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: drill
@@ -848,7 +857,7 @@ jobs:
   apply-rollback:
     name: terraform apply (rollback to baseline image)
     needs: [baseline, ttl, detect, apply-upgrade, verify]
-    if: ${{ needs.detect.outputs.replaced == 'false' && needs.apply-upgrade.outputs.server_replaced == 'false' }}
+    if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' && needs.detect.outputs.replaced == 'false' && needs.apply-upgrade.outputs.server_replaced == 'false' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
       contents: read
@@ -866,6 +875,7 @@ jobs:
   verify-rollback:
     name: verify the rolled-back host
     needs: [seed, writer, apply-rollback]
+    if: ${{ !cancelled() && !failure() && needs.apply-rollback.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: drill
@@ -976,3 +986,40 @@ jobs:
       contents: read
     uses: ./.github/workflows/tailnet-cleanup.yml
     secrets: inherit  # pragma: allowlist secret
+
+  # T-CR09: fail closed. A reusable workflow reports success when its jobs were skipped
+  # (release v3.3.3: every upgrade job skipped behind the skipped `build`, and the prod
+  # gate opened with no drill). This job fails unless the phases of the mode really ran.
+  drill-verdict:
+    name: drill verdict
+    needs:
+      - baseline
+      - apply
+      - smoke
+      - apply-baseline
+      - smoke-baseline
+      - seed
+      - detect
+      - writer-started
+      - writer
+      - apply-upgrade
+      - converge
+      - verify
+      - apply-rollback
+      - verify-rollback
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Require every phase of the mode to have succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          DRILL_MODE: ${{ inputs.mode }}
+        run: python3 scripts/ci/drill_verdict.py --mode "$DRILL_MODE" --needs "$NEEDS_JSON"
