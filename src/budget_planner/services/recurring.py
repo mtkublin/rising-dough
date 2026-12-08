@@ -56,7 +56,7 @@ from budget_planner.services._promotion import (
 )
 from budget_planner.services.occurrences import (
     Occurrence as ExpandedOccurrence,
-    list_occurrences,
+    expand_unpromoted,
 )
 from budget_planner.services.recurring_formula import (
     DatesOnly,
@@ -631,7 +631,6 @@ def _pending_items(
     occs: Iterable[ExpandedOccurrence],
     win: _Window,
     rules: Mapping[int, RecurringRule],
-    live_planned: Mapping[int, dt.date],
     *,
     category_ids: Collection[int] | None,
     directions: Collection[Direction] | None,
@@ -639,11 +638,7 @@ def _pending_items(
 ) -> tuple[PendingItem, ...]:
     """Planned rows first, then each active rule's occurrences in rule order."""
     wanted = [o for o in occs if _is_pending_wanted(o, win, category_ids, directions)]
-    planned = [
-        _planned_item(o, win)
-        for o in wanted
-        if o.source == "planned" and o.planned_id in live_planned
-    ]
+    planned = [_planned_item(o, win) for o in wanted if o.source == "planned"]
     order = {rule_id: i for i, rule_id in enumerate(rules)}
     recurring = sorted(
         (
@@ -654,14 +649,6 @@ def _pending_items(
         key=lambda o: order.get(o.rule_id or 0, 0),  # stable: date order within a rule
     )
     return tuple(planned + [_rule_item(o, win) for o in recurring])
-
-
-def _live_planned_dates(conn: sqlite3.Connection, user_id: int) -> dict[int, dt.date]:
-    """Unpromoted planned rows on live accounts (the old planned filter), id -> date."""
-    rows = planned_repo.list_filtered(
-        conn, user_id, PlannedFilter(promoted=False, live_accounts_only=True)
-    )
-    return {row.id: row.operation_date for row in rows}
 
 
 def _expansion_bounds(
@@ -688,6 +675,38 @@ def _expansion_bounds(
     return (lo, hi) if lo < hi else None
 
 
+def _expand_pending(
+    conn: sqlite3.Connection,
+    user_id: int,
+    rules: Mapping[int, RecurringRule],
+    win: _Window,
+    *,
+    fx: FormulaFx | DatesOnly,
+    next_only: bool,
+) -> tuple[ExpandedOccurrence, ...] | None:
+    """Occurrences of the active rules and live unpromoted planned rows; ``None``: nothing."""
+    live = planned_repo.list_filtered(
+        conn, user_id, PlannedFilter(promoted=False, live_accounts_only=True)
+    )
+    bounds = _expansion_bounds(
+        rules.values(), [p.operation_date for p in live], win, next_only=next_only
+    )
+    if bounds is None:
+        return None
+    # Pending is to_come | due_today | overdue, so any ``today`` works when the caller has none.
+    as_of = bounds[0] if win.today is None else win.today
+    return expand_unpromoted(
+        conn,
+        user_id,
+        fx=fx,
+        start=bounds[0],
+        end=bounds[1],
+        today=as_of,
+        rules=list(rules.values()),
+        planned_rows=live,
+    )
+
+
 def pending_occurrences(
     conn: sqlite3.Connection,
     user_id: int,
@@ -705,7 +724,7 @@ def pending_occurrences(
 ) -> tuple[PendingItem, ...]:
     """Every unpromoted planned row and rule occurrence in ``[start, end)`` (ADR-0087, ADR-0138).
 
-    Reads ``occurrences.list_occurrences`` (T-LU13): pending is to_come | due_today | overdue,
+    Reads the range expander ``occurrences`` (T-LU13): pending is to_come | due_today | overdue,
     so promoted and skipped drop. ``None`` bounds are open; membership is on the canonical
     date. ``include_overdue`` adds items dated before ``today`` below ``start`` (ADR-0105),
     placed on ``overdue_on``. Kept from the old expansion: active rules only, each from its
@@ -718,18 +737,13 @@ def pending_occurrences(
     win = _Window(start, end, today, include_overdue, overdue_on, due_today_overdue)
 
     rules = {r.id: r for r in recurring_repo.list_rules(conn, user_id, active_only=True)}
-    live_planned = _live_planned_dates(conn, user_id)
-    bounds = _expansion_bounds(rules.values(), live_planned.values(), win, next_only=next_only)
-    if bounds is None:
+    occs = _expand_pending(conn, user_id, rules, win, fx=fx, next_only=next_only)
+    if occs is None:
         return ()
-    # Pending is to_come | due_today | overdue, so any ``today`` works when the caller has none.
-    as_of = bounds[0] if today is None else today
-    occs = list_occurrences(conn, user_id, fx=fx, start=bounds[0], end=bounds[1], today=as_of)
     return _pending_items(
         occs,
         win,
         rules,
-        live_planned,
         category_ids=category_ids,
         directions=directions,
         next_only=next_only,

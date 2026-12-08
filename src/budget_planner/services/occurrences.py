@@ -12,11 +12,12 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import sqlite3
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.enums import Direction, OverrideState
-from budget_planner.domain.planned import PlannedFilter
+from budget_planner.domain.planned import PlannedFilter, PlannedTransaction
 from budget_planner.domain.recurring import (
     Occurrence as RuleOccurrence,
     RecurringOverride,
@@ -81,16 +82,14 @@ def _day_state(day: dt.date, today: dt.date) -> OccurrenceState:
 
 
 def _planned_occurrences(
-    conn: sqlite3.Connection,
-    user_id: int,
-    window: tuple[dt.date, dt.date],
+    planned_rows: Iterable[PlannedTransaction],
     *,
     today: dt.date,
     kinds: dict[int, Direction],
     promoted_keys: set[tuple[int, dt.date]],
 ) -> list[Occurrence]:
     rows: list[Occurrence] = []
-    for p in planned_repo.list_in_window(conn, user_id, *window):
+    for p in planned_rows:
         linked = p.recurring_rule_id is not None and p.occurrence_date is not None
         if linked and (p.recurring_rule_id, p.occurrence_date) in promoted_keys:
             continue  # the promoted rule occurrence already represents this row
@@ -235,26 +234,78 @@ def list_occurrences(
     occurrence (as ``linked_occurrence_keys``), so the virtual occurrence is dropped.
     Sorted by effective date. ``DATES_ONLY`` for callers that need no formula amounts.
     """
-    kinds = {
-        c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
-    }
+    window = (start, end)
     promoted = {
         (p.rule_id, p.occurrence_date): p.txn_id
         for p in transactions_repo.list_promoted_occurrences(conn, user_id, start, end)
     }
-    linked = linked_occurrence_keys(conn, user_id)
-    by_rule = _overrides_by_rule(conn, user_id, start, end)
-    rows = _planned_occurrences(
-        conn, user_id, (start, end), today=today, kinds=kinds, promoted_keys=set(promoted)
+    return _assemble(
+        conn,
+        user_id,
+        fx=fx,
+        window=window,
+        today=today,
+        rules=recurring_repo.list_rules(conn, user_id),
+        planned_rows=planned_repo.list_in_window(conn, user_id, start, end),
+        promoted=promoted,
     )
-    for rule in recurring_repo.list_rules(conn, user_id):
+
+
+def expand_unpromoted(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    fx: FormulaFx | DatesOnly,
+    start: dt.date,
+    end: dt.date,
+    today: dt.date,
+    rules: Sequence[RecurringRule],
+    planned_rows: Iterable[PlannedTransaction],
+) -> tuple[Occurrence, ...]:
+    """``list_occurrences`` over rules and planned rows the caller already loaded.
+
+    For callers that want pending items only (``pending_occurrences``): no promoted read, so
+    a promoted occurrence still lists as pending; ``planned_rows`` outside the window drop.
+    Saves the rules, planned and promoted queries (query budgets, T-LU13).
+    """
+    in_window = [p for p in planned_rows if start <= p.operation_date < end]
+    return _assemble(
+        conn,
+        user_id,
+        fx=fx,
+        window=(start, end),
+        today=today,
+        rules=rules,
+        planned_rows=in_window,
+        promoted={},
+    )
+
+
+def _assemble(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    fx: FormulaFx | DatesOnly,
+    window: tuple[dt.date, dt.date],
+    today: dt.date,
+    rules: Iterable[RecurringRule],
+    planned_rows: Iterable[PlannedTransaction],
+    promoted: dict[tuple[int, dt.date], int],
+) -> tuple[Occurrence, ...]:
+    kinds = {
+        c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
+    }
+    linked = linked_occurrence_keys(conn, user_id)
+    by_rule = _overrides_by_rule(conn, user_id, *window)
+    rows = _planned_occurrences(planned_rows, today=today, kinds=kinds, promoted_keys=set(promoted))
+    for rule in rules:
         rows += _rule_rows(
             conn,
             user_id,
             rule,
             by_rule.get(rule.id, []),
             fx=fx,
-            window=(start, end),
+            window=window,
             today=today,
             kind=kinds[rule.category_id],
             promoted=promoted,
@@ -268,6 +319,7 @@ __all__ = [
     "Occurrence",
     "OccurrenceSource",
     "OccurrenceState",
+    "expand_unpromoted",
     "linked_occurrence_keys",
     "list_occurrences",
 ]
