@@ -134,11 +134,11 @@ field_stop = label("Stop")
 field_cadence = label("Cadence")
 
 # --- tables -----------------------------------------------------------------
-_TABLE_IDS = {"actual": "txn-table", "planned": "planned-table", "recurring": "recurring-table"}
+_TABLE_IDS = {"actual": "txn-table", "upcoming": "upcoming-table"}
 
 
 def view_table(view: str) -> Locator:
-    """The inner ``<table>`` wrapper of a ledger view (actual | planned | recurring)."""
+    """The inner ``<table>`` wrapper of a ledger view (actual | upcoming)."""
     return by_id(_TABLE_IDS[view])
 
 
@@ -313,3 +313,46 @@ recently_deleted_link = role("link", "Recently deleted")
 def formula_source(category_name: str) -> Locator:
     """A source-category checkbox of the (open) formula term picker."""
     return role("checkbox", category_name, exact=True).inside(slideover)
+
+
+# --- T-LU15: the Upcoming view ------------------------------------------------
+upcoming_table = by_id("upcoming-table")
+range_bar = role("group", "Range")
+next_period = role("link", "Next period").inside(range_bar)
+prev_period = role("link", "Previous period").inside(range_bar)
+this_period = role("link", "this period").inside(range_bar)
+range_picker = by_id("rd-up-range-pick")
+upcoming_footer = role("navigation", "Pages")
+
+
+def upcoming_row(key: str) -> Locator:
+    """A row of the Upcoming table by its id suffix: p-<planned id>-<date>, r-<rule id>-<date>."""
+    return by_id(f"upcoming-{key}")
+
+
+def upcoming_heads(source: _html.Source) -> list[str]:
+    """Group heading rows (OVERDUE · 1 NET 412.00 out) of the Upcoming table, in page order."""
+    root = _html.resolve_one(source, upcoming_table)
+    return [
+        " ".join(tr.get_text(" ").split())
+        for tr in root.find_all("tr")
+        if "rd-row--day" in (tr.get("class") or [])
+    ]
+
+
+def upcoming_rows(source: _html.Source) -> list[tuple[str, str, str, str]]:
+    """``(title, amount, status, sub)`` of every occurrence row, in page order."""
+    root = _html.resolve_one(source, upcoming_table)
+    out: list[tuple[str, str, str, str]] = []
+    for tr in root.find_all("tr"):
+        if not str(tr.get("id", "")).startswith("upcoming-"):
+            continue
+
+        def cell(css: str, tr: Tag = tr) -> str:
+            found = tr.find(class_=css)
+            return " ".join(found.get_text(" ").split()) if found else ""
+
+        out.append(
+            (cell("rd-row__title"), cell("rd-amount"), cell("rd-up-status"), cell("rd-row__sub"))
+        )
+    return out

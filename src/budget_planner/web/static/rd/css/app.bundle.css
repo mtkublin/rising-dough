@@ -5535,6 +5535,158 @@ form.htmx-request .rd-btn[type="submit"]::after {
     min-width: 0;
   }
 }
+
+/*
+ * Ledger > Upcoming (T-LU15): tabs and range bar on one row, day groups, row states.
+ * Columns: description, category, amount, status, actions (promote + row menu).
+ */
+.rd-ledger--upcoming {
+  --ledger-cols: minmax(var(--track-min-lg), 2fr) minmax(var(--track-min-sm), 1.1fr) var(--track-amount-lg) var(--track-amount) var(--track-actions);
+}
+
+.rd-up-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.rd-up-head > .rd-tabs {
+  min-width: 0;
+}
+
+/* Range bar: ← label ▾ →, "this period" when away from it, then export */
+.rd-up-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rd-up-period__this {
+  margin-inline-end: var(--space-2);
+}
+
+.rd-up-period__label {
+  gap: var(--space-2);
+}
+
+.rd-up-period__label .rd-muted {
+  font-size: var(--font-size-data);
+}
+
+.rd-up-period .rd-ledger-head__export {
+  margin-inline-start: var(--space-3);
+}
+
+/* The range picker keeps the period grid and adds a custom from / to */
+.rd-up-range-pick:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rd-up-range-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-up-range-form__actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Row states: a promoted row is muted in place, a skipped one is struck through */
+.rd-up-row--done .rd-row__title,
+.rd-up-row--done .rd-row__amount,
+.rd-up-row--done .rd-amount__cur {
+  color: var(--color-ink-muted);
+}
+
+.rd-up-row--skipped .rd-row__title,
+.rd-up-row--skipped .rd-row__amount {
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}
+
+.rd-up-status {
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+}
+
+.rd-up-status a {
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+.rd-up-title-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
+}
+
+/* Today's day group is the one "now" thing in the list */
+.rd-row--day.rd-up-day--today {
+  border-top: var(--border-width-strong) solid var(--color-now);
+}
+
+.rd-up-day--today .rd-row__day {
+  color: var(--color-now);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-row--day.rd-up-day--pinned {
+  margin-top: 0;
+}
+
+/* The state joins the sub line on phone and has its own column from tablet up */
+.rd-up-sub-status {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .rd-up-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rd-up-head .rd-tabs__tab {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .rd-up-period__this {
+    flex: 1 0 100%;
+    order: -1;
+    margin-inline-end: 0;
+  }
+
+  .rd-up-period__label {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 var(--space-3);
+  }
+
+  .rd-up-period .rd-ledger-head__export {
+    margin-inline-start: 0;
+  }
+
+  .rd-ledger--upcoming .rd-up-status,
+  .rd-ledger--upcoming .rd-up-promote {
+    display: none;
+  }
+
+  .rd-ledger--upcoming .rd-up-sub-status {
+    display: inline;
+  }
+}
 }
 
 /* pages/plan.css */

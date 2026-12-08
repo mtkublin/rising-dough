@@ -606,14 +606,16 @@ def test_promoting_a_stored_cycle_is_a_human_422(
     assert db.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == txns
 
 
-def test_ledger_row_of_a_stored_cycle_shows_zero_and_the_warning(
+def test_upcoming_row_of_a_stored_cycle_shows_zero_and_the_formula_tag(
     client: TestClient, ids: dict[str, int], db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     taxes_rule = _stored_cycle(db, ids, _migrated)
-    r = client.get("/ledger?view=recurring&date_from=2000-01-01&date_to=2099-12-31")
+    today_ = clock.today_local(_migrated)
+    r = client.get(f"/ledger?view=upcoming&from={today_}&to={today_}")
     assert r.status_code == 200
-    row = _html.all_text(r.text, ledger.recurring_row(taxes_rule))
-    assert "taxes-cycle \N{MIDDLE DOT} formula cycle" in row
+    row = _html.all_text(r.text, ledger.upcoming_row(f"r-{taxes_rule}-{today_}"))
+    assert "taxes-cycle" in row
+    assert "ƒ formula" in row
     assert "0.00 PLN" in row
     assert "100.00" not in row
 

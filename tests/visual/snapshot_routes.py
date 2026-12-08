@@ -72,7 +72,7 @@ DIALOGS: Final = (
     _dialog("new-account", "new-account", "/accounts"),
     _dialog("reconcile", "reconcile", "/accounts"),
     _dialog("set-budget", "override--budget-month", "/plan?tab=budget&year=2026&month=10"),
-    _dialog("override", "override--occurrence", "/ledger?view=recurring"),
+    _dialog("override", "override--occurrence", "/ledger?view=upcoming"),
     _dialog("new-category", "new-category", "/settings?tab=categories"),
     _dialog("palette", "command-palette", "/today"),
 )

@@ -67,11 +67,29 @@ NO_HANDOFF_TWIN = frozenset(
         "planned_menu",
         "recurring_menu",
         "formula_source",
+        "upcoming_table",
+        "range_bar",
+        "next_period",
+        "prev_period",
+        "this_period",
+        "range_picker",
+        "upcoming_footer",
+        "upcoming_row",
+        "upcoming_rows",
+        "upcoming_heads",
     }
 )
 bulk_bar = _app.bulk_bar  # hidden until a row is selected; no twin
 hero_figure = _app.hero_figure
 schedule_hero = _app.schedule_hero
+# Upcoming has no Actual-page twin (its boards are not among the ui-map handoff pages).
+upcoming_table = _app.upcoming_table
+range_bar = _app.range_bar
+next_period = _app.next_period
+prev_period = _app.prev_period
+this_period = _app.this_period
+range_picker = _app.range_picker
+upcoming_footer = _app.upcoming_footer
 
 
 def row(tx_id: int) -> Locator:
@@ -228,3 +246,15 @@ def recurring_menu(rule_id: int) -> Locator:
 
 def formula_source(category_name: str) -> Locator:
     return _app.formula_source(category_name)
+
+
+def upcoming_row(key: str) -> Locator:
+    return _app.upcoming_row(key)
+
+
+def upcoming_heads(source: _html.Source) -> list[str]:
+    return _app.upcoming_heads(source)
+
+
+def upcoming_rows(source: _html.Source) -> list[tuple[str, str, str, str]]:
+    return _app.upcoming_rows(source)
