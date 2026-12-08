@@ -5580,7 +5580,14 @@ form.htmx-request .rd-btn[type="submit"]::after {
   margin-inline-start: var(--space-3);
 }
 
-/* The range picker keeps the period grid and adds a custom from / to */
+/* The range picker keeps the period grid and adds a custom from / to; it scrolls when the window is short.
+   On desktop row-menu.js places it under its trigger. */
+.rd-period-pick.rd-up-range-pick {
+  max-height: calc(100dvh - var(--space-12));
+  max-width: calc(100vw - var(--space-4));
+  overflow-y: auto;
+}
+
 .rd-up-range-pick:popover-open {
   display: flex;
   flex-direction: column;
@@ -5589,7 +5596,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-up-range-form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding-top: var(--space-3);
   border-top: var(--border-width) solid var(--color-rule);
@@ -5598,8 +5605,10 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-up-range-form__actions {
   display: flex;
   grid-column: 1 / -1;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);
+  padding-inline-end: var(--space-1);
 }
 
 /* Row states: a promoted row is muted in place, a skipped one is struck through */
@@ -5618,6 +5627,18 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-up-status {
   font-size: var(--font-size-data);
   line-height: var(--line-height-data);
+}
+
+.rd-up-undo {
+  display: inline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
 }
 
 .rd-up-status a {
@@ -5684,14 +5705,8 @@ form.htmx-request .rd-btn[type="submit"]::after {
     margin-inline-start: 0;
   }
 
-  /* From and to stack at full width so the date values are not cut off */
-  .rd-up-range-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rd-up-range-form__actions {
-    flex-wrap: wrap;
-    padding-inline-end: var(--space-1);
+  .rd-period-pick.rd-up-range-pick {
+    inset: calc(var(--space-12) * 2) auto auto var(--space-2);
   }
 
   .rd-ledger--upcoming .rd-up-status,
