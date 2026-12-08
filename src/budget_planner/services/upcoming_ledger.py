@@ -18,6 +18,7 @@ from typing import Literal
 
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.periods import UpcomingRange
+from budget_planner.repositories import planned as planned_repo, recurring as recurring_repo
 from budget_planner.services import upcoming_range
 from budget_planner.services.fx import FxUnavailableError
 from budget_planner.services.ledger_totals import signed_effect
@@ -27,9 +28,6 @@ from budget_planner.services.recurring_formula import FormulaFx
 logger = logging.getLogger(__name__)
 
 UpcomingType = Literal["all", "planned", "recurring", "recurring_overridden"]
-
-# A cleared range starts today; overdue items older than this are still pinned (F3.12c).
-OVERDUE_LOOKBACK_DAYS = 366
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -224,6 +222,21 @@ def _day_groups(rows: list[UpcomingRow], today: dt.date) -> tuple[UpcomingDay, .
     )
 
 
+def _earliest_unresolved(conn: sqlite3.Connection, user_id: int, today: dt.date) -> dt.date:
+    """Earliest date an overdue item can have: the oldest live planned row or rule start."""
+    planned = [
+        p.operation_date for p in planned_repo.list_in_window(conn, user_id, dt.date.min, today)
+    ]
+    rules = [r.start_date for r in recurring_repo.list_rules(conn, user_id)]
+    return min([*planned, *rules, today])
+
+
+def _latest_planned(conn: sqlite3.Connection, user_id: int, after: dt.date) -> dt.date:
+    """End (exclusive) of a window holding every live planned row dated from ``after``."""
+    rows = planned_repo.list_in_window(conn, user_id, after, dt.date.max)
+    return max((p.operation_date for p in rows), default=after) + dt.timedelta(days=1)
+
+
 def _collect_rows(
     conn: sqlite3.Connection,
     user_id: int,
@@ -233,19 +246,30 @@ def _collect_rows(
     filters: UpcomingFilters,
     today: dt.date,
 ) -> list[UpcomingRow]:
-    """Matching rows in the range, plus older overdue ones while the range includes today."""
+    """Matching rows in the range, plus every overdue one while the range includes today.
+
+    Overdue items stay owed until promoted, skipped or linked (F3.6, F4.6e (6)), so the
+    window reaches back to the oldest unresolved date. A cleared range also lists planned
+    rows dated past the horizon (F3.12a); recurring stays bounded by it.
+    """
     pinned = range.start <= today < range.end
-    start = (
-        min(range.start, today - dt.timedelta(days=OVERDUE_LOOKBACK_DAYS))
-        if pinned
-        else range.start
-    )
-    return [
+    start = min(range.start, _earliest_unresolved(conn, user_id, today)) if pinned else range.start
+    rows = [
         UpcomingRow(occurrence=o, base_amount=_base(o, fx))
         for o in list_occurrences(conn, user_id, fx=fx, start=start, end=range.end, today=today)
         if _matches(o, filters)
         and (o.effective_date >= range.start or (pinned and o.state == "overdue"))
     ]
+    if range.kind == "all":
+        far_end = _latest_planned(conn, user_id, range.end)
+        rows += [
+            UpcomingRow(occurrence=o, base_amount=_base(o, fx))
+            for o in list_occurrences(
+                conn, user_id, fx=fx, start=range.end, end=far_end, today=today
+            )
+            if o.source == "planned" and _matches(o, filters)
+        ]
+    return rows
 
 
 def build_upcoming(
@@ -282,7 +306,6 @@ def build_upcoming(
 
 
 __all__ = [
-    "OVERDUE_LOOKBACK_DAYS",
     "StateCounts",
     "UpcomingDay",
     "UpcomingFilters",

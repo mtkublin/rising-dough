@@ -343,3 +343,37 @@ def test_other_users_rows_are_absent(conn: sqlite3.Connection, ids: Ids) -> None
     assert [(d.day, _names(d.rows)) for d in theirs.days] == [(date(2027, 3, 22), ["Secret"])]
     assert theirs.hero.out_base == 777
     assert _build(conn, filters=UpcomingFilters(search="secret")).next_match_date is None
+
+
+def test_old_overdue_rule_is_never_capped(conn: sqlite3.Connection, ids: Ids) -> None:
+    _rule(
+        conn,
+        USER_ID,
+        account=ids.main,
+        category=ids.bills,
+        start=date(2024, 3, 25),
+        amount=1_000,
+        description="Ancient",
+    )
+    view = _build(conn, filters=UpcomingFilters(search="ancient"))
+
+    # 2024-03-25 .. 2027-02-25 are 36 unresolved months; 2027-03-25 is still to come
+    assert len(view.overdue) == 36
+    assert view.overdue[0].occurrence.effective_date == date(2024, 3, 25)
+    assert view.overdue[-1].occurrence.effective_date == date(2027, 2, 25)
+    assert view.hero.counts == StateCounts(to_come=1, overdue=36)
+    assert view.hero.out_base == 36_000 + 1_000
+
+
+def test_cleared_range_lists_planned_beyond_horizon(conn: sqlite3.Connection, ids: Ids) -> None:
+    _planned(
+        conn, ids, day=date(2028, 9, 15), amount=12_345, description="Far trip", category=ids.food
+    )
+    cleared = _build(
+        conn, upcoming_range.cleared(TODAY), filters=UpcomingFilters(search="far trip")
+    )
+    bounded = _build(conn, PERIOD, filters=UpcomingFilters(search="far trip"))
+
+    assert [(d.day, _names(d.rows)) for d in cleared.days] == [(date(2028, 9, 15), ["Far trip"])]
+    assert cleared.hero.out_base == 12_345
+    assert bounded.days == () and bounded.next_match_date is None  # past the horizon
