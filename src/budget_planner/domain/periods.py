@@ -72,6 +72,14 @@ def fiscal_window(
     return PeriodWindow(start=start, end=end)
 
 
+def _next_start(start: dt.date, ordered: list[dt.date]) -> dt.date:
+    """Return the start of the period after the one beginning at ``start``."""
+    return next(
+        (b for b in ordered if b > start),
+        clamp_day(*shift_month(start.year, start.month, 1), start.day),
+    )
+
+
 def period_from_boundaries(boundaries: Iterable[dt.date], today: dt.date) -> PeriodWindow:
     """Return the paycheck period containing ``today`` (ADR-0176 section 2).
 
@@ -81,11 +89,7 @@ def period_from_boundaries(boundaries: Iterable[dt.date], today: dt.date) -> Per
     """
     ordered = sorted(set(boundaries))
     start = max((b for b in ordered if b <= today), default=today.replace(day=1))
-    end = next(
-        (b for b in ordered if b > start),
-        clamp_day(*shift_month(start.year, start.month, 1), start.day),
-    )
-    return PeriodWindow(start=start, end=end)
+    return PeriodWindow(start=start, end=_next_start(start, ordered))
 
 
 def days_remaining(today: dt.date, end: dt.date) -> int:
@@ -120,11 +124,7 @@ def following_windows(
     windows = [first]
     while len(windows) < count:
         start = windows[-1].end
-        end = next(
-            (b for b in ordered if b > start),
-            clamp_day(*shift_month(start.year, start.month, 1), start.day),
-        )
-        windows.append(PeriodWindow(start=start, end=end))
+        windows.append(PeriodWindow(start=start, end=_next_start(start, ordered)))
     return tuple(windows[: max(count, 0)])
 
 
@@ -180,14 +180,6 @@ class UpcomingRange:
 
 def _day_month(day: dt.date) -> str:
     return f"{day.day:02d} {MONTH_ABBR[day.month - 1]}"
-
-
-def _next_start(start: dt.date, ordered: list[dt.date]) -> dt.date:
-    """Return the start of the period after the one beginning at ``start``."""
-    return next(
-        (b for b in ordered if b > start),
-        clamp_day(*shift_month(start.year, start.month, 1), start.day),
-    )
 
 
 def _previous_start(start: dt.date, ordered: list[dt.date]) -> dt.date:
