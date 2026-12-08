@@ -207,6 +207,26 @@ def test_signal_in_acquire_window_with_a_live_other_thread_leaves_no_lock(
     heavy.unlock(fd)
 
 
+def test_signal_at_start_of_cleanup_still_unlocks_and_restores_handlers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_unlock = heavy.unlock
+
+    def signal_then_unlock(fd: int) -> None:
+        _to_main(signal.SIGTERM)
+        real_unlock(fd)
+
+    monkeypatch.setattr(heavy, "unlock", signal_then_unlock)
+    old_term = signal.getsignal(signal.SIGTERM)
+    code = _run(tmp_path, [sys.executable, "-c", "pass"], 0.0, 4)
+    assert code == 0
+    assert signal.getsignal(signal.SIGTERM) is old_term
+    monkeypatch.setattr(heavy, "unlock", real_unlock)
+    fd = heavy.try_lock(tmp_path / "p-heavy.lock")
+    assert fd is not None
+    heavy.unlock(fd)
+
+
 def test_signal_right_after_popen_kills_the_child_and_frees_the_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -219,7 +239,7 @@ def test_signal_right_after_popen_kills_the_child_and_frees_the_lock(
         deadline = time.time() + 10
         while time.time() < deadline and not (pidfile.exists() and pidfile.read_text()):
             time.sleep(0.02)
-        _to_main(signal.SIGTERM)  # inside the masked window
+        _to_main(signal.SIGTERM)  # after Popen, before the handler sees the child
         return child
 
     monkeypatch.setattr(heavy.subprocess, "Popen", popen_then_signal)

@@ -130,13 +130,14 @@ def run(
         "fd": None,
         "spawning": False,
         "acquiring": False,
+        "closing": False,
     }
 
     def handle(signum: int, _frame: object) -> None:
         state["caught"].append(signum)
         child = state["child"]
         if child is None:
-            if state["spawning"] or state["acquiring"]:
+            if state["spawning"] or state["acquiring"] or state["closing"]:
                 return  # recorded; acted on once the window closes
             raise _InterruptedError(signum)
         with contextlib.suppress(ProcessLookupError):
@@ -162,6 +163,7 @@ def run(
     except _InterruptedError as stop:
         return 128 + stop.signum
     finally:
+        state["closing"] = True  # record-only: a signal here must not skip the unlock
         if state["fd"] is not None:
             unlock(state["fd"])
         for sig, handler in old.items():
