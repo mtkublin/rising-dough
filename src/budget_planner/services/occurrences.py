@@ -1,13 +1,15 @@
 """One dated-occurrence expander over any ``[start, end)`` window (T-LU08, F3.12c, F4.6e (7)).
 
-Lists every planned row and every active rule occurrence in the window, each with its
+Lists every planned row and every rule occurrence in the window, each with its
 state (``to_come | due_today | overdue | promoted | skipped``), whole: past, current and
-future. Unlike ``pending_occurrences`` it does not start rules at ``next_due``. Pure reads:
+future. Unlike ``pending_occurrences`` it does not start rules at ``next_due``. Ended rules
+list as normal, paused ones (inactive, not ended) only promoted and skipped. Pure reads:
 ``today`` is an argument, the window is half-open, and money stays in minor units.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import sqlite3
 from dataclasses import dataclass
@@ -126,6 +128,27 @@ def _rule_occurrence_row(
     )
 
 
+def _rule_state(
+    day: dt.date, today: dt.date, txn_id: int | None, skipped: set[dt.date]
+) -> OccurrenceState:
+    if txn_id is not None:
+        return "promoted"
+    return "skipped" if day in skipped else _day_state(day, today)
+
+
+def _is_paused(rule: RecurringRule, today: dt.date) -> bool:
+    """Inactive and not past its end date (an ended rule lists as normal)."""
+    return not rule.active and (rule.end_date is None or rule.end_date >= today)
+
+
+def _is_hidden(state: OccurrenceState, *, linked: bool, paused: bool) -> bool:
+    """An unpromoted linked planned row stands for the occurrence; a paused rule keeps
+    only its promoted and skipped ones."""
+    if state == "promoted":
+        return False
+    return linked or (paused and state != "skipped")
+
+
 def _rule_rows(
     conn: sqlite3.Connection,
     user_id: int,
@@ -143,7 +166,7 @@ def _rule_rows(
     base = rt_expand(
         conn,
         user_id,
-        rule=rule,
+        rule=dataclasses.replace(rule, active=True),  # the schedule of an ended or paused rule
         overrides=(),
         range_start=start,
         range_end=end - dt.timedelta(days=1),
@@ -152,19 +175,15 @@ def _rule_rows(
     skipped = {o.occurrence_date for o in overrides if o.state is OverrideState.SKIPPED}
     kept = [o for o in overrides if o.state is not OverrideState.SKIPPED]
     applied = {o.occurrence_date: o for o in apply_overrides(base, kept)}
+    paused = _is_paused(rule, today)
     rows: list[Occurrence] = []
     for occ in base:
         key = (rule.id, occ.occurrence_date)
         txn_id = promoted.get(key)
-        if txn_id is None and key in linked:
-            continue  # an unpromoted linked planned row stands for this occurrence
+        state = _rule_state(occ.occurrence_date, today, txn_id, skipped)
+        if _is_hidden(state, linked=key in linked, paused=paused):
+            continue
         shown = applied.get(occ.occurrence_date, occ)
-        if txn_id is not None:
-            state: OccurrenceState = "promoted"
-        elif occ.occurrence_date in skipped:
-            state = "skipped"
-        else:
-            state = _day_state(occ.occurrence_date, today)
         rows.append(_rule_occurrence_row(rule, shown, kind, state, txn_id))
     return rows
 
@@ -211,7 +230,7 @@ def list_occurrences(
     rows = _planned_occurrences(
         conn, user_id, (start, end), today=today, kinds=kinds, promoted_keys=set(promoted)
     )
-    for rule in recurring_repo.list_rules(conn, user_id, active_only=True):
+    for rule in recurring_repo.list_rules(conn, user_id):
         rows += _rule_rows(
             conn,
             user_id,

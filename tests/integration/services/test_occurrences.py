@@ -16,6 +16,7 @@ from budget_planner.domain.recurring import (
     FormulaTerm,
     NewRecurringOverride,
     NewRecurringRule,
+    PatchRecurringRule,
 )
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
@@ -243,3 +244,81 @@ def test_second_user_rows_absent(
     )
     assert _brief(_list(conn)) == [(date(2027, 4, 7), 1_000, "to_come", None)]
     assert _brief(_list(conn, OTHER_USER_ID)) == [(date(2027, 4, 9), 777, "to_come", None)]
+
+
+def _promote_jan_skip_feb(conn: sqlite3.Connection, rule: int, acct: int, cat: int) -> int:
+    txn = txn_repo.create(
+        conn,
+        USER_ID,
+        NewTransaction(
+            operation_date=date(2027, 1, 7),
+            category_id=cat,
+            account_id=acct,
+            amount=100,
+            promoted_from_recurring_rule_id=rule,
+            promoted_from_recurring_date=date(2027, 1, 7),
+        ),
+    )
+    recurring_repo.upsert_override(
+        conn,
+        USER_ID,
+        NewRecurringOverride(
+            rule_id=rule, occurrence_date=date(2027, 2, 7), state=OverrideState.SKIPPED
+        ),
+    )
+    return txn.id
+
+
+def test_ended_rule_lists_occurrences_up_to_end_date(
+    conn: sqlite3.Connection,
+    make_account: Callable[..., int],
+    make_category: Callable[..., int],
+    make_rule: Callable[..., int],
+) -> None:
+    acct, cat = make_account(), make_category()
+    rule = make_rule(account_id=acct, category_id=cat, amount=100, start_date=date(2027, 1, 7))
+    txn_id = _promote_jan_skip_feb(conn, rule, acct, cat)
+    recurring_repo.update_rule(
+        conn,
+        USER_ID,
+        rule,
+        PatchRecurringRule(end_date=date(2027, 3, 15)),
+    )
+    recurring_repo.deactivate_rule(conn, USER_ID, rule)
+    assert _brief(_list(conn)) == [
+        (date(2027, 1, 7), 100, "promoted", txn_id),
+        (date(2027, 2, 7), 100, "skipped", None),
+        (date(2027, 3, 7), 100, "overdue", None),
+    ]
+
+
+def test_paused_rule_lists_only_promoted_and_skipped(
+    conn: sqlite3.Connection,
+    make_account: Callable[..., int],
+    make_category: Callable[..., int],
+    make_rule: Callable[..., int],
+) -> None:
+    acct, cat = make_account(), make_category()
+    rule = make_rule(account_id=acct, category_id=cat, amount=100, start_date=date(2027, 1, 7))
+    txn_id = _promote_jan_skip_feb(conn, rule, acct, cat)
+    recurring_repo.deactivate_rule(conn, USER_ID, rule)
+    assert _brief(_list(conn)) == [
+        (date(2027, 1, 7), 100, "promoted", txn_id),
+        (date(2027, 2, 7), 100, "skipped", None),
+    ]
+
+
+def test_soft_deleted_rule_lists_nothing(
+    conn: sqlite3.Connection,
+    make_account: Callable[..., int],
+    make_category: Callable[..., int],
+    make_rule: Callable[..., int],
+) -> None:
+    rule = make_rule(
+        account_id=make_account(),
+        category_id=make_category(),
+        amount=100,
+        start_date=date(2027, 1, 7),
+    )
+    recurring_repo.soft_delete_rule(conn, USER_ID, rule)
+    assert _list(conn) == ()
