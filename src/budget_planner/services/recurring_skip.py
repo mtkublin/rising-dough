@@ -73,8 +73,11 @@ def is_skipped(conn: sqlite3.Connection, user_id: int, rule_id: int, d: dt.date)
 def ensure_skippable(
     conn: sqlite3.Connection, user_id: int, rule: RecurringRule, d: dt.date
 ) -> bool:
-    """422 for a non-occurrence or promoted date; else whether ``d`` is already skipped."""
-    if not generate_occurrences(rule, d, d):
+    """422 for a non-occurrence or promoted date; else whether ``d`` is already skipped.
+
+    The rule's own ``next_due`` always counts, even off-cadence (legacy or edited rules).
+    """
+    if d != rule.next_due and not generate_occurrences(rule, d, d):
         raise ValidationError(f"{d.isoformat()} is not an occurrence")
     promoted = transactions_repo.list_promoted_occurrences(
         conn, user_id, d, d + dt.timedelta(days=1)

@@ -20,6 +20,7 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
     transactions as txn_repo,
 )
+from budget_planner.repositories._unaudited import set_next_due
 from budget_planner.services import recurring as rec_svc
 from budget_planner.services._promotion import ValidationError
 from budget_planner.services.recurring import skip_occurrence, undo_skip
@@ -175,3 +176,16 @@ def test_second_user_rule_untouched(conn: sqlite3.Connection, rule_id: int) -> N
     assert recurring_repo.list_overrides_all(conn, OTHER_USER_ID, theirs.id) == []
     assert recurring_repo.find_rule(conn, OTHER_USER_ID, theirs.id) == theirs
     assert _overrides(conn, rule_id) == [(JAN, OverrideState.SKIPPED)]
+
+
+def test_skip_off_cadence_next_due_keeps_override_and_advances(
+    conn: sqlite3.Connection, rule_id: int
+) -> None:
+    off = date(2027, 1, 20)
+    set_next_due(conn, USER_ID, rule_id, next_due=off, last_promoted_date=None)
+
+    new_due = skip_occurrence(conn, USER_ID, rule_id, off, expected_due=off)
+
+    assert new_due == FEB
+    assert _next_due(conn, rule_id) == FEB
+    assert _overrides(conn, rule_id) == [(off, OverrideState.SKIPPED)]
