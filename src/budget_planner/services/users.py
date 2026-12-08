@@ -169,7 +169,11 @@ def _promote(
 
 
 def bootstrap_admin(
-    conn: sqlite3.Connection, settings: BootstrapSettings, *, hasher: PasswordHasher
+    conn: sqlite3.Connection,
+    settings: BootstrapSettings,
+    *,
+    hasher: PasswordHasher,
+    setup_pending: bool = False,
 ) -> BootstrapOutcome:
     """Ensure a live admin exists (ADR-0061 §3, ADR-0069). Idempotent.
 
@@ -188,6 +192,9 @@ def bootstrap_admin(
 
     creds = resolve_bootstrap_credentials(settings)
     if creds is None:
+        if setup_pending:
+            # ADR-0134 §9: a drill boots without an admin; first-run setup creates one.
+            return _emit(BootstrapOutcome(action="noop", reason="setup_pending"), source=None)
         if settings.env == "production":
             raise BootstrapAdminMissingEnv(
                 "No admin exists and BUDGET_PLANNER_ADMIN_EMAIL / "
@@ -244,6 +251,7 @@ def bootstrap_admin_at_startup[S: BootstrapSettings](
     *,
     connect: Callable[[S], sqlite3.Connection],
     hasher: PasswordHasher,
+    setup_pending: bool = False,
 ) -> BootstrapOutcome:
     """Lifespan entry point: open a connection, bootstrap, close.
 
@@ -255,7 +263,7 @@ def bootstrap_admin_at_startup[S: BootstrapSettings](
         return _emit(BootstrapOutcome(action="noop", reason="no_credentials"), source=None)
     conn = connect(settings)
     try:
-        return bootstrap_admin(conn, settings, hasher=hasher)
+        return bootstrap_admin(conn, settings, hasher=hasher, setup_pending=setup_pending)
     finally:
         conn.close()
 
