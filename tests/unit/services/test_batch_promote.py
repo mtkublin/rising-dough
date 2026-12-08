@@ -104,7 +104,7 @@ class TestRecurringBatch:
                 default_description="",
             ),
         )
-        due = date(2026, 10, 20)
+        due = date(2026, 10, 1)
         set_next_due(conn, USER_ID, rule.id, next_due=due, last_promoted_date=None)
         recurring_repo.upsert_override(
             conn,
