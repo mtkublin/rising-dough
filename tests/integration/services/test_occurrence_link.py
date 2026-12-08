@@ -281,3 +281,28 @@ def test_unlink_of_promote_created_transaction_is_refused(
     assert _txn(conn, txn.id).promoted_from_recurring_date == JAN
     assert _next_due(conn, rule_id) == FEB
     assert _ops(conn, "transaction", txn.id) == ["create"]
+
+
+def test_unlink_fails_closed_without_create_audit_row(
+    conn: sqlite3.Connection,
+    rule_id: int,
+    account_id: int,
+    category_id: int,
+    make_transaction: Callable[..., int],
+) -> None:
+    txn_id = make_transaction(account_id=account_id, category_id=category_id, operation_date=JAN)
+    link(conn, USER_ID, RuleOccurrence(rule_id, JAN), txn_id)
+    conn.execute(
+        "DELETE FROM audit_log WHERE entity_type = 'transaction' AND entity_id = ? "
+        "AND operation = 'create'",
+        (txn_id,),
+    )
+    assert _ops(conn, "transaction", txn_id) == ["update"]
+    with pytest.raises(ValidationError):
+        unlink(conn, USER_ID, RuleOccurrence(rule_id, JAN))
+    kept = _txn(conn, txn_id)
+    assert (kept.promoted_from_recurring_rule_id, kept.promoted_from_recurring_date) == (
+        rule_id,
+        JAN,
+    )
+    assert _next_due(conn, rule_id) == FEB

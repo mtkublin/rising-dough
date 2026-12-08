@@ -184,6 +184,7 @@ def link(conn: sqlite3.Connection, user_id: int, occ: Occurrence, txn_id: int) -
 
 
 def _created_by_promote(conn: sqlite3.Connection, user_id: int, txn_id: int) -> bool:
+    """Whether the transaction came from promote; fails closed without a ``create`` audit row."""
     for entry in audit_repo.list_entries(conn, user_id, "transaction", txn_id):
         if entry.operation.value != "create":
             continue
@@ -192,7 +193,7 @@ def _created_by_promote(conn: sqlite3.Connection, user_id: int, txn_id: int) -> 
             new.get("promoted_from_planned_id") is not None
             or new.get("promoted_from_recurring_rule_id") is not None
         )
-    return False
+    return True  # legacy row with no create audit: cannot prove it was linked
 
 
 def unlink(conn: sqlite3.Connection, user_id: int, occ: Occurrence) -> Transaction:
