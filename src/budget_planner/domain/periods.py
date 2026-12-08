@@ -11,6 +11,7 @@ import calendar
 import datetime as dt
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Final, Literal
 
 MONTHS_IN_YEAR = 12
 _ONE_DAY = dt.timedelta(days=1)
@@ -125,3 +126,119 @@ def following_windows(
         )
         windows.append(PeriodWindow(start=start, end=end))
     return tuple(windows[: max(count, 0)])
+
+
+# ---------------------------------------------------------------------------
+# Upcoming range (F3.12a, ADR-0176): a half-open ``[start, end)`` window like PeriodWindow.
+# ---------------------------------------------------------------------------
+RangeKind = Literal["period", "periods", "custom", "all"]
+
+MONTH_ABBR: Final[tuple[str, ...]] = (
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class UpcomingRange:
+    """Range shown by Ledger > Upcoming; ``end`` is exclusive (as ``PeriodWindow``).
+
+    ``count`` is the number of pay periods for kinds ``period`` (1) and ``periods`` (n).
+    """
+
+    kind: RangeKind
+    start: dt.date
+    end: dt.date
+    count: int = 1
+
+    @property
+    def last_day(self) -> dt.date:
+        """Return the last day inside the range (``end - 1 day``)."""
+        return self.end - _ONE_DAY
+
+    @property
+    def label(self) -> str:
+        """Return ``oct, 07 oct to 06 nov`` for one period, ``07 oct to 06 nov`` otherwise."""
+        if self.kind == "all":
+            return "all upcoming"
+        span = f"{_day_month(self.start)} \u2013 {_day_month(self.last_day)}"
+        if self.kind == "period":
+            _, month = window_label_month(PeriodWindow(self.start, self.end))
+            return f"{MONTH_ABBR[month - 1]} \u00b7 {span}"
+        return span
+
+
+def _day_month(day: dt.date) -> str:
+    return f"{day.day:02d} {MONTH_ABBR[day.month - 1]}"
+
+
+def _next_start(start: dt.date, ordered: list[dt.date]) -> dt.date:
+    """Return the start of the period after the one beginning at ``start``."""
+    return next(
+        (b for b in ordered if b > start),
+        clamp_day(*shift_month(start.year, start.month, 1), start.day),
+    )
+
+
+def _previous_start(start: dt.date, ordered: list[dt.date]) -> dt.date:
+    """Return the start of the period before the one beginning at ``start``."""
+    return max(
+        (b for b in ordered if b < start),
+        default=clamp_day(*shift_month(start.year, start.month, -1), start.day),
+    )
+
+
+def _shift_periods(start: dt.date, ordered: list[dt.date], count: int) -> dt.date:
+    for _ in range(abs(count)):
+        start = _next_start(start, ordered) if count > 0 else _previous_start(start, ordered)
+    return start
+
+
+def current_range(boundaries: Iterable[dt.date], today: dt.date, count: int = 1) -> UpcomingRange:
+    """Return the range of ``count`` pay periods starting with the one containing ``today``."""
+    if count < 1:
+        raise ValueError("count must be >= 1")
+    ordered = sorted(set(boundaries))
+    first = period_from_boundaries(ordered, today)
+    end = _shift_periods(first.start, ordered, count)
+    return UpcomingRange("period" if count == 1 else "periods", first.start, end, count)
+
+
+def custom_range(start: dt.date, end: dt.date) -> UpcomingRange:
+    """Return a custom range ``[start, end)``; ``end`` must be after ``start``."""
+    if end <= start:
+        raise ValueError("end must be after start")
+    return UpcomingRange("custom", start, end, 0)
+
+
+def all_range(today: dt.date, horizon_months: int) -> UpcomingRange:
+    """Return today to ``horizon_months`` ahead (day clamped), the cleared range."""
+    end = clamp_day(*shift_month(today.year, today.month, horizon_months), today.day)
+    return UpcomingRange("all", today, end, 0)
+
+
+def step(current: UpcomingRange, n: int, boundaries: Iterable[dt.date]) -> UpcomingRange:
+    """Move ``current`` by ``n`` steps (negative = back; ADR-0176, F3.12a).
+
+    A period or periods range moves by ``n * count`` pay periods and keeps its count; a custom
+    range moves by ``n`` times its own length in days; the all range does not move.
+    """
+    if current.kind == "all" or n == 0:
+        return current
+    if current.kind == "custom":
+        shift = dt.timedelta(days=n * (current.end - current.start).days)
+        return UpcomingRange("custom", current.start + shift, current.end + shift, 0)
+    ordered = sorted(set(boundaries))
+    start = _shift_periods(current.start, ordered, n * current.count)
+    end = _shift_periods(start, ordered, current.count)
+    return UpcomingRange(current.kind, start, end, current.count)
