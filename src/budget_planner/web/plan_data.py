@@ -243,3 +243,23 @@ def analytics_page_for(
     return plan_views.analytics_page(
         bundle, picked, colors, settings.base_currency, picker_view_year(query.get("pick_year"))
     )
+
+
+def forecast_context(
+    conn: sqlite3.Connection,
+    user_id: int,
+    settings: Settings,
+    today: date,
+    query: Mapping[str, str],
+) -> dict[str, object]:
+    """Template keys the forecast tab adds to the shared Plan context (hero, chart, rate note)."""
+    requested = query_int("horizon", query.get("horizon"), choices=FORECAST_HORIZON_CHOICES)
+    horizon = forecast_service.normalize_horizon(
+        None if requested is None else str(requested), FORECAST_HORIZON_CHOICES
+    )
+    return {
+        "forecast": forecast_page_for(
+            conn, user_id, settings, today, horizon=horizon, choices=FORECAST_HORIZON_CHOICES
+        ),
+        "unconverted_note": forecast_rate_note(conn, user_id, settings, today),
+    }

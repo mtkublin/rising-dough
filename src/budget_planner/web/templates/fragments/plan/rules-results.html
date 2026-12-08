@@ -1,0 +1,29 @@
+{# fragment: plan/rules-results. Inputs: rules (PlanRulesView). The region the filters swap (id rules-results):
+   rules by cadence, or the empty / no-matches state, then the ended rules. Row content and menu are T-LU21. #}
+<div id="rules-results" aria-live="polite">
+  {% if rules.groups %}
+    {% include "fragments/plan/rules-table.html" %}
+  {% elif rules.no_rules %}
+    {% with new_entry_url="/add?when=happened&dialog=1" %}
+      {% include "fragments/states/recurring-empty.html" %}
+    {% endwith %}
+  {% else %}
+    {% with summary=rules.summary_text, clear_url="/plan/rules" %}
+      {% include "fragments/states/no-matches.html" %}
+    {% endwith %}
+  {% endif %}
+  {% if rules.ended %}
+    <details class="rd-disclosure">
+      <summary class="rd-disclosure__summary">ended rules · {{ rules.ended|length }}</summary>
+      <div class="rd-disclosure__body">
+        {% for item in rules.ended %}
+          <span class="rd-chip"
+                {% if item.hue %}data-color="{{ item.hue }}"{% endif %}>{{ item.name }} · {{ item.ended_text }}</span>
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+  {% if rules.groups %}
+    <p class="rd-muted rd-rules__note">sorted by day of month inside each cadence · rows don’t move when a payment is promoted</p>
+  {% endif %}
+</div>

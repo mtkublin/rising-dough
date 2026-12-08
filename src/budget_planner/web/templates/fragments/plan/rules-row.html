@@ -1,0 +1,41 @@
+{# fragment: plan/rules-row. Inputs: row (plan_rules_view.RuleRowView). Day, description + account (ƒ tag for a formula),
+   category chip, signed amount, next date, overrides tag, expand button and row menu button. The expanded content
+   and the menu items are T-LU21: the buttons are rendered here and carry data-rule-id. #}
+<tr class="rd-row rd-row--sched rd-row--rule" id="{{ row.dom_id }}">
+  <td class="rd-sched__due">{{ row.day_text }}</td>
+  <td class="rd-row__desc">
+    <span class="rd-row__title">{{ row.title }}
+      {% if row.formula %}<span class="rd-rule-tags"><span class="rd-tag">ƒ formula</span></span>{% endif %}
+    </span><span class="rd-row__sub">{{ row.sub }}</span>
+  </td>
+  <td class="rd-row__cat">
+    <span class="rd-chip"
+          {% if row.category_hue %} data-color="{{ row.category_hue }}"{% endif %}>{{ row.category_name }}</span>
+  </td>
+  <td class="rd-row__amount">
+    <span class="rd-amount">{{ row.amount_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
+  </td>
+  <td class="rd-sched__due{% if row.overdue %} rd-rule-overdue{% endif %}">{{ row.next_text }}</td>
+  <td class="rd-sched__status">
+    {% if row.overrides_badge %}<span class="rd-tag">{{ row.overrides_badge }}</span>{% endif %}
+  </td>
+  <td class="rd-row__actions">
+    {% if row.expandable %}
+      <button type="button"
+              class="rd-btn rd-btn--icon rd-expand"
+              aria-expanded="false"
+              aria-label="Show formula and overrides"
+              data-rule-id="{{ row.rule_id }}"></button>
+    {% else %}
+      <span class="rd-expand-spacer" aria-hidden="true"></span>
+    {% endif %}
+    <button type="button"
+            class="rd-btn rd-btn--icon rd-rule-menu"
+            aria-label="Row menu"
+            data-rule-id="{{ row.rule_id }}">
+      <svg class="rd-icon" aria-hidden="true" focusable="false">
+        <use href="/static/rd/icons/sprite.svg#icon-more"></use>
+      </svg>
+    </button>
+  </td>
+</tr>

@@ -574,6 +574,7 @@ def plan_header(tab: str, year: int, month: int, year_selected: int | None = Non
     titles = {
         "budget": f"{month_name(month)} budget",
         "year": f"Budget {year_selected if year_selected is not None else year}",
+        "rules": "Recurring rules",
         "forecast": "Projected balance",
         "analytics": "Where it went",
     }

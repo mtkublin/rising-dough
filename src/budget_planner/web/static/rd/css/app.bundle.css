@@ -6027,6 +6027,50 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-chart__pt:nth-of-type(12):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(12) {
   opacity: 1;
 }
+
+/* Plan > rules (T-LU20): tabs + new rule, filters, rules by cadence (rows reuse the scheduled-row grid) */
+.rd-plan-head--rules {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rd-ledger.rd-ledger--rules {
+  --ledger-cols: var(--track-date) minmax(var(--track-min-sm), 2fr) minmax(var(--track-min-xs), 1.2fr) var(--track-amount-sched) var(--track-amount) var(--track-due) calc(var(--track-icon) * 2 + var(--space-1));
+}
+
+.rd-rule-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
+}
+
+.rd-rule-overdue {
+  color: var(--color-over);
+}
+
+.rd-rule-menu {
+  order: 3;
+  flex: none;
+}
+
+.rd-rules__note {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-data);
+}
+
+@media (width >= 48rem) {
+  .rd-rule-menu {
+    order: 0;
+  }
+}
+
+@media (width >= 90rem) {
+  .rd-filters--rules {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr;
+  }
+}
 }
 
 /* pages/settings.css */

@@ -74,6 +74,7 @@ NOT_PAGES: dict[str, str] = {
     "/auth/login": "login form (crawl starts logged in)",
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
+    "/plan/rules": "rule row buttons are placeholders until T-LU21 (expand, menu); crawled then",
     "/budget": "redirect to /plan?tab=budget (T-UR15a)",
     "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
