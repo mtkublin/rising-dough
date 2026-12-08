@@ -7,16 +7,18 @@ from playwright.sync_api import expect
 
 from tests.e2e.journeys._world import World, days_from_today
 from tests.ui_map import accounts, entries, ledger
+from tests.ui_map.locator import role
 
 pytestmark = pytest.mark.e2e
 
 LEDGER = "/ledger?view={view}&date_from=2000-01-01&date_to=2099-12-31"
+UPCOMING = "/ledger?view=upcoming&all=1"
 
 
 def test_promote_planned_entry_creates_the_transaction(world: World) -> None:
     account = world.account()
     planned = world.planned(account, world.category(), "25.00", "promote-planned")
-    world.goto(LEDGER.format(view="planned"))
+    world.goto(UPCOMING)
     world.find(ledger.planned_promote(planned)).click()
     expect(world.find(ledger.slideover)).to_be_visible()
     world.find(entries.promote_submit).click()
@@ -43,9 +45,8 @@ def test_promote_recurring_rule_advances_it(world: World) -> None:
     account = world.account()
     start = days_from_today(1)
     rule = world.rule(account, world.category("Rent"), "800.00", "promote-rule", start=start)
-    world.goto(LEDGER.format(view="recurring"))
-    world.find(ledger.recurring_menu(rule)).click()
-    world.find(ledger.row_action("promote")).click()
+    world.goto(UPCOMING)
+    world.find(role("link", "promote").inside(ledger.recurring_row(rule))).first.click()
     expect(world.find(ledger.slideover)).to_be_visible()
     world.find(entries.promote_submit).click()
 

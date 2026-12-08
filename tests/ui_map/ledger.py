@@ -24,11 +24,13 @@ def row(tx_id: int) -> Locator:
 
 
 def planned_row(planned_id: int) -> Locator:
-    return by_id(f"planned-p-{planned_id}")
+    """The Upcoming row(s) of a planned item (id ``upcoming-p-<id>-<date>``; one per date)."""
+    return by_id(f"upcoming-p-{planned_id}-", prefix=True)
 
 
 def recurring_row(rule_id: int) -> Locator:
-    return by_id(f"recurring-{rule_id}")
+    """The Upcoming rows of a rule (id ``upcoming-r-<id>-<date>``; one per occurrence)."""
+    return by_id(f"upcoming-r-{rule_id}-", prefix=True)
 
 
 def row_menu(tx_id: int) -> Locator:
@@ -186,7 +188,7 @@ def control(source: _html.Source, field: Locator) -> Tag:
 
 
 any_row = by_id("txn-", prefix=True)
-any_planned_row = by_id("planned-p-", prefix=True)
+any_planned_row = by_id("upcoming-p-", prefix=True)
 any_header = role("columnheader")
 
 override_applied = role("status", "Override applied")
