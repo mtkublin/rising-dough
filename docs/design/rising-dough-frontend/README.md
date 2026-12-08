@@ -75,6 +75,7 @@ Numbered like the `[[deviation]]` rows in `handoff.toml` (this delivery: 1 to 8)
 8. Pages are drawn at 1440 (and 375 for phone) like the canvas; 1024 is held by the base layout rules (rd-table-scroll, phone rows) and has no board.
 
 Also recorded here: `up-menu-anchor` is not shipped (deviation 2). The scaffolding classes `up-anno`, `up-board`, `up-piece` and `up-bar` are not shipped (spec). `rd-menu--static` and `rd-dialog--static` stay canvas-only; open states are their own pages.
+The open menus of `ledger/upcoming--linked` and of the `row-menu--upcoming-skipped`, `-linked-recurring`, `-linked-planned` and `-phone-linked` pages sit below the 900 px viewport that `check_handoff.py` clicks in, so they carry `data-handoff-inert` ("open menu sits below the 900 px check viewport; its links are real"); the same links are wired and clicked on the pages whose menus open near the top. Existing overlay pages with a modal (`override--occurrence`, `edit-category`, `delete-account--blocked-planned*`) mark the page behind the dialog inert in the same way, and an already-picked radio is marked inert.
 The parity ratios in `handoff.toml` are the measured differences of each page against its artboard, rounded up; pages without a ratio match within the default 0.1 %.
 
 ## Not in this package

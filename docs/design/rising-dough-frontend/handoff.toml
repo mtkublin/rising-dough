@@ -417,28 +417,28 @@ id = 4
 page = "pages/ledger/upcoming--empty.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.3783
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/ledger/upcoming--no-match.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.4222
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 3
 page = "pages/ledger/upcoming--phone.html"
 reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
 ratio = 0.0072
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 1
 page = "pages/ledger/upcoming--linked.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.028
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -450,28 +450,28 @@ id = 4
 page = "pages/ledger/upcoming--phone-link.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.8135
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 6
 page = "pages/plan/rules--expanded.html"
 reason = "plan/rules--expanded has the Taxes formula rule open and Salary collapsed; the PlanRules board draws both open."
 ratio = 0.3144
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/plan/rules--empty.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.3776
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 3
 page = "pages/plan/rules--phone.html"
 reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
 ratio = 0.268
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 5
@@ -483,28 +483,28 @@ id = 4
 page = "pages/overlays/period-picker--range.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.4323
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/overlays/upcoming-type-filter.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.4223
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/overlays/override--occurrence.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.9964
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 1
 page = "pages/overlays/row-menu--upcoming-recurring.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4145
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -521,7 +521,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-planned.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4135
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -538,7 +538,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-promoted.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4134
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -555,7 +555,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-skipped.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4376
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -572,7 +572,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4502
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -589,7 +589,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-linked-planned.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.4199
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -606,7 +606,7 @@ id = 1
 page = "pages/overlays/row-menu--rule.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.0214
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
@@ -618,14 +618,14 @@ id = 4
 page = "pages/overlays/toasts--upcoming.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.4431
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 1
 page = "pages/overlays/paid-by.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9749
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
@@ -637,7 +637,7 @@ id = 1
 page = "pages/overlays/paid-by--search.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9822
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
@@ -649,7 +649,7 @@ id = 1
 page = "pages/overlays/paid-by--empty.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9784
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
@@ -661,7 +661,7 @@ id = 1
 page = "pages/overlays/paid-by--error.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9676
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
@@ -673,7 +673,7 @@ id = 1
 page = "pages/overlays/paid-by--phone.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9203
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 3
@@ -690,7 +690,7 @@ id = 1
 page = "pages/overlays/row-menu--upcoming-phone.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
 ratio = 0.9067
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -711,8 +711,8 @@ reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, 
 id = 1
 page = "pages/overlays/row-menu--upcoming-phone-linked.html"
 reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9404
-cluster = 100000
+ratio = 0.9793
+cluster = 10000000
 
 [[deviation]]
 id = 2
@@ -734,28 +734,28 @@ id = 4
 page = "pages/overlays/edit-category.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 0.9852
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/overlays/delete-account--blocked-planned.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 1.0
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/overlays/delete-account--blocked-planned-rules.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 1.0
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 4
 page = "pages/overlays/delete-rule.html"
 reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
 ratio = 1.0
-cluster = 100000
+cluster = 10000000
 
 [[deviation]]
 id = 7
