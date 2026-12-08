@@ -14,7 +14,7 @@ import sqlite3
 
 from budget_planner.domain.enums import OverrideState
 from budget_planner.domain.errors import ConflictError
-from budget_planner.domain.recurring import RecurringRule
+from budget_planner.domain.recurring import NewRecurringOverride, RecurringOverride, RecurringRule
 from budget_planner.domain.recurring_schedule import generate_occurrences
 from budget_planner.repositories import (
     recurring as recurring_repo,
@@ -64,10 +64,39 @@ def recompute_next_due(
     return None
 
 
+def override_on(
+    conn: sqlite3.Connection, user_id: int, rule_id: int, d: dt.date
+) -> RecurringOverride | None:
+    """The override row kept for occurrence ``d`` (any state), if any."""
+    overrides = recurring_repo.list_overrides_all(conn, user_id, rule_id)
+    return next((o for o in overrides if o.occurrence_date == d), None)
+
+
 def is_skipped(conn: sqlite3.Connection, user_id: int, rule_id: int, d: dt.date) -> bool:
     """Whether ``d`` carries a kept ``skipped`` override."""
-    overrides = recurring_repo.list_overrides_all(conn, user_id, rule_id)
-    return any(o.occurrence_date == d and o.state is OverrideState.SKIPPED for o in overrides)
+    row = override_on(conn, user_id, rule_id, d)
+    return row is not None and row.state is OverrideState.SKIPPED
+
+
+def with_state(existing: RecurringOverride, state: OverrideState) -> NewRecurringOverride:
+    """``existing`` re-stated, keeping its amount, description and date (skip / undo, F3.6)."""
+    return NewRecurringOverride(
+        rule_id=existing.rule_id,
+        occurrence_date=existing.occurrence_date,
+        state=state,
+        amount_override=existing.amount_override,
+        description_override=existing.description_override,
+        date_override=existing.date_override,
+    )
+
+
+def has_kept_edit(row: RecurringOverride) -> bool:
+    """Whether a skipped row still carries an override edit that undo must restore."""
+    return (
+        row.amount_override is not None
+        or row.description_override is not None
+        or row.date_override is not None
+    )
 
 
 def ensure_skippable(
@@ -85,3 +114,22 @@ def ensure_skippable(
     if any(p.rule_id == rule.id for p in promoted):
         raise ValidationError(f"{d.isoformat()} is already promoted")
     return is_skipped(conn, user_id, rule.id, d)
+
+
+def load_active_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Load a live, active rule or raise the matching not-found / inactive error."""
+    rule = recurring_repo.find_rule(conn, user_id, rule_id)
+    if rule is None:
+        raise RecurringNotFoundError(rule_id)
+    if not rule.active:
+        raise InactiveRecurringError(rule_id)
+    return rule
+
+
+def require_due(rule: RecurringRule, expected_due: dt.date) -> dt.date:
+    """``rule.next_due`` when it equals ``expected_due``, else ``StaleOccurrenceError``."""
+    if rule.next_due != expected_due:
+        raise StaleOccurrenceError(
+            f"{expected_due} is already handled; next occurrence is {rule.next_due}"
+        )
+    return rule.next_due
