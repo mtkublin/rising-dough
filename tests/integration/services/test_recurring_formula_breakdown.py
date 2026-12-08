@@ -14,6 +14,7 @@ from budget_planner.domain.recurring import (
     FormulaTerm,
     NewRecurringOverride,
     RecurringRule,
+    TermSign,
 )
 from budget_planner.repositories import recurring as recurring_repo
 from budget_planner.services.recurring_formula import compute_formula_amount
@@ -31,9 +32,8 @@ SALARY = 1_621_397  # 16,213.97
 NOV = date(2026, 11, 1)
 
 
-def _term(sign: str, bps: int, *cats: int) -> FormulaTerm:
-    assert sign in ("+", "-")
-    return FormulaTerm(sign=sign, coefficient_bps=bps, source_category_ids=cats)  # type: ignore[arg-type]  # test narrows str to TermSign
+def _term(sign: TermSign, bps: int, *cats: int) -> FormulaTerm:
+    return FormulaTerm(sign=sign, coefficient_bps=bps, source_category_ids=cats)
 
 
 def _rule(conn: sqlite3.Connection, rule_id: int) -> RecurringRule:
