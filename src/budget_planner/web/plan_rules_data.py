@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from budget_planner.config import Settings
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Cadence, Direction
@@ -205,6 +206,9 @@ def page_for(
         no_rules=not rules,
         summary_text=plan_rules_view.summary_text(
             filters, categories=picks, accounts=pick_accounts
+        ),
+        color_rules=category_colors.color_rules(
+            look.categories[r.category_id].color for r in rules if r.category_id in look.categories
         ),
     )
 
