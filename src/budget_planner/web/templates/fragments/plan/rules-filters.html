@@ -1,0 +1,80 @@
+{# fragment: plan/rules-filters. Inputs: rules.bar (RulesFilterBar). GET /plan/rules query names: cadence, category_id,
+   account_id, direction, q. A change or a typed search refetches the results; filters.js collapses the extra
+   fields on phone (same pattern as the ledger filter bar). #}
+<form class="rd-filters rd-filters--rules"
+      id="rules-filters"
+      method="get"
+      action="/plan/rules"
+      role="search"
+      aria-label="Filter recurring rules"
+      data-js="filters"
+      data-state="{{ 'expanded' if rules.filtered else 'collapsed' }}"
+      hx-get="/plan/rules"
+      hx-target="#rules-results"
+      hx-select="#rules-results"
+      hx-select-oob="#rules-hero"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      hx-sync="this:replace"
+      hx-trigger="change, submit, input changed delay:400ms from:#r-q">
+  <div class="rd-filters__extra" id="r-extra">
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="r-cad">cadence</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="r-cad" name="cadence">
+          <option value="">all cadences</option>
+          {% for o in rules.bar.cadences %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="r-cat">category</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="r-cat" name="category_id">
+          <option value="">all categories</option>
+          {% for o in rules.bar.categories %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="r-acc">account</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="r-acc" name="account_id">
+          <option value="">all accounts</option>
+          {% for o in rules.bar.accounts %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="r-dir">direction</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="r-dir" name="direction">
+          <option value="">any direction</option>
+          {% for o in rules.bar.directions %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+  </div>
+  <div class="rd-field rd-filters__search">
+    <label class="rd-field__label rd-field__label--plain" for="r-q"><span class="u-hide-below-md">search</span><span class="u-hide-from-md u-visually-hidden">Search description</span></label>
+    <input class="rd-text"
+           type="search"
+           id="r-q"
+           name="q"
+           placeholder="search description"
+           value="{{ rules.bar.search }}">
+  </div>
+  <button type="button"
+          class="rd-btn rd-btn--secondary-rule rd-filters__toggle"
+          aria-expanded="{{ 'true' if rules.filtered else 'false' }}"
+          aria-controls="r-extra"
+          data-js="filters-toggle">filters</button>
+</form>

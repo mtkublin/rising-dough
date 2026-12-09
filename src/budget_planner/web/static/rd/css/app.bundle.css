@@ -6246,6 +6246,74 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-chart__pt:nth-of-type(12):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(12) {
   opacity: 1;
 }
+
+/* Plan > rules (T-LU20): tabs + new rule, filters, rules by cadence (rows reuse the scheduled-row grid) */
+.rd-plan-head--rules {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rd-ledger.rd-ledger--rules {
+  --ledger-cols: var(--track-date) minmax(var(--track-min-sm), 2fr) minmax(var(--track-min-xs), 1.2fr) var(--track-amount-sched) var(--track-amount) var(--track-due) calc(var(--track-icon) * 2 + var(--space-1));
+}
+
+@media (width >= 48rem) {
+  .rd-ledger.rd-ledger--rules {
+    min-width: var(--table-min-sched);
+  }
+}
+
+/* Tablet band (48 to 64rem): a 672px panel, so tighter tracks and no table min-width let all seven columns fit. */
+@media (48rem <= width < 64rem) {
+  .rd-table-scroll .rd-ledger.rd-ledger--rules {
+    --ledger-cols: 52px minmax(96px, 2fr) minmax(64px, 1fr) 108px 96px 72px calc(var(--track-icon) * 2 + var(--space-1));
+
+    min-width: 0;
+  }
+}
+
+/* Desktop-narrow band (64 to 75rem): the 928px panel is below the table min-width and the default track minimums (949px). */
+@media (64rem <= width < 75rem) {
+  .rd-ledger.rd-ledger--rules {
+    --ledger-cols: 56px minmax(120px, 2fr) minmax(80px, 1.2fr) 130px 110px 96px calc(var(--track-icon) * 2 + var(--space-1));
+
+    min-width: 0;
+  }
+}
+
+.rd-rule-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
+}
+
+.rd-rule-overdue {
+  color: var(--color-over);
+}
+
+.rd-rule-menu {
+  order: 3;
+  flex: none;
+}
+
+.rd-rules__note {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-data);
+}
+
+@media (width >= 48rem) {
+  .rd-rule-menu {
+    order: 0;
+  }
+}
+
+@media (width >= 90rem) {
+  .rd-filters--rules {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr;
+  }
+}
 }
 
 /* pages/settings.css */
