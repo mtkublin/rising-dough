@@ -1,0 +1,7 @@
+{# fragment: dialogs/rule-delete (T-LU21; handoff overlays/delete-rule.html)
+   Context: action (POST /plan/rules/{id}/delete), name (rule description), field_count / field_errors (422).
+   The rule is soft-deleted and audited; occurrences already promoted stay in the ledger. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog("rule-delete-dialog", "Delete rule " ~ name ~ "?", variant="confirm", action=action, hx_post=action, actions=[{"tone": "cancel", "label": "cancel"}, {"tone": "danger", "label": "delete rule", "name": "delete", "value": "1"}], field_count=field_count|default(0), field_errors=field_errors|default(())) %}
+  <p>Occurrences already promoted stay in the ledger. This can’t be undone.</p>
+{% endcall %}

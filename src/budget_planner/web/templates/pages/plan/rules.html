@@ -3,6 +3,10 @@
    The filters refetch #rules-results and the hero (hx-select-oob) and push the URL. #}
 {% extends "layouts/base.html" %}
 {% block title %}Plan · rules · Rising Dough{% endblock %}
+{% block scripts %}
+  <script type="module"
+          src="{{ url_for('static', path='rd/js/app-plan-rules.js') }}"></script>
+{% endblock %}
 {% block main %}
   {% include "fragments/plan/rules-hero.html" %}
   <section class="rd-panel" aria-label="Recurring rules">

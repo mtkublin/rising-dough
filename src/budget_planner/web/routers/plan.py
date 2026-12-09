@@ -19,6 +19,8 @@ from budget_planner.config import Settings
 from budget_planner.services import (
     budget as budget_service,
     export as export_service,
+    recurring as recurring_svc,
+    recurring_rules as rules_svc,
     upcoming_ledger,
 )
 from budget_planner.services.recurring_formula import FormulaFx
@@ -36,6 +38,9 @@ from budget_planner.web.deps import (
     get_settings_dep,
     get_today,
 )
+from budget_planner.web.dialogs import dialog_response, saved_response
+from budget_planner.web.errors import not_found_response
+from budget_planner.web.htmx import Event
 from budget_planner.web.http_headers import (
     CONTENT_DISPOSITION,
     CSV_MEDIA_TYPE,
@@ -44,6 +49,7 @@ from budget_planner.web.http_headers import (
 from budget_planner.web.params import (
     EXPORT_FORMATS,
     query_choice,
+    query_int,
     require_year_month,
 )
 from budget_planner.web.paths import UPCOMING_EXPORT_PATH
@@ -100,11 +106,68 @@ def plan_rules(
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
-) -> HTMLResponse:
-    """Plan > Rules: recurring rules by cadence with the per-month hero and filters (T-LU20)."""
+) -> Response:
+    """Plan > Rules: recurring rules by cadence with the per-month hero and filters (T-LU20).
+
+    ``?rule=<id>`` (repeatable) renders those rules expanded and scrolls the first into view; an id
+    that is not the caller's live rule is a 404 (T-LU21).
+    """
+    open_ids: list[int] = []
+    for raw in request.query_params.getlist("rule"):
+        rule_id = query_int("rule", raw, minimum=1)
+        if rule_id is None:
+            continue
+        if recurring_svc.find_rule(conn, user_id, rule_id) is None:
+            return not_found_response(request, "rule", rule_id)
+        open_ids.append(rule_id)
     today_d = clock.today_local(settings)
-    context = plan_rules_data.page_context(conn, user_id, settings, today_d, request.query_params)
+    context = plan_rules_data.page_context(
+        conn, user_id, settings, today_d, request.query_params, open_ids=open_ids
+    )
     return render_context(request, "pages/plan/rules.html", context)
+
+
+@router.get(plan_rules_view.RULES_URL + "/{rule_id:int}/delete", response_class=HTMLResponse)
+def plan_rule_delete_form(
+    rule_id: int,
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The delete-rule confirm dialog (T-LU21): the only delete path of a recurring rule."""
+    rule = recurring_svc.find_rule(conn, user_id, rule_id)
+    if rule is None:
+        return not_found_response(request, "rule", rule_id)
+    return dialog_response(
+        request,
+        "fragments/dialogs/rule-delete.html",
+        {
+            "action": plan_rules_view.rule_delete_url(rule_id),
+            "name": rule.default_description or "this rule",
+        },
+    )
+
+
+@router.post(plan_rules_view.RULES_URL + "/{rule_id:int}/delete")
+def plan_rule_delete(
+    rule_id: int,
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Soft-delete the rule (audited); promoted entries stay in the ledger."""
+    rule = recurring_svc.find_rule(conn, user_id, rule_id)
+    if rule is None:
+        return not_found_response(request, "rule", rule_id)
+    rules_svc.delete_rule(conn, user_id, rule_id)
+    name = rule.default_description or "Rule"
+    return saved_response(
+        request,
+        None,
+        {},
+        message=f"Rule {name} deleted",
+        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
+    )
 
 
 @router.get(UPCOMING_EXPORT_PATH)
