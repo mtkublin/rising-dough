@@ -13,6 +13,16 @@ Ids = dict[str, int]
 HEAD = ["id", "date", "type", "state"]
 
 
+@covers("GET /ledger/upcoming/formula/{rule_id}")
+def test_formula_derivation_rejects_a_fixed_rule_and_a_missing_date(
+    client: TestClient, seeded: Ids
+) -> None:
+    url = f"/ledger/upcoming/formula/{seeded['rule']}"
+    # the seeded rule has a fixed amount: there is no derivation to show
+    assert client.get(url, params={"occurrence_date": "2026-11-25"}).status_code == 404
+    assert client.get(url).status_code == 422
+
+
 @covers("GET /upcoming/export")
 def test_export_csv_and_parquet(client: TestClient, seeded: Ids) -> None:
     csv = client.get("/upcoming/export", params={"all": "1"})
