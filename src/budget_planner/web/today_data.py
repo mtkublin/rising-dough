@@ -282,12 +282,6 @@ _WINDOW_HEADINGS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
-def _day_month_upper(day: date, *, padded: bool) -> str:
-    """``07 NOV`` (row dates, padded) or ``7 NOV`` (the period caption)."""
-    number = f"{day.day:02d}" if padded else str(day.day)
-    return f"{number} {vm.MONTH_SHORT[day.month - 1].upper()}"
-
-
 def _count_noun(count: int, noun: str) -> str:
     return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
@@ -392,8 +386,8 @@ def today_view(
         note_long=f"{days} until {long_who}",
         note_short=f"{days} until {short_who}",
         caption=(
-            f"PERIOD · {_day_month_upper(budget.period_start, padded=False)} → "
-            f"{_day_month_upper(budget.period_end, padded=False)} · "
+            f"PERIOD · {vm.day_month_upper(budget.period_start, padded=False)} → "
+            f"{vm.day_month_upper(budget.period_end, padded=False)} · "
             f"DAY {budget.period_day} OF {budget.period_total_days}"
         ),
         bar=_today_bar(budget),
@@ -491,7 +485,7 @@ def _category_hue(category: Category | None) -> str:
 
 def _skip_confirm(item: vm.UpcomingItem, occurrence: date) -> str:
     """Confirm text of a recurring row's skip: names the date and a dropped override."""
-    text = f"Skip {occurrence.isoformat()}?"
+    text = f"Skip {vm.day_month_upper(occurrence, padded=True)}?"
     if item.row.override_present:
         text += " Its override is removed."
     return text
@@ -499,7 +493,7 @@ def _skip_confirm(item: vm.UpcomingItem, occurrence: date) -> str:
 
 def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> UpcomingRowView:
     status = ledger_totals.planned_status(item.row.operation_date, today)
-    date_text = _day_month_upper(item.row.operation_date, padded=True)
+    date_text = vm.day_month_upper(item.row.operation_date, padded=True)
     is_expense = item.direction == Direction.EXPENSE.value
     # The account owns the currency; the base currency only stands in when the account is gone.
     currency = item.account.currency if item.account else base_currency

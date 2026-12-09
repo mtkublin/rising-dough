@@ -39,5 +39,6 @@ claude_md_words = 2131
 # 2026-12-09 merge main (PR #518, #519) into ledger-upcoming-ui: re-measured on the merged tree
 # 2026-12-09 T-MT04: +526 words (measured on the merged tree), reference/runbooks/demo-user-seed.md (510) and its runbook index row
 # 2026-12-09 T-MT19: +1099 words (measured on the merged tree), docs/audits/2026-12-09-dialog-focus.md (G31 record, deleted at release)
-# 2026-12-09 T-UR40: +8 words, ADR-0120 amendment (browser e2e required) net of doc rewording
-searchable_docs_words = 64459
+# 2026-12-09 T-MT25: +821 words (measured on the merged tree), docs/audits/2026-12-09-today-skip-polish.md (G31 record, deleted at release)
+# 2026-12-09 T-UR40: +60 words, browser e2e promotion evidence in reference/local-gate-and-ci.md (#127)
+searchable_docs_words = 65332
