@@ -12,7 +12,7 @@
    id="field-promotion"
    role="alert">▲ {{ errors.promotion }}</p>{% endif %}
   <div class="rd-fields-row">
-    {{ text_field("operation_date", "date", date_value, type="date", error=errors.operation_date|default(""), required=true) }}
+    {{ text_field("operation_date", "date", date_value, type="date", error=errors.operation_date|default(""), required=true, describedby="field-promotion" if errors.promotion|default(none) else "") }}
     {{ text_field("description", "note", note_value, error=errors.description|default("")) }}
   </div>
 {% endcall %}

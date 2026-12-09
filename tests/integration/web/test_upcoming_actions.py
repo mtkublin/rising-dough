@@ -178,7 +178,7 @@ def test_skip_a_future_month_then_undo(
     trig = json.loads(r.headers["HX-Trigger"])
     assert trig["ledger-stale"] is True
     toast = trig["toast"]
-    assert toast["message"] == "Skipped December 30"
+    assert toast["message"] == "Skipped 30 DEC"
     assert toast["undo_url"] == f"/recurring/{flat}/undo-skip?occurrence_date=2026-12-30"
     assert _overrides(db, flat) == [("2026-12-30", OverrideState.SKIPPED.value)]
     assert _next_due(db, flat) == "2026-11-30"  # a later skip leaves the earlier due date

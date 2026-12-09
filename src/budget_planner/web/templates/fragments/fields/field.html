@@ -1,10 +1,11 @@
 {# fragment: fields/field (macros)
    Plain form fields from the handoff (overlays/new-entry--*.html): label above a bordered input or select.
    {% from "fragments/fields/field.html" import text_field, select_field %}
-   text_field(name, label, value="", type="text", error="", min="", max="", required=false)
+   text_field(name, label, value="", type="text", error="", min="", max="", required=false, describedby="")
+   describedby: id of a form-level error line (aria-invalid + aria-describedby, focus lands here after a 422)
    select_field(name, label, options, selected, error="", empty_label="", show_when="", hidden=false)   options: objects with id and name
    Ids are "field-<name>" so the 422 summary can link to them; an error sets aria-invalid + describedby. #}
-{% macro text_field(name, label, value="", type="text", error="", min="", max="", required=false) %}
+{% macro text_field(name, label, value="", type="text", error="", min="", max="", required=false, describedby="") %}
   <div class="rd-field">
     <label class="rd-field__label" for="field-{{ name }}">{{ label }}</label>
     <span class="rd-input">
@@ -17,7 +18,7 @@
              {% if max %}max="{{ max }}"{% endif %}
              {% if value != "" %}value="{{ value }}"{% endif %}
              {% if required %}required {% endif %}
-             {% if error %}aria-invalid="true" aria-describedby="field-{{ name }}-error"{% endif %}>
+             {% if error %}aria-invalid="true" aria-describedby="field-{{ name }}-error"{% elif describedby %}aria-invalid="true" aria-describedby="{{ describedby }}"{% endif %}>
     </span>
     {% if error %}<p class="rd-field__error" id="field-{{ name }}-error">▲ {{ error }}</p>{% endif %}
   </div>
