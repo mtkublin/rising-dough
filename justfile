@@ -337,6 +337,20 @@ set-password *args:
     esac
     uv run python -m budget_planner.cli.set_password {{args}}
 
+# Copy a source DB user's data (passed via --source, e.g. data/demo.sqlite) to an EXISTING, EMPTY user
+# (T-MT04, ADR-0099 amendment; runbook docs/reference/runbooks/demo-user-seed.md).
+# `--db=<path>` is REQUIRED: there is no default DB, so this never hits prod by accident.
+# Add `--dry-run` first. Example:
+#   just seed-demo-user --db=/tmp/scratch.sqlite --source=data/demo.sqlite --email=demo@example.com --dry-run
+seed-demo-user *args:
+    #!/usr/bin/env bash
+    set -eu
+    case " {{args}} " in
+      *" --db="*|*" --db "*) ;;
+      *) echo "[seed-demo-user] --db=<path> is required (no default DB)" >&2; exit 2 ;;
+    esac
+    uv run python -m budget_planner.db.demo_seed {{args}}
+
 # --- container -------------------------------------------------------------
 
 # Build the production OCI image locally (multi-stage, non-root). See T-D10
