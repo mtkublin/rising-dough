@@ -55,3 +55,20 @@ Totals: 42 captures, horizontalScroll=0, overflowingElements=0, duplicateIds=0, 
    is pre-existing for long emails but the new message shares the cause.
 2. Failed state was verified by a forced sender in a scratch app, not in the shipped app (no failing sender is
    reachable until T-IE04); the integration tests cover the same text.
+
+## Re-audit (f19145ff)
+
+Fix under test: `overflow-wrap: anywhere` on `.rd-dialog__title` and `.rd-dialog__lede` (components/dialog.css, bundle regenerated).
+Re-run of the long-email (254 chars) states only, on fresh scratch DBs (sent: Noop sender; over limit: 10 invites pre-sent by the admin).
+
+| State | 1440 light/dark | 1024 light/dark | 375 light/dark | horizontalScroll / overflowingElements / duplicateIds / consoleErrors / requestFailures |
+|-------|-----------------|-----------------|----------------|------|
+| sent, 254-char email | yes/yes | yes/yes | yes/yes | 0 / 0 / 0 / 0 / 0 |
+| over limit, 254-char email | yes/yes | yes/yes | yes/yes | 0 / 0 / 0 / 0 / 0 |
+
+Wrap check per capture (title, `#invite-mail-result`, `#invite-link-note`, `#invite-link-value`): scrollWidth <= clientWidth and
+the box lies inside the viewport. Title 364 px (1440 and 1024) and 279 px (375); message 412 px (327 px at 375), left edge 514 /
+306 / 24 px. Message text equals the service string in all 12 captures. Screenshots `<scratchpad>/shots/re-{sent2,limit2}-long__<width>__<theme>.png`;
+`re-sent2-long__375__dark.png` viewed: title, message and link wrap fully, nothing clipped.
+
+Result: finding 1 is fixed. No new findings. Audit servers stopped.
