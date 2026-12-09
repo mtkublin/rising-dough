@@ -23,6 +23,7 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`.
 4. The CTA and the raw link point to the in-page anchor `#invite`: the check `outside-urls` forbids an https href, so the sample invite URL `https://budget.rising-dough.eu/invite/<token>` is shown as text only. In the email both are that one URL. Page: `email/invite`.
 5. The canvas chip shows the subject `You're invited to Rising Dough`; `docs/requirements.md` section 6.2 says `<inviter> invited you to Rising Dough`. `email/invite` keeps the canvas text for parity (the chip is annotation, not email body); `email/invite--long-content` uses the requirement subject. Open question for the designer.
 6. `email/invite--long-content` has no board row (`no_board`): the canvas draws no long-content state; the page is derived from `email/invite` (spec states long-inviter and long-link, combined in one page).
+7. The CTA edge: the package draws a 1 px inset box-shadow; email clients drop box-shadow, so the email draws the edge as a 1 px padding ring in the edge colour. The pill corners anti-alias a few pixels differently (a 144 px region, 0.05 % of the page); the page's cluster cap is 150 px instead of 52. Page: `email/invite`.
 
 ## Not in this package
 - The email template, plain-text part and sending (T-IE14, T-IE15, T-IE16); the preview check (T-IE18).
