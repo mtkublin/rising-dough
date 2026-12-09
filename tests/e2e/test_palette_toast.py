@@ -8,13 +8,12 @@ the toast JS read ``kind`` / ``undo_href`` while the server sends ``variant`` /
 
 from __future__ import annotations
 
-import datetime as dt
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import entries, ledger, rd_shell, shell, today
 from tests.ui_map.locator import to_playwright
 
@@ -61,7 +60,7 @@ def test_promote_all_due_toast_offers_undo(live_server: tuple[str, Path], page: 
     resp = page.request.post(
         f"{base_url}/planned",
         form={
-            "operation_date": dt.date.today().isoformat(),  # noqa: DTZ011
+            "operation_date": server_clock.today().isoformat(),
             "category_id": str(category_id),
             "account_id": str(account_id),
             "amount": "42.00",

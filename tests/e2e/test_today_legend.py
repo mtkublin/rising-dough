@@ -11,8 +11,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from budget_planner import clock
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import today
 from tests.ui_map.locator import to_playwright
 
@@ -77,7 +76,7 @@ def test_legend_glyphs_follow_the_over_budget_bar(
     spend = page.request.post(
         f"{base_url}/transactions",
         form={
-            "operation_date": clock.today(clock.DEFAULT_DISPLAY_TIMEZONE).isoformat(),
+            "operation_date": server_clock.today().isoformat(),
             "category_id": str(category_id),
             "account_id": str(account_id),
             "amount": "900.00",

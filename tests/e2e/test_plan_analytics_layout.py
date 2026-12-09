@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import plan_analytics
 from tests.ui_map.locator import to_playwright
 
@@ -54,7 +54,7 @@ def _seed(base_url: str, db_path: Path, page: Page) -> None:
     ):
         assert post(f"{base_url}/categories", form={"name": name, "direction": direction}).ok
     account = str(db_probe.account_id(db_path, "Checking"))
-    today = date.today()  # noqa: DTZ011 - tests may read the clock
+    today = server_clock.today()
     for back in range(12):
         index = today.year * 12 + today.month - 1 - back
         day = today if back == 0 else date(index // 12, index % 12 + 1, 1)
