@@ -1,6 +1,6 @@
 # ADR-0177: CI Shape: Release-Only Drill, One PR Workflow, One Required Check
 
-- **Status**: Accepted (operator decision 2026-12-07); amended by NNNN (upgrade drill dispatch on a work branch)
+- **Status**: Accepted (operator decision 2026-12-07); amended by [ADR-0180](0180-upgrade-drill-dispatch-on-a-work-branch.md) (upgrade drill dispatch on a work branch)
 - **Date**: 2026-12-07
 - **Supersedes**: [ADR-0121](0121-drill-gate-skip-for-non-deploy-prs.md)
 - **Amends**: [ADR-0099](0099-release-and-environment-policy.md) (pre-merge drill and required contexts; release order), [ADR-0140](0140-canonical-clock-and-today-dependency.md) amendment 2026-11-23 item 4 (shifted-clock matrix leaves the PR path)
