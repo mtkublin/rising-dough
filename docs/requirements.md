@@ -220,7 +220,7 @@ Hooks: `ruff`, `ruff-format`, `mypy`, `lint-imports` (import-linter contracts), 
 - `just mutate` / `just mutate-report` / `just mutate-clean` — Mutmut run, filtered survivor report, cleanup (ADR-0131).
 - `just db-reset` — recreate the dev database.
 - `just seed` — seed default categories, demo accounts.
-- `just dev-demo` — run the app on the anonymized `data/demo.sqlite`; `just demo-build` rebuilds it from prod (read-only on prod).
+- `just dev-demo` — run the app on the anonymized, tracked `data/demo.sqlite` (no rebuild recipe; refreshed by a dedicated seed).
 - `just test-fast` — testmon-selected tests (what the pre-commit hook runs); `just lint-changed` / `just test-changed` run the same selection on demand (ADR-0120).
 - `just worktree-init` — seed a new worktree's `.testmondata` from the main checkout.
 - `just set-password` — set a user's password on an explicit `--db=<path>` (no default DB).

@@ -66,7 +66,7 @@ just issue-check <n> | issue-move <n> <state>   # issue DoR and lifecycle
 just adr-number   # number NNNN ADR drafts
 just check-item <ID> <globs>   # executable DoD for wi/<work>/<ID> (ADR-0150)
 just check-ui [base] | check-handoff <dir> | design-system   # UI review, handoff DoD, tokens.json (ADR-0155, ADR-0175)
-just worktree-init | merge-item | mutate | demo-build | dev-demo | set-password   # see the justfile
+just worktree-init | merge-item | mutate | dev-demo | set-password   # see the justfile
 just db-reset | migrate | seed   # destructive by default on prod: see Databases
 ```
 
@@ -135,14 +135,13 @@ Policy: `docs/reference/release-and-environments.md`.
   The pytest suite already uses isolated temp DBs — do not bypass that by hard-coding `data/budget.sqlite` anywhere in test code, fixtures, or scripts.
 - Commands that default to the prod DB and are therefore **destructive-by-default**: `just db-reset`, `just migrate`, `just seed`, and the CSV import script. Never run them against the default path from inside a task unless the user has explicitly said "run it against prod" in the current session. When in doubt, pass `--db=<path>` to a scratch file.
 - The `--db=<path>` flag on `just dev` sets `BUDGET_DATABASE_URL=sqlite:///<path>`; app code is unchanged. Use it as the standard escape hatch for any DB experiment.
-- The demo anonymizer (`just demo-build`, script `build_demo_db.py` under data/scripts) only runs when the source basename ends with `budget.sqlite` as a tripwire against accidental swaps — do not weaken or remove that check.
 
 ### Files at a glance
 
 | File | Role | Policy | - |
 |------|------|--------|
 | `data/budget.sqlite` | **Prod** (local, canonical user data). Gitignored. | **Hands off.** See rule above. No writes without explicit user confirmation in the current session. | - |
-| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Rebuild with `just demo-build` (reads prod, writes demo; prod is untouched). Safe to nuke and regenerate. | - |
+| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Tracked in git and refreshed by a dedicated seed, not by a recipe (no prod -> demo rebuild exists). Prod is untouched. | - |
 | `/tmp/*.sqlite` or any path via `--db=` | Scratch / testing. | Default target for any agent-driven DB experiment. Create, abuse, delete freely. | - |
 
 ## Handoff checklist (before marking a task done)
