@@ -20,6 +20,7 @@ from budget_planner.adapters.bcrypt_hasher import BcryptHasher
 from budget_planner.adapters.entropy import SecretsTokenSource
 from budget_planner.adapters.mail.noop import NoopMailSender
 from budget_planner.adapters.mail.render import JinjaInviteRenderer
+from budget_planner.adapters.mail.scaleway_tem import ScalewayTemMailSender
 from budget_planner.config import Settings, get_settings as _get_settings
 from budget_planner.domain.client_ip import USER_AGENT_MAX_LENGTH, bound_text
 from budget_planner.domain.ports import InviteMailRenderer, MailSender, PasswordHasher, TokenSource
@@ -54,8 +55,21 @@ def get_invite_renderer() -> InviteMailRenderer:
     return JinjaInviteRenderer()
 
 
-def get_mail_sender() -> MailSender:
-    """Inject the ``MailSender`` port; the no-op sender until the TEM adapter lands (T-IE04)."""
+def get_mail_sender(request: Request) -> MailSender:
+    """Inject the ``MailSender`` port: Scaleway TEM when the switch is on and keyed, else no-op."""
+    settings = get_settings_dep(request)
+    key = settings.mail_tem_secret_key
+    if (
+        settings.invite_email_enabled
+        and key is not None
+        and settings.mail_tem_project_id
+        and settings.mail_from
+    ):
+        return ScalewayTemMailSender(
+            secret_key=key,
+            project_id=settings.mail_tem_project_id,
+            from_email=settings.mail_from,
+        )
     return NoopMailSender()
 
 

@@ -245,3 +245,39 @@ def test_host_health_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_host_health_warn_must_be_less_strict_than_crit(bad: dict[str, float]) -> None:
     with pytest.raises(ValueError, match="less strict"):
         Settings(_env_file=None, **bad)  # type: ignore[arg-type]  # test: float dict into typed kwargs
+
+
+_MAIL_FULL: dict[str, object] = {
+    "invite_email_enabled": True,
+    "mail_tem_secret_key": "k",
+    "mail_tem_project_id": "p",
+    "mail_from": "noreply@rising-dough.eu",
+}
+
+
+def test_mail_settings_read_the_documented_env_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BUDGET_INVITE_EMAIL_ENABLED", "true")
+    monkeypatch.setenv("BUDGET_MAIL_TEM_SECRET_KEY", "the-key")
+    monkeypatch.setenv("BUDGET_MAIL_TEM_PROJECT_ID", "proj-9")
+    monkeypatch.setenv("BUDGET_MAIL_FROM", "noreply@rising-dough.eu")
+    s = Settings(_env_file=None)
+    assert s.invite_email_enabled is True
+    assert s.mail_tem_secret_key is not None
+    assert s.mail_tem_secret_key.get_secret_value() == "the-key"
+    assert s.mail_tem_project_id == "proj-9"
+    assert s.mail_from == "noreply@rising-dough.eu"
+    assert "the-key" not in repr(s)
+
+
+def test_mail_settings_optional_when_switch_off() -> None:
+    s = Settings(_env_file=None)
+    assert s.invite_email_enabled is False
+    assert s.mail_tem_secret_key is None
+
+
+@pytest.mark.parametrize("missing", ["mail_tem_secret_key", "mail_tem_project_id", "mail_from"])
+def test_invite_email_enabled_requires_every_mail_setting(missing: str) -> None:
+    Settings(_env_file=None, **_MAIL_FULL)  # type: ignore[arg-type]  # test: dict into typed kwargs
+    values = {**_MAIL_FULL, missing: ""}
+    with pytest.raises(ValueError, match="is not set"):
+        Settings(_env_file=None, **values)  # type: ignore[arg-type]  # test: dict into typed kwargs
