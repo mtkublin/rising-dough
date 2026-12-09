@@ -6682,6 +6682,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-session__device {
   grid-column: 1 / -1;
   font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
 }
 
 .rd-ledger--sessions .rd-row--head,

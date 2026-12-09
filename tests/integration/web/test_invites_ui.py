@@ -607,6 +607,17 @@ def test_switch_off_shows_no_mail_message(admin_client: TestClient) -> None:
     assert not _html.exists(_post_invite(admin_client, NEW_EMAIL), ui.invite_mail_result)
 
 
+@pytest.mark.parametrize("state", ["off", "sent", "failed"])
+def test_copy_control_sits_in_the_link_box_in_every_state(
+    admin_client: TestClient, state: str
+) -> None:
+    fake = _wire_mail(admin_client, enabled=state != "off")
+    fake.fail = state == "failed"
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.count(text, ui.invite_copy_button) == 1
+    assert _html.exists(text, ui.invite_link_value)
+
+
 @_frozen_mid_hour
 def test_11th_invite_email_in_an_hour_is_skipped_but_the_invite_is_written(
     admin_client: TestClient, db: sqlite3.Connection
