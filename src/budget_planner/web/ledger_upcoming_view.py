@@ -49,6 +49,7 @@ from budget_planner.web.paths import (
     TABLE_PATH,
     UPCOMING_EXPORT_PATH,
 )
+from budget_planner.web.plan_rules_view import RULES_URL
 from budget_planner.web.view_models import hero_fit
 
 _ARROW: Final = "\N{RIGHTWARDS ARROW}"
@@ -313,8 +314,7 @@ def _promote_url(o: Occurrence) -> str | None:
     return f"{RECURRING_PATH}/{o.rule_id}{PROMOTE_PATH}?occurrence_date={day}"
 
 
-# TODO(T-LU20/T-LU21): "/plan/rules" once the Rules route exists; /plan renders today.
-_RULES_PATH: Final = "/plan"
+_RULES_PATH: Final = RULES_URL
 
 
 def _occurrence_query(occurrence: date) -> str:

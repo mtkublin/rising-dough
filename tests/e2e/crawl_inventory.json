@@ -625,7 +625,7 @@
     {
       "kind": "link",
       "name": "open in rules \u2192",
-      "target": "/plan?rule={n}",
+      "target": "/plan/rules?rule={n}",
       "via": "Row menu"
     },
     {
