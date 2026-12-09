@@ -119,6 +119,15 @@ def _shoot(
             " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }",
             FREEZE_CSS,
         )
+        # The plan tab bar overflows at 375 once it carries the rules tab; the browser scrolls the
+        # active tab into view after load (a timing race). Pin it at its start, like the baselines.
+        page.evaluate(
+            "() => { const nav = document.querySelector('[aria-label=\"Plan view\"]');"
+            " if (!nav) return;"
+            " for (const el of document.querySelectorAll('*'))"
+            " if (el.scrollLeft > 0 && (el === nav || el.contains(nav) || nav.contains(el)))"
+            " el.scrollLeft = 0; }"
+        )
         page.evaluate("document.fonts.ready.then(() => undefined)")
         page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         page.screenshot(path=str(out), full_page=True)
