@@ -285,7 +285,7 @@ banned = ["_dialog_response*", "_saved_response*", "_removed_response*"]
 
 [[row]]
 concept = "Fiscal / paycheck period (which period is it, next payday)"
-module = "services/budget.py"
+module = "services/pay_periods.py"
 symbol = "current_period"
 status = "exists"
 finding = "T-MT11"
@@ -295,7 +295,7 @@ banned = ["_anchor_due_on*", "_resolve_period_start*", "*fiscal_period*"]
 
 [[row]]
 concept = "Pay-period windows (forecast rows: successive paydays, calendar fallback)"
-module = "services/budget.py"
+module = "services/pay_periods.py"
 symbol = "pay_period_windows"
 status = "exists"
 finding = "T-MT11b"
