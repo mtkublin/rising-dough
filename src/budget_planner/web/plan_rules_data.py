@@ -163,6 +163,19 @@ def _ended(
     )
 
 
+def _hue_ids(rules: Sequence[RecurringRule]) -> tuple[int, ...]:
+    """Every category a rule row or an expanded formula source chip prints, once."""
+    ids = {r.category_id for r in rules}
+    ids.update(
+        cid
+        for r in rules
+        if r.amount_formula is not None
+        for t in r.amount_formula.terms
+        for cid in t.source_category_ids
+    )
+    return tuple(sorted(ids))
+
+
 def page_for(
     conn: sqlite3.Connection,
     user_id: int,
@@ -208,7 +221,7 @@ def page_for(
             filters, categories=picks, accounts=pick_accounts
         ),
         color_rules=category_colors.color_rules(
-            look.categories[r.category_id].color for r in rules if r.category_id in look.categories
+            look.categories[cid].color for cid in _hue_ids(rules) if cid in look.categories
         ),
     )
 
