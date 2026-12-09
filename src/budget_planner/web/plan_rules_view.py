@@ -179,7 +179,7 @@ def _account_text(account: Account | None, dest: Account | None) -> str:
     return f"{name} {_ARROW} {dest.name}" if dest is not None else name
 
 
-def _sub_text(rule: RecurringRule, account: Account | None, dest: Account | None) -> str:
+def _rule_sub_text(rule: RecurringRule, account: Account | None, dest: Account | None) -> str:
     parts = [_account_text(account, dest)]
     if rule.cadence is Cadence.QUARTERLY:
         months = sorted((rule.next_due.month - 1 + 3 * i) % 12 for i in range(4))
@@ -219,7 +219,7 @@ def rule_row(
         rule_id=rule.id,
         day_text=_day_text(rule),
         title=title,
-        sub=_sub_text(rule, account, dest),
+        sub=_rule_sub_text(rule, account, dest),
         category_name=category.name if category else "",
         category_hue=_rule_hue(category),
         amount_text=_rule_amount_text(
