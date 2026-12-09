@@ -18,7 +18,6 @@ from budget_planner.services.category_forms import parse_new_category
 from budget_planner.web.dialogs import MODAL_ROOT, invalid_dialog_response
 from budget_planner.web.paths import CATEGORIES_PATH
 from budget_planner.web.settings_view import category_form_view
-from budget_planner.web.view_models import category_usage_text
 
 _DIALOG = "pages/settings/category-dialog.html"
 
@@ -57,9 +56,7 @@ def edit_category_invalid(
         _DIALOG,
         {
             "category": cat,
-            "form": category_form_view(
-                cat, name=name, color=color, usage_text=category_usage_text(usage)
-            ),
+            "form": category_form_view(cat, name=name, color=color, usage=usage),
             "action": f"{CATEGORIES_PATH}/{cat.id}",
             "target": f"#category-{cat.id}",
         },

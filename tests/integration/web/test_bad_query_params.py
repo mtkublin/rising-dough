@@ -38,8 +38,6 @@ BAD_CASES: tuple[tuple[str, str, str], ...] = (
     ("/transactions/export", "account_id", "x"),
     ("/transactions/export", "min_amount", "x"),
     ("/transactions/export", "max_amount", "x"),
-    ("/planned/export", "date_from", "2026-02-30"),
-    ("/planned/export", "date_to", "2026-13-01"),
     ("/transactions/_limit_preview", "account_id", "x"),
     ("/transactions/_limit_preview", "category_id", "x"),
     # T-Q294 (ADR-0141 amendment): enum-like parameters
@@ -52,8 +50,6 @@ BAD_CASES: tuple[tuple[str, str, str], ...] = (
     ("/today/upcoming", "window", "9"),
     ("/add", "when", "never"),
     ("/settings", "tab", "nope"),
-    ("/planned/export", "scope", "everything"),
-    ("/planned/export", "format", "xml"),
     ("/transactions/export", "format", "xml"),
 )
 
@@ -118,7 +114,6 @@ def test_valid_month_is_still_honoured(client: TestClient) -> None:
         "/add?when=repeats",
         "/settings?tab=fx",
         "/transactions/export?format=parquet",
-        "/planned/export?scope=unpromoted",
     ),
 )
 def test_valid_choice_values_still_render(client: TestClient, url: str) -> None:

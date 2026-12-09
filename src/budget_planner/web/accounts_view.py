@@ -25,7 +25,8 @@ from budget_planner.domain.money import (
 from budget_planner.domain.snapshots import AccountSnapshot
 from budget_planner.services.account_planned import AccountPlanned
 from budget_planner.services.balance import sparkline_points
-from budget_planner.web.paths import DELETE_PATH, EDIT_PATH
+from budget_planner.web.ledger_upcoming_view import upcoming_url
+from budget_planner.web.paths import DELETE_PATH, EDIT_PATH, PLAN_RULES_PATH
 from budget_planner.web.view_models import ROW_BAR_CELLS, BarSpans, HeroFit, bar_spans, hero_fit
 
 _FULL_BAR_PCT = 100
@@ -405,6 +406,7 @@ def _blocking_phrases(refs: AccountReferences) -> list[str]:
 def _blocked(acc: Account, refs: AccountReferences, balance_minor: int) -> DeleteDialog:
     action = f"/accounts/{acc.id}{DELETE_PATH}"
     ledger = f"/ledger?account_id={acc.id}"
+    account_id = str(acc.id)
     title = f"Can\u2019t delete {acc.name}"
     items = _blocking_phrases(refs)
     if refs.transactions:
@@ -423,7 +425,11 @@ def _blocked(acc: Account, refs: AccountReferences, balance_minor: int) -> Delet
         verb = "uses" if refs.planned + refs.recurring == 1 else "use"
         text = f"It has no transactions, but {' and '.join(items)} still {verb} it."
         only_rules = bool(refs.recurring) and not refs.planned
-        view = "recurring" if only_rules else "planned"
+        href = (
+            f"{PLAN_RULES_PATH}?account_id={account_id}"
+            if only_rules
+            else upcoming_url({}, {"all": "1", "account_id": account_id})
+        )
         label = "view recurring rules" if only_rules else "view planned items"
         return DeleteDialog(
             True,
@@ -431,7 +437,7 @@ def _blocked(acc: Account, refs: AccountReferences, balance_minor: int) -> Delet
             f"{text} Move or delete them first.",
             action,
             label,
-            f"{ledger}&view={view}",
+            href,
         )
     figure = format_figure(balance_minor, acc.currency, with_currency=True)
     return DeleteDialog(

@@ -61,7 +61,7 @@ def test_recurring_only_blocks_with_a_link_to_the_rules() -> None:
     )
     assert (dlg.link_label, dlg.link_href) == (
         "view recurring rules",
-        "/ledger?account_id=4&view=recurring",
+        "/plan/rules?account_id=4",
     )
 
 
@@ -70,7 +70,7 @@ def test_planned_only_blocks_with_a_link_to_the_planned_items() -> None:
     assert dlg.text == (
         "It has no transactions, but 1 planned item still uses it. Move or delete them first."
     )
-    assert dlg.link_href == "/ledger?account_id=4&view=planned"
+    assert dlg.link_href == "/ledger?view=upcoming&all=1&account_id=4"
 
 
 def test_non_zero_balance_alone_blocks_without_a_link() -> None:

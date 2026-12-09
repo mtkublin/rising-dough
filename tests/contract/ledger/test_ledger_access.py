@@ -40,7 +40,6 @@ KEYS: Final[tuple[str, ...]] = (
     "POST /planned/{planned_id}/restore",
     "GET /planned/{planned_id}/promote",
     "POST /planned/{planned_id}/promote",
-    "GET /planned/export",
     "POST /recurring",
     "POST /recurring/formula/preview",
     "GET /recurring/{rule_id}/edit",

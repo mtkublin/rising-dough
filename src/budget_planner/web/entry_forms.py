@@ -50,6 +50,7 @@ from budget_planner.services.account_pair import validate_distinct_accounts
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web.entry_hero import new_entry_hero
 from budget_planner.web.params import parse_date, parse_int, positive_amount
+from budget_planner.web.paths import PLANNED_PATH, RECURRING_PATH, TRANSACTIONS_PATH
 from budget_planner.web.recurring_forms import (
     EMPTY_TERM_INPUT,
     category_alias,
@@ -303,7 +304,7 @@ def check_planned_update(
 
 ENTRY_TABS: tuple[str, ...] = ("happened", "planned", "repeats")
 TAB_ACTIONS = MappingProxyType(
-    {"happened": "/transactions", "planned": "/planned", "repeats": "/recurring"}
+    {"happened": TRANSACTIONS_PATH, "planned": PLANNED_PATH, "repeats": RECURRING_PATH}
 )
 
 

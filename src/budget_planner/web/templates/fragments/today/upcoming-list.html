@@ -23,6 +23,6 @@
     {% endwith %}
   {% endfor %}
   {% if upcoming.has_more %}
-    <p class="rd-upcoming__foot">showing {{ upcoming.shown_count }} of {{ upcoming.total_count }} · <a class="rd-link rd-upcoming__more" href="/ledger?view=planned">open in ledger →</a></p>
+    <p class="rd-upcoming__foot">showing {{ upcoming.shown_count }} of {{ upcoming.total_count }} · <a class="rd-link rd-upcoming__more" href="/ledger?view=upcoming">open in ledger →</a></p>
   {% endif %}
 </div>

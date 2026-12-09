@@ -27,10 +27,10 @@ from budget_planner.services.ledger_totals import (
     signed_effect,
 )
 from budget_planner.web.ledger_view import due_text
+from budget_planner.web.paths import RECURRING_PATH
 from budget_planner.web.view_models import MONTH_SHORT, HeroFit, hero_fit
 
 RULES_URL: Final = "/plan/rules"
-_RECURRING: Final = "/recurring"
 _SEP: Final = " \N{MIDDLE DOT} "
 _ARROW: Final = "\N{RIGHTWARDS ARROW}"
 _TRANSIT_GLYPH: Final = "\N{RIGHTWARDS ARROW OVER LEFTWARDS ARROW}"
@@ -287,7 +287,7 @@ def _override_diff_text(rule_amount: int, override_amount: int, currency: str) -
 
 
 def _new_override_url(rule_id: int) -> str:
-    return "/".join((_RECURRING, str(rule_id), "overrides", "new"))
+    return "/".join((RECURRING_PATH, str(rule_id), "overrides", "new"))
 
 
 def _remove_url(rule_id: int, occurrence: date) -> str:
@@ -370,7 +370,7 @@ def _menu(
 ) -> tuple[str, str, tuple[Mapping[str, str | bool], ...]]:
     """Menu title, sub line and items: edit, view in upcoming, delete (the only delete path)."""
     items: tuple[Mapping[str, str | bool], ...] = (
-        {"label": "edit", "hx_get": "/".join((_RECURRING, str(rule.id), "edit"))},
+        {"label": "edit", "hx_get": "/".join((RECURRING_PATH, str(rule.id), "edit"))},
         {"label": f"view in upcoming {_ARROW}", "href": upcoming},
         {
             "label": "delete",

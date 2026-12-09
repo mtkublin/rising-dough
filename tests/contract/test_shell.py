@@ -28,7 +28,7 @@ from tests.ui_map.locator import by_id
 
 pytest_plugins = ["tests.contract._support"]
 
-HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=planned"}
+HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 JSON = {"Accept": "application/json"}
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
@@ -180,7 +180,7 @@ def test_root_requires_a_session_and_keeps_the_target(anon_client: TestClient) -
     )  # safe_next("/") -> landing page
     hx = anon_client.get("/", headers=HX, follow_redirects=False)
     assert hx.status_code == 401
-    assert hx.headers["hx-redirect"] == "/auth/login?next=%2Fledger%3Fview%3Dplanned"
+    assert hx.headers["hx-redirect"] == "/auth/login?next=%2Fledger%3Fview%3Dupcoming"
     as_json = anon_client.get("/", headers=JSON, follow_redirects=False)
     assert (as_json.status_code, as_json.json()) == (401, {"error": "unauthorized"})
 
