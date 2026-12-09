@@ -85,3 +85,18 @@ SUGGESTIONS:
   - Pre-existing, not in this diff: a 254-char email in the users table runs past its column and over role, status and the row menu at 1440 and 1024, and under the menu button at 375 (row-menu-open__1440__light.png, failed-long__1024__dark.png, resend-limit__375__light.png; fragments/rows/invite-row.html:4). Open a follow-up issue.
   - The fragment header comment in invite-link.html:1 still lists only invite, invite_link and resent as inputs; add mail_message.
 VERDICT: RETURN
+
+## Re-audit (97bea23c)
+
+Delta: copy button (`data-js="copy-secret"`) inside the invite-link `.rd-secret` box; `overflow-wrap: anywhere` on `.rd-session__device`.
+Scratch DBs; the merged T-IE04 mail settings were given dummy values and the sender was overridden (no-op, or failing for the failed state), so no network call was made.
+
+| Check | Where | Result |
+|-------|-------|--------|
+| Invite dialog with copy button: off, sent, failed, over limit | 1440/1024/375, light and dark (24 captures) | button inside the secret box and inside the viewport; Tab reaches it; click turns the label to "copied"; clipboard text equals the link; message text as in the first audit; diagnostics 0 / 0 / 0 / 0 / 0 on every capture |
+| Users table with a 254-char pending invite | 1440/1024/375, light and dark | email cell `overflow-wrap: anywhere`, scrollWidth = clientWidth (501, 310, 209 px); cells do not overlap (role, status, menu cells start after the email cell; stacked at 375); diagnostics 0 / 0 / 0 / 0 / 0 |
+| Sessions table `/settings/security` | 1440 and 375, light and dark | device cell scrollWidth = clientWidth (558, 127 px), layout unchanged; diagnostics 0 / 0 / 0 / 0 / 0 |
+
+Console errors 0 and request failures 0 on all 34 captures; no duplicate ids. Screenshots `<scratchpad>/shots/re2-*.png`
+(`re2-users-table__375__dark.png` viewed: the long email wraps in its own cell, role, status and menu stay clear).
+Result: no findings. Audit servers stopped.
