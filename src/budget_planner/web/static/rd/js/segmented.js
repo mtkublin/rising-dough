@@ -12,10 +12,15 @@
   });
 
   // A tab strip that scrolls sideways opens with the current tab in view (scrolls the strip only, never the page).
-  document.querySelectorAll('.rd-tabs[data-scroll-current]').forEach((nav) => {
-    const current = nav.querySelector('[aria-current="page"]');
-    if (current && current.offsetLeft + current.offsetWidth > nav.clientWidth) {
-      nav.scrollLeft = current.offsetLeft + current.offsetWidth - nav.clientWidth;
-    }
-  });
+  // Tab widths depend on the web font, so the strip is placed again once the fonts have loaded.
+  const showCurrentTabs = () => {
+    document.querySelectorAll('.rd-tabs[data-scroll-current]').forEach((nav) => {
+      const current = nav.querySelector('[aria-current="page"]');
+      if (current && current.offsetLeft + current.offsetWidth > nav.clientWidth) {
+        nav.scrollLeft = current.offsetLeft + current.offsetWidth - nav.clientWidth;
+      }
+    });
+  };
+  showCurrentTabs();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(showCurrentTabs);
 })();

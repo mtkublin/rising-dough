@@ -119,6 +119,7 @@ def _shoot(
             " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }",
             FREEZE_CSS,
         )
+        page.evaluate("document.fonts.ready.then(() => undefined)")
         # A tab strip that scrolls sideways (segmented.js) puts its current tab in view after load.
         # Wait for that settled state (the same target segmented.js computes), bounded to 2 s.
         page.evaluate(
@@ -134,7 +135,6 @@ def _shoot(
             " ? resolve(undefined) : requestAnimationFrame(tick);"
             " tick(); })"
         )
-        page.evaluate("document.fonts.ready.then(() => undefined)")
         page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         page.screenshot(path=str(out), full_page=True)
     finally:
