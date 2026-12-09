@@ -1068,3 +1068,188 @@ def test_second_up_failure_is_reported(tmp_path: Path, host: Callable[..., int])
 
     assert rc == 1
     assert _status(tmp_path)["error"] == "compose"
+
+
+# --- read-only host diagnostics bundle (T-MT36) ---------------------------
+
+AK = "SCWAKEXAMPLE0000000"
+SK = "11111111-2222-3333-4444-secretvalue00"
+COMPOSE_WITH_KEYS = f"""services:
+  litestream:
+    environment:
+      SCW_ACCESS_KEY: "{AK}"
+      SCW_SECRET_KEY: "{SK}"
+      LITESTREAM_ALLOW_EMPTY_DB: "false"
+"""
+LITESTREAM_YML = (
+    "dbs:\n  - path: /data/budget.db\n    replicas:\n      - type: s3\n"
+    "        endpoint: https://s3.pl-waw.scw.cloud\n        region: pl-waw\n"
+    "        bucket: bp-prod\n        path: db\n"
+)
+DIAG_BINARIES = {"journalctl", "df", "free", "uptime"}
+
+
+def _diag_doc(tmp: Path) -> dict[str, Any]:
+    doc = _doc(tmp)
+    doc["files"][0]["content"] = COMPOSE_WITH_KEYS
+    doc["files"].append(
+        {
+            "path": str(tmp / "etc" / "litestream.yml"),
+            "mode": "0644",
+            "owner": USER,
+            "group": GROUP,
+            "content": LITESTREAM_YML,
+            "restart": [],
+        }
+    )
+    return doc
+
+
+class _DiagRunner(FakeRunner):
+    """Answers the diagnostics commands and captures the curl upload at call time."""
+
+    def __init__(self, *, curl_rc: int = 0, raise_on: str = "", **kw: Any) -> None:
+        super().__init__(**kw)
+        self.curl_rc = curl_rc
+        self.raise_on = raise_on
+        self.uploads: list[dict[str, Any]] = []
+
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        args = list(cmd)
+        if args[0] == "curl" and "--aws-sigv4" in args:
+            self.calls.append(args)
+            cfg = Path(args[args.index("--config") + 1])
+            body = Path(args[args.index("-T") + 1])
+            self.uploads.append(
+                {
+                    "url": args[-1],
+                    "args": args,
+                    "config": cfg.read_text(),
+                    "config_mode": cfg.stat().st_mode & 0o777,
+                    "body": body.read_text(),
+                }
+            )
+            err = "denied" if self.curl_rc else ""
+            return subprocess.CompletedProcess(args, self.curl_rc, "", err)
+        if args[0] in DIAG_BINARIES or args[:2] in (["docker", "ps"], ["docker", "system"]):
+            self.calls.append(args)
+            if self.raise_on == args[0]:
+                raise OSError("boom")
+            return subprocess.CompletedProcess(args, 0, f"OUT-{args[0]}-{args[1:2]}\n", "")
+        return super().__call__(cmd, env)
+
+
+@pytest.fixture
+def diag(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    repl = tmp_path / "state" / "replication"
+    repl.mkdir(parents=True)
+    (repl / "status.json").write_text('{"newest_object_at": "2026-12-09T10:00:00Z"}')
+    monkeypatch.setattr(agent, "REPLICATION_STATUS_FILE", repl / "status.json")
+
+
+def test_successful_converge_uploads_latest_and_weekday_bundle(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    rc = host(_diag_doc(tmp_path), runner, 1_800_000_000.0)  # Fri 2027-01-15 08:00 UTC
+
+    assert rc == 0
+    assert [u["url"] for u in runner.uploads] == [
+        "https://s3.pl-waw.scw.cloud/bp-prod/host-diagnostics/latest.txt",
+        "https://s3.pl-waw.scw.cloud/bp-prod/host-diagnostics/Fri.txt",
+    ]
+    body = runner.uploads[0]["body"]
+    for marker in ("OUT-journalctl", "OUT-df", "OUT-free", "OUT-uptime", "OUT-docker"):
+        assert marker in body
+    assert '"state": "ok"' in body  # last converge state
+    assert "2026-12-09T10:00:00Z" in body  # replication probe
+    assert runner.uploads[1]["body"] == body
+
+
+def test_bundle_and_argv_carry_no_credentials(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    host(_diag_doc(tmp_path), runner)
+
+    up = runner.uploads[0]
+    assert up["config"] == f'user = "{AK}:{SK}"\n'
+    assert up["config_mode"] == 0o600
+    for upload in runner.uploads:
+        argv = " ".join(upload["args"])
+        assert AK not in upload["body"]
+        assert SK not in upload["body"]
+        assert AK not in argv
+        assert SK not in argv
+    assert not Path(up["args"][up["args"].index("--config") + 1]).exists()
+
+
+def test_diagnostic_commands_are_read_only() -> None:
+    prefixes = [
+        ("journalctl", "-u", "bp-converge"),
+        ("journalctl", "-u", "docker"),
+        ("df", "-h"),
+        ("free", "-m"),
+        ("uptime",),
+        ("docker", "ps", "-a"),
+        ("docker", "system", "df"),
+    ]
+    cmds = [tuple(c) for _label, c in agent.DIAG_COMMANDS]
+
+    assert sorted(tuple(c[: len(p)]) for c in cmds for p in prefixes if c[: len(p)] == p) == sorted(
+        prefixes
+    )
+    assert len(cmds) == len(prefixes)
+    words = {w for c in cmds for w in c}
+    assert not words & {"rm", "prune", "restart", "stop", "kill", "exec", "run", "-f", "--follow"}
+
+
+def test_secret_looking_values_are_redacted_and_size_is_capped() -> None:
+    out = agent.redact_diagnostics("ok SCW_SECRET_KEY=abc123 token=zzz1 plain=keep\n")
+
+    assert out == "ok SCW_SECRET_KEY=<redacted> token=<redacted> plain=keep\n"
+    big = agent.cap_bundle("a" * (agent.DIAG_MAX_BYTES + 500))
+    assert len(big.encode()) == agent.DIAG_MAX_BYTES
+    assert big.endswith("a" * 100)
+
+
+def test_failed_converge_uploads_nothing(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner(ready_ok=False)
+
+    assert host(_diag_doc(tmp_path), runner) == 1
+    assert runner.uploads == []
+    assert "journalctl" not in [c[0] for c in runner.calls]
+
+
+def test_upload_failure_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], diag: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_diag_doc(tmp_path), _DiagRunner(curl_rc=22))
+
+    assert rc == 0
+    assert "bp-agent: diagnostics upload failed: denied" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_diagnostics_exception_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], diag: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_diag_doc(tmp_path), _DiagRunner(raise_on="journalctl"))
+
+    assert rc == 0
+    assert "bp-agent: diagnostics upload failed: OSError('boom')" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_missing_credentials_skip_diagnostics_silently(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    assert host(_doc(tmp_path), runner) == 0
+    assert runner.uploads == []
+    assert "journalctl" not in [c[0] for c in runner.calls]

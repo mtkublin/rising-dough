@@ -87,6 +87,33 @@ JOURNALD_DROPIN = Path("/etc/systemd/journald.conf.d/50-bp-cap.conf")
 JOURNALD_DROPIN_CONTENT = "[Journal]\nSystemMaxUse=50M\n"
 JOURNALD_RESTART_CMD = ("systemctl", "restart", "systemd-journald")
 APT_CLEAN_CMD = ("apt-get", "clean")
+REPLICATION_STATUS_FILE = STATE_DIR / "replication" / "status.json"
+# T-MT36: read-only diagnostics bundle uploaded to the replica bucket after a converge.
+# Every command here only reads; test_diagnostic_commands_are_read_only pins the list.
+DIAG_COMMANDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "journalctl -u bp-converge (last 300)",
+        ("journalctl", "-u", "bp-converge", "-n", "300", "--no-pager", "-o", "short-iso"),
+    ),
+    (
+        "journalctl -u docker (last 100)",
+        ("journalctl", "-u", "docker", "-n", "100", "--no-pager", "-o", "short-iso"),
+    ),
+    ("df -h", ("df", "-h")),
+    ("free -m", ("free", "-m")),
+    ("uptime", ("uptime",)),
+    ("docker ps -a", ("docker", "ps", "-a")),
+    ("docker system df", ("docker", "system", "df")),
+)
+DIAG_PREFIX = "host-diagnostics"
+DIAG_MAX_BYTES = 192 * 1024
+DIAG_TIMEOUT_S = 60
+DIAG_SECRET_PAIR = re.compile(
+    r"\b([A-Za-z0-9_.-]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|IDENTITY|AUTH)[A-Za-z0-9_.-]*)=\S*",
+    re.I,
+)
+DIAG_COMPOSE_KEY = re.compile(r'^\s*(SCW_ACCESS_KEY|SCW_SECRET_KEY):\s*"([^"]+)"', re.M)
+DIAG_REPLICA_FIELD = re.compile(r"^\s*(endpoint|region|bucket):\s*(\S+)\s*$", re.M)
 DETAIL_CODES = frozenset({"compose"})
 ERROR_LINE = re.compile(r"error|fail|denied|conflict|invalid|already|cannot|not found", re.I)
 ENV_PAIR = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*)=\S*")
@@ -470,6 +497,83 @@ def ensure_host_hygiene(runner: Runner) -> None:
         print(f"bp-agent: apt-get clean failed: {exc!r}", file=sys.stderr)
 
 
+def redact_diagnostics(text: str) -> str:
+    """Blank the value of any ``NAME=value`` whose name looks secret-bearing (T-MT36)."""
+    return DIAG_SECRET_PAIR.sub(r"\1=<redacted>", text)
+
+
+def cap_bundle(text: str) -> str:
+    """Keep the newest ``DIAG_MAX_BYTES`` bytes (the tail of a log is what matters)."""
+    data = text.encode()
+    if len(data) <= DIAG_MAX_BYTES:
+        return text
+    return data[-DIAG_MAX_BYTES:].decode(errors="ignore")
+
+
+def diagnostics_target(cfg: Config) -> tuple[str, str, str, str, str] | None:
+    """(endpoint, region, bucket, access key, secret key) from the managed files, else None.
+
+    The keys are the ones the Litestream service already uses (rendered in the
+    compose file); no new host secret exists for this.
+    """
+    compose = Path(cfg.compose_file)
+    keys = dict(DIAG_COMPOSE_KEY.findall(read_text(compose)))
+    replica = dict(DIAG_REPLICA_FIELD.findall(read_text(compose.parent / "litestream.yml")))
+    ak, sk = keys.get("SCW_ACCESS_KEY"), keys.get("SCW_SECRET_KEY")
+    endpoint, region, bucket = (replica.get(k) for k in ("endpoint", "region", "bucket"))
+    if not (ak and sk and endpoint and region and bucket):
+        return None
+    return endpoint.rstrip("/"), region, bucket, ak, sk
+
+
+def build_diagnostics(runner: Runner, now: float) -> str:
+    """Read-only host facts as one text bundle: commands, last converge state, probe."""
+    parts = [f"# host diagnostics {utc(now)}\n"]
+    for label, cmd in DIAG_COMMANDS:
+        res = runner(cmd, None)
+        body = res.stdout if res.returncode == 0 else f"rc={res.returncode}\n{res.stderr}"
+        parts.append(f"\n== {label} ==\n{body}")
+    parts.append(f"\n== converge status ==\n{read_text(STATUS_FILE)}\n")
+    parts.append(f"\n== replication probe ==\n{read_text(REPLICATION_STATUS_FILE)}\n")
+    return cap_bundle(redact_diagnostics("".join(parts)))
+
+
+def upload_diagnostics(cfg: Config, runner: Runner, now: float) -> None:
+    """Upload the bundle as ``latest`` and a weekday object (7 slots, overwritten); best effort.
+
+    Credentials go to curl through a 0600 config file, never argv (T-MT36).
+    """
+    try:
+        target = diagnostics_target(cfg)
+        if target is None:
+            return
+        endpoint, region, bucket, ak, sk = target
+        bundle = build_diagnostics(runner, now).replace(sk, "<redacted>").replace(ak, "<redacted>")
+        weekday = time.strftime("%a", time.gmtime(now))
+        with tempfile.TemporaryDirectory(prefix="bp-diag-") as tmp:
+            body_path = Path(tmp) / "bundle.txt"
+            conf_path = Path(tmp) / "curl.conf"
+            body_path.write_text(bundle)
+            conf_fd = os.open(conf_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(conf_fd, "w") as fh:
+                fh.write(f'user = "{ak}:{sk}"\n')
+            for name in ("latest", weekday):
+                url = f"{endpoint}/{bucket}/{DIAG_PREFIX}/{name}.txt"
+                cmd = (
+                    "curl", "-sS", "--fail", "-m", str(DIAG_TIMEOUT_S),
+                    "--aws-sigv4", f"aws:amz:{region}:s3",
+                    "--config", str(conf_path), "-T", str(body_path), url,
+                )  # fmt: skip
+                res = runner(cmd, None)
+                if res.returncode != 0:
+                    print(
+                        f"bp-agent: diagnostics upload failed: {res.stderr.strip()[-200:]}",
+                        file=sys.stderr,
+                    )
+    except Exception as exc:  # diagnostics never change the converge result
+        print(f"bp-agent: diagnostics upload failed: {exc!r}", file=sys.stderr)
+
+
 def ensure_free_space(runner: Runner) -> None:
     """Refuse to pull on a low disk: prune unused images once, then re-measure (T-PR02)."""
     if free_bytes() >= MIN_FREE_BYTES_BEFORE_PULL:
@@ -821,6 +925,7 @@ def converge(
     print(f"bp-agent: applied generation {cfg.generation[:12]} ({cfg.image_ref})")
     ensure_host_hygiene(runner)
     prune_images(runner)
+    upload_diagnostics(cfg, runner, now())
     return 0
 
 
