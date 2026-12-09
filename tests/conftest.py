@@ -146,6 +146,18 @@ def _frozen_clock(request: pytest.FixtureRequest) -> Iterator[None]:
         yield
 
 
+@pytest.fixture
+def pinned_default_clock() -> Iterator[None]:
+    """Pin the app clock to ``DEFAULT_TEST_NOW`` for a test whose fixtures hard-code dates.
+
+    Use it as ``pytestmark = pytest.mark.usefixtures("pinned_default_clock")``: the dates are
+    relative to that day, so the shifted-clock CI matrix must not move them.
+    """
+    instant = datetime.fromisoformat(DEFAULT_TEST_NOW.replace("Z", "+00:00"))
+    with clock.frozen(instant):
+        yield
+
+
 @pytest.fixture(scope="session")
 def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One fully migrated DB per pytest process (T-CS02); copy, never open it."""

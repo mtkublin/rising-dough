@@ -23,7 +23,7 @@ from budget_planner.repositories import accounts as accounts_repo, categories as
 from tests.ui_map import _html, rd_shell
 from tests.ui_map.locator import Locator, by_id, role
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("pinned_default_clock")]
 
 USER_ID = 1
 TODAY = date(2026, 11, 21)

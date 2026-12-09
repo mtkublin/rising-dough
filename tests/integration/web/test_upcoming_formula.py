@@ -33,7 +33,7 @@ from tests.auth_support import seed_login_user
 from tests.ui_map import _html
 from tests.ui_map.locator import by_id, by_testid, role
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("pinned_default_clock")]
 
 USER_ID = 1
 SALARY = 1_621_397  # 16,213.97

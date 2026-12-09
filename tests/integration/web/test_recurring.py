@@ -29,6 +29,8 @@ from budget_planner.repositories import (
 from tests.ui_map import _html, edit_dialogs, entries, errors, ledger, rd_shell as shell
 from tests.ui_map.locator import by_id, role
 
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
 USER_ID = 1
 _HTMX = {"HX-Request": "true"}
 _FROM_DIALOG = {"HX-Request": "true", "HX-Target": "modal-root"}
