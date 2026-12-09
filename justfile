@@ -50,15 +50,9 @@ dev *args:
     uv run uvicorn budget_planner.web.app:app \
       --reload --host 127.0.0.1 --port 8000
 
-# Shortcut for the demo DB. Run `just demo-build` first to materialize it.
+# Shortcut for the anonymized, tracked demo DB (data/demo.sqlite).
 dev-demo:
     just dev --db=data/demo.sqlite
-
-# (Re)build the anonymized demo DB from the prod DB. Non-destructive to
-# prod — reads data/budget.sqlite, writes data/demo.sqlite.
-demo-build:
-    uv run python data/scripts/build_demo_db.py \
-      --from data/budget.sqlite --to data/demo.sqlite --force
 
 # ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
