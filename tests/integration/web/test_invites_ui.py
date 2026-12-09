@@ -12,9 +12,11 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from typing import cast
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -27,7 +29,8 @@ from budget_planner.services.password_change import MSG_TOO_SHORT
 from budget_planner.services.setup import MSG_CONFIRM_MISMATCH
 from budget_planner.services.users import INVALID_EMAIL_MESSAGE
 from budget_planner.web.auth_cookies import SESSION_COOKIE_NAME
-from tests.auth_support import FAST_HASHER, TEST_EMAIL
+from budget_planner.web.deps import get_mail_sender
+from tests.auth_support import FAST_HASHER, TEST_EMAIL, FakeMailSender
 from tests.ui_map import _html, auth, settings as ui
 
 HX = {"HX-Request": "true"}
@@ -234,7 +237,8 @@ def test_resend_rotates_the_link_and_the_old_one_stops_working(
     resp = admin_client.post(f"/settings/users/invites/{row['id']}/resend", headers=HX)
     assert resp.status_code == 200
     assert resp.headers["cache-control"] == "no-store"
-    new = _html.text_of(resp.text, ui.invite_link_value).strip().rsplit("/invite/", 1)[1]
+    new_link = _shown_link(resp.text)
+    new = new_link.rsplit("/invite/", 1)[1]
     assert new != old
     after = _invite_row(db)
     assert after["token_hash"] == _sha(new)
@@ -484,3 +488,65 @@ def test_post_is_rate_limited_per_ip_and_audited(
         "SELECT new_json FROM audit_log WHERE entity_type = 'auth_event'"
     ).fetchall()
     assert [json.loads(a["new_json"])["event"] for a in audits] == ["rate_limited"]
+
+
+# --- T-IE16: the routes send the rendered mail behind the switch --------------------------
+
+
+def _shown_link(resp_text: str) -> str:
+    return _html.text_of(resp_text, ui.invite_link_value).strip()
+
+
+def _wire_mail(client: TestClient, *, enabled: bool) -> FakeMailSender:
+    fake = FakeMailSender()
+    app = cast("FastAPI", client.app)
+    app.state.settings = app.state.settings.model_copy(update={"invite_email_enabled": enabled})
+    app.dependency_overrides[get_mail_sender] = lambda: fake
+    return fake
+
+
+def test_switch_on_sends_one_message_whose_link_is_the_one_shown(
+    admin_client: TestClient,
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+
+    resp = admin_client.post(
+        "/settings/users/invites", data={"email": NEW_EMAIL, "role": "member"}, headers=HX
+    )
+
+    link = _shown_link(resp.text)
+    assert "/invite/" in link
+    assert len(fake.sent) == 1
+    sent = fake.sent[0]
+    assert sent.to == NEW_EMAIL
+    assert link in sent.body
+    assert link in (sent.html or "")
+
+
+def test_switch_on_resend_mails_the_new_link_only(admin_client: TestClient) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    first = admin_client.post(
+        "/settings/users/invites", data={"email": NEW_EMAIL, "role": "member"}, headers=HX
+    )
+    old = _shown_link(first.text).rsplit("/invite/", 1)[1]
+    invite_id = 1
+
+    resp = admin_client.post(f"/settings/users/invites/{invite_id}/resend", headers=HX)
+    assert resp.status_code == 200
+    new_link = _shown_link(resp.text)
+    new = new_link.rsplit("/invite/", 1)[1]
+
+    assert len(fake.sent) == 2
+    assert new != old
+    assert new_link in fake.sent[1].body
+    assert old not in fake.sent[1].body
+    assert old not in (fake.sent[1].html or "")
+
+
+def test_switch_off_sends_nothing_and_still_shows_the_link(admin_client: TestClient) -> None:
+    fake = _wire_mail(admin_client, enabled=False)
+
+    token = _create(admin_client)
+
+    assert fake.sent == []
+    assert token

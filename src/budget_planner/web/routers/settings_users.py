@@ -31,15 +31,19 @@ from http import HTTPStatus
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from budget_planner.domain.ports import PasswordHasher, TokenSource
+from budget_planner.config import Settings
+from budget_planner.domain.ports import InviteMailRenderer, MailSender, PasswordHasher, TokenSource
 from budget_planner.domain.request_ctx import RequestCtx
 from budget_planner.services import invites as invites_service, users as users_service
 from budget_planner.services.users import UserConflict, UserInputError, UserNotFound
 from budget_planner.web.auth_deps import current_admin
 from budget_planner.web.deps import (
     get_db,
+    get_invite_renderer,
+    get_mail_sender,
     get_password_hasher,
     get_request_ctx,
+    get_settings_dep,
     get_token_source,
     reauth_now,
     require_recent_auth,
@@ -151,6 +155,9 @@ def invite_create(
     request_ctx: RequestCtx = Depends(get_request_ctx),
     tokens: TokenSource = Depends(get_token_source),
     now: datetime = Depends(reauth_now),
+    settings: Settings = Depends(get_settings_dep),
+    mail: MailSender = Depends(get_mail_sender),
+    renderer: InviteMailRenderer = Depends(get_invite_renderer),
 ) -> Response:
     """Create an invite and show its link once."""
     is_admin = role == "admin"
@@ -163,6 +170,11 @@ def invite_create(
             tokens=tokens,
             now=now,
             request_ctx=request_ctx,
+            mail=mail,
+            renderer=renderer,
+            email_enabled=settings.invite_email_enabled,
+            base_url=settings.webauthn_origin,
+            display_timezone=settings.display_timezone,
         )
     except UserInputError as exc:
         return invalid_dialog_response(
@@ -200,11 +212,24 @@ def invite_resend(
     request_ctx: RequestCtx = Depends(get_request_ctx),
     tokens: TokenSource = Depends(get_token_source),
     now: datetime = Depends(reauth_now),
+    settings: Settings = Depends(get_settings_dep),
+    mail: MailSender = Depends(get_mail_sender),
+    renderer: InviteMailRenderer = Depends(get_invite_renderer),
 ) -> Response:
     """New link and a fresh 7 days; the old link stops working."""
     try:
         issued = invites_service.resend_invite(
-            conn, admin.id, invite_id, tokens=tokens, now=now, request_ctx=request_ctx
+            conn,
+            admin.id,
+            invite_id,
+            tokens=tokens,
+            now=now,
+            request_ctx=request_ctx,
+            mail=mail,
+            renderer=renderer,
+            email_enabled=settings.invite_email_enabled,
+            base_url=settings.webauthn_origin,
+            display_timezone=settings.display_timezone,
         )
     except invites_service.InviteNotFoundError:
         return invite_not_found(request)
