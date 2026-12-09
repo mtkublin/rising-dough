@@ -172,6 +172,7 @@ def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Any]:
     monkeypatch.setattr(agent, "DRAINED_FILE", state / "drained")
     monkeypatch.setattr(agent, "DOCKER_CONFIG_DIR", state / "docker")
     monkeypatch.setattr(agent, "RESTORE_REPORT_FILE", tmp_path / "data" / "restore-report.json")
+    monkeypatch.setattr(agent, "JOURNALD_DROPIN", tmp_path / "journald" / "50-bp-cap.conf")
     monkeypatch.setattr(agent, "ensure_cosign", lambda _policy: tmp_path / "cosign")
     monkeypatch.setattr(os, "chown", lambda *_a, **_k: None)
     monkeypatch.setattr(agent, "free_bytes", lambda: 10 * agent.MIN_FREE_BYTES_BEFORE_PULL)
@@ -291,6 +292,8 @@ def test_fresh_host_verifies_writes_composes_and_reports_ok(
         "compose restart",
         "curl",
         "inspect",
+        "systemctl",
+        "apt-get",
         "image prune",
     ]
     assert (tmp_path / "etc" / "Caddyfile").read_text() == "h.example {}\n"
@@ -320,6 +323,44 @@ def test_successful_converge_prunes_unused_images(tmp_path: Path, host: Callable
     assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
 
 
+def test_converge_writes_journald_cap_restarts_and_cleans_apt(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    runner = FakeRunner()
+
+    host(_doc(tmp_path), runner)
+
+    dropin = tmp_path / "journald" / "50-bp-cap.conf"
+    assert dropin.read_text() == "[Journal]\nSystemMaxUse=50M\n"
+    assert runner.calls.count(["systemctl", "restart", "systemd-journald"]) == 1
+    assert runner.calls.count(["apt-get", "clean"]) == 1
+    assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
+
+
+def test_unchanged_journald_cap_is_not_restarted_again(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+    (tmp_path / "state" / "status" / "status.json").unlink()
+    second = FakeRunner(running=REF)
+
+    host(_doc(tmp_path), second)
+
+    assert ["systemctl", "restart", "systemd-journald"] not in second.calls
+    assert second.calls.count(["apt-get", "clean"]) == 1
+    assert (tmp_path / "journald" / "50-bp-cap.conf").read_text() == "[Journal]\nSystemMaxUse=50M\n"
+
+
+def test_failed_converge_does_not_touch_journald_or_apt(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    runner = FakeRunner(ready_ok=False)
+
+    assert host(_doc(tmp_path), runner) == 1
+    assert ["apt-get", "clean"] not in runner.calls
+    assert not (tmp_path / "journald" / "50-bp-cap.conf").exists()
+
+
 def test_prune_failure_does_not_change_the_result(tmp_path: Path, host: Callable[..., int]) -> None:
     runner = FakeRunner(prune_ok=False)
 
@@ -346,7 +387,7 @@ def test_already_converged_host_with_missing_status_prunes(
     runner = FakeRunner(running=REF, prune_ok=False)
 
     assert host(_doc(tmp_path), runner) == 0
-    assert runner.kinds() == ["inspect", "image prune"]
+    assert runner.kinds() == ["inspect", "apt-get", "image prune"]
     assert _status(tmp_path)["state"] == "ok"
 
 

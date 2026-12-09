@@ -219,6 +219,16 @@ write_files:
     content: |
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  # T-MT35: cap the systemd journal (#397 baseline: 253 MB uncapped). The agent
+  # (bp_agent.ensure_host_hygiene) converges the same file on existing hosts.
+  - path: /etc/systemd/journald.conf.d/50-bp-cap.conf
+    permissions: '0644'
+    owner: root:root
+    content: |
+      [Journal]
+      SystemMaxUse=50M
 
 runcmd:
   - mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
@@ -252,6 +262,9 @@ runcmd:
   - systemctl enable --now tailscaled
   - sh -c 'timeout 120 tailscale up --auth-key=file:/run/tailscale-authkey --hostname=${tailscale_hostname} --advertise-tags=${tailscale_tag} --accept-dns=false; rc=$?; rm -f /run/tailscale-authkey; exit $rc'
   - systemctl enable --now unattended-upgrades
+  # T-MT35: apply the journald cap now, and drop the apt cache left by provisioning.
+  - systemctl restart systemd-journald
+  - apt-get clean
   - systemctl enable --now docker
   # ADR-0111: first convergence (writes app files, verifies + pulls the image,
   # compose up), then every 30 s via the timer.
