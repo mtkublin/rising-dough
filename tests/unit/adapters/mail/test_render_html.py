@@ -47,7 +47,7 @@ def test_link_exactly_twice_and_no_other_url() -> None:
     html = _html()
     assert html.count(LINK) == 2  # CTA href + visible fallback text
     assert re.findall(r"https?://[^\s\"'<>]+", html) == [LINK, LINK]
-    assert f'<a class="dm-cta-a" href="{LINK}"' in html
+    assert f'<a class="dm-cta-a dm-cta-f" href="{LINK}"' in html
 
 
 def test_meta_lang_title() -> None:
