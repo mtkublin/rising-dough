@@ -1,6 +1,6 @@
 {# fragment: plan/rules-detail. Inputs: row (plan_rules_view.RuleRowView). The expanded rule: settings, the formula terms
    (formula rules) and the full override history, newest first, consumed ones included. + override and the remove
-   buttons open the existing override dialogs (/recurring/{id}/overrides/new). #}
+   buttons open the existing override dialogs (the recurring override-new route). #}
 <tr class="rd-detail"
     id="{{ row.detail.expand_id }}"
     {% if not row.expanded %}hidden{% endif %}>

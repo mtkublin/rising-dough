@@ -2,7 +2,7 @@
    Context (web.recurring_views.occurrence_context): title, action, hero (signed amount in the rule's account
    currency), year, month, month_label, prev_url, next_url, errors, field_count / field_errors (422).
    The month stepper links reopen the dialog on the neighbouring month (GET .../overrides/new?occurrence_date=);
-   the form posts year, month and amount to POST /recurring/{id}/overrides, which keys the override on the
+   the form posts year, month and amount to the recurring overrides route, which keys the override on the
    rule's occurrence in that month. #}
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% call dialog("override-occurrence-dialog", title, action=action, hx_post=action, hero=hero, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save ]"}], field_count=field_count|default(0), field_errors=field_errors|default(())) %}
