@@ -457,9 +457,9 @@ def _formula_url(o: Occurrence) -> str | None:
 
 
 def _linked_sub(o: Occurrence, txn: Transaction, currency: str) -> str:
-    """``paid by BLIK . landlord, fri 16 oct . planned -1,900.00``: the payment and the plan."""
+    """``paid by BLIK, fri 16 oct . -1,850.00``: the payment; the row and totals keep the plan."""
     paid = f"paid by {txn.description or _EM_DASH}, {_due_text(txn.operation_date)}"
-    return f"{paid}{SEP}planned {_occurrence_amount(o, currency)}"
+    return f"{paid}{SEP}{signed_text(txn.amount, o.direction, currency)}"
 
 
 def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRowView:
@@ -472,10 +472,9 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
     amount = _occurrence_amount(o, currency)
     sub = _sub_text(o, look)
     linked_txn = look.linked.get(o.txn_id) if o.txn_id is not None else None
-    if linked_txn is not None:  # the payment's own amount wins (D7)
+    if linked_txn is not None:  # amounts and totals treat it like a promoted row
         status = f"{_CHECK} linked"
         sub = _linked_sub(o, linked_txn, currency)
-        amount = signed_text(linked_txn.amount, o.direction, currency)
     txn_url = f"/transactions/{o.txn_id}{EDIT_PATH}" if o.txn_id is not None else None
     return UpcomingRowView(
         dom_id=_dom_id(o),

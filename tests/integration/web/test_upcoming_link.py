@@ -360,8 +360,8 @@ def test_link_a_recurring_occurrence_stamps_the_transaction_and_advances_next_du
     assert _row_text(client, f"r-{flat}-2026-11-30") == (
         "promoted",
         "✓ linked · view",
-        f"paid by BLIK landlord, tue 24 nov · planned {MINUS}1,900.00 · ✓ linked",
-        f"{MINUS}1,850.00 PLN",
+        f"paid by BLIK landlord, tue 24 nov · {MINUS}1,850.00 · ✓ linked",
+        f"{MINUS}1,900.00 PLN",
     )
     assert _menu(client, f"r-{flat}-2026-11-30") == [
         "view transaction →",
@@ -496,3 +496,39 @@ def test_an_unknown_occurrence_is_not_found(client: TestClient, ids: dict[str, i
 def test_the_linked_row_id_is_unique(client: TestClient, ids: dict[str, int]) -> None:
     page = client.get(PAGE).text
     assert _html.count(page, by_id(f"upcoming-r-{ids['flat']}-2026-11-30")) == 1
+
+
+def _hero_and_heads(client: TestClient) -> tuple[str, str, list[str]]:
+    html = client.get(PAGE).text
+    hero = _html.resolve_one(html, ledger.schedule_hero)
+    figure, note = hero.find(class_="rd-hero__figure"), hero.find(class_="rd-hero__note")
+    assert figure is not None
+    assert note is not None
+    return (
+        " ".join(figure.get_text().split()),
+        " ".join(note.get_text().split()),
+        ledger.upcoming_heads(html),
+    )
+
+
+def test_a_linked_row_counts_in_hero_and_day_net_like_a_promoted_one(
+    client: TestClient, ids: dict[str, int]
+) -> None:
+    heads = [
+        "WED 25 NOV NET \N{MINUS SIGN}50.00",
+        "MON 30 NOV NET \N{MINUS SIGN}1,900.00",
+        "SAT 05 DEC NET \N{MINUS SIGN}300.00",
+        "WED 30 DEC NET \N{MINUS SIGN}1,900.00",
+    ]
+    assert _hero_and_heads(client) == (
+        f"{MINUS}4,150.00",
+        f"in 0.00 · out {MINUS}4,150.00 · still to come {MINUS}4,150.00 · 4 items",
+        heads,
+    )
+    _post(client, f"/ledger/upcoming/paid-by?{_flat(ids)}", txn_id=str(ids["blik"]))
+    # the plan amount stays in the net and the day net; the row left "still to come"
+    assert _hero_and_heads(client) == (
+        f"{MINUS}4,150.00",
+        f"in 0.00 · out {MINUS}4,150.00 · still to come {MINUS}2,250.00 · 4 items · 1 promoted",
+        heads,
+    )
