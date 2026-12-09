@@ -15,7 +15,7 @@ import sqlite3
 from budget_planner.domain.enums import OverrideState
 from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.recurring import NewRecurringOverride, RecurringOverride, RecurringRule
-from budget_planner.domain.recurring_schedule import generate_occurrences
+from budget_planner.domain.recurring_schedule import cycle_slot, generate_occurrences
 from budget_planner.repositories import (
     recurring as recurring_repo,
     transactions as transactions_repo,
@@ -23,6 +23,8 @@ from budget_planner.repositories import (
 from budget_planner.services._promotion import ValidationError
 
 _WINDOW = dt.timedelta(days=800)
+# A promotion stamp sits at most one cycle slot (a year) from the occurrence of its slot.
+SLOT_PAD = dt.timedelta(days=366)
 
 
 class RecurringNotFoundError(LookupError):
@@ -37,6 +39,23 @@ class StaleOccurrenceError(ConflictError):
     """The occurrence a skip or promote acted on is not the rule's ``next_due`` (T-MT13)."""
 
 
+def promoted_slot_txns(
+    conn: sqlite3.Connection, user_id: int, rule: RecurringRule, start: dt.date, end: dt.date
+) -> dict[int, int]:
+    """``{cycle slot: txn_id}`` of the rule's promotions whose slot may reach ``[start, end)``.
+
+    A promoted transaction belongs to its cycle slot whatever day it was stamped with, so
+    a day-of-month edit never orphans it (F3.2, F3.8, T-MT46). The first transaction wins.
+    """
+    slots: dict[int, int] = {}
+    for p in transactions_repo.list_promoted_occurrences(
+        conn, user_id, start - SLOT_PAD, end + SLOT_PAD
+    ):
+        if p.rule_id == rule.id:
+            slots.setdefault(cycle_slot(rule, p.occurrence_date), p.txn_id)
+    return slots
+
+
 def recompute_next_due(
     conn: sqlite3.Connection, user_id: int, rule: RecurringRule, *, floor: dt.date
 ) -> dt.date | None:
@@ -48,17 +67,17 @@ def recompute_next_due(
     start = max(floor, rule.start_date)
     while rule.end_date is None or start <= rule.end_date:
         end = start + _WINDOW
+        slots = promoted_slot_txns(conn, user_id, rule, start, end)
         handled = {
-            p.occurrence_date
-            for p in transactions_repo.list_promoted_occurrences(conn, user_id, start, end)
-            if p.rule_id == rule.id
-        } | {
             o.occurrence_date
             for o in recurring_repo.list_overrides_in_window(conn, user_id, start, end)
             if o.rule_id == rule.id and o.state is OverrideState.SKIPPED
         }
         for occ in generate_occurrences(schedule, start, end - dt.timedelta(days=1)):
-            if occ.occurrence_date not in handled:
+            if (
+                occ.occurrence_date not in handled
+                and cycle_slot(rule, occ.occurrence_date) not in slots
+            ):
                 return occ.occurrence_date
         start = end
     return None
@@ -108,10 +127,7 @@ def ensure_skippable(
     """
     if d != rule.next_due and not generate_occurrences(rule, d, d):
         raise ValidationError(f"{d.isoformat()} is not an occurrence")
-    promoted = transactions_repo.list_promoted_occurrences(
-        conn, user_id, d, d + dt.timedelta(days=1)
-    )
-    if any(p.rule_id == rule.id for p in promoted):
+    if cycle_slot(rule, d) in promoted_slot_txns(conn, user_id, rule, d, d + dt.timedelta(days=1)):
         raise ValidationError(f"{d.isoformat()} is already promoted")
     return is_skipped(conn, user_id, rule.id, d)
 

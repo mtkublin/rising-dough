@@ -24,6 +24,7 @@ from budget_planner.domain.recurring import (
     NewRecurringOverride,
     NewRecurringRule,
     Occurrence,
+    PatchRecurringRule,
     RecurringOverride,
     RecurringRule,
 )
@@ -78,7 +79,7 @@ from budget_planner.services.recurring_rules import (
     find_rule,
     list_overrides,
     list_rules,
-    update_rule,
+    update_rule as _patch_rule,
     upsert_override,
 )
 from budget_planner.services.recurring_skip import (
@@ -123,9 +124,7 @@ def with_anchor_day(data: NewRecurringRule) -> NewRecurringRule:
     )
 
 
-# ---------------------------------------------------------------------------
 # T-118: promotion orchestrator
-# ---------------------------------------------------------------------------
 def _resolve_override_for_next_due(
     overrides: Iterable[RecurringOverride],
     due_date: dt.date,
@@ -146,21 +145,13 @@ def promote_recurring(
     fx: FormulaFx,
     expected_due: dt.date,
 ) -> Transaction:
-    """Promote the next-due occurrence of a recurring rule to an actual txn.
+    """Promote the next-due occurrence of a recurring rule to an actual txn (ADR-0038).
 
-    Behaviour per ADR-0038 §Promotion flow:
-
-    1. Load rule (active + non-deleted guards).
-    2. ``due_date = rule.next_due``; not ``expected_due`` -> ``StaleOccurrenceError``.
-    3. Lookup override for ``(rule_id, due_date)``:
-       - ``skipped`` → raise ``CannotPromoteSkippedError``.
-       - ``overridden`` → merge amount / description / date defaults.
-    4. Overlay explicit ``edits`` (a formula converts through ``fx``, T-Q286).
-    5. Validate direction via shared validator (currency match for transit,
-       zero-amount guard, adjustment-direction rejection).
-    6. Single DB transaction: insert the txn (recurring provenance stamped), advance
-       ``next_due`` (or deactivate past ``end_date``), consume the override, audit the rule.
-    7. Return the new ``Transaction``.
+    ``expected_due`` must equal ``rule.next_due`` (``StaleOccurrenceError``); a skipped
+    override raises ``CannotPromoteSkippedError``, an overridden one merges its defaults and
+    explicit ``edits`` win (a formula converts through ``fx``). One DB transaction: insert the
+    stamped txn, advance ``next_due`` (or deactivate past ``end_date``), consume the override,
+    audit the rule.
     """
     # ADR-0137: guard reads and writes share one write-locked transaction.
     with db_transaction(conn):
@@ -310,6 +301,29 @@ def refresh_next_due(
     return new_next_due
 
 
+def _schedule(rule: RecurringRule) -> tuple[object, ...]:
+    return (rule.cadence, rule.start_date, rule.end_date, rule.day_of_month, rule.month_of_year)
+
+
+def update_rule(
+    conn: sqlite3.Connection, user_id: int, rule_id: int, data: PatchRecurringRule
+) -> RecurringRule:
+    """Patch a rule; a schedule change re-anchors ``next_due`` in the same transaction.
+
+    ``next_due`` becomes the first occurrence of the new schedule, from the first of the
+    month it pointed at, that is neither promoted (its cycle slot counts), linked nor
+    skipped (F3.2, F3.8, T-MT46). Other edits leave it alone.
+    """
+    with db_transaction(conn):
+        before = recurring_repo.find_rule(conn, user_id, rule_id)
+        patched = _patch_rule(conn, user_id, rule_id, data)
+        if before is None or not patched.active or _schedule(before) == _schedule(patched):
+            return patched
+        floor = max(before.next_due.replace(day=1), patched.start_date)
+        refresh_next_due(conn, user_id, patched, floor=floor)
+        return recurring_repo.find_rule(conn, user_id, rule_id) or patched
+
+
 def skip_occurrence(
     conn: sqlite3.Connection,
     user_id: int,
@@ -391,21 +405,10 @@ def skip_and_advance(
     return skip_occurrence(conn, user_id, rule_id, expected_due, expected_due=expected_due)
 
 
-# ---------------------------------------------------------------------------
 # T-R45 — Batch promote-due (ADR-0056 §6, ADR-0038)
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class BatchPromoteResult:
-    """Summary of a batch recurring promote-due pass.
-
-    ``promoted_txn_ids`` carries the id of every transaction created.
-    ``advanced_rule_ids`` carries the id of every rule whose ``next_due``
-    was advanced (one per promotion) and ``advance_audit_ids`` the id of the
-    ``audit_log`` row each advance wrote (parallel to ``promoted_txn_ids``;
-    the undo targets exactly these rows). ``skipped_rule_ids`` carries the id
-    of every active due rule that was intentionally not promoted (e.g. a
-    skipped override on next_due).
-    """
+    """Batch promote-due summary: txns created, rules advanced, advance audit rows, skipped."""
 
     promoted_txn_ids: tuple[int, ...]
     advanced_rule_ids: tuple[int, ...]
@@ -420,13 +423,9 @@ def batch_promote_due(
     *,
     fx: FormulaFx,
 ) -> BatchPromoteResult:
-    """Promote every active rule whose ``next_due`` is on-or-before ``today``.
+    """Promote every active rule due on or before ``today`` in one transaction (all or none).
 
-    Runs inside a single DB transaction. If any inner promote raises
-    (``ValidationError`` from a formula resolving to a non-positive amount,
-    etc.), the whole batch rolls back. Skipped-override rows advance via
-    :func:`skip_and_advance` so the caller does not have to re-run the
-    batch after a skip.
+    A skipped ``next_due`` advances through :func:`skip_and_advance` instead.
     """
     promoted: list[int] = []
     advanced: list[int] = []
