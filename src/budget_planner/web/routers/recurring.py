@@ -33,7 +33,7 @@ from budget_planner.web.params import (
 from budget_planner.web.paths import RECURRING_PATH
 from budget_planner.web.view_models import month_name
 
-router = APIRouter(prefix="/recurring", tags=["recurring"])
+router = APIRouter(prefix=RECURRING_PATH, tags=["recurring"])
 
 
 @router.post("")

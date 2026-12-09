@@ -40,6 +40,7 @@ from budget_planner.web.ledger_view import (
     LedgerHero,
     MenuItem,
     category_hue,
+    due_text,
     short_date,
     signed_text,
 )
@@ -78,11 +79,6 @@ def noun_count(count: int, noun: str) -> str:
 def _long_date(day: date) -> str:
     """``07 oct 2026``."""
     return f"{day.day:02d} {MONTH_ABBR[day.month - 1]} {day.year}"
-
-
-def _due_text(day: date) -> str:
-    """``sun 18 oct``."""
-    return f"{WEEKDAYS[day.weekday()].lower()} {short_date(day).lower()}"
 
 
 def _url(path: str, params: Mapping[str, str], changes: Mapping[str, str | None]) -> str:
@@ -304,7 +300,7 @@ def _sub_text(o: Occurrence, look: Lookups) -> str:
     rule = look.rules.get(o.rule_id) if o.rule_id is not None else None
     parts = [where, _source_text(o, rule)]
     if o.state == "overdue":
-        parts.append(f"due {_due_text(o.effective_date)}")
+        parts.append(f"due {due_text(o.effective_date)}")
     return SEP.join(p for p in parts if p)
 
 
@@ -334,7 +330,7 @@ def picker_note(o: Occurrence, today: date, look: Lookups) -> str:
     acct = look.accts.get(o.account_id)
     rule = look.rules.get(o.rule_id) if o.rule_id is not None else None
     parts = [
-        f"due {_due_text(o.effective_date)}",
+        f"due {due_text(o.effective_date)}",
         acct.name if acct else "",
         _source_text(o, rule),
         _state_cell(o, today)[0],
@@ -455,7 +451,7 @@ def _linked_sub(row: UpcomingRow, txn: Transaction, currency: str) -> str:
     """``paid by BLIK, fri 16 oct . planned -1,900.00``: the payment and the plan it paid."""
     o = row.occurrence
     planned = signed_text(row.planned_amount or 0, o.direction, currency)
-    paid = f"paid by {txn.description or _EM_DASH}, {_due_text(txn.operation_date)}"
+    paid = f"paid by {txn.description or _EM_DASH}, {due_text(txn.operation_date)}"
     return f"{paid}{SEP}planned {planned}"
 
 
@@ -636,7 +632,7 @@ def footer(
         items = f"{items}{SEP}{hidden} hidden by the type filter"
     if view.range.kind == "all" or next_range is None:
         return FooterView(text=items, next_label=None, next_url=None)
-    ends = f"ends {_due_text(view.range.last_day)}"
+    ends = f"ends {due_text(view.range.last_day)}"
     when = f"period {ends}" if view.range.kind == "period" else ends
     name, span = _split_label(next_range)
     shown = f"{name}{SEP}{span}" if name else span
@@ -711,7 +707,7 @@ def no_match(view: UpcomingView, bar: RangeBar, filters: UpcomingFilters) -> NoM
     return NoMatchView(
         text=f"No matches for {what if filters.search else 'these filters'} in {span}.",
         search_all_url=None if bar.kind == "all" else bar.all_url,
-        next_text=None if nxt is None else f"next: {_due_text(nxt)} {nxt.year}",
+        next_text=None if nxt is None else f"next: {due_text(nxt)} {nxt.year}",
     )
 
 

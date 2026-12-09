@@ -25,7 +25,6 @@ from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.limits import PAGE_SIZE_MAX
 from budget_planner.domain.periods import UpcomingRange
-from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.services import (
     account_planned as account_planned_service,
@@ -106,26 +105,6 @@ def txn_filter(filters: LedgerFilters) -> TransactionFilter:
     )
 
 
-def planned_filter(
-    filters: LedgerFilters, today: date, *, promoted: bool | None = None
-) -> PlannedFilter:
-    """The one mapping from the shared ledger filter to the Planned tab's filter.
-
-    Without dates the window is the pending backlog plus the forward window
-    ``[today-30d, today+180d]`` (not the service's calendar-month default), for
-    both the list and the export.
-    """
-    return PlannedFilter(
-        date_from=filters.date_from or (today - _PLANNED_LOOKBACK),
-        date_to=filters.date_to or (today + _PLANNED_LOOKAHEAD),
-        account_ids=filters.account_ids,
-        category_ids=filters.category_ids,
-        directions=_direction_tuple(filters.direction),
-        description_contains=filters.search,
-        promoted=promoted,
-    )
-
-
 def parse_txn_filter(request: Request) -> TransactionFilter:
     """Parse the transaction export filter: the ledger filter plus the amount bounds."""
     q = request.query_params
@@ -133,14 +112,6 @@ def parse_txn_filter(request: Request) -> TransactionFilter:
         txn_filter(parse_filters(request)),
         amount_min=query_int("min_amount", q.get("min_amount")),
         amount_max=query_int("max_amount", q.get("max_amount")),
-    )
-
-
-def parse_planned_filter(request: Request, today: date) -> PlannedFilter:
-    """Parse the planned export filter (``scope=unpromoted`` narrows), as the Planned tab does."""
-    scope = query_choice("scope", request.query_params.get("scope"), _SCOPES)
-    return planned_filter(
-        parse_filters(request), today, promoted=False if scope == "unpromoted" else None
     )
 
 

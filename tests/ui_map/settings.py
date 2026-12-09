@@ -23,6 +23,13 @@ category_slot = by_id(
     "settings-categories"
 )  # the list region that refetches on settings-categories-stale
 category_form = role("dialog", "category")  # the new / edit category dialog
+
+
+def category_usage_link(text: str) -> Locator:
+    """The "N planned" / "N rules" link of the edit dialog's locked-direction line."""
+    return role("link", text, exact=True).inside(category_form)
+
+
 category_name = label("name", exact=True)
 category_default_colour = label("default colour")
 category_expense = label("\u2193 expense")

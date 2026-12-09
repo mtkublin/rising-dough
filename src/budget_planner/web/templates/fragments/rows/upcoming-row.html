@@ -28,8 +28,8 @@
          hx-swap="innerHTML">promote</a>
     {% else %}
       <a class="rd-btn"
-         href="/recurring/{{ row.item.row.rule_id }}/promote"
-         hx-get="/recurring/{{ row.item.row.rule_id }}/promote"
+         href="{{ recurring_path }}/{{ row.item.row.rule_id }}/promote"
+         hx-get="{{ recurring_path }}/{{ row.item.row.rule_id }}/promote"
          hx-target="#modal-root"
          hx-select="unset"
          hx-swap="innerHTML">promote</a>
@@ -72,7 +72,7 @@
         <button type="button"
                 class="rd-menu__item"
                 role="menuitem"
-                hx-post="/recurring/{{ row.item.row.rule_id }}/skip-next?occurrence_date={{ row.occurrence }}"
+                hx-post="{{ recurring_path }}/{{ row.item.row.rule_id }}/skip-next?occurrence_date={{ row.occurrence }}"
                 hx-confirm="{{ row.skip_confirm }}"
                 hx-disabled-elt="this"
                 hx-swap="none">skip</button>
@@ -87,8 +87,8 @@
         {% endif %}
         <a class="rd-menu__item"
            role="menuitem"
-           href="/recurring/{{ row.item.row.rule_id }}/overrides/new?occurrence_date={{ row.occurrence }}"
-           hx-get="/recurring/{{ row.item.row.rule_id }}/overrides/new?occurrence_date={{ row.occurrence }}"
+           href="{{ recurring_path }}/{{ row.item.row.rule_id }}/overrides/new?occurrence_date={{ row.occurrence }}"
+           hx-get="{{ recurring_path }}/{{ row.item.row.rule_id }}/overrides/new?occurrence_date={{ row.occurrence }}"
            hx-target="#modal-root"
            hx-select="unset"
            hx-swap="innerHTML">override</a>

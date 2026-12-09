@@ -4,7 +4,7 @@
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% if dlg.blocked %}
   {% if dlg.link_href %}
-    {% call dialog("delete-account", dlg.title, variant="blocked", actions=[{"tone": "link", "label": dlg.link_label, "href": dlg.link_href}, {"tone": "ok"}]) %}
+    {% call dialog("delete-account", dlg.title, variant="blocked", actions=([{"tone": "link", "label": dlg.link_label, "href": dlg.link_href}] + ([{"tone": "link", "label": dlg.link2_label, "href": dlg.link2_href}] if dlg.link2_href else []) + [{"tone": "ok"}])) %}
       <p>{{ dlg.text }}</p>
     {% endcall %}
   {% else %}
