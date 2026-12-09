@@ -58,3 +58,7 @@ The UI review's RETURN is fixed in code and tests, not re-swept in the browser: 
 ## Review round 2 fixes
 
 The Rules table now mirrors the Planned deleted row (`rd-ledger--deleted-planned`, `rd-row--del-planned`): the stamp sits in `rd-del__when`, the rule name in the full-width `rd-del__desc`, "from <start>" in the due cell, the chip in `rd-del__cat`, restore in `rd-row__actions`. The prefix words "deleted" and "ended" show below 48rem only (the `WHEN` header carries them above). Re-measured on a scratch DB, light theme: at 375 the stamp is one line (20px high), nothing clipped, no horizontal scroll; at 1024 the stamp is one line in the 120px track, no horizontal scroll, no duplicate ids.
+
+## Review round 3 fixes
+
+The status word ("deleted", "ended", "stopped") is now its own cell at every width, so ended and deleted rows differ on desktop too. The date sits in the due cell, one line at 375, 1024 (110px track) and 1440, no horizontal scroll. The rule start date was dropped from the row.

@@ -56,4 +56,5 @@ claude_md_words = 2131
 # 2026-12-09 maint-1209: merged origin/main (post-340); re-measured on the merged tree
 # 2026-12-09 merge of main #531 + T-MT51: re-measured on the merged tree (includes the T-MT51 audit record)
 # 2026-12-09 T-MT51 UI review round 3: +74 words, the ## UI review section of the same record (deleted at release)
-searchable_docs_words = 68188
+# 2026-12-09 T-MT51 round 3 fixes: +56 words, the ## Review round 3 fixes note in the same record
+searchable_docs_words = 68244

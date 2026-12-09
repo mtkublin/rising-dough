@@ -89,8 +89,10 @@ def test_panel_lists_ended_and_deleted_rules_with_exact_text(
 
     page = client.get("/ledger/recently-deleted")
     assert page.status_code == 200
-    assert _flat(page.text, ledger.ended_rule_row(dated)) == "ended 31 DEC 2025 Old gym Gifts 1"
-    assert _flat(page.text, ledger.ended_rule_row(stopped)) == "stopped Paused Gifts 1"
+    ended = _flat(page.text, ledger.ended_rule_row(dated))
+    assert ended == "ended 31 DEC 2025 Old gym Gifts 1"
+    paused = _flat(page.text, ledger.ended_rule_row(stopped))
+    assert paused == "stopped Paused Gifts 1"
     deleted = _flat(page.text, ledger.deleted_row("rule", gone))
     assert deleted.startswith("deleted ")
     assert deleted.endswith(" Netflix Gifts 1 restore")
