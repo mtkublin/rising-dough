@@ -376,7 +376,10 @@ def test_manifest_rejects_a_bad_region_and_a_reasonless_no_board() -> None:
 def test_a_declared_no_board_page_needs_no_artboard() -> None:
     boards = [check_handoff.Board("A.dc.html", "pages/a.html", 1440, "light")]
     pages = ["pages/a.html", "pages/undrawn.html"]
-    exists = lambda _p: True  # noqa: E731 - test stub
+
+    def exists(_page: str) -> bool:
+        return True
+
     assert check_handoff.check_coverage(pages, boards, exists).line() == (
         "FAIL coverage: pages/a.html: no dark artboard; "
         "pages/undrawn.html: no light or dark artboard"
