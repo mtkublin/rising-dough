@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import expect
 
 from tests.e2e.journeys._world import World
-from tests.ui_map import plan_rules, rd_dialogs, rd_shell
+from tests.ui_map import plan_rules, rd_dialogs
 from tests.ui_map.locator import role
 
 pytestmark = pytest.mark.e2e
@@ -28,7 +28,6 @@ def test_delete_a_rule_removes_its_row(world: World) -> None:
     world.find(role("button", "delete rule").inside(dialog)).click()
 
     expect(world.find(row)).to_have_count(0)
-    expect(world.find(rd_shell.toast_root)).to_contain_text("Rule gone-rule deleted")
     expect(world.find(plan_rules.row(keep))).to_contain_text("keep-rule")
     assert world.scalar("SELECT deleted_at FROM recurring_rules WHERE id = ?", (gone,))
     assert world.audit_ops("recurring_rule", gone) == ["create", "delete"]

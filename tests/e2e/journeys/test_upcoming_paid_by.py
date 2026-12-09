@@ -21,7 +21,7 @@ def test_link_a_payment_then_unlink_it(world: World) -> None:
     txn = world.transaction(account, category, "27.50", "BLIK power")
     world.goto(UPCOMING)
     row = ledger.planned_row(planned)
-    expect(world.find(row)).to_have_attribute("data-state", "upcoming")
+    expect(world.find(row)).to_have_attribute("data-state", "to_come")
     expect(world.find(row)).to_contain_text("25.00")
 
     world.find(ledger.planned_menu(planned)).click()
@@ -44,4 +44,4 @@ def test_link_a_payment_then_unlink_it(world: World) -> None:
     world.find(role("menuitem", "unlink", exact=True).inside(row)).click()
     expect(world.find(row)).to_contain_text("25.00")
     expect(world.find(row)).not_to_contain_text("linked")
-    expect(world.find(row)).to_have_attribute("data-state", "upcoming")
+    expect(world.find(row)).to_have_attribute("data-state", "to_come")

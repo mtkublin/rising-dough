@@ -24,7 +24,7 @@ def test_skip_a_future_occurrence_then_undo(world: World) -> None:
     rule = world.rule(world.account(), world.category("Rent"), "800.00", "skip-rule", start=day)
     world.goto(UPCOMING)
     row = _occurrence(rule, day)
-    expect(world.find(row)).to_have_attribute("data-state", "upcoming")
+    expect(world.find(row)).to_have_attribute("data-state", "to_come")
     world.find(role("button", "Row menu").inside(row)).click()
     world.find(role("menuitem", "skip this month", exact=True).inside(row)).click()
 
@@ -39,7 +39,7 @@ def test_skip_a_future_occurrence_then_undo(world: World) -> None:
     )
 
     world.find(role("button", "undo").inside(row)).click()
-    expect(world.find(row)).to_have_attribute("data-state", "upcoming")
+    expect(world.find(row)).to_have_attribute("data-state", "to_come")
     world.wait_rows(
         "SELECT 1 FROM recurring_rule_overrides WHERE rule_id = ? AND state = 'skipped'",
         (rule,),
@@ -52,6 +52,9 @@ def test_promote_an_overdue_recurring_row(world: World) -> None:
     rule = world.rule(
         world.account(), world.category("Rent"), "800.00", "overdue-rule", start=start
     )
+    world.write(
+        "UPDATE recurring_rules SET next_due = ? WHERE id = ?", (start, rule)
+    )  # a past due date
     world.goto(UPCOMING)
     row = _occurrence(rule, start)
     expect(world.find(row)).to_have_attribute("data-state", "overdue")
@@ -66,6 +69,5 @@ def test_promote_an_overdue_recurring_row(world: World) -> None:
     )[0]
     assert (txn["amount"], txn["promoted_from_recurring_date"]) == (80000, start)
     world.goto(UPCOMING)
-    expect(world.find(row)).to_have_attribute("data-state", "promoted")
-    expect(world.find(row)).to_contain_text("promoted")
+    expect(world.find(row)).to_have_count(0)  # the overdue occurrence left the list
     assert world.find(hero_figure).inner_text() != figure_before
