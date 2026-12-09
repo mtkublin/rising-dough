@@ -169,7 +169,7 @@ jobs:
           test "$RESULTS" = "success success"
 
   e2e-browsers:
-    # Required since T-UR40 (ADR-0120 amendment 2026-12-09): pr.yml passes fail_on_error and
+    # Required since T-UR40 (docs/reference/local-gate-and-ci.md, #127): pr.yml passes fail_on_error and
     # its pr-gate needs this job. T-CS12 (ADR-0177 s3): on a PR only when the classifier says
     # frontend (`browsers`), and weekly on main (weekly.yml). continue-on-error only for a
     # caller that omits fail_on_error.

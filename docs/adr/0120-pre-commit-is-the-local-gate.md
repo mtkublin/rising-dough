@@ -79,9 +79,3 @@
 - Item agents commit with `SKIP=pytest-fast`; every other hook still runs, and `--no-verify` stays banned. While developing they run only the test files their brief names, serially.
 - After every item of a wave is merged, one `tester` agent runs `just test-changed <wave-base-sha>` under the heavy lock in the main checkout (testmon selection, or the full suite for paths testmon cannot see), then the wave e2e (amendment 2026-11-22, "Cadence"). The next wave starts only on a green work branch.
 - `-n auto` resolves to 2 workers inside a linked git worktree (`pytest_xdist_auto_num_workers` in `tests/conftest.py`); the main checkout and CI keep `auto`.
-
-## Amendment 2026-12-09: Firefox and WebKit e2e are required (T-UR40)
-
-- **Evidence (last 40 `pr.yml` runs, 2026-12-09):** Firefox succeeded on every sampled run, 11 consecutive green PR runs (09:35Z-14:37Z). WebKit: last PR-run failure 12:34Z (`feat/t-ie02-mail-iam`), then 3 consecutive green PR runs (13:32Z, 14:06Z, 14:37Z). Both meet the promotion rule of the 2026-11-23 amendment (3 consecutive green PR runs).
-- **Promotion.** Since ADR-0177 the ruleset requires only `pr-gate`, so promotion is repo-side: `e2e-browsers` is in `pr-gate`'s `needs` in `pr.yml`, and the call passes `fail_on_error: true` so the job-level `continue-on-error` is off and a browser failure fails the gate. A skipped job (docs-only or non-frontend PR) passes the gate verdict. The contexts drop the `, advisory` suffix: `tests/e2e (firefox, Playwright container)` and `tests/e2e (webkit, Playwright container)`. `REQUIRED_CHECKS` is unchanged (`pr-gate`).
-- Failures stay triaged as tasks, never skipped or xfailed. `a11y-perf.yml` stays advisory.

@@ -82,7 +82,7 @@ jobs:
       browsers: false
 
   # Required firefox and webkit, only for a frontend PR (ADR-0177 s3; promoted in T-UR40,
-  # ADR-0120 amendment 2026-12-09). In pr-gate's `needs`; skipped (docs-only or non-frontend PR) passes.
+  # docs/reference/local-gate-and-ci.md, #127). In pr-gate's `needs`; skipped (docs-only or non-frontend PR) passes.
   # fail_on_error turns off the job-level continue-on-error so a browser failure fails the gate.
   e2e-browsers:
     needs: changes
