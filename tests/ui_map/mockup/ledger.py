@@ -305,3 +305,7 @@ def option_labels(source: _html.Source, field: Locator) -> list[str]:
 
 def hidden_inputs(source: _html.Source, form: Locator) -> dict[str, str]:
     return _app.hidden_inputs(source, form)
+
+
+def ended_rule_row(rule_id: int) -> Locator:
+    return _app.ended_rule_row(rule_id)
