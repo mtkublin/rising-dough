@@ -14,6 +14,7 @@ import datetime as dt
 from dateutil.relativedelta import relativedelta
 
 from budget_planner.domain.enums import Cadence, months_per_cadence
+from budget_planner.domain.periods import slot_index
 from budget_planner.domain.recurring import NewRecurringRule, Occurrence, RecurringRule
 
 _MAX_ITERATIONS = 10_000
@@ -97,6 +98,17 @@ def generate_occurrences(
     else:  # pragma: no cover - safety guard
         raise RuntimeError("occurrence generator did not terminate")
     return tuple(out)
+
+
+def cycle_slot(rule: RecurringRule, day: dt.date) -> int:
+    """Index of the rule's cycle slot (month / quarter / year per cadence) holding ``day``.
+
+    Slots are anchored on the month of the rule's first occurrence, so every occurrence of
+    the schedule sits in its own slot whatever its day (F3.2, F3.8: a promoted transaction
+    belongs to the slot, not to the exact date it was stamped with).
+    """
+    anchor_day = rule.day_of_month or rule.start_date.day
+    return slot_index(_base_date(rule, anchor_day), day, months_per_cadence(rule.cadence))
 
 
 def advance_next_due(rule: RecurringRule, from_date: dt.date) -> dt.date | None:

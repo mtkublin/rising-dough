@@ -41,6 +41,13 @@ def shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
     return total // MONTHS_IN_YEAR, (total % MONTHS_IN_YEAR) + 1
 
 
+def slot_index(anchor: dt.date, day: dt.date, step_months: int) -> int:
+    """Index of the ``step_months``-month slot holding ``day`` (slot 0: ``anchor``'s)."""
+    day_index = day.year * MONTHS_IN_YEAR + day.month
+    months = day_index - (anchor.year * MONTHS_IN_YEAR + anchor.month)
+    return months // step_months
+
+
 def month_bounds(year: int, month: int) -> tuple[dt.date, dt.date]:
     """Return ``(first_day, last_day)`` of the calendar month, both inclusive."""
     return dt.date(year, month, 1), dt.date(year, month, calendar.monthrange(year, month)[1])
