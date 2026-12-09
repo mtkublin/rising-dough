@@ -1,0 +1,76 @@
+{# fragment: ledger/upcoming-table
+   The Upcoming region the stale-refetch replaces (GET /ledger/table?view=upcoming&...), also included in the page.
+   Inputs: day_groups (ledger_upcoming_view.UpcomingDayView list: the pinned overdue group first, then days),
+   footer (FooterView), is_empty, empty_text, show_all_url, color_rules, refresh_url, oob (table fetch: hero, tabs and
+   export are swapped out of band). Ids ledger-table and upcoming-table are contract ids. #}
+<div id="ledger-table"
+     data-ledger-table-root
+     data-view="upcoming"
+     aria-live="polite"
+     hx-get="{{ refresh_url }}"
+     hx-trigger="ledger-stale from:body"
+     hx-swap="outerHTML">
+  <div id="upcoming-table" data-ledger-table data-view="upcoming">
+    {% if color_rules %}
+      <span hidden data-color-rules="{{ color_rules }}"></span>
+    {% endif %}
+    {% if is_empty %}
+      <div class="rd-empty">
+        {% include "fragments/states/loaf.html" %}
+        <p class="rd-empty__msg">{{ empty_text }}</p>
+        <div class="rd-empty__actions">
+          <a class="rd-btn rd-btn--primary"
+             href="/add?when=planned&dialog=1"
+             hx-get="/add?when=planned&dialog=1"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">[ new entry ]</a>
+          {% if show_all_url %}<a class="rd-btn" href="{{ show_all_url }}">show all →</a>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="rd-table-scroll"
+           tabindex="0"
+           role="region"
+           aria-label="Upcoming entries (scrolls sideways)">
+        <table class="rd-ledger rd-ledger--upcoming">
+          <caption class="u-visually-hidden">Upcoming entries</caption>
+          <thead>
+            <tr class="rd-row rd-row--head">
+              <th scope="col">DESCRIPTION · ACCOUNT</th>
+              <th scope="col">CATEGORY</th>
+              <th scope="col" class="rd-row__amount">AMOUNT</th>
+              <th scope="col">STATUS</th>
+              <th scope="col">
+                <span class="u-visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          {% for day in day_groups %}
+            <tbody class="rd-ledger__day">
+              <tr class="rd-row rd-row--day{% if day.pinned %} rd-up-day--pinned{% endif %}{% if day.is_today %} rd-up-day--today{% endif %}">
+                <th scope="rowgroup" colspan="4" class="rd-row__day">{{ day.label }}</th>
+                <td class="rd-row__net">{{ day.net_text }}</td>
+              </tr>
+              {% for row in day.rows %}
+                {% include "fragments/ledger/upcoming-row.html" %}
+              {% endfor %}
+            </tbody>
+          {% endfor %}
+        </table>
+      </div>
+    {% endif %}
+    <nav class="rd-pagination" aria-label="Pages">
+      <span>{{ footer.text }}</span>
+      {% if footer.next_url %}<a class="rd-btn"
+   href="{{ footer.next_url }}"
+   rel="next">{{ footer.next_label }}</a>{% endif %}
+    </nav>
+  </div>
+</div>
+{% if oob|default(none) %}
+  {% include "fragments/ledger/hero.html" %}
+  {% include "fragments/ledger/tabs.html" %}
+{% endif %}
+{% if oob_export|default(none) and export %}
+  {% include "fragments/ledger/export-menu.html" %}
+{% endif %}

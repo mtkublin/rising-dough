@@ -12,7 +12,7 @@ from typing import Literal, get_args
 
 from budget_planner.web.params import query_choice
 
-ViewKind = Literal["actual", "planned", "recurring"]
+ViewKind = Literal["actual", "upcoming"]
 
 _DEFAULT_VIEW: ViewKind = "actual"
 
@@ -32,10 +32,9 @@ def query_view(value: str | None) -> ViewKind:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LedgerFilters:
-    """Shared filter DTO used across all three ledger views.
+    """Shared filter DTO of the Actual view (the Upcoming view reads ``upcoming_params``).
 
-    Only the fields consumed by every underlying repository live here. Per-view
-    nuances (e.g. ``promoted`` for planned) are mapped at dispatch time.
+    Only the fields consumed by the underlying repositories live here.
     """
 
     date_from: date | None = None

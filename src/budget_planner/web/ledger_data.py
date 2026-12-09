@@ -24,8 +24,8 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.limits import PAGE_SIZE_MAX
+from budget_planner.domain.periods import UpcomingRange
 from budget_planner.domain.planned import PlannedFilter
-from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.services import (
     account_planned as account_planned_service,
@@ -37,11 +37,13 @@ from budget_planner.services import (
     recurring as recurring_service,
     recurring_formula as formula_svc,
     transactions as transactions_service,
+    upcoming_ledger,
+    upcoming_range,
 )
-from budget_planner.web import ledger_view
+from budget_planner.web import ledger_upcoming_view as upcoming_view, ledger_view, upcoming_params
 from budget_planner.web.htmx import HX_TRIGGER
 from budget_planner.web.http_headers import HX_PUSH_URL
-from budget_planner.web.ledger_export import export_links
+from budget_planner.web.ledger_export import ExportLinks, export_links
 from budget_planner.web.ledger_types import LedgerFilters, ViewKind, view_kinds
 from budget_planner.web.params import query_choice, query_date, query_int
 from budget_planner.web.rendering import render_context
@@ -174,155 +176,6 @@ def hydrate_txn_rows(
     return out
 
 
-def _planned_key(view: planned_service.PlannedView) -> str:
-    if view.persisted_id is not None:
-        return f"p-{view.persisted_id}"
-    return f"v-{view.recurring_rule_id}-{view.operation_date.strftime('%Y%m%d')}"
-
-
-def _hydrate_planned_rows(
-    conn: sqlite3.Connection,
-    user_id: int,
-    views: Sequence[planned_service.PlannedView],
-    today: date | None = None,
-) -> list[dict[str, object]]:
-    cats, accts = _lookups(conn, user_id)
-    out: list[dict[str, object]] = []
-    for v in views:
-        acc = accts.get(v.account_id)
-        out.append(
-            {
-                "key": _planned_key(v),
-                "kind": v.kind,
-                "operation_date": v.operation_date,
-                "amount_minor": v.amount_minor,
-                "description": v.description,
-                "is_promoted": v.is_promoted,
-                "persisted_id": v.persisted_id,
-                "recurring_rule_id": v.recurring_rule_id,
-                "account": acc,
-                "category": cats.get(v.category_id),
-                "currency": acc.currency if acc else "",
-                "status": ledger_totals.planned_status(v.operation_date, today)
-                if today is not None and not v.is_promoted
-                else None,
-            }
-        )
-    return out
-
-
-def _on_live_account(row: dict[str, object]) -> bool:
-    """Planned totals skip rows of soft-deleted accounts; the list keeps them (ADR-0136)."""
-    acc = row.get("account")
-    return isinstance(acc, Account) and acc.deleted_at is None
-
-
-def _in_date_range(day: date, filters: LedgerFilters) -> bool:
-    return not (filters.date_from and day < filters.date_from) and not (
-        filters.date_to and day > filters.date_to
-    )
-
-
-def _in_ids(value: int, ids: tuple[int, ...]) -> bool:
-    return not ids or value in ids
-
-
-def _rule_matches(rule: RecurringRule, cat: Category | None, filters: LedgerFilters) -> bool:
-    """V.34 client-side filters; the date range matches against ``next_due``."""
-    if not _in_date_range(rule.next_due, filters):
-        return False
-    if not (
-        _in_ids(rule.account_id, filters.account_ids)
-        and _in_ids(rule.category_id, filters.category_ids)
-    ):
-        return False
-    if filters.direction and (cat is None or cat.direction.value != filters.direction):
-        return False
-    return not filters.search or filters.search.lower() in (rule.default_description or "").lower()
-
-
-def _recurring_row(
-    conn: sqlite3.Connection,
-    user_id: int,
-    rule: RecurringRule,
-    refs: tuple[Account | None, Category | None, Account | None],
-    formula_fx: formula_svc.FormulaFx,
-) -> dict[str, object]:
-    acc, cat, dest = refs
-    overrides = recurring_service.list_overrides(conn, user_id, rule.id)
-    # T-122: the override (if any) on the current `next_due` bolds / italicises its cells.
-    override = next((ov for ov in overrides if ov.occurrence_date == rule.next_due), None)
-    # Formula-aware default (ADR-0045); overrides win per ADR-0038 precedence.
-    effective, cyclic = formula_svc.live_rule_amount(conn, user_id, rule, rule.next_due, formula_fx)
-    amount_overridden = override is not None and override.amount_override is not None
-    if override is not None and override.amount_override is not None:
-        effective = override.amount_override
-    return {
-        "id": rule.id,
-        "cadence": rule.cadence,
-        "start_date": rule.start_date,
-        "end_date": rule.end_date,
-        "next_due": rule.next_due,
-        "default_amount": rule.default_amount,
-        "default_description": rule.default_description,
-        "active": rule.active,
-        "account": acc,
-        "dest_account": dest,
-        "category": cat,
-        "overrides": overrides,
-        "override_deltas": {
-            ov.occurrence_date: ledger_totals.override_delta(
-                formula_svc.live_rule_amount(conn, user_id, rule, ov.occurrence_date, formula_fx)[
-                    0
-                ],
-                ov.amount_override,
-            )
-            for ov in overrides
-            if ov.amount_override is not None
-        },
-        "override_on_next_due": override,
-        "override_present": override is not None,
-        "amount_overridden": amount_overridden,
-        "effective_amount_minor": effective,
-        "amount_formula": rule.amount_formula,
-        "is_formula": rule.amount_formula is not None,
-        "formula_cycle": cyclic,
-        "currency": acc.currency if acc else "",
-    }
-
-
-def _recurring_rows(
-    conn: sqlite3.Connection,
-    user_id: int,
-    filters: LedgerFilters,
-    fx: fx_service.FxConverter,
-) -> list[dict[str, object]]:
-    # Ledger Recurring tab lists only live rules (ADR-0038 §Ledger-UI):
-    # Delete behaviourally deactivates, which must remove the row from view.
-    rules = sorted(
-        recurring_service.list_rules(conn, user_id, active_only=True),
-        key=lambda r: (r.next_due, r.id),
-    )
-    cats, accts = _lookups(conn, user_id)
-    # Formula sources convert across currencies (T-Q215, ADR-0139): cache-only rates.
-    formula_fx = formula_svc.formula_fx(conn, user_id, fx)
-    return [
-        _recurring_row(
-            conn,
-            user_id,
-            rule,
-            (
-                accts.get(rule.account_id),
-                cats.get(rule.category_id),
-                accts.get(rule.dest_account_id) if rule.dest_account_id is not None else None,
-            ),
-            formula_fx,
-        )
-        for rule in rules
-        if _rule_matches(rule, cats.get(rule.category_id), filters)
-    ]
-
-
 def _direction_tuple(raw: str | None) -> tuple[Direction, ...]:
     """Map the string filter from the chip select to a `Direction` tuple.
 
@@ -362,15 +215,6 @@ def _ledger_day_nets(
     return ledger_totals.actual_day_nets(
         items, lambda amount, day, ccy: fx.to_base(amount, ccy, day)
     )
-
-
-def _planned_rows(
-    conn: sqlite3.Connection, user_id: int, filters: LedgerFilters, today: date
-) -> list[dict[str, object]]:
-    views = planned_service.list_planned(conn, user_id, planned_filter(filters, today), today=today)
-    # Entry order (oldest first), as the handoff lists its three rows (derived.md, T-UR00b F2).
-    ordered = sorted(views, key=lambda v: v.persisted_id or 0)
-    return _hydrate_planned_rows(conn, user_id, ordered, today)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -446,16 +290,26 @@ def period_spent_minor(
     return ledger_totals.spent_minor(items, lambda amount, day, ccy: fx.to_base(amount, ccy, day))
 
 
-def _tab_counts(conn: sqlite3.Connection, user_id: int) -> dict[str, int]:
-    """Ledger tab counts (ADR-0056 §4): total actual + unpromoted planned +
-    active recurring. Keeps logic in one place so the shell + fragments
-    always display the same number.
+def _tab_counts(
+    conn: sqlite3.Connection, user_id: int, settings: Settings, today: date, *, upcoming: int | None
+) -> dict[str, int]:
+    """Ledger tab counts: every transaction, and the items the Upcoming tab lists.
+
+    ``upcoming`` is the count of the page being rendered; for the Actual view it is the
+    count of the default range (the current pay period), so the tab reads the same everywhere.
     """
-    return {
-        "actual": transactions_service.count_filtered(conn, user_id),
-        "planned": len(planned_service.list_filtered(conn, user_id, PlannedFilter(promoted=False))),
-        "recurring": len(recurring_service.list_rules(conn, user_id, active_only=True)),
-    }
+    if upcoming is None:
+        fx = formula_svc.formula_fx_for(conn, user_id, settings, today)
+        default = upcoming_ledger.build_upcoming(
+            conn,
+            user_id,
+            fx=fx,
+            range=upcoming_range.current(conn, user_id, today),
+            filters=upcoming_ledger.UpcomingFilters(),
+            today=today,
+        )
+        upcoming = upcoming_view.item_count(default)
+    return {"actual": transactions_service.count_filtered(conn, user_id), "upcoming": upcoming}
 
 
 def _page_keys(
@@ -493,33 +347,81 @@ def _actual_keys(
     }
 
 
-def _sched_keys(
-    conn: sqlite3.Connection,
-    user_id: int,
-    view: ViewKind,
-    filters: LedgerFilters,
-    rows: Sequence[Row],
-    *,
-    today: date,
-) -> dict[str, object]:
-    """Keys of ``fragments/ledger/{planned,recurring}-table.html``: row views, hues, empty state."""
-    cats, accts = _lookups(conn, user_id)
-    summary = filter_summary(filters, cats, accts)
-    shown = [c for r in rows if isinstance(c := r.get("category"), Category)]
-    keys: dict[str, object] = {
-        "color_rules": category_colors.color_rules(c.color for c in shown),
-        "no_matches": not rows and summary.is_active,
-        "summary_text": ledger_view.no_matches_text(summary),
-    }
-    if view == "planned":
-        keys["planned_rows"] = ledger_view.planned_views(rows)
-    else:
-        keys["groups"] = ledger_view.recurring_groups(rows, cats, today)
-    return keys
-
-
 def _view_template(view: ViewKind) -> str:
     return f"fragments/ledger/{view}-table.html"
+
+
+def _upcoming_bar(
+    conn: sqlite3.Connection,
+    user_id: int,
+    params: Mapping[str, str],
+    shown: UpcomingRange,
+    today: date,
+) -> tuple[upcoming_view.RangeBar, UpcomingRange | None]:
+    """The range bar for ``shown`` and the range one step on (``None`` when cleared)."""
+    current = upcoming_range.current(conn, user_id, today)
+    cells = [
+        (k, upcoming_range.stepped(conn, user_id, today, current, k) if k else current)
+        for k in upcoming_view.picker_steps()
+    ]
+    bar = upcoming_view.range_bar(
+        params,
+        shown=shown,
+        step_now=query_int("step", params.get("step")) or 0,
+        current=current,
+        cells=cells,
+    )
+    following = (
+        None if shown.kind == "all" else upcoming_range.stepped(conn, user_id, today, shown, 1)
+    )
+    return bar, following
+
+
+def upcoming_context(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    settings: Settings,
+    params: Mapping[str, str],
+    today: date,
+) -> dict[str, object]:
+    """Template keys of the Upcoming view: hero, range bar, day groups, footer, tabs (F3.12a-g)."""
+    base_ccy = settings.base_currency
+    shown = upcoming_params.parse_upcoming_range(conn, user_id, params, today)
+    view = upcoming_ledger.build_upcoming(
+        conn,
+        user_id,
+        fx=formula_svc.formula_fx_for(conn, user_id, settings, today),
+        range=shown,
+        filters=upcoming_params.parse_upcoming_filters(params),
+        today=today,
+    )
+    bar, following = _upcoming_bar(conn, user_id, params, shown, today)
+    cats, accts = _lookups(conn, user_id)
+    rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
+    look = upcoming_view.Lookups(cats=cats, accts=accts, rules=rules)
+    csv_url, parquet_url = upcoming_view.export_links_for(params)
+    count = upcoming_view.item_count(view)
+    hero = upcoming_view.upcoming_hero(view, bar, base_ccy)
+    return {
+        "view": "upcoming",
+        "nav_current": "ledger",
+        "title": hero.label,
+        "hero": hero,
+        "tabs": ledger_view.ledger_tabs(
+            "upcoming", _tab_counts(conn, user_id, settings, today, upcoming=count)
+        ),
+        "range_bar": bar,
+        "day_groups": upcoming_view.day_views(view, today=today, base_currency=base_ccy, look=look),
+        "footer": upcoming_view.footer(view, bar, following),
+        "color_rules": upcoming_view.color_rules_of(view, cats),
+        "is_empty": count == 0,
+        "empty_text": f"Nothing planned or repeating in {bar.name or bar.span}.",
+        "show_all_url": None if shown.kind == "all" else bar.all_url,
+        "refresh_url": upcoming_view.refresh_url(params),
+        "export": ExportLinks(csv=csv_url, parquet=parquet_url),
+        "today_date": today,
+    }
 
 
 def table_context(
@@ -530,28 +432,26 @@ def table_context(
     view: ViewKind,
     filters: LedgerFilters,
     today: date,
+    params: Mapping[str, str] | None = None,
 ) -> dict[str, object]:
     """Template keys for the ``/ledger/table`` fragment."""
-    rows: Sequence[object]
-    day_nets: dict[str, int | None] = {}
-    view_keys: dict[str, object]
-    if view == "actual":
-        actual = _actual_rows(conn, user_id, filters)
-        rows, day_nets = actual, _ledger_day_nets(conn, settings, actual)
-        view_keys = _actual_keys(
-            conn, user_id, settings, filters=filters, rows=actual, day_nets=day_nets
-        )
-        hero = ledger_view.ledger_hero(
-            period_spent_minor(conn, user_id, settings, today), settings.base_currency
-        )
-    else:
-        sched, hero = _sched_page(
-            conn, user_id, settings=settings, view=view, filters=filters, today=today
-        )
-        rows, view_keys = sched, _sched_keys(conn, user_id, view, filters, sched, today=today)
+    if view == "upcoming":
+        return {
+            **upcoming_context(conn, user_id, settings=settings, params=params or {}, today=today),
+            "oob_export": True,  # the menu sits outside the swapped region; refresh it with it
+            "oob": True,
+        }
+    actual = _actual_rows(conn, user_id, filters)
+    day_nets = _ledger_day_nets(conn, settings, actual)
+    view_keys = _actual_keys(
+        conn, user_id, settings, filters=filters, rows=actual, day_nets=day_nets
+    )
+    hero = ledger_view.ledger_hero(
+        period_spent_minor(conn, user_id, settings, today), settings.base_currency
+    )
     cats = {c.id: c for c in categories_service.list_all(conn, user_id, include_deleted=True)}
     return {
-        **_page_keys(view, rows, filters, today),
+        **_page_keys(view, actual, filters, today),
         **view_keys,
         "day_nets": day_nets,
         "categories_by_id": cats,
@@ -560,7 +460,9 @@ def table_context(
         # hero and tab counts sit outside the swapped region too: they refresh with the rows
         "title": ledger_view.VIEW_TITLES[view],
         "hero": hero,
-        "tabs": ledger_view.ledger_tabs(view, _tab_counts(conn, user_id)),
+        "tabs": ledger_view.ledger_tabs(
+            view, _tab_counts(conn, user_id, settings, today, upcoming=None)
+        ),
         "oob": True,
     }
 
@@ -576,7 +478,15 @@ def render_table_for(
 ) -> HTMLResponse:
     """Render the ledger table fragment for ``view`` (shared by the legacy fragment aliases)."""
     filters = parse_filters(request)
-    ctx = table_context(conn, user_id, settings=settings, view=view, filters=filters, today=today)
+    ctx = table_context(
+        conn,
+        user_id,
+        settings=settings,
+        view=view,
+        filters=filters,
+        today=today,
+        params=request.query_params,
+    )
     response = render_context(request, _view_template(view), ctx)
     if request.headers.get(HX_TRIGGER) == FILTER_FORM_ID:
         # A filter change keeps the URL in step, so a reload or Back reopens the same filters.
@@ -670,20 +580,21 @@ def _lookup_keys(
 def _chrome_keys(
     conn: sqlite3.Connection,
     user_id: int,
+    settings: Settings,
+    today: date,
     *,
     view: ViewKind,
     filters: LedgerFilters,
     spent: int | None,
-    base_ccy: str,
 ) -> dict[str, object]:
-    """Keys of the page chrome: hero, view tabs, filter bar, export links, lookups."""
+    """Keys of the Actual page chrome: hero, view tabs, filter bar, export links, lookups."""
     live = (categories_service.list_all(conn, user_id), accounts_service.list_all(conn, user_id))
-    tab_counts = _tab_counts(conn, user_id)
+    tab_counts = _tab_counts(conn, user_id, settings, today, upcoming=None)
     return {
         **_lookup_keys(conn, user_id, filters, live),
         "nav_current": "ledger",
         "title": ledger_view.VIEW_TITLES[view],
-        "hero": ledger_view.ledger_hero(spent, base_ccy),
+        "hero": ledger_view.ledger_hero(spent, settings.base_currency),
         "tabs": ledger_view.ledger_tabs(view, tab_counts),
         "bar": ledger_view.filter_bar(filters, live[0], live[1]),
         "export": export_links(view, filters),
@@ -701,61 +612,22 @@ def index_context(
     view: ViewKind,
     filters: LedgerFilters,
     today: date,
+    params: Mapping[str, str] | None = None,
 ) -> dict[str, object]:
-    """Template keys for the ``/ledger`` page shell."""
-    rows: Sequence[object]
-    day_nets: dict[str, int | None] = {}
-    base_ccy = settings.base_currency
-    spent: int | None = None
-    if view == "actual":
-        actual = _actual_rows(conn, user_id, filters)
-        rows, day_nets = actual, _ledger_day_nets(conn, settings, actual)
-        spent = period_spent_minor(conn, user_id, settings, today)
-        page_keys = _actual_keys(
-            conn, user_id, settings, filters=filters, rows=actual, day_nets=day_nets
-        )
-    else:
-        sched, hero = _sched_page(
-            conn, user_id, settings=settings, view=view, filters=filters, today=today
-        )
-        rows, page_keys = sched, _sched_keys(conn, user_id, view, filters, sched, today=today)
-    chrome = _chrome_keys(conn, user_id, view=view, filters=filters, spent=spent, base_ccy=base_ccy)
-    if view != "actual":
-        chrome["hero"] = hero
+    """Template keys for the ``/ledger`` page shell (``params`` = the query, for Upcoming)."""
+    if view == "upcoming":
+        return upcoming_context(conn, user_id, settings=settings, params=params or {}, today=today)
+    actual = _actual_rows(conn, user_id, filters)
+    day_nets = _ledger_day_nets(conn, settings, actual)
+    spent = period_spent_minor(conn, user_id, settings, today)
+    page_keys = _actual_keys(
+        conn, user_id, settings, filters=filters, rows=actual, day_nets=day_nets
+    )
+    chrome = _chrome_keys(conn, user_id, settings, today, view=view, filters=filters, spent=spent)
     return {
-        **_page_keys(view, rows, filters, today),
+        **_page_keys(view, actual, filters, today),
         **chrome,
         **page_keys,
         "spent_minor": spent,
         "day_nets": day_nets,
     }
-
-
-def _sched_page(
-    conn: sqlite3.Connection,
-    user_id: int,
-    *,
-    settings: Settings,
-    view: ViewKind,
-    filters: LedgerFilters,
-    today: date,
-) -> tuple[Sequence[Row], ledger_view.LedgerHero | None]:
-    """Rows and hero of the Planned (pending net) or Recurring (monthly in and out) view."""
-    base_ccy = settings.base_currency
-    fx = fx_service.converter_for(conn, settings, today)
-
-    def base_of(amount: int, day: date, ccy: str) -> int:
-        return fx.to_base(amount, ccy, day)
-
-    if view == "planned":
-        planned = _planned_rows(conn, user_id, filters, today)
-        live = [r for r in planned if _on_live_account(r)]
-        totals = ledger_totals.planned_totals(live, base_ccy, base_of, today)
-        return planned, ledger_view.schedule_hero(
-            view, planned=totals, recurring=None, currency=base_ccy
-        )
-    recurring = _recurring_rows(conn, user_id, filters, fx)
-    monthly = ledger_totals.recurring_monthly_totals(recurring, base_ccy, base_of)
-    return recurring, ledger_view.schedule_hero(
-        view, planned=None, recurring=monthly, currency=base_ccy
-    )

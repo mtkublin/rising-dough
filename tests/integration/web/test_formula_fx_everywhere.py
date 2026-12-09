@@ -32,6 +32,7 @@ from tests.ui_map import _html, edit_dialogs, ledger
 
 USER_ID = 1
 START = date(2026, 1, 1)
+DEC = date(2026, 12, 1)  # the first occurrence after the frozen today (21 nov 2026)
 EUR_MINOR = 10_000
 PLN_MINOR = 43_000
 
@@ -93,8 +94,9 @@ def _seed(settings: Settings, *, rate: str | None) -> dict[str, int]:
 
 def test_recurring_row_shows_converted_amount(client: TestClient, _migrated: Settings) -> None:
     ids = _seed(_migrated, rate="4.30")
-    html = client.get("/ledger?view=recurring").text
-    assert "430.00" in _html.text_of(html, ledger.recurring_row(ids["rule"]))
+    html = client.get(f"/ledger?view=upcoming&from={DEC}&to={DEC}").text
+    row = ledger.upcoming_row(f"r-{ids['rule']}-{DEC}")
+    assert "+430.00 PLN" in _html.text_of(html, row)
 
 
 def test_preview_converts_into_the_posted_account_currency(
@@ -134,7 +136,7 @@ def test_missing_rate_is_503_everywhere(
 ) -> None:
     ids = _seed(_migrated, rate=None)
     if surface == "ledger":
-        response = client.get("/ledger?view=recurring")
+        response = client.get(f"/ledger?view=upcoming&from={DEC}&to={DEC}")
     elif surface == "preview":
         response = client.post(
             "/recurring/formula/preview",

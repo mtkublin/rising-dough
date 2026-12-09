@@ -31,8 +31,7 @@ ROUTES: dict[str, str] = {
     "/ledger": "pages/ledger/actual.html",
     "/ledger/table": "pages/ledger/actual.html",
     "/transactions/table": "pages/ledger/actual.html",
-    "/ledger?view=planned": "pages/ledger/planned.html",
-    "/ledger?view=recurring": "pages/ledger/recurring.html",
+    "/ledger?view=upcoming": "pages/ledger/planned.html",  # nearest board until T-LU03
     "/planned/table": "pages/ledger/planned.html",
     "/ledger/recently-deleted": "pages/ledger/recently-deleted.html",
     "/transactions": "pages/ledger/actual.html",

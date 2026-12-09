@@ -1,0 +1,51 @@
+{# fragment: ledger/upcoming-row
+   Inputs: row (ledger_upcoming_view.UpcomingRowView). One occurrence (planned item or rule occurrence): title with tags
+   (ƒ formula, ↻ override), sub line (account, source, due date; the state joins it on phone), category chip, signed amount,
+   the state cell (in N days, due today, overdue N days, promoted with a link, skipped with undo), promote button and the
+   row menu button (its menu comes with the row actions). #}
+<tr class="{{ row.css_class }}"
+    id="{{ row.dom_id }}"
+    data-state="{{ row.state }}">
+  <td class="rd-row__desc">
+    <span class="rd-row__title">{{ row.title }}
+      {% if row.tags %}
+        <span class="rd-up-title-tags">
+          {% for tag in row.tags %}<span class="rd-tag">{{ tag }}</span>{% endfor %}
+        </span>
+      {% endif %}
+    </span>
+    <span class="rd-row__sub">{{ row.sub }}<span class="rd-up-sub-status"> · {{ row.phone_status }}</span></span>
+  </td>
+  <td class="rd-row__cat">
+    <span class="rd-chip"
+          title="{{ row.category_name }}"
+          {% if row.category_hue %} data-color="{{ row.category_hue }}"{% endif %}>{{ row.category_name }}</span>
+  </td>
+  <td class="rd-row__amount">
+    <span class="rd-amount">{{ row.amount_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
+  </td>
+  <td class="rd-up-status{% if row.status_muted %} rd-muted{% endif %}">
+    {{ row.status_text }}
+    {% if row.state == "promoted" and row.txn_url %}
+      · <a href="{{ row.txn_url }}"
+    hx-get="{{ row.txn_url }}"
+    hx-target="#modal-root"
+    hx-swap="innerHTML">view</a>
+    {% elif row.state == "skipped" %}
+      ·
+      <button type="button" class="rd-btn rd-btn--quiet rd-up-undo" disabled>undo</button>
+    {% endif %}
+  </td>
+  <td class="rd-row__actions">
+    {% if row.promote_url %}
+      <a class="rd-btn rd-up-promote"
+         href="{{ row.promote_url }}"
+         hx-get="{{ row.promote_url }}"
+         hx-target="#modal-root"
+         hx-swap="innerHTML">promote</a>
+    {% endif %}
+    {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items %}
+      {% include "fragments/menus/row-menu.html" %}
+    {% endwith %}
+  </td>
+</tr>

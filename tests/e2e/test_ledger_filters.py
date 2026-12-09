@@ -179,12 +179,6 @@ def test_pagination_keeps_filters(live_server: tuple[str, Path], page: Page) -> 
     _assert_no_include_warning(messages)
 
 
-_VIEW_EXTRA = {
-    "planned": "&date_from=2026-02-01&date_to=2026-02-28",
-    "recurring": "",
-}
-
-
 def _seed_planned_and_recurring(base_url: str, db_path: Path, page: Page) -> str:
     """Seed one planned entry and one rule per category; return Beta's id."""
     acct, alpha, beta = _seed_base(base_url, db_path, page)
@@ -213,26 +207,32 @@ def _seed_planned_and_recurring(base_url: str, db_path: Path, page: Page) -> str
     return beta
 
 
-@pytest.mark.parametrize("view", ["planned", "recurring"])
-def test_other_views_keep_filter_on_refetch_and_search(
-    live_server: tuple[str, Path], page: Page, view: str
-) -> None:
+def test_upcoming_keeps_url_filters_on_refetch(live_server: tuple[str, Path], page: Page) -> None:
+    """Upcoming (planned items and rule occurrences) keeps its category and search filters.
+
+    The planned and recurring filter bars are gone (no filter bar on Upcoming yet), so the
+    filters arrive in the URL and the stale-refetch must carry them (T-LU15).
+    """
     base_url, db_path = live_server
     messages: list[str] = []
     page.on("console", lambda m: messages.append(m.text))
     beta = _seed_planned_and_recurring(base_url, db_path, page)
-    page.goto(f"{base_url}/ledger?view={view}{_VIEW_EXTRA[view]}")
-    rows = _rows(page, view)
-    expect(rows).to_have_count(2)
-    to_playwright(page, ledger.filter_category).select_option(beta)
-    expect(rows).to_have_count(1)
-    page.wait_for_load_state("networkidle")
-    with page.expect_response(lambda r: "/ledger/table" in r.url):
+    window = "from=2026-02-01&to=2026-02-28"
+    page.goto(f"{base_url}/ledger?view=upcoming&{window}")
+    table = to_playwright(page, ledger.table_container)
+    expect(table).to_contain_text("apple")
+    expect(table).to_contain_text("banana")
+    page.goto(f"{base_url}/ledger?view=upcoming&{window}&category_id={beta}")
+    expect(table).not_to_contain_text("apple")
+    expect(table).to_contain_text("banana")
+    page.wait_for_function("typeof window.htmx === 'object'")
+    with page.expect_response(
+        lambda r: "/ledger/table" in r.url and f"category_id={beta}" in r.url
+    ):
         page.evaluate("htmx.trigger(document.body, 'ledger-stale')")
-    expect(rows).to_have_count(1)
-    expect(to_playwright(page, ledger.table_container)).to_contain_text("banana")
-    with page.expect_response(lambda r: "q=a" in r.url):
-        to_playwright(page, ledger.filter_search).fill("a")
-    expect(rows).to_have_count(1)
-    expect(to_playwright(page, ledger.table_container)).not_to_contain_text("apple")
+    expect(table).not_to_contain_text("apple")
+    expect(table).to_contain_text("banana")
+    page.goto(f"{base_url}/ledger?view=upcoming&{window}&q=apple")
+    expect(table).to_contain_text("apple")
+    expect(table).not_to_contain_text("banana")
     _assert_no_include_warning(messages)

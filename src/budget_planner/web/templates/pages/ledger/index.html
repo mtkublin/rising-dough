@@ -1,7 +1,7 @@
 {# pages/ledger/index.html: Ledger on the new shell (T-UR09, handoff pages/ledger/actual*.html).
-   Context: view, title, hero (LedgerHero | none), tabs (LedgerTab list), bar (FilterBar), export
-   (ExportLinks | none), and the region keys of the view: fragments/ledger/actual-table.html (days, links),
-   planned-table.html (planned_rows) or recurring-table.html (groups). hero carries label unit and note.
+   Context: view (actual | upcoming), title, hero (LedgerHero | none), tabs (LedgerTab list), export
+   (ExportLinks | none), and the region keys of the view: fragments/ledger/actual-table.html (bar FilterBar,
+   days, links) or upcoming-table.html (range_bar, day_groups, footer). hero carries label unit and note.
    The "+ new entry" action is the shell's top bar button. #}
 {% extends "layouts/base.html" %}
 {% block title %}Ledger · Rising Dough{% endblock %}
@@ -21,20 +21,24 @@
 {% endblock %}
 {% block main %}
   {% include "fragments/ledger/hero.html" %}
-  <section class="rd-panel rd-ledger-panel" aria-label="Transactions">
-    <div class="rd-ledger-head">
-      {% include "fragments/ledger/tabs.html" %}
-      {% if export %}
-        {% include "fragments/ledger/export-menu.html" %}
-      {% endif %}
-    </div>
-    {% include "fragments/ledger/filter-bar.html" %}
-    {% if view == "actual" %}
+  {% if view == "upcoming" %}
+    <section class="rd-panel rd-ledger-panel" aria-label="Upcoming">
+      <div class="rd-up-head">
+        {% include "fragments/ledger/tabs.html" %}
+        {% include "fragments/ledger/upcoming-range-bar.html" %}
+      </div>
+      {% include "fragments/ledger/upcoming-table.html" %}
+    </section>
+  {% else %}
+    <section class="rd-panel rd-ledger-panel" aria-label="Transactions">
+      <div class="rd-ledger-head">
+        {% include "fragments/ledger/tabs.html" %}
+        {% if export %}
+          {% include "fragments/ledger/export-menu.html" %}
+        {% endif %}
+      </div>
+      {% include "fragments/ledger/filter-bar.html" %}
       {% include "fragments/ledger/actual-table.html" %}
-    {% elif view == "planned" %}
-      {% include "fragments/ledger/planned-table.html" %}
-    {% else %}
-      {% include "fragments/ledger/recurring-table.html" %}
-    {% endif %}
-  </section>
+    </section>
+  {% endif %}
 {% endblock %}

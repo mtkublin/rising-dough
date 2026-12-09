@@ -96,7 +96,7 @@ def test_new_entry_opens_in_place_on_the_ledger(
     live_server: tuple[str, Path], page: Page, opener: str
 ) -> None:
     base_url, _ = live_server
-    page.goto(f"{base_url}/ledger?view=planned")
+    page.goto(f"{base_url}/ledger?view=upcoming")
     if opener == "button":
         to_playwright(page, rd_shell.new_entry).click()
     elif opener == "key":
@@ -105,7 +105,7 @@ def test_new_entry_opens_in_place_on_the_ledger(
         _open_palette(page)
         to_playwright(page, rd_shell.palette_option("New entry")).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
-    assert page.url == f"{base_url}/ledger?view=planned"
+    assert page.url == f"{base_url}/ledger?view=upcoming"
 
 
 def test_phone_tabbar_plus_opens_in_place(live_server: tuple[str, Path], page: Page) -> None:
@@ -182,7 +182,8 @@ def test_schedule_actions_cells_fully_visible_at_1024(
         },
     ).ok
     page.set_viewport_size({"width": 1024, "height": 768})
-    for view in ("planned", "recurring"):
-        page.goto(f"{base_url}/ledger?view={view}&date_from=2030-01-01&date_to=2030-12-31")
-        probe = page.evaluate(_ACTIONS_CLIPPED_JS)
-        assert probe == {"cells": 1, "clipped": 0, "scrolls": False}, view
+    # One Upcoming table holds the planned item and the rule occurrences (T-LU15).
+    page.goto(f"{base_url}/ledger?view=upcoming&from=2030-01-01&to=2030-12-31")
+    probe = page.evaluate(_ACTIONS_CLIPPED_JS)
+    assert probe["cells"] >= 2  # p1 and at least one occurrence of r1
+    assert (probe["clipped"], probe["scrolls"]) == (0, False)

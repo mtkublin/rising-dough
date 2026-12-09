@@ -115,10 +115,10 @@ def table_fragment(
 ) -> HTMLResponse:
     """Legacy fragment alias (T-064).
 
-    Delegates to the unified ledger fragment with ``view=planned``.
+    Delegates to the unified ledger fragment with ``view=upcoming`` (Planned became Upcoming).
     """
     return ledger_data.render_table_for(
-        request, conn, user_id, settings=settings, view="planned", today=today
+        request, conn, user_id, settings=settings, view="upcoming", today=today
     )
 
 

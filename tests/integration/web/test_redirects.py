@@ -137,7 +137,7 @@ def test_htmx_fragment_aliases_still_live(client: TestClient, seeded: dict[str, 
     """``/transactions/table`` and ``/planned/table`` must stay 200 fragments."""
     for path, anchor in (
         ("/transactions/table", by_id("txn-table")),
-        ("/planned/table", by_id("planned-table")),
+        ("/planned/table", by_id("upcoming-table")),
     ):
         r = client.get(path, follow_redirects=False)
         assert r.status_code == 200, f"{path} returned {r.status_code}"

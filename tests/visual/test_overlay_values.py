@@ -39,7 +39,7 @@ from budget_planner.services import (
     security_settings,
     today as today_service,
 )
-from budget_planner.web import ledger_data, ledger_view, view_models
+from budget_planner.web import ledger_data, view_models
 from budget_planner.web.ledger_types import LedgerFilters
 from tests.visual import handoff_seed as seed
 from tests.visual.frozen_server import HANDOFF_FIXTURE_DATE
@@ -88,8 +88,6 @@ class Vals:
     empty_afford_delta: int
     actual_count: int
     recurring_count: int
-    rec_figure: str
-    rec_note: str
     txns: dict[str, int]
     refs: dict[str, tuple[int, int, int]]  # transactions, planned, recurring per account
     checked: dict[str, dt.datetime]
@@ -125,11 +123,9 @@ def _collect(
     small = today_service.afford(conn, USER, DAY, 25_000, base_currency="PLN", display_timezone=tz)
     over = today_service.afford(conn, USER, DAY, 180_000, base_currency="PLN", display_timezone=tz)
     ctx = ledger_data.index_context(
-        conn, USER, settings=settings, view="recurring", filters=LedgerFilters(), today=DAY
+        conn, USER, settings=settings, view="actual", filters=LedgerFilters(), today=DAY
     )
-    hero = ctx["hero"]
     counts = ctx["tab_counts"]
-    assert isinstance(hero, ledger_view.LedgerHero)
     assert isinstance(counts, dict)
     accounts = accounts_repo.list_all(conn, USER)
     stats = balance_service.account_stats_many(conn, USER, accounts)
@@ -178,9 +174,7 @@ def _collect(
         empty_afford_per_day=empty_afford.per_day_minor,
         empty_afford_delta=empty_afford.delta_minor,
         actual_count=counts["actual"],
-        recurring_count=counts["recurring"],
-        rec_figure=hero.figure,
-        rec_note=hero.note,
+        recurring_count=len(recurring_repo.list_rules(conn, USER, active_only=True)),
         txns={a.name: stats[a.id].txn_count for a in accounts},
         refs={
             a.name: (r.transactions, r.planned, r.recurring)
