@@ -1108,14 +1108,20 @@ def _diag_doc(tmp: Path) -> dict[str, Any]:
 class _DiagRunner(FakeRunner):
     """Answers the diagnostics commands and captures the curl upload at call time."""
 
-    def __init__(self, *, curl_rc: int = 0, raise_on: str = "", **kw: Any) -> None:
+    def __init__(self, *, curl_rc: int = 0, raise_on: str = "", hang: str = "", **kw: Any) -> None:
         super().__init__(**kw)
+        self.hang = hang
         self.curl_rc = curl_rc
         self.raise_on = raise_on
         self.uploads: list[dict[str, Any]] = []
 
     def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
         args = list(cmd)
+        if args[:2] == ["timeout", "20"]:
+            args = args[2:]
+            if self.hang == args[0]:
+                self.calls.append(args)
+                return subprocess.CompletedProcess(args, 124, "", "")
         if args[0] == "curl" and "--aws-sigv4" in args:
             self.calls.append(args)
             cfg = Path(args[args.index("--config") + 1])
@@ -1235,14 +1241,46 @@ def test_upload_failure_is_logged_and_result_unchanged(
     assert _status(tmp_path)["state"] == "ok"
 
 
-def test_diagnostics_exception_is_logged_and_result_unchanged(
-    tmp_path: Path, host: Callable[..., int], diag: None, capsys: pytest.CaptureFixture[str]
+def test_command_exception_becomes_a_section_and_others_remain(
+    tmp_path: Path, host: Callable[..., int], diag: None
 ) -> None:
-    rc = host(_diag_doc(tmp_path), _DiagRunner(raise_on="journalctl"))
+    runner = _DiagRunner(raise_on="journalctl")
 
+    rc = host(_diag_doc(tmp_path), runner)
+
+    body = runner.uploads[0]["body"]
     assert rc == 0
-    assert "bp-agent: diagnostics upload failed: OSError('boom')" in capsys.readouterr().err
+    assert "(failed: OSError('boom'))" in body
+    assert "OUT-df" in body
     assert _status(tmp_path)["state"] == "ok"
+
+
+def test_hung_command_is_cut_off_and_other_sections_remain(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner(hang="docker")
+
+    rc = host(_diag_doc(tmp_path), runner)
+
+    body = runner.uploads[0]["body"]
+    assert rc == 0
+    assert body.count("(timed out)") == 2  # docker ps -a and docker system df
+    assert "OUT-df" in body
+    assert "OUT-uptime" in body
+    assert all(c[:2] == ["timeout", "20"] for c in runner.calls if c[0] == "timeout")
+
+
+def test_authorization_bearer_and_json_secrets_are_redacted() -> None:
+    assert agent.redact_diagnostics("Authorization: Bearer abc.def-1 ok") == (
+        "Authorization: <redacted> ok"
+    )
+    assert agent.redact_diagnostics("curl -H 'authorization=Basic Zm9v' x").startswith(
+        "curl -H 'authorization=<redacted>"
+    )
+    assert agent.redact_diagnostics("sent bearer tok_123 end") == "sent bearer <redacted> end"
+    raw = '{"api_key": "s3cr3t", "name": "keep", "Token":"t"}'  # pragma: allowlist secret
+    out = '{"api_key": "<redacted>", "name": "keep", "Token":"<redacted>"}'
+    assert agent.redact_diagnostics(raw) == out
 
 
 def test_missing_credentials_skip_diagnostics_silently(

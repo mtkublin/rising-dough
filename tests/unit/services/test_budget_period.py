@@ -195,6 +195,59 @@ def test_day_before_payday_is_the_old_period(conn: sqlite3.Connection, ids: dict
     assert pay_periods.fiscal_month_for(conn, USER_ID, date(2026, 12, 6)) == (2026, 11)
 
 
+def test_anchor_without_future_occurrence_ends_one_month_after_last_payday(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    """T-MT22: a landed 7 Nov salary and nothing scheduled: the period is [7 Nov, 7 Dec).
+
+    The forecast first row and the Today "days to next income" use the same end.
+    """
+    _land(conn, ids, op=NOV)
+    today = date(2026, 11, 20)
+    expected = PeriodWindow(start=NOV, end=D)
+    assert pay_periods.current_period(conn, USER_ID, today) == expected
+    assert pay_periods.pay_period_windows(conn, USER_ID, today, 2) == (
+        expected,
+        PeriodWindow(start=D, end=JAN),
+    )
+    s = _summary(conn, today)
+    assert s.anchor_category_name is None  # nothing scheduled: no income to name
+    assert s.period_start == NOV
+    assert s.next_income_date == D
+    assert s.days_until_next_income == 17
+
+
+@pytest.mark.parametrize(
+    ("payday", "end", "days"),
+    [
+        (date(2027, 1, 31), date(2027, 2, 28), 18),
+        (date(2028, 1, 31), date(2028, 2, 29), 19),
+    ],
+)
+def test_anchor_without_future_occurrence_clamps_to_month_end(
+    conn: sqlite3.Connection,
+    ids: dict[str, int],
+    payday: date,
+    end: date,
+    days: int,
+) -> None:
+    """T-MT22: last payday on the 31st: the period end clamps to the next month's last day."""
+    today = date(payday.year, 2, 10)
+    _land(conn, ids, op=payday)
+    assert pay_periods.current_period(conn, USER_ID, today) == PeriodWindow(start=payday, end=end)
+    s = _summary(conn, today)
+    assert s.next_income_date == end
+    assert s.days_until_next_income == days
+
+
+def test_anchor_without_future_occurrence_ignores_other_users(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    assert pay_periods.current_period(conn, 2, date(2026, 11, 20)) == PeriodWindow(
+        start=date(2026, 11, 1), end=date(2026, 12, 1)
+    )
+
+
 # ---------------------------------------------------------------------------
 # T-MT20 (ADR-0176 section 1, F4.6a): a promoted occurrence with an overridden date is a
 # boundary at min(overridden planned date, landed date), not at the canonical date.

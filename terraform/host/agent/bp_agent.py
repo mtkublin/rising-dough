@@ -112,6 +112,13 @@ DIAG_SECRET_PAIR = re.compile(
     r"\b([A-Za-z0-9_.-]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|IDENTITY|AUTH)[A-Za-z0-9_.-]*)=\S*",
     re.I,
 )
+DIAG_JSON_SECRET = re.compile(
+    r'("[^"]*(?:key|secret|token|password|passwd|identity|auth)[^"]*"\s*:\s*)"[^"]*"', re.I
+)
+DIAG_AUTH_HEADER = re.compile(r"(authorization\s*[:=]\s*)\S+(?:\s+\S+)?", re.I)
+DIAG_BEARER = re.compile(r"(bearer\s+)[A-Za-z0-9._~+/=-]+", re.I)
+DIAG_CMD_TIMEOUT_S = 20
+DIAG_TIMED_OUT_RC = 124  # `timeout` exit code
 DIAG_COMPOSE_KEY = re.compile(r'^\s*(SCW_ACCESS_KEY|SCW_SECRET_KEY):\s*"([^"]+)"', re.M)
 DIAG_REPLICA_FIELD = re.compile(r"^\s*(endpoint|region|bucket):\s*(\S+)\s*$", re.M)
 DETAIL_CODES = frozenset({"compose"})
@@ -499,6 +506,9 @@ def ensure_host_hygiene(runner: Runner) -> None:
 
 def redact_diagnostics(text: str) -> str:
     """Blank the value of any ``NAME=value`` whose name looks secret-bearing (T-MT36)."""
+    text = DIAG_AUTH_HEADER.sub(r"\1<redacted>", text)
+    text = DIAG_BEARER.sub(r"\1<redacted>", text)
+    text = DIAG_JSON_SECRET.sub(r'\1"<redacted>"', text)
     return DIAG_SECRET_PAIR.sub(r"\1=<redacted>", text)
 
 
@@ -526,12 +536,22 @@ def diagnostics_target(cfg: Config) -> tuple[str, str, str, str, str] | None:
     return endpoint.rstrip("/"), region, bucket, ak, sk
 
 
+def run_diagnostic(runner: Runner, cmd: Sequence[str]) -> str:
+    """One read-only command bounded by ``timeout``; a hang or error is a section, not a failure."""
+    try:
+        res = runner(("timeout", str(DIAG_CMD_TIMEOUT_S), *cmd), None)
+    except Exception as exc:  # one broken command must not lose the other sections
+        return f"(failed: {exc!r})\n"
+    if res.returncode == DIAG_TIMED_OUT_RC:
+        return "(timed out)\n"
+    return res.stdout if res.returncode == 0 else f"rc={res.returncode}\n{res.stderr}"
+
+
 def build_diagnostics(runner: Runner, now: float) -> str:
     """Read-only host facts as one text bundle: commands, last converge state, probe."""
     parts = [f"# host diagnostics {utc(now)}\n"]
     for label, cmd in DIAG_COMMANDS:
-        res = runner(cmd, None)
-        body = res.stdout if res.returncode == 0 else f"rc={res.returncode}\n{res.stderr}"
+        body = run_diagnostic(runner, cmd)
         parts.append(f"\n== {label} ==\n{body}")
     parts.append(f"\n== converge status ==\n{read_text(STATUS_FILE)}\n")
     parts.append(f"\n== replication probe ==\n{read_text(REPLICATION_STATUS_FILE)}\n")

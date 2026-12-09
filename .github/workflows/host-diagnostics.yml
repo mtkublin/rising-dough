@@ -28,6 +28,8 @@ jobs:
     name: Fetch the latest host bundle
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # prod-plan is not main-only: refuse any other ref so a branch cannot read the bundle.
+    if: github.ref == 'refs/heads/main'
     environment: prod-plan
     env:
       SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
