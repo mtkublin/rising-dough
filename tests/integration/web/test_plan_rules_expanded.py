@@ -20,7 +20,12 @@ from budget_planner.db.connection import get_connection
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
-from budget_planner.domain.recurring import NewRecurringOverride, NewRecurringRule
+from budget_planner.domain.recurring import (
+    AmountFormula,
+    FormulaTerm,
+    NewRecurringOverride,
+    NewRecurringRule,
+)
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
@@ -280,3 +285,41 @@ def test_htmx_refetch_ignores_a_deleted_open_rule_but_a_full_page_stays_404(
     assert _html.resolve(refetch.text, by_id(f"rule-{rent}")) == []
     assert "1,000.00" not in _html.text_of(refetch.text, hero)
     assert client.get(f"/plan/rules?rule={rent}").status_code == 404
+
+
+def test_formula_rule_states_its_next_amount_in_the_description_line(
+    client: TestClient, world: dict[str, int], db: sqlite3.Connection
+) -> None:
+    rent_cat = db.execute(
+        "SELECT category_id FROM recurring_rules WHERE id = ?", (world["rent"],)
+    ).fetchone()[0]
+    pct = AmountFormula(
+        terms=(FormulaTerm(sign="+", coefficient_bps=1000, source_category_ids=(rent_cat,)),)
+    )
+    rule = recurring_repo.create_rule(
+        db,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=JAN,
+            category_id=rent_cat,
+            account_id=db.execute(
+                "SELECT account_id FROM recurring_rules WHERE id = ?", (world["rent"],)
+            ).fetchone()[0],
+            default_amount=1,
+            default_description="Tithe",
+            amount_formula=pct,
+        ),
+    ).id
+
+    page = client.get("/plan/rules").text
+
+    detail = _html.resolve_one(page, by_id(f"detail-rule-{rule}"))
+    note = detail.find("p", class_="rd-detail__note")
+    assert note is not None
+    assert note.get_text(" ", strip=True) == (
+        "worked out per period from the recurring occurrences of these categories, "
+        "overrides included \N{MIDDLE DOT} next: sat 05 dec \N{RIGHTWARDS ARROW} "
+        "150.00 PLN"
+    )
+    assert detail.find("p", class_="rd-formula__next") is None

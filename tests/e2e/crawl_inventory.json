@@ -483,6 +483,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "Filter upcoming",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/ledger/table"
+    },
+    {
+      "kind": "hx-get",
       "name": "Upcoming entries DESCRIPTION \u00b7 ACCOUNT CATEGORY AMOUNT STATU...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/table?view=upcoming"

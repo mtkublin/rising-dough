@@ -19,7 +19,7 @@ from urllib.parse import urlencode
 from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
-from budget_planner.domain.enums import OverrideState
+from budget_planner.domain.enums import Direction, OverrideState
 from budget_planner.domain.money import bps_to_percent, format_figure
 from budget_planner.domain.periods import MONTH_ABBR, UpcomingRange
 from budget_planner.domain.recurring import RecurringRule
@@ -29,18 +29,20 @@ from budget_planner.services.recurring_formula_breakdown import FormulaTermBreak
 from budget_planner.services.upcoming_formula import FormulaDerivation
 from budget_planner.services.upcoming_ledger import (
     UpcomingDay,
+    UpcomingFilters,
     UpcomingHero,
     UpcomingRow,
     UpcomingView,
 )
 from budget_planner.web.ledger_view import (
     SEP,
-    TRANSIT_GLYPH,
     WEEKDAYS,
+    FilterOption,
     LedgerHero,
     MenuItem,
     category_hue,
     short_date,
+    signed_text,
 )
 from budget_planner.web.paths import (
     EDIT_PATH,
@@ -281,9 +283,7 @@ def _source_text(o: Occurrence, rule: RecurringRule | None) -> str:
 
 
 def _occurrence_amount(o: Occurrence, currency: str) -> str:
-    if o.is_transfer:
-        return f"{TRANSIT_GLYPH} {format_figure(o.amount, currency)}"
-    return format_figure(signed_effect(o.amount, o.direction), currency, plus=True)
+    return signed_text(o.amount, Direction.TRANSIT if o.is_transfer else o.direction, currency)
 
 
 def _sub_text(o: Occurrence, look: Lookups) -> str:
@@ -479,9 +479,30 @@ class FooterView:
     next_url: str | None
 
 
-def footer(view: UpcomingView, bar: RangeBar, next_range: UpcomingRange | None) -> FooterView:
-    """``12 items · period ends fri 06 nov`` and the ``nov · 07 nov - 06 dec →`` link."""
-    items = _noun_count(item_count(view), "item")
+# the footer noun of a type filter and what the filter hides ("3 planned items · recurring hidden")
+_TYPE_FOOTER: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
+    {
+        "planned": ("planned item", "recurring"),
+        "recurring": ("recurring item", "planned"),
+        "recurring_overridden": ("overridden item", "other"),
+    }
+)
+
+
+def footer(
+    view: UpcomingView,
+    bar: RangeBar,
+    next_range: UpcomingRange | None,
+    kind: str = "all",
+) -> FooterView:
+    """``12 items · period ends fri 06 nov`` and the ``nov · 07 nov - 06 dec →`` link.
+
+    A type filter names itself: ``3 planned items · recurring hidden by the type filter``.
+    """
+    noun, hidden = _TYPE_FOOTER.get(kind, ("item", ""))
+    items = _noun_count(item_count(view), noun)
+    if hidden:
+        items = f"{items}{SEP}{hidden} hidden by the type filter"
     if view.range.kind == "all" or next_range is None:
         return FooterView(text=items, next_label=None, next_url=None)
     ends = f"ends {_due_text(view.range.last_day)}"
@@ -490,6 +511,76 @@ def footer(view: UpcomingView, bar: RangeBar, next_range: UpcomingRange | None) 
     shown = f"{name}{SEP}{span}" if name else span
     return FooterView(
         text=f"{items}{SEP}{when}", next_label=f"{shown} {_ARROW}", next_url=bar.next_url
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class FilterBarView:
+    """The filter bar: option lists with the active value marked, the search, the range kept."""
+
+    types: tuple[FilterOption, ...]
+    categories: tuple[FilterOption, ...]
+    accounts: tuple[FilterOption, ...]
+    directions: tuple[FilterOption, ...]
+    search: str
+    hidden: tuple[tuple[str, str], ...]
+    expanded: bool
+
+
+_TYPE_OPTIONS: Final[tuple[tuple[str, str], ...]] = (
+    ("planned", "planned"),
+    ("recurring", "recurring"),
+    ("recurring_overridden", f"recurring{SEP}overridden only"),
+)
+_DIRECTION_OPTIONS: Final[tuple[tuple[str, str], ...]] = (
+    ("expense", "expense"),
+    ("income", "income"),
+)
+
+
+def filter_bar(
+    params: Mapping[str, str], categories: Sequence[Category], accounts: Sequence[Account]
+) -> FilterBarView:
+    """The bar for the query ``params``; its hidden inputs carry the range (the filters are fields).
+
+    On a phone the extra fields sit behind the ``filters`` button, open when one is in use.
+    """
+
+    def marked(key: str, options: Sequence[tuple[str, str]]) -> tuple[FilterOption, ...]:
+        return tuple(FilterOption(v, label, params.get(key) == v) for v, label in options)
+
+    in_use = any(params.get(k) for k in ("type", "category_id", "account_id", "direction"))
+    return FilterBarView(
+        types=marked("type", _TYPE_OPTIONS),
+        categories=marked("category_id", [(str(c.id), c.name) for c in categories]),
+        accounts=marked("account_id", [(str(a.id), a.name) for a in accounts]),
+        directions=marked("direction", _DIRECTION_OPTIONS),
+        search=params.get("q", ""),
+        hidden=tuple((k, params[k]) for k in _RANGE_KEYS if params.get(k)),
+        expanded=in_use,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class NoMatchView:
+    """No row matches the filters in the range: the message, the widen link, the next match."""
+
+    text: str
+    search_all_url: str | None
+    next_text: str | None
+
+
+def no_match(view: UpcomingView, bar: RangeBar, filters: UpcomingFilters) -> NoMatchView | None:
+    """The no-match state when filters are active and the range lists nothing, else ``None``."""
+    if item_count(view) or filters == UpcomingFilters():
+        return None
+    span = f"{bar.name}{SEP}{bar.span}" if bar.name else bar.span
+    what = f"\N{LEFT DOUBLE QUOTATION MARK}{filters.search}\N{RIGHT DOUBLE QUOTATION MARK}"
+    nxt = view.next_match_date
+    return NoMatchView(
+        text=f"No matches for {what if filters.search else 'these filters'} in {span}.",
+        search_all_url=None if bar.kind == "all" else bar.all_url,
+        next_text=None if nxt is None else f"next: {_due_text(nxt)} {nxt.year}",
     )
 
 
@@ -601,10 +692,12 @@ def formula_detail(d: FormulaDerivation) -> FormulaDetailView:
 
 
 __all__ = [
+    "FilterBarView",
     "FooterView",
     "FormulaDetailView",
     "FormulaTermView",
     "Lookups",
+    "NoMatchView",
     "PickerCell",
     "RangeBar",
     "UpcomingDayView",
@@ -612,9 +705,11 @@ __all__ = [
     "color_rules_of",
     "day_views",
     "export_links_for",
+    "filter_bar",
     "footer",
     "formula_detail",
     "item_count",
+    "no_match",
     "picker_steps",
     "range_bar",
     "refresh_url",

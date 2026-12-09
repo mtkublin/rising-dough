@@ -381,6 +381,16 @@ def _menu(
     return f"{title}{_SEP}{amount}", sub, items
 
 
+def _formula_note(rule: RecurringRule, ctx: RuleContext, currency: str) -> str:
+    """Handoff description line: how the amount is worked out and the next date with its amount."""
+    due = next_text(rule.next_due, ctx.today)
+    amount = f"{format_figure(ctx.amount_minor, currency)} {currency}"
+    return (
+        "worked out per period from the recurring occurrences of these categories, "
+        f"overrides included{_SEP}next: {due} {_ARROW} {amount}"
+    )
+
+
 def _detail(rule: RecurringRule, ctx: RuleContext, currency: str) -> RuleDetail:
     """The expanded panel: settings, formula terms and the override history, newest first."""
     history = sorted(ctx.overrides, key=lambda o: o.occurrence_date, reverse=True)
@@ -389,7 +399,7 @@ def _detail(rule: RecurringRule, ctx: RuleContext, currency: str) -> RuleDetail:
         expand_id=f"detail-rule-{rule.id}",
         settings=_settings(rule, ctx, currency),
         formula=_formula_lines(formula, ctx.names) if formula else (),
-        formula_next=f"{format_figure(ctx.amount_minor, currency)} {currency}" if formula else "",
+        formula_next=_formula_note(rule, ctx, currency) if formula else "",
         overrides=tuple(_override_line(rule, o, currency, ctx.formula_amounts) for o in history),
         new_override_url=_new_override_url(rule.id),
         upcoming_url=ctx.upcoming_url,

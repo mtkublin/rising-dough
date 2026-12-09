@@ -45,6 +45,10 @@ Every cell is the same at all six viewport x scheme combinations. The only non-z
 
 Screenshots (viewed): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu21aud/shots/ (58, <scheme>_<viewport>_<state>.png: expanded rows 1440 light and 375 dark, deeplink 375 light, view-in-upcoming 1440 light and 375 dark, after-delete) and /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu21aud/shots2/ (36 viewport shots with the menu, dialogs and 422 settled: light 1440 menu, 422 and delete dialog, light 375 bottom-sheet menu and remove dialog, dark 1024 menu).
 
+## Design deviations
+
+1. Formula rules also show the RULE settings panel (handoff `rules--expanded` draws only FORMULA and OVERRIDES for them). The issue requires the expanded rule to show settings for every rule; the three panels fit at 1024 and 375.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none (check-ui); the brief names the PlanRules canvas board, the package pages plan/rules--expanded, overlays/row-menu--rule and delete-rule, and docs/design/specs/upcoming-and-rules.md as the reference
 CHECK-UI: PASS (colours, lengths, tokens). HINTs new-component .rd-rule-kv and .rd-expand-spacer-inline (plan.css:550, :573), new-template rules-detail.html and rule-delete.html: covered by the handoff named in the brief, not a skipped designer.

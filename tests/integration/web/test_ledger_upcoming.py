@@ -277,7 +277,7 @@ def test_custom_range_and_a_second_users_rows_absent(
 def test_empty_period_offers_a_new_entry_and_show_all(
     client: TestClient, ids: dict[str, int]
 ) -> None:
-    html = client.get("/ledger?view=upcoming&from=2027-03-01&to=2027-03-02&type=planned").text
+    html = client.get("/ledger?view=upcoming&from=2027-03-01&to=2027-03-02").text
     assert ledger.upcoming_rows(html) == []
     assert "Nothing planned or repeating in 01 mar \u2013 02 mar." in _html.page_text(html)
     assert _html.exists(html, by_id("rd-up-range-pick"))
