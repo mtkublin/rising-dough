@@ -45,6 +45,7 @@ from budget_planner.services import (
     budget_batch,
     categories as categories_svc,
     fx as fx_svc,
+    pay_periods,
     recurring as recurring_svc,
 )
 from budget_planner.services.forecast_events import CashEvent, collect_events
@@ -499,7 +500,7 @@ def forecast_monthly(
     """
     if horizon_months < 1:
         raise ValueError(f"horizon_months must be >= 1, got {horizon_months}")
-    windows = budget_svc.pay_period_windows(conn, user_id, today, horizon_months)
+    windows = pay_periods.pay_period_windows(conn, user_id, today, horizon_months)
     rows = _monthly_table(
         conn, user_id, fx, today=today, windows=windows, display_timezone=display_timezone
     )

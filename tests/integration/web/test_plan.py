@@ -27,7 +27,11 @@ from budget_planner.repositories import (
     categories as categories_repo,
     planned as planned_repo,
 )
-from budget_planner.services import budget as budget_service, forecast as forecast_service
+from budget_planner.services import (
+    budget as budget_service,
+    forecast as forecast_service,
+    pay_periods,
+)
 from budget_planner.web import view_models
 from budget_planner.web.templating import build_jinja_env
 from tests.ui_map import _html, plan_budget, plan_forecast, plan_year, rd_fragments
@@ -234,7 +238,7 @@ def test_budget_month_committed_zero_and_period_dates(
     hero = _html.text_of(r.text, plan_budget.hero)
     note = _html.text_of(r.text, rd_fragments.period_picker)
     assert f"{start:%b}".lower() + f" = {start.day} {start:%b} → {nxt.day} {nxt:%b}".lower() in note
-    picked = budget_service.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         db, USER_ID, today, year_raw=str(start.year), month_raw=str(start.month)
     )
     summary = budget_service.month_summary_for_picker(
@@ -259,7 +263,7 @@ def test_budget_month_future_has_no_days_elapsed_pressure(
     client: TestClient, db: sqlite3.Connection, today: date, world: None
 ) -> None:
     start = _month_start(today, 3)
-    picked = budget_service.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         db, USER_ID, today, year_raw=str(start.year), month_raw=str(start.month)
     )
     summary = budget_service.month_summary_for_picker(

@@ -37,7 +37,7 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.repositories._unaudited import set_next_due
-from budget_planner.services import budget
+from budget_planner.services import budget, pay_periods
 from budget_planner.services.fx import FxUnavailableError
 from tests.unit.services.conftest import (
     OTHER_ID,
@@ -408,8 +408,8 @@ def test_unbudgeted_committed_reported_separately(
 def test_fiscal_month_without_landed_income_is_calendar_month(
     conn: sqlite3.Connection, world_with_two_users: World
 ) -> None:
-    assert budget.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
-    assert budget.fiscal_month_for(conn, OWNER_ID, date(2027, 1, 31)) == (2027, 1)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, date(2027, 1, 31)) == (2027, 1)
 
 
 def test_fiscal_month_window_starts_on_latest_landed_income(
@@ -419,9 +419,9 @@ def test_fiscal_month_window_starts_on_latest_landed_income(
     _income(conn, w, date(2026, 11, 1))
     _income(conn, w, date(2026, 10, 1))  # created second, earlier date: max() must win
     # window Nov 1 -> Dec 1 (rule next_due): 30 days all in November
-    assert budget.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
     # the other user has no landed income: calendar month of today
-    assert budget.fiscal_month_for(conn, OTHER_ID, date(2027, 3, 3)) == (2027, 3)
+    assert pay_periods.fiscal_month_for(conn, OTHER_ID, date(2027, 3, 3)) == (2027, 3)
 
 
 def test_fiscal_month_labels_by_majority_of_days(
@@ -429,7 +429,7 @@ def test_fiscal_month_labels_by_majority_of_days(
 ) -> None:
     w = world_with_two_users
     _income(conn, w, date(2026, 10, 20))  # Oct 20 -> Dec 1: Oct 12d, Nov 30d
-    assert budget.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 11)
 
 
 def test_fiscal_month_without_future_anchor_uses_one_month_clamped(
@@ -446,7 +446,7 @@ def test_fiscal_month_without_future_anchor_uses_one_month_clamped(
         ),
     )
     # no rule or planned row: end = Jan 31 + 1 month clamped to Feb 28 (Jan 1 day, Feb 27 days)
-    assert budget.fiscal_month_for(conn, 1, date(2026, 2, 1)) == (2026, 2)
+    assert pay_periods.fiscal_month_for(conn, 1, date(2026, 2, 1)) == (2026, 2)
     transactions_repo.create(
         conn,
         1,
@@ -455,27 +455,27 @@ def test_fiscal_month_without_future_anchor_uses_one_month_clamped(
         ),
     )
     # Mar 15 -> Apr 15: 17 days March, 14 April
-    assert budget.fiscal_month_for(conn, 1, date(2026, 3, 20)) == (2026, 3)
+    assert pay_periods.fiscal_month_for(conn, 1, date(2026, 3, 20)) == (2026, 3)
 
 
 def test_resolve_period_start_cases(conn: sqlite3.Connection, world_with_two_users: World) -> None:
     w = world_with_two_users
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 11, 1)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 11, 1)
     _income(conn, w, date(2026, 11, 8))
     _income(conn, w, date(2026, 11, 5))
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 11, 8)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 11, 8)
     _income(conn, w, WORLD_TODAY)  # landed today (inclusive upper bound)
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
     _income(conn, w, WORLD_TODAY + timedelta(days=1))  # future row ignored
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
     # payday (anchor rule due today) opens the period without a landed row
-    assert budget.resolve_period_start(conn, OWNER_ID, NEXT_INCOME) == NEXT_INCOME
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, NEXT_INCOME) == NEXT_INCOME
     # the other user's income rows never leak
-    assert budget.resolve_period_start(conn, OTHER_ID, WORLD_TODAY) == date(2026, 11, 1)
+    assert pay_periods.resolve_period_start(conn, OTHER_ID, WORLD_TODAY) == date(2026, 11, 1)
 
 
 def test_resolve_period_start_without_anchor_is_first_of_month(conn: sqlite3.Connection) -> None:
-    assert budget.resolve_period_start(conn, 1, date(2026, 3, 17)) == date(2026, 3, 1)
+    assert pay_periods.resolve_period_start(conn, 1, date(2026, 3, 17)) == date(2026, 3, 1)
 
 
 def test_spent_resets_at_last_landed_anchor(
@@ -566,7 +566,7 @@ def test_resolve_picker_month_parsing(
     month_raw: str | None,
     expected: tuple[int, int],
 ) -> None:
-    p = budget.resolve_picker_month(
+    p = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw=year_raw, month_raw=month_raw
     )
     assert (p.year, p.month) == expected
@@ -576,17 +576,19 @@ def test_resolve_picker_month_parsing(
 def test_resolve_picker_month_neighbours_and_fiscal_flag(
     conn: sqlite3.Connection, world_with_two_users: World
 ) -> None:
-    p = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="12")
+    p = pay_periods.resolve_picker_month(
+        conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="12"
+    )
     assert (p.prev_year, p.prev_month, p.next_year, p.next_month) == (2026, 11, 2027, 1)
     assert p.is_fiscal is False
-    q = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
+    q = pay_periods.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
     assert (q.prev_year, q.prev_month, q.next_year, q.next_month) == (2026, 10, 2026, 12)
     assert q.is_fiscal is True
-    other_year = budget.resolve_picker_month(
+    other_year = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2025", month_raw="11"
     )
     assert other_year.is_fiscal is False
-    other_month = budget.resolve_picker_month(
+    other_month = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="10"
     )
     assert other_month.is_fiscal is False
@@ -595,7 +597,7 @@ def test_resolve_picker_month_neighbours_and_fiscal_flag(
 def test_picker_summary_fiscal_equals_live_summary(
     conn: sqlite3.Connection, world_with_two_users: World
 ) -> None:
-    picked = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
+    picked = pay_periods.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
     assert budget.month_summary_for_picker(
         conn,
         OWNER_ID,
@@ -616,7 +618,7 @@ def test_picker_summary_fiscal_equals_live_summary(
 
 def test_picker_summary_future_month(conn: sqlite3.Connection, world_with_two_users: World) -> None:
     w = world_with_two_users
-    picked = budget.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="12"
     )
     s = budget.month_summary_for_picker(
@@ -647,7 +649,7 @@ def test_picker_summary_past_month_spent_clamped_to_month(
     _txn(conn, OWNER_ID, w.owner, date(2026, 10, 31), 70)
     _txn(conn, OWNER_ID, w.owner, date(2026, 10, 1), 30)
     _txn(conn, OWNER_ID, w.owner, date(2026, 9, 30), 900)
-    picked = budget.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="10"
     )
     s = budget.month_summary_for_picker(
@@ -1026,11 +1028,11 @@ def test_non_anchor_income_never_moves_fiscal_month_or_period_start(
             amount=1,
         ),
     )
-    assert budget.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 10)
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 9, 15)
-    picked = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, WORLD_TODAY) == (2026, 10)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == date(2026, 9, 15)
+    picked = pay_periods.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY)
     assert (picked.fiscal_year, picked.fiscal_month) == (2026, 10)
-    other = budget.resolve_picker_month(conn, OTHER_ID, WORLD_TODAY)
+    other = pay_periods.resolve_picker_month(conn, OTHER_ID, WORLD_TODAY)
     assert (other.fiscal_year, other.fiscal_month) == (2026, 11)  # no landed income
 
 
@@ -1049,7 +1051,7 @@ def test_payday_detected_when_anchor_also_dated_the_day_before(
                 amount=1,
             ),
         )
-    assert budget.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, WORLD_TODAY) == WORLD_TODAY
 
 
 # ---------------------------------------------------------------------------
@@ -1141,7 +1143,9 @@ def test_line_carries_category_direction_and_color(
 # anchor day and picker summaries
 # ---------------------------------------------------------------------------
 def test_picker_window_without_anchor_starts_on_the_first(conn: sqlite3.Connection) -> None:
-    picked = budget.resolve_picker_month(conn, 1, date(2026, 3, 17), year_raw="2026", month_raw="5")
+    picked = pay_periods.resolve_picker_month(
+        conn, 1, date(2026, 3, 17), year_raw="2026", month_raw="5"
+    )
     s = budget.month_summary_for_picker(
         conn,
         1,
@@ -1178,7 +1182,7 @@ def test_picker_window_uses_active_anchor_rule_day_of_month_clamped(
         amount=1,
         day_of_month=31,
     )
-    picked = budget.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2027", month_raw="2"
     )
     s = budget.month_summary_for_picker(
@@ -1207,7 +1211,7 @@ def test_picker_window_day_one_rule_keeps_the_first(
         amount=1,
         day_of_month=1,
     )
-    picked = budget.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         conn, OWNER_ID, WORLD_TODAY, year_raw="2027", month_raw="2"
     )
     s = budget.month_summary_for_picker(
@@ -1225,7 +1229,9 @@ def test_picker_window_closed_exactly_today_has_no_days_left(
     conn: sqlite3.Connection, world_with_two_users: World
 ) -> None:
     today = date(2026, 11, 1)
-    picked = budget.resolve_picker_month(conn, OWNER_ID, today, year_raw="2026", month_raw="10")
+    picked = pay_periods.resolve_picker_month(
+        conn, OWNER_ID, today, year_raw="2026", month_raw="10"
+    )
     assert picked.is_fiscal is False
     s = budget.month_summary_for_picker(
         conn,
@@ -1256,7 +1262,9 @@ def test_picker_summary_zeroes_unbudgeted_commitments_and_derives_daily_spend_fr
             amount=333,
         ),
     )
-    dec = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="12")
+    dec = pay_periods.resolve_picker_month(
+        conn, OWNER_ID, WORLD_TODAY, year_raw="2026", month_raw="12"
+    )
     s = budget.month_summary_for_picker(
         conn,
         OWNER_ID,
@@ -1270,7 +1278,9 @@ def test_picker_summary_zeroes_unbudgeted_commitments_and_derives_daily_spend_fr
     # reference day is Dec 12: no anchor after it, so the inner window ends Jan 1 (20 days);
     # committed (planned 500 + rules Nov 15 and Dec 15, 700 each) reduces the inner "left".
     assert s.left_daily_spend_minor == round(Decimal(3_000 - 1_900) / 20)
-    feb = budget.resolve_picker_month(conn, OWNER_ID, WORLD_TODAY, year_raw="2027", month_raw="2")
+    feb = pay_periods.resolve_picker_month(
+        conn, OWNER_ID, WORLD_TODAY, year_raw="2027", month_raw="2"
+    )
     s2 = budget.month_summary_for_picker(
         conn,
         OWNER_ID,
