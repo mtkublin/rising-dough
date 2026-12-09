@@ -44,3 +44,20 @@ Every cell is the same at all six viewport x scheme combinations. The only non-z
 2. Minor (observation). The delete dialog confirm in the 422 / 404 path is fine; typing letters in the override amount is stripped client-side and saves the prefilled default (pre-existing, not part of this item).
 
 Screenshots (viewed): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu21aud/shots/ (58, <scheme>_<viewport>_<state>.png: expanded rows 1440 light and 375 dark, deeplink 375 light, view-in-upcoming 1440 light and 375 dark, after-delete) and /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu21aud/shots2/ (36 viewport shots with the menu, dialogs and 422 settled: light 1440 menu, 422 and delete dialog, light 375 bottom-sheet menu and remove dialog, dark 1024 menu).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none (check-ui); the brief names the PlanRules canvas board, the package pages plan/rules--expanded, overlays/row-menu--rule and delete-rule, and docs/design/specs/upcoming-and-rules.md as the reference
+CHECK-UI: PASS (colours, lengths, tokens). HINTs new-component .rd-rule-kv and .rd-expand-spacer-inline (plan.css:550, :573), new-template rules-detail.html and rule-delete.html: covered by the handoff named in the brief, not a skipped designer.
+ROUTES: /plan/rules, /plan/rules?rule=1&rule=3 (fixed with overrides incl. promoted, formula expanded), row menu, + override dialog (and 422), remove-override dialog, delete dialog, delete of an expanded rule, view in upcoming target x 1440/1024/375 x light/dark
+VERIFIED (review run on 878e368b, scratch DB, heavy lock, shots in /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu21rev/rshots, rshots2, dshots):
+  - Delete of an expanded rule (blocking finding 1 of the audit): deep link at 1440 light, chevron-expanded at 375 dark, deep link at 1024 light. The deleted row is gone, the other open rows stay open, the hero drops (6 rules -1,335.49 to 5 rules -1,325.50; then 4 rules -1,300.00; then 3 rules -1,200.00), one visible flash ("Rule Doomed deleted", dshots/light_1440_deeplink_6_after.png), no dialog left open, consoleErrors 0, requestFailures 0, horizontalScroll false. Fixed.
+  - Diagnostics, 36 viewport x scheme x state captures (drive2): horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0 everywhere; consoleErrors only the deliberate 422 resource line.
+  - Menu: popover next to the dots at 1440 and 1024 (right edge aligned to the button, items edit, view in upcoming, delete in danger colour), bottom sheet at 375 with the rule name and amount as title and a cancel button; legible in dark.
+  - 375: sections stack (rule, formula, overrides), override rows month / amount / delta / remove with no overlap (#426), no horizontal scroll; consumed Nov 2026 shows "promoted" without remove; deep link scrolls the rule into view.
+  - 422 on override: "Enter an amount above 0.00" visible in the dialog at all widths and themes.
+FINDINGS:
+  (none blocking)
+SUGGESTIONS:
+  - Handoff rules--expanded shows the formula rule with only FORMULA and OVERRIDES panels; the build adds a RULE settings panel for formula rules too (three panels, tight at 1024). Keep if intended, else list it under Design deviations.
+  - The handoff formula panel states the next amount as "next: thu 12 nov -> 3,080.65" inside the description line; the build prints "next amount 500.00 PLN" as its own line. Copy only.
+VERDICT: PASS
