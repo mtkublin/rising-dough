@@ -16,8 +16,8 @@ from budget_planner.domain import category_colors
 from budget_planner.domain.money import format_figure, percent_of
 from budget_planner.services import (
     analytics as analytics_service,
-    budget as budget_service,
     forecast as forecast_service,
+    pay_periods,
 )
 from budget_planner.web import chart_geometry
 from budget_planner.web.view_models import (
@@ -250,7 +250,7 @@ class AnalyticsPageView:
 
 
 def analytics_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     bundle: analytics_service.AnalyticsBundle,
     view_year: int | None = None,
 ) -> BudgetPeriod:
@@ -272,7 +272,7 @@ def analytics_period(
 
 def analytics_page(
     bundle: analytics_service.AnalyticsBundle,
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     colors: Mapping[int, str | None],
     currency: str,
     view_year: int | None = None,

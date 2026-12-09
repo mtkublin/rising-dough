@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import sqlite3
 
+from budget_planner import clock
 from budget_planner.domain.snapshots import AccountSnapshot, NewAccountSnapshot
 from budget_planner.repositories._shared import mutate, parse_dt_required
 
@@ -55,8 +56,14 @@ def create(conn: sqlite3.Connection, user_id: int, data: NewAccountSnapshot) -> 
         if parent is None:
             raise LookupError(f"account {data.account_id} not owned by user {user_id}")
         cursor = c.execute(
-            "INSERT INTO account_snapshots(account_id, balance, note) VALUES (?, ?, ?)",
-            (data.account_id, data.balance, data.note),
+            "INSERT INTO account_snapshots(account_id, taken_at, balance, note) "
+            "VALUES (?, ?, ?, ?)",
+            (
+                data.account_id,
+                clock.iso_utc(data.taken_at) if data.taken_at else clock.utc_now_iso(),
+                data.balance,
+                data.note,
+            ),
         )
         new_id = int(cursor.lastrowid or 0)
         cols = ", ".join(f"s.{c}" for c in _COLUMNS.split(", "))

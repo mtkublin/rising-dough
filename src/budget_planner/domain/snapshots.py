@@ -24,3 +24,4 @@ class NewAccountSnapshot:
     account_id: int
     balance: int
     note: str = ""
+    taken_at: datetime | None = None  # None: now (the clock); the demo seed restores the source's

@@ -19,10 +19,10 @@ from budget_planner.domain.enums import Cadence, Direction
 from budget_planner.domain.recurring import RecurringOverride, RecurringRule
 from budget_planner.services import (
     accounts as accounts_service,
-    budget as budget_service,
     categories as categories_service,
     fx as fx_service,
     ledger_totals,
+    pay_periods,
     recurring_formula as formula_svc,
     recurring_rules as rules_service,
     upcoming_range,
@@ -217,7 +217,7 @@ def page_context(
 ) -> dict[str, object]:
     """Every template key of ``pages/plan/rules.html``: the shared Plan keys and the rules page."""
     filters = parse_filters(query)
-    picked = budget_service.resolve_picker_month(conn, user_id, today)
+    picked = pay_periods.resolve_picker_month(conn, user_id, today)
     page = page_for(conn, user_id, settings, today, filters, open_ids=open_ids)
     return {
         **plan_data.base_context("rules", today, settings.base_currency, picked),

@@ -41,6 +41,7 @@ from budget_planner.services import (
     fx,
     income,
     limit_preview,
+    pay_periods,
     preferences,
     today as today_svc,
     upcoming,
@@ -330,33 +331,33 @@ def _case_committed_by_category_windows(conn: sqlite3.Connection, world: World) 
         assert got[1] == {}
 
 
-@covers("budget.fiscal_month_for")
+@covers("pay_periods.fiscal_month_for")
 def _case_fiscal_month_for(conn: sqlite3.Connection, world: World) -> None:
-    assert budget.fiscal_month_for(conn, OWNER_ID, T) == (2026, 11)
-    assert budget.fiscal_month_for(conn, OTHER_ID, T) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, T) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OTHER_ID, T) == (2026, 11)
     # Only user 2 lands an anchor paycheck (Oct 5 to the next anchor on Dec 1 is mostly November, ADR-0138):
     # the label stays November for both and user 1's cycle must not move.
     _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 10, 5))
-    assert budget.fiscal_month_for(conn, OTHER_ID, T) == (2026, 11)
-    assert budget.fiscal_month_for(conn, OWNER_ID, T) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OTHER_ID, T) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, OWNER_ID, T) == (2026, 11)
 
 
-@covers("budget.resolve_picker_month")
+@covers("pay_periods.resolve_picker_month")
 def _case_resolve_picker_month(conn: sqlite3.Connection, world: World) -> None:
     _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 10, 5))
     for user_id in (OWNER_ID, OTHER_ID):
-        picked = budget.resolve_picker_month(conn, user_id, T)
+        picked = pay_periods.resolve_picker_month(conn, user_id, T)
         assert (picked.year, picked.month, picked.is_fiscal) == (2026, 11, True)
         assert (picked.prev_year, picked.prev_month) == (2026, 10)
         assert (picked.next_year, picked.next_month) == (2026, 12)
-    shifted = budget.resolve_picker_month(conn, OWNER_ID, T, year_raw="2027", month_raw="1")
+    shifted = pay_periods.resolve_picker_month(conn, OWNER_ID, T, year_raw="2027", month_raw="1")
     assert (shifted.year, shifted.month, shifted.is_fiscal) == (2027, 1, False)
 
 
 @covers("budget.month_summary_for_picker")
 def _case_month_summary_for_picker(conn: sqlite3.Connection, world: World) -> None:
     for user_id in (OWNER_ID, OTHER_ID):
-        current = budget.resolve_picker_month(conn, user_id, T)
+        current = pay_periods.resolve_picker_month(conn, user_id, T)
         assert budget.month_summary_for_picker(
             conn,
             user_id,
@@ -365,7 +366,7 @@ def _case_month_summary_for_picker(conn: sqlite3.Connection, world: World) -> No
             base_currency="PLN",
             display_timezone=DEFAULT_DISPLAY_TIMEZONE,
         ).totals == (_expected_summary_totals(user_id))
-        december = budget.resolve_picker_month(conn, user_id, T, month_raw="12")
+        december = pay_periods.resolve_picker_month(conn, user_id, T, month_raw="12")
         summary = budget.month_summary_for_picker(
             conn,
             user_id,
@@ -382,39 +383,39 @@ def _case_month_summary_for_picker(conn: sqlite3.Connection, world: World) -> No
         assert summary.next_income_date == dt.date(2027, 1, 1)
 
 
-@covers("budget.current_period")
+@covers("pay_periods.current_period")
 def _case_current_period(conn: sqlite3.Connection, world: World) -> None:
     month = PeriodWindow(start=dt.date(2026, 11, 1), end=INCOME_RULE_DUE)
-    assert budget.current_period(conn, OWNER_ID, T) == month
+    assert pay_periods.current_period(conn, OWNER_ID, T) == month
     _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
-    assert budget.current_period(conn, OTHER_ID, T) == PeriodWindow(
+    assert pay_periods.current_period(conn, OTHER_ID, T) == PeriodWindow(
         start=dt.date(2026, 11, 5), end=INCOME_RULE_DUE
     )
-    assert budget.current_period(conn, OWNER_ID, T) == month
+    assert pay_periods.current_period(conn, OWNER_ID, T) == month
 
 
-@covers("budget.pay_period_windows")
+@covers("pay_periods.pay_period_windows")
 def _case_pay_period_windows(conn: sqlite3.Connection, world: World) -> None:
-    owner = budget.pay_period_windows(conn, OWNER_ID, T, 2)
+    owner = pay_periods.pay_period_windows(conn, OWNER_ID, T, 2)
     assert owner[0] == PeriodWindow(start=dt.date(2026, 11, 1), end=INCOME_RULE_DUE)
     assert owner[1].start == INCOME_RULE_DUE
     _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
-    assert budget.pay_period_windows(conn, OTHER_ID, T, 1) == (
+    assert pay_periods.pay_period_windows(conn, OTHER_ID, T, 1) == (
         PeriodWindow(start=dt.date(2026, 11, 5), end=INCOME_RULE_DUE),
     )
-    assert budget.pay_period_windows(conn, OWNER_ID, T, 2) == owner
+    assert pay_periods.pay_period_windows(conn, OWNER_ID, T, 2) == owner
 
 
-@covers("budget.resolve_period_start")
+@covers("pay_periods.resolve_period_start")
 def _case_resolve_period_start(conn: sqlite3.Connection, world: World) -> None:
-    assert budget.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 1)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 1)
     # Only paychecks that landed on or before today move the period; a future-dated one is ignored.
     _land_anchor_income(conn, OWNER_ID, world.owner, dt.date(2026, 11, 5))
     _land_anchor_income(conn, OWNER_ID, world.owner, dt.date(2026, 11, 20))
-    assert budget.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 5)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 5)
     _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 10, 28))
-    assert budget.resolve_period_start(conn, OTHER_ID, T) == dt.date(2026, 10, 28)
-    assert budget.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 5)
+    assert pay_periods.resolve_period_start(conn, OTHER_ID, T) == dt.date(2026, 10, 28)
+    assert pay_periods.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 5)
 
 
 def _land_anchor_income(conn: sqlite3.Connection, user_id: int, rows: OwnedRows, on: date) -> None:
@@ -873,3 +874,28 @@ def _case_formula_fx_for(conn: sqlite3.Connection, world: World) -> None:
     assert world.other.account_id not in owner.currency_by_account
     assert world.owner.account_id in owner.currency_by_account
     assert owner.converter.base_currency == "PLN"
+
+
+@covers("pay_periods.resolve_anchor")
+def _case_pay_periods_resolve_anchor(conn: sqlite3.Connection, world: World) -> None:
+    fallback = dt.date(2026, 12, 1)
+    assert pay_periods.resolve_anchor(conn, OWNER_ID, T, 0, fallback) == (None, fallback)
+    owner = pay_periods.resolve_anchor(conn, OWNER_ID, T, 1000, fallback)
+    other = pay_periods.resolve_anchor(conn, OTHER_ID, T, 1000, fallback)
+    assert owner == ("inc-1", INCOME_RULE_DUE)
+    assert other == ("inc-2", INCOME_RULE_DUE)
+
+
+@covers("pay_periods.anchor_day_for_picker")
+def _case_anchor_day_for_picker(conn: sqlite3.Connection, world: World) -> None:
+    owner = pay_periods.anchor_day_for_picker(conn, OWNER_ID)
+    other = pay_periods.anchor_day_for_picker(conn, OTHER_ID)
+    assert (owner, other) == (1, 1)
+
+
+@covers("pay_periods.picked_month_window")
+def _case_picked_month_window(conn: sqlite3.Connection, world: World) -> None:
+    for user_id in (OWNER_ID, OTHER_ID):
+        december = pay_periods.resolve_picker_month(conn, user_id, T, month_raw="12")
+        window = pay_periods.picked_month_window(conn, user_id, december)
+        assert (window.start, window.end) == (date(T.year, 12, 1), date(T.year + 1, 1, 1))

@@ -26,6 +26,7 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
     transactions as transactions_repo,
 )
+from budget_planner.web.view_models import day_month_upper
 from tests.ui_map import _html, edit_dialogs, entries, errors, ledger, rd_shell as shell
 from tests.ui_map.locator import by_id, role
 
@@ -765,7 +766,9 @@ def test_skip_next_advances(client: TestClient, ctx: dict[str, int], _migrated: 
         "budget-stale": True,
     }
     assert "HX-Reswap" not in r.headers
-    assert _html.text_of(r.text, by_id("flash-region")).endswith("Next occurrence skipped")
+    assert _html.text_of(r.text, by_id("flash-region")).endswith(
+        f"Skipped {day_month_upper(before, padded=True)}"
+    )
     after = _get_rule_next_due(_migrated, ctx["rule"])
     assert after > before
 

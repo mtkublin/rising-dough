@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from playwright.sync_api import expect
 
+from budget_planner.web.view_models import day_month_upper
 from tests.e2e.journeys._world import World, days_from_today
-from tests.ui_map import entries, ledger
+from tests.ui_map import entries, ledger, shell, today
 from tests.ui_map.locator import Locator, by_id, role
 
 pytestmark = pytest.mark.e2e
@@ -71,3 +74,25 @@ def test_promote_an_overdue_recurring_row(world: World) -> None:
     world.goto(UPCOMING)
     expect(world.find(row)).to_have_count(0)  # the overdue occurrence left the list
     assert world.find(hero_figure).inner_text() != figure_before
+
+
+def test_saved_flash_is_scrolled_into_view_after_a_skip_on_a_scrolled_page(world: World) -> None:
+    """T-MT25: a success flash renders at the page top; a scrolled page brings it into view."""
+    day = days_from_today(3)
+    rule = world.rule(world.account(), world.category("Rent"), "800.00", "flash-rule", start=day)
+    world.goto("/today")
+    row = today.upcoming_recurring(rule)
+    world.find(role("button", "Row menu").inside(row)).click()
+    # The page is far longer than the viewport, scrolled down; the click happens on the open menu.
+    world.page.evaluate("document.body.style.minHeight = '4000px'")
+    world.page.evaluate("window.scrollTo(0, 600)")
+    world.page.evaluate(
+        "document.querySelector('[data-js=\"row-menu\"]').scrollIntoView({block: 'center'})"
+    )
+    world.find(role("menuitem", "skip", exact=True).inside(row)).click()
+    flash = world.find(shell.flash_region)
+    expect(flash).to_contain_text(
+        f"Skipped {day_month_upper(date.fromisoformat(day), padded=True)}"
+    )
+    # The scroll is smooth (T-MT41): the assertion retries until it has brought the flash on screen.
+    expect(flash).to_be_in_viewport()

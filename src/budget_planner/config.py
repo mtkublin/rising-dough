@@ -114,7 +114,7 @@ class Settings(BaseSettings):
     # ADR-0174: host resource health paths. ``None`` = on in production, off in dev/test.
     host_health_enabled: bool | None = Field(default=None)
     host_disk_path: str = Field(default="/data", min_length=1)
-    host_disk_warn_pct: float = Field(default=80.0, gt=0, le=100)
+    host_disk_warn_pct: float = Field(default=75.0, gt=0, le=100)
     host_disk_crit_pct: float = Field(default=90.0, gt=0, le=100)
     host_mem_avail_warn_pct: float = Field(default=15.0, ge=0, lt=100)
     host_mem_avail_crit_pct: float = Field(default=5.0, ge=0, lt=100)

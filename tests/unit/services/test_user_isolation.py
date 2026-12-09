@@ -30,6 +30,7 @@ from budget_planner.services import (
     categories,
     fortune,
     fx,
+    pay_periods,
     recurring_formula,
     recurring_formula_breakdown as breakdown,
     recurring_rules,
@@ -162,6 +163,25 @@ def _case_account_references(conn: sqlite3.Connection, world: World) -> None:
 def _case_analytics(conn: sqlite3.Connection, world: World) -> None:
     assert world.other.category_id not in _analytics_categories(conn, OWNER_ID)
     assert world.owner.category_id not in _analytics_categories(conn, OTHER_ID)
+
+
+def _analytics_window_categories(conn: sqlite3.Connection, user_id: int) -> set[int]:
+    picked = pay_periods.resolve_picker_month(conn, user_id, TODAY)
+    bundle = analytics.bundle(
+        conn,
+        user_id,
+        fx.converter_for(conn, Settings(_env_file=None), TODAY),
+        today=TODAY,
+        period="month",
+        month_range=analytics.month_window(conn, user_id, TODAY, picked),
+    )
+    return {r.category_id for r in bundle.spend_by_category}
+
+
+@covers("analytics.month_window")
+def _case_analytics_month_window(conn: sqlite3.Connection, world: World) -> None:
+    assert world.other.category_id not in _analytics_window_categories(conn, OWNER_ID)
+    assert world.owner.category_id not in _analytics_window_categories(conn, OTHER_ID)
 
 
 @covers("budget.yearly_grid")

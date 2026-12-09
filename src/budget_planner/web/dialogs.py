@@ -20,6 +20,7 @@ from budget_planner.web.http_headers import HX_RESWAP, HX_RETARGET
 
 MODAL_ROOT: Final = "#modal-root"
 FLASH_SUCCESS: Final = "fragments/flash/success.html"
+FLASH_REGION: Final = "flash-region"
 TOAST_UNDO: Final = "fragments/toast/undo.html"
 
 
@@ -87,7 +88,7 @@ def saved_response(
         trigger(response, *events, toast=toast)
         return response
     flash = _html(request, FLASH_SUCCESS, {"message": message})
-    body = row + _oob("modal-root", "") + _oob("flash-region", flash)
+    body = row + _oob("modal-root", "") + _oob(FLASH_REGION, flash)
     response = HTMLResponse(body)
     trigger(response, *events)
     return response

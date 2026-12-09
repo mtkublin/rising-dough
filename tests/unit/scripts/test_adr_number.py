@@ -82,11 +82,26 @@ def test_single_draft_rewrites_every_tracked_file_kind() -> None:
     assert set(texts) == {"justfile", ".rgignore", "docs/adr/0157-d.md", "docs/adr/README.md"}
 
 
+def test_single_draft_leaves_test_fixtures_unchanged_and_numbers_the_heading() -> None:
+    files = {
+        "tests/unit/fixture_file.py": 'PATH = "docs/adr/NNNN-x.md"\n',
+        "docs/x.md": "see docs/adr/NNNN-x.md\n",
+        "docs/adr/NNNN-x.md": "# ADR-NNNN: X\n",
+    }
+    renames, texts, ambiguous = M.apply(files, [("NNNN-x.md", 4)])
+    assert renames == {"docs/adr/NNNN-x.md": "docs/adr/0004-x.md"}
+    assert "tests/unit/fixture_file.py" not in texts
+    assert texts["docs/x.md"] == "see docs/adr/0004-x.md\n"
+    assert texts["docs/adr/0004-x.md"] == "# ADR-0004: X\n"
+    assert ambiguous == []
+
+
 def test_several_drafts_keep_bare_references_scoped_and_report_ambiguous() -> None:
     files = {
         "docs/adr/NNNN-a.md": "# ADR-NNNN: A\nsee NNNN-b.md\n",
         "docs/adr/NNNN-b.md": "# ADR-NNNN: B\n",
         "tests/x.py": "# ADR-NNNN and NNNN-a.md\n",
+        "docs/y.md": "# ADR-NNNN elsewhere\n",
         "docs/adr/README.md": "| 0100 | [Z](0100-z.md) |\n| NNNN | [B](NNNN-b.md) |\n"
         "| NNNN | [A](NNNN-a.md) |\n",
     }
@@ -94,8 +109,8 @@ def test_several_drafts_keep_bare_references_scoped_and_report_ambiguous() -> No
     _, texts, ambiguous = M.apply(files, steps)
     assert texts["docs/adr/0101-a.md"] == "# ADR-0101: A\nsee 0102-b.md\n"
     assert texts["docs/adr/0102-b.md"] == "# ADR-0102: B\n"
-    assert texts["tests/x.py"] == "# ADR-NNNN and 0101-a.md\n"
-    assert ambiguous == ["tests/x.py"]
+    assert "tests/x.py" not in texts
+    assert ambiguous == ["docs/y.md"]
     assert texts["docs/adr/README.md"].splitlines() == [
         "| 0100 | [Z](0100-z.md) |",
         "| 0101 | [A](0101-a.md) |",
@@ -311,10 +326,10 @@ def test_untracked_draft_is_renamed_without_git_mv(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _repo(tmp_path, monkeypatch)
-    (root / "docs/adr/NNNN-new.md").write_text("# ADR-NNNN\n", encoding="utf-8")
+    (root / "docs/adr/NNNN-new.md").write_text("# ADR-NNNN: New\n", encoding="utf-8")
     assert M.main([]) == 0
     assert not (root / "docs/adr/NNNN-new.md").exists()
-    assert (root / "docs/adr/0004-new.md").read_text(encoding="utf-8") == "# ADR-NNNN\n"
+    assert (root / "docs/adr/0004-new.md").read_text(encoding="utf-8") == "# ADR-0004: New\n"
 
 
 def test_scratch_repo_ignores_a_hook_exported_index(
