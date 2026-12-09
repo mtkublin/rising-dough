@@ -93,9 +93,6 @@ def test_delete_transaction_then_undo_from_recently_deleted(world: World) -> Non
     expect(world.find(ledger.row(txn))).to_contain_text("delete-me")
 
 
-@pytest.mark.skip(
-    reason="T-LU17: the Upcoming row menu gets its delete action there (no delete item yet)"
-)
 def test_delete_planned_entry_then_undo(world: World) -> None:
     planned = world.planned(world.account(), world.category(), "25.00", "planned-delete-me")
     world.goto(UPCOMING)
