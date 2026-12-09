@@ -16,7 +16,7 @@ from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.repositories import planned as planned_repo
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import USER_ID, audit_ops, hx_events, query, scalar
-from tests.ui_map import _html, errors, ledger, rd_shell as shell
+from tests.ui_map import _html, ledger, rd_shell as shell
 from tests.ui_map.locator import by_id, role
 
 Ids = dict[str, int]
@@ -68,11 +68,14 @@ def test_create_persists_audits_and_signals(
 ) -> None:
     r = client.post("/planned", data=_form(seeded))
     assert r.status_code == 200
-    assert hx_events(r) == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    events = hx_events(r)
+    toast = events.pop("toast")
+    assert events == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    assert toast["message"] == "planned \u00b7 contract planned saved for sun 01 nov"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
     assert "HX-Reswap" not in r.headers
     assert "HX-Refresh" not in r.headers
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Planned entry saved"
     new_id = scalar(_migrated, "SELECT MAX(id) FROM planned_transactions")
     assert new_id != seeded["pl"]
     assert (

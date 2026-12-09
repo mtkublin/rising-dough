@@ -2346,7 +2346,12 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-toast__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: var(--size-control-sm);
+  white-space: nowrap;
+  text-decoration: none;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);

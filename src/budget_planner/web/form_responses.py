@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping, Sequence
+from datetime import date
 from types import MappingProxyType
 
 from fastapi import Request
@@ -17,8 +18,13 @@ from fastapi.responses import Response
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.money import format_major
 from budget_planner.domain.planned import PlannedTransaction
+from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.transactions import Transaction
-from budget_planner.services import accounts as accounts_service, categories as categories_service
+from budget_planner.services import (
+    accounts as accounts_service,
+    categories as categories_service,
+    upcoming_range,
+)
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import accounts_data, entry_forms
 from budget_planner.web.deps import today_for
@@ -28,8 +34,10 @@ from budget_planner.web.dialogs import (
     removed_response,
     saved_response,
 )
-from budget_planner.web.htmx import Event, refresh_unless_on, trigger
+from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
+from budget_planner.web.ledger_upcoming_view import upcoming_url
+from budget_planner.web.ledger_view import due_text
 from budget_planner.web.params import parse_int
 from budget_planner.web.paths import (
     LEDGER_PATH,
@@ -413,8 +421,72 @@ def created_txn_response(request: Request) -> Response:
     return html
 
 
-def created_planned_response(request: Request) -> Response:
-    """A saved planned item: the dialog closes, the toast flashes, a reload off the ledger."""
-    html = planned_saved(request)
+def _view_in_upcoming(
+    conn: sqlite3.Connection, user_id: int, today: date, day: date
+) -> dict[str, str]:
+    """The toast's ``view`` link: Ledger > Upcoming at the pay period that holds ``day``."""
+    held = upcoming_range.holding(conn, user_id, today, day)
+    return {
+        "action_url": upcoming_url(
+            {"from": held.start.isoformat(), "to": held.last_day.isoformat()}
+        )
+    }
+
+
+def _created_upcoming_response(
+    request: Request, conn: sqlite3.Connection, user_id: int, *, message: str, day: date
+) -> Response:
+    """A saved planned or repeating entry: dialog closes, the toast links to its Upcoming period."""
+    today = today_for(request)
+    link = _view_in_upcoming(conn, user_id, today, day)
+    html = saved_response(
+        request,
+        None,
+        {},
+        message=message,
+        events=(Event.FORECAST_STALE, Event.LEDGER_STALE),
+        toast=toast_payload("success", message, action_url=link["action_url"]),
+    )
     refresh_unless_on(request, html, LEDGER_PATH)
     return html
+
+
+def created_planned_response(
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    planned: PlannedTransaction,
+    title: str,
+) -> Response:
+    """A saved planned item: ``planned · Tax refund saved for sat 31 oct · view →``."""
+    return _created_upcoming_response(
+        request,
+        conn,
+        user_id,
+        message=f"planned \N{MIDDLE DOT} {title} saved for {due_text(planned.operation_date)}",
+        day=planned.operation_date,
+    )
+
+
+def _rule_title(conn: sqlite3.Connection, user_id: int, rule: RecurringRule) -> str:
+    """The rule's description, else its category's name."""
+    if rule.default_description.strip():
+        return rule.default_description.strip()
+    category = categories_service.find_by_id(conn, user_id, rule.category_id, include_deleted=True)
+    return category.name if category else "Rule"
+
+
+def created_rule_response(
+    request: Request, conn: sqlite3.Connection, user_id: int, rule: RecurringRule
+) -> Response:
+    """A saved rule: ``repeats · Gym saved · first on mon 07 dec · view →``."""
+    return _created_upcoming_response(
+        request,
+        conn,
+        user_id,
+        message=(
+            f"repeats \N{MIDDLE DOT} {_rule_title(conn, user_id, rule)} saved"
+            f" \N{MIDDLE DOT} first on {due_text(rule.next_due)}"
+        ),
+        day=rule.next_due,
+    )

@@ -48,6 +48,13 @@
       });
       toast.append(form);
     }
+    if (detail.action_url) {
+      const link = document.createElement('a');
+      link.className = 'rd-toast__action';
+      link.href = detail.action_url;
+      link.textContent = detail.action_label || 'view \u2192';
+      toast.append(link);
+    }
     return toast;
   }
 

@@ -18,7 +18,7 @@ from budget_planner.services import (
 )
 from budget_planner.services._promotion import UnsupportedDirectionError, ValidationError
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import recurring_forms as forms, recurring_views as views
+from budget_planner.web import form_responses, recurring_forms as forms, recurring_views as views
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, today_for
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
@@ -64,8 +64,8 @@ async def create_rule(
             errors=draft.errors,
         )
     valid = draft.valid
-    recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
-    return views.render_created(request)
+    rule = recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
+    return form_responses.created_rule_response(request, conn, user_id, rule)
 
 
 # ADR-0056 §4 live formula preview. Registered BEFORE `/{rule_id}` so FastAPI's
