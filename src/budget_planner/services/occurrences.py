@@ -23,7 +23,7 @@ from budget_planner.domain.recurring import (
     RecurringOverride,
     RecurringRule,
 )
-from budget_planner.domain.recurring_schedule import cycle_slot
+from budget_planner.domain.recurring_schedule import cycle_slot, generate_occurrences
 from budget_planner.repositories import (
     categories as categories_repo,
     planned as planned_repo,
@@ -177,7 +177,7 @@ def _rule_rows(
     window: tuple[dt.date, dt.date],
     today: dt.date,
     kind: Direction,
-    promoted: dict[int, int],
+    promoted: dict[int, tuple[int, dt.date, bool]],
     linked: frozenset[tuple[int, dt.date]],
 ) -> list[Occurrence]:
     start, end = window
@@ -197,13 +197,55 @@ def _rule_rows(
     rows: list[Occurrence] = []
     for occ in base:
         key = (rule.id, occ.occurrence_date)
-        txn_id = promoted.get(cycle_slot(rule, occ.occurrence_date))
+        hit = promoted.get(cycle_slot(rule, occ.occurrence_date))
+        if hit is not None and hit[2]:
+            continue  # a stale-stamped promoted slot shows once, at its transaction's date
+        txn_id = None if hit is None else hit[0]
         state = _rule_state(occ.occurrence_date, today, txn_id, skipped)
         if _is_hidden(state, linked=key in linked, paused=paused):
             continue
         shown = applied.get(occ.occurrence_date, occ)
         rows.append(_rule_occurrence_row(rule, shown, kind, state, txn_id))
+    for slot, (txn_id, txn_date, stale) in promoted.items():
+        if not stale or not start <= txn_date < end:
+            continue
+        slot_occ = _slot_occurrence(conn, user_id, rule, slot, base, txn_date=txn_date, fx=fx)
+        if slot_occ is not None:
+            shown = applied.get(slot_occ.occurrence_date, slot_occ)
+            row = _rule_occurrence_row(rule, shown, kind, "promoted", txn_id)
+            rows.append(dataclasses.replace(row, occurrence_date=txn_date, effective_date=txn_date))
     return rows
+
+
+def _slot_occurrence(
+    conn: sqlite3.Connection,
+    user_id: int,
+    rule: RecurringRule,
+    slot: int,
+    base: Sequence[RuleOccurrence],
+    *,
+    txn_date: dt.date,
+    fx: FormulaFx | DatesOnly,
+) -> RuleOccurrence | None:
+    """The schedule occurrence of ``slot``: from the window's expansion, else one slot around
+    the transaction's date (a slot is at most a year long)."""
+    reach = dt.timedelta(days=366)
+    found = [o for o in base if cycle_slot(rule, o.occurrence_date) == slot]
+    if not found:
+        found = [
+            o
+            for o in rt_expand(
+                conn,
+                user_id,
+                rule=dataclasses.replace(rule, active=True),
+                overrides=(),
+                range_start=txn_date - reach,
+                range_end=txn_date + reach,
+                fx=fx,
+            )
+            if cycle_slot(rule, o.occurrence_date) == slot
+        ]
+    return found[0] if found else None
 
 
 def _overrides_by_rule(
@@ -282,15 +324,22 @@ def expand_unpromoted(
 
 
 def _promoted_slots(
-    rules: Sequence[RecurringRule], promoted: Sequence[PromotedOccurrence]
-) -> dict[int, dict[int, int]]:
-    """``{rule_id: {cycle slot: txn_id}}``: a promotion belongs to its slot, not its day."""
+    rules: Sequence[RecurringRule],
+    promoted: Sequence[PromotedOccurrence],
+    dates: dict[int, dt.date],
+) -> dict[int, dict[int, tuple[int, dt.date, bool]]]:
+    """``{rule_id: {cycle slot: (txn_id, txn date, stale)}}``: a promotion belongs to its slot,
+    not its day (F3.2). ``stale``: its stamp is no longer a date of the schedule (the day was
+    edited), so the slot shows at the transaction's own date instead of a schedule date."""
     by_id = {r.id: r for r in rules}
-    out: dict[int, dict[int, int]] = {}
+    out: dict[int, dict[int, tuple[int, dt.date, bool]]] = {}
     for p in promoted:
         rule = by_id.get(p.rule_id)
-        if rule is not None:
-            out.setdefault(rule.id, {}).setdefault(cycle_slot(rule, p.occurrence_date), p.txn_id)
+        if rule is not None and p.txn_id in dates:
+            slot = cycle_slot(rule, p.occurrence_date)
+            on_schedule = dataclasses.replace(rule, active=True)  # a paused rule keeps its schedule
+            stale = not generate_occurrences(on_schedule, p.occurrence_date, p.occurrence_date)
+            out.setdefault(rule.id, {}).setdefault(slot, (p.txn_id, dates[p.txn_id], stale))
     return out
 
 
@@ -311,7 +360,8 @@ def _assemble(
         for p in promoted
         if window[0] <= p.occurrence_date < window[1]
     }
-    slots = _promoted_slots(rules, promoted)
+    dates = transactions_repo.operation_dates(conn, user_id, [p.txn_id for p in promoted])
+    slots = _promoted_slots(rules, promoted, dates)
     kinds = {
         c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
     }

@@ -97,8 +97,8 @@ def test_day_edit_keeps_promoted_month_and_moves_the_rest(
     recurring_service.update_rule(db, USER_ID, mine, PatchRecurringRule(day_of_month=12))
 
     assert _rows(client, mine, "2026-11-05", "2026-11-12", "2026-12-05", "2026-12-12") == {
-        "2026-11-05": None,
-        "2026-11-12": "promoted",
+        "2026-11-05": "promoted",
+        "2026-11-12": None,
         "2026-12-05": None,
         "2026-12-12": "to_come",
     }

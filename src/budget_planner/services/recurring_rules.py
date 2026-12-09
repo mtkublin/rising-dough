@@ -7,6 +7,7 @@ description length, transit shape) before its one repository mutation; failures 
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import sqlite3
 
@@ -22,6 +23,7 @@ from budget_planner.domain.recurring import (
 )
 from budget_planner.repositories import categories as categories_repo, recurring as recurring_repo
 from budget_planner.services._promotion import ValidationError
+from budget_planner.services.recurring_skip import recompute_next_due
 from budget_planner.services.transactions import check_transit_shape
 
 
@@ -109,10 +111,37 @@ def create_rule(conn: sqlite3.Connection, user_id: int, data: NewRecurringRule) 
     return recurring_repo.create_rule(conn, user_id, data)
 
 
+def _schedule(rule: RecurringRule) -> tuple[object, ...]:
+    return (rule.cadence, rule.start_date, rule.end_date, rule.day_of_month, rule.month_of_year)
+
+
+def _reanchored(
+    conn: sqlite3.Connection, user_id: int, rule: RecurringRule, data: PatchRecurringRule
+) -> PatchRecurringRule:
+    """``data`` plus the ``next_due`` of the patched schedule when the schedule changed.
+
+    ``next_due`` becomes the first occurrence of the new schedule, searched from the first of
+    the month it pointed at, that is neither promoted (its cycle slot counts), linked nor
+    skipped; a schedule with none left ends the rule (F3.2, F3.8, T-MT46). An explicit
+    ``next_due`` in the patch, or an inactive rule, is left alone.
+    """
+    patched = dataclasses.replace(rule, **data.as_dict())  # type: ignore[arg-type]  # as_dict keys are RecurringRule fields
+    if not rule.active or "next_due" in data.as_dict() or _schedule(rule) == _schedule(patched):
+        return data
+    floor = max(rule.next_due.replace(day=1), patched.start_date)
+    due = recompute_next_due(conn, user_id, patched, floor=floor)
+    if due is None:
+        return dataclasses.replace(data, active=False)
+    return dataclasses.replace(data, next_due=due)
+
+
 def update_rule(
     conn: sqlite3.Connection, user_id: int, rule_id: int, data: PatchRecurringRule
 ) -> RecurringRule:
-    """Patch a rule; the merged result must satisfy the creation rules."""
+    """Patch a rule; the merged result must satisfy the creation rules.
+
+    A schedule change re-anchors ``next_due`` in the same single mutation (one audit row).
+    """
     rule = recurring_repo.find_rule(conn, user_id, rule_id, include_deleted=True)
     if rule is not None:
         start = rule.start_date if data.start_date is None else data.start_date
@@ -137,6 +166,7 @@ def update_rule(
             ),
             day_of_month=rule.day_of_month if data.day_of_month is None else data.day_of_month,
         )
+        data = _reanchored(conn, user_id, rule, data)
     return recurring_repo.update_rule(conn, user_id, rule_id, data)
 
 

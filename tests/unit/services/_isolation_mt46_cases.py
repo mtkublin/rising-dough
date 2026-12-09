@@ -8,18 +8,18 @@ import pytest
 
 from budget_planner.domain.recurring import PatchRecurringRule
 from budget_planner.repositories import recurring as recurring_repo
-from budget_planner.services import recurring as recurring_svc, recurring_skip
+from budget_planner.services import recurring as recurring_svc, recurring_rules, recurring_skip
 from tests.formula_fx_support import formula_fx_of
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
 
-@covers("recurring.update_rule")
+@covers("recurring_rules.update_rule")
 def _case_update_rule(conn: sqlite3.Connection, world: World) -> None:
     rule_id = world.owner.rule_id
     before = recurring_repo.find_rule(conn, OWNER_ID, rule_id)
     with pytest.raises(LookupError):
-        recurring_svc.update_rule(conn, OTHER_ID, rule_id, PatchRecurringRule(day_of_month=20))
+        recurring_rules.update_rule(conn, OTHER_ID, rule_id, PatchRecurringRule(day_of_month=20))
     mine = recurring_repo.find_rule(conn, OWNER_ID, rule_id)
     assert mine == before
 

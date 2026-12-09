@@ -96,7 +96,7 @@ def test_monthly_day_edit_keeps_promoted_month(
 
     nov = _list(conn, date(2026, 11, 1), date(2026, 12, 1))
     assert [(o.occurrence_date, o.state, o.txn_id) for o in nov] == [
-        (date(2026, 11, new_day), "promoted", txn_id)
+        (date(2026, 11, 5), "promoted", txn_id)
     ]
     dec = _list(conn, date(2026, 12, 1), date(2027, 1, 1))
     assert [(o.occurrence_date, o.state, o.txn_id) for o in dec] == [(next_month_day, state, None)]
@@ -109,7 +109,7 @@ def test_quarterly_day_edit_keeps_promoted_quarter(conn: sqlite3.Connection) -> 
 
     nov = _list(conn, date(2026, 11, 1), date(2026, 12, 1))
     assert [(o.occurrence_date, o.state, o.txn_id) for o in nov] == [
-        (date(2026, 11, 12), "promoted", txn_id)
+        (date(2026, 11, 5), "promoted", txn_id)
     ]
     feb = _list(conn, date(2027, 1, 1), date(2027, 3, 1))
     assert [(o.occurrence_date, o.state) for o in feb] == [(date(2027, 2, 12), "to_come")]
