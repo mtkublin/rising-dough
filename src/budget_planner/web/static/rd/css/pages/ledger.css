@@ -615,6 +615,32 @@
   padding-inline-end: var(--space-1);
 }
 
+/* Filter bar on Upcoming: four selects and a search, no date fields (the range bar owns the range) */
+@media (width >= 48rem) {
+  .rd-filters--upcoming {
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 90rem) {
+  .rd-filters--upcoming {
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  }
+}
+
+/* No-match state: the message, then "search all" and the next matching date */
+.rd-up-nomatch {
+  margin-top: var(--space-4);
+  padding-inline: 0;
+}
+
+.rd-up-nomatch__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* Row states: a promoted row is muted in place, a skipped one is struck through */
 .rd-up-row--done .rd-row__title,
 .rd-up-row--done .rd-row__amount,
