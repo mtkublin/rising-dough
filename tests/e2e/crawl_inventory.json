@@ -483,6 +483,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "Filter upcoming",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/ledger/table"
+    },
+    {
+      "kind": "hx-get",
       "name": "Upcoming entries DESCRIPTION \u00b7 ACCOUNT CATEGORY AMOUNT STATU...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/table?view=upcoming"
@@ -490,7 +496,7 @@
     {
       "kind": "hx-get",
       "name": "[ new entry ]",
-      "target": "/add?when=happened&dialog={n}"
+      "target": "/add?when=planned&dialog={n}"
     },
     {
       "kind": "hx-get",
@@ -600,6 +606,44 @@
       "kind": "hx-get",
       "name": "edit rule",
       "target": "/recurring/{id}/edit",
+      "via": "Row menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "override this month",
+      "target": "/recurring/{id}/overrides/new?occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "paid by existing\u2026",
+      "target": "/ledger/upcoming/paid-by?planned_id={n}&occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "paid by existing\u2026",
+      "target": "/ledger/upcoming/paid-by?rule_id={n}&occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "delete",
+      "target": "/planned/{id}/delete",
+      "via": "Row menu"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "skip this month",
+      "target": "/recurring/{id}/skip?occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "link",
+      "name": "open in rules \u2192",
+      "target": "/plan/rules?rule={n}",
       "via": "Row menu"
     },
     {
@@ -804,6 +848,11 @@
     },
     {
       "kind": "link",
+      "name": "rules 1",
+      "target": "/plan/rules"
+    },
+    {
+      "kind": "link",
       "name": "settings",
       "target": "/settings"
     },
@@ -926,6 +975,188 @@
       "via": "{month} \u25be"
     }
   ],
+  "/plan/rules": [
+    {
+      "kind": "button",
+      "name": "Keyboard shortcuts",
+      "target": ""
+    },
+    {
+      "kind": "button",
+      "name": "Show formula and overrides",
+      "target": "#detail-rule-1"
+    },
+    {
+      "kind": "hx-get",
+      "name": "+ new rule",
+      "target": "/add?when=repeats&dialog={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Filter recurring rules",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/plan/rules"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new entry ]",
+      "target": "/add?when=repeats&dialog={n}"
+    },
+    {
+      "kind": "link",
+      "name": "Rising Dough",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "accounts",
+      "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "analytics",
+      "target": "/plan?tab=analytics"
+    },
+    {
+      "kind": "link",
+      "name": "budget",
+      "target": "/plan?tab=budget"
+    },
+    {
+      "kind": "link",
+      "name": "forecast",
+      "target": "/plan?tab=forecast"
+    },
+    {
+      "kind": "link",
+      "name": "ledger",
+      "target": "/ledger"
+    },
+    {
+      "kind": "link",
+      "name": "plan",
+      "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "rules 1",
+      "target": "/plan/rules"
+    },
+    {
+      "kind": "link",
+      "name": "settings",
+      "target": "/settings"
+    },
+    {
+      "kind": "link",
+      "name": "skip to content",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "#main"
+    },
+    {
+      "kind": "link",
+      "name": "today",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "year",
+      "target": "/plan?tab=year"
+    },
+    {
+      "kind": "popover",
+      "name": "Row menu",
+      "target": "#menu-rule-1"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "sign out",
+      "skipped": "ends the crawler's own session",
+      "target": "/auth/logout"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "button",
+      "name": "search all 3 categories",
+      "target": "#catpick-new-entry",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "hx-get",
+      "name": "happened",
+      "target": "/add?when=happened&dialog={n}",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "hx-get",
+      "name": "planned",
+      "target": "/add?when=planned&dialog={n}",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "hx-get",
+      "name": "repeats",
+      "target": "/add?when=repeats&dialog={n}",
+      "via": "+ new rule"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "new entry Amount PLN happened planned repeats category recen...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/recurring",
+      "via": "+ new rule"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ save ]",
+      "target": "/recurring",
+      "via": "+ new rule"
+    },
+    {
+      "kind": "hx-get",
+      "name": "delete",
+      "target": "/plan/rules/{id}/delete",
+      "via": "Row menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "edit",
+      "target": "/recurring/{id}/edit",
+      "via": "Row menu"
+    },
+    {
+      "kind": "link",
+      "name": "view in upcoming \u2192",
+      "target": "/ledger?view=upcoming&from={date}&to={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "button",
+      "name": "Hide formula and overrides",
+      "target": "#detail-rule-1",
+      "via": "Show formula and overrides"
+    },
+    {
+      "kind": "hx-get",
+      "name": "+ override",
+      "target": "/recurring/{id}/overrides/new",
+      "via": "Show formula and overrides"
+    }
+  ],
   "/plan?tab=year": [
     {
       "kind": "button",
@@ -986,6 +1217,11 @@
       "kind": "link",
       "name": "plan",
       "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "rules 1",
+      "target": "/plan/rules"
     },
     {
       "kind": "link",

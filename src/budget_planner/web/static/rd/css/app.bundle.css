@@ -2346,7 +2346,12 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-toast__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: var(--size-control-sm);
+  white-space: nowrap;
+  text-decoration: none;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);
@@ -5250,6 +5255,42 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-body);
 }
 
+/* Upcoming: the derivation card of an expanded formula row (T-LU18) */
+.rd-up-detail > td {
+  max-width: var(--track-content-max);
+}
+
+.rd-up-formula__kv,
+.rd-up-formula__result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
+}
+
+.rd-up-formula__kv {
+  padding-inline-start: var(--space-4);
+}
+
+.rd-up-formula__result {
+  justify-content: flex-start;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-rule);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-up-formula__note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-data);
+}
+
+.rd-up-formula__note [data-overridden="true"] {
+  color: var(--color-ink);
+}
+
 /* Recently deleted */
 .rd-deleted {
   display: flex;
@@ -5611,6 +5652,32 @@ form.htmx-request .rd-btn[type="submit"]::after {
   padding-inline-end: var(--space-1);
 }
 
+/* Filter bar on Upcoming: four selects and a search, no date fields (the range bar owns the range) */
+@media (width >= 48rem) {
+  .rd-filters--upcoming {
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 90rem) {
+  .rd-filters--upcoming {
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  }
+}
+
+/* No-match state: the message, then "search all" and the next matching date */
+.rd-up-nomatch {
+  margin-top: var(--space-4);
+  padding-inline: 0;
+}
+
+.rd-up-nomatch__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* Row states: a promoted row is muted in place, a skipped one is struck through */
 .rd-up-row--done .rd-row__title,
 .rd-up-row--done .rd-row__amount,
@@ -5716,6 +5783,121 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-ledger--upcoming .rd-up-sub-status {
     display: inline;
+  }
+}
+
+/* Paid-by-existing picker (T-LU19): the context line, then one radio row per candidate */
+.rd-up-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rd-up-ctx {
+  margin: 0;
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: var(--size-picker-list);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rd-up-cand {
+  display: grid;
+  grid-template-columns: auto var(--size-pct) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  cursor: pointer;
+}
+
+.rd-up-cand:hover {
+  background: var(--color-raised);
+}
+
+.rd-up-cand:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-raised);
+}
+
+.rd-up-cand input {
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+
+.rd-up-cand__date {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+}
+
+.rd-up-cand__desc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rd-up-cand__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-up-cand__sub {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cand__amt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rd-up-cand__diff {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cand__phone-date {
+  display: none;
+}
+
+/* Phone: compact rows, the date moves under the description */
+@media (width < 48rem) {
+  .rd-up-cand {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .rd-up-cand__date {
+    display: none;
+  }
+
+  .rd-up-cand__phone-date {
+    display: inline;
+  }
+
+  .rd-up-cand__name,
+  .rd-up-cand__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 }
@@ -6209,6 +6391,139 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-chart__pt:nth-of-type(12):hover ~ .rd-chart__tips > .rd-chart__tip:nth-child(12),
 .rd-chart__pt:nth-of-type(12):focus-visible ~ .rd-chart__tips > .rd-chart__tip:nth-child(12) {
   opacity: 1;
+}
+
+/* Plan > rules (T-LU20): tabs + new rule, filters, rules by cadence (rows reuse the scheduled-row grid) */
+.rd-plan-head--rules {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rd-ledger.rd-ledger--rules {
+  --ledger-cols: var(--track-date) minmax(var(--track-min-sm), 2fr) minmax(var(--track-min-xs), 1.2fr) var(--track-amount-sched) var(--track-amount) var(--track-due) calc(var(--track-icon) * 2 + var(--space-1));
+}
+
+@media (width >= 48rem) {
+  .rd-ledger.rd-ledger--rules {
+    min-width: var(--table-min-sched);
+  }
+}
+
+/* Tablet band (48 to 64rem): a 672px panel, so tighter tracks and no table min-width let all seven columns fit. */
+@media (48rem <= width < 64rem) {
+  .rd-table-scroll .rd-ledger.rd-ledger--rules {
+    --ledger-cols: 52px minmax(96px, 2fr) minmax(64px, 1fr) 108px 96px 72px calc(var(--track-icon) * 2 + var(--space-1));
+
+    min-width: 0;
+  }
+}
+
+/* Desktop-narrow band (64 to 75rem): the 928px panel is below the table min-width and the default track minimums (949px). */
+@media (64rem <= width < 75rem) {
+  .rd-ledger.rd-ledger--rules {
+    --ledger-cols: 56px minmax(120px, 2fr) minmax(80px, 1.2fr) 130px 110px 96px calc(var(--track-icon) * 2 + var(--space-1));
+
+    min-width: 0;
+  }
+}
+
+.rd-rule-tags {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
+}
+
+.rd-rule-overdue {
+  color: var(--color-over);
+}
+
+.rd-rules__note {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-data);
+}
+
+/* Expanded rule (T-LU21): settings, formula and override history side by side from tablet up. */
+.rd-detail__grid--rule {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rd-detail__grid--rule::before {
+  content: none;
+}
+
+.rd-rule-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-body);
+}
+
+.rd-rule-kv > dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rd-detail__note {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-data);
+}
+
+.rd-ovr__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-expand-spacer-inline {
+  display: block;
+  width: var(--track-icon);
+}
+
+/* Phone: label and amount share the first line, the difference sits under the amount, so a long month never
+   runs into the number (#426). */
+.rd-detail__grid--rule .rd-ovr__item {
+  grid-template-columns: auto minmax(0, 1fr) var(--track-icon);
+  grid-template-areas:
+    "label amount icon"
+    "label delta icon";
+  row-gap: 0;
+  padding-block: var(--space-1);
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(1) {
+  grid-area: label;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(2) {
+  grid-area: amount;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(3) {
+  grid-area: delta;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(4) {
+  grid-area: icon;
+}
+
+@media (width >= 48rem) {
+  .rd-detail__grid--rule {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+
+  .rd-detail__grid--rule .rd-ovr__item {
+    grid-template-columns: auto minmax(0, 1fr) auto var(--track-icon);
+    grid-template-areas: "label amount delta icon";
+    padding-block: 0;
+  }
+}
+
+@media (width >= 90rem) {
+  .rd-filters--rules {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr;
+  }
 }
 }
 

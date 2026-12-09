@@ -155,6 +155,11 @@ def short_date(day: date) -> str:
     return f"{day.day:02d} {MONTH_SHORT[day.month - 1].upper()}"
 
 
+def due_text(day: date) -> str:
+    """``mon 07 dec``: lower-case weekday and short date (the Upcoming due-date wording)."""
+    return f"{WEEKDAYS[day.weekday()].lower()} {short_date(day).lower()}"
+
+
 def _numeric_date(day: date) -> str:
     return f"{day.day:02d}/{day.month:02d}/{day.year}"
 

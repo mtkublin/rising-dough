@@ -145,6 +145,11 @@ def deactivate_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> Rec
     return recurring_repo.deactivate_rule(conn, user_id, rule_id)
 
 
+def delete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> None:
+    """Soft-delete a rule with its audit row (one repository mutation); promoted entries stay."""
+    recurring_repo.soft_delete_rule(conn, user_id, rule_id)
+
+
 def upsert_override(
     conn: sqlite3.Connection, user_id: int, data: NewRecurringOverride
 ) -> RecurringOverride:

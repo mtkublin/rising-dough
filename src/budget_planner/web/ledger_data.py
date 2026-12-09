@@ -33,6 +33,7 @@ from budget_planner.services import (
     categories as categories_service,
     fx as fx_service,
     ledger_totals,
+    occurrence_link,
     planned as planned_service,
     recurring as recurring_service,
     recurring_formula as formula_svc,
@@ -377,6 +378,38 @@ def _upcoming_bar(
     return bar, following
 
 
+def _upcoming_filter_keys(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    params: Mapping[str, str],
+    view: upcoming_ledger.UpcomingView,
+    bar: upcoming_view.RangeBar,
+    filters: upcoming_ledger.UpcomingFilters,
+) -> dict[str, object]:
+    """Keys of the filter bar and the no-match state (T-LU16)."""
+    return {
+        "filter_bar": upcoming_view.filter_bar(
+            params,
+            categories_service.list_all(conn, user_id),
+            accounts_service.list_all(conn, user_id),
+        ),
+        "no_match": upcoming_view.no_match(view, bar, filters),
+    }
+
+
+def _upcoming_lookups(
+    conn: sqlite3.Connection, user_id: int, view: upcoming_ledger.UpcomingView
+) -> upcoming_view.Lookups:
+    """Categories, accounts, rules and the linked payments the Upcoming rows read."""
+    cats, accts = _lookups(conn, user_id)
+    rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
+    linked = occurrence_link.linked_transactions(
+        conn, user_id, upcoming_view.promoted_txn_ids(view)
+    )
+    return upcoming_view.Lookups(cats=cats, accts=accts, rules=rules, linked=linked)
+
+
 def upcoming_context(
     conn: sqlite3.Connection,
     user_id: int,
@@ -388,24 +421,25 @@ def upcoming_context(
     """Template keys of the Upcoming view: hero, range bar, day groups, footer, tabs (F3.12a-g)."""
     base_ccy = settings.base_currency
     shown = upcoming_params.parse_upcoming_range(conn, user_id, params, today)
+    filters = upcoming_params.parse_upcoming_filters(params)
     view = upcoming_ledger.build_upcoming(
         conn,
         user_id,
         fx=formula_svc.formula_fx_for(conn, user_id, settings, today),
         range=shown,
-        filters=upcoming_params.parse_upcoming_filters(params),
+        filters=filters,
         today=today,
     )
     bar, following = _upcoming_bar(conn, user_id, params, shown, today)
-    cats, accts = _lookups(conn, user_id)
-    rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
-    look = upcoming_view.Lookups(cats=cats, accts=accts, rules=rules)
+    look = _upcoming_lookups(conn, user_id, view)
+    cats = look.cats
     csv_url, parquet_url = upcoming_view.export_links_for(params)
     count = upcoming_view.item_count(view)
     hero = upcoming_view.upcoming_hero(view, bar, base_ccy)
     return {
         "view": "upcoming",
         "nav_current": "ledger",
+        "new_entry_url": "/add?when=planned&dialog=1",  # Upcoming adds a planned entry (T-LU23)
         "title": hero.label,
         "hero": hero,
         "tabs": ledger_view.ledger_tabs(
@@ -413,7 +447,8 @@ def upcoming_context(
         ),
         "range_bar": bar,
         "day_groups": upcoming_view.day_views(view, today=today, base_currency=base_ccy, look=look),
-        "footer": upcoming_view.footer(view, bar, following),
+        "footer": upcoming_view.footer(view, bar, following, filters.type),
+        **_upcoming_filter_keys(conn, user_id, params=params, view=view, bar=bar, filters=filters),
         "color_rules": upcoming_view.color_rules_of(view, cats),
         "is_empty": count == 0,
         "empty_text": f"Nothing planned or repeating in {bar.name or bar.span}.",
@@ -490,7 +525,11 @@ def render_table_for(
     response = render_context(request, _view_template(view), ctx)
     if request.headers.get(HX_TRIGGER) == FILTER_FORM_ID:
         # A filter change keeps the URL in step, so a reload or Back reopens the same filters.
-        response.headers[HX_PUSH_URL] = ledger_view.ledger_url(view, filters)
+        response.headers[HX_PUSH_URL] = (
+            upcoming_view.upcoming_url(request.query_params)
+            if view == "upcoming"
+            else ledger_view.ledger_url(view, filters)
+        )
     return response
 
 

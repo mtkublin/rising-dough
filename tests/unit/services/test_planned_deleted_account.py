@@ -14,14 +14,22 @@ import pytest
 
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.enums import Cadence
 from budget_planner.domain.money import format_figure
+from budget_planner.domain.periods import UpcomingRange
 from budget_planner.domain.planned import NewPlannedTransaction
-from budget_planner.repositories import accounts as accounts_repo, planned as planned_repo
+from budget_planner.domain.recurring import NewRecurringRule
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    planned as planned_repo,
+    recurring as recurring_repo,
+)
 from budget_planner.services import (
     account_planned as account_planned_svc,
     budget as budget_svc,
     forecast_events,
     recurring as recurring_svc,
+    upcoming_ledger,
 )
 from budget_planner.services.recurring_formula import DATES_ONLY, FormulaFx, formula_fx_for
 from budget_planner.web import ledger_data
@@ -217,3 +225,57 @@ def test_second_users_deleted_account_rows_are_absent_and_do_not_leak(
             format_figure(-DEAD_PLANNED, "PLN", plus=True),
         ]
     )
+
+
+RULE_AMOUNT = 300
+UPCOMING_NOV = UpcomingRange(kind="period", start=MONTH_START, end=MONTH_END)
+
+
+def _upcoming(conn: sqlite3.Connection) -> upcoming_ledger.UpcomingView:
+    return upcoming_ledger.build_upcoming(
+        conn,
+        OWNER_ID,
+        fx=_fx(conn),
+        range=UPCOMING_NOV,
+        filters=upcoming_ledger.UpcomingFilters(),
+        today=WORLD_TODAY,
+    )
+
+
+def test_upcoming_hero_excludes_deleted_account_planned_and_rule_but_list_keeps_rows(
+    conn: sqlite3.Connection, scene: Scene
+) -> None:
+    """ADR-0136: hero totals and counts drop a soft-deleted account; the list keeps its rows."""
+    recurring_repo.create_rule(
+        conn,
+        OWNER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=PLANNED_DAY,
+            category_id=scene.world.owner.category_id,
+            account_id=scene.dead_account_id,
+            default_amount=RULE_AMOUNT,
+        ),
+    )
+    hero = _upcoming(conn).hero
+    assert (hero.out_base, hero.in_base, hero.net_base, hero.still_to_come_base) == (
+        LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT,
+        0,
+        -(LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT),
+        -(LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT),
+    )
+    assert hero.counts.to_come == 3
+    _delete(conn, scene)
+    view = _upcoming(conn)
+    hero = view.hero
+    assert (hero.out_base, hero.in_base, hero.net_base, hero.still_to_come_base) == (
+        LIVE_PLANNED,
+        0,
+        -LIVE_PLANNED,
+        -LIVE_PLANNED,
+    )
+    assert hero.counts.to_come == 1
+    listed = sorted(r.occurrence.amount for d in view.days for r in d.rows)
+    assert listed == sorted([LIVE_PLANNED, DEAD_PLANNED, RULE_AMOUNT])
+    _undo(conn, scene)
+    assert _upcoming(conn).hero.counts.to_come == 3

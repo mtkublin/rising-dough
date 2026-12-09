@@ -332,6 +332,11 @@ def upcoming_row(key: str) -> Locator:
     return by_id(f"upcoming-{key}")
 
 
+def formula_toggle(rule_id: int) -> Locator:
+    """The expand button of a formula row of an Upcoming rule (label flips Show / Hide)."""
+    return role("button", "formula and overrides").inside(recurring_row(rule_id))
+
+
 def upcoming_heads(source: _html.Source) -> list[str]:
     """Group heading rows (OVERDUE · 1 NET 412.00 out) of the Upcoming table, in page order."""
     root = _html.resolve_one(source, upcoming_table)
@@ -357,4 +362,67 @@ def upcoming_rows(source: _html.Source) -> list[tuple[str, str, str, str]]:
         out.append(
             (cell("rd-row__title"), cell("rd-amount"), cell("rd-up-status"), cell("rd-row__sub"))
         )
+    return out
+
+
+# --- T-LU16: Upcoming filters, no-match state, export menu ---------------------
+filter_type = label("type").inside(filters_form)
+filter_account = label("account").inside(filters_form)
+no_match = by_id("upcoming-no-match")
+search_all = role("link", "search all →")
+next_match = by_id("upcoming-next-match")
+empty_state = by_id("upcoming-empty")
+
+
+def selected_option(source: _html.Source, field: Locator) -> str:
+    """The value of the selected ``<option>`` of a filter select ('' = the first, 'all' option)."""
+    select = _html.resolve_one(source, field)
+    chosen = select.find("option", selected=True) or select.find("option")
+    return str(chosen.get("value", "")) if chosen is not None else ""
+
+
+def option_labels(source: _html.Source, field: Locator) -> list[str]:
+    """Labels of the options of a filter select, in order."""
+    return [o.get_text(strip=True) for o in _html.resolve_one(source, field).find_all("option")]
+
+
+def hidden_inputs(source: _html.Source, form: Locator) -> dict[str, str]:
+    """``name -> value`` of the hidden inputs of a form (the range the filters keep)."""
+    root = _html.resolve_one(source, form)
+    return {
+        str(i["name"]): str(i.get("value", ""))
+        for i in root.find_all("input", attrs={"type": "hidden"})
+    }
+
+
+# --- T-LU19: the "paid by existing…" picker -------------------------------------
+paid_by_dialog = by_id("paid-by-dialog")
+paid_by_results = by_id("paid-by-results")
+paid_by_context = by_id("paid-by-ctx")
+paid_by_empty = by_id("paid-by-empty")
+paid_by_error = by_id("paid-by-error")
+paid_by_search = label("find the payment").inside(paid_by_dialog)
+paid_by_link = by_id("paid-by-link")
+
+
+def paid_by_candidates(source: _html.Source) -> list[tuple[str, str, str, str, str]]:
+    """``(date, description, sub, amount, difference)`` of each candidate radio, in list order."""
+    root = _html.resolve_one(source, paid_by_results)
+    out: list[tuple[str, str, str, str, str]] = []
+    for item in root.find_all("label", class_="rd-up-cand"):
+        spans = item.find(class_="rd-up-cand__desc")
+        amount = item.find(class_="rd-up-cand__amt")
+        if not isinstance(spans, Tag) or not isinstance(amount, Tag):
+            raise LookupError("candidate without description or amount")
+        for phone_only in spans.find_all(class_="rd-up-cand__phone-date"):
+            phone_only.decompose()  # the phone repeats the date in the sub line
+        desc, sub = (
+            " ".join(s.get_text(" ").split()) for s in spans.find_all("span", recursive=False)
+        )
+        figure, diff = (
+            " ".join(s.get_text(" ").split()) for s in amount.find_all("span", recursive=False)
+        )
+        date_cell = item.find(class_="rd-up-cand__date")
+        day = " ".join(date_cell.get_text(" ").split()) if isinstance(date_cell, Tag) else ""
+        out.append((day, desc, sub, figure, diff))
     return out

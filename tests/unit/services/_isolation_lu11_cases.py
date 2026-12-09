@@ -42,6 +42,15 @@ def _case_link(conn: sqlite3.Connection, world: World) -> None:
     assert rule.next_due == EXPENSE_RULE_DUE
 
 
+@covers("occurrence_link.linked_transactions")
+def _case_linked_transactions(conn: sqlite3.Connection, world: World) -> None:
+    mine, theirs = world.owner.transaction_id, world.other.transaction_id
+    occurrence_link.link(conn, OWNER_ID, _occ(world), mine)
+    found = occurrence_link.linked_transactions(conn, OWNER_ID, [mine, theirs])
+    assert set(found) == {mine}
+    assert occurrence_link.linked_transactions(conn, OTHER_ID, [mine]) == {}
+
+
 @covers("occurrence_link.unlink")
 def _case_unlink(conn: sqlite3.Connection, world: World) -> None:
     occurrence_link.link(conn, OWNER_ID, _occ(world), world.owner.transaction_id)

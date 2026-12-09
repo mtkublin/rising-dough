@@ -118,14 +118,17 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         },
     )
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {
+    events = json.loads(r.headers["HX-Trigger"])
+    toast = events.pop("toast")
+    assert events == {
         "forecast-stale": True,
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
     }
+    assert toast["message"] == "planned \u00b7 x saved for sun 01 nov"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Planned entry saved"
     row = db.execute(
         "SELECT amount, description FROM planned_transactions ORDER BY id DESC LIMIT 1"
     ).fetchone()

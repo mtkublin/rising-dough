@@ -1,0 +1,24 @@
+{# Plan · rules (T-LU20, canvas PlanRules). Context: rules (plan_rules_view.PlanRulesView), tab, rules_count, base_ccy.
+   Hero: recurring per month (out, in, net). Panel: tabs + new rule, filters, rules by cadence, ended rules.
+   The filters refetch #rules-results and the hero (hx-select-oob) and push the URL. #}
+{% extends "layouts/base.html" %}
+{% block title %}Plan · rules · Rising Dough{% endblock %}
+{% block scripts %}
+  <script type="module"
+          src="{{ url_for('static', path='rd/js/app-plan-rules.js') }}"></script>
+{% endblock %}
+{% block main %}
+  {% include "fragments/plan/rules-hero.html" %}
+  <section class="rd-panel" aria-label="Recurring rules">
+    <div class="rd-plan-head rd-plan-head--rules">
+      {% include "pages/plan/_tabs.html" %}
+      <a class="rd-btn"
+         href="/add?when=repeats&amp;dialog=1"
+         hx-get="/add?when=repeats&amp;dialog=1"
+         hx-target="#modal-root"
+         hx-swap="innerHTML">+ new rule</a>
+    </div>
+    {% include "fragments/plan/rules-filters.html" %}
+    {% include "fragments/plan/rules-results.html" %}
+  </section>
+{% endblock %}

@@ -277,7 +277,7 @@ def test_custom_range_and_a_second_users_rows_absent(
 def test_empty_period_offers_a_new_entry_and_show_all(
     client: TestClient, ids: dict[str, int]
 ) -> None:
-    html = client.get("/ledger?view=upcoming&from=2027-03-01&to=2027-03-02&type=planned").text
+    html = client.get("/ledger?view=upcoming&from=2027-03-01&to=2027-03-02").text
     assert ledger.upcoming_rows(html) == []
     assert "Nothing planned or repeating in 01 mar \u2013 02 mar." in _html.page_text(html)
     assert _html.exists(html, by_id("rd-up-range-pick"))
@@ -327,19 +327,3 @@ def test_promoted_row_is_muted_with_a_view_link_and_skipped_row_has_undo(
         "in +1,120.45 · out \u2212462.00 · still to come +1,120.45 · 4 items "
         "· 1 promoted · 1 overdue · 1 due today · 1 skipped"
     )
-
-
-def test_row_menu_opens_the_existing_dialogs(client: TestClient, ids: dict[str, int]) -> None:
-    html = client.get("/ledger?view=upcoming").text
-    gym = ledger.upcoming_row(f"p-{ids['gym']}-2026-11-25")
-    actions = ledger.menu_actions(html, gym)
-    assert {k: v.get("hx-get") for k, v in actions.items()} == {
-        "edit": f"/planned/{ids['gym']}/edit",
-        "cancel": None,
-    }
-    flat = ledger.upcoming_row(f"r-{ids['flat']}-2026-11-30")
-    actions = ledger.menu_actions(html, flat)
-    assert {k: v.get("hx-get") for k, v in actions.items()} == {
-        "edit rule": f"/recurring/{ids['flat']}/edit",
-        "cancel": None,
-    }

@@ -1,0 +1,13 @@
+{# fragment: plan/rules-hero. Inputs: rules.hero (RulesHero). Swapped out-of-band by the filters (id rules-hero). #}
+<section class="rd-hero" id="rules-hero" aria-labelledby="rules-hero-label">
+  <div class="rd-hero__body">
+    <h1 class="rd-hero__label" id="rules-hero-label">recurring · per month</h1>
+    <p class="rd-hero__figure-row">
+      <span class="rd-hero__figure rd-hero__figure--wide"
+            data-digits="{{ rules.hero.fit.digits }}"
+            data-marks="{{ rules.hero.fit.marks }}"
+            data-signs="{{ rules.hero.fit.signs }}">{{ rules.hero.figure }}</span><span class="rd-hero__unit">{{ rules.hero.unit }}</span>
+    </p>
+    <p class="rd-hero__note">{{ rules.hero.note }}</p>
+  </div>
+</section>
