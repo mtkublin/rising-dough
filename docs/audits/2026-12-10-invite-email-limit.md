@@ -1,0 +1,57 @@
+# Frontend audit 2026-12-10: T-IE05 invite email limit and mail-result message
+
+Item T-IE05 (issue #95), branch `wi/feat/invite-email/T-IE05`, audited at `ce6434dc`.
+Change: per-admin invite-email limit (10 per hour, 30 per day) and a mail-result message
+`p#invite-mail-result[role=status]` in the invite-link dialog (`fragments/forms/invite-link.html`).
+
+Run: `frontend-visual-audit` skill (Playwright via `scripts/audit_frontend.py` DIAGNOSTIC_JS), scratch DBs
+under the session scratchpad (never `data/budget.sqlite`), one uvicorn per state. The failed state uses a
+dependency override of `get_mail_sender` that raises `MailSendError` (scratch wrapper, no repo change).
+Screenshots: `<scratchpad>/shots/<state>__<width>__<theme>.png`, all viewed in the run (dialog open, message
+visible, no clipping of the lede or the link except the finding below).
+
+## Routes
+
+`/settings/users` -> "+ invite by email" -> submit (HTMX invite-link dialog `#dlg-invite-link`), resend from a
+pending row menu, and the no-JS inline card (plain POST, script-less page).
+
+## Results (five diagnostics per row: horizontalScroll, overflowingElements, duplicateIds, consoleErrors, requestFailures)
+
+| State | 1440 light/dark | 1024 light/dark | 375 light/dark | Diagnostics | Message check |
+|-------|-----------------|-----------------|----------------|-------------|---------------|
+| page `/settings/users` | light | - | - | 0 0 0 0 0 | n/a |
+| off (default) | yes/yes | yes/yes | yes/yes | 0 0 0 0 0 | no message; lede "Hand it to <email> yourself (no email is sent)." |
+| sent | yes/yes | yes/yes | yes/yes | 0 0 0 0 0 | "Email sent to <email>. Ask them to check spam if it does not arrive." |
+| sent, 254-char email | yes/yes | yes/yes | yes/yes | 0 0 0 0 0 | text equal; see finding 1 |
+| failed (forced sender) | yes/yes | yes/yes | yes/yes | 0 0 0 0 0 | "Could not send the email. The invite is still valid: copy the link and send it yourself." |
+| over limit (11th in an hour) | yes/yes | yes/yes | yes/yes | 0 0 0 0 0 | "You have reached the invite email limit. The invite is still valid: copy the link and send it yourself." |
+| over limit, 254-char email | light | light | light | 0 0 0 0 0 | text equal; see finding 1 |
+| resend, sent | light | light | light | 0 0 0 0 0 | sent message |
+| resend, over limit | light | - | - | 0 0 0 0 0 | limit message |
+| no-JS inline card, sent and limit | light | - | light | 0 0 0 0 0 | message in `p#invite-mail-result` (count 1, role status) |
+
+Totals: 42 captures, horizontalScroll=0, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0
+(the diagnostics read 0 for the long-email rows too, so they do not detect finding 1).
+
+## Step 3b
+
+- Swap targets: every `hx-target` on the page and in the create dialog is `#modal-root`, count 1 before and after the swap.
+- Failing saves: with the create POST forced to 404, 409 and 500 the dialog stays open, shows a visible
+  "not found / changed in the meantime / something went wrong" error and no link dialog opens. Ok.
+- Template logic: the template diff (`invite-link.html`) adds only `{% if mail_message %}`; no `float`, `/ 100`,
+  `* 100`, `set`. The text is built in `web/invites_admin.py::mail_message`; the rendered strings equal it in every state.
+- Duplicate ids after the swap: 0. Exactly one `p#invite-mail-result` when a message exists, none when off.
+- No money values on these routes.
+
+## Findings
+
+1. Layout, blocking: at 1440 and 375 with a 254-char email the invite-link dialog (bottom sheet) content does not wrap.
+   The title `invite link · <email>`, the mail-result message and the unbroken email token are clipped at the
+   left edge of the viewport (readable text is cut off). Seen in `invite-sent-long__375__light.png` and
+   `invite-limit-long__375__light.png`. Measured (1440 and 375): `#invite-mail-result` has `overflow-wrap: normal`,
+   scrollWidth 2142 in a 412 px (327 px at 375) box; the dialog title is 2134 px wide; the link `output` wraps correctly
+   (`overflow-wrap: anywhere`). The dialog sits at left -1240 (-1815 at 375), so the text is off screen. The diagnostics do not flag it (dialog is a top-layer element). Fix:
+   `overflow-wrap: anywhere` on `.rd-dialog__lede` (message and lede) and the dialog title; the title overflow
+   is pre-existing for long emails but the new message shares the cause.
+2. Failed state was verified by a forced sender in a scratch app, not in the shipped app (no failing sender is
+   reachable until T-IE04); the integration tests cover the same text.
