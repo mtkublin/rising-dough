@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control, normalise_name
+from tests.e2e.crawl.dom import Control, normalise_name, picker_year
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -186,7 +186,10 @@ def crawl_page(
         # run but not inventoried per page: whether a page activates the shell
         # control depends on run order, and the inventory must not.
         if via is None or not via.shell:
-            entry = control.inventory(normalise_name(via.name) if via else None)
+            entry = control.inventory(
+                normalise_name(via.name) if via else None,
+                year=picker_year(via.name) if via else None,
+            )
             reason = skip_reason(control)
             if reason:
                 entry["skipped"] = reason
@@ -285,9 +288,21 @@ def test_normalise_month_label() -> None:
     assert normalise_name("December 2026 \u25be") == "{month} \u25be"
     assert normalise_name("2026 \u25be") == "{year} \u25be"
     assert normalise_name("2027 \u25be") == "{year} \u25be"
-    assert normalise_name("2026") == "{year}"
     assert normalise_name("Paid in 2026") == "Paid in 2026"
     assert normalise_name("Jan") == "Jan"
+
+
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_year_picker_inventory_is_clock_independent(year: int) -> None:
+    """AC4 evidence: the picker at 2026 and at 2027 yield the same inventory keys."""
+    trigger = f"{year} ▾"
+    assert picker_year(trigger) == year
+    assert normalise_name(trigger) == "{year} ▾"
+    options = [normalise_name(str(y), year=year) for y in (year - 1, year, year + 1)]
+    assert options == ["{year-1}", "{year}", "{year+1}"]
+    # A year outside the window is not folded into a placeholder: drift stays visible.
+    assert normalise_name(str(year + 2), year=year) == str(year + 2)
+    assert normalise_name(str(year)) == str(year)
 
 
 def test_inventory_covers_exactly_the_pages() -> None:

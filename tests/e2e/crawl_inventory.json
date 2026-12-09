@@ -1264,6 +1264,18 @@
     },
     {
       "kind": "link",
+      "name": "{year+1}",
+      "target": "/plan?tab=year&year={n}",
+      "via": "{year} \u25be"
+    },
+    {
+      "kind": "link",
+      "name": "{year-1}",
+      "target": "/plan?tab=year&year={n}",
+      "via": "{year} \u25be"
+    },
+    {
+      "kind": "link",
       "name": "{year}",
       "target": "/plan?tab=year&year={n}",
       "via": "{year} \u25be"

@@ -141,6 +141,7 @@ _MONTH = re.compile(r"\d{4}-\d{2}(?!\d)")
 _MONTH_YEAR = re.compile(rf"{_MONTHS}\.? \d{{4}}")
 # The year-picker trigger ("2026 ▾") and its bare-year options ("2026") move with the calendar.
 _YEAR_PICKER = re.compile(r"\b(19|20)\d{2}\b(?= ▾)")
+_YEAR_PICKER_VALUE = re.compile(r"\b(?:19|20)\d{2}\b(?= ▾)")
 _YEAR_OPTION = re.compile(r"(19|20)\d{2}")
 # The redesigned pages upper-case dates ("29 NOV"), so match the month name case-insensitively.
 _DAY_MONTH = re.compile(rf"\b\d{{1,2}} {_MONTHS}\b|\b{_MONTHS} \d{{1,2}}\b", re.IGNORECASE)
@@ -158,9 +159,23 @@ def normalise_target(target: str) -> str:
     return _QUERY_NUM.sub("={n}", out)
 
 
-def normalise_name(name: str) -> str:
+def picker_year(label: str) -> int | None:
+    """The year a year-picker trigger shows ("2026 ▾" -> 2026), read from the app, not the clock."""
+    found = _YEAR_PICKER_VALUE.search(label)
+    return int(found.group(0)) if found else None
+
+
+def normalise_name(name: str, *, year: int | None = None) -> str:
+    """Map dynamic labels to placeholders.
+
+    With ``year`` (the picker's own year), a bare-year option becomes ``{year-1}``,
+    ``{year}`` or ``{year+1}``; any other year stays literal so drift stays visible.
+    """
     if _YEAR_OPTION.fullmatch(name):
-        return "{year}"
+        offset = None if year is None else int(name) - year
+        if offset not in (-1, 0, 1):
+            return name
+        return "{year}" if offset == 0 else f"{{year{offset:+d}}}"
     out = _DATE.sub("{date}", name)
     out = _MONTH_YEAR.sub("{month}", out)
     out = _YEAR_PICKER.sub("{year}", out)
@@ -190,10 +205,10 @@ class Control:
     def key(self) -> tuple[str, str, str]:
         return (self.kind, self.name, self.target)
 
-    def inventory(self, via: str | None = None) -> dict[str, Any]:
+    def inventory(self, via: str | None = None, *, year: int | None = None) -> dict[str, Any]:
         entry: dict[str, Any] = {
             "kind": self.kind,
-            "name": normalise_name(self.name),
+            "name": normalise_name(self.name, year=year),
             "target": normalise_target(self.target),
         }
         if self.destructive:
