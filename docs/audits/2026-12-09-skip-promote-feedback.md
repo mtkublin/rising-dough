@@ -31,3 +31,14 @@ light 1440 ledger-skipped (toast "Skipped 13 DEC" with undo), dark 1024 promote-
 ## Findings
 
 None blocking. Note: /today skip flash has no date or undo (unchanged route copy).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today[skip flash, error flash scrolled and in view], /ledger?view=upcoming[skip toast, stale promote] x 1440/1024/375 x light/dark (re-run at b29318f3, scratch DB; shots in the reviewer's scratchpad `uir41/shots/`)
+FINDINGS:
+  - none. /today skip now flashes "Skipped 12 DEC" (was "Next occurrence skipped"), matching the ledger toast "Skipped 13 DEC" and the confirm "Skip 12 DEC?". Stale promote: focus on the date field, aria-describedby="field-promotion", error legible in dark. Flash scroll: smooth by default, instant under reduced motion, no move when in view. All five signals 0 in 6 sweeps.
+SUGGESTIONS:
+  - The /today flash has no undo while the ledger toast has one; consider the same undo on both.
+  - The re-rendered date field is aria-invalid though it now holds the valid next date; describedby alone may read better.
+VERDICT: PASS
