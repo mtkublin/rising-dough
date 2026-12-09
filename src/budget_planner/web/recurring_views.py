@@ -428,19 +428,6 @@ def render_formula_result(
     )
 
 
-def render_created(request: Request) -> Response:
-    """A saved rule: the dialog closes and flashes; refetch on the ledger, reload elsewhere."""
-    html = saved_response(
-        request,
-        None,
-        {},
-        message="Recurring rule saved",
-        events=(Event.FORECAST_STALE, Event.LEDGER_STALE),
-    )
-    refresh_unless_on(request, html, LEDGER_PATH)
-    return html
-
-
 def _month_link(rule_id: int, year: int, month: int, delta: int) -> str:
     """Dialog URL of the month ``delta`` months from ``(year, month)`` (the stepper's links)."""
     shifted_year, shifted_month = shift_month(year, month, delta)

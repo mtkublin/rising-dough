@@ -130,14 +130,17 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         },
     )
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {
+    events = json.loads(r.headers["HX-Trigger"])
+    toast = events.pop("toast")
+    assert events == {
         "forecast-stale": True,
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
     }
+    assert toast["message"] == "repeats \u00b7 Rent saved \u00b7 first on tue 01 dec"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Recurring rule saved"
     row = db.execute(
         "SELECT id, default_amount FROM recurring_rules ORDER BY id DESC LIMIT 1"
     ).fetchone()
