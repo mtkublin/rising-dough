@@ -16,7 +16,7 @@ from playwright.sync_api import Route, expect
 
 from tests.e2e.journeys._world import World, days_from_today
 from tests.e2e.ui_actions import choose_account, choose_category, open_new_entry
-from tests.ui_map import edit_dialogs, entries, ledger
+from tests.ui_map import edit_dialogs, entries, ledger, rd_shell
 from tests.ui_map.locator import Locator, by_id, label
 
 pytestmark = pytest.mark.e2e
@@ -320,8 +320,10 @@ def test_failed_formula_load_collapses_the_row_and_the_next_click_retries(world:
         "UPDATE recurring_rules SET amount_formula = ? WHERE id = ?", (json.dumps(formula), rule)
     )
     failing = True
+    requests: list[str] = []
 
     def answer(route: Route) -> None:
+        requests.append(route.request.url)
         if failing:
             route.fulfill(status=500, body="boom")
         else:
@@ -330,11 +332,15 @@ def test_failed_formula_load_collapses_the_row_and_the_next_click_retries(world:
     world.page.route(f"**/ledger/upcoming/formula/{rule}?*", answer)
     world.goto("/ledger?view=upcoming")
     toggle = world.find(ledger.formula_toggle(rule))
-    toggle.click()
-    expect(toggle).to_have_attribute("aria-expanded", "false")
     panel = world.find(by_id(f"formula-upcoming-r-{rule}-{days_from_today(2)}"))
-    expect(panel).to_be_hidden()
-    failing = False
     toggle.click()
+    # the 500 shows the error flash, then the row is closed again (not left open and empty)
+    expect(world.find(rd_shell.flash_region)).to_contain_text("Something went wrong")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(panel).to_be_hidden()
+    assert len(requests) == 1
+    failing = False
+    toggle.click()  # the very next click fetches and opens: no extra closing click first
     expect(toggle).to_have_attribute("aria-expanded", "true")
     expect(panel).to_contain_text("FORMULA")
+    assert len(requests) == 2

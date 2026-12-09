@@ -36,6 +36,11 @@ horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, 
 
 Verdict: CLEAN on the blocking signals; finding 1 is a polish note.
 
+## Design deviations
+
+1. Result line keeps the category names: "19 % x 16,213.97 Salary - 19 % x 0.00 Bank fees = 3,080.65 PLN" where the board reads "19 % x 16,213.97 - 19 % x 0.00 = 3,080.65 PLN". Reason: feature #474 states the derivation with the names ("19 % x 16,213.97 Salary - 19 % x 0.00 Bank fees = 3,080.65"); orchestrator decision, the figures are the same.
+2. Source lines read "<categories> . this month <sum>" (one line per formula term) where the board reads "Salary . sat 07 nov 16,213.97" / "Side Income . no occurrences 0.00" (one line per category with the occurrence date). Reason: data limit, `formula_breakdown` returns one source sum per term, not the source occurrences or their dates; showing them needs a new per-category occurrence read, left out of this item. The sums equal the service values.
+
 ## UI review
 Reviewed at 89071985 (includes the retry fix 89071985). Second render under the heavy lock on a scratch DB (formula rules with and without override), 18 captures (3 states x 1440/1024/375 x light/dark): horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0 in all; ids and swap targets (#modal-root, one `#formula-upcoming-r-*-slot` per row) checked again after the swap. Shots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu18r/shots/`.
 LAYERS design-system=on: base-ui=on handoff=none
