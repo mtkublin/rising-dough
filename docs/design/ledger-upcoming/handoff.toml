@@ -46,24 +46,32 @@ artboard = "UpcomingEmpty.dc.html"
 page = "pages/ledger/upcoming--empty.html"
 viewport = 1440
 theme = "dark"
+region = [80, 88]
+selector = "section.rd-panel"
 
 [[board]]
 artboard = "UpcomingEmpty.light.dc.html"
 page = "pages/ledger/upcoming--empty.html"
 viewport = 1440
 theme = "light"
+region = [80, 88]
+selector = "section.rd-panel"
 
 [[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/ledger/upcoming--no-match.html"
 viewport = 1440
 theme = "dark"
+region = [79, 1230]
+selector = ".rd-empty"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/ledger/upcoming--no-match.html"
 viewport = 1440
 theme = "light"
+region = [79, 1230]
+selector = ".rd-empty"
 
 [[board]]
 artboard = "UpcomingPhone.dc.html"
@@ -90,18 +98,6 @@ viewport = 1440
 theme = "light"
 
 [[board]]
-artboard = "UpcomingPhoneLink.dc.html"
-page = "pages/ledger/upcoming--phone-link.html"
-viewport = 375
-theme = "dark"
-
-[[board]]
-artboard = "UpcomingPhoneLink.light.dc.html"
-page = "pages/ledger/upcoming--phone-link.html"
-viewport = 375
-theme = "light"
-
-[[board]]
 artboard = "PlanRules.dc.html"
 page = "pages/plan/rules.html"
 viewport = 1440
@@ -110,18 +106,6 @@ theme = "dark"
 [[board]]
 artboard = "PlanRules.light.dc.html"
 page = "pages/plan/rules.html"
-viewport = 1440
-theme = "light"
-
-[[board]]
-artboard = "PlanRules.dc.html"
-page = "pages/plan/rules--expanded.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "PlanRules.light.dc.html"
-page = "pages/plan/rules--expanded.html"
 viewport = 1440
 theme = "light"
 
@@ -130,578 +114,566 @@ artboard = "UpcomingEmpty.dc.html"
 page = "pages/plan/rules--empty.html"
 viewport = 1440
 theme = "dark"
+region = [80, 482]
+selector = "section.rd-panel"
 
 [[board]]
 artboard = "UpcomingEmpty.light.dc.html"
 page = "pages/plan/rules--empty.html"
 viewport = 1440
 theme = "light"
+region = [80, 482]
+selector = "section.rd-panel"
 
 [[board]]
-artboard = "UpcomingPhone.dc.html"
-page = "pages/plan/rules--phone.html"
-viewport = 375
-theme = "dark"
-
-[[board]]
-artboard = "UpcomingPhone.light.dc.html"
-page = "pages/plan/rules--phone.html"
-viewport = 375
-theme = "light"
-
-[[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/overlays/period-picker--range.html"
 viewport = 1440
 theme = "dark"
+region = [80, 121]
+selector = ".rd-period-pick"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/overlays/period-picker--range.html"
 viewport = 1440
 theme = "light"
+region = [80, 121]
+selector = ".rd-period-pick"
 
 [[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/overlays/upcoming-type-filter.html"
 viewport = 1440
 theme = "dark"
+region = [455, 120]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/overlays/upcoming-type-filter.html"
 viewport = 1440
 theme = "light"
+region = [455, 120]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/row-menu--upcoming-recurring.html"
 viewport = 1440
 theme = "dark"
+region = [80, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-recurring.html"
 viewport = 1440
 theme = "light"
+region = [80, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/row-menu--upcoming-planned.html"
 viewport = 1440
 theme = "dark"
+region = [326, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-planned.html"
 viewport = 1440
 theme = "light"
+region = [326, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/overlays/row-menu--upcoming-promoted.html"
 viewport = 1440
 theme = "dark"
+region = [553, 662]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-promoted.html"
 viewport = 1440
 theme = "light"
+region = [553, 662]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/overlays/row-menu--upcoming-skipped.html"
 viewport = 1440
 theme = "dark"
+region = [787, 662]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-skipped.html"
 viewport = 1440
 theme = "light"
+region = [787, 662]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
 viewport = 1440
 theme = "dark"
+region = [558, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
 viewport = 1440
 theme = "light"
+region = [558, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/row-menu--upcoming-linked-planned.html"
 viewport = 1440
 theme = "dark"
+region = [839, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-linked-planned.html"
 viewport = 1440
 theme = "light"
+region = [839, 1771]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "PlanRules.dc.html"
+artboard = "UpcomingPieces.dc.html"
 page = "pages/overlays/row-menu--rule.html"
 viewport = 1440
 theme = "dark"
+region = [1019, 662]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "PlanRules.light.dc.html"
+artboard = "UpcomingPieces.light.dc.html"
 page = "pages/overlays/row-menu--rule.html"
 viewport = 1440
 theme = "light"
+region = [1019, 662]
+selector = ".rd-menu:visible"
+
+[[board]]
+artboard = "UpcomingPieces.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "dark"
+region = [80, 931]
+selector = ".rd-toast >> nth=0"
+
+[[board]]
+artboard = "UpcomingPieces.light.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "light"
+region = [80, 931]
+selector = ".rd-toast >> nth=0"
+
+[[board]]
+artboard = "UpcomingPieces.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "dark"
+region = [80, 991]
+selector = ".rd-toast >> nth=1"
+
+[[board]]
+artboard = "UpcomingPieces.light.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "light"
+region = [80, 991]
+selector = ".rd-toast >> nth=1"
+
+[[board]]
+artboard = "UpcomingPieces.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "dark"
+region = [80, 1051]
+selector = ".rd-toast >> nth=2"
+
+[[board]]
+artboard = "UpcomingPieces.light.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "light"
+region = [80, 1051]
+selector = ".rd-toast >> nth=2"
+
+[[board]]
+artboard = "UpcomingPieces.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "dark"
+region = [80, 1107]
+selector = ".rd-toast >> nth=3"
+
+[[board]]
+artboard = "UpcomingPieces.light.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "light"
+region = [80, 1107]
+selector = ".rd-toast >> nth=3"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/toasts--upcoming.html"
 viewport = 1440
 theme = "dark"
+region = [80, 2083]
+selector = ".rd-toast >> nth=4"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/toasts--upcoming.html"
 viewport = 1440
 theme = "light"
+region = [80, 2083]
+selector = ".rd-toast >> nth=4"
+
+[[board]]
+artboard = "UpcomingPaidBy.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "dark"
+region = [80, 2139]
+selector = ".rd-toast >> nth=5"
+
+[[board]]
+artboard = "UpcomingPaidBy.light.dc.html"
+page = "pages/overlays/toasts--upcoming.html"
+viewport = 1440
+theme = "light"
+region = [80, 2139]
+selector = ".rd-toast >> nth=5"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/paid-by.html"
 viewport = 1440
 theme = "dark"
+region = [80, 120]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/paid-by.html"
 viewport = 1440
 theme = "light"
+region = [80, 120]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/paid-by--search.html"
 viewport = 1440
 theme = "dark"
+region = [672, 119]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/paid-by--search.html"
 viewport = 1440
 theme = "light"
+region = [672, 119]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/paid-by--empty.html"
 viewport = 1440
 theme = "dark"
+region = [80, 947]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/paid-by--empty.html"
 viewport = 1440
 theme = "light"
+region = [80, 947]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.dc.html"
 page = "pages/overlays/paid-by--error.html"
 viewport = 1440
 theme = "dark"
+region = [672, 947]
+selector = "dialog[open]"
 
 [[board]]
 artboard = "UpcomingPaidBy.light.dc.html"
 page = "pages/overlays/paid-by--error.html"
 viewport = 1440
 theme = "light"
+region = [672, 947]
+selector = "dialog[open]"
 
 [[board]]
-artboard = "UpcomingPhone.dc.html"
+artboard = "UpcomingPhoneLink.dc.html"
 page = "pages/overlays/paid-by--phone.html"
 viewport = 375
 theme = "dark"
+region = [0, 607]
+selector = "dialog[open]"
 
 [[board]]
-artboard = "UpcomingPhone.light.dc.html"
+artboard = "UpcomingPhoneLink.light.dc.html"
 page = "pages/overlays/paid-by--phone.html"
 viewport = 375
 theme = "light"
+region = [0, 607]
+selector = "dialog[open]"
 
 [[board]]
-artboard = "UpcomingPhone.dc.html"
+artboard = "UpcomingPhoneLink.dc.html"
 page = "pages/overlays/row-menu--upcoming-phone.html"
 viewport = 375
 theme = "dark"
+region = [0, 58]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPhone.light.dc.html"
+artboard = "UpcomingPhoneLink.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-phone.html"
 viewport = 375
 theme = "light"
+region = [0, 58]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPhone.dc.html"
+artboard = "UpcomingPhoneLink.dc.html"
 page = "pages/overlays/row-menu--upcoming-phone-linked.html"
 viewport = 375
 theme = "dark"
+region = [0, 1483]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPhone.light.dc.html"
+artboard = "UpcomingPhoneLink.light.dc.html"
 page = "pages/overlays/row-menu--upcoming-phone-linked.html"
 viewport = 375
 theme = "light"
+region = [0, 1483]
+selector = ".rd-menu:visible"
 
 [[board]]
-artboard = "UpcomingPaidBy.dc.html"
+artboard = "CategoryLinks.dc.html"
 page = "pages/overlays/delete-account--blocked-planned-rules.html"
 viewport = 1440
 theme = "dark"
+region = [632, 116]
+selector = "dialog[open]"
 
 [[board]]
-artboard = "UpcomingPaidBy.light.dc.html"
+artboard = "CategoryLinks.light.dc.html"
 page = "pages/overlays/delete-account--blocked-planned-rules.html"
 viewport = 1440
 theme = "light"
-
-[[board]]
-artboard = "PlanRules.dc.html"
-page = "pages/overlays/delete-rule.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "PlanRules.light.dc.html"
-page = "pages/overlays/delete-rule.html"
-viewport = 1440
-theme = "light"
+region = [632, 116]
+selector = "dialog[open]"
 
 [[deviation]]
-id = 4
+id = 10
+page = "pages/ledger/upcoming--phone-link.html"
+no_board = true
+reason = "the canvas draws the phone paid-by flow as three stacked pieces (action sheet, paid-by sheet, linked action sheet), each its own overlay page here; the phone list with a linked row has no artboard of its own."
+
+[[deviation]]
+id = 11
+page = "pages/plan/rules--phone.html"
+no_board = true
+reason = "the canvas has no phone board for Rules; the page is derived from ledger/upcoming--phone (rows with the state in the sub line, the row menu opens the action sheet)."
+
+[[deviation]]
+id = 12
+page = "pages/plan/rules--expanded.html"
+no_board = true
+reason = "the PlanRules board draws Salary and Taxes open (that is plan/rules); this state, only the Taxes formula rule open, is not drawn on the canvas."
+
+[[deviation]]
+id = 13
+page = "pages/overlays/delete-rule.html"
+no_board = true
+reason = "the canvas has no board for the delete-rule confirmation; it follows the delete-account confirm dialog (CategoryLinks) and the Rules page."
+
+[[deviation]]
+id = 9
 page = "pages/ledger/upcoming--empty.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.3783
-cluster = 10000000
+reason = "The canvas piece is a stand-alone card (1200 px wide, or 520 px for no-match); the page screenshots the whole panel (1280 px, or the full-width card), so the width and the left offsets differ."
+ratio = 0.092
+cluster = 34610
 
 [[deviation]]
-id = 4
+id = 2
+page = "pages/ledger/upcoming--linked.html"
+reason = "Open row menus are native popovers placed under the row button by row-menu.js; the canvas draws them as static rd-menu--static in up-menu-anchor (not shipped), so the menu pixels differ."
+ratio = 0.028
+cluster = 37200
+
+[[deviation]]
+id = 9
 page = "pages/ledger/upcoming--no-match.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.4222
-cluster = 10000000
+reason = "The canvas piece is a stand-alone card (1200 px wide, or 520 px for no-match); the page screenshots the whole panel (1280 px, or the full-width card), so the width and the left offsets differ."
+ratio = 0.62
+cluster = 98850
 
 [[deviation]]
 id = 3
 page = "pages/ledger/upcoming--phone.html"
 reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
-ratio = 0.0072
-cluster = 10000000
-
-[[deviation]]
-id = 1
-page = "pages/ledger/upcoming--linked.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.028
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/ledger/upcoming--linked.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/ledger/upcoming--phone-link.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.8135
-cluster = 10000000
-
-[[deviation]]
-id = 6
-page = "pages/plan/rules--expanded.html"
-reason = "plan/rules--expanded has the Taxes formula rule open and Salary collapsed; the PlanRules board draws both open."
-ratio = 0.3144
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/plan/rules--empty.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.3776
-cluster = 10000000
-
-[[deviation]]
-id = 3
-page = "pages/plan/rules--phone.html"
-reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
-ratio = 0.268
-cluster = 10000000
-
-[[deviation]]
-id = 5
-page = "pages/plan/rules--phone.html"
-reason = "No phone board for Rules: the page is derived from ledger/upcoming--phone (rows with the state in the sub line, the row menu opens the action sheet)."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/period-picker--range.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.4323
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/upcoming-type-filter.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.4223
-cluster = 10000000
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-recurring.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4145
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-recurring.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-recurring.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-planned.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4135
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-planned.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-planned.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-promoted.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4134
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-promoted.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-promoted.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-skipped.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4376
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-skipped.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-skipped.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4502
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-linked-planned.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.4199
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-linked-planned.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-linked-planned.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--rule.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.0214
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--rule.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/toasts--upcoming.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 0.4431
-cluster = 10000000
-
-[[deviation]]
-id = 1
-page = "pages/overlays/paid-by.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9749
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/paid-by.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/paid-by--search.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9822
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/paid-by--search.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/paid-by--empty.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9784
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/paid-by--empty.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/paid-by--error.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9676
-cluster = 10000000
-
-[[deviation]]
-id = 4
-page = "pages/overlays/paid-by--error.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/paid-by--phone.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9203
-cluster = 10000000
-
-[[deviation]]
-id = 3
-page = "pages/overlays/paid-by--phone.html"
-reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/paid-by--phone.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-phone.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9067
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-phone.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 3
-page = "pages/overlays/row-menu--upcoming-phone.html"
-reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-phone.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-
-[[deviation]]
-id = 1
-page = "pages/overlays/row-menu--upcoming-phone-linked.html"
-reason = "upcoming.css maps the canvas raw sizes without a token to the nearest size tokens: 880 px detail grid to --layout-reading (820), 360 px candidate list to --size-picker-list (300), 92 px candidate date column to --size-pct (96), 220 px row menu to the base --size-menu (200); menus and candidates differ by those pixels."
-ratio = 0.9793
-cluster = 10000000
-
-[[deviation]]
-id = 2
-page = "pages/overlays/row-menu--upcoming-phone-linked.html"
-reason = "Row menus are native popovers placed under the row button by row-menu.js (the base behaviour); the canvas draws them as static rd-menu--static inside up-menu-anchor, which the package does not ship."
-
-[[deviation]]
-id = 3
-page = "pages/overlays/row-menu--upcoming-phone-linked.html"
-reason = "The phone page keeps the base fixed tab bar; the canvas draws the tab bar in flow under the list (rd-tabbar--static) with extra bottom space."
-
-[[deviation]]
-id = 4
-page = "pages/overlays/row-menu--upcoming-phone-linked.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
+ratio = 0.008
+cluster = 3310
 
 [[deviation]]
 id = 4
 page = "pages/overlays/delete-account--blocked-planned-rules.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 1.0
-cluster = 10000000
+reason = "The base rd-dialog is 520 px wide (rd-dialog--sm 440 px); the canvas piece is 560 px (340 px), so hero, rows and buttons reflow and text sits at other x."
+ratio = 0.367
+cluster = 39030
 
 [[deviation]]
 id = 4
-page = "pages/overlays/delete-rule.html"
-reason = "The canvas draws this piece on a pieces board (dashed up-anno labels, up-board and up-piece layout, neighbouring pieces); the package draws it as a real page with the piece open on its screen, so the board only matches in size and chrome."
-ratio = 1.0
-cluster = 10000000
+page = "pages/overlays/paid-by--empty.html"
+reason = "The base rd-dialog is 520 px wide (rd-dialog--sm 440 px); the canvas piece is 560 px (340 px), so hero, rows and buttons reflow and text sits at other x."
+ratio = 0.159
+cluster = 11170
+
+[[deviation]]
+id = 4
+page = "pages/overlays/paid-by--error.html"
+reason = "The base rd-dialog is 520 px wide (rd-dialog--sm 440 px); the canvas piece is 560 px (340 px), so hero, rows and buttons reflow and text sits at other x."
+ratio = 0.225
+cluster = 30190
+
+[[deviation]]
+id = 5
+page = "pages/overlays/paid-by--phone.html"
+reason = "The canvas draws the phone sheets as 343 px cards inset 16 px; the page sheet is the base full-bleed 375 px bottom sheet, so every line shifts 16 px."
+ratio = 0.482
+cluster = 46460
+
+[[deviation]]
+id = 4
+page = "pages/overlays/paid-by--search.html"
+reason = "The base rd-dialog is 520 px wide (rd-dialog--sm 440 px); the canvas piece is 560 px (340 px), so hero, rows and buttons reflow and text sits at other x."
+ratio = 0.178
+cluster = 11170
+
+[[deviation]]
+id = 4
+page = "pages/overlays/paid-by.html"
+reason = "The base rd-dialog is 520 px wide (rd-dialog--sm 440 px); the canvas piece is 560 px (340 px), so hero, rows and buttons reflow and text sits at other x."
+ratio = 0.217
+cluster = 37900
+
+[[deviation]]
+id = 8
+page = "pages/overlays/period-picker--range.html"
+reason = "The canvas range picker is 340 px wide and 470 px tall; the page maps its raw sizes to --size-picker-list and the base period picker (301 x 434 px)."
+ratio = 0.128
+cluster = 6300
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--rule.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.082
+cluster = 1070
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-linked-planned.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.121
+cluster = 1070
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-linked-recurring.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.083
+cluster = 1070
+
+[[deviation]]
+id = 5
+page = "pages/overlays/row-menu--upcoming-phone-linked.html"
+reason = "The canvas draws the phone sheets as 343 px cards inset 16 px; the page sheet is the base full-bleed 375 px bottom sheet, so every line shifts 16 px."
+ratio = 0.174
+cluster = 12540
+
+[[deviation]]
+id = 5
+page = "pages/overlays/row-menu--upcoming-phone.html"
+reason = "The canvas draws the phone sheets as 343 px cards inset 16 px; the page sheet is the base full-bleed 375 px bottom sheet, so every line shifts 16 px."
+ratio = 0.149
+cluster = 18970
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-planned.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.186
+cluster = 4370
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-promoted.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.163
+cluster = 2720
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-recurring.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.123
+cluster = 1460
+
+[[deviation]]
+id = 6
+page = "pages/overlays/row-menu--upcoming-skipped.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.153
+cluster = 3700
 
 [[deviation]]
 id = 7
-page = "pages/overlays/delete-rule.html"
-reason = "overlays/delete-rule (delete confirmation of a rule, D2) has no board; it follows the delete-account confirm dialog on the Rules page and is mapped to the PlanRules board for the backdrop."
+page = "pages/overlays/toasts--upcoming.html"
+reason = "The canvas toasts are a fixed 441 px with the action pill after the text; the page toasts hug their text (331 to 371 px), so the pill and the tail differ."
+ratio = 0.534
+cluster = 9970
+
+[[deviation]]
+id = 6
+page = "pages/overlays/upcoming-type-filter.html"
+reason = "The page menu is the base rd-menu (rows from --size-control-sm, 1 px taller than the canvas piece), so item rows sit 1 px lower and every text line differs."
+ratio = 0.071
+cluster = 910
+
+[[deviation]]
+id = 9
+page = "pages/plan/rules--empty.html"
+reason = "The canvas piece is a stand-alone card (1200 px wide, or 520 px for no-match); the page screenshots the whole panel (1280 px, or the full-width card), so the width and the left offsets differ."
+ratio = 0.065
+cluster = 30270

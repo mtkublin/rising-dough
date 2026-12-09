@@ -56,6 +56,8 @@ LAYOUT: Final = ("README.md", "index.html", "components.html", "pages")
 README_SECTIONS: Final = ("Source", "What changed", "Deviations", "Not in this package")
 PARITY_RATIO: Final = 0.001  # page-wide limit (ui-harness.md "Handoff comparison rules")
 VIEWPORT_HEIGHT: Final = 900
+PIECE_VIEWPORT_HEIGHT: Final = 2400
+SETTLE_MS: Final = 1500  # a script-opened menu or dialog finishes fading in before the screenshot
 MAX_SHOWN: Final = 20  # problems printed per check
 TEXT_SUFFIXES: Final = (".html", ".css", ".js", ".svg")
 _COLOUR: Final = re.compile(
@@ -102,6 +104,11 @@ class Board:
     page: str
     viewport: int
     theme: str
+    # A pieces board draws many pieces on one artboard: ``region`` crops the artboard to the piece
+    # (x, y, width, height; width and height 0 = the size of the page element, so a size
+    # difference shows as differing pixels) and ``selector`` screenshots the page element.
+    region: tuple[int, int, int, int] | None = None
+    selector: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,6 +119,7 @@ class Manifest:
     boards: tuple[Board, ...]
     ratios: Mapping[str, float] = field(default_factory=dict)  # page -> deviation tolerance
     clusters: Mapping[str, int] = field(default_factory=dict)  # page -> deviation cluster cap
+    no_board: frozenset[str] = frozenset()  # pages the canvas does not draw (declared, with reason)
 
 
 def _deviation_clusters(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> dict[str, int]:
@@ -126,6 +134,28 @@ def _deviation_clusters(rows: Iterable[Mapping[str, Any]], problems: list[str]) 
         else:
             clusters[str(d["page"])] = cap
     return clusters
+
+
+def _region(raw: Any) -> tuple[int, int, int, int] | None:
+    """``[x, y, width, height]``, or ``[x, y]`` (size of the page element); else ``None``."""
+    ok = isinstance(raw, list) and len(raw) in (2, 4)
+    if not ok or not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in raw):
+        return None
+    x, y, w, h = [*raw, 0, 0][:4]
+    return (x, y, w, h) if (w > 0) == (h > 0) else None
+
+
+def _no_board_pages(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> frozenset[str]:
+    """Pages a ``[[deviation]]`` row declares as not drawn on the canvas (reason required)."""
+    pages: set[str] = set()
+    for d in rows:
+        if not d.get("no_board"):
+            continue
+        if "page" not in d or not str(d.get("reason", "")).strip():
+            problems.append(f"deviation {d.get('id', '?')}: no_board needs a page and a reason")
+        else:
+            pages.add(str(d["page"]))
+    return frozenset(pages)
 
 
 def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]:
@@ -148,8 +178,22 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
             problems.append(f"board {i + 1}: theme must be light or dark")
         if not isinstance(row["viewport"], int) or row["viewport"] <= 0:
             problems.append(f"board {i + 1}: viewport must be a positive width in px")
+        region = _region(row.get("region"))
+        if "region" in row and region is None:
+            problems.append(f"board {i + 1}: region must be [x, y] or [x, y, width, height] in px")
+        selector = row.get("selector")
+        if selector is not None and not (isinstance(selector, str) and selector):
+            problems.append(f"board {i + 1}: selector must be a CSS selector")
+            selector = None
         boards.append(
-            Board(str(row["artboard"]), str(row["page"]), int(row["viewport"]), str(row["theme"]))
+            Board(
+                str(row["artboard"]),
+                str(row["page"]),
+                int(row["viewport"]),
+                str(row["theme"]),
+                region,
+                selector,
+            )
         )
     if not boards:
         problems.append("no [[board]] rows")
@@ -159,10 +203,19 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         if "ratio" in d and "page" in d
     }
     clusters = _deviation_clusters(data.get("deviation", []), problems)
+    no_board = _no_board_pages(data.get("deviation", []), problems)
+    drawn = {b.page for b in boards} & no_board
+    problems.extend(f"{p}: declared no_board but has a [[board]] row" for p in sorted(drawn))
     if problems:
         return None, problems
     return Manifest(
-        str(data["name"]), str(kind), str(base) if base else None, tuple(boards), ratios, clusters
+        str(data["name"]),
+        str(kind),
+        str(base) if base else None,
+        tuple(boards),
+        ratios,
+        clusters,
+        no_board,
     ), []
 
 
@@ -359,7 +412,10 @@ def check_reachable(texts: Mapping[str, str]) -> Finding:
 
 
 def check_coverage(
-    pages: Iterable[str], boards: Sequence[Board], exists: Callable[[str], bool]
+    pages: Iterable[str],
+    boards: Sequence[Board],
+    exists: Callable[[str], bool],
+    no_board: frozenset[str] = frozenset(),
 ) -> Finding:
     problems = [
         f"board {b.artboard} -> {b.page}: no such page" for b in boards if not exists(b.page)
@@ -367,7 +423,7 @@ def check_coverage(
     themes: dict[str, set[str]] = {}
     for b in boards:
         themes.setdefault(b.page, set()).add(b.theme)
-    for page in sorted(pages):
+    for page in sorted(set(pages) - no_board):
         missing = [t for t in THEMES if t not in themes.get(page, set())]
         if missing:
             problems.append(f"{page}: no {' or '.join(missing)} artboard")
@@ -428,11 +484,16 @@ def _exists_in(pkg: Package) -> Callable[[str, str], bool]:
 
 
 def _allowed_in(pkg: Package) -> Callable[[str, str], bool]:
-    roots = [pkg.root.resolve()] + ([pkg.base_root / "static"] if pkg.base_root else [])
+    # An extension may link the base package's static files and its pages (the screens it
+    # leads to on the canvas), never anything else outside its own package.
+    roots = [pkg.root.resolve()] + (
+        [pkg.base_root / "static", pkg.base_root / "pages"] if pkg.base_root else []
+    )
+    base_index = pkg.base_root / "index.html" if pkg.base_root else None
 
     def allowed(from_path: str, target: str) -> bool:
         resolved = (pkg.root / from_path).parent.joinpath(target).resolve()
-        return any(resolved.is_relative_to(r) for r in roots)
+        return resolved == base_index or any(resolved.is_relative_to(r) for r in roots)
 
     return allowed
 
@@ -454,7 +515,7 @@ def static_checks(pkg: Package, manifest: Manifest, recorded: str | None) -> lis
         check_urls(texts),
         check_links(texts, _exists_in(pkg), _allowed_in(pkg)),
         check_reachable(texts),
-        check_coverage(pkg.pages, manifest.boards, lambda p: p in pkg.files),
+        check_coverage(pkg.pages, manifest.boards, lambda p: p in pkg.files, manifest.no_board),
     ]
     if manifest.kind == "extension" and (pkg.base_root is None or not pkg.base_root.is_dir()):
         findings.append(
@@ -773,6 +834,24 @@ def _artboard_ref(
     return [f"{b.artboard}: {e}" for e in errors]
 
 
+def crop_png(
+    context: Callable[..., Any], src: Path, region: tuple[int, int, int, int], dest: Path
+) -> Path:
+    """``dest`` = the ``region`` (x, y, width, height) of PNG ``src``, pixel for pixel."""
+    x, y, w, h = region
+    uri = "data:image/png;base64," + base64.b64encode(src.read_bytes()).decode("ascii")
+    ctx = context(max(w, 1), "light", max(h, 1))
+    pg = ctx.new_page()
+    pg.set_content(
+        f'<body style="margin:0;overflow:hidden"><img src="{uri}" '
+        f'style="position:absolute;left:-{x}px;top:-{y}px;max-width:none"></body>'
+    )
+    pg.evaluate("Promise.all(Array.from(document.images, i => i.decode()))")
+    pg.screenshot(path=str(dest), animations="disabled")
+    ctx.close()
+    return dest
+
+
 def _parity(context: Callable[..., Any], root: Path, manifest: Manifest, refs: Path) -> list[str]:
     visual = visual_handoff()
     problems: list[str] = []
@@ -783,13 +862,27 @@ def _parity(context: Callable[..., Any], root: Path, manifest: Manifest, refs: P
         if not ref.is_file():
             problems.append(f"{b.artboard}: no reference {ref.name}")
             continue
-        ctx = context(b.viewport, b.theme, png_size(ref)[1])  # a short artboard sets the floor
+        # A short artboard sets the floor; a piece is shot on a tall viewport so that a menu the
+        # page opens below the fold is still on screen.
+        height = max(png_size(ref)[1], PIECE_VIEWPORT_HEIGHT) if b.selector else png_size(ref)[1]
+        ctx = context(b.viewport, b.theme, height)
         pg = ctx.new_page()
         pg.goto(_page_url(root, b.page, b.theme), wait_until="load")
         pg.evaluate("document.fonts.ready.then(() => undefined)")
+        pg.wait_for_timeout(SETTLE_MS)  # a menu or dialog opened by script finishes fading in
         actual = out / ref.name
-        pg.screenshot(path=str(actual), full_page=True, animations="disabled", caret="hide")
+        if b.selector:
+            pg.locator(b.selector).first.screenshot(
+                path=str(actual), animations="disabled", caret="hide"
+            )
+        else:
+            pg.screenshot(path=str(actual), full_page=True, animations="disabled", caret="hide")
         ctx.close()
+        if b.region:
+            x, y, w, h = b.region
+            w, h = (w, h) if w else png_size(actual)
+            ref = crop_png(context, ref, (x, y, w, h), out / f"{ref.stem}.{x}-{y}.png")
+            actual = actual.rename(out / f"{b.page.replace('/', '_')}.{b.theme}.piece.png")
         problem = parity_problem(
             visual,
             f"{b.artboard} vs {b.page}",
