@@ -35,7 +35,6 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`. The base package is no
 14. Pages are drawn at 1440 (and 375 for phone) like the canvas; 1024 is held by the base layout rules (rd-table-scroll, phone rows) and has no board.
 
 Also recorded here: `up-menu-anchor` is not shipped (deviation 2). The scaffolding classes `up-anno`, `up-board`, `up-piece` and `up-bar` are not shipped (spec). `rd-menu--static` and `rd-dialog--static` stay canvas-only; open states are their own pages.
-Controls with `data-handoff-inert`: the open menus of `ledger/upcoming--linked` and of the `row-menu--upcoming-skipped`, `-linked-recurring`, `-linked-planned` and `-phone-linked` pages sit below the 900 px viewport that `check_handoff.py` clicks in ("open menu sits below the 900 px check viewport; its links are real", the same links are wired and clicked on the pages whose menus open near the top); overlay pages with a modal (`delete-account--blocked-planned-rules`) mark the page behind the dialog inert in the same way, and an already-picked radio is marked inert. Links to base package pages are real relative links (`../../../rising-dough-frontend/pages/...`), checked by `links`.
 
 ## Not in this package
 - The base package pages, scripts, fonts and icons: used from `../rising-dough-frontend/`.
