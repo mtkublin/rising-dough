@@ -64,6 +64,7 @@ docs/design/<name>.sha256        written by --write-manifest (check `checksums`)
 
 - No URL outside the package and, for an extension, the base package's `static/`: no CDNs, no Google Fonts, no analytics (`outside-urls`).
 - Every relative `href`, `src`, `srcset`, CSS `url()` and `@import` resolves to a file (`links`).
+- An extension may link the base package's `static/` and its pages (`pages/**`, `index.html`) by relative path, e.g. `../../../rising-dough-frontend/pages/today.html`; a link to a base page that does not exist fails `links`, as does any path outside the package and the base (`links`).
 - Every page opens from `file://` with 0 console errors, 0 failed requests and no horizontal scroll at each of its board viewports, in light and dark (`render`).
 
 ## 6. Wired (check `wiring`, reviewer)
@@ -80,6 +81,9 @@ Every designed element works as the canvas shows it:
 
 - Every artboard has a `[[board]]` row; every page has at least one light and one dark row (`coverage`).
 - `--parity <refs>` screenshots each row's page at the row's width and theme (full page, device scale 1, reduced motion) and compares it with `<refs>/<artboard stem>.png`: at most 0.1 % of pixels may differ (the ratio of the handoff comparison rules, [ui-harness.md](../reference/ui-harness.md)), or the row's `[[deviation]]` ratio, and the largest 8-connected differing region is at most `MAX_DIFF_CLUSTER_PX` (52 px, `tests/visual/handoff.py`) or the row's `[[deviation]]` cluster. Different sizes always fail.
+- A pieces board draws several pieces (menus, dialogs, toasts) on one artboard. The piece's page has one `[[board]]` row per piece with `region = [x, y, width, height]` (the artboard crop, px) and `selector = "<css>"` (the page element that is that piece, screenshotted alone). `region = [x, y]` takes the element's own size, so a size difference shows as differing pixels instead of failing on size. A page is never mapped to a whole pieces board it is not.
+- A page the canvas does not draw (a state, a derived phone page) has no `[[board]]` row and a `[[deviation]]` row `no_board = true` with a `reason`, numbered in the README; `coverage` then does not ask for its artboards. A page with `no_board` and a `[[board]]` row is a manifest error. A page never borrows an unrelated artboard.
+- The screenshot waits `SETTLE_MS` for a script-opened menu or dialog to finish fading in.
 - References are artboard renders in a scratch directory, never committed. `--canvas <dir>` (check `artboards`) renders them offline from a canvas download at the board size and row theme; a canvas width other than the row's viewport fails. Fallback: an operator export (`.claude/agents/handoff-builder.md`).
 
 ## 8. README (check `readme`)

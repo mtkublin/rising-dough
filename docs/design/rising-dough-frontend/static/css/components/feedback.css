@@ -128,6 +128,10 @@
 }
 
 .rd-toast__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   height: var(--size-control-sm);
   padding: 0 var(--space-4);
   border: 0;

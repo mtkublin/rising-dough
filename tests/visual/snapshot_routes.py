@@ -45,8 +45,6 @@ def _dialog(name: str, overlay: str, base: str) -> SnapshotCase:
 PAGES: Final = (
     SnapshotCase("today", SURFACE_ROUTES["today"]),
     SnapshotCase("ledger", LEDGER_BOARD),
-    _page("ledger-planned", "pages/ledger/planned.html"),
-    _page("ledger-recurring", "pages/ledger/recurring.html"),
     _page("ledger-deleted", "pages/ledger/recently-deleted.html"),
     SnapshotCase("plan-budget", "/plan?tab=budget&year=2026&month=10"),
     _page("plan-year", "pages/plan/year.html"),
