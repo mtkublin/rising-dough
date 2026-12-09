@@ -217,6 +217,29 @@ def test_anchor_without_future_occurrence_ends_one_month_after_last_payday(
     assert s.days_until_next_income == 17
 
 
+@pytest.mark.parametrize(
+    ("payday", "end", "days"),
+    [
+        (date(2027, 1, 31), date(2027, 2, 28), 18),
+        (date(2028, 1, 31), date(2028, 2, 29), 19),
+    ],
+)
+def test_anchor_without_future_occurrence_clamps_to_month_end(
+    conn: sqlite3.Connection,
+    ids: dict[str, int],
+    payday: date,
+    end: date,
+    days: int,
+) -> None:
+    """T-MT22: last payday on the 31st: the period end clamps to the next month's last day."""
+    today = date(payday.year, 2, 10)
+    _land(conn, ids, op=payday)
+    assert pay_periods.current_period(conn, USER_ID, today) == PeriodWindow(start=payday, end=end)
+    s = _summary(conn, today)
+    assert s.next_income_date == end
+    assert s.days_until_next_income == days
+
+
 def test_anchor_without_future_occurrence_ignores_other_users(
     conn: sqlite3.Connection, ids: dict[str, int]
 ) -> None:
