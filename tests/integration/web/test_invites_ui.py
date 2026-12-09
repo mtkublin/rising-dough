@@ -12,9 +12,11 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from typing import cast
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -497,11 +499,9 @@ def _shown_link(resp_text: str) -> str:
 
 def _wire_mail(client: TestClient, *, enabled: bool) -> FakeMailSender:
     fake = FakeMailSender()
-    app = client.app
-    app.state.settings = app.state.settings.model_copy(  # type: ignore[attr-defined]  # ASGI app is typed as a bare callable
-        update={"invite_email_enabled": enabled}
-    )
-    app.dependency_overrides[get_mail_sender] = lambda: fake  # type: ignore[attr-defined]  # same
+    app = cast("FastAPI", client.app)
+    app.state.settings = app.state.settings.model_copy(update={"invite_email_enabled": enabled})
+    app.dependency_overrides[get_mail_sender] = lambda: fake
     return fake
 
 
