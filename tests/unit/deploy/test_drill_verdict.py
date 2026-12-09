@@ -22,6 +22,7 @@ sys.modules["drill_verdict"] = drill_verdict
 _spec.loader.exec_module(drill_verdict)
 
 UPGRADE_JOBS = (
+    "lint",
     "baseline",
     "apply-baseline",
     "smoke-baseline",
@@ -57,7 +58,7 @@ def test_replaced_upgrade_with_rollback_skipped_passes() -> None:
 
 def test_release_v333_scenario_everything_after_baseline_skipped_fails() -> None:
     needs = _needs()
-    for job in UPGRADE_JOBS[1:]:
+    for job in UPGRADE_JOBS[2:]:
         needs[job]["result"] = "skipped"
     needs["apply-rollback"]["result"] = "skipped"
     needs["verify-rollback"]["result"] = "skipped"
@@ -137,7 +138,6 @@ def test_verdict_job_is_always_and_needs_every_phase_job() -> None:
     assert verdict["if"] == "always()"
     not_phases = {
         "drill-lock",
-        "lint",
         "ci",
         "build",
         "image",
@@ -152,3 +152,10 @@ def test_verdict_job_is_always_and_needs_every_phase_job() -> None:
 
 def test_release_prod_apply_needs_the_drill() -> None:
     assert "drill" in _needs_of(_load("release.yml")["jobs"]["tf-apply-prod"])
+
+
+def test_failed_lint_fails_the_upgrade_verdict() -> None:
+    """T-MT31: lint no longer gates the baseline apply, so the verdict must require it."""
+    assert drill_verdict.problems("upgrade", _needs(lint="failure")) == [
+        "lint is failure, expected success"
+    ]

@@ -304,6 +304,16 @@ search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_
 banned = ["_calendar_windows*", "_pay_windows*"]
 
 [[row]]
+concept = "Picked-month pay-period window (Plan budget spent and analytics hero)"
+module = "services/pay_periods.py"
+symbol = "picked_month_window"
+status = "exists"
+finding = "T-MT39"
+epic = "MT"
+search = ["picked_month_window", "anchor_day_for_picker", "clamp_day(picked"]
+banned = ["_picked_window*", "_month_window*"]
+
+[[row]]
 concept = "Netted remaining budget (Today's remaining, forecast PLANNED BUDGET)"
 module = "services/budget.py"
 symbol = "net_remaining_minor"

@@ -15,6 +15,7 @@ from datetime import date
 from budget_planner.domain.periods import (
     MONTHS_IN_YEAR,
     PeriodWindow,
+    clamp_day,
     following_windows,
     period_from_boundaries,
     shift_month,
@@ -62,8 +63,10 @@ def resolve_anchor(
     """Return (anchor_name, next_income_date) for the daily-spend math.
 
     ``next_income_date`` is the exclusive end of :func:`current_period` (ADR-0176).
-    Zero-budget months, a missing anchor and an anchor with no upcoming occurrence fall
-    back to ``fallback_end``, the first day of the next month (half-open window).
+    Zero-budget months and a missing anchor fall back to ``fallback_end``, the first day of
+    the next month (half-open window). An anchor with no upcoming occurrence keeps the
+    resolver's end, one month after the last payday (F4.6a), the same end the forecast's
+    first row has, but names no income.
     """
     if budgeted_total == 0:
         return None, fallback_end
@@ -71,7 +74,7 @@ def resolve_anchor(
     if anchor is None:
         return None, fallback_end
     if income_svc.next_anchor_date(conn, user_id, anchor.id, after=today) is None:
-        return None, fallback_end  # nothing scheduled: no "next income" to name
+        return None, current_period(conn, user_id, today).end  # no "next income" to name
     return anchor.name, current_period(conn, user_id, today).end
 
 
@@ -159,12 +162,28 @@ def anchor_day_for_picker(conn: sqlite3.Connection, user_id: int) -> int:
     return 1
 
 
+def picked_month_window(
+    conn: sqlite3.Connection, user_id: int, picked: PickerMonth
+) -> PeriodWindow:
+    """Return ``[anchor_day(month), anchor_day(month + 1))`` for a picked non-current month.
+
+    The day is clamped per month (never capped at 28); no anchor (day 1) gives the calendar
+    month. The one owner of the displayed window (F4.6, F4.6a, ADR-0138).
+    """
+    day = anchor_day_for_picker(conn, user_id)
+    return PeriodWindow(
+        start=clamp_day(picked.year, picked.month, day),
+        end=clamp_day(picked.next_year, picked.next_month, day),
+    )
+
+
 __all__ = [
     "PickerMonth",
     "anchor_day_for_picker",
     "current_period",
     "fiscal_month_for",
     "pay_period_windows",
+    "picked_month_window",
     "resolve_anchor",
     "resolve_period_start",
     "resolve_picker_month",

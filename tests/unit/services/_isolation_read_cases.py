@@ -891,3 +891,11 @@ def _case_anchor_day_for_picker(conn: sqlite3.Connection, world: World) -> None:
     owner = pay_periods.anchor_day_for_picker(conn, OWNER_ID)
     other = pay_periods.anchor_day_for_picker(conn, OTHER_ID)
     assert (owner, other) == (1, 1)
+
+
+@covers("pay_periods.picked_month_window")
+def _case_picked_month_window(conn: sqlite3.Connection, world: World) -> None:
+    for user_id in (OWNER_ID, OTHER_ID):
+        december = pay_periods.resolve_picker_month(conn, user_id, T, month_raw="12")
+        window = pay_periods.picked_month_window(conn, user_id, december)
+        assert (window.start, window.end) == (date(T.year, 12, 1), date(T.year + 1, 1, 1))
