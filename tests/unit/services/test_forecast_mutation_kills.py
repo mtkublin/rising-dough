@@ -22,6 +22,7 @@ from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
 from budget_planner.domain.fx import NewFxRate
+from budget_planner.domain.periods import PeriodWindow
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringOverride, NewRecurringRule
 from budget_planner.domain.transactions import NewTransaction
@@ -35,7 +36,13 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.repositories._unaudited import set_next_due
-from budget_planner.services import forecast as fc, forecast_events, forecast_overlay, fx as fx_svc
+from budget_planner.services import (
+    forecast as fc,
+    forecast_events,
+    forecast_overlay,
+    fx as fx_svc,
+    preferences as preferences_svc,
+)
 from tests.unit.services.conftest import (
     OTHER_ID,
     OWNER_ID,
@@ -502,33 +509,66 @@ def test_horizon_days_for_months(today: date, months: int, expected: int) -> Non
     assert fc.horizon_days_for_months(today, months) == expected
 
 
-def test_iter_months_spans_year_end() -> None:
-    assert forecast_overlay.iter_months(date(2026, 11, 5), date(2027, 2, 1)) == [
-        (2026, 11),
-        (2026, 12),
-        (2027, 1),
-        (2027, 2),
-    ]
-    assert forecast_overlay.iter_months(date(2026, 12, 31), date(2026, 12, 31)) == [(2026, 12)]
-    assert forecast_overlay.iter_months(date(2026, 12, 31), date(2027, 1, 1)) == [
-        (2026, 12),
-        (2027, 1),
-    ]
-
-
-def test_overlay_months_window_and_overdue_flag() -> None:
-    months = forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 11, 3))
+def test_overlay_months_clips_pay_period_windows_and_flags_overdue() -> None:
+    windows = (
+        PeriodWindow(date(2026, 10, 7), date(2026, 11, 7)),
+        PeriodWindow(date(2026, 11, 7), date(2026, 12, 7)),
+        PeriodWindow(date(2026, 12, 7), date(2027, 1, 7)),
+    )
+    months = forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 11, 20), windows)
     assert [(m.year, m.month, m.window_end) for m in months] == [
-        (2026, 10, date(2026, 10, 31)),
-        (2026, 11, date(2026, 11, 3)),
+        (2026, 10, date(2026, 11, 6)),  # 10-07..11-06 holds most of October
+        (2026, 11, date(2026, 11, 20)),
     ]
     assert [m.span for m in months] == [
-        forecast_overlay.MonthSpan(date(2026, 10, 1), date(2026, 10, 24), date(2026, 10, 31), True),
-        forecast_overlay.MonthSpan(date(2026, 11, 1), date(2026, 11, 1), date(2026, 11, 30), False),
+        forecast_overlay.MonthSpan(date(2026, 10, 7), date(2026, 10, 24), date(2026, 11, 6), True),
+        forecast_overlay.MonthSpan(date(2026, 11, 7), date(2026, 11, 7), date(2026, 12, 6), False),
     ]
-    assert forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 10, 24))[
-        0
-    ].window_end == date(2026, 10, 24)
+
+
+def test_overlay_without_anchor_falls_back_to_calendar_months(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 10, 30),
+        end_date=date(2026, 11, 30),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    oct_ev = [e for e in events if e.on_date.month == 10]
+    nov_ev = [e for e in events if e.on_date.month == 11]
+    assert [(e.on_date, e.amount_minor) for e in oct_ev] == [(date(2026, 10, 31), -3_100)]
+    assert len(nov_ev) == 30
+    assert sum(e.amount_minor for e in nov_ev) == -3_100
+
+
+def test_overlay_pay_period_across_month_boundary_counts_once(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    preferences_svc.set_income_anchor_category_id(conn, OWNER_ID, env.income_cat)
+    for due in (date(2026, 11, 7), date(2026, 12, 7)):
+        _plan(conn, OWNER_ID, due, env.income_cat, env.a1, amount=5_000)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 11, 10),
+        end_date=date(2026, 12, 6),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    # one pay period 11-07..12-06 (labelled November): 3100 over 11-11..12-06 once, not
+    # split into a November share and a December share.
+    assert [e.on_date for e in events] == [
+        date(2026, 11, 11) + timedelta(days=i) for i in range(26)
+    ]
+    assert [e.amount_minor for e in events] == [-119] * 25 + [
+        -125
+    ]  # 3100 / 26 -> 119; last 3100 - 25 * 119
+    assert sum(e.amount_minor for e in events) == -3_100
 
 
 def test_distribute_overlay_exact_events() -> None:
