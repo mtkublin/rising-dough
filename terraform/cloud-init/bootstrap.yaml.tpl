@@ -65,9 +65,7 @@ bootcmd:
 %{ endif }
 
 package_update: true
-# T-MT31: a drill VM lives minutes and is destroyed; skipping the first-boot dist-upgrade
-# shortens its boot. Prod keeps it (unattended-upgrades covers the drill's lifetime anyway).
-package_upgrade: ${tailnet_only ? "false" : "true"}
+package_upgrade: true
 packages:
   - ca-certificates
   - curl

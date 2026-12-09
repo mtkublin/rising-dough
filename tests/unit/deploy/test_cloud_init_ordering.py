@@ -83,8 +83,3 @@ def test_journald_cap_dropin_is_rendered_and_applied_before_the_agent() -> None:
     assert restart < runcmd.index("systemctl start bp-converge.service")
     assert runcmd.index("apt-get install -y tailscale") < clean
     assert 'APT::Periodic::AutocleanInterval "7";' in BOOTSTRAP
-
-
-def test_first_boot_dist_upgrade_is_skipped_for_the_drill_only() -> None:
-    """T-MT31: the drill VM (tailnet_only) skips the dist-upgrade; prod keeps it."""
-    assert 'package_upgrade: ${tailnet_only ? "false" : "true"}' in BOOTSTRAP
