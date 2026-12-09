@@ -332,11 +332,6 @@ def upcoming_row(key: str) -> Locator:
     return by_id(f"upcoming-{key}")
 
 
-def formula_toggle(rule_id: int) -> Locator:
-    """The expand button of a formula row of an Upcoming rule (label flips Show / Hide)."""
-    return role("button", "formula and overrides").inside(recurring_row(rule_id))
-
-
 def upcoming_heads(source: _html.Source) -> list[str]:
     """Group heading rows (OVERDUE · 1 NET 412.00 out) of the Upcoming table, in page order."""
     root = _html.resolve_one(source, upcoming_table)

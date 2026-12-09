@@ -15,14 +15,13 @@ from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.config import Settings
-from budget_planner.services import occurrence_link, upcoming_formula as upcoming_formula_service
+from budget_planner.services import occurrence_link
 from budget_planner.services._promotion import ValidationError
 from budget_planner.services.planned import PlannedNotFoundError
 from budget_planner.services.recurring import InactiveRecurringError, RecurringNotFoundError
 from budget_planner.services.recurring_formula_breakdown import FormulaFx
 from budget_planner.web import (
     ledger_data,
-    ledger_upcoming_formula_view as upcoming_formula_view,
     upcoming_link_data as link_data,
     upcoming_link_view as link_view,
 )
@@ -38,11 +37,10 @@ from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.ledger_types import query_view
 from budget_planner.web.ledger_upcoming_view import paid_by_url, unlink_url
-from budget_planner.web.params import ParamError, query_date
+from budget_planner.web.params import ParamError
 from budget_planner.web.paths import (
     LEDGER_PATH,
     TABLE_PATH,
-    UPCOMING_FORMULA_PATH,
     UPCOMING_PAID_BY_PATH,
     UPCOMING_UNLINK_PATH,
 )
@@ -117,28 +115,6 @@ def recently_deleted_panel(
     """The deleted panel alone: it refetches itself after a restore (rows, counts, empty states)."""
     ctx = ledger_data.deleted_context(conn, user_id, settings)
     return render_context(request, "fragments/ledger/deleted-panel.html", ctx)
-
-
-@router.get(f"{UPCOMING_FORMULA_PATH}/{{rule_id}}", response_class=HTMLResponse)
-def upcoming_formula(
-    request: Request,
-    rule_id: int,
-    conn: sqlite3.Connection = Depends(get_db),
-    user_id: int = Depends(current_user_id),
-    fx: FormulaFx = Depends(get_formula_fx),
-) -> HTMLResponse:
-    """The derivation of a formula row for the month of ``occurrence_date`` (F3.12, T-LU18)."""
-    day = query_date("occurrence_date", request.query_params.get("occurrence_date"))
-    if day is None:
-        raise ParamError({"occurrence_date": "occurrence_date is required"})
-    derivation = upcoming_formula_service.formula_derivation(conn, user_id, rule_id, day, fx=fx)
-    if derivation is None:
-        return not_found_response(request, "rule", rule_id)
-    return render(
-        request,
-        "fragments/ledger/upcoming-formula.html",
-        detail=upcoming_formula_view.formula_detail(derivation),
-    )
 
 
 @router.get(UPCOMING_PAID_BY_PATH, response_class=HTMLResponse)
