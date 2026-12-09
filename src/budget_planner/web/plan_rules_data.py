@@ -44,11 +44,6 @@ def parse_filters(query: Mapping[str, str]) -> plan_rules_view.PlanRulesFilters:
     )
 
 
-def rules_count(conn: sqlite3.Connection, user_id: int) -> int:
-    """Live rules, the count on the Rules tab."""
-    return sum(1 for r in rules_service.list_rules(conn, user_id) if r.active)
-
-
 def _ids_match(rule: RecurringRule, filters: plan_rules_view.PlanRulesFilters) -> bool:
     if filters.category_id is not None and rule.category_id != filters.category_id:
         return False
@@ -214,7 +209,6 @@ def page_for(
         ),
         ended=_ended(rules, look, filters),
         bar=plan_rules_view.filter_bar(filters, categories=picks, accounts=pick_accounts),
-        tab_count=len(live),
         filtered=filters.active,
         no_rules=not rules,
         summary_text=plan_rules_view.summary_text(
@@ -244,5 +238,4 @@ def page_context(
         "nav_current": "plan",
         "rules": page,
         "new_entry_url": "/add?when=repeats&dialog=1",  # Rules adds a repeating entry (T-LU23)
-        "rules_count": page.tab_count,
     }
