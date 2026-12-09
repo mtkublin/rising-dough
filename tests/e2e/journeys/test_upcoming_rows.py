@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from playwright.sync_api import expect
 
+from budget_planner.web.view_models import day_month_upper
 from tests.e2e.journeys._world import World, days_from_today
 from tests.ui_map import entries, ledger, shell, today
 from tests.ui_map.locator import Locator, by_id, role
@@ -88,7 +91,8 @@ def test_saved_flash_is_scrolled_into_view_after_a_skip_on_a_scrolled_page(world
     )
     world.find(role("menuitem", "skip", exact=True).inside(row)).click()
     flash = world.find(shell.flash_region)
-    expect(flash).to_contain_text("Next occurrence skipped")
-    top = world.page.evaluate("document.getElementById('flash-region').getBoundingClientRect().top")
-    height = world.page.evaluate("window.innerHeight")
-    assert 0 <= top < height
+    expect(flash).to_contain_text(
+        f"Skipped {day_month_upper(date.fromisoformat(day), padded=True)}"
+    )
+    # The scroll is smooth (T-MT41): the assertion retries until it has brought the flash on screen.
+    expect(flash).to_be_in_viewport()

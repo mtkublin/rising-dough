@@ -374,7 +374,7 @@ def skip_next(
         request,
         None,
         {},
-        message="Next occurrence skipped",
+        message=f"Skipped {day_month_upper(expected_due, padded=True)}",
         events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
     )
 
