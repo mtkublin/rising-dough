@@ -1,13 +1,15 @@
 # Drill deploy pipeline (T-D90, T-D98, ADR-0099 decision 3, ADR-0149). Runs on the
 # ephemeral drill environments only; never touches prod.
 #
-# Triggers (ADR-0177, T-CS19): `workflow_dispatch` for mode=explore, and `workflow_call`
-# from release.yml, the ONLY place the upgrade drill runs. No push and no pull_request
+# Triggers (ADR-0177, T-CS19; amended by the upgrade-drill-dispatch ADR, T-IE20):
+# `workflow_dispatch` for mode=explore and mode=upgrade (the upgrade on this branch's own
+# image; `force_replace=true` forces the VM-replacement path), and `workflow_call` from
+# release.yml, where the upgrade drill stays mandatory. No push and no pull_request
 # trigger, and no PR drill gate (ADR-0177 §1; `mode=gate` and the `drill-gate` commit
 # status are gone):
 #   gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>
 #
-#   mode=upgrade  (workflow_call only; release.yml passes `image_ref` = vX.Y.Z@sha256:<digest>,
+#   mode=upgrade  (workflow_call, or dispatch with no image_ref: builds its own; release.yml passes `image_ref` = vX.Y.Z@sha256:<digest>,
 #                 the image its `build` job pushed and prod will run.) The UPGRADE drill
 #                 (ADR-0149), one VM, phases in order: baseline (prod's served version via
 #                 scripts/ci/prod_baseline.py; the apply uses terraform_ref = that tag) ->
@@ -76,9 +78,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "explore = browse until TTL (the upgrade drill runs from release.yml, ADR-0177)"
+        description: "explore = browse until TTL; upgrade = the ADR-0149 upgrade drill on this branch's own image (ADR-0177 amendment: upgrade drill dispatch on a work branch)"
         type: choice
-        options: [explore]
+        options: [explore, upgrade]
         required: false
         default: explore
       ttl_minutes:
@@ -98,6 +100,11 @@ on:
         default: ""
       boot_logs:
         description: Upload boot diagnostics to the drill bucket (boot_log_upload, ADR-0094)
+        type: boolean
+        required: false
+        default: false
+      force_replace:
+        description: "Upgrade dispatch only. Force the VM-replacement path (drain, restore, tailnet cleanup) in apply-upgrade; no in-place rollback then. Run once without it (in place + rollback) and once with it."
         type: boolean
         required: false
         default: false
@@ -536,7 +543,8 @@ jobs:
       run:
         working-directory: terraform
     outputs:
-      replaced: ${{ steps.replace.outputs.replaced }}
+      # A dispatched force_replace makes the apply replace the server whatever the plan says.
+      replaced: ${{ inputs.force_replace && 'true' || steps.replace.outputs.replaced }}
     env:
       TF_IN_AUTOMATION: "true"
       TF_INPUT: "0"
@@ -706,6 +714,8 @@ jobs:
       lint: false  # T-CS16: this run lints once, in its first terraform.yml call
       env: drill
       image_ref: ${{ needs.image.outputs.ref }}
+      # Dispatch with force_replace only; empty (the in-place path) for release.yml's call.
+      replace: ${{ inputs.force_replace && 'module.compute.scaleway_instance_server.app tailscale_tailnet_key.vm' || '' }}
       drill_expires_at: ${{ needs.ttl.outputs.expires-at }}
       boot_log_upload: ${{ inputs.boot_logs }}
     secrets: inherit  # pragma: allowlist secret

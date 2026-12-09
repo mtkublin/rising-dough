@@ -166,14 +166,26 @@ def test_other_groups_are_not_drill(tmp_path: Path, body: str) -> None:
     assert drill_gate.drill_workflows(tmp_path) == []
 
 
-@pytest.mark.parametrize("mode", ["gate", "upgrade"])
-def test_refuses_retired_modes_without_any_call(
-    capsys: pytest.CaptureFixture[str], mode: str
-) -> None:
+def test_refuses_retired_gate_mode_without_any_call(capsys: pytest.CaptureFixture[str]) -> None:
     runner = FakeRunner()
-    code, out = _run(runner, capsys, "--mode", mode, "--yes")
+    code, out = _run(runner, capsys, "--mode", "gate", "--yes")
     assert code == 1
-    assert len(out) == 1
-    assert out[0].startswith(f"REFUSED: mode={mode} is not dispatchable")
-    assert "inside release.yml (ADR-0177)" in out[0]
+    assert out == [
+        "REFUSED: mode=gate is not dispatchable: the PR drill gate is retired "
+        "(ADR-0177); only mode=explore or mode=upgrade"
+    ]
     assert runner.calls == []
+
+
+def test_force_replace_is_upgrade_only(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner()
+    code, out = _run(runner, capsys, "--force-replace")
+    assert code == 1
+    assert out == ["REFUSED: --force-replace is upgrade only"]
+    assert runner.calls == []
+
+
+def test_dispatch_command_upgrade_force_replace() -> None:
+    base = ["gh", "workflow", "run", "drill.yml", "--ref", "b", "-f", "mode=upgrade"]
+    assert drill_gate.dispatch_command("b", "upgrade", True) == [*base, "-f", "force_replace=true"]
+    assert drill_gate.dispatch_command("b", "upgrade") == base

@@ -41,7 +41,9 @@ def test_drill_triggers() -> None:
     assert set(triggers) == {"workflow_dispatch", "workflow_call"}
     inputs = triggers["workflow_dispatch"]["inputs"]
     assert inputs["mode"]["default"] == "explore"
-    assert inputs["mode"]["options"] == ["explore"]
+    assert inputs["mode"]["options"] == ["explore", "upgrade"]
+    assert inputs["force_replace"]["default"] is False
+    assert inputs["force_replace"]["type"] == "boolean"
     assert inputs["ttl_minutes"]["default"] == 60
     assert inputs["keep"]["default"] is True
     assert inputs["boot_logs"]["default"] is False
