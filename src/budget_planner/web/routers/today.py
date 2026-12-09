@@ -15,9 +15,9 @@ from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
     accounts as accounts_service,
-    budget as budget_service,
     fortune as fortune_service,
     fx as fx_service,
+    pay_periods,
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import entry_forms, form_responses, today_data, view_models
@@ -50,7 +50,7 @@ def today(
     # Fiscal cycle anchors the landing month so the hero never pulls a
     # future-cycle budget while spent is still on the previous paycheck
     # (ADR-0064).
-    year, month = budget_service.fiscal_month_for(conn, user_id, today_d)
+    year, month = pay_periods.fiscal_month_for(conn, user_id, today_d)
     base_ccy, tz = settings.base_currency, settings.display_timezone
     converter = fx_service.converter_for(conn, settings, today_d)
     account_rows, _ = today_data.collect_account_rows(conn, user_id, converter)
