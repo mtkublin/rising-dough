@@ -379,7 +379,7 @@ jobs:
   # Phase baseline: the tag's Terraform and templates plus its signed image (ADR-0149 §2).
   apply-baseline:
     name: terraform apply (baseline)
-    needs: [baseline, image, ttl, lint]
+    needs: [baseline, image, ttl]  # T-MT31: `lint` runs beside it; drill-verdict requires it
     if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
@@ -479,6 +479,20 @@ jobs:
           ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'cat > /tmp/seed-demo.sqlite' < demo.sqlite
           ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'cat > /tmp/seed-demo.sh' < seed-demo.sh
           ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" 'sudo bash /tmp/seed-demo.sh /tmp/seed-demo.sqlite'
+
+      # T-MT31 (#502): where the fresh baseline's boot time went, per stage. Best effort
+      # (never fails the drill); the table lands in the job log and the step summary.
+      - name: Boot stage timings of the baseline (best effort)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -uo pipefail
+          units="cloud-init-local cloud-init cloud-config cloud-final tailscaled docker bp-converge"
+          props="-p Id -p ExecMainStartTimestampMonotonic -p ExecMainExitTimestampMonotonic -p ActiveEnterTimestampMonotonic"
+          # shellcheck disable=SC2029
+          ssh -o BatchMode=yes operator@"${DRILL_SSH_HOST}" "systemctl show ${props} ${units// /.service }.service" \
+            | python3 scripts/ci/boot_timings.py | tee boot-timings.md
+          { echo "### Baseline boot stages"; cat boot-timings.md; } >> "$GITHUB_STEP_SUMMARY"
 
       # T-Q302: a seed that left the tables empty must fail here, not pass a smoke test.
       - name: Seeded tables are non-empty and /ready is up
@@ -993,6 +1007,7 @@ jobs:
   drill-verdict:
     name: drill verdict
     needs:
+      - lint
       - baseline
       - apply
       - smoke
