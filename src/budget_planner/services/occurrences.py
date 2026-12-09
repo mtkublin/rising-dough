@@ -206,8 +206,28 @@ def _rule_rows(
             continue
         shown = applied.get(occ.occurrence_date, occ)
         rows.append(_rule_occurrence_row(rule, shown, kind, state, txn_id))
+    rows += _stale_slot_rows(
+        conn, user_id, rule, promoted, base=base, applied=applied, window=window, kind=kind, fx=fx
+    )
+    return rows
+
+
+def _stale_slot_rows(
+    conn: sqlite3.Connection,
+    user_id: int,
+    rule: RecurringRule,
+    promoted: dict[int, tuple[int, dt.date, bool]],
+    *,
+    base: Sequence[RuleOccurrence],
+    applied: dict[dt.date, RuleOccurrence],
+    window: tuple[dt.date, dt.date],
+    kind: Direction,
+    fx: FormulaFx | DatesOnly,
+) -> list[Occurrence]:
+    """One promoted row per stale-stamped slot, dated at its transaction and in its window."""
+    rows: list[Occurrence] = []
     for slot, (txn_id, txn_date, stale) in promoted.items():
-        if not stale or not start <= txn_date < end:
+        if not stale or not window[0] <= txn_date < window[1]:
             continue
         slot_occ = _slot_occurrence(conn, user_id, rule, slot, base, txn_date=txn_date, fx=fx)
         if slot_occ is not None:
