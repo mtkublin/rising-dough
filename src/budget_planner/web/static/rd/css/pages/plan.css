@@ -495,6 +495,8 @@
 }
 
 .rd-ledger.rd-ledger--rules {
+  min-width: var(--table-min-sched);
+
   --ledger-cols: var(--track-date) minmax(var(--track-min-sm), 2fr) minmax(var(--track-min-xs), 1.2fr) var(--track-amount-sched) var(--track-amount) var(--track-due) calc(var(--track-icon) * 2 + var(--space-1));
 }
 

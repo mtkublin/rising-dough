@@ -3,6 +3,6 @@
   {% for name in ("budget", "year", "rules", "forecast", "analytics") %}
     <a class="rd-tabs__tab"
        href="{{ '/plan/rules' if name == 'rules' else '/plan?tab=' ~ name }}"
-       {% if tab == name %}aria-current="page"{% endif %}>{{ name }}{% if name == "rules" and rules_count|default(0) %} {{ rules_count }}{% endif %}</a>
+       {% if tab == name %}aria-current="page"{% endif %}>{{ name }}{% if name == "rules" and rules_count is defined %} {{ rules_count }}{% endif %}</a>
   {% endfor %}
 </nav>
