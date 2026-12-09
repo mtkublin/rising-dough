@@ -24,3 +24,14 @@ None blocking. 375: the tab strip scrolls horizontally inside its own container 
 ## Design deviations
 
 None: removal of a number from a label; no new design.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /plan/rules[default], /plan?tab=budget, /plan?tab=year, /plan?tab=forecast, /plan?tab=analytics (tab strip, Tab-key focus) x 1440/1024/375 x light/dark
+Evidence: 30 captures plus tab-strip crops in `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir44/shots/` (migrated copy of data/demo.sqlite). All rows: horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0. Tab labels read exactly budget, year, rules, forecast, analytics; aria-current on the open tab; every tab 44px high; Rules hero still says "27 rules". Tab order runs budget to analytics with a 2px focus ring in both themes.
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - none: the strip now matches its siblings (no other tab carries a count) and the count stays in the Rules hero.
+VERDICT: PASS

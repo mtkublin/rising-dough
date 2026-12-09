@@ -42,4 +42,5 @@ claude_md_words = 2131
 # 2026-12-09 T-MT43: +181 words, ui-reviewer section of the rules-category-colors audit record
 # 2026-12-09 T-MT45: merged T-MT43; re-measured on the merged tree
 # 2026-12-09 T-MT44: +188 words, docs/audits/2026-12-09-rules-tab-count.md (G31 record, deleted at release)
-searchable_docs_words = 63863
+# 2026-12-09 T-MT44 UI review: +108 words, ## UI review section in the same audit record
+searchable_docs_words = 63971
