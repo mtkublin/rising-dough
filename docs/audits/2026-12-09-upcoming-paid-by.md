@@ -53,15 +53,16 @@ No blocking finding.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none (brief's handoff: boards UpcomingPaidBy, UpcomingLinked, UpcomingPhoneLink; T-LU04 pages overlays/paid-by*, toasts--upcoming, ledger/upcoming--linked; spec upcoming-and-rules.md)
 CHECK-UI: PASS (HINTs .rd-up-* and the two paid-by templates are drawn in the handoff)
-ROUTES: /ledger?view=upcoming[picker default, picked, search keeps pick, search-empty, link (410 for a 412 plan), JPY link, linked rows, unlink], step=1[window-empty] x 1440/1024/375 x light/dark at 2d0019f9 (36 captures; earlier pass at 17b214f8: list, menus, base promote, toasts, phone sheet, 48 captures). Shots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu19rev/shots/R-<theme>-<w>-<state>.png; script rev3.py, data out3.json.
-Re-review of 2d0019f9:
-- Closed (amount): a linked row shows the payment amount, sub "paid by Insurance co. instalment, mon 07 dec · planned −412.00" (375: "… · ✓ linked"); JPY "−79,000 JPY", "planned −80,000". Hero +6,171.45, out −2,949.00 and SUN 06 DEC net −410.00 equal build_upcoming (617145, 294900, −41000); unlink restores +6,169.45 (R-light-1440-linked-full.png). Matches F3.12k and the package.
-- Closed: window-empty picker hides the search (context line stays, harmless); a search keeps the picked radio while it is in the results ([ link ] stays enabled) and clears it otherwise ([ link ] disabled).
-- Still fine: [ link ] aria-disabled with the base disabled button until a pick, both themes, all widths; 0 horizontalScroll, overflow, duplicateIds, requestFailures.
+ROUTES: /ledger?view=upcoming[list, menus, base promote, picker default/picked/search/search-empty, link, JPY link, linked row + menu, unlink, toasts, phone sheet], step=1[window-empty] x 1440/1024/375 x light/dark (17b214f8: 48, 2d0019f9: 36, 51e41886: 4 captures). Shots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu19rev/shots/<R|F>-<theme>-<w>-<state>.png; data out3.json, out4.json.
+Checked:
+- [ link ] is aria-disabled with the base disabled button until a pick, both themes, all widths; a forced click or Enter sends nothing.
+- A linked row shows the payment amount, sub "paid by <txn>, <date> · planned <plan>" (375: "· ✓ linked"); JPY −79,000 for a −80,000 plan. Hero +6,171.45, out −2,949.00, SUN 06 DEC net −410.00 equal build_upcoming (617145, 294900, −41000); unlink restores +6,169.45.
+- Window-empty picker hides the search. At 51e41886 (hx-include="closest form"): a search with nothing picked sends q only, 0 console errors or warnings; with a pick it sends q + txn_id and keeps the pick while listed ([ link ] enabled), drops it when filtered out ([ link ] disabled); link POST q=&txn_id=2 links and unlink works (1440 light/dark, 375 light/dark).
+- 0 horizontalScroll, overflowingElements, duplicateIds, consoleErrors, requestFailures in the last run.
 FINDINGS:
-  - RETURN behaviour /ledger?view=upcoming[picker search with nothing picked] @ 1440/1024/375 light+dark: every search with no checked radio logs the htmx console error 'The selector "this, #paid-by-list input[name=txn_id]:checked" on hx-include returned no matches!' (2 or 3 per page in all 36 captures after a search; out3.json). consoleErrors must be 0. Fix: hx-include="closest form" (sends q and the checked radio, no error when none). (R-light-1440-picker-search-empty.png, src/budget_planner/web/templates/fragments/dialogs/paid-by-picker.html:24)
+  - none open. Closed: linked amount (2d0019f9), htmx hx-include console error (51e41886).
 Declared deviations (accepted): placeholder "search description"; base dialog width 520; full-bleed phone sheet.
 SUGGESTIONS:
   - Move .rd-up-cand* into the design system (package README).
   - The base toast covers the just-linked row at 1024 and 375 for 8 s.
-VERDICT: RETURN
+VERDICT: PASS
