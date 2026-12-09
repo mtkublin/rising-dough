@@ -385,8 +385,9 @@ def test_journald_restart_raising_still_runs_apt_clean(
     rc = host(_doc(tmp_path), runner)
 
     assert rc == 0
-    assert ["apt-get", "clean"] in runner.calls
-    assert "bp-agent: journald cap failed" in capsys.readouterr().err
+    restart = runner.calls.index(["systemctl", "restart", "systemd-journald"])
+    assert restart < runner.calls.index(["apt-get", "clean"])
+    assert capsys.readouterr().err == "bp-agent: journald cap failed: OSError('no systemctl')\n"
 
 
 def test_failed_converge_does_not_touch_journald_or_apt(
