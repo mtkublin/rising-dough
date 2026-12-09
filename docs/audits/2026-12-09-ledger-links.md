@@ -38,13 +38,13 @@ consoleErrors=0 except the 18 captures of the old ?view=planned|recurring|bogus 
 Verdict: FINDINGS (1 behaviour, 1 cosmetic); all other signals clean.
 
 ## UI review
-LAYERS design-system=on: base-ui=on handoff=none (brief adds spec docs/design/specs/upcoming-and-rules.md and canvas board CategoryLinks)
+LAYERS design-system=on: base-ui=on handoff=none (brief adds spec upcoming-and-rules.md and canvas board CategoryLinks)
 CHECK-UI: PASS
-ROUTES: /ledger[actual tabs], /ledger?view=upcoming, ?view=planned|recurring|bogus, /plan/rules[filters, empty], /today[footer], /accounts[delete dialogs x4], /settings[category dialog x4], palette new entry x4 x 1440/1024/375 x light/dark (204 captures at 75c8a749, shots in `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu22ur/shots`; 0 hscroll, overflow, dup ids, failed requests; console only the expected 422 of ?view=bogus)
-Previous findings: (2) locked line wraps per part, clean in light and dark at 375 (dark-375-dlg-cat-rent.png, light-375-dlg-cat-rent.png): closed. (1) see first finding.
+ROUTES: /ledger[actual|upcoming tabs], ?view=planned|recurring|bogus, /plan/rules[filters, empty], /today[footer], /accounts[delete x4], /settings[category x4], palette new entry x 1440/1024/375 x light/dark (210 captures at acdaac94, `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu22ur/shots`; 0 hscroll, overflow, dup ids, failed requests; console only the expected 422s)
 FINDINGS:
-  - RETURN handoff+requirements /ledger?view=planned|recurring @ all widths, both themes: now 303 to /ledger?view=upcoming&type=planned|recurring (dark-1440-route-old-planned.png). Spec "Retired pages" (D5) and requirements F3.10, F3.5 say 422, no redirect; not listed as a design deviation. Revert to 422, or get an operator go and amend F3.10/F3.5 and the spec (src/budget_planner/web/routers/ledger.py:60,72-74).
-  - RETURN handoff /accounts[delete Main, blocked by planned and rules] @ all widths, both themes: one link "view planned items"; board CategoryLinks state delete-account--blocked-planned-rules shows "view planned items" and "view recurring rules", copy "1 planned item and 2 recurring rules" (here "18 planned or recurring items") (light-1024-dlg-acc-both.png, src/budget_planner/web/accounts_view.py:398-399,427-433).
+  - Closed: ?view=planned|recurring answer 422 with a visible error per D5, F3.10, F3.5 (light-375-route-old-planned.png).
+  - Closed: delete Main (planned and rules) reads "16 planned items and 2 recurring rules", links "view planned items" and "view recurring rules" per CategoryLinks, both land filtered (dark-375-dlg-acc-both.png).
+  - Closed: locked line wraps per part at 375, both themes (dark-375-dlg-cat-rent.png).
 SUGGESTIONS:
-  - Ledger tabs (actual | upcoming), category links, Today footer and palette new entry (planned / repeats / happened by origin) match the spec; no change asked.
-VERDICT: RETURN
+  - The shared 422 page says "Can't save that ... back to the form" for a bad GET link; copy for a stale URL would read better.
+VERDICT: PASS
