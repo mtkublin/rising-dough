@@ -119,6 +119,21 @@ def _shoot(
             " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }",
             FREEZE_CSS,
         )
+        # A tab strip that scrolls sideways (segmented.js) puts its current tab in view after load.
+        # Wait for that settled state (the same target segmented.js computes), bounded to 2 s.
+        page.evaluate(
+            "() => new Promise((resolve) => {"
+            " const navs = [...document.querySelectorAll('.rd-tabs[data-scroll-current]')];"
+            " const settled = () => navs.every((nav) => {"
+            "  const cur = nav.querySelector('[aria-current=\"page\"]');"
+            "  if (!cur || cur.offsetLeft + cur.offsetWidth <= nav.clientWidth) return true;"
+            "  return Math.abs(nav.scrollLeft -"
+            " (cur.offsetLeft + cur.offsetWidth - nav.clientWidth)) < 1; });"
+            " const t0 = performance.now();"
+            " const tick = () => (settled() || performance.now() - t0 > 2000)"
+            " ? resolve(undefined) : requestAnimationFrame(tick);"
+            " tick(); })"
+        )
         page.evaluate("document.fonts.ready.then(() => undefined)")
         page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         page.screenshot(path=str(out), full_page=True)
