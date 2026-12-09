@@ -53,7 +53,6 @@ from budget_planner.web.paths import (
     RECURRING_PATH,
     TABLE_PATH,
     UPCOMING_EXPORT_PATH,
-    UPCOMING_FORMULA_PATH,
     UPCOMING_PAID_BY_PATH,
     UPCOMING_UNLINK_PATH,
 )
@@ -225,8 +224,6 @@ class UpcomingRowView:
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
     undo_url: str | None
-    formula_url: str | None = None
-    formula_id: str = ""
     linked: bool = False
 
 
@@ -439,14 +436,6 @@ def _dom_id(o: Occurrence) -> str:
     return f"upcoming-{key}-{o.occurrence_date.isoformat()}"
 
 
-def _formula_url(o: Occurrence) -> str | None:
-    """The derivation fragment of a formula occurrence of a rule (the ƒ rows)."""
-    if not o.is_formula or o.rule_id is None:
-        return None
-    day = o.occurrence_date.isoformat()
-    return f"{LEDGER_PATH}{UPCOMING_FORMULA_PATH}/{o.rule_id}?occurrence_date={day}"
-
-
 def _linked_sub(row: UpcomingRow, txn: Transaction, currency: str) -> str:
     """``paid by BLIK, fri 16 oct . planned -1,900.00``: the payment and the plan it paid."""
     o = row.occurrence
@@ -492,8 +481,6 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         undo_url=undo_skip_url(o.rule_id, o.occurrence_date)
         if o.state == "skipped" and o.rule_id is not None
         else None,
-        formula_url=_formula_url(o),
-        formula_id=f"formula-{_dom_id(o)}",
         linked=linked_txn is not None,
     )
 
