@@ -3,8 +3,9 @@
 Draft ADRs are ``docs/adr/NNNN-<slug>.md``. This script renames each draft to the next free
 number (max over ``origin/main`` and every ``origin/*`` branch, plus the local tree) and
 rewrites ``ADR-NNNN``, ``NNNN-<slug>.md`` links and the ``| NNNN |`` index cell in every
-git-tracked text file (``git ls-files``; binaries, ``docs/design/**`` and the files that document
-this mechanism are skipped), then moves the renamed README index row to its sorted position.
+git-tracked text file (``git ls-files``, plus the new untracked drafts; binaries,
+``docs/design/**``, ``tests/**`` fixtures and the files that document this mechanism are
+skipped), then moves the renamed README index row to its sorted position.
 
 One draft: every ``ADR-NNNN`` is that draft. Several drafts: only references that name a draft's
 slug (``NNNN-<slug>.md``, the index row) and the bare ``ADR-NNNN`` inside the draft's own file are
@@ -40,7 +41,8 @@ from pathlib import Path
 
 ADR_DIR = "docs/adr"
 README = f"{ADR_DIR}/README.md"
-SKIP_PREFIXES = ("docs/design/",)
+# Test fixtures spell draft names and ADR numbers as data, never as references (T-MT33).
+SKIP_PREFIXES = ("docs/design/", "tests/")
 # Files that spell the placeholder as documentation or fixtures, never as a reference.
 SKIP_FILES = frozenset(
     {
@@ -412,7 +414,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("no draft ADRs (NNNN-*.md)")
         return 0
     steps = plan(drafts, remote_numbers() | numbers_in(names))
-    renames, texts, ambiguous = apply(tracked_texts(), steps)
+    # A new draft is usually untracked: its own heading (``# ADR-NNNN:``) must still be numbered.
+    texts_in = tracked_texts()
+    for name in drafts:
+        rel = f"{ADR_DIR}/{name}"
+        texts_in.setdefault(rel, Path(rel).read_text(encoding="utf-8"))
+    renames, texts, ambiguous = apply(texts_in, steps)
     for name, n in steps:
         print(f"{name} -> {n:04d}{name[4:]}")
     for path in sorted(texts):

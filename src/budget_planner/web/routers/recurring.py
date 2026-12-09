@@ -292,6 +292,9 @@ def promote_form(
     return views.render_promote_modal(request, conn, user_id, rule_id, fx)
 
 
+_SKIP_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
+
+
 @router.post("/{rule_id:int}/promote")
 def promote_submit(
     rule_id: int,
@@ -327,6 +330,11 @@ def promote_submit(
         )
     except recurring_svc.RecurringNotFoundError:
         return not_found_response(request, "rule", rule_id)
+    except recurring_svc.StaleOccurrenceError:
+        # The dialog reloads for the rule's next occurrence: its promote button binds to that date.
+        return views.stale_promote_response(
+            request, conn, user_id, rule_id, fx, handled=expected_due
+        )
     except (
         recurring_svc.InactiveRecurringError,
         recurring_svc.CannotPromoteSkippedError,
@@ -356,6 +364,8 @@ def skip_next(
         return Response(status_code=422, content="occurrence_date is required")
     try:
         recurring_svc.skip_and_advance(conn, user_id, rule_id, expected_due=expected_due)
+    except recurring_svc.StaleOccurrenceError:
+        return views.stale_skip_response(request, conn, user_id, rule_id, expected_due)
     except recurring_svc.InactiveRecurringError:
         return Response(status_code=422, content="rule is inactive")
     except ValidationError as exc:
@@ -367,9 +377,6 @@ def skip_next(
         message="Next occurrence skipped",
         events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
     )
-
-
-_SKIP_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
 
 
 @router.post("/{rule_id:int}/skip")
