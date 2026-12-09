@@ -54,3 +54,7 @@ Facts used for the decision (checked 2026-12-03 in the Scaleway docs repo `scale
 - **node_exporter + Alloy pushing to Cockpit.** Full metrics and graphs, but one more resident agent on a 1 GB box and a second alerting stack. Revisit if graphs become a need.
 - **One path with `?level=`**: two paths give two clearly named UptimeRobot monitors and need no query parsing on a public route.
 - **Measured values in the body**: leaks host sizing on a public route for no alerting gain.
+
+## Amendment 2026-12-09 (T-MT49, #544): disk numbers corrected, warning 75%
+
+The Consequences above assume a 10 GB disk. The prod root volume is 8.0 GB usable (`/data` is on it). At the old 80% warning that leaves about 1.6 GB free, barely above the 1.5 GiB the agent needs before it pulls an image (`MIN_FREE_BYTES_BEFORE_PULL` in `bp_agent.py`), so a release could fail right after the first alert. The default `host_disk_warn_pct` is now **75** (about 2.0 GB free); `host_disk_crit_pct` stays 90. The host agent also caps the journal at 50 MB and runs `apt-get clean` and `apt-get autoremove --purge` (T-MT35, T-MT49). Resize trigger: `reference/runbooks/scaling.md`. The measured after-release numbers are tracked in #545.

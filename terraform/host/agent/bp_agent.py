@@ -87,6 +87,16 @@ JOURNALD_DROPIN = Path("/etc/systemd/journald.conf.d/50-bp-cap.conf")
 JOURNALD_DROPIN_CONTENT = "[Journal]\nSystemMaxUse=50M\n"
 JOURNALD_RESTART_CMD = ("systemctl", "restart", "systemd-journald")
 APT_CLEAN_CMD = ("apt-get", "clean")
+APT_AUTOREMOVE_TIMEOUT_S = 300
+# T-MT49: drop old kernels and orphans; `timeout` keeps a hung apt from stalling converge.
+APT_AUTOREMOVE_CMD = (
+    "timeout",
+    str(APT_AUTOREMOVE_TIMEOUT_S),
+    "apt-get",
+    "autoremove",
+    "--purge",
+    "-y",
+)
 REPLICATION_STATUS_FILE = STATE_DIR / "replication" / "status.json"
 # T-MT36: read-only diagnostics bundle uploaded to the replica bucket after a converge.
 # Every command here only reads; test_diagnostic_commands_are_read_only pins the list.
@@ -486,7 +496,9 @@ def prune_images(runner: Runner) -> bool:
 
 
 def ensure_host_hygiene(runner: Runner) -> None:
-    """Converge the journald cap and empty the apt cache; best effort, idempotent (T-MT35).
+    """Converge the journald cap, empty the apt cache, autoremove old kernels (T-MT35, T-MT49).
+
+    Best effort and idempotent.
 
     The journald restart happens only when the drop-in changed.
     """
@@ -502,6 +514,16 @@ def ensure_host_hygiene(runner: Runner) -> None:
             print(f"bp-agent: apt-get clean failed: {res.stderr.strip()[-200:]}", file=sys.stderr)
     except Exception as exc:  # host hygiene never changes the converge result
         print(f"bp-agent: apt-get clean failed: {exc!r}", file=sys.stderr)
+    try:
+        res = runner(APT_AUTOREMOVE_CMD, None)
+        if res.returncode != 0:
+            print(
+                f"bp-agent: apt-get autoremove failed (rc={res.returncode}): "
+                f"{res.stderr.strip()[-200:]}",
+                file=sys.stderr,
+            )
+    except Exception as exc:  # host hygiene never changes the converge result
+        print(f"bp-agent: apt-get autoremove failed: {exc!r}", file=sys.stderr)
 
 
 def redact_diagnostics(text: str) -> str:

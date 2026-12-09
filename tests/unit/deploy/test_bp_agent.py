@@ -294,6 +294,7 @@ def test_fresh_host_verifies_writes_composes_and_reports_ok(
         "inspect",
         "systemctl",
         "apt-get",
+        "timeout",  # apt-get autoremove, bounded
         "image prune",
     ]
     assert (tmp_path / "etc" / "Caddyfile").read_text() == "h.example {}\n"
@@ -334,6 +335,9 @@ def test_converge_writes_journald_cap_restarts_and_cleans_apt(
     assert dropin.read_text() == "[Journal]\nSystemMaxUse=50M\n"
     assert runner.calls.count(["systemctl", "restart", "systemd-journald"]) == 1
     assert runner.calls.count(["apt-get", "clean"]) == 1
+    autoremove = ["timeout", "300", "apt-get", "autoremove", "--purge", "-y"]
+    assert runner.calls.count(autoremove) == 1
+    assert runner.calls.index(["apt-get", "clean"]) < runner.calls.index(autoremove)
     assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
 
 
@@ -374,6 +378,24 @@ def test_apt_clean_nonzero_is_logged_and_result_unchanged(
 
     assert rc == 0
     assert "bp-agent: apt-get clean failed: apt locked" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+class _AutoremoveFailRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if "autoremove" in cmd:
+            self.calls.append(list(cmd))
+            return subprocess.CompletedProcess(list(cmd), 124, "", "")
+        return super().__call__(cmd, env)
+
+
+def test_apt_autoremove_nonzero_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_doc(tmp_path), _AutoremoveFailRunner())
+
+    assert rc == 0
+    assert "bp-agent: apt-get autoremove failed (rc=124)" in capsys.readouterr().err
     assert _status(tmp_path)["state"] == "ok"
 
 
@@ -426,7 +448,7 @@ def test_already_converged_host_with_missing_status_prunes(
     runner = FakeRunner(running=REF, prune_ok=False)
 
     assert host(_doc(tmp_path), runner) == 0
-    assert runner.kinds() == ["inspect", "apt-get", "image prune"]
+    assert runner.kinds() == ["inspect", "apt-get", "timeout", "image prune"]
     assert _status(tmp_path)["state"] == "ok"
 
 
@@ -1267,7 +1289,8 @@ def test_hung_command_is_cut_off_and_other_sections_remain(
     assert body.count("(timed out)") == 2  # docker ps -a and docker system df
     assert "OUT-df" in body
     assert "OUT-uptime" in body
-    assert all(c[:2] == ["timeout", "20"] for c in runner.calls if c[0] == "timeout")
+    diag_calls = [c for c in runner.calls if c[0] == "timeout" and "autoremove" not in c]
+    assert all(c[:2] == ["timeout", "20"] for c in diag_calls)
 
 
 def test_authorization_bearer_and_json_secrets_are_redacted() -> None:
