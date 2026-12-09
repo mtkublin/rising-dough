@@ -43,6 +43,12 @@ page = "pages/email/invite.html"
 reason = "The canvas chip shows the subject as: You're invited to Rising Dough. The requirement (section 6.2) is: <inviter> invited you to Rising Dough. The page keeps the canvas text for parity; the long-content page uses the requirement subject."
 
 [[deviation]]
+id = 7
+page = "pages/email/invite.html"
+cluster = 150
+reason = "The CTA edge: the package draws a 1 px inset box-shadow, which email clients drop; the email uses a 1 px padding ring in the edge colour, so the pill's anti-aliased corners differ by a few pixels (144 px region, 0.05 % of the page)."
+
+[[deviation]]
 id = 6
 page = "pages/email/invite--long-content.html"
 no_board = true

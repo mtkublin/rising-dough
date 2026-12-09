@@ -33,3 +33,17 @@ Screenshots (not committed; written to `build/mail-preview/`): `email.<theme>.pn
 ## Not covered
 
 Real inboxes (Gmail, Outlook, WP.pl, Onet.pl, Interia.pl, client dark-mode inversion): operator steps of T-IE06, see the runbook "Preview" section.
+
+## Update T-IE21 (issue #553): template matched to the package
+
+Date 2026-12-10. The template now uses the package's 40 px side padding (inline; 20 px under 680 px via the `<style>` media block, class `ie-px`) and builds the CTA as a 1 px padding ring in the edge colour around a 46 px-line fill pill (side padding 27 px plus the ring), so the box is as high and as wide as the package's. Box-shadow is not used.
+
+`just mail-preview --check` rc=0 at 680 px:
+
+| Check | Theme | Result |
+|---|---|---|
+| Parity vs package | light | PASS, 0.0462 % differs (limit 0.10 %), cluster 144 px |
+| Parity vs package | dark | PASS, 0.0158 % differs (limit 0.10 %), cluster 13 px |
+| Scroll 375 and 600, clean, no-style | both | PASS |
+
+The pill corner anti-aliasing differs from the package's inset shadow in a 144 px region (light), above the 52 px default cap. That is package deviation 7 (`cluster = 150`); the ratio stays at the default 0.10 %. `just check-handoff docs/design/invite-email --render` rc=0, `.sha256` regenerated.
