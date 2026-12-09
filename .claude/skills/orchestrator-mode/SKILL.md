@@ -36,10 +36,12 @@ suite, read no full diff to review, and never touch `data/budget.sqlite`. No `gi
 Ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, marking a PR ready or
 merging it; GitHub settings, rulesets, secrets, drill dispatch outside the gate (prepare a reviewed command
 file; if the auto-mode check blocks it, do not work around it); scope creep
-(requirements §3.8); an item that failed on Opus; a decision no document settles. Everything else
-goes into a deferred-questions list (`just orch question add`), asked at the end. Goal says run to
-completion: never end a turn on a question; a denied call or open decision -> question add, choose the most
-defensible option, record it in ledger and PR, keep independent items moving. Derive each reported count from a command.
+(requirements §3.8); an item that failed on Opus; a decision no document settles. Not stops:
+accepting a parity-passing handoff, `visual.yml` `update_baselines=true` on the work branch;
+plans hold no release item (ADR-0179). Everything else goes into a deferred-questions list
+(`just orch question add`), asked at the end. Goal says run to completion: never end a turn on a
+question; a denied call or open decision -> question add, choose the most defensible option, record
+it in ledger and PR, keep independent items moving. Derive each reported count from a command.
 
 ## The loop
 

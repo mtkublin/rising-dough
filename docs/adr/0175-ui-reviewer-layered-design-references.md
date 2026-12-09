@@ -1,6 +1,6 @@
 # ADR-0175: A UI Reviewer That Checks Every UI Change Against Layered Design References
 
-- **Status**: Accepted
+- **Status**: Accepted (§2 amended by [ADR-0179](0179-fewer-operator-stops-handoffs-baselines-releases.md): the operator answers only new design and changed intent)
 - **Date**: 2026-11-26
 - **Amends**: [ADR-0155](0155-designer-skill-handoff-builder-and-package-template.md) §6 (the design gate: only new design goes through the designer; every UI change goes through the UI reviewer)
 - **Related**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md), [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md), [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md)
