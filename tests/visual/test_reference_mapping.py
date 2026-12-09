@@ -75,9 +75,9 @@ NEWENTRY_PAGES = set(NEWENTRY_RECIPES)
 
 
 def test_recurring_reference_uses_board_modifier() -> None:
-    assert modifiers_for("pages/ledger/recurring.html") == ("recurring-board",)
-    assert route_for("pages/ledger/recurring.html") == "/ledger?view=upcoming"
-    assert modifiers_for("pages/ledger/planned.html") == ()
+    assert modifiers_for("pages/overlays/edit-recurring--fixed.html") == ("recurring-board",)
+    assert route_for("pages/overlays/edit-recurring--fixed.html") == "/ledger?view=upcoming"
+    assert modifiers_for("pages/overlays/edit-planned.html") == ()
     assert all(set(m) <= set(handoff_seed.MODIFIER_NAMES) for m in PAGE_MODIFIERS.values())
 
 
@@ -351,7 +351,6 @@ def test_every_page_is_mapped_or_listed_unmapped() -> None:
         ("pages/auth/reauth--error.html", "/auth/reauth", ("form-error",)),
         ("pages/today.html", "/today?amount=250.00", ()),
         ("pages/today--empty.html", "/today?amount=250.00", ("empty",)),
-        ("pages/overlays/row-menu--upcoming.html", "/today?amount=250.00", ()),
         ("pages/overlays/shortcuts.html", "/today?amount=250.00", ()),
         ("pages/accounts--empty.html", "/accounts", ("empty-accounts",)),
         ("pages/ledger/actual--empty.html", "/ledger", ("empty-ledger",)),
@@ -362,8 +361,6 @@ def test_every_page_is_mapped_or_listed_unmapped() -> None:
             LEDGER_BOARD + "&q=pizza",
             ("no-matches",),
         ),
-        ("pages/ledger/planned--empty.html", "/ledger?view=upcoming", ("empty-planned",)),
-        ("pages/ledger/recurring--empty.html", "/ledger?view=upcoming", ("empty-recurring",)),
         ("pages/settings/categories.html", "/settings", ("settings-categories",)),
         ("pages/settings/preferences.html", "/settings?tab=prefs", ()),
         ("pages/settings/currency-fx.html", "/settings?tab=fx", ()),

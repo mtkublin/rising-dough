@@ -32,9 +32,7 @@ def _locators() -> list[tuple[str, Locator]]:
     out: list[tuple[str, Locator]] = [(n, getattr(mockup_ledger, n)) for n in _CONSTANTS]
     out += [(n, getattr(mockup_ledger, n)(1)) for n in _BUILDERS]
     out.append(("view_table", mockup_ledger.view_table("actual")))
-    out += [
-        (f"view_tab:{v}", mockup_ledger.view_tab(v)) for v in ("actual", "planned", "recurring")
-    ]
+    out += [(f"view_tab:{v}", mockup_ledger.view_tab(v)) for v in ("actual", "upcoming")]
     out.append(("day_head", mockup_ledger.day_head("SAT 31 OCT")))
     return out
 

@@ -8,7 +8,7 @@ The accepted-UI baselines (ADR-0154 section 1-4). Decisions:
 
 - Data: the **handoff base seed** (`handoff_seed.build_seed`) served by the frozen-clock server at 2026-10-31, the data the operator accepted; deterministic, the same seed the handoff mapping uses. Not `data/demo.sqlite`.
 - Matrix: 30 cases (`snapshot_routes.CASES`: 20 pages, 10 dialogs) x 1440/1024/375 x light/dark = 180 images, `__snapshots__/<case>.<width>.<theme>.png`.
-- Pages: Today, Ledger (actual, planned, recurring, recently deleted), Plan (budget, year, forecast, analytics), Accounts, Settings (preferences, categories, FX, security, users), auth pages signed out (login, invite, invalid invite), errors (404, 422).
+- Pages: Today, Ledger (actual, recently deleted; Upcoming and Rules are not mapped yet), Plan (budget, year, forecast, analytics), Accounts, Settings (preferences, categories, FX, security, users), auth pages signed out (login, invite, invalid invite), errors (404, 422).
 - Dialogs, over their base page: new entry (happened, planned, repeats), edit transaction, new account, reconcile, set budget, override, new category, command palette. They reuse `handoff_openers.OPENERS`, `reference_map.OVERLAY_DIALOGS` and `handoff_clicks`; no route table is copied (`snapshot_routes` imports them; `reference_map.py` is the single source).
 - Linux only (pinned Playwright container). Tolerance `MAX_DIFF_PIXEL_RATIO = 0.001`. Missing baseline: fails when `CI` is set (writing the actual shot into `__snapshots__/` for the artifact), skips locally. Run with `-m visual` (the default addopts deselect it).
 
