@@ -14,7 +14,7 @@ from datetime import date
 from typing import Literal
 
 from budget_planner.domain.money import round_div
-from budget_planner.services import budget as budget_service
+from budget_planner.services import budget as budget_service, pay_periods
 
 PaceTag = Literal["on_track", "tight", "over_limit"]
 
@@ -106,7 +106,7 @@ def afford(
     # ADR-0064: resolve fiscal month so the baseline matches the Today hero's
     # left-per-day. Using today.year/today.month pulls the wrong cycle when
     # today falls before the current calendar month's anchor paycheck.
-    year, month = budget_service.fiscal_month_for(conn, user_id, today)
+    year, month = pay_periods.fiscal_month_for(conn, user_id, today)
     summary = budget_service.month_summary(
         conn,
         user_id,

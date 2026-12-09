@@ -24,6 +24,7 @@ from budget_planner.domain.periods import MONTH_ABBR
 from budget_planner.services import (
     budget as budget_service,
     ledger_totals,
+    pay_periods,
     today as today_service,
 )
 from budget_planner.services.categories import CategoryUsage
@@ -397,7 +398,7 @@ def period_note(month: int, start: date, end: date) -> str:
 
 
 def month_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     *,
     picker_id: str,
     note: str,
@@ -443,7 +444,7 @@ def month_period(
 
 
 def budget_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     summary: budget_service.MonthSummary,
     base_url: str,
     view_year: int | None = None,

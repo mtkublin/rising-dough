@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from budget_planner.clock import DEFAULT_DISPLAY_TIMEZONE
-from budget_planner.services import budget as budget_service, today as today_svc
+from budget_planner.services import budget as budget_service, pay_periods, today as today_svc
 
 USER_ID = 7
 TODAY = date(2026, 11, 12)
@@ -53,7 +53,7 @@ def _stub_summary(monkeypatch: pytest.MonkeyPatch, *, remaining: int, days_left:
             days_until_next_income=days_left, totals=SimpleNamespace(remaining_minor=remaining)
         )
 
-    monkeypatch.setattr(budget_service, "fiscal_month_for", fiscal_month_for)
+    monkeypatch.setattr(pay_periods, "fiscal_month_for", fiscal_month_for)
     monkeypatch.setattr(budget_service, "month_summary", month_summary)
     return calls
 

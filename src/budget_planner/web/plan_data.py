@@ -20,6 +20,7 @@ from budget_planner.services import (
     forecast as forecast_service,
     fortune as fortune_service,
     fx as fx_service,
+    pay_periods,
 )
 from budget_planner.services.forecast import MonthlyProjectionPoint
 from budget_planner.web import accounts_data, plan_views, plan_year_view, view_models
@@ -85,7 +86,7 @@ def forecast_page_for(
 
 
 def base_context(
-    tab: str, today: date, base_ccy: str, picked: budget_service.PickerMonth
+    tab: str, today: date, base_ccy: str, picked: pay_periods.PickerMonth
 ) -> dict[str, object]:
     """Return the keys every Plan tab shares: selected month and its neighbours."""
     return {
@@ -105,7 +106,7 @@ def base_context(
 def budget_view_for(
     conn: sqlite3.Connection,
     user_id: int,
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     today: date,
     settings: Settings,
 ) -> view_models.BudgetView:
@@ -133,7 +134,7 @@ def budget_view_for(
 
 
 def budget_period_for(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     budget: view_models.BudgetView,
     pick_year_raw: str | None = None,
 ) -> view_models.BudgetPeriod:
@@ -157,7 +158,7 @@ def year_page_for(
     settings: Settings,
 ) -> plan_year_view.YearPage:
     """Plan · year values for the requested (or fiscal) year."""
-    selected = budget_service.resolve_picker_month(conn, user_id, today, year_raw=year_raw).year
+    selected = pay_periods.resolve_picker_month(conn, user_id, today, year_raw=year_raw).year
     rows = budget_service.yearly_grid(
         conn, user_id, selected, display_timezone=settings.display_timezone
     )
@@ -220,7 +221,7 @@ def remove_confirm_for(
 def analytics_page_for(
     conn: sqlite3.Connection,
     user_id: int,
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     query: Mapping[str, str],
     *,
     settings: Settings,
@@ -230,12 +231,14 @@ def analytics_page_for(
     period = analytics_service.normalize_period(
         query_choice("period", query.get("period"), get_args(analytics_service.Period))
     )
+    reference = analytics_service.reference_today(today, picked.year, picked.month)
     bundle = analytics_service.bundle(
         conn,
         user_id,
         fx_service.converter_for(conn, settings, today),
-        today=analytics_service.reference_today(today, picked.year, picked.month),
+        today=today if picked.is_fiscal else reference,
         period=period,
+        month_range=analytics_service.month_window(conn, user_id, today, picked),
     )
     colors = {
         c.id: c.color for c in categories_service.list_all(conn, user_id, include_deleted=True)
