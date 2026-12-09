@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
@@ -22,7 +23,7 @@ from budget_planner.repositories import (
     preferences as preferences_repo,
     recurring as recurring_repo,
 )
-from tests.ui_map import _html, edit_dialogs, errors, ledger, today
+from tests.ui_map import _html, edit_dialogs, entries, errors, ledger, today
 from tests.ui_map.locator import by_id
 
 USER_ID = 1
@@ -102,11 +103,23 @@ def test_stale_skip_is_refused_with_a_toast_and_changes_nothing(
     second = client.post(url, headers=_HTMX)
     assert second.status_code == 409
     # One message only: the server's own flash, no toast and no generic client-side banner.
-    assert "HX-Trigger" not in second.headers
+    # The stale events refetch the Today and Ledger lists: the handled row is gone without a reload.
+    assert set(json.loads(second.headers["HX-Trigger"])) == {
+        "ledger-stale",
+        "forecast-stale",
+        "budget-stale",
+    }
+    assert second.headers["HX-Reswap"] == "none"
     assert _html.text_of(second.text, errors.alert) == (
-        f"\u25b2 {due.isoformat()} is already handled; next occurrence is {following.isoformat()}"
+        f"\u25b2 {_display(due)} is already handled; next occurrence is {_display(following)}"
     )
+    assert due.isoformat() not in second.text
+    assert following.isoformat() not in second.text
     assert _next_due(_migrated, rule_id) == following
+
+
+def _display(day: date) -> str:
+    return f"{day.day:02d} {day.strftime('%b').upper()}"
 
 
 def test_stale_promote_is_refused_and_creates_no_transaction(
@@ -118,8 +131,17 @@ def test_stale_promote_is_refused_and_creates_no_transaction(
 
     assert client.post(url, data={}).status_code == 200
     following = _next_due(_migrated, rule_id)
-    assert client.post(url, data={}, headers=_HTMX).status_code == 409
+    stale = client.post(url, data={}, headers=_HTMX)
+    assert stale.status_code == 422
     assert _next_due(_migrated, rule_id) == following
+    # The dialog reloads for the next occurrence: its promote form is bound to that date.
+    form = _html.resolve_one(stale.text, entries.promote_amount).find_parent("form")
+    assert form is not None
+    assert (
+        form.get("hx-post")
+        == f"/recurring/{rule_id}/promote?occurrence_date={following.isoformat()}"
+    )
+    assert f"{_display(due)} is already handled" in _html.page_text(stale.text)
     conn = get_connection(_migrated)
     try:
         count = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
@@ -134,7 +156,7 @@ def test_today_skip_names_the_date_and_asks_first(client: TestClient, _migrated:
     html = client.get("/today/upcoming").text
     actions = ledger.menu_actions(html, today.upcoming_recurring(rule_id))
     skip = actions["skip"]
-    assert skip.get("hx-confirm") == f"Skip {due.isoformat()}? Its override is removed."
+    assert skip.get("hx-confirm") == f"Skip {_display(due)}? Its override is removed."
     assert skip.get("hx-disabled-elt") == "this"
     assert (
         skip.get("hx-post") == f"/recurring/{rule_id}/skip-next?occurrence_date={due.isoformat()}"
@@ -161,7 +183,7 @@ def test_today_skip_without_override_offers_no_remove(
     rule_id = _rule(_migrated, start=due)
     html = client.get("/today/upcoming").text
     actions = ledger.menu_actions(html, today.upcoming_recurring(rule_id))
-    assert actions["skip"].get("hx-confirm") == f"Skip {due.isoformat()}?"
+    assert actions["skip"].get("hx-confirm") == f"Skip {_display(due)}?"
     assert "remove override" not in actions
 
 
