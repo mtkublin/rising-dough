@@ -15,6 +15,7 @@ from datetime import date
 from budget_planner.domain.periods import (
     MONTHS_IN_YEAR,
     PeriodWindow,
+    clamp_day,
     following_windows,
     period_from_boundaries,
     shift_month,
@@ -161,12 +162,28 @@ def anchor_day_for_picker(conn: sqlite3.Connection, user_id: int) -> int:
     return 1
 
 
+def picked_month_window(
+    conn: sqlite3.Connection, user_id: int, picked: PickerMonth
+) -> PeriodWindow:
+    """Return ``[anchor_day(month), anchor_day(month + 1))`` for a picked non-current month.
+
+    The day is clamped per month (never capped at 28); no anchor (day 1) gives the calendar
+    month. The one owner of the displayed window (F4.6, F4.6a, ADR-0138).
+    """
+    day = anchor_day_for_picker(conn, user_id)
+    return PeriodWindow(
+        start=clamp_day(picked.year, picked.month, day),
+        end=clamp_day(picked.next_year, picked.next_month, day),
+    )
+
+
 __all__ = [
     "PickerMonth",
     "anchor_day_for_picker",
     "current_period",
     "fiscal_month_for",
     "pay_period_windows",
+    "picked_month_window",
     "resolve_anchor",
     "resolve_period_start",
     "resolve_picker_month",
