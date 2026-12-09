@@ -171,21 +171,11 @@ class CadenceGroup:
 
 
 @dataclass(frozen=True, slots=True)
-class EndedRuleView:
-    """One rule that no longer runs, for the closed section."""
-
-    name: str
-    hue: str
-    ended_text: str
-
-
-@dataclass(frozen=True, slots=True)
 class PlanRulesView:
     """Everything ``pages/plan/rules.html`` prints."""
 
     hero: RulesHero
     groups: tuple[CadenceGroup, ...]
-    ended: tuple[EndedRuleView, ...]
     bar: RulesFilterBar
     filtered: bool
     no_rules: bool
@@ -461,17 +451,6 @@ def group_rows(rows: Sequence[tuple[Cadence, RuleRowView]]) -> tuple[CadenceGrou
         for cadence in CADENCE_ORDER
         if any(c is cadence for c, _ in rows)
     )
-
-
-def ended_rule(rule: RecurringRule, category: Category | None) -> EndedRuleView:
-    """A stopped rule: ``Gifts · ended 31 dec 2025``."""
-    name = rule.default_description or (category.name if category else "\N{EM DASH}")
-    ended = (
-        f"ended {_day_label(rule.end_date)} {rule.end_date.year}"
-        if rule.end_date is not None
-        else "stopped"
-    )
-    return EndedRuleView(name=name, hue=_rule_hue(category), ended_text=ended)
 
 
 def recurring_hero(totals: RecurringTotals, currency: str) -> RulesHero:

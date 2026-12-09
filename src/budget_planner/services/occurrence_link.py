@@ -7,7 +7,8 @@ wins. A recurring occurrence is linked by stamping the transaction's
 item additionally gets ``promoted_to_txn_id``. Link and unlink each run in one
 ``db_transaction`` and are audited. A transaction created by promote is told
 from a linked one by its ``create`` audit row (it carried the promotion columns
-from the insert); such a row cannot be unlinked.
+from the insert); such a row cannot be unlinked. A linked row is listed at the
+transaction's date, keeping the occurrence's own date as its key (#549).
 """
 
 from __future__ import annotations

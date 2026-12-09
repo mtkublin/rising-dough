@@ -229,15 +229,16 @@ def test_order_is_stable_after_promoting_one_occurrence(
     assert promoted.next_due > due
 
 
-def test_ended_rules_sit_in_a_closed_section(client: TestClient, world: dict[str, int]) -> None:
+def test_ended_rules_link_replaces_the_disclosure(
+    client: TestClient, world: dict[str, int]
+) -> None:
     page = client.get("/plan/rules").text
 
-    assert "ended rules · 1" in _html.page_text(page)
-    assert "Old gift · ended 31 dec 2025" in _html.page_text(page)
+    link = _html.resolve_one(page, plan_rules.ended_rules_link)
+    assert link["href"] == "/ledger/recently-deleted#deleted-rules"
+    assert "ended rules ·" not in _html.page_text(page)
+    assert "Old gift" not in _html.page_text(page)
     assert world["Old gift"] not in {int(i.removeprefix("rule-")) for i in _order(page)}
-    details = _html.resolve_one(page, plan_rules.ended_disclosure).find_parent("details")
-    assert details is not None
-    assert not details.has_attr("open")
 
 
 @pytest.mark.parametrize(
@@ -307,8 +308,17 @@ def test_empty_state_without_rules(client: TestClient) -> None:
 
     assert "No recurring rules." in _html.page_text(page)
     assert _order(page) == []
+    link = _html.resolve_one(page, plan_rules.ended_rules_link)
+    assert link["href"] == "/ledger/recently-deleted#deleted-rules"
 
 
 @pytest.mark.parametrize("query", ["cadence=weekly", "direction=sideways", "account_id=abc"])
 def test_bad_filter_values_are_rejected(client: TestClient, query: str) -> None:
     assert client.get(f"/plan/rules?{query}").status_code == 422
+
+
+def test_rules_page_has_no_sort_footer_note(client: TestClient) -> None:
+    page = client.get("/plan/rules").text
+
+    assert "rows don" not in page
+    assert "each cadence" not in page

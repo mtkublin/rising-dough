@@ -145,19 +145,6 @@ def _row_and_totals(
     return row, totals_row
 
 
-def _ended(
-    rules: Sequence[RecurringRule], look: _Lookups, filters: plan_rules_view.PlanRulesFilters
-) -> tuple[plan_rules_view.EndedRuleView, ...]:
-    stopped = sorted(
-        (r for r in rules if not r.active), key=lambda r: (r.end_date or date.max, r.id)
-    )
-    return tuple(
-        plan_rules_view.ended_rule(r, look.categories.get(r.category_id))
-        for r in stopped
-        if _passes(r, look.categories.get(r.category_id), filters)
-    )
-
-
 def _hue_ids(rules: Sequence[RecurringRule]) -> tuple[int, ...]:
     """Every category a rule row or an expanded formula source chip prints, once."""
     ids = {r.category_id for r in rules}
@@ -180,7 +167,7 @@ def page_for(
     *,
     open_ids: Sequence[int] = (),
 ) -> plan_rules_view.PlanRulesView:
-    """Hero, grouped rows, ended rules and filter bar of Plan > Rules."""
+    """Hero, grouped rows and filter bar of Plan > Rules."""
     base_ccy = settings.base_currency
     look = _Lookups(
         {c.id: c for c in categories_service.list_all(conn, user_id, include_deleted=True)},
@@ -207,7 +194,6 @@ def page_for(
         groups=plan_rules_view.group_rows(
             [(r.cadence, row) for r, (row, _) in zip(shown, built, strict=True)]
         ),
-        ended=_ended(rules, look, filters),
         bar=plan_rules_view.filter_bar(filters, categories=picks, accounts=pick_accounts),
         filtered=filters.active,
         no_rules=not rules,

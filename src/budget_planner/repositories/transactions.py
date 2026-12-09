@@ -415,9 +415,19 @@ class PromotedOccurrence:
 
 
 def list_promoted_occurrences(
-    conn: sqlite3.Connection, user_id: int, start: date, end: date
+    conn: sqlite3.Connection,
+    user_id: int,
+    start: date,
+    end: date,
+    *,
+    dated: tuple[date, date] | None = None,
 ) -> list[PromotedOccurrence]:
-    """Live transactions promoted from a rule, recurring date in ``[start, end)``."""
+    """Live transactions promoted from a rule, recurring date in ``[start, end)``.
+
+    ``dated`` adds the ones whose own operation date is in that half-open range even when
+    the stamp is outside ``[start, end)`` (a transaction re-dated away from its stamp).
+    """
+    lo, hi = dated or (start, start)  # an empty range when no re-dated transactions are wanted
     rows = conn.execute(
         """
         SELECT promoted_from_recurring_rule_id AS rule_id,
@@ -426,10 +436,17 @@ def list_promoted_occurrences(
         FROM transactions
         WHERE user_id = ? AND deleted_at IS NULL
           AND promoted_from_recurring_rule_id IS NOT NULL
-          AND promoted_from_recurring_date >= ? AND promoted_from_recurring_date < ?
+          AND ((promoted_from_recurring_date >= ? AND promoted_from_recurring_date < ?)
+               OR (operation_date >= ? AND operation_date < ?))
         ORDER BY promoted_from_recurring_date ASC, id ASC
         """,
-        (user_id, start.isoformat(), end.isoformat()),
+        (
+            user_id,
+            start.isoformat(),
+            end.isoformat(),
+            lo.isoformat(),
+            hi.isoformat(),
+        ),
     ).fetchall()
     return [
         PromotedOccurrence(

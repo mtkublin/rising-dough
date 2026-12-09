@@ -32,8 +32,8 @@ column_headers = role(
     re.compile(r"^(DAY|DESCRIPTION · ACCOUNT|CATEGORY|AMOUNT|NEXT|OVERRIDES|Actions)$"),
 ).inside(table)
 
-# Ended rules: a collapsed disclosure under the table
-ended_disclosure = role("button", re.compile(r"^ended rules"))
+# Link under the table to the ended and deleted rules on Recently deleted
+ended_rules_link = role("link", "ended and deleted rules →", exact=True)
 
 
 def row(rule_id: int) -> Locator:

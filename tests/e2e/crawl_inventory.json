@@ -1024,6 +1024,11 @@
     },
     {
       "kind": "link",
+      "name": "ended and deleted rules \u2192",
+      "target": "/ledger/recently-deleted#deleted-rules"
+    },
+    {
+      "kind": "link",
       "name": "forecast",
       "target": "/plan?tab=forecast"
     },

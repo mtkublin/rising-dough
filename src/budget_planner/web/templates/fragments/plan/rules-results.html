@@ -1,5 +1,5 @@
 {# fragment: plan/rules-results. Inputs: rules (PlanRulesView). The region the filters swap (id rules-results):
-   rules by cadence, or the empty / no-matches state, then the ended rules. Row content and menu are T-LU21. #}
+   rules by cadence, or the empty / no-matches state, then the link to ended and deleted rules. Row content and menu are T-LU21. #}
 <div id="rules-results" aria-live="polite">
   {% with rules=rules.color_rules %}
     {% include "fragments/color-rules.html" %}
@@ -15,18 +15,6 @@
       {% include "fragments/states/no-matches.html" %}
     {% endwith %}
   {% endif %}
-  {% if rules.ended %}
-    <details class="rd-disclosure">
-      <summary class="rd-disclosure__summary">ended rules · {{ rules.ended|length }}</summary>
-      <div class="rd-disclosure__body">
-        {% for item in rules.ended %}
-          <span class="rd-chip"
-                {% if item.hue %}data-color="{{ item.hue }}"{% endif %}>{{ item.name }} · {{ item.ended_text }}</span>
-        {% endfor %}
-      </div>
-    </details>
-  {% endif %}
-  {% if rules.groups %}
-    <p class="rd-muted rd-rules__note">sorted by day of month inside each cadence · rows don’t move when a payment is promoted</p>
-  {% endif %}
+  <p class="rd-rules__ended"><a class="rd-link rd-pagination__aside"
+   href="/ledger/recently-deleted#deleted-rules">ended and deleted rules →</a></p>
 </div>

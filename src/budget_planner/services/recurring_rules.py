@@ -190,6 +190,32 @@ def delete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> None:
     recurring_repo.soft_delete_rule(conn, user_id, rule_id)
 
 
+def undelete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Restore a soft-deleted rule (audit row; ``next_due`` untouched).
+
+    Raises ``LookupError`` for a missing, foreign or not-deleted rule.
+    """
+    rule = recurring_repo.find_rule(conn, user_id, rule_id, include_deleted=True)
+    if rule is None or rule.deleted_at is None:
+        raise LookupError(f"recurring_rule {rule_id} not found")
+    return recurring_repo.undelete_rule(conn, user_id, rule_id)
+
+
+def list_recently_deleted(
+    conn: sqlite3.Connection, user_id: int, *, days: int = 90, limit: int = 500
+) -> list[RecurringRule]:
+    """Rules soft-deleted within ``days``, newest first."""
+    return recurring_repo.list_recently_deleted(conn, user_id, days=days, limit=limit)
+
+
+def list_ended(conn: sqlite3.Connection, user_id: int) -> list[RecurringRule]:
+    """Stopped rules (inactive, not deleted), by stop date then id; no age cutoff."""
+    rules = recurring_repo.list_rules(conn, user_id)
+    return sorted(
+        (r for r in rules if not r.active), key=lambda r: (r.end_date or dt.date.max, r.id)
+    )
+
+
 def upsert_override(
     conn: sqlite3.Connection, user_id: int, data: NewRecurringOverride
 ) -> RecurringOverride:

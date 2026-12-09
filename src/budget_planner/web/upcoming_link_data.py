@@ -51,16 +51,22 @@ def find_occurrence(
     fx: FormulaFx,
     today: date,
 ) -> Occurrence | None:
-    """The listed occurrence ``key`` names on ``day`` (its amount, state and texts), if any."""
-    window = occurrences.list_occurrences(
-        conn, user_id, fx=fx, start=day, end=day + timedelta(days=1), today=today
-    )
-    for o in window:
-        if isinstance(key, occurrence_link.PlannedOccurrence):
-            if o.planned_id == key.planned_id:
+    """The listed occurrence ``key`` names on ``day`` (its amount, state and texts), if any.
+
+    A promoted row is listed at its transaction's date (F3.12c), so when ``day`` finds
+    nothing the search widens by a year around it.
+    """
+    reach = timedelta(days=366)
+    for start, end in ((day, day + timedelta(days=1)), (day - reach, day + reach)):
+        window = occurrences.list_occurrences(
+            conn, user_id, fx=fx, start=start, end=end, today=today
+        )
+        for o in window:
+            if isinstance(key, occurrence_link.PlannedOccurrence):
+                if o.planned_id == key.planned_id:
+                    return o
+            elif o.rule_id == key.rule_id and o.occurrence_date == key.occurrence_date:
                 return o
-        elif o.rule_id == key.rule_id and o.occurrence_date == key.occurrence_date:
-            return o
     return None
 
 

@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 
 from tests.contract.conftest import covers
 
+pytest_plugins = ("tests.contract.test_plan_support",)
+
 
 @covers("GET /plan/rules/{rule_id}/delete")
 def test_delete_dialog_redirects_anonymous_visitors_to_login(anon_client: TestClient) -> None:
@@ -32,3 +34,13 @@ def test_delete_action_refuses_anonymous_visitors(anon_client: TestClient, path:
 def test_delete_of_an_unknown_rule_is_404(client: TestClient) -> None:
     assert client.get("/plan/rules/99999/delete").status_code == 404
     assert client.post("/plan/rules/99999/delete").status_code == 404
+
+
+@covers("POST /recurring/{rule_id}/restore")
+def test_restore_refuses_anonymous_visitors_and_404s_an_unknown_rule(
+    anon_client: TestClient, client: TestClient
+) -> None:
+    anon = anon_client.post("/recurring/1/restore", follow_redirects=False)
+
+    assert anon.status_code in {302, 403}
+    assert client.post("/recurring/99999/restore").status_code == 404

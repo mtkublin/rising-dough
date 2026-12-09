@@ -47,8 +47,16 @@ filters_form = by_id("ledger-filters")
 
 
 def deleted_row(kind: str, entity_id: int) -> Locator:
-    """A row in 'Recently deleted' (``kind``: txn | planned | category)."""
+    """A row in 'Recently deleted' (``kind``: txn | planned | category | rule)."""
     return by_id(f"deleted-{kind}-{entity_id}")
+
+
+deleted_rules_section = by_id("deleted-rules")
+
+
+def ended_rule_row(rule_id: int) -> Locator:
+    """A read-only ended rule in 'Recently deleted'."""
+    return by_id(f"ended-rule-{rule_id}")
 
 
 def restore(kind: str, entity_id: int) -> Locator:

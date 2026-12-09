@@ -533,11 +533,6 @@
   color: var(--color-over);
 }
 
-.rd-rules__note {
-  margin-top: var(--space-3);
-  font-size: var(--font-size-data);
-}
-
 /* Expanded rule (T-LU21): settings, formula and override history side by side from tablet up. */
 .rd-detail__grid--rule {
   grid-template-columns: minmax(0, 1fr);
@@ -618,4 +613,11 @@
   .rd-filters--rules {
     grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr;
   }
+}
+
+/* Link under the rules table to the ended and deleted rules on Recently deleted */
+.rd-rules__ended {
+  margin-block-start: var(--space-4);
+  padding-block: var(--space-1);
+  font-size: var(--font-size-data);
 }
