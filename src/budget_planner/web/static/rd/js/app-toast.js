@@ -262,6 +262,15 @@
     if (refresh && window.htmx) window.htmx.trigger(refresh, 'htmx:abort');
   });
 
+  /* A saved flash swaps into #flash-region out of band (no show() call): like an error flash it must be
+     seen when the page has scrolled since the click (T-MT25). "nearest" leaves a visible flash alone. */
+  document.addEventListener('htmx:oobAfterSwap', (event) => {
+    const target = event.detail && event.detail.target;
+    if (!target || target.id !== 'flash-region' || !target.children.length) return;
+    if (document.querySelector('dialog[open]')) return;
+    target.scrollIntoView({ block: 'nearest' });
+  });
+
   let caret = null;
 
   document.addEventListener('htmx:afterSwap', (event) => {
