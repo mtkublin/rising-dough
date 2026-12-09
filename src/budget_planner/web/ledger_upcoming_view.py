@@ -19,35 +19,42 @@ from urllib.parse import urlencode
 from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
-from budget_planner.domain.money import format_figure
+from budget_planner.domain.enums import Direction, OverrideState
+from budget_planner.domain.money import bps_to_percent, format_figure
 from budget_planner.domain.periods import MONTH_ABBR, UpcomingRange
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.services.ledger_totals import signed_effect
 from budget_planner.services.occurrences import Occurrence
+from budget_planner.services.recurring_formula_breakdown import FormulaTermBreakdown
+from budget_planner.services.upcoming_formula import FormulaDerivation
 from budget_planner.services.upcoming_ledger import (
     UpcomingDay,
+    UpcomingFilters,
     UpcomingHero,
     UpcomingRow,
     UpcomingView,
 )
 from budget_planner.web.ledger_view import (
     SEP,
-    TRANSIT_GLYPH,
     WEEKDAYS,
+    FilterOption,
     LedgerHero,
     MenuItem,
     category_hue,
     short_date,
+    signed_text,
 )
 from budget_planner.web.paths import (
     DELETE_PATH,
     EDIT_PATH,
     LEDGER_PATH,
+    PLAN_RULES_PATH,
     PLANNED_PATH,
     PROMOTE_PATH,
     RECURRING_PATH,
     TABLE_PATH,
     UPCOMING_EXPORT_PATH,
+    UPCOMING_FORMULA_PATH,
 )
 from budget_planner.web.plan_rules_view import RULES_URL
 from budget_planner.web.view_models import hero_fit
@@ -220,6 +227,8 @@ class UpcomingRowView:
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
     undo_url: str | None
+    formula_url: str | None = None
+    formula_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,9 +286,7 @@ def _source_text(o: Occurrence, rule: RecurringRule | None) -> str:
 
 
 def _occurrence_amount(o: Occurrence, currency: str) -> str:
-    if o.is_transfer:
-        return f"{TRANSIT_GLYPH} {format_figure(o.amount, currency)}"
-    return format_figure(signed_effect(o.amount, o.direction), currency, plus=True)
+    return signed_text(o.amount, Direction.TRANSIT if o.is_transfer else o.direction, currency)
 
 
 def _sub_text(o: Occurrence, look: Lookups) -> str:
@@ -397,6 +404,14 @@ def _dom_id(o: Occurrence) -> str:
     return f"upcoming-{key}-{o.occurrence_date.isoformat()}"
 
 
+def _formula_url(o: Occurrence) -> str | None:
+    """The derivation fragment of a formula occurrence of a rule (the ƒ rows)."""
+    if not o.is_formula or o.rule_id is None:
+        return None
+    day = o.occurrence_date.isoformat()
+    return f"{LEDGER_PATH}{UPCOMING_FORMULA_PATH}/{o.rule_id}?occurrence_date={day}"
+
+
 def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRowView:
     o = row.occurrence
     acct = look.accts.get(o.account_id)
@@ -429,6 +444,8 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         undo_url=undo_skip_url(o.rule_id, o.occurrence_date)
         if o.state == "skipped" and o.rule_id is not None
         else None,
+        formula_url=_formula_url(o),
+        formula_id=f"formula-{_dom_id(o)}",
     )
 
 
@@ -534,9 +551,30 @@ class FooterView:
     next_url: str | None
 
 
-def footer(view: UpcomingView, bar: RangeBar, next_range: UpcomingRange | None) -> FooterView:
-    """``12 items · period ends fri 06 nov`` and the ``nov · 07 nov - 06 dec →`` link."""
-    items = _noun_count(item_count(view), "item")
+# the footer noun of a type filter and what the filter hides ("3 planned items · recurring hidden")
+_TYPE_FOOTER: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
+    {
+        "planned": ("planned item", "recurring"),
+        "recurring": ("recurring item", "planned"),
+        "recurring_overridden": ("overridden item", "other"),
+    }
+)
+
+
+def footer(
+    view: UpcomingView,
+    bar: RangeBar,
+    next_range: UpcomingRange | None,
+    kind: str = "all",
+) -> FooterView:
+    """``12 items · period ends fri 06 nov`` and the ``nov · 07 nov - 06 dec →`` link.
+
+    A type filter names itself: ``3 planned items · recurring hidden by the type filter``.
+    """
+    noun, hidden = _TYPE_FOOTER.get(kind, ("item", ""))
+    items = _noun_count(item_count(view), noun)
+    if hidden:
+        items = f"{items}{SEP}{hidden} hidden by the type filter"
     if view.range.kind == "all" or next_range is None:
         return FooterView(text=items, next_label=None, next_url=None)
     ends = f"ends {_due_text(view.range.last_day)}"
@@ -545,6 +583,76 @@ def footer(view: UpcomingView, bar: RangeBar, next_range: UpcomingRange | None) 
     shown = f"{name}{SEP}{span}" if name else span
     return FooterView(
         text=f"{items}{SEP}{when}", next_label=f"{shown} {_ARROW}", next_url=bar.next_url
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class FilterBarView:
+    """The filter bar: option lists with the active value marked, the search, the range kept."""
+
+    types: tuple[FilterOption, ...]
+    categories: tuple[FilterOption, ...]
+    accounts: tuple[FilterOption, ...]
+    directions: tuple[FilterOption, ...]
+    search: str
+    hidden: tuple[tuple[str, str], ...]
+    expanded: bool
+
+
+_TYPE_OPTIONS: Final[tuple[tuple[str, str], ...]] = (
+    ("planned", "planned"),
+    ("recurring", "recurring"),
+    ("recurring_overridden", f"recurring{SEP}overridden only"),
+)
+_DIRECTION_OPTIONS: Final[tuple[tuple[str, str], ...]] = (
+    ("expense", "expense"),
+    ("income", "income"),
+)
+
+
+def filter_bar(
+    params: Mapping[str, str], categories: Sequence[Category], accounts: Sequence[Account]
+) -> FilterBarView:
+    """The bar for the query ``params``; its hidden inputs carry the range (the filters are fields).
+
+    On a phone the extra fields sit behind the ``filters`` button, open when one is in use.
+    """
+
+    def marked(key: str, options: Sequence[tuple[str, str]]) -> tuple[FilterOption, ...]:
+        return tuple(FilterOption(v, label, params.get(key) == v) for v, label in options)
+
+    in_use = any(params.get(k) for k in ("type", "category_id", "account_id", "direction"))
+    return FilterBarView(
+        types=marked("type", _TYPE_OPTIONS),
+        categories=marked("category_id", [(str(c.id), c.name) for c in categories]),
+        accounts=marked("account_id", [(str(a.id), a.name) for a in accounts]),
+        directions=marked("direction", _DIRECTION_OPTIONS),
+        search=params.get("q", ""),
+        hidden=tuple((k, params[k]) for k in _RANGE_KEYS if params.get(k)),
+        expanded=in_use,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class NoMatchView:
+    """No row matches the filters in the range: the message, the widen link, the next match."""
+
+    text: str
+    search_all_url: str | None
+    next_text: str | None
+
+
+def no_match(view: UpcomingView, bar: RangeBar, filters: UpcomingFilters) -> NoMatchView | None:
+    """The no-match state when filters are active and the range lists nothing, else ``None``."""
+    if item_count(view) or filters == UpcomingFilters():
+        return None
+    span = f"{bar.name}{SEP}{bar.span}" if bar.name else bar.span
+    what = f"\N{LEFT DOUBLE QUOTATION MARK}{filters.search}\N{RIGHT DOUBLE QUOTATION MARK}"
+    nxt = view.next_match_date
+    return NoMatchView(
+        text=f"No matches for {what if filters.search else 'these filters'} in {span}.",
+        search_all_url=None if bar.kind == "all" else bar.all_url,
+        next_text=None if nxt is None else f"next: {_due_text(nxt)} {nxt.year}",
     )
 
 
@@ -565,9 +673,103 @@ def color_rules_of(view: UpcomingView, cats: Mapping[int, Category]) -> str:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class FormulaTermView:
+    """One term of the derivation: ``+ 19 % of [Salary] [Side Income]`` and its source total."""
+
+    sign: str
+    percent: str
+    sources: tuple[tuple[str, str], ...]
+    source_label: str
+    source_total: str
+
+
+@dataclass(frozen=True, slots=True)
+class FormulaDetailView:
+    """The expanded formula row: terms, the one-line derivation, the override note and link."""
+
+    caption: str
+    terms: tuple[FormulaTermView, ...]
+    derivation: str
+    currency: str
+    problem: str
+    override_note: str
+    overridden: bool
+    rules_text: str
+    rules_url: str
+
+
+_SIGNS: Final[Mapping[str, str]] = MappingProxyType({"+": "+", "-": "\N{MINUS SIGN}"})
+_TIMES: Final = "\N{MULTIPLICATION SIGN}"
+
+
+def _percent_text(bps: int) -> str:
+    return f"{format(bps_to_percent(bps).normalize(), 'f')} %"
+
+
+def _term_view(
+    t: FormulaTermBreakdown, currency: str, cats: Mapping[int, Category]
+) -> FormulaTermView:
+    names = ", ".join(t.source_category_names)
+    return FormulaTermView(
+        sign=_SIGNS[t.sign],
+        percent=_percent_text(t.coefficient_bps),
+        sources=tuple(
+            (name, category_hue(cats.get(cid)))
+            for cid, name in zip(t.source_category_ids, t.source_category_names, strict=False)
+        ),
+        source_label=f"{names}{SEP}this month",
+        source_total=format_figure(t.source_sum_minor, currency),
+    )
+
+
+def _derivation_text(terms: Sequence[FormulaTermBreakdown], total: int, currency: str) -> str:
+    """``19 % x 16,213.97 Salary - 19 % x 0.00 Bank fees = 3,080.65``: the service's figures."""
+    parts: list[str] = []
+    for i, t in enumerate(terms):
+        sign = _SIGNS[t.sign]
+        lead = f"{sign} " if i or t.sign == "-" else ""
+        names = ", ".join(t.source_category_names)
+        figure = format_figure(t.source_sum_minor, currency)
+        parts.append(f"{lead}{_percent_text(t.coefficient_bps)} {_TIMES} {figure} {names}")
+    return f"{' '.join(parts)} = {format_figure(total, currency)}"
+
+
+def _override_note(d: FormulaDerivation) -> tuple[str, bool]:
+    month = MONTH_ABBR[d.month.month - 1]
+    if d.month_override is OverrideState.OVERRIDDEN:
+        return f"overridden for {month}", True
+    if d.month_override is OverrideState.SKIPPED:
+        return f"skipped for {month}", True
+    return f"no override for {month}", False
+
+
+def formula_detail(d: FormulaDerivation) -> FormulaDetailView:
+    """The view of one rule's derivation; the figures come from the breakdown as they are."""
+    month = MONTH_ABBR[d.month.month - 1]
+    note, overridden = _override_note(d)
+    b = d.breakdown
+    count = _noun_count(d.override_count, "override")
+    return FormulaDetailView(
+        caption=f"FORMULA{SEP}{month.upper()}",
+        terms=tuple(_term_view(t, d.currency, d.categories) for t in b.terms) if b else (),
+        derivation=_derivation_text(b.terms, b.total_minor, d.currency) if b else "",
+        currency=d.currency,
+        problem=d.problem,
+        override_note=f"{note}{SEP}{count} on this rule" if d.override_count else note,
+        overridden=overridden,
+        rules_text=f"open in rules {_ARROW}",
+        rules_url=f"{PLAN_RULES_PATH}?rule={d.rule.id}",
+    )
+
+
 __all__ = [
+    "FilterBarView",
     "FooterView",
+    "FormulaDetailView",
+    "FormulaTermView",
     "Lookups",
+    "NoMatchView",
     "PickerCell",
     "RangeBar",
     "UpcomingDayView",
@@ -575,8 +777,11 @@ __all__ = [
     "color_rules_of",
     "day_views",
     "export_links_for",
+    "filter_bar",
     "footer",
+    "formula_detail",
     "item_count",
+    "no_match",
     "picker_steps",
     "range_bar",
     "refresh_url",

@@ -27,4 +27,6 @@ claude_md_words = 2131
 # 2026-12-08 T-CR05: +16 words (measured on the merged tree), v3.3.3 changelog line notes the app fix
 # 2026-12-08 T-CR01: +22 words (measured on the merged tree), v3.3.3 changelog line covers the full release
 # 2026-12-09 T-LU17: +657 words (measured on the merged tree), upcoming-actions audit record
-searchable_docs_words = 55459
+# 2026-12-09 T-LU18: +878 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-formula.md and 2026-12-08-plan-rules.md (G31 records, deleted at release)
+# 2026-12-09 T-LU16: +1308 words, docs/audits/2026-12-09-upcoming-filters.md (G31 record, deleted at release); 55680 + 1308, not re-measured
+searchable_docs_words = 57676

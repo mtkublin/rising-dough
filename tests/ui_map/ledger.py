@@ -332,6 +332,11 @@ def upcoming_row(key: str) -> Locator:
     return by_id(f"upcoming-{key}")
 
 
+def formula_toggle(rule_id: int) -> Locator:
+    """The expand button of a formula row of an Upcoming rule (label flips Show / Hide)."""
+    return role("button", "formula and overrides").inside(recurring_row(rule_id))
+
+
 def upcoming_heads(source: _html.Source) -> list[str]:
     """Group heading rows (OVERDUE · 1 NET 412.00 out) of the Upcoming table, in page order."""
     root = _html.resolve_one(source, upcoming_table)
@@ -358,3 +363,33 @@ def upcoming_rows(source: _html.Source) -> list[tuple[str, str, str, str]]:
             (cell("rd-row__title"), cell("rd-amount"), cell("rd-up-status"), cell("rd-row__sub"))
         )
     return out
+
+
+# --- T-LU16: Upcoming filters, no-match state, export menu ---------------------
+filter_type = label("type").inside(filters_form)
+filter_account = label("account").inside(filters_form)
+no_match = by_id("upcoming-no-match")
+search_all = role("link", "search all →")
+next_match = by_id("upcoming-next-match")
+empty_state = by_id("upcoming-empty")
+
+
+def selected_option(source: _html.Source, field: Locator) -> str:
+    """The value of the selected ``<option>`` of a filter select ('' = the first, 'all' option)."""
+    select = _html.resolve_one(source, field)
+    chosen = select.find("option", selected=True) or select.find("option")
+    return str(chosen.get("value", "")) if chosen is not None else ""
+
+
+def option_labels(source: _html.Source, field: Locator) -> list[str]:
+    """Labels of the options of a filter select, in order."""
+    return [o.get_text(strip=True) for o in _html.resolve_one(source, field).find_all("option")]
+
+
+def hidden_inputs(source: _html.Source, form: Locator) -> dict[str, str]:
+    """``name -> value`` of the hidden inputs of a form (the range the filters keep)."""
+    root = _html.resolve_one(source, form)
+    return {
+        str(i["name"]): str(i.get("value", ""))
+        for i in root.find_all("input", attrs={"type": "hidden"})
+    }

@@ -2,7 +2,7 @@
    The Upcoming region the stale-refetch replaces (GET /ledger/table?view=upcoming&...), also included in the page.
    Inputs: day_groups (ledger_upcoming_view.UpcomingDayView list: the pinned overdue group first, then days),
    footer (FooterView), is_empty, empty_text, show_all_url, color_rules, refresh_url, oob (table fetch: hero, tabs and
-   export are swapped out of band). Ids ledger-table and upcoming-table are contract ids. #}
+   export menu and range bar are swapped out of band), no_match (NoMatchView | none). Ids ledger-table and upcoming-table are contract ids. #}
 <div id="ledger-table"
      data-ledger-table-root
      data-view="upcoming"
@@ -14,8 +14,18 @@
     {% if color_rules %}
       <span hidden data-color-rules="{{ color_rules }}"></span>
     {% endif %}
-    {% if is_empty %}
-      <div class="rd-empty">
+    {% if no_match %}
+      <div class="rd-card rd-up-nomatch" id="upcoming-no-match">
+        <p class="rd-body">{{ no_match.text }}</p>
+        <div class="rd-up-nomatch__actions">
+          {% if no_match.search_all_url %}<a class="rd-btn"
+   href="{{ no_match.search_all_url }}">search all →</a>{% endif %}
+          {% if no_match.next_text %}<span class="rd-caption"
+      id="upcoming-next-match">{{ no_match.next_text }}</span>{% endif %}
+        </div>
+      </div>
+    {% elif is_empty %}
+      <div class="rd-empty" id="upcoming-empty">
         {% include "fragments/states/loaf.html" %}
         <p class="rd-empty__msg">{{ empty_text }}</p>
         <div class="rd-empty__actions">
@@ -71,6 +81,9 @@
   {% include "fragments/ledger/hero.html" %}
   {% include "fragments/ledger/tabs.html" %}
 {% endif %}
-{% if oob_export|default(none) and export %}
-  {% include "fragments/ledger/export-menu.html" %}
+{% if oob_export|default(none) %}
+  {# the range bar carries the filters in its links and holds the export menu: both refresh with the rows #}
+  {% with oob_range=true %}
+    {% include "fragments/ledger/upcoming-range-bar.html" %}
+  {% endwith %}
 {% endif %}
