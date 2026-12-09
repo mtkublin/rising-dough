@@ -1,0 +1,25 @@
+{# fragment: rows/deleted-rule
+   Inputs: row (ledger_view.DeletedRowView). An ended rule (read-only: "ended <date>" or "stopped") or a
+   soft-deleted rule (when, restore). Both: rule name and category chip. #}
+<tr class="rd-row rd-row--del-cat" id="{{ row.dom_id }}">
+  <td class="rd-del__when rd-muted">
+    {% if row.restore_url %}
+      <span class="u-hide-from-md">deleted </span>{{ row.deleted_at }}
+    {% else %}
+      {{ row.due_text }}
+    {% endif %}
+  </td>
+  <td class="rd-del__cat">{{ row.title }}</td>
+  <td class="rd-del__dir">
+    <span class="rd-chip"
+          {% if row.category_hue %} data-color="{{ row.category_hue }}"{% endif %}>{{ row.category_name }}</span>
+  </td>
+  <td class="rd-row__actions">
+    {% if row.restore_url %}
+      <button type="button"
+              class="rd-btn"
+              hx-post="{{ row.restore_url }}"
+              hx-swap="none">restore</button>
+    {% endif %}
+  </td>
+</tr>

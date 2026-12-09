@@ -34,11 +34,13 @@ from budget_planner.repositories._shared import (
     find_owned,
     insert_owned,
     list_owned,
+    list_recently_deleted_owned,
     mutate,
     parse_dt,
     parse_dt_required,
     require_owned,
     soft_delete_owned,
+    undelete_owned,
     update_owned,
 )
 
@@ -263,6 +265,18 @@ def deactivate_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> Rec
 
 def soft_delete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> None:
     soft_delete_owned(conn, _RULES, user_id, rule_id)
+
+
+def undelete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Clear ``deleted_at`` on the caller's rule with the ``undelete`` audit row."""
+    return undelete_owned(conn, _RULES, user_id, rule_id)
+
+
+def list_recently_deleted(
+    conn: sqlite3.Connection, user_id: int, *, days: int = 90, limit: int = 500
+) -> list[RecurringRule]:
+    """The caller's rules soft-deleted within ``days``, newest first."""
+    return list_recently_deleted_owned(conn, _RULES, user_id, days=days, limit=limit)
 
 
 # ---------------------------------------------------------------------------

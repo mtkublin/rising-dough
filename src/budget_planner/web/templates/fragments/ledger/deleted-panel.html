@@ -1,5 +1,5 @@
 {# fragment: ledger/deleted-panel
-   Inputs: txn_rows, planned_rows, category_rows (ledger_view.DeletedRowView tuples), color_rules.
+   Inputs: txn_rows, planned_rows, rule_rows, category_rows (ledger_view.DeletedRowView tuples), color_rules.
    The panel refetches itself on ledger-stale and settings-categories-stale, so a restore (swap none, the
    route's toast and events apply) drops the row and updates the group counts and empty states. #}
 <section class="rd-panel rd-deleted"
@@ -79,6 +79,42 @@
       </div>
     {% else %}
       {% with message="Nothing deleted." %}
+        {% include "fragments/states/empty-inline.html" %}
+      {% endwith %}
+    {% endif %}
+  </section>
+  <section class="rd-deleted__group"
+           id="deleted-rules"
+           aria-labelledby="del-rules">
+    <h2 class="rd-deleted__title" id="del-rules">
+      Rules <span class="rd-deleted__count">· {{ rule_rows|length }}</span>
+    </h2>
+    {% if rule_rows %}
+      <div class="rd-table-scroll rd-table-scroll--flush"
+           tabindex="0"
+           role="region"
+           aria-label="Ended and deleted rules (scrolls sideways)">
+        <table class="rd-ledger rd-ledger--deleted-cats">
+          <caption class="u-visually-hidden">Ended and deleted rules</caption>
+          <thead>
+            <tr class="rd-row rd-row--head rd-row--del-cat">
+              <th scope="col">STATUS</th>
+              <th scope="col">RULE</th>
+              <th scope="col">CATEGORY</th>
+              <th scope="col">
+                <span class="u-visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rule_rows %}
+              {% include "fragments/rows/deleted-rule.html" %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% with message="No ended or deleted rules." %}
         {% include "fragments/states/empty-inline.html" %}
       {% endwith %}
     {% endif %}

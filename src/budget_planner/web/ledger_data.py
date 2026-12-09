@@ -25,6 +25,8 @@ from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.limits import PAGE_SIZE_MAX
 from budget_planner.domain.periods import UpcomingRange
+from budget_planner.domain.planned import PlannedTransaction
+from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.services import (
     account_planned as account_planned_service,
@@ -36,6 +38,7 @@ from budget_planner.services import (
     planned as planned_service,
     recurring as recurring_service,
     recurring_formula as formula_svc,
+    recurring_rules,
     transactions as transactions_service,
     upcoming_ledger,
     upcoming_range,
@@ -517,6 +520,47 @@ def _hues(*groups: Sequence[Category | None]) -> list[str | None]:
     return [c.color if c else None for group in groups for c in group]
 
 
+def deleted_rule_rows(
+    ended: Sequence[RecurringRule],
+    gone: Sequence[RecurringRule],
+    cats: Mapping[int, Category],
+    tz: str,
+) -> tuple[ledger_view.DeletedRowView, ...]:
+    """Ended rules (read-only) then the recently deleted ones (with restore)."""
+    return (
+        *(ledger_view.ended_rule_row(r, cats.get(r.category_id)) for r in ended),
+        *(
+            ledger_view.deleted_rule_row(
+                r, cats.get(r.category_id), deleted_at=_deleted_stamp(r.deleted_at, tz)
+            )
+            for r in gone
+        ),
+    )
+
+
+def _deleted_money_rows(
+    kind: str,
+    items: Sequence[Transaction | PlannedTransaction],
+    cats: Mapping[int, Category],
+    accts: Mapping[int, Account],
+    tz: str,
+) -> tuple[ledger_view.DeletedRowView, ...]:
+    """Deleted transactions (``kind`` txn) or planned items (planned) as rows."""
+    return tuple(
+        ledger_view.deleted_money_row(
+            kind,
+            i.id,
+            deleted_at=_deleted_stamp(i.deleted_at, tz),
+            day=i.operation_date,
+            description=i.description,
+            amount=i.amount,
+            category=cats.get(i.category_id),
+            account=accts.get(i.account_id),
+        )
+        for i in items
+    )
+
+
 def deleted_context(
     conn: sqlite3.Connection, user_id: int, settings: Settings
 ) -> dict[str, object]:
@@ -526,42 +570,22 @@ def deleted_context(
     txns = transactions_service.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
     planned = planned_service.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
     archived = categories_service.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
+    ended = recurring_rules.list_ended(conn, user_id)
+    gone = recurring_rules.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
     return {
         "nav_current": "ledger",
-        "txn_rows": tuple(
-            ledger_view.deleted_money_row(
-                "txn",
-                t.id,
-                deleted_at=_deleted_stamp(t.deleted_at, tz),
-                day=t.operation_date,
-                description=t.description,
-                amount=t.amount,
-                category=cats.get(t.category_id),
-                account=accts.get(t.account_id),
-            )
-            for t in txns
-        ),
-        "planned_rows": tuple(
-            ledger_view.deleted_money_row(
-                "planned",
-                p.id,
-                deleted_at=_deleted_stamp(p.deleted_at, tz),
-                day=p.operation_date,
-                description=p.description,
-                amount=p.amount,
-                category=cats.get(p.category_id),
-                account=accts.get(p.account_id),
-            )
-            for p in planned
-        ),
+        "txn_rows": _deleted_money_rows("txn", txns, cats, accts, tz),
+        "planned_rows": _deleted_money_rows("planned", planned, cats, accts, tz),
         "category_rows": tuple(
             ledger_view.deleted_category_row(c, deleted_at=_deleted_stamp(c.deleted_at, tz))
             for c in archived
         ),
+        "rule_rows": deleted_rule_rows(ended, gone, cats, tz),
         "color_rules": category_colors.color_rules(
             _hues(
                 [cats.get(t.category_id) for t in txns],
                 [cats.get(p.category_id) for p in planned],
+                [cats.get(r.category_id) for r in (*ended, *gone)],
                 archived,
             )
         ),
