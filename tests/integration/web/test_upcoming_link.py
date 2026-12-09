@@ -530,7 +530,8 @@ def test_a_linked_row_counts_in_hero_and_day_net_like_a_promoted_one(
     assert _hero_and_heads(client) == (
         f"{MINUS}4,100.00",
         f"in 0.00 · out {MINUS}4,100.00 · still to come {MINUS}2,250.00 · 4 items · 1 promoted",
-        [*heads[:1], "MON 30 NOV NET \N{MINUS SIGN}1,850.00", *heads[2:]],
+        # the linked row moves to the payment's own day (24 Nov, #549), ahead of 25 Nov
+        ["TUE 24 NOV NET \N{MINUS SIGN}1,850.00", heads[0], *heads[2:]],
     )
 
 
@@ -603,3 +604,49 @@ def test_search_field_includes_its_whole_form(client: TestClient, ids: dict[str,
     _, body = _picker(client, _flat(ids))
     field = _html.resolve_one(body, ledger.paid_by_search)
     assert field["hx-include"] == "closest form"  # q plus the checked radio, no match error
+
+
+def _stamp_rule(db: sqlite3.Connection, ids: dict[str, int], txn_id: int) -> None:
+    db.execute(
+        "UPDATE transactions SET promoted_from_recurring_rule_id = ?, "
+        "promoted_from_recurring_date = '2026-11-30' WHERE id = ?",
+        (ids["flat"], txn_id),
+    )
+
+
+def test_a_rule_promoted_with_an_edited_date_is_in_the_transactions_day_group(
+    client: TestClient, db: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    _stamp_rule(db, ids, ids["exact"])  # promoted on 28 Nov for the 30 Nov occurrence
+    heads = ledger.upcoming_heads(client.get(PAGE).text)
+    assert "SAT 28 NOV NET \N{MINUS SIGN}1,900.00" in heads
+    assert not any(h.startswith("MON 30 NOV") for h in heads)
+    state, status, _, amount = _row_text(client, f"r-{ids['flat']}-2026-11-30")
+    assert (state, amount) == ("promoted", f"{MINUS}1,900.00 PLN")
+    assert status == "\N{CHECK MARK} linked · view"
+    # the other user's transaction is never listed
+    assert "Theirs rent" not in client.get(PAGE).text
+
+
+def test_a_planned_promote_with_a_changed_date_is_in_the_transactions_day_group(
+    client: TestClient, db: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    planned_repo.stamp_promotion(db, USER_ID, ids["gym"], ids["lidl"])  # paid 20 Nov, due 25 Nov
+    html = client.get(PAGE).text
+    heads = ledger.upcoming_heads(html)
+    assert "FRI 20 NOV NET \N{MINUS SIGN}212.40" in heads
+    assert not any(h.startswith("WED 25 NOV") for h in heads)
+    assert _row_text(client, f"p-{ids['gym']}-2026-11-25")[0] == "promoted"
+    assert "Theirs rent" not in html
+
+
+def test_unlink_and_picker_find_a_promoted_row_at_a_moved_date(
+    client: TestClient, db: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    _post(client, f"/ledger/upcoming/paid-by?{_gym(ids)}", txn_id=str(ids["lidl"]))
+    status, _ = _picker(client, _gym(ids))  # the row now sits at 20 Nov, the key keeps 25 Nov
+    assert status == 422  # found (not 404), and says it is already linked
+    r = _post(client, f"/ledger/upcoming/unlink?{_gym(ids)}")
+    assert r.status_code == 204
+    assert _txn_row(db, ids["lidl"]) == (None, None, None, 21240)
+    assert _row_text(client, f"p-{ids['gym']}-2026-11-25")[0] == "to_come"
