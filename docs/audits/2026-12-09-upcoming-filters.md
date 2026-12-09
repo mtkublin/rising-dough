@@ -51,3 +51,18 @@ consoleErrors=0 on every capture except the 18 deliberate bad-value routes, whos
 4. Filter bar order at 1024 is search then selects, at 1440 selects then search, at 375 search then "filters" then selects: as the board/spec responsive intent; no overflow.
 
 Verdict: CLEAN on the blocking signals; finding 1 is a visible polish defect for the implementer.
+
+## UI review
+Reviewer sweep at c94519ae (fresh agent, heavy lock, scratch DB copy, never data/budget.sqlite). Screenshots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/a02706cc-f4d1-453f-9694-5503d981e44d/scratchpad/lu16rev/shots/<theme>-<w>-<state>.png` (viewed: type overridden, no-match next/none, empty, phone filters open, export open, forced 500).
+Re-verified the three open points: (a) every select (type, category, account, direction) measured with canvas text width vs inner width for every option at 1440 (type 252 px avail, longest option fits) and 1024 (243 px): nothing clips; (b) forced 500 and aborted /ledger/table after changing a select: the field reverts to the last applied value (also after a successful change, which becomes the new applied value), one flash "Something went wrong on our side. Try again." (one toast element); (c) 375: no overflow, selects hidden behind the "filters" toggle (44 px tall), visible after toggling.
+Also: 84 captures (14 states x 3 widths x 2 themes) horizontalScroll=0, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0; export popover sits under the export button (inside the viewport at 1440/1024, bottom sheet at 375, no overflow, both themes); HTMX swap keeps the range label and refreshes export hrefs (type=planned&q=gym); swap targets 1 match each; Tab order reaches skip link, nav, tabs, period controls.
+Declared deviations judged: 1 (rd-filters reuse with --upcoming modifier) keeps the board's row and the shipped Actual bar, accepted; 2 (native select instead of popover listbox) same options and values, intent kept (pick one type, list reloads), accepted; 3 (non-search no-match text) extends the board's copy in the same tone, accepted.
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/upcoming-and-rules.md
+CHECK-UI: PASS
+ROUTES: /ledger?view=upcoming[all, type planned/recurring/overridden, category, account, income, expense, search, no match with next date, no match no next date, no match range cleared, empty range, range=all, export open, phone filters toggle, forced 500, HTMX swap] x 1440/1024/375 x light/dark
+FINDINGS:
+  - none (earlier finding 1, select clipping, and finding 2, field not reverting, are fixed in c94519ae)
+SUGGESTIONS:
+  - At 375 the export button wraps onto its own row under the period stepper; a row with the stepper would save one line of height.
+  - The 375 filters toggle stays filled after the sheet is closed in the collapsed state of the search-only screens; fine, but check once against Actual for parity.
+VERDICT: PASS
