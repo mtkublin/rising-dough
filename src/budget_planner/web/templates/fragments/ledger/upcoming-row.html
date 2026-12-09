@@ -33,7 +33,13 @@
     hx-swap="innerHTML">view</a>
     {% elif row.state == "skipped" %}
       ·
-      <button type="button" class="rd-btn rd-btn--quiet rd-up-undo" disabled>undo</button>
+      {% if row.undo_url %}
+        <button type="button"
+                class="rd-btn rd-btn--quiet rd-up-undo"
+                hx-post="{{ row.undo_url }}"
+                hx-swap="none"
+                hx-disabled-elt="this">undo</button>
+      {% endif %}
     {% endif %}
   </td>
   <td class="rd-row__actions">

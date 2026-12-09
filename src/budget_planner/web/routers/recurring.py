@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
@@ -22,8 +23,9 @@ from budget_planner.web import recurring_forms as forms, recurring_views as view
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, today_for
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event
-from budget_planner.web.params import parse_date, parse_int, query_date
+from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.params import ParamError, parse_date, parse_int, query_date
+from budget_planner.web.paths import RECURRING_PATH
 from budget_planner.web.view_models import month_name
 
 router = APIRouter(prefix="/recurring", tags=["recurring"])
@@ -360,3 +362,75 @@ def skip_next(
         message="Next occurrence skipped",
         events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
     )
+
+
+_SKIP_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
+
+
+def _occurrence_or_422(occurrence_date: str) -> date:
+    occurrence = parse_date(occurrence_date)
+    if occurrence is None:
+        raise ParamError({"occurrence_date": "occurrence_date is required"})
+    return occurrence
+
+
+@router.post("/{rule_id:int}/skip")
+def skip_occurrence(
+    rule_id: int,
+    request: Request,
+    occurrence_date: str = Query(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Skip any occurrence of the rule (F3.6); the list refetches and the toast offers undo."""
+    occurrence = _occurrence_or_422(occurrence_date)
+    try:
+        recurring_svc.skip_occurrence(conn, user_id, rule_id, occurrence)
+    except recurring_svc.RecurringNotFoundError:
+        return not_found_response(request, "rule", rule_id)
+    except (recurring_svc.InactiveRecurringError, ValidationError) as exc:
+        failure = str(exc) or "rule is inactive"
+    else:
+        failure = ""
+    if failure:
+        raise ParamError({"occurrence_date": failure})
+    response = Response(status_code=204)
+    trigger(
+        response,
+        *_SKIP_EVENTS,
+        toast=toast_payload(
+            "success",
+            f"Skipped {month_name(occurrence.month)} {occurrence.day:02d}",
+            undo_url=f"{RECURRING_PATH}/{rule_id}/undo-skip?occurrence_date={occurrence.isoformat()}",
+        ),
+    )
+    return response
+
+
+@router.post("/{rule_id:int}/undo-skip")
+def undo_skip(
+    rule_id: int,
+    request: Request,
+    occurrence_date: str = Query(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Undo a skip (F3.6): the override row goes, ``next_due`` rewinds."""
+    occurrence = _occurrence_or_422(occurrence_date)
+    try:
+        recurring_svc.undo_skip(conn, user_id, rule_id, occurrence)
+    except recurring_svc.RecurringNotFoundError:
+        return not_found_response(request, "rule", rule_id)
+    except (recurring_svc.InactiveRecurringError, ValidationError) as exc:
+        failure = str(exc) or "rule is inactive"
+    else:
+        failure = ""
+    if failure:
+        raise ParamError({"occurrence_date": failure})
+    response = Response(status_code=204)
+    trigger(
+        response,
+        *_SKIP_EVENTS,
+        toast=toast_payload("success", "Skip undone"),
+    )
+    return response

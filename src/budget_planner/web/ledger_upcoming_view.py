@@ -217,6 +217,7 @@ class UpcomingRowView:
     menu_id: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
+    undo_url: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -311,16 +312,81 @@ def _promote_url(o: Occurrence) -> str | None:
     return f"{RECURRING_PATH}/{o.rule_id}{PROMOTE_PATH}?occurrence_date={day}"
 
 
-def _menu_items(o: Occurrence, txn_url: str | None) -> tuple[MenuItem, ...]:
-    """The row menu's first items on the existing dialogs; the full action set comes with the
-    row-action work (override, skip, delete, paid by, open in rules)."""
+_RULES_PATH: Final = "/plan/rules"
+
+
+def _occurrence_query(occurrence: date) -> str:
+    return urlencode({"occurrence_date": occurrence.isoformat()})
+
+
+def skip_url(rule_id: int, occurrence: date) -> str:
+    """POST: skip the occurrence (T-LU07 ``skip_occurrence``)."""
+    return f"{RECURRING_PATH}/{rule_id}/skip?{_occurrence_query(occurrence)}"
+
+
+def undo_skip_url(rule_id: int, occurrence: date) -> str:
+    """POST: undo the skip of the occurrence (T-LU07 ``undo_skip``)."""
+    return f"{RECURRING_PATH}/{rule_id}/undo-skip?{_occurrence_query(occurrence)}"
+
+
+def _recurring_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
+    """Rule rows: month actions (not promoted), edit rule (from now on), open in rules."""
+    rule = f"{RECURRING_PATH}/{rule_id}"
+    edit_rule: MenuItem = {"label": "edit rule", "hx_get": f"{rule}{EDIT_PATH}"}
+    to_rules: MenuItem = {
+        "label": f"open in rules {_ARROW}",
+        "href": f"{_RULES_PATH}?rule={rule_id}",
+    }
+    if o.state == "promoted":
+        return [edit_rule]
+    if o.state == "skipped":
+        undo: MenuItem = {
+            "label": "undo skip",
+            "hx_post": undo_skip_url(rule_id, o.occurrence_date),
+            "hx_swap": "none",
+        }
+        return [undo, edit_rule, to_rules]
+    override: MenuItem = {
+        "label": "override this month",
+        "hx_get": f"{rule}/overrides/new?{_occurrence_query(o.occurrence_date)}",
+    }
+    skip: MenuItem = {
+        "label": "skip this month",
+        "hx_post": skip_url(rule_id, o.occurrence_date),
+        "hx_swap": "none",
+    }
+    # the "paid by existing..." item (T-LU19) goes between skip and edit rule
+    return [override, skip, edit_rule, to_rules]
+
+
+def _planned_menu(o: Occurrence, dom_id: str) -> list[MenuItem]:
+    if o.state == "promoted":
+        return []
+    base = f"{PLANNED_PATH}/{o.planned_id}"
+    delete: MenuItem = {
+        "label": "delete",
+        "hx_post": f"{base}/delete",
+        "hx_target": f"#{dom_id}",
+        "hx_swap": "outerHTML",
+        "hx_confirm": "Delete this planned entry?",
+        "danger": True,
+    }
+    return [{"label": "edit", "hx_get": f"{base}{EDIT_PATH}"}, delete]
+
+
+def _menu_items(
+    o: Occurrence, txn_url: str | None, promote_url: str | None
+) -> tuple[MenuItem, ...]:
+    """The row menu per state; promote leads the phone sheet (F3.12, T-LU17)."""
     items: list[MenuItem] = []
+    if promote_url is not None:
+        items.append({"label": "promote", "hx_get": promote_url, "phone": True})
     if txn_url is not None:
         items.append({"label": f"view transaction {_ARROW}", "hx_get": txn_url})
-    if _is_planned(o) and o.state != "promoted":
-        items.append({"label": "edit", "hx_get": f"{PLANNED_PATH}/{o.planned_id}{EDIT_PATH}"})
-    if not _is_planned(o):
-        items.append({"label": "edit rule", "hx_get": f"{RECURRING_PATH}/{o.rule_id}{EDIT_PATH}"})
+    if _is_planned(o):
+        items.extend(_planned_menu(o, _dom_id(o)))
+    elif o.rule_id is not None:
+        items.extend(_recurring_menu(o, o.rule_id))
     return tuple(items)
 
 
@@ -335,6 +401,7 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
     currency = acct.currency if acct else ""
     cat = look.cats.get(o.category_id)
     status, muted = _state_cell(o, today)
+    promote = _promote_url(o)
     amount = _occurrence_amount(o, currency)
     txn_url = f"/transactions/{o.txn_id}{EDIT_PATH}" if o.txn_id is not None else None
     return UpcomingRowView(
@@ -352,11 +419,14 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         status_text=status,
         status_muted=muted,
         txn_url=txn_url,
-        promote_url=_promote_url(o),
+        promote_url=promote,
         menu_label=f"{o.description}{SEP}{amount} {currency}".strip(),
         menu_id=f"menu-{_dom_id(o)}",
         menu_sub=f"{short_date(o.effective_date)}{SEP}{_sub_text(o, look)}",
-        menu_items=_menu_items(o, txn_url),
+        menu_items=_menu_items(o, txn_url, promote),
+        undo_url=undo_skip_url(o.rule_id, o.occurrence_date)
+        if o.state == "skipped" and o.rule_id is not None
+        else None,
     )
 
 
