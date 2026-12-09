@@ -386,7 +386,7 @@ def deleted_category_row(category: Category, *, deleted_at: str) -> DeletedRowVi
 def ended_rule_row(rule: RecurringRule, category: Category | None) -> DeletedRowView:
     """A stopped rule (inactive, not deleted): read-only, ``ended 31 dec 2025`` or ``stopped``."""
     ended = (
-        f"ended {short_date(rule.end_date).lower()} {rule.end_date.year}"
+        f"ended {short_date(rule.end_date)} {rule.end_date.year}"
         if rule.end_date is not None
         else "stopped"
     )

@@ -3,14 +3,10 @@
    soft-deleted rule (when, restore). Both: rule name and category chip. #}
 <tr class="rd-row rd-row--del-cat" id="{{ row.dom_id }}">
   <td class="rd-del__when rd-muted">
-    {% if row.restore_url %}
-      <span class="u-hide-from-md">deleted </span>{{ row.deleted_at }}
-    {% else %}
-      {{ row.due_text }}
-    {% endif %}
+    {% if row.restore_url %}deleted {{ row.deleted_at }}{% else %}{{ row.due_text }}{% endif %}
   </td>
-  <td class="rd-del__cat">{{ row.title }}</td>
-  <td class="rd-del__dir">
+  <td class="rd-del__dir">{{ row.title }}</td>
+  <td class="rd-del__cat">
     <span class="rd-chip"
           {% if row.category_hue %} data-color="{{ row.category_hue }}"{% endif %}>{{ row.category_name }}</span>
   </td>

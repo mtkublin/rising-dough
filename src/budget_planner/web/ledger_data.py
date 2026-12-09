@@ -526,15 +526,15 @@ def deleted_rule_rows(
     cats: Mapping[int, Category],
     tz: str,
 ) -> tuple[ledger_view.DeletedRowView, ...]:
-    """Ended rules (read-only) then the recently deleted ones (with restore)."""
+    """The recently deleted rules (with restore), then the ended ones (read-only)."""
     return (
-        *(ledger_view.ended_rule_row(r, cats.get(r.category_id)) for r in ended),
         *(
             ledger_view.deleted_rule_row(
                 r, cats.get(r.category_id), deleted_at=_deleted_stamp(r.deleted_at, tz)
             )
             for r in gone
         ),
+        *(ledger_view.ended_rule_row(r, cats.get(r.category_id)) for r in ended),
     )
 
 

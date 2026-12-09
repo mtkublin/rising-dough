@@ -52,3 +52,7 @@ SUGGESTIONS:
   - After a restore focus falls to BODY (row removed); same as the sibling sections; moving focus to the section title would help keyboard users.
   - Code: the rule name sits in `rd-del__cat` and the chip in `rd-del__dir` (class names swapped relative to their meaning); the ended-text logic duplicates `plan_rules_view.ended_rule` until T-MT52 removes it.
 VERDICT: RETURN
+
+## Review round 1 (2026-12-09)
+
+The UI review's RETURN is fixed in code and tests, not re-swept in the browser: "deleted <date>" shows at every width, the status column prints "ended 31 DEC 2025" (same case as the deleted stamp), deleted rows come before ended rows, the subtitle reads "deleted in the last 90 days", and the name and chip cells use the sibling classes (`rd-del__dir` name, `rd-del__cat` chip). Integration test asserts the exact text and order.
