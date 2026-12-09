@@ -12,7 +12,7 @@ on:
         required: false
         type: string
       browsers:
-        description: "Run the advisory firefox and webkit jobs (pr.yml passes the classifier's frontend)"
+        description: "Run the firefox and webkit jobs (pr.yml passes the classifier's frontend)"
         required: false
         type: boolean
         default: true
@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
       fail_on_error:
-        description: "Let an advisory browser failure fail the run (weekly.yml); PRs stay advisory"
+        description: "Let a browser failure fail the run (pr.yml and weekly.yml)"
         required: false
         type: boolean
         default: false
@@ -33,7 +33,7 @@ on:
         required: false
         type: string
       browsers:
-        description: "Run the advisory firefox and webkit jobs (pr.yml passes the classifier's frontend)"
+        description: "Run the firefox and webkit jobs (pr.yml passes the classifier's frontend)"
         required: false
         type: boolean
         default: true
@@ -43,7 +43,7 @@ on:
         type: boolean
         default: false
       fail_on_error:
-        description: "Let an advisory browser failure fail the run (weekly.yml); PRs stay advisory"
+        description: "Let a browser failure fail the run (pr.yml and weekly.yml)"
         required: false
         type: boolean
         default: false
@@ -169,12 +169,13 @@ jobs:
           test "$RESULTS" = "success success"
 
   e2e-browsers:
-    # Advisory (ADR-0120 amendment 2026-11-23, T-Q299): not a required check until green on 3 PRs.
-    # T-CS12 (ADR-0177 s3): on a PR only when the classifier says frontend (`browsers`), and
-    # weekly on main (weekly.yml, fail_on_error). continue-on-error keeps a PR advisory.
+    # Required since T-UR40 (ADR-0120 amendment 2026-12-09): pr.yml passes fail_on_error and
+    # its pr-gate needs this job. T-CS12 (ADR-0177 s3): on a PR only when the classifier says
+    # frontend (`browsers`), and weekly on main (weekly.yml). continue-on-error only for a
+    # caller that omits fail_on_error.
     if: ${{ inputs.browsers }}
     continue-on-error: ${{ !inputs.fail_on_error }}
-    name: tests/e2e (${{ matrix.browser }}, Playwright container, advisory)
+    name: tests/e2e (${{ matrix.browser }}, Playwright container)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

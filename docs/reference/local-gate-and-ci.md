@@ -15,7 +15,7 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 
 - The full gate is GitHub CI on the PR to `main`: `ci.yml` runs `pre-commit run --all-files` with `SKIP=pytest-fast`, then the full suite with the 90% coverage gate (ADR-0120 §4; ADR-0130 §8). `tests/architecture/test_ci_precommit_parity.py` keeps both true (ADR-0130 §8).
 - `pr.yml` is the only PR workflow; it runs the CI jobs and `tests/e2e` (`e2e.yml`, pinned Playwright container, called by `pr.yml`). The one required check is `pr-gate`, which needs them all; it changes only together with `REQUIRED_CHECKS` in `scripts/check_github_settings.py` (ADR-0177). No `wi/**` push runs.
-- Firefox and WebKit e2e (`e2e-browsers` job) and `a11y-perf.yml` (Lighthouse) are advisory, frontend PRs and weekly only. A browser becomes required after 3 consecutive green PR runs and an operator decision; failures are triaged, never skipped or xfailed (ADR-0120 amendments 2026-11-23).
+- Firefox and WebKit e2e (`e2e-browsers` job, frontend PRs and weekly) are required: the job is in `pr-gate`'s `needs` and a skipped job (docs-only or non-frontend PR) passes. `a11y-perf.yml` (Lighthouse) stays advisory. Failures are triaged, never skipped or xfailed (ADR-0120 amendments 2026-11-23 and 2026-12-09).
 - A workflow with a `paths` filter is never a required check (ADR-0158 §1).
 - Local e2e is optional (`just test-e2e`); an agent's e2e evidence is the `pr.yml` run on the PR (or `workflow_dispatch` on its branch), never a push (ADR-0177).
 
