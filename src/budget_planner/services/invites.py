@@ -27,8 +27,12 @@ import sqlite3
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Final, Literal
+from zoneinfo import ZoneInfo
 
+from budget_planner import clock
 from budget_planner.domain.ports import (
+    InviteMailContent,
+    InviteMailRenderer,
     MailMessage,
     MailSender,
     MailSendError,
@@ -37,6 +41,7 @@ from budget_planner.domain.ports import (
 )
 from budget_planner.domain.request_ctx import RequestCtx
 from budget_planner.repositories import (
+    auth_users as auth_users_repo,
     invites as invites_repo,
     sessions as sessions_repo,
     users as users_repo,
@@ -52,7 +57,6 @@ from budget_planner.services.setup import MSG_CONFIRM_MISMATCH
 INVITE_LIFETIME: Final = timedelta(days=7)
 INVITE_TOKEN_BYTES: Final = 32
 INVITE_LINK_PATH: Final = "/invite/"
-INVITE_MAIL_SUBJECT: Final = "You are invited to Rising Dough"
 
 logger = logging.getLogger(__name__)
 
@@ -108,23 +112,45 @@ def invite_link(base_url: str, token: str) -> str:
     return f"{base_url.rstrip('/')}{INVITE_LINK_PATH}{token}"
 
 
-def _require_mail(mail: MailSender | None, email_enabled: bool) -> None:
-    if email_enabled and mail is None:
-        raise ValueError("invite email is enabled but no mail sender was injected")
+def _require_mail(
+    mail: MailSender | None, renderer: InviteMailRenderer | None, email_enabled: bool
+) -> None:
+    if email_enabled and (mail is None or renderer is None):
+        raise ValueError("invite email is enabled but no mail sender or renderer was injected")
+
+
+def _inviter_label(conn: sqlite3.Connection, actor_user_id: int) -> str:
+    """The acting admin's name, else their email (ADR-0171 amendment)."""
+    actor = auth_users_repo.get_live_by_id(conn, actor_user_id)
+    if actor is None:
+        return ""
+    return actor.name.strip() or actor.email or ""
 
 
 def _deliver(
-    issued: IssuedInvite, *, mail: MailSender | None, email_enabled: bool, base_url: str
+    conn: sqlite3.Connection,
+    issued: IssuedInvite,
+    *,
+    actor_user_id: int,
+    mail: MailSender | None,
+    renderer: InviteMailRenderer | None,
+    email_enabled: bool,
+    base_url: str,
+    display_timezone: str,
 ) -> IssuedInvite:
-    """Send the invite mail after commit; never raises, never logs the token."""
-    if not email_enabled or mail is None:
+    """Render and send the invite mail after commit; never raises, never logs the token."""
+    if not email_enabled or mail is None or renderer is None:
         return issued
-    body = (
-        "You have been invited to Rising Dough.\n\n"
-        f"Open this link to set up your account:\n{invite_link(base_url, issued.token)}\n\n"
-        "The link works for 7 days."
+    content = InviteMailContent(
+        inviter=_inviter_label(conn, actor_user_id),
+        link=invite_link(base_url, issued.token),
+        expires_on=issued.invite.expires_at.astimezone(ZoneInfo(display_timezone)).date(),
+        lifetime_days=INVITE_LIFETIME.days,
     )
-    message = MailMessage(to=issued.invite.email, subject=INVITE_MAIL_SUBJECT, body=body)
+    rendered = renderer.render(content)
+    message = MailMessage(
+        to=issued.invite.email, subject=rendered.subject, body=rendered.text, html=rendered.html
+    )
     try:
         mail.send(message)
     except MailSendError:
@@ -166,14 +192,16 @@ def create_invite(
     now: datetime,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
     mail: MailSender | None = None,
+    renderer: InviteMailRenderer | None = None,
     email_enabled: bool = False,
     base_url: str = "",
+    display_timezone: str = clock.DEFAULT_DISPLAY_TIMEZONE,
 ) -> IssuedInvite:
     """Invite ``email`` with a role. Refuses a live user's or a pending invite's email.
 
     Raises :class:`~budget_planner.services.users.UserInputError` (keyed ``email``).
     """
-    _require_mail(mail, email_enabled)
+    _require_mail(mail, renderer, email_enabled)
     draft = users_service.build_draft(email=email, name="", is_admin=is_admin)
     token = tokens.new_token(INVITE_TOKEN_BYTES)
     with transaction(conn):
@@ -192,10 +220,14 @@ def create_invite(
             request_ctx=request_ctx,
         )
     return _deliver(
+        conn,
         IssuedInvite(invite=invite, token=token),
+        actor_user_id=actor_user_id,
         mail=mail,
+        renderer=renderer,
         email_enabled=email_enabled,
         base_url=base_url,
+        display_timezone=display_timezone,
     )
 
 
@@ -208,11 +240,13 @@ def resend_invite(
     now: datetime,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
     mail: MailSender | None = None,
+    renderer: InviteMailRenderer | None = None,
     email_enabled: bool = False,
     base_url: str = "",
+    display_timezone: str = clock.DEFAULT_DISPLAY_TIMEZONE,
 ) -> IssuedInvite:
     """New token and a fresh 7 days; the old token stops working. Refused if used or revoked."""
-    _require_mail(mail, email_enabled)
+    _require_mail(mail, renderer, email_enabled)
     token = tokens.new_token(INVITE_TOKEN_BYTES)
     with transaction(conn):
         current = _live_invite_or_404(conn, invite_id)
@@ -228,10 +262,14 @@ def resend_invite(
             request_ctx=request_ctx,
         )
     return _deliver(
+        conn,
         IssuedInvite(invite=invite, token=token),
+        actor_user_id=actor_user_id,
         mail=mail,
+        renderer=renderer,
         email_enabled=email_enabled,
         base_url=base_url,
+        display_timezone=display_timezone,
     )
 
 

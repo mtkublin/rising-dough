@@ -6,14 +6,15 @@ import hashlib
 import json
 import logging
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from budget_planner.adapters.mail.noop import NoopMailSender
-from budget_planner.domain.ports import MailMessage
+from budget_planner.adapters.mail.render import JinjaInviteRenderer
+from budget_planner.domain.ports import InviteMailContent, MailMessage
 from budget_planner.domain.request_ctx import RequestCtx
-from budget_planner.repositories import invites as invites_repo
+from budget_planner.repositories import invites as invites_repo, users as users_repo
 from budget_planner.services import invites as invites_service
 from budget_planner.services.invites import (
     INVITE_LIFETIME,
@@ -376,6 +377,7 @@ def test_token_and_hash_never_logged(
 # --- T-UR31: invite email behind a switch -------------------------------------
 
 BASE_URL = "https://app.example.test/"
+RENDERER = JinjaInviteRenderer()
 EMAIL = "a@example.test"
 
 
@@ -390,6 +392,7 @@ def _create_mail(
         tokens=tokens,
         now=NOW,
         mail=mail,
+        renderer=RENDERER,
         email_enabled=enabled,
         base_url=BASE_URL,
     )
@@ -410,6 +413,7 @@ def _resend_mail(
         tokens=tokens,
         now=NOW,
         mail=mail,
+        renderer=RENDERER,
         email_enabled=enabled,
         base_url=BASE_URL,
     )
@@ -434,7 +438,6 @@ def test_mail_on_sends_one_message_per_create_and_resend(conn: sqlite3.Connectio
     assert len(mail.sent) == 1
     first = mail.sent[0]
     assert first.to == EMAIL
-    assert first.subject == "You are invited to Rising Dough"
     assert "https://app.example.test/invite/tok-1-32" in first.body
 
     resent = _resend_mail(conn, issued.invite.id, tokens, mail, enabled=True)
@@ -457,6 +460,7 @@ def test_mail_on_without_base_url_uses_path_only(conn: sqlite3.Connection) -> No
         tokens=FakeTokenSource(),
         now=NOW,
         mail=mail,
+        renderer=RENDERER,
         email_enabled=True,
     )
 
@@ -464,7 +468,7 @@ def test_mail_on_without_base_url_uses_path_only(conn: sqlite3.Connection) -> No
 
 
 def test_mail_on_without_sender_is_refused_before_any_write(conn: sqlite3.Connection) -> None:
-    with pytest.raises(ValueError, match="no mail sender"):
+    with pytest.raises(ValueError, match="no mail sender or renderer"):
         create_invite(
             conn,
             ADMIN_ID,
@@ -528,6 +532,7 @@ def test_token_never_logged_by_service_or_noop_adapter(
         tokens=tokens,
         now=NOW,
         mail=noop,
+        renderer=RENDERER,
         email_enabled=True,
         base_url=BASE_URL,
     )
@@ -538,6 +543,7 @@ def test_token_never_logged_by_service_or_noop_adapter(
         tokens=tokens,
         now=NOW,
         mail=noop,
+        renderer=RENDERER,
         email_enabled=True,
         base_url=BASE_URL,
     )
@@ -605,3 +611,114 @@ def test_accept_with_confirm_checks_length_and_match_and_writes_nothing(
         now=NOW,
     )
     assert user.email == "new@example.test"
+
+
+def _expected(inviter: str, token: str, expires_on: date) -> tuple[str, str, str]:
+    rendered = RENDERER.render(
+        InviteMailContent(
+            inviter=inviter,
+            link=f"https://app.example.test/invite/{token}",
+            expires_on=expires_on,
+            lifetime_days=7,
+        )
+    )
+    return rendered.subject, rendered.text, rendered.html
+
+
+def _name_admin(conn: sqlite3.Connection, user_id: int, *, name: str, email: str) -> None:
+    conn.execute("UPDATE users SET name = ?, email = ? WHERE id = ?", (name, email, user_id))
+
+
+def test_message_equals_rendered_content_with_warsaw_expiry(conn: sqlite3.Connection) -> None:
+    _name_admin(conn, ADMIN_ID, name="Ada Admin", email="ada@example.test")
+    mail = FakeMailSender()
+    now = datetime(2026, 11, 26, 10, 0, tzinfo=UTC)
+
+    create_invite(
+        conn,
+        ADMIN_ID,
+        email=EMAIL,
+        is_admin=False,
+        tokens=FakeTokenSource(),
+        now=now,
+        mail=mail,
+        renderer=RENDERER,
+        email_enabled=True,
+        base_url=BASE_URL,
+        display_timezone="Europe/Warsaw",
+    )
+
+    subject, text, html = _expected("Ada Admin", TOK1, date(2026, 12, 3))
+    assert len(mail.sent) == 1
+    sent = mail.sent[0]
+    assert (sent.to, sent.subject, sent.body, sent.html) == (EMAIL, subject, text, html)
+    assert subject == "Ada Admin invited you to Rising Dough"
+
+
+def test_expiry_is_the_warsaw_date_not_the_utc_date(conn: sqlite3.Connection) -> None:
+    _name_admin(conn, ADMIN_ID, name="Ada Admin", email="ada@example.test")
+    mail = FakeMailSender()
+
+    create_invite(
+        conn,
+        ADMIN_ID,
+        email=EMAIL,
+        is_admin=False,
+        tokens=FakeTokenSource(),
+        now=datetime(2026, 11, 26, 23, 30, tzinfo=UTC),
+        mail=mail,
+        renderer=RENDERER,
+        email_enabled=True,
+        base_url=BASE_URL,
+        display_timezone="Europe/Warsaw",
+    )
+
+    _, text, html = _expected("Ada Admin", TOK1, date(2026, 12, 4))
+    assert (mail.sent[0].body, mail.sent[0].html) == (text, html)
+
+
+def test_admin_without_a_name_is_named_by_email(conn: sqlite3.Connection) -> None:
+    _name_admin(conn, ADMIN_ID, name="", email="ada@example.test")
+    mail = FakeMailSender()
+
+    _create_mail(conn, FakeTokenSource(), mail, enabled=True)
+
+    subject, text, _ = _expected("ada@example.test", TOK1, date(2026, 11, 27))
+    assert mail.sent[0].subject == subject == "ada@example.test invited you to Rising Dough"
+    assert mail.sent[0].body == text
+    assert "ada@example.test" in mail.sent[0].body
+
+
+def test_invite_names_the_acting_admin_only(conn: sqlite3.Connection) -> None:
+    _name_admin(conn, ADMIN_ID, name="Alice Alpha", email="alice@example.test")
+    admin_b = users_repo.create_user(
+        conn,
+        data=users_repo.NewUser(
+            name="Bob Bravo",
+            email="bob@example.test",
+            password_hash=FAKE_HASHER.hash(PW_CHOSEN),
+            is_admin=True,
+            must_change_password=False,
+        ),
+        request_ctx=CTX,
+    )
+    mail = FakeMailSender()
+
+    create_invite(
+        conn,
+        admin_b.id,
+        email=EMAIL,
+        is_admin=False,
+        tokens=FakeTokenSource(),
+        now=NOW,
+        mail=mail,
+        renderer=RENDERER,
+        email_enabled=True,
+        base_url=BASE_URL,
+    )
+
+    sent = mail.sent[0]
+    assert sent.subject == "Bob Bravo invited you to Rising Dough"
+    for part in (sent.subject, sent.body, sent.html or ""):
+        assert "Alice" not in part
+        assert "alice@example.test" not in part
