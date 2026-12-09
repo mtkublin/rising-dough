@@ -497,3 +497,22 @@ variable "drill_root_volume_type" {
     error_message = "drill_root_volume_type must be l_ssd or sbs_volume."
   }
 }
+
+variable "mail_secret_key" {
+  description = "Scaleway TEM API secret key the app sends invites with (ADR-0171 section 6, T-IE03). Prod only (GitHub prod env MAIL_SCW_SECRET_KEY). Empty = no mail env rendered, invite email stays off (the no-op sender)."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "mail_from" {
+  description = "Sender address of invite email (ADR-0171: noreply@<domain>)."
+  type        = string
+  default     = "noreply@rising-dough.eu"
+}
+
+variable "mail_domain" {
+  description = "Sending domain registered in the prod-project DNS zone (ADR-0171 section 4)."
+  type        = string
+  default     = "rising-dough.eu"
+}
