@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.config import Settings
+from budget_planner.domain.errors import require_present
 from budget_planner.services import (
     accounts as accounts_service,
     export as export_service,
@@ -164,8 +165,9 @@ def create_planned(
                 dest_account_id=dest_account_id,
             ),
         )
-    entry_forms.save_planned(conn, user_id, check, description)
-    return form_responses.created_planned_response(request)
+    created = entry_forms.save_planned(conn, user_id, check, description)
+    title = description.strip() or require_present(check.category, "validated category").name
+    return form_responses.created_planned_response(request, conn, user_id, created, title)
 
 
 @router.get("/{planned_id:int}/edit", response_class=HTMLResponse)

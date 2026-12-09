@@ -4,7 +4,7 @@
   {% if rules.groups %}
     {% include "fragments/plan/rules-table.html" %}
   {% elif rules.no_rules %}
-    {% with new_entry_url="/add?when=happened&dialog=1" %}
+    {% with new_entry_url="/add?when=repeats&dialog=1" %}
       {% include "fragments/states/recurring-empty.html" %}
     {% endwith %}
   {% else %}

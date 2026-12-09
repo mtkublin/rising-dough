@@ -226,8 +226,7 @@ def test_planned_saved_from_today_keeps_the_flash(
     fill_stable(to_playwright(page, entries.hero_amount), "21.00")
     fill_stable(to_playwright(page, entries.field_note), "today-planned")
     save_entry(page, "planned")
-    expect(to_playwright(page, rd_shell.flash_saved)).to_contain_text("saved")
-    assert page.evaluate("document.querySelector('#flash-region .rd-flash') !== null")
+    expect(to_playwright(page, rd_shell.toast_root)).to_contain_text("today-planned saved for")
     planned_id = db_probe.planned_id(db_path, "today-planned")
     expect(to_playwright(page, today.upcoming_planned(planned_id))).to_have_count(1)
 

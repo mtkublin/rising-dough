@@ -37,7 +37,7 @@ from budget_planner.services import (
 from budget_planner.services._promotion import ValidationError
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
 from tests.recurring_support import due_of
-from tests.ui_map import _html, errors, rd_shell as shell
+from tests.ui_map import _html, rd_shell as shell
 
 USER_ID = 1
 
@@ -595,14 +595,17 @@ class TestFormulaRouter:
             },
         )
         assert response.status_code == 200, response.text
-        assert json.loads(response.headers["HX-Trigger"]) == {
+        events = json.loads(response.headers["HX-Trigger"])
+        toast = events.pop("toast")
+        assert events == {
             "forecast-stale": True,
             "ledger-stale": True,
             "today-stale": True,
             "budget-stale": True,
         }
+        assert toast["message"] == "repeats \u00b7 Monthly tax saved \u00b7 first on thu 10 dec"
+        assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
         assert _html.text_of(response.text, shell.modal_root) == ""
-        assert _html.all_text(response.text, errors.status) == "● Recurring rule saved"
         row = conn.execute(
             "SELECT category_id, default_amount, amount_formula FROM recurring_rules "
             "WHERE category_id = ?",

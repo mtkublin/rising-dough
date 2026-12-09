@@ -431,6 +431,7 @@ def upcoming_context(
     return {
         "view": "upcoming",
         "nav_current": "ledger",
+        "new_entry_url": "/add?when=planned&dialog=1",  # Upcoming adds a planned entry (T-LU23)
         "title": hero.label,
         "hero": hero,
         "tabs": ledger_view.ledger_tabs(
