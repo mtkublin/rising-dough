@@ -32,4 +32,5 @@ claude_md_words = 2131
 # 2026-12-09 T-LU16: +1308 words, docs/audits/2026-12-09-upcoming-filters.md (G31 record, deleted at release); 55680 + 1308, not re-measured
 # 2026-12-09 T-LU21: merged T-LU16, T-LU17 and T-LU18; re-measured on the merged tree, incl. the design-deviation entry in the audit record
 # 2026-12-09 T-LU23: +944 words (measured on the merged tree), docs/audits/2026-12-09-new-entry-origin.md and docs/design/requests/2026-12-09-toast-link-action.md (G31 record + design request; the audit record is deleted at release)
-searchable_docs_words = 59995
+# 2026-12-09 T-LU19: +2204 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-paid-by.md (G31 record, deleted at release)
+searchable_docs_words = 62199

@@ -360,8 +360,8 @@ def test_link_a_recurring_occurrence_stamps_the_transaction_and_advances_next_du
     assert _row_text(client, f"r-{flat}-2026-11-30") == (
         "promoted",
         "✓ linked · view",
-        f"paid by BLIK landlord, tue 24 nov · {MINUS}1,850.00 · ✓ linked",
-        f"{MINUS}1,900.00 PLN",
+        f"paid by BLIK landlord, tue 24 nov · planned {MINUS}1,900.00 · ✓ linked",
+        f"{MINUS}1,850.00 PLN",
     )
     assert _menu(client, f"r-{flat}-2026-11-30") == [
         "view transaction →",
@@ -526,9 +526,74 @@ def test_a_linked_row_counts_in_hero_and_day_net_like_a_promoted_one(
         heads,
     )
     _post(client, f"/ledger/upcoming/paid-by?{_flat(ids)}", txn_id=str(ids["blik"]))
-    # the plan amount stays in the net and the day net; the row left "still to come"
+    # the payment's amount counts in the net and the day net; the row left "still to come"
     assert _hero_and_heads(client) == (
-        f"{MINUS}4,150.00",
-        f"in 0.00 · out {MINUS}4,150.00 · still to come {MINUS}2,250.00 · 4 items · 1 promoted",
-        heads,
+        f"{MINUS}4,100.00",
+        f"in 0.00 · out {MINUS}4,100.00 · still to come {MINUS}2,250.00 · 4 items · 1 promoted",
+        [*heads[:1], "MON 30 NOV NET \N{MINUS SIGN}1,850.00", *heads[2:]],
     )
+
+
+def _checked(body: str) -> list[str]:
+    root = _html.resolve_one(body, ledger.paid_by_results)
+    return [
+        str(i["value"])
+        for i in root.find_all("input", attrs={"name": "txn_id"})
+        if i.has_attr("checked")
+    ]
+
+
+def test_picker_without_transactions_in_the_window_has_no_search(
+    client: TestClient, ids: dict[str, int]
+) -> None:
+    _, body = _picker(client, f"planned_id={ids['tax']}&occurrence_date=2026-12-05")
+    assert ledger.paid_by_candidates(body) == []
+    assert not _html.exists(body, ledger.paid_by_search)
+    _, with_txns = _picker(client, _flat(ids))
+    assert _html.exists(with_txns, ledger.paid_by_search)
+
+
+def test_search_keeps_the_picked_radio_while_it_is_still_listed(
+    client: TestClient, ids: dict[str, int]
+) -> None:
+    blik, exact = str(ids["blik"]), str(ids["exact"])
+    _, body = _picker(client, _flat(ids), f"&q=landlord&txn_id={blik}&part=results")
+    assert [c[1] for c in ledger.paid_by_candidates(body)] == ["BLIK landlord"]
+    assert _checked(body) == [blik]
+    _, gone = _picker(client, _flat(ids), f"&q=rent&txn_id={blik}&part=results")
+    assert [c[1] for c in ledger.paid_by_candidates(gone)] == ["Transfer rent november"]
+    assert _checked(gone) == []
+    _, none = _picker(client, _flat(ids), f"&txn_id={exact}")
+    assert _checked(none) == [exact]
+
+
+def test_a_linked_row_in_another_currency_shows_the_payment_and_nets_it(
+    client: TestClient, db: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    yen = accounts_repo.create(db, USER_ID, NewAccount(name="Tokyo", currency="JPY")).id
+    cat = db.execute("SELECT id FROM categories WHERE name = 'Rent' AND user_id = 1").fetchone()[0]
+    plan = planned_repo.create(
+        db,
+        USER_ID,
+        NewPlannedTransaction(
+            operation_date=date(2026, 12, 10),
+            category_id=cat,
+            account_id=yen,
+            amount=80000,
+            description="Ramen club",
+        ),
+    ).id
+    paid = _txn(
+        db,
+        operation_date=date(2026, 12, 8),
+        category_id=cat,
+        account_id=yen,
+        amount=79000,
+        description="Ramen card",
+    )
+    key = f"planned_id={plan}&occurrence_date=2026-12-10"
+    _post(client, f"/ledger/upcoming/paid-by?{key}", txn_id=str(paid))
+    state, status, sub, amount = _row_text(client, f"p-{plan}-2026-12-10")
+    assert (state, status) == ("promoted", "✓ linked · view")
+    assert sub == f"paid by Ramen card, tue 08 dec · planned {MINUS}80,000 · ✓ linked"
+    assert amount == f"{MINUS}79,000 JPY"

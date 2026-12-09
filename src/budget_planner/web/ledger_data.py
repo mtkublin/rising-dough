@@ -398,6 +398,18 @@ def _upcoming_filter_keys(
     }
 
 
+def _upcoming_lookups(
+    conn: sqlite3.Connection, user_id: int, view: upcoming_ledger.UpcomingView
+) -> upcoming_view.Lookups:
+    """Categories, accounts, rules and the linked payments the Upcoming rows read."""
+    cats, accts = _lookups(conn, user_id)
+    rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
+    linked = occurrence_link.linked_transactions(
+        conn, user_id, upcoming_view.promoted_txn_ids(view)
+    )
+    return upcoming_view.Lookups(cats=cats, accts=accts, rules=rules, linked=linked)
+
+
 def upcoming_context(
     conn: sqlite3.Connection,
     user_id: int,
@@ -419,12 +431,8 @@ def upcoming_context(
         today=today,
     )
     bar, following = _upcoming_bar(conn, user_id, params, shown, today)
-    cats, accts = _lookups(conn, user_id)
-    rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
-    linked = occurrence_link.linked_transactions(
-        conn, user_id, upcoming_view.promoted_txn_ids(view)
-    )
-    look = upcoming_view.Lookups(cats=cats, accts=accts, rules=rules, linked=linked)
+    look = _upcoming_lookups(conn, user_id, view)
+    cats = look.cats
     csv_url, parquet_url = upcoming_view.export_links_for(params)
     count = upcoming_view.item_count(view)
     hero = upcoming_view.upcoming_hero(view, bar, base_ccy)
