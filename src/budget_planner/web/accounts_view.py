@@ -386,6 +386,8 @@ class DeleteDialog:
     action: str
     link_label: str
     link_href: str
+    link2_label: str = ""
+    link2_href: str = ""
 
 
 def _count(n: int, noun: str) -> str:
@@ -393,52 +395,60 @@ def _count(n: int, noun: str) -> str:
 
 
 def _blocking_phrases(refs: AccountReferences) -> list[str]:
-    """The planned and recurring part of a blocked delete: one phrase for both kinds together."""
-    if refs.planned and refs.recurring:
-        return [f"{refs.planned + refs.recurring} planned or recurring items"]
+    """The planned and recurring part of a blocked delete: one phrase per kind."""
+    phrases: list[str] = []
     if refs.planned:
-        return [_count(refs.planned, "planned item")]
+        phrases.append(_count(refs.planned, "planned item"))
     if refs.recurring:
-        return [_count(refs.recurring, "recurring rule")]
-    return []
+        phrases.append(_count(refs.recurring, "recurring rule"))
+    return phrases
+
+
+def _blocked_by_transactions(
+    acc: Account, refs: AccountReferences, title: str, action: str
+) -> DeleteDialog:
+    both = bool(refs.planned and refs.recurring)
+    items = (
+        [f"{refs.planned + refs.recurring} planned or recurring items"]
+        if both
+        else _blocking_phrases(refs)
+    )
+    extra = f" and {' and '.join(items)}" if items else ""
+    text = f"It still has {_count(refs.transactions, 'transaction')}{extra}."
+    return DeleteDialog(
+        True,
+        title,
+        f"{text} Move or delete them first.",
+        action,
+        f"view {_count(refs.transactions, 'transaction')}",
+        f"/ledger?account_id={acc.id}&view=actual",
+    )
+
+
+def _blocked_by_scheduled(
+    acc: Account, refs: AccountReferences, title: str, action: str
+) -> DeleteDialog:
+    """Planned items and/or rules: one link per kind (D5, board delete-account--blocked-*)."""
+    account_id = str(acc.id)
+    verb = "uses" if refs.planned + refs.recurring == 1 else "use"
+    phrases = " and ".join(_blocking_phrases(refs))
+    text = f"It has no transactions, but {phrases} still {verb} it. Move or delete them first."
+    planned = ("view planned items", upcoming_url({}, {"all": "1", "account_id": account_id}))
+    rules = ("view recurring rules", f"{PLAN_RULES_PATH}?account_id={account_id}")
+    links = [planned] if refs.planned else []
+    if refs.recurring:
+        links.append(rules)
+    first, second = links[0], (links[1] if len(links) > 1 else ("", ""))
+    return DeleteDialog(True, title, text, action, *first, *second)
 
 
 def _blocked(acc: Account, refs: AccountReferences, balance_minor: int) -> DeleteDialog:
     action = f"/accounts/{acc.id}{DELETE_PATH}"
-    ledger = f"/ledger?account_id={acc.id}"
-    account_id = str(acc.id)
     title = f"Can\u2019t delete {acc.name}"
-    items = _blocking_phrases(refs)
     if refs.transactions:
-        extra = f" and {' and '.join(items)}" if items else ""
-        text = f"It still has {_count(refs.transactions, 'transaction')}{extra}."
-        label = f"view {_count(refs.transactions, 'transaction')}"
-        return DeleteDialog(
-            True,
-            title,
-            f"{text} Move or delete them first.",
-            action,
-            label,
-            f"{ledger}&view=actual",
-        )
-    if items:
-        verb = "uses" if refs.planned + refs.recurring == 1 else "use"
-        text = f"It has no transactions, but {' and '.join(items)} still {verb} it."
-        only_rules = bool(refs.recurring) and not refs.planned
-        href = (
-            f"{PLAN_RULES_PATH}?account_id={account_id}"
-            if only_rules
-            else upcoming_url({}, {"all": "1", "account_id": account_id})
-        )
-        label = "view recurring rules" if only_rules else "view planned items"
-        return DeleteDialog(
-            True,
-            title,
-            f"{text} Move or delete them first.",
-            action,
-            label,
-            href,
-        )
+        return _blocked_by_transactions(acc, refs, title, action)
+    if refs.planned or refs.recurring:
+        return _blocked_by_scheduled(acc, refs, title, action)
     figure = format_figure(balance_minor, acc.currency, with_currency=True)
     return DeleteDialog(
         True, title, f"Its balance is {figure}. Bring it to zero first.", action, "", ""

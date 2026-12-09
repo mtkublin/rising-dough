@@ -113,12 +113,14 @@ def test_blocked_by_planned_links_to_the_planned_items(
     _rule(db, acc, cat)
     r = client.get(f"/accounts/{acc}/edit?intent=delete")
     assert (
-        "It has no transactions, but 2 planned or recurring items still use it."
+        "It has no transactions, but 1 planned item and 1 recurring rule still use it."
         " Move or delete them first." in _html.text_of(r.text, accounts.blocked_dialog("Plans"))
     )
-    link = _html.resolve_one(r.text, accounts.blocked_link)
-    assert link["href"] == f"/ledger?view=upcoming&all=1&account_id={acc}"
-    assert link.get_text() == "view planned items"
+    links = _html.resolve(r.text, accounts.blocked_link)
+    assert [(a.get_text(), a["href"]) for a in links] == [
+        ("view planned items", f"/ledger?view=upcoming&all=1&account_id={acc}"),
+        ("view recurring rules", f"/plan/rules?account_id={acc}"),
+    ]
 
 
 def test_blocked_by_transactions_and_rules_lists_every_count(

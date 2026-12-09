@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+
+from tests.ui_map import _html, errors
 
 pytestmark = pytest.mark.integration
 
@@ -40,3 +43,12 @@ def test_no_recurring_path_literal_outside_the_constant() -> None:
         if _RECURRING_LITERAL.search(line)
     ]
     assert hits == []
+
+
+@pytest.mark.parametrize("view", ["planned", "recurring"])
+def test_retired_views_answer_422_naming_the_view(client: TestClient, view: str) -> None:
+    """Retired pages (D5, F3.10): no redirect; the error page names the parameter."""
+    r = client.get("/ledger", params={"view": view}, follow_redirects=False)
+    assert r.status_code == 422
+    assert "save that" in _html.text_of(r.text, errors.heading)
+    assert "view" in _html.text_of(r.text, errors.main)
