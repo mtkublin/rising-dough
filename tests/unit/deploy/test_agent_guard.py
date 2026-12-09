@@ -428,3 +428,15 @@ def test_retired_doc_uses_project_dir(path: str, cwd: str, project: str, denied:
     got = guard.decide_write("Write", {"file_path": path}, cwd, project).reason
     assert (got is not None) is denied
     assert (guard.bash_retired_write(f"echo x > {path}", cwd, project) is not None) is denied
+
+
+@pytest.mark.parametrize("kind", ["ui-reviewer", "handoff-builder", "fork", "implementer"])
+def test_agent_dispatch_allows_roles_and_ui_types(kind: str) -> None:
+    assert guard.agent_dispatch_reason({"subagent_type": kind}) is None
+
+
+def test_agent_dispatch_refuses_unknown_type_naming_new_types() -> None:
+    reason = guard.agent_dispatch_reason({"subagent_type": "general-purpose"})
+    assert reason is not None
+    assert "ui-reviewer" in reason
+    assert "handoff-builder" in reason
