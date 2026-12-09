@@ -45,4 +45,5 @@ claude_md_words = 2131
 # 2026-12-09 T-MT41: +451 words (measured on the merged tree), docs/audits/2026-12-09-skip-promote-feedback.md (G31 record, deleted at release)
 # 2026-12-09 T-MT41 UI review: +139 words, the ## UI review section of the same record
 # 2026-12-09 T-MT40: +223 words (measured on the merged tree), docs/audits record for the focus-ring UI review
-searchable_docs_words = 66145
+# 2026-12-09 T-MT40 UI review: +110 words, the ## UI review section of the same record (deleted at release)
+searchable_docs_words = 66255

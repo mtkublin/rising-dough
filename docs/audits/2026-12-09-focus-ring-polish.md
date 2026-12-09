@@ -15,3 +15,12 @@ Screenshots in /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-bud
 Step 3b: CSS only, no template or HTMX change; nothing to check.
 
 Finding (minor): the calendar-icon ring in light renders blue (browser default), not the ink token the rule sets; dark renders white. Not verified whether the rule or the UA draws it. Visible and non-blocking.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /accounts[row menu Esc, edit dialog Esc], /plan[row menu Esc, edit budget dialog Esc], /ledger[new-entry dialog Tab 7-10 to calendar icon] x 1440/1024/375 x light/dark
+FINDINGS: none. At c0a0fbad the Row menu ring is whole (inset, offset -2px) after Esc from the menu and from its dialog, focus returns to the trigger; the calendar-icon ring is ink in light, light ink in dark (the earlier blue-ring finding is fixed). Inset ring follows category-picker.css and plan.css. 0 horizontal scroll, duplicate ids, console errors. Shots: scratchpad/uirev40/shots.
+SUGGESTIONS:
+  - The date segment highlight stays the UA blue selection (pre-existing, outside this change).
+VERDICT: PASS
