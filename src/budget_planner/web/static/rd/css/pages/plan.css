@@ -533,11 +533,6 @@
   color: var(--color-over);
 }
 
-.rd-rules__note {
-  margin-top: var(--space-3);
-  font-size: var(--font-size-data);
-}
-
 /* Expanded rule (T-LU21): settings, formula and override history side by side from tablet up. */
 .rd-detail__grid--rule {
   grid-template-columns: minmax(0, 1fr);

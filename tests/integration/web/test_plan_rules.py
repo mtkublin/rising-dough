@@ -312,3 +312,10 @@ def test_empty_state_without_rules(client: TestClient) -> None:
 @pytest.mark.parametrize("query", ["cadence=weekly", "direction=sideways", "account_id=abc"])
 def test_bad_filter_values_are_rejected(client: TestClient, query: str) -> None:
     assert client.get(f"/plan/rules?{query}").status_code == 422
+
+
+def test_rules_page_has_no_sort_footer_note(client: TestClient) -> None:
+    page = client.get("/plan/rules").text
+
+    assert "rows don" not in page
+    assert "each cadence" not in page
