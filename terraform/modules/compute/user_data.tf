@@ -32,6 +32,9 @@ locals {
     hostname               = var.hostname
     admin_email            = var.admin_email
     setup_token_hash       = var.setup_token_hash
+    mail_secret_key        = var.mail_secret_key
+    mail_project_id        = var.mail_project_id
+    mail_from              = var.mail_from
     admin_initial_password = var.admin_password
     backup_max_age_days    = var.backup_max_age_days
     scw_access_key         = var.scw_access_key

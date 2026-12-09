@@ -105,6 +105,17 @@ module "dns" {
   record_ttl_secs = 300
 }
 
+# T-IE03 / ADR-0171 section 4: TEM sending domain and its SPF/DKIM/DMARC records.
+# Prod only: a drill creates no TEM or DNS resource and keeps the no-op sender.
+module "mail" {
+  source = "./modules/mail"
+  count  = var.env == "prod" ? 1 : 0
+
+  domain          = var.mail_domain
+  project_id      = var.dns_zone_project_id # ADR-0092: the prod project owns the zone
+  record_ttl_secs = 300
+}
+
 # The module became conditional (T-D97); keep the existing prod records.
 moved {
   from = module.dns
@@ -176,9 +187,14 @@ module "compute" {
   allow_branch_builds = var.env == "drill"
   admin_email         = var.admin_email
   setup_token_hash    = var.setup_token_hash
-  admin_password      = random_password.admin_initial_password.result
-  cookie_secret       = random_password.cookie_secret.result
-  trusted_hosts_csv   = local.fqdn
+
+  # T-IE03 / ADR-0171: invite email via TEM. Prod only; empty key = no mail env.
+  mail_secret_key   = var.env == "prod" ? var.mail_secret_key : ""
+  mail_project_id   = var.env == "prod" ? var.dns_zone_project_id : ""
+  mail_from         = var.mail_from
+  admin_password    = random_password.admin_initial_password.result
+  cookie_secret     = random_password.cookie_secret.result
+  trusted_hosts_csv = local.fqdn
 
   # T-D97 / ADR-0101: drill = tailnet only (no public 80/443, Caddy cert from tailscaled).
   tailnet_only = local.tailnet_only
