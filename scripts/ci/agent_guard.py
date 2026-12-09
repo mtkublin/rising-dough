@@ -38,6 +38,8 @@ from pathlib import Path
 from typing import Any
 
 ROLES = frozenset({"implementer", "reviewer", "tester", "visual-auditor", "scribe", "explorer"})
+# Extra types the orchestrator may dispatch; they get no role budget or Bash rules (T-LU30).
+DISPATCH_EXTRA = frozenset({"ui-reviewer", "handoff-builder", "fork"})
 
 # Final-report schema per role (T-OR08). Keys and enums mirror the "Report" section of
 # .claude/agents/<role>.md; test_agent_guard_report.py fails when the two drift.
@@ -197,7 +199,8 @@ CD_GIT_HEREDOC_REASON = (
 AGENT_REASON = (
     "agent_guard: the orchestrator main thread dispatches only role agents or a fork "
     "(T-OR09, ADR-0178). Use one of: "
-    "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer`"
+    "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer|ui-reviewer|"
+    "handoff-builder|fork`"
 )
 SKILL_REASON = (
     "agent_guard: load the orchestrator-mode skill before dispatching role agents "
@@ -853,9 +856,9 @@ def watcher_running(base_dir: Path | None = None) -> bool:
 
 
 def agent_dispatch_reason(tool_input: Mapping[str, object]) -> str | None:
-    """Deny reason for an Agent call whose subagent_type is neither a role agent nor `fork`."""
+    """Deny reason for an Agent call whose subagent_type is not dispatchable."""
     kind = tool_input.get("subagent_type")
-    return None if kind in ROLES or kind == "fork" else AGENT_REASON
+    return None if kind in ROLES or kind in DISPATCH_EXTRA else AGENT_REASON
 
 
 def worktree_write_reason(tool_input: Mapping[str, object]) -> str | None:
