@@ -21,6 +21,18 @@
     <link rel="icon"
           type="image/svg+xml"
           href="{{ url_for('static', path='rd/img/favicon.svg') }}">
+    {# the two Latin faces load with the stylesheet, so the swap from the fallback font lands before first paint
+       settles and moves no layout (CLS budget) #}
+    <link rel="preload"
+          as="font"
+          type="font/woff2"
+          crossorigin
+          href="{{ url_for('static', path='rd/fonts/geist-mono-var.woff2') }}">
+    <link rel="preload"
+          as="font"
+          type="font/woff2"
+          crossorigin
+          href="{{ url_for('static', path='rd/fonts/unbounded-700-latin.woff2') }}">
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/css/app.bundle.css') }}">
     <link rel="stylesheet"
