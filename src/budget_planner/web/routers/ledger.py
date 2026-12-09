@@ -12,7 +12,7 @@ import sqlite3
 from datetime import date
 
 from fastapi import APIRouter, Depends, Form, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from budget_planner.config import Settings
 from budget_planner.services import occurrence_link, upcoming_formula as upcoming_formula_service
@@ -37,7 +37,7 @@ from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.ledger_types import query_view
-from budget_planner.web.ledger_upcoming_view import paid_by_url, unlink_url
+from budget_planner.web.ledger_upcoming_view import paid_by_url, unlink_url, upcoming_url
 from budget_planner.web.params import ParamError, query_date
 from budget_planner.web.paths import (
     LEDGER_PATH,
@@ -56,6 +56,10 @@ _LINK_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE, Ev
 _NOT_FOUND = (PlannedNotFoundError, RecurringNotFoundError)
 
 
+# Old bookmarks: the removed planned and recurring views are Upcoming filtered by type (T-LU22).
+_LEGACY_VIEWS = frozenset({"planned", "recurring"})
+
+
 @router.get("", response_class=HTMLResponse)
 def index(
     request: Request,
@@ -63,7 +67,11 @@ def index(
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
     today: date = Depends(get_today),
-) -> HTMLResponse:
+) -> Response:
+    legacy = request.query_params.get("view")
+    if legacy in _LEGACY_VIEWS:
+        target = upcoming_url(request.query_params, {"type": legacy})
+        return RedirectResponse(target, status_code=303)
     view = query_view(request.query_params.get("view"))
     filters = ledger_data.parse_filters(request)
     ctx = ledger_data.index_context(

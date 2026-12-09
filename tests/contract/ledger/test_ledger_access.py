@@ -74,8 +74,8 @@ MUTATING: Final = [r for r in ROUTES if r[1] == "POST"]
 
 
 def test_matrix_lists_every_ledger_route() -> None:
-    assert len(ROUTES) == 37
-    assert len(set(KEYS)) == 37
+    assert len(ROUTES) == 36
+    assert len(set(KEYS)) == 36
 
 
 @covers(*KEYS)
