@@ -1,6 +1,6 @@
 # ADR-0155: Design Work From the Repo: a Designer Skill, a Handoff Builder and One Package Template
 
-- **Status**: Accepted (§6 superseded by ADR-0175 §2)
+- **Status**: Accepted (§6 superseded by ADR-0175 §2; §4 amended by [ADR-0179](0179-fewer-operator-stops-handoffs-baselines-releases.md): an agent accepts a parity-passing package)
 - **Date**: 2026-11-25
 - **Amends**: [ADR-0107](0107-sourdough-redesign-from-designer-handoff.md) §1 (who produces a handoff and the "byte-identical" rule, for new packages only); [ADR-0129](historical/0129-goals-starter-handoff-vendored-standalone.md) (new feature packages extend the base package instead of standing alone)
 - **Related**: [ADR-0106](0106-ui-behaviour-test-harness.md), [ADR-0113](0113-csp-compatible-frontend.md), [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md), [ADR-0147](0147-handoff-parity-ci-rendered-references-and-data-overlay.md), [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md), [ADR-0154](0154-accepted-ui-screenshots-replace-the-handoff-references.md)
