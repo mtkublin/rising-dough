@@ -19,3 +19,15 @@ Step 3b: `#rules-results` matches exactly 1 element on load and after the swap; 
 ## Findings
 
 None. Screenshots checked: light-1440-all (purple, yellow and cyan chips beside preset chips), dark-375-all (custom chips coloured in dark, no overflow).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /plan/rules[default], /plan/rules[?cadence=monthly], /plan/rules[HTMX cadence swap, 375 via the filters toggle], /plan[sibling, chip reference] x 1440/1024/375 x light/dark
+Evidence: 24 captures, `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uirev/shots/<light|dark>-<1440|1024|375>-<default|monthly|swap|budget>.png`; every capture horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0; `#rules-results` and the `data-color-rules` span each match exactly 1 element before and after the swap. The custom chips c-b611e4, c-dbb700, c-00b7db and c-3f16d4 have the same computed `--cat`, background and text colour on Rules as on Plan › Budget, in each theme (light bg alpha 0.3, dark 0.2).
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - `color_rules` covers the categories of the rules only. A formula source category (rules-detail.html:27) that is not itself any rule's category and has a custom hex would still show grey in the expanded detail. Demo data has no such case (all formula sources are rule categories), so this is untested. Consider adding the formula source ids (plan_rules_data.py:210).
+  - Dark theme: deep custom hues such as Taxes #3f16d4 give a low-tint chip that reads close to neutral. This is the shared chip owner's behaviour (same on Budget), not this change.
+VERDICT: PASS
