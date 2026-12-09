@@ -14,6 +14,7 @@ from typing import Final
 from tests.visual.handoff import THEMES, VIEWPORTS
 from tests.visual.reference_map import (
     ANONYMOUS_PAGES,
+    EXTENSION_ROUTES,
     LEDGER_BOARD,
     OVERLAY_DIALOGS,
     PAGE_ROUTES,
@@ -45,6 +46,10 @@ def _dialog(name: str, overlay: str, base: str) -> SnapshotCase:
 PAGES: Final = (
     SnapshotCase("today", SURFACE_ROUTES["today"]),
     SnapshotCase("ledger", LEDGER_BOARD),
+    SnapshotCase("ledger-upcoming", EXTENSION_ROUTES["pages/ledger/upcoming.html"]),
+    SnapshotCase("ledger-upcoming-next", EXTENSION_ROUTES["pages/ledger/upcoming--next.html"]),
+    SnapshotCase("ledger-upcoming-all", EXTENSION_ROUTES["pages/ledger/upcoming--all.html"]),
+    SnapshotCase("plan-rules", EXTENSION_ROUTES["pages/plan/rules.html"]),
     _page("ledger-deleted", "pages/ledger/recently-deleted.html"),
     SnapshotCase("plan-budget", "/plan?tab=budget&year=2026&month=10"),
     _page("plan-year", "pages/plan/year.html"),

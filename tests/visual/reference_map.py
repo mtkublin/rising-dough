@@ -36,7 +36,12 @@ LEDGER_LONG = "/ledger?date_from=2026-10-07&date_to=2026-10-31&page_size=3"
 _NO_MATCHES = LEDGER_BOARD + "&q=pizza"
 AFFORD_TYPED = "/today?amount=250.00"
 # Pages of the ledger-upcoming extension package an overlay's tab can point at (T-LU04).
-EXTENSION_ROUTES: dict[str, str] = {"pages/ledger/upcoming.html": "/ledger?view=upcoming"}
+EXTENSION_ROUTES: dict[str, str] = {
+    "pages/ledger/upcoming.html": "/ledger?view=upcoming",
+    "pages/ledger/upcoming--next.html": "/ledger?view=upcoming&step=1",
+    "pages/ledger/upcoming--all.html": "/ledger?view=upcoming&all=1",
+    "pages/plan/rules.html": "/plan/rules",
+}
 # Pages with their own app route (plan ?tab=, ledger ?view=, settings tabs, auth, errors).
 PAGE_ROUTES: dict[str, str] = {
     "pages/plan/year.html": "/plan?tab=year",
