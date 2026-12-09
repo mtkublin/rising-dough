@@ -33,3 +33,14 @@ All 60 rows (list + menu open per row state, both themes): horizontalScroll=fals
 ## Findings
 
 None. (Declared absent: "paid by existing..." item, T-LU19.)
+
+## UI review
+LAYERS design-system=on base-ui=on handoff=none (spec docs/design/specs/upcoming-and-rules.md, canvas boards UpcomingPieces/Linked/Phone/PhoneLink)
+CHECK-UI: PASS
+ROUTES: /ledger?view=upcoming[row menus per state, phone sheet, skip toast, override dialog, promote/skip failure flashes], /plan/rules?rule=<id> x 1440/1024/375 x light/dark
+FINDINGS:
+  - none. Viewed: light 1024 and dark 1440/1024/375 menus (to-come, skipped), skip toast, override dialog (preset "January 2027", 8,000.00), promote 409 flash (dialog stays open), skip 500 flash, rules landing. Menus open next to the dot menu button and stay readable in both themes; 375 sheet lists promote first, no overflow; flashes visible; toast carries undo.
+SUGGESTIONS:
+  - /plan/rules?rule=<id> renders the rules list with no row highlight or scroll to the rule (B-rules-landing.png, 1440 light); a highlight would confirm the landing. Not in the spec, so not blocking.
+  - At 1024 and 1440 the open menu covers the "view" link of the row above; harmless, transient.
+VERDICT: PASS
