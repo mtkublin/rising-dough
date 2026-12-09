@@ -43,6 +43,12 @@ jobs:
         working-directory: terraform/bootstrap
         run: terraform init -backend=false && terraform validate
 
+      # T-IE02: the CI IAM bootstrap stack (local state, operator-applied, ADR-0104).
+      # Offline only: mock provider, plan-only tests, no credentials or environment.
+      - name: terraform init + validate + test (bootstrap/ci stack, no backend)
+        working-directory: terraform/bootstrap/ci
+        run: terraform init -backend=false && terraform validate && terraform test
+
       # T-D77: offline render of the real user-data path (mock providers,
       # dummy values, no credentials) + cloud-init schema validation.
       - name: terraform test (mocked providers)
