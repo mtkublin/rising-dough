@@ -38,4 +38,7 @@ claude_md_words = 2131
 # 2026-12-09 T-LU04: merged T-LU22; re-measured on the merged tree
 # 2026-12-09 merge main (PR #518, #519) into ledger-upcoming-ui: re-measured on the merged tree
 # 2026-12-09 T-MT45: +452 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-no-formula-expand.md (G31 record, deleted at release) and the F3.12e amendment
-searchable_docs_words = 63274
+# 2026-12-09 T-MT43: +220 words, docs/audits/2026-12-09-rules-category-colors.md (G31 record, deleted at release)
+# 2026-12-09 T-MT43: +181 words, ui-reviewer section of the rules-category-colors audit record
+# 2026-12-09 T-MT45: merged T-MT43; re-measured on the merged tree
+searchable_docs_words = 63675
