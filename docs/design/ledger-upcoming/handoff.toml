@@ -661,8 +661,8 @@ cluster = 3700
 id = 7
 page = "pages/overlays/toasts--upcoming.html"
 reason = "The canvas toasts are a fixed 441 px with the action pill after the text; the page toasts hug their text (331 to 371 px), so the pill and the tail differ."
-ratio = 0.534
-cluster = 9970
+ratio = 0.547
+cluster = 10230
 
 [[deviation]]
 id = 6
