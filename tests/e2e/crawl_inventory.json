@@ -848,7 +848,7 @@
     },
     {
       "kind": "link",
-      "name": "rules 1",
+      "name": "rules",
       "target": "/plan/rules"
     },
     {
@@ -1039,7 +1039,7 @@
     },
     {
       "kind": "link",
-      "name": "rules 1",
+      "name": "rules",
       "target": "/plan/rules"
     },
     {
@@ -1220,7 +1220,7 @@
     },
     {
       "kind": "link",
-      "name": "rules 1",
+      "name": "rules",
       "target": "/plan/rules"
     },
     {
