@@ -104,6 +104,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0177 | [CI Shape: Release-Only Drill, One PR Workflow, One Required Check](0177-ci-shape-release-drill-and-single-pr-gate.md) (supersedes ADR-0121; amends ADR-0099, ADR-0140) |
 | 0178 | [Orchestrator Run Lifecycle: Ledger, Watcher, DONE Means Pushed, Tiered Review and `pr-green`](0178-orchestrator-run-lifecycle.md) (supersedes parts of ADR-0150; amends ADR-0120 §1, ADR-0066; relates to ADR-0099, ADR-0130) |
 | 0179 | [Fewer Operator Stops: Agents Accept Parity-Passing Handoffs and Update Baselines; a Release Is Not a Task](0179-fewer-operator-stops-handoffs-baselines-releases.md) (amends ADR-0154 §2, ADR-0155 §4, ADR-0175 §2; relates to ADR-0096, ADR-0099, ADR-0104, ADR-0111, ADR-0147, ADR-0150, ADR-0156, ADR-0177) |
+| NNNN | [Upgrade Drill Dispatch on a Work Branch](NNNN-upgrade-drill-dispatch-on-a-work-branch.md) (amends ADR-0177 §1; relates to ADR-0099, ADR-0115, ADR-0149) |
 
 ## Historical
 

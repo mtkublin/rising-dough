@@ -6,9 +6,10 @@ Checks, in order, each refusal one output line and exit 1:
   3. pr-green (scripts/ci/pr_green.py) is PASS on that head.
 All clear: print the exact `gh workflow run` command for the operator. The workflow
 is dispatched only with --yes; dispatch needs the operator's go (ADR-0099).
-Only mode=explore is dispatchable (ADR-0177): the upgrade drill runs inside release.yml.
+Dispatchable modes: explore and upgrade (the upgrade-drill-dispatch amendment to ADR-0177);
+`--force-replace` (upgrade only) forces the VM-replacement path. The retired `gate` mode is refused.
 
-Usage: drill_gate.py <pr> [--repo o/r] [--mode explore] [--yes]
+Usage: drill_gate.py <pr> [--repo o/r] [--mode explore|upgrade] [--force-replace] [--yes]
 """
 
 from __future__ import annotations
@@ -133,8 +134,9 @@ def green_verdict(runner: Runner, pr: int, sha: str, repo: str | None) -> tuple[
     return code, lines[0] if lines else "PR-GREEN: FAIL"
 
 
-def dispatch_command(branch: str, mode: str) -> list[str]:
-    return ["gh", "workflow", "run", DISPATCH_WORKFLOW, "--ref", branch, "-f", f"mode={mode}"]
+def dispatch_command(branch: str, mode: str, force_replace: bool = False) -> list[str]:
+    cmd = ["gh", "workflow", "run", DISPATCH_WORKFLOW, "--ref", branch, "-f", f"mode={mode}"]
+    return [*cmd, "-f", "force_replace=true"] if force_replace else cmd
 
 
 def preflight(
@@ -162,14 +164,20 @@ def main(
     ap.add_argument("pr", type=int)
     ap.add_argument("--repo")
     ap.add_argument("--mode", choices=["explore", "gate", "upgrade"], default="explore")
+    ap.add_argument("--force-replace", action="store_true", help="upgrade only: force replace")
     ap.add_argument("--yes", action="store_true", help="dispatch (operator go given)")
     args = ap.parse_args(argv)
 
-    if args.mode != "explore":
-        print(
-            f"REFUSED: mode={args.mode} is not dispatchable: the PR drill gate is retired and "
-            "the upgrade drill runs inside release.yml (ADR-0177); only mode=explore"
-        )
+    refusal_early = (
+        f"REFUSED: mode={args.mode} is not dispatchable: the PR drill gate is retired "
+        "(ADR-0177); only mode=explore or mode=upgrade"
+        if args.mode not in ("explore", "upgrade")
+        else "REFUSED: --force-replace is upgrade only"
+        if args.force_replace and args.mode != "upgrade"
+        else None
+    )
+    if refusal_early:
+        print(refusal_early)
         return 1
     try:
         wfs = workflows if workflows is not None else drill_workflows()
@@ -181,7 +189,7 @@ def main(
         print(refusal)
         return 1
 
-    cmd = dispatch_command(branch, args.mode)
+    cmd = dispatch_command(branch, args.mode, args.force_replace)
     if not args.yes:
         print(shlex.join(cmd))
         return 0

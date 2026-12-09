@@ -6,7 +6,9 @@ Policy: ADR-0099 decision 3. The drill is the only place a non-`main` branch run
 
 `drill.yml` starts from `workflow_dispatch` (T-D98) or `workflow_call` (`release.yml`, ADR-0177); no push or pull_request trigger.
 
-- **upgrade**, the release drill, called only by `release.yml` job `drill` with `image_ref` = the release image: baseline (prod's version) -> seed -> upgrade -> rollback -> teardown, no CI, no build (`docs/reference/runbooks/deploy.md`). Not dispatchable.
+- **upgrade**, the release drill, called by `release.yml` with `image_ref` = the release image (no CI, no build; `deploy.md`). Dispatchable on a work branch too (it builds its own image); full coverage is two dispatches, one at a time (check `gh run list --workflow drill.yml` first):
+  - `gh workflow run drill.yml --ref <branch> -f mode=upgrade` (in place + rollback)
+  - `gh workflow run drill.yml --ref <branch> -f mode=upgrade -f force_replace=true` (VM replacement, no rollback)
 - **explore**, to browse the drill: `gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>` (`ttl_minutes` 15..480, default 60; `-f keep=false` destroys right after the smoke test; `-f boot_logs=true` for boot diagnostics). Posts no status.
 
 Explore pipeline: ci -> build -> terraform apply drill (server and tailnet key always replaced, so cloud-init picks up the new tag) -> smoke (the runner joins the tailnet as `tag:ci` and waits up to 10 min for `https://budget-planner-drill-<run id>.$TAILNET_DNS_NAME/ready`; a fresh boot takes ~3.5 min). There is no separate deploy step: the fresh VM already runs the built image (ADR-0099 amendment). Runs queue behind other drill work (concurrency group `drill`).
