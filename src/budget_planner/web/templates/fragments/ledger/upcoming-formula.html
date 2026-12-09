@@ -1,0 +1,34 @@
+{# fragment: ledger/upcoming-formula
+   Inputs: detail (ledger_upcoming_view.FormulaDetailView). The derivation of a formula row for its month: one line
+   per term (sign, percent, source categories, source total), the one-line result, the override note and the link to
+   the rule in Plan > Rules. All figures are formatted by the view; nothing is computed here. #}
+<div class="rd-detail__panel rd-up-formula">
+  <p class="rd-caption">{{ detail.caption }}</p>
+  {% if detail.problem %}
+    <p class="rd-muted">{{ detail.problem }}</p>
+  {% endif %}
+  {% for term in detail.terms %}
+    <p class="rd-formula__line">
+      <span class="rd-formula__sign">{{ term.sign }}</span><span class="rd-num">{{ term.percent }}</span><span class="rd-muted rd-formula__of">of</span>
+      {% for name, hue in term.sources %}
+        <span class="rd-chip"{% if hue %} data-color="{{ hue }}"{% endif %}>{{ name }}</span>
+      {% endfor %}
+    </p>
+    <p class="rd-up-formula__kv">
+      <span class="rd-muted">{{ term.source_label }}</span>
+      <span class="rd-num">{{ term.source_total }}</span>
+    </p>
+  {% endfor %}
+  {% if detail.derivation %}
+    <p class="rd-up-formula__result">
+      <span class="rd-num" data-testid="formula-derivation">{{ detail.derivation }}</span>
+      <span class="rd-muted">{{ detail.currency }}</span>
+    </p>
+  {% endif %}
+  <p class="rd-up-formula__note rd-muted">
+    <span data-testid="formula-override"
+          {% if detail.overridden %} data-overridden="true"{% endif %}>{{ detail.override_note }}</span>
+    ·
+    <a href="{{ detail.rules_url }}">{{ detail.rules_text }}</a>
+  </p>
+</div>
