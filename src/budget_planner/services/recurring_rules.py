@@ -22,7 +22,7 @@ from budget_planner.domain.recurring import (
 )
 from budget_planner.repositories import categories as categories_repo, recurring as recurring_repo
 from budget_planner.services._promotion import ValidationError
-from budget_planner.services.transactions import check_transit_shape
+from budget_planner.services.transactions import check_category_active, check_transit_shape
 
 
 def _validate_rule(
@@ -37,6 +37,7 @@ def _validate_rule(
     default_amount: int,
     description: str,
     day_of_month: int | None,
+    current_category_id: int | None = None,
 ) -> None:
     """Domain rules of a recurring rule; raises :class:`ValidationError` with the exact message."""
     if (bad := end_date_error(start_date, end_date)) is not None:
@@ -49,6 +50,7 @@ def _validate_rule(
         raise ValidationError(f"description {bad}")
     category = categories_repo.find_by_id(conn, user_id, category_id, include_deleted=True)
     if category is not None:
+        check_category_active(category, current_category_id=current_category_id)
         check_transit_shape(
             conn,
             user_id,
@@ -136,6 +138,7 @@ def update_rule(
                 else data.default_description
             ),
             day_of_month=rule.day_of_month if data.day_of_month is None else data.day_of_month,
+            current_category_id=rule.category_id,
         )
     return recurring_repo.update_rule(conn, user_id, rule_id, data)
 

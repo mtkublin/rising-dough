@@ -312,3 +312,13 @@ finding = "T-MT14"
 epic = "MT"
 search = ["net_remaining_minor", "netted_remaining", "planned_budget_minor", "residual_budget"]
 banned = ["_residual_budget*", "*_netted_remaining*"]
+
+[[row]]
+concept = "Archived category rejected for a new pick (F1.6a)"
+module = "services/transactions.py"
+symbol = "check_category_active"
+status = "exists"
+finding = "T-MT32"
+epic = "MT"
+search = ["check_category_active", "category is archived", "archived category"]
+banned = ["*category_active*", "_reject_archived*"]
