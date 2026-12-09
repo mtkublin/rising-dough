@@ -40,6 +40,7 @@ from budget_planner.web.ledger_view import (
     short_date,
 )
 from budget_planner.web.paths import (
+    DELETE_PATH,
     EDIT_PATH,
     LEDGER_PATH,
     PLANNED_PATH,
@@ -329,7 +330,7 @@ def undo_skip_url(rule_id: int, occurrence: date) -> str:
     return f"{RECURRING_PATH}/{rule_id}/undo-skip?{_occurrence_query(occurrence)}"
 
 
-def _recurring_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
+def _upcoming_rule_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
     """Rule rows: month actions (not promoted), edit rule (from now on), open in rules."""
     rule = f"{RECURRING_PATH}/{rule_id}"
     edit_rule: MenuItem = {"label": "edit rule", "hx_get": f"{rule}{EDIT_PATH}"}
@@ -359,13 +360,13 @@ def _recurring_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
     return [override, skip, edit_rule, to_rules]
 
 
-def _planned_menu(o: Occurrence, dom_id: str) -> list[MenuItem]:
+def _upcoming_planned_menu(o: Occurrence, dom_id: str) -> list[MenuItem]:
     if o.state == "promoted":
         return []
     base = f"{PLANNED_PATH}/{o.planned_id}"
     delete: MenuItem = {
         "label": "delete",
-        "hx_post": f"{base}/delete",
+        "hx_post": f"{base}{DELETE_PATH}",
         "hx_target": f"#{dom_id}",
         "hx_swap": "outerHTML",
         "hx_confirm": "Delete this planned entry?",
@@ -384,9 +385,9 @@ def _menu_items(
     if txn_url is not None:
         items.append({"label": f"view transaction {_ARROW}", "hx_get": txn_url})
     if _is_planned(o):
-        items.extend(_planned_menu(o, _dom_id(o)))
+        items.extend(_upcoming_planned_menu(o, _dom_id(o)))
     elif o.rule_id is not None:
-        items.extend(_recurring_menu(o, o.rule_id))
+        items.extend(_upcoming_rule_menu(o, o.rule_id))
     return tuple(items)
 
 

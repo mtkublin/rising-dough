@@ -28,12 +28,14 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
 )
 from budget_planner.services import planned as planned_service, recurring as recurring_service
-from tests.ui_map import _html, ledger
+from tests.ui_map import _html, edit_dialogs, ledger
+from tests.ui_map.locator import by_id
 
 pytestmark = pytest.mark.integration
 
 USER_ID = 1
 PAGE = "/ledger?view=upcoming&from=2026-11-01&to=2027-01-31"
+FLASH = by_id("flash-region")
 _HTMX = {"HX-Request": "true"}
 _FROM_LEDGER = {**_HTMX, "HX-Current-URL": "http://testserver/ledger?view=upcoming"}
 
@@ -206,13 +208,13 @@ def test_skip_failures_show_a_flash_and_change_nothing(
     flat = ids["flat"]
     off = client.post(f"/recurring/{flat}/skip?occurrence_date=2026-12-31", headers=_FROM_LEDGER)
     assert off.status_code == 422
-    assert "2026-12-31 is not an occurrence" in off.text
+    assert "2026-12-31 is not an occurrence" in _html.text_of(off.text, FLASH)
     assert client.post(f"/recurring/{flat}/skip", headers=_FROM_LEDGER).status_code == 422
     not_skipped = client.post(
         f"/recurring/{flat}/undo-skip?occurrence_date=2026-12-30", headers=_FROM_LEDGER
     )
     assert not_skipped.status_code == 422
-    assert "2026-12-30 is not skipped" in not_skipped.text
+    assert "2026-12-30 is not skipped" in _html.text_of(not_skipped.text, FLASH)
     unknown = client.post("/recurring/9999/skip?occurrence_date=2026-12-30", headers=_FROM_LEDGER)
     assert unknown.status_code == 404
     assert _overrides(db, flat) == []
@@ -251,8 +253,9 @@ def test_override_dialog_is_set_to_the_rows_month(client: TestClient, ids: dict[
     dec = client.get(f"/recurring/{flat}/overrides/new?occurrence_date=2026-12-30", headers=_HTMX)
     nov = client.get(f"/recurring/{flat}/overrides/new?occurrence_date=2026-11-30", headers=_HTMX)
     assert dec.status_code == nov.status_code == 200
-    assert 'name="month" value="12"' in dec.text
-    assert 'name="month" value="11"' in nov.text
+    group = edit_dialogs.month_group(edit_dialogs.occurrence_dialog("Flat"))
+    assert "December 2026" in _html.text_of(dec.text, group)
+    assert "November 2026" in _html.text_of(nov.text, group)
 
 
 def test_another_users_rule_cannot_be_skipped_and_its_rows_are_absent(

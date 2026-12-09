@@ -77,6 +77,14 @@ def query_date(name: str, value: str | None) -> date | None:
     return parsed
 
 
+def required_query_date(name: str, value: str | None) -> date:
+    """Query ``YYYY-MM-DD`` that must be present: absent or malformed raises ``ParamError``."""
+    parsed = query_date(name, value)
+    if parsed is None:
+        raise ParamError({name: f"{name} is required"})
+    return parsed
+
+
 def query_int(
     name: str,
     value: str | None,
