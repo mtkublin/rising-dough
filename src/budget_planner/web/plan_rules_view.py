@@ -9,7 +9,6 @@ hues from ``domain.category_colors``. Templates print these values and do no mat
 
 from __future__ import annotations
 
-import calendar
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -267,6 +266,7 @@ class RuleContext:
     formula_amounts: Mapping[date, int]
     cycle: bool
     today: date
+    upcoming_url: str
 
 
 def _coef_percent(bps: int) -> str:
@@ -349,13 +349,6 @@ def rule_delete_url(rule_id: int) -> str:
     return "/".join((RULES_URL, str(rule_id), "delete"))
 
 
-def upcoming_month_url(due: date) -> str:
-    """Ledger > Upcoming over the calendar month of ``due``."""
-    first = due.replace(day=1)
-    last = due.replace(day=calendar.monthrange(due.year, due.month)[1])
-    return f"/ledger?view=upcoming&from={first.isoformat()}&to={last.isoformat()}"
-
-
 def _settings(rule: RecurringRule, ctx: RuleContext, currency: str) -> tuple[SettingLine, ...]:
     amount = (
         "formula"
@@ -373,12 +366,12 @@ def _settings(rule: RecurringRule, ctx: RuleContext, currency: str) -> tuple[Set
 
 
 def _menu(
-    rule: RecurringRule, title: str, amount: str, sub: str
+    rule: RecurringRule, title: str, amount: str, sub: str, upcoming: str
 ) -> tuple[str, str, tuple[Mapping[str, str | bool], ...]]:
     """Menu title, sub line and items: edit, view in upcoming, delete (the only delete path)."""
     items: tuple[Mapping[str, str | bool], ...] = (
         {"label": "edit", "hx_get": "/".join((_RECURRING, str(rule.id), "edit"))},
-        {"label": f"view in upcoming {_ARROW}", "href": upcoming_month_url(rule.next_due)},
+        {"label": f"view in upcoming {_ARROW}", "href": upcoming},
         {
             "label": "delete",
             "hx_get": rule_delete_url(rule.id),
@@ -399,7 +392,7 @@ def _detail(rule: RecurringRule, ctx: RuleContext, currency: str) -> RuleDetail:
         formula_next=f"{format_figure(ctx.amount_minor, currency)} {currency}" if formula else "",
         overrides=tuple(_override_line(rule, o, currency, ctx.formula_amounts) for o in history),
         new_override_url=_new_override_url(rule.id),
-        upcoming_url=upcoming_month_url(rule.next_due),
+        upcoming_url=ctx.upcoming_url,
     )
 
 
@@ -419,7 +412,9 @@ def rule_row(
     )
     sub = _rule_sub_text(rule, account, ctx.dest)
     detail = _detail(rule, ctx, currency)
-    menu_title, menu_sub, menu_items = _menu(rule, title, f"{amount_text} {currency}", sub)
+    menu_title, menu_sub, menu_items = _menu(
+        rule, title, f"{amount_text} {currency}", sub, ctx.upcoming_url
+    )
     return RuleRowView(
         dom_id=f"rule-{rule.id}",
         rule_id=rule.id,

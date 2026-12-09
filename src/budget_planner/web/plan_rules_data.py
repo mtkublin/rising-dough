@@ -24,8 +24,9 @@ from budget_planner.services import (
     ledger_totals,
     recurring_formula as formula_svc,
     recurring_rules as rules_service,
+    upcoming_range,
 )
-from budget_planner.web import plan_data, plan_rules_view
+from budget_planner.web import ledger_upcoming_view as upcoming_view, plan_data, plan_rules_view
 from budget_planner.web.params import query_choice, query_int
 
 
@@ -77,6 +78,14 @@ class _Lookups:
     accounts: Mapping[int, Account]
 
 
+def _upcoming_link(conn: sqlite3.Connection, user_id: int, rule: RecurringRule, today: date) -> str:
+    """Ledger > Upcoming at the pay period that holds the rule's next date."""
+    held = upcoming_range.holding(conn, user_id, today, rule.next_due)
+    return upcoming_view.upcoming_url(
+        {"from": held.start.isoformat(), "to": held.last_day.isoformat()}
+    )
+
+
 def _formula_amounts(
     conn: sqlite3.Connection,
     user_id: int,
@@ -125,6 +134,7 @@ def _row_and_totals(
         formula_amounts=formula_amounts,
         cycle=cycle,
         today=today,
+        upcoming_url=_upcoming_link(conn, user_id, rule, today),
     )
     row = plan_rules_view.rule_row(
         rule, ctx, expanded=rule.id in open_ids, focus=rule.id in open_ids
