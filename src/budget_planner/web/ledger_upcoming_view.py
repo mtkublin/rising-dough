@@ -313,7 +313,8 @@ def _promote_url(o: Occurrence) -> str | None:
     return f"{RECURRING_PATH}/{o.rule_id}{PROMOTE_PATH}?occurrence_date={day}"
 
 
-_RULES_PATH: Final = "/plan/rules"
+# TODO(T-LU20/T-LU21): "/plan/rules" once the Rules route exists; /plan renders today.
+_RULES_PATH: Final = "/plan"
 
 
 def _occurrence_query(occurrence: date) -> str:

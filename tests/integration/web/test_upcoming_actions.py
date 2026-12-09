@@ -121,7 +121,7 @@ def test_recurring_row_menu_not_promoted(client: TestClient, ids: dict[str, int]
         "override this month": _link(f"/recurring/{flat}/overrides/new?{q}"),
         "skip this month": {"hx-post": f"/recurring/{flat}/skip?{q}"},
         "edit rule": _link(f"/recurring/{flat}/edit"),
-        "open in rules →": {"href": f"/plan/rules?rule={flat}"},
+        "open in rules →": {"href": f"/plan?rule={flat}"},
         "cancel": {},
     }
 
@@ -154,7 +154,7 @@ def test_skipped_row_menu_and_enabled_undo_link(
     assert _menu(client, key) == {
         "undo skip": {"hx-post": f"/recurring/{flat}/undo-skip?{q}"},
         "edit rule": _link(f"/recurring/{flat}/edit"),
-        "open in rules →": {"href": f"/plan/rules?rule={flat}"},
+        "open in rules →": {"href": f"/plan?rule={flat}"},
         "cancel": {},
     }
     row = _html.resolve_one(client.get(PAGE).text, ledger.upcoming_row(key))
