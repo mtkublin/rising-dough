@@ -609,6 +609,32 @@
       "via": "Row menu"
     },
     {
+      "kind": "hx-get",
+      "name": "override this month",
+      "target": "/recurring/{id}/overrides/new?occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "delete",
+      "target": "/planned/{id}/delete",
+      "via": "Row menu"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "skip this month",
+      "target": "/recurring/{id}/skip?occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "link",
+      "name": "open in rules \u2192",
+      "target": "/plan/rules?rule={n}",
+      "via": "Row menu"
+    },
+    {
       "kind": "link",
       "name": "export as csv",
       "target": "/upcoming/export?format=csv",
