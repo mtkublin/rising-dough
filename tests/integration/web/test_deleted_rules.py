@@ -14,12 +14,13 @@ from budget_planner.db.connection import get_connection
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction
-from budget_planner.domain.recurring import NewRecurringRule, PatchRecurringRule
+from budget_planner.domain.recurring import NewRecurringRule, PatchRecurringRule, RecurringRule
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
     recurring as recurring_repo,
 )
+from budget_planner.web import ledger_view
 from tests.ui_map import _html, errors, ledger
 from tests.ui_map.locator import Locator
 
@@ -113,6 +114,30 @@ def test_panel_rules_empty_state(client: TestClient, db: sqlite3.Connection) -> 
     _rule(db, USER_ID, "Rent", cat, acc)
     page = client.get("/ledger/recently-deleted/panel")
     assert _flat(page.text, ledger.deleted_rules_section) == "Rules · 0 No ended or deleted rules."
+
+
+def test_rule_row_views_carry_status_word_and_date_text(db: sqlite3.Connection) -> None:
+    cat, acc = _world(db)
+    dated = _rule(db, USER_ID, "Old gym", cat, acc)
+    recurring_repo.update_rule(
+        db, USER_ID, dated, PatchRecurringRule(active=False, end_date=date(2025, 12, 31))
+    )
+    stopped = _rule(db, USER_ID, "Paused", cat, acc)
+    recurring_repo.update_rule(db, USER_ID, stopped, PatchRecurringRule(active=False))
+    gone = _rule(db, USER_ID, "Netflix", cat, acc)
+    recurring_repo.soft_delete_rule(db, USER_ID, gone)
+
+    def find(rule_id: int) -> RecurringRule:
+        found = recurring_repo.find_rule(db, USER_ID, rule_id, include_deleted=True)
+        assert found is not None
+        return found
+
+    ended_view = ledger_view.ended_rule_row(find(dated), None)
+    assert (ended_view.status, ended_view.when) == ("ended", "31 DEC 2025")
+    stopped_view = ledger_view.ended_rule_row(find(stopped), None)
+    assert (stopped_view.status, stopped_view.when) == ("stopped", "")
+    deleted_view = ledger_view.deleted_rule_row(find(gone), None, deleted_at="09 DEC 21:58")
+    assert (deleted_view.status, deleted_view.when) == ("deleted", "09 DEC 21:58")
 
 
 def test_restore_clears_deleted_at_audits_and_rule_returns_to_plan(

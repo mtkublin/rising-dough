@@ -329,6 +329,8 @@ class DeletedRowView:
     direction_text: str
     amount_text: str
     restore_url: str
+    status: str = ""
+    when: str = ""
 
 
 _DIRECTION_ARROWS: Final[Mapping[str, str]] = MappingProxyType(
@@ -392,7 +394,9 @@ def ended_rule_row(rule: RecurringRule, category: Category | None) -> DeletedRow
     )
     return DeletedRowView(
         dom_id=f"ended-rule-{rule.id}",
-        deleted_at=ended,
+        deleted_at="",
+        status="stopped" if rule.end_date is None else "ended",
+        when="" if rule.end_date is None else ended,
         due_text="",
         title=_rule_name(rule, category),
         category_name=category.name if category else "",
@@ -410,6 +414,8 @@ def deleted_rule_row(
     return DeletedRowView(
         dom_id=f"deleted-rule-{rule.id}",
         deleted_at=deleted_at,
+        status="deleted",
+        when=deleted_at,
         due_text="",
         title=_rule_name(rule, category),
         category_name=category.name if category else "",
