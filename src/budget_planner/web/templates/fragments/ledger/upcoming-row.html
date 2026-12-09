@@ -44,8 +44,25 @@
          hx-target="#modal-root"
          hx-swap="innerHTML">promote</a>
     {% endif %}
+    {% if row.formula_url %}
+      <button type="button"
+              class="rd-btn rd-btn--icon rd-expand"
+              aria-expanded="false"
+              aria-controls="{{ row.formula_id }}"
+              aria-label="Show formula and overrides"
+              data-js="expand"
+              hx-get="{{ row.formula_url }}"
+              hx-trigger="click once"
+              hx-target="#{{ row.formula_id }}-slot"
+              hx-swap="innerHTML"></button>
+    {% endif %}
     {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}
   </td>
 </tr>
+{% if row.formula_url %}
+  <tr class="rd-detail rd-up-detail" id="{{ row.formula_id }}" hidden>
+    <td colspan="5" id="{{ row.formula_id }}-slot"></td>
+  </tr>
+{% endif %}
