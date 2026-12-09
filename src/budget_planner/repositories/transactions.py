@@ -10,6 +10,7 @@ every SELECT / UPDATE / DELETE carries ``user_id = :user_id``; the
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -377,6 +378,7 @@ __all__ = [
     "list_link_candidates",
     "list_promoted_occurrences",
     "list_recently_deleted",
+    "operation_dates",
     "set_occurrence_link",
     "soft_delete",
     "sum_legs_by_account",
@@ -437,6 +439,21 @@ def list_promoted_occurrences(
         )
         for r in rows
     ]
+
+
+def operation_dates(
+    conn: sqlite3.Connection, user_id: int, txn_ids: Sequence[int]
+) -> dict[int, date]:
+    """``{txn_id: operation_date}`` of the caller's live transactions among ``txn_ids``."""
+    if not txn_ids:
+        return {}
+    marks = ", ".join("?" for _ in txn_ids)
+    rows = conn.execute(
+        f"SELECT id, operation_date FROM transactions "
+        f"WHERE user_id = ? AND deleted_at IS NULL AND id IN ({marks})",
+        (user_id, *txn_ids),
+    ).fetchall()
+    return {r["id"]: date.fromisoformat(r["operation_date"]) for r in rows}
 
 
 def list_link_candidates(

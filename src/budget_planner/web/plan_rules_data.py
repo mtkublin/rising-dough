@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from budget_planner.config import Settings
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Cadence, Direction
@@ -41,11 +42,6 @@ def parse_filters(query: Mapping[str, str]) -> plan_rules_view.PlanRulesFilters:
         direction=Direction(direction) if direction else None,
         search=(query.get("q") or "").strip(),
     )
-
-
-def rules_count(conn: sqlite3.Connection, user_id: int) -> int:
-    """Live rules, the count on the Rules tab."""
-    return sum(1 for r in rules_service.list_rules(conn, user_id) if r.active)
 
 
 def _ids_match(rule: RecurringRule, filters: plan_rules_view.PlanRulesFilters) -> bool:
@@ -162,6 +158,19 @@ def _ended(
     )
 
 
+def _hue_ids(rules: Sequence[RecurringRule]) -> tuple[int, ...]:
+    """Every category a rule row or an expanded formula source chip prints, once."""
+    ids = {r.category_id for r in rules}
+    ids.update(
+        cid
+        for r in rules
+        if r.amount_formula is not None
+        for t in r.amount_formula.terms
+        for cid in t.source_category_ids
+    )
+    return tuple(sorted(ids))
+
+
 def page_for(
     conn: sqlite3.Connection,
     user_id: int,
@@ -200,11 +209,13 @@ def page_for(
         ),
         ended=_ended(rules, look, filters),
         bar=plan_rules_view.filter_bar(filters, categories=picks, accounts=pick_accounts),
-        tab_count=len(live),
         filtered=filters.active,
         no_rules=not rules,
         summary_text=plan_rules_view.summary_text(
             filters, categories=picks, accounts=pick_accounts
+        ),
+        color_rules=category_colors.color_rules(
+            look.categories[cid].color for cid in _hue_ids(rules) if cid in look.categories
         ),
     )
 
@@ -227,5 +238,4 @@ def page_context(
         "nav_current": "plan",
         "rules": page,
         "new_entry_url": "/add?when=repeats&dialog=1",  # Rules adds a repeating entry (T-LU23)
-        "rules_count": page.tab_count,
     }

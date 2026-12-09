@@ -80,7 +80,6 @@ def plan(
         conn, user_id, today_d, year_raw=query.get("year"), month_raw=query.get("month")
     )
     ctx: dict[str, Any] = plan_data.base_context(tab_norm, today_d, settings.base_currency, picked)
-    ctx["rules_count"] = plan_rules_data.rules_count(conn, user_id)
     if tab_norm == "budget":
         budget = plan_data.budget_view_for(conn, user_id, picked, today_d, settings)
         ctx["budget"] = budget

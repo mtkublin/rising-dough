@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -24,6 +25,8 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
 )
 from tests.ui_map import _html, ledger
+
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 
 USER_ID = 1
 

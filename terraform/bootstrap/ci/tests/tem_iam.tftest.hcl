@@ -42,13 +42,13 @@ run "mail_identity_is_tem_send_only_on_prod" {
   }
 }
 
-run "ci_prod_gains_tem_full_access_on_prod_only" {
+run "ci_prod_gains_tem_domain_full_on_prod_only" {
   command = plan
 
   assert {
     condition = length([
       for r in scaleway_iam_policy.ci_prod.rule : r
-      if contains(tolist(r.permission_set_names), local.tem_full_access)
+      if contains(tolist(r.permission_set_names), local.tem_domain_full)
       && toset(r.project_ids) == toset([var.prod_project_id])
       && r.organization_id == null
       && length(r.permission_set_names) == 1
@@ -59,19 +59,19 @@ run "ci_prod_gains_tem_full_access_on_prod_only" {
   assert {
     condition = alltrue([
       for r in scaleway_iam_policy.ci_prod.rule :
-      !contains(tolist(r.permission_set_names), local.tem_full_access) || toset(r.project_ids) == toset([var.prod_project_id])
+      !contains(tolist(r.permission_set_names), local.tem_domain_full) || toset(r.project_ids) == toset([var.prod_project_id])
     ])
     error_message = "TEM full access must never be granted outside the prod project."
   }
 }
 
-run "ci_plan_has_tem_read_only_and_no_tem_write" {
+run "ci_plan_has_tem_domain_read_and_no_tem_write" {
   command = plan
 
   assert {
     condition = length([
       for r in scaleway_iam_policy.ci_plan.rule : r
-      if contains(tolist(r.permission_set_names), local.tem_read_only)
+      if contains(tolist(r.permission_set_names), local.tem_domain_read)
       && toset(r.project_ids) == toset([var.prod_project_id])
     ]) == 1
     error_message = "ci_plan must hold TEM read-only on the prod project."
@@ -80,7 +80,7 @@ run "ci_plan_has_tem_read_only_and_no_tem_write" {
   assert {
     condition = alltrue([
       for n in flatten([for r in scaleway_iam_policy.ci_plan.rule : tolist(r.permission_set_names)]) :
-      !startswith(n, "TransactionalEmail") || n == local.tem_read_only
+      !startswith(n, "TransactionalEmail") || n == local.tem_domain_read
     ])
     error_message = "ci_plan must hold no TEM permission set other than read-only (no TEM write)."
   }

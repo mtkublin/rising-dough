@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
+from budget_planner import clock
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
@@ -99,6 +101,13 @@ def _planned(
             description=description,
         ),
     )
+
+
+@pytest.fixture(autouse=True)
+def _created_before_the_rules_start() -> Iterator[None]:
+    """Rules get ``next_due`` from the clock at creation: pin it before every rule start."""
+    with clock.frozen(datetime(2027, 3, 1, 12, tzinfo=UTC)):
+        yield
 
 
 @pytest.fixture

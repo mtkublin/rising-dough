@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from budget_planner.domain.recurring import RecurringRule
-from budget_planner.domain.recurring_schedule import generate_occurrences
+from budget_planner.domain.recurring_schedule import cycle_slot, generate_occurrences
 from budget_planner.domain.transactions import Transaction
 from budget_planner.repositories import (
     audit as audit_repo,
@@ -36,7 +36,7 @@ from budget_planner.services.recurring import (
     RecurringNotFoundError,
     refresh_next_due,
 )
-from budget_planner.services.recurring_skip import is_skipped
+from budget_planner.services.recurring_skip import is_skipped, promoted_slot_txns
 
 WINDOW_DAYS = 15
 
@@ -88,14 +88,13 @@ def _direction(conn: sqlite3.Connection, user_id: int, category_id: int) -> str:
     return category.direction.value
 
 
-def _promoted_txn_id(conn: sqlite3.Connection, user_id: int, occ: RuleOccurrence) -> int | None:
+def _promoted_txn_id(
+    conn: sqlite3.Connection, user_id: int, rule: RecurringRule, occ: RuleOccurrence
+) -> int | None:
+    """The transaction promoted or linked for the occurrence's cycle slot, if any (T-MT46)."""
     day = occ.occurrence_date
-    for p in transactions_repo.list_promoted_occurrences(
-        conn, user_id, day, day + dt.timedelta(days=1)
-    ):
-        if p.rule_id == occ.rule_id:
-            return p.txn_id
-    return None
+    slots = promoted_slot_txns(conn, user_id, rule, day, day + dt.timedelta(days=1))
+    return slots.get(cycle_slot(rule, day))
 
 
 def _target(conn: sqlite3.Connection, user_id: int, occ: Occurrence) -> _Target:
@@ -117,7 +116,7 @@ def _target(conn: sqlite3.Connection, user_id: int, occ: Occurrence) -> _Target:
     day = occ.occurrence_date
     if not generate_occurrences(rule, day, day):
         raise ValidationError(f"{day.isoformat()} is not an occurrence")
-    if _promoted_txn_id(conn, user_id, occ) is not None:
+    if _promoted_txn_id(conn, user_id, rule, occ) is not None:
         raise ValidationError(f"{day.isoformat()} is already promoted or linked")
     if is_skipped(conn, user_id, rule.id, day):
         raise ValidationError(f"{day.isoformat()} is skipped; undo the skip first")
@@ -224,7 +223,7 @@ def unlink(conn: sqlite3.Connection, user_id: int, occ: Occurrence) -> Transacti
             txn_id = row.promoted_to_txn_id
         else:
             rule = _load_rule(conn, user_id, occ.rule_id)
-            txn_id = _promoted_txn_id(conn, user_id, occ)
+            txn_id = _promoted_txn_id(conn, user_id, rule, occ)
         if txn_id is None:
             raise ValidationError("occurrence is not linked to a transaction")
         if _created_by_promote(conn, user_id, txn_id):

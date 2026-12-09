@@ -31,7 +31,7 @@ from budget_planner.services import planned as planned_service, recurring as rec
 from tests.ui_map import _html, edit_dialogs, ledger
 from tests.ui_map.locator import by_id
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("pinned_default_clock")]
 
 USER_ID = 1
 PAGE = "/ledger?view=upcoming&from=2026-11-01&to=2027-01-31"

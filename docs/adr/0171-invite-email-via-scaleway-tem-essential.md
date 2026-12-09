@@ -1,6 +1,6 @@
 # ADR-0171: Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)
 
-- **Status**: Accepted (operator decision 2026-12-09: sender `noreply@`, no Reply-To; T-IE01b #521)
+- **Status**: Accepted (operator decision 2026-12-09: sender `noreply@`, no Reply-To; T-IE01b #521). Amended 2026-12-09 (T-IE02b #514): §5 permission sets narrowed to TEM domain access (`TransactionalEmailDomainFullAccess` for `ci_prod`, `TransactionalEmailDomainReadOnly` for `ci_plan`) and API send only (`TransactionalEmailEmailApiCreate`) for the mail identity
 - **Date**: 2026-11-26
 - **Amends**: [ADR-0134](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md) section 1 (the switch may be turned on in prod once this plan lands; the 2026-11-25 NO-GO on `ui/sourdough` is superseded)
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md) (port and adapter), [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (zone ownership), [ADR-0096](0096-terraform-state-bootstrap-stack.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0100](0100-least-privilege-ci-credentials.md), [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md)

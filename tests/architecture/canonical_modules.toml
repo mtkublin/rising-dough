@@ -37,7 +37,7 @@ symbol = "month_bounds"
 status = "exists"
 finding = "Q-003"
 epic = "E01"
-search = ["month_bounds", "end_of_month", "month_range", "shift_month"]
+search = ["month_bounds", "end_of_month", "month_range", "shift_month", "slot_index", "cycle_slot"]
 banned = ["*month_bounds*", "end_of_month", "_month_range", "*month_range*", "_shift_month"]
 
 [[row]]

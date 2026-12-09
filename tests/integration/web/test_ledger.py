@@ -27,6 +27,8 @@ from tests.auth_support import seed_login_user
 from tests.ui_map import _html, ledger
 from tests.ui_map.locator import by_id
 
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
 USER_ID = 1
 
 _VIEW_TABS = ("actual", "upcoming")

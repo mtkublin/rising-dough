@@ -12,13 +12,17 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
+from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import NewCategory
-from budget_planner.domain.enums import Direction
+from budget_planner.domain.enums import Cadence, Direction
+from budget_planner.domain.recurring import AmountFormula, FormulaTerm, NewRecurringRule
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
+    accounts as accounts_repo,
     budgets as budgets_repo,
     categories as categories_repo,
+    recurring as recurring_repo,
     transactions as transactions_repo,
 )
 from tests.auth_support import seed_login_user
@@ -103,3 +107,76 @@ def test_analytics_tab_chips_carry_preset_and_custom_colour(
     assert _chip(page, plan_analytics.spend_row("Odd"))["color"] == "c-123456"
     assert _rules(page).startswith(_RULE)
     assert "Hidden" not in page
+
+
+def test_rules_page_emits_custom_colour_rule_and_keeps_it_on_filter(
+    client: TestClient, db: sqlite3.Connection, account_id: int
+) -> None:
+    _seed(db, account_id)
+    mine = {c.name: c.id for c in categories_repo.list_all(db, USER_ID)}
+    for name in ("Groceries", "Odd"):
+        recurring_repo.create_rule(
+            db,
+            USER_ID,
+            NewRecurringRule(
+                cadence=Cadence.MONTHLY,
+                start_date=date(2026, 10, 1),
+                category_id=mine[name],
+                account_id=account_id,
+                default_amount=10_000,
+                default_description=name,
+            ),
+        )
+    other = {c.name: c.id for c in categories_repo.list_all(db, 2)}["Hidden"]
+    recurring_repo.create_rule(
+        db,
+        2,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=date(2026, 10, 1),
+            category_id=other,
+            account_id=accounts_repo.create(db, 2, NewAccount(name="Theirs", currency="PLN")).id,
+            default_amount=10_000,
+            default_description="Hidden",
+        ),
+    )
+    db.commit()
+
+    for url in ("/plan/rules", f"/plan/rules?category={mine['Groceries']}"):
+        page = client.get(url).text
+        assert _rules(page).startswith(_RULE)
+        assert "abcdef" not in page
+        assert "Hidden" not in page
+
+
+def test_rules_page_colours_a_formula_source_category(
+    client: TestClient, db: sqlite3.Connection, account_id: int
+) -> None:
+    seed_login_user(db, user_id=2, email="other@example.com")
+    own = categories_repo.create(db, USER_ID, NewCategory(name="Own", direction=Direction.EXPENSE))
+    source = categories_repo.create(
+        db, USER_ID, NewCategory(name="Src", direction=Direction.EXPENSE, color="#654321")
+    )
+    categories_repo.create(
+        db, 2, NewCategory(name="Hidden", direction=Direction.EXPENSE, color="#abcdef")
+    )
+    term = FormulaTerm(sign="+", coefficient_bps=1000, source_category_ids=(source.id,))
+    recurring_repo.create_rule(
+        db,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=date(2026, 10, 1),
+            category_id=own.id,
+            account_id=account_id,
+            default_amount=0,
+            default_description="Pct",
+            amount_formula=AmountFormula(terms=(term,)),
+        ),
+    )
+    db.commit()
+
+    page = client.get("/plan/rules").text
+
+    assert '[data-color="c-654321"]{--cat:#654321;' in _rules(page)
+    assert "abcdef" not in page

@@ -37,7 +37,7 @@ from tests.formula_fx_support import formula_fx_of
 from tests.ui_map import _html, ledger
 from tests.ui_map.locator import by_id
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("pinned_default_clock")]
 
 USER_ID = 1
 OTHER_USER_ID = 2
