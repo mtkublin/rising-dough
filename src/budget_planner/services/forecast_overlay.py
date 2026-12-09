@@ -175,6 +175,18 @@ def overlay_months(
     return out
 
 
+def _windows_to(
+    conn: sqlite3.Connection, user_id: int, today: dt.date, end_date: dt.date
+) -> tuple[PeriodWindow, ...]:
+    """Pay-period windows from today's period until one ends after ``end_date``."""
+    count = (end_date.year - today.year) * _MONTHS_IN_YEAR + end_date.month - today.month + 2
+    windows = pay_periods.pay_period_windows(conn, user_id, today, count)
+    while windows[-1].end <= end_date:  # short cadences (biweekly paydays) need more windows
+        count *= 2
+        windows = pay_periods.pay_period_windows(conn, user_id, today, count)
+    return windows
+
+
 def collect_budget_overlay(
     conn: sqlite3.Connection,
     user_id: int,
@@ -201,12 +213,7 @@ def collect_budget_overlay(
         return []
 
     resolve = budget_batch.budget_resolver(conn, user_id, display_timezone=display_timezone)
-    count = (end_date.year - today.year) * _MONTHS_IN_YEAR + end_date.month - today.month + 2
-    windows = pay_periods.pay_period_windows(conn, user_id, today, count)
-    while windows[-1].end <= end_date:  # short cadences (biweekly paydays) need more windows
-        count *= 2
-        windows = pay_periods.pay_period_windows(conn, user_id, today, count)
-    months = overlay_months(event_start, end_date, windows)
+    months = overlay_months(event_start, end_date, _windows_to(conn, user_id, today, end_date))
     inputs = month_inputs(conn, user_id, [m.span for m in months], today=today, fx=fx)
 
     events: list[CashEvent] = []
