@@ -60,4 +60,5 @@ claude_md_words = 2131
 # 2026-12-09 post-341 scribe: +39 words, the v3.4.2 CHANGELOG line (PRs #531 and #550)
 # 2026-12-09 T-IE19: +239 words (measured on the branch), prod mail key rotation steps in reference/runbooks/key-rotation.md
 # 2026-12-09 T-IE20: +39 words (measured on the merged tree), upgrade dispatch commands in runbooks/drill.md
-searchable_docs_words = 68561
+# 2026-12-09 T-IE09: +46 words (measured on the branch), invite email copy deck in requirements §6.2 and runbook config note
+searchable_docs_words = 68607
