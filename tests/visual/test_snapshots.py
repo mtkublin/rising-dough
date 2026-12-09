@@ -119,14 +119,20 @@ def _shoot(
             " document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }",
             FREEZE_CSS,
         )
-        # The plan tab bar overflows at 375 once it carries the rules tab; the browser scrolls the
-        # active tab into view after load (a timing race). Pin it at its start, like the baselines.
+        # A tab strip that scrolls sideways (segmented.js) puts its current tab in view after load.
+        # Wait for that settled state (the same target segmented.js computes), bounded to 2 s.
         page.evaluate(
-            "() => { const nav = document.querySelector('[aria-label=\"Plan view\"]');"
-            " if (!nav) return;"
-            " for (const el of document.querySelectorAll('*'))"
-            " if (el.scrollLeft > 0 && (el === nav || el.contains(nav) || nav.contains(el)))"
-            " el.scrollLeft = 0; }"
+            "() => new Promise((resolve) => {"
+            " const navs = [...document.querySelectorAll('.rd-tabs[data-scroll-current]')];"
+            " const settled = () => navs.every((nav) => {"
+            "  const cur = nav.querySelector('[aria-current=\"page\"]');"
+            "  if (!cur || cur.offsetLeft + cur.offsetWidth <= nav.clientWidth) return true;"
+            "  return Math.abs(nav.scrollLeft -"
+            " (cur.offsetLeft + cur.offsetWidth - nav.clientWidth)) < 1; });"
+            " const t0 = performance.now();"
+            " const tick = () => (settled() || performance.now() - t0 > 2000)"
+            " ? resolve(undefined) : requestAnimationFrame(tick);"
+            " tick(); })"
         )
         page.evaluate("document.fonts.ready.then(() => undefined)")
         page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
