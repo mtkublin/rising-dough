@@ -1,4 +1,4 @@
-# ADR-NNNN: Upgrade Drill Dispatch on a Work Branch
+# ADR-0180: Upgrade Drill Dispatch on a Work Branch
 
 - **Status**: Accepted (operator decision 2026-12-09)
 - **Date**: 2026-12-09
