@@ -351,6 +351,44 @@ def test_unchanged_journald_cap_is_not_restarted_again(
     assert (tmp_path / "journald" / "50-bp-cap.conf").read_text() == "[Journal]\nSystemMaxUse=50M\n"
 
 
+class _AptFailRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if list(cmd) == ["apt-get", "clean"]:
+            self.calls.append(list(cmd))
+            return subprocess.CompletedProcess(list(cmd), 100, "", "apt locked")
+        return super().__call__(cmd, env)
+
+
+class _JournaldRaisesRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if list(cmd) == ["systemctl", "restart", "systemd-journald"]:
+            self.calls.append(list(cmd))
+            raise OSError("no systemctl")
+        return super().__call__(cmd, env)
+
+
+def test_apt_clean_nonzero_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_doc(tmp_path), _AptFailRunner())
+
+    assert rc == 0
+    assert "bp-agent: apt-get clean failed: apt locked" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_journald_restart_raising_still_runs_apt_clean(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = _JournaldRaisesRunner()
+
+    rc = host(_doc(tmp_path), runner)
+
+    assert rc == 0
+    assert ["apt-get", "clean"] in runner.calls
+    assert "bp-agent: journald cap failed" in capsys.readouterr().err
+
+
 def test_failed_converge_does_not_touch_journald_or_apt(
     tmp_path: Path, host: Callable[..., int]
 ) -> None:

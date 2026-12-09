@@ -460,9 +460,14 @@ def ensure_host_hygiene(runner: Runner) -> None:
         if read_text(JOURNALD_DROPIN) != JOURNALD_DROPIN_CONTENT.strip():
             write_atomic(JOURNALD_DROPIN, JOURNALD_DROPIN_CONTENT.encode(), 0o644)
             runner(JOURNALD_RESTART_CMD, None)
-        runner(APT_CLEAN_CMD, None)
     except Exception as exc:  # host hygiene never changes the converge result
-        print(f"bp-agent: host hygiene failed: {exc!r}", file=sys.stderr)
+        print(f"bp-agent: journald cap failed: {exc!r}", file=sys.stderr)
+    try:
+        res = runner(APT_CLEAN_CMD, None)
+        if res.returncode != 0:
+            print(f"bp-agent: apt-get clean failed: {res.stderr.strip()[-200:]}", file=sys.stderr)
+    except Exception as exc:  # host hygiene never changes the converge result
+        print(f"bp-agent: apt-get clean failed: {exc!r}", file=sys.stderr)
 
 
 def ensure_free_space(runner: Runner) -> None:
