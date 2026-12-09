@@ -1,0 +1,29 @@
+{# fragment: dialogs/paid-by-picker (T-LU19, F3.12k, D7; package overlays/paid-by, paid-by--search, --empty, --error, --phone)
+   Context: picker (web.upcoming_link_view.PickerView): title, hero (sign, amount, currency, note), action (POST link url,
+   also the GET url the search refreshes with part=results), search, error (the alert of a refused candidate or a
+   closed occurrence, 422), and the results part (dialogs/paid-by-results). Base dialog width (520); below md the same
+   markup is the bottom sheet. The link button posts the picked radio (required: nothing is linked without a pick). #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog("paid-by-dialog", picker.title, action=picker.action, hx_post=picker.action, hero={"output": true, "sign": picker.sign, "amount_value": picker.amount, "currency": picker.currency, "note": picker.note, "amount_id": "paid-by-q"}, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ link ]", "id": "paid-by-link"}]) %}
+  {% if picker.error %}<div class="rd-alert" role="alert" id="paid-by-error">▲ {{ picker.error }}</div>{% endif %}
+  {% if picker.show_search %}
+    <div class="rd-field">
+      <label class="rd-field__label" for="paid-by-q">find the payment</label>
+      <span class="rd-input">
+        <input class="rd-input__control"
+               id="paid-by-q"
+               name="q"
+               type="search"
+               autocomplete="off"
+               placeholder="search description"
+               value="{{ picker.search }}"
+               hx-get="{{ picker.action }}&amp;part=results"
+               hx-trigger="input changed delay:250ms, search"
+               hx-target="#paid-by-results"
+               hx-swap="outerHTML"
+               hx-include="closest form">
+      </span>
+    </div>
+  {% endif %}
+  {% include "fragments/dialogs/paid-by-results.html" %}
+{% endcall %}

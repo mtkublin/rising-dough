@@ -40,7 +40,6 @@ KEYS: Final[tuple[str, ...]] = (
     "POST /planned/{planned_id}/restore",
     "GET /planned/{planned_id}/promote",
     "POST /planned/{planned_id}/promote",
-    "GET /planned/export",
     "POST /recurring",
     "POST /recurring/formula/preview",
     "GET /recurring/{rule_id}/edit",
@@ -52,6 +51,8 @@ KEYS: Final[tuple[str, ...]] = (
     "GET /recurring/{rule_id}/promote",
     "POST /recurring/{rule_id}/promote",
     "POST /recurring/{rule_id}/skip-next",
+    "POST /recurring/{rule_id}/skip",
+    "POST /recurring/{rule_id}/undo-skip",
 )
 _PARAMS: Final = {
     "txn_id": "txn",
@@ -73,8 +74,8 @@ MUTATING: Final = [r for r in ROUTES if r[1] == "POST"]
 
 
 def test_matrix_lists_every_ledger_route() -> None:
-    assert len(ROUTES) == 35
-    assert len(set(KEYS)) == 35
+    assert len(ROUTES) == 36
+    assert len(set(KEYS)) == 36
 
 
 @covers(*KEYS)

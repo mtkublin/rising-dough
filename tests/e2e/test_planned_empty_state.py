@@ -25,8 +25,8 @@ def test_empty_planned_new_entry_saves_into_the_page(
     ]
     for path, form in forms:
         assert page.request.post(f"{base_url}{path}", form=form).ok
-    page.goto(f"{base_url}/ledger?view=planned")
-    empty = role("link", "[ new entry ]", exact=True).inside(ledger.view_table("planned"))
+    page.goto(f"{base_url}/ledger?view=upcoming&all=1")
+    empty = role("link", "[ new entry ]", exact=True).inside(ledger.view_table("upcoming"))
     to_playwright(page, empty).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     to_playwright(page, entries.tab_planned).click()
@@ -37,6 +37,6 @@ def test_empty_planned_new_entry_saves_into_the_page(
     fill_stable(to_playwright(page, entries.hero_amount), "75.00")
     save_entry(page, "planned")
     assert db_probe.scalar(db_path, "SELECT amount FROM planned_transactions") == 7500
-    rows = to_playwright(page, ledger.view_table("planned"))
+    rows = to_playwright(page, ledger.view_table("upcoming"))
     expect(rows).to_be_visible()
     expect(rows).to_contain_text("75.00")

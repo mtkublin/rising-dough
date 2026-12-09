@@ -35,6 +35,13 @@ LEDGER_BOARD = "/ledger?date_from=2026-10-07&date_to=2026-10-31&page_size=11"
 LEDGER_LONG = "/ledger?date_from=2026-10-07&date_to=2026-10-31&page_size=3"
 _NO_MATCHES = LEDGER_BOARD + "&q=pizza"
 AFFORD_TYPED = "/today?amount=250.00"
+# Pages of the ledger-upcoming extension package an overlay's tab can point at (T-LU04).
+EXTENSION_ROUTES: dict[str, str] = {
+    "pages/ledger/upcoming.html": "/ledger?view=upcoming",
+    "pages/ledger/upcoming--next.html": "/ledger?view=upcoming&step=1",
+    "pages/ledger/upcoming--all.html": "/ledger?view=upcoming&all=1",
+    "pages/plan/rules.html": "/plan/rules",
+}
 # Pages with their own app route (plan ?tab=, ledger ?view=, settings tabs, auth, errors).
 PAGE_ROUTES: dict[str, str] = {
     "pages/plan/year.html": "/plan?tab=year",
@@ -42,10 +49,6 @@ PAGE_ROUTES: dict[str, str] = {
     "pages/plan/analytics.html": "/plan?tab=analytics",
     "pages/ledger/actual.html": LEDGER_BOARD,
     "pages/ledger/actual--long.html": LEDGER_LONG,
-    "pages/ledger/planned.html": "/ledger?view=planned",
-    "pages/ledger/planned--empty.html": "/ledger?view=planned",
-    "pages/ledger/recurring.html": "/ledger?view=recurring",
-    "pages/ledger/recurring--empty.html": "/ledger?view=recurring",
     "pages/ledger/recently-deleted.html": "/ledger/recently-deleted",
     # The handoff board (4 day groups, 11 rows) with its "pizza" search (category chip needs an id).
     "pages/ledger/actual--no-matches.html": _NO_MATCHES,
@@ -126,12 +129,9 @@ UNMAPPED_OVERLAYS: frozenset[str] = frozenset()
 OPENER_PAGES: frozenset[str] = frozenset(f"pages/overlays/{n}.html" for n in OPENERS)
 # Pages that need the base seed plus named modifiers (handoff_seed.MODIFIER_NAMES).
 PAGE_MODIFIERS: dict[str, tuple[str, ...]] = {
-    "pages/ledger/recurring.html": ("recurring-board",),
     "pages/today--empty.html": ("empty",),
     "pages/accounts--empty.html": ("empty-accounts",),
     "pages/ledger/actual--empty.html": ("empty-ledger",),
-    "pages/ledger/planned--empty.html": ("empty-planned",),
-    "pages/ledger/recurring--empty.html": ("empty-recurring",),
     "pages/ledger/actual--long.html": ("long",),
     "pages/ledger/actual--no-matches.html": ("no-matches",),
     # The handoff categories board lacks the 18th expense category of the base seed. Overlays over
@@ -154,6 +154,18 @@ OVERLAY_MODIFIERS: dict[str, tuple[str, ...]] = {
     # D1-c(i): the board's picker lists 20 categories; the four it lacks are archived.
     "pages/overlays/category-picker.html": ("picker-handoff-list",),
     "pages/overlays/category-picker--no-match.html": ("picker-handoff-list",),
+}
+
+
+# Overlays that open over the Upcoming list take its recurring-board seed (T-LU04).
+BOARD_OVERLAYS: dict[str, tuple[str, ...]] = {
+    "pages/overlays/edit-recurring--fixed.html": ("recurring-board",),
+    "pages/overlays/edit-recurring--empty.html": ("recurring-board",),
+    "pages/overlays/edit-recurring--incomplete.html": ("recurring-board",),
+    "pages/overlays/edit-recurring--picking.html": ("recurring-board",),
+    "pages/overlays/edit-recurring--formula.html": ("recurring-board",),
+    "pages/overlays/promote--recurring.html": ("recurring-board",),
+    "pages/overlays/override--occurrence.html": ("recurring-board",),
 }
 
 
@@ -190,7 +202,11 @@ def base_page_of(page: str) -> str:
 def route_for(page: str) -> str:
     """App route compared with a handoff page (tab pages; overlays: their base page's route)."""
     base = base_page_of(page)
-    return PAGE_ROUTES.get(base) or SURFACE_ROUTES[handoff.surface_of(base)]
+    return (
+        PAGE_ROUTES.get(base)
+        or EXTENSION_ROUTES.get(base)
+        or SURFACE_ROUTES[handoff.surface_of(base)]
+    )
 
 
 def is_anonymous(page: str) -> bool:
@@ -200,4 +216,8 @@ def is_anonymous(page: str) -> bool:
 
 def modifiers_for(page: str) -> tuple[str, ...]:
     """Seed modifiers of a page; an overlay takes its base page's (recurring-board)."""
-    return OVERLAY_MODIFIERS.get(page) or PAGE_MODIFIERS.get(base_page_of(page), ())
+    return (
+        OVERLAY_MODIFIERS.get(page)
+        or BOARD_OVERLAYS.get(page)
+        or PAGE_MODIFIERS.get(base_page_of(page), ())
+    )

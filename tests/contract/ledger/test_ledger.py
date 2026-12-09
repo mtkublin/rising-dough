@@ -13,7 +13,7 @@ Ids = dict[str, int]
 
 @covers("GET /ledger")
 def test_ledger_page_renders_each_view(client: TestClient, seeded: Ids) -> None:
-    for view in ("actual", "planned", "recurring"):
+    for view in ("actual", "upcoming"):
         r = client.get("/ledger", params={"view": view})
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("text/html")
@@ -51,10 +51,12 @@ def test_ledger_table_is_a_fragment_per_view(client: TestClient, seeded: Ids) ->
     assert actual.status_code == 200
     assert "<html" not in actual.text
     assert _html.exists(actual.text, ledger.row(seeded["txn"]))
-    planned = client.get("/ledger/table", params={"view": "planned"})
-    assert _html.exists(planned.text, ledger.planned_row(seeded["pl"]))
-    recurring = client.get("/ledger/table", params={"view": "recurring"})
-    assert _html.exists(recurring.text, ledger.recurring_row(seeded["rule"]))
+    upcoming = client.get("/ledger/table", params={"view": "upcoming"})
+    assert upcoming.status_code == 200
+    assert "<html" not in upcoming.text
+    assert _html.exists(upcoming.text, ledger.view_table("upcoming"))
+    for old in ("planned", "recurring"):
+        assert client.get("/ledger/table", params={"view": old}).status_code == 422
 
 
 @covers("GET /ledger/recently-deleted")

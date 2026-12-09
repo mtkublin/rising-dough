@@ -84,93 +84,53 @@ def ids(db: sqlite3.Connection) -> dict[str, int]:
     return out
 
 
+_PLANNED_ALL = "/ledger?view=upcoming&all=1&type=planned"
+
+
+def _late_key(ids: dict[str, int], name: str, day: date) -> str:
+    return f"p-{ids[name]}-{day}"
+
+
 def test_planned_rows_show_signed_amount_and_status(
     client: TestClient, ids: dict[str, int]
 ) -> None:
-    html = client.get("/ledger?view=planned").text
-    late = _html.text_of(html, ledger.planned_row(ids["late"]))
+    today = clock.today_local(Settings())
+    html = client.get(_PLANNED_ALL).text
+    late = _html.text_of(
+        html, ledger.upcoming_row(_late_key(ids, "late", today - timedelta(days=3)))
+    )
     assert "annual insurance" in late
     assert "\N{MINUS SIGN}412.00 PLN" in late
     assert "\N{BLACK UP-POINTING TRIANGLE} overdue 3 days" in late
-    due_today = _html.text_of(html, ledger.planned_row(ids["today"]))
+    due_today = _html.text_of(html, ledger.upcoming_row(_late_key(ids, "today", today)))
     assert "+1,120.45 PLN" in due_today
     assert "\N{BLACK CIRCLE} due today" in due_today
-    later = _html.text_of(html, ledger.planned_row(ids["later"]))
+    later = _html.text_of(
+        html, ledger.upcoming_row(_late_key(ids, "later", today + timedelta(days=45)))
+    )
     assert "\N{MINUS SIGN}2,239.80 PLN" in later
     assert "in 45 days" in later
     hero = _html.text_of(html, ledger.schedule_hero)
     assert hero == (
-        "planned \N{MINUS SIGN}1,531.35 PLN net 3 items \N{MIDDLE DOT} 1 overdue "
-        "\N{MIDDLE DOT} 1 due today"
+        "upcoming \N{MIDDLE DOT} all \N{MIDDLE DOT} until 21 nov 2027 "
+        "\N{MINUS SIGN}1,531.35 PLN net "
+        "in +1,120.45 \N{MIDDLE DOT} out \N{MINUS SIGN}2,651.80 \N{MIDDLE DOT} "
+        "still to come \N{MINUS SIGN}1,119.35 \N{MIDDLE DOT} 3 items "
+        "\N{MIDDLE DOT} 1 overdue \N{MIDDLE DOT} 1 due today"
     )
 
 
-def test_planned_row_menu_opens_the_dialogs(client: TestClient, ids: dict[str, int]) -> None:
-    html = client.get("/ledger?view=planned").text
+def test_upcoming_planned_row_promote_opens_the_dialog(
+    client: TestClient, ids: dict[str, int]
+) -> None:
     pid = ids["later"]
-    actions = ledger.menu_actions(html, ledger.planned_row(pid))
-    assert {k: (v.get("hx-get") or v.get("hx-post")) for k, v in actions.items()} == {
-        "promote": f"/planned/{pid}/promote",
-        "edit": f"/planned/{pid}/edit",
-        "delete": f"/planned/{pid}/delete",
-        "cancel": None,
-    }
-    assert actions["edit"].get("hx-target") == "#modal-root"
-    assert actions["delete"].get("hx-confirm") == "Delete this planned entry?"
-    promote = _html.resolve_one(html, ledger.planned_promote(pid))
+    day = clock.today_local(Settings()) + timedelta(days=45)
+    row = _html.resolve_one(client.get(_PLANNED_ALL).text, ledger.upcoming_row(f"p-{pid}-{day}"))
+    promote = row.find("a", string="promote")
+    assert promote is not None
     assert (promote.get("hx-get"), promote.get("hx-target")) == (
         f"/planned/{pid}/promote",
         "#modal-root",
-    )
-
-
-def test_recurring_row_override_detail_shows_amount_and_delta(
-    client: TestClient, ids: dict[str, int]
-) -> None:
-    rule = ids["rule"]
-    assert (
-        client.post(
-            f"/recurring/{rule}/overrides", data={"year": 2026, "month": 2, "amount": "1000.00"}
-        ).status_code
-        == 200
-    )
-    html = client.get("/ledger?view=recurring&date_from=2000-01-01&date_to=2099-12-31").text
-    row = _html.text_of(html, ledger.recurring_row(rule))
-    assert "rent" in row and "\N{MINUS SIGN}1,200.50 PLN" in row
-    assert "1 override" in row
-    detail = _html.text_of(html, ledger.recurring_expand(rule))
-    # 1,000.00 against the 1,200.50 rule amount: 200.50 lower.
-    assert "Feb 2026 1,000.00 PLN \N{MINUS SIGN}200.50" in detail
-    remove = _html.resolve_one(html, ledger.recurring_expand(rule)).find(
-        "a", attrs={"hx-get": True}
-    )
-    assert remove is not None
-    assert remove.get("hx-get") in {
-        f"/recurring/{rule}/overrides/new",
-        f"/recurring/{rule}/overrides/new?occurrence_date=2026-02-01&remove=1",
-    }
-
-
-def test_recurring_row_menu_opens_the_dialogs(client: TestClient, ids: dict[str, int]) -> None:
-    rule = ids["rule"]
-    html = client.get("/ledger?view=recurring&date_from=2000-01-01&date_to=2099-12-31").text
-    actions = ledger.menu_actions(html, ledger.recurring_row(rule))
-    assert {
-        k: str(v.get("hx-get") or v.get("hx-post") or "").split("?")[0] or None
-        for k, v in actions.items()
-    } == {
-        "promote": f"/recurring/{rule}/promote",
-        "override": f"/recurring/{rule}/overrides/new",
-        "skip next": f"/recurring/{rule}/skip-next",
-        "edit": f"/recurring/{rule}/edit",
-        "delete": f"/recurring/{rule}/deactivate",
-        "cancel": None,
-    }
-    assert actions["skip next"].get("hx-swap") == "none"
-    assert actions["delete"].get("hx-swap") == "none"
-    hero = _html.text_of(html, ledger.schedule_hero)
-    assert hero.startswith(
-        "recurring \N{MIDDLE DOT} per month \N{MINUS SIGN}1,200.50 PLN out in 0.00"
     )
 
 
@@ -223,14 +183,15 @@ def test_recently_deleted_restore_brings_the_row_back_with_its_audit(
     assert not _html.exists(listed, ledger.deleted_row("planned", other_planned))
     assert not _html.exists(listed, ledger.deleted_row("category", other_cat))
     assert "theirs-planned" not in listed and "Secret" not in listed
-    assert not _html.exists(client.get("/ledger?view=planned").text, ledger.planned_row(pid))
+    later_key = f"p-{pid}-{clock.today_local(Settings()) + timedelta(days=45)}"
+    assert not _html.exists(client.get(_PLANNED_ALL).text, ledger.upcoming_row(later_key))
     restore = _html.resolve_one(listed, ledger.restore("planned", pid))
     assert restore.get("hx-post") == f"/planned/{pid}/restore"
 
     resp = client.post(f"/planned/{pid}/restore", headers=_HTMX)
     assert resp.status_code == 200
     assert "ledger-stale" in resp.headers["HX-Trigger"]
-    assert _html.exists(client.get("/ledger?view=planned").text, ledger.planned_row(pid))
+    assert _html.exists(client.get(_PLANNED_ALL).text, ledger.upcoming_row(later_key))
     assert not _html.exists(
         client.get("/ledger/recently-deleted").text, ledger.deleted_row("planned", pid)
     )
@@ -275,26 +236,26 @@ _DELETED_PANEL = by_id("deleted-panel")
 def test_table_refetch_carries_hero_and_tab_counts_out_of_band(
     client: TestClient, ids: dict[str, int]
 ) -> None:
-    """After a rule delete the refetched table swaps the hero figure and the tab counts too."""
-    query = "view=recurring&date_from=2000-01-01&date_to=2099-12-31"
+    """After a delete the refetched table swaps the hero figure and the tab counts too."""
+    query = "view=upcoming&all=1&type=planned"
     before = client.get(f"/ledger/table?{query}", headers=_HTMX).text
-    assert _html.text_of(before, ledger.schedule_hero).startswith(
-        "recurring \N{MIDDLE DOT} per month \N{MINUS SIGN}1,200.50 PLN out in 0.00"
+    assert _html.text_of(before, ledger.schedule_hero).endswith(
+        "3 items \N{MIDDLE DOT} 1 overdue \N{MIDDLE DOT} 1 due today"
     )
-    assert "recurring 1" in _html.text_of(before, _TABS)
+    assert "upcoming 3" in _html.text_of(before, _TABS)
     assert _html.resolve_one(before, ledger.schedule_hero).get("hx-swap-oob") == "true"
     assert _html.resolve_one(before, _TABS).get("hx-swap-oob") == "true"
 
-    assert client.post(f"/recurring/{ids['rule']}/deactivate", headers=_HTMX).status_code == 200
+    assert client.post(f"/planned/{ids['later']}/delete", headers=_HTMX).status_code == 200
     after = client.get(f"/ledger/table?{query}", headers=_HTMX).text
     hero = _html.text_of(after, ledger.schedule_hero)
-    assert "1,200.50" not in hero and "0.00 PLN out" in hero
-    assert "recurring 0" in _html.text_of(after, _TABS)
-    assert not _html.exists(after, ledger.recurring_row(ids["rule"]))
+    assert "2 items" in hero and "2,239.80" not in hero
+    assert "upcoming 2" in _html.text_of(after, _TABS)
+    assert [r[0] for r in ledger.upcoming_rows(after)] == ["annual insurance", "tax refund"]
 
 
 def test_full_page_hero_is_not_out_of_band(client: TestClient, ids: dict[str, int]) -> None:
-    html = client.get("/ledger?view=planned").text
+    html = client.get("/ledger?view=upcoming").text
     assert _html.resolve_one(html, ledger.schedule_hero).get("hx-swap-oob") is None
     assert _html.resolve_one(html, _TABS).get("hx-swap-oob") is None
 

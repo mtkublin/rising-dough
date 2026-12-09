@@ -227,6 +227,8 @@ def test_edit_dialog_prints_the_usage_text(
     )
     used = client.get(f"/categories/{cat_id}/edit")
     assert "\u2193 expense \u00b7 locked by 1 planned" in _flat(used.text, ui.category_form)
+    link = _html.resolve_one(used.text, ui.category_usage_link("1 planned"))
+    assert link["href"] == f"/ledger?view=upcoming&all=1&category_id={cat_id}"
     archive = client.get(f"/categories/{cat_id}/archive")
     assert "Its 1 planned and budget history stay" in _flat(archive.text, ui.archive_dialog)
 

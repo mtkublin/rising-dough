@@ -20,6 +20,7 @@ READ_PATHS = (
     "/forecast",
     "/forecast/view",
     "/plan",
+    "/plan/rules",
 )
 
 
@@ -29,6 +30,7 @@ READ_PATHS = (
     "GET /forecast",
     "GET /forecast/view",
     "GET /plan",
+    "GET /plan/rules",
 )
 @pytest.mark.parametrize("path", READ_PATHS)
 def test_read_routes_redirect_anonymous_visitors_to_login(

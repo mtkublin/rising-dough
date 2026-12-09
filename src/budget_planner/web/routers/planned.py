@@ -10,9 +10,9 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.config import Settings
+from budget_planner.domain.errors import require_present
 from budget_planner.services import (
     accounts as accounts_service,
-    export as export_service,
     planned as planned_service,
 )
 from budget_planner.web import entry_forms, form_responses, ledger_data
@@ -21,13 +21,9 @@ from budget_planner.web.dialogs import removed_response, saved_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
 from budget_planner.web.http_headers import (
-    CONTENT_DISPOSITION,
-    CSV_MEDIA_TYPE,
     HTML_MEDIA_TYPE,
-    PARQUET_MEDIA_TYPE,
 )
-from budget_planner.web.params import EXPORT_FORMATS, query_choice
-from budget_planner.web.paths import EXPORT_PATH, LEDGER_PATH, PLANNED_PATH, TABLE_PATH
+from budget_planner.web.paths import LEDGER_PATH, PLANNED_PATH, TABLE_PATH
 
 router = APIRouter(prefix="/planned", tags=["planned"])
 
@@ -115,10 +111,10 @@ def table_fragment(
 ) -> HTMLResponse:
     """Legacy fragment alias (T-064).
 
-    Delegates to the unified ledger fragment with ``view=planned``.
+    Delegates to the unified ledger fragment with ``view=upcoming`` (Planned became Upcoming).
     """
     return ledger_data.render_table_for(
-        request, conn, user_id, settings=settings, view="planned", today=today
+        request, conn, user_id, settings=settings, view="upcoming", today=today
     )
 
 
@@ -164,8 +160,9 @@ def create_planned(
                 dest_account_id=dest_account_id,
             ),
         )
-    entry_forms.save_planned(conn, user_id, check, description)
-    return form_responses.created_planned_response(request)
+    created = entry_forms.save_planned(conn, user_id, check, description)
+    title = description.strip() or require_present(check.category, "validated category").name
+    return form_responses.created_planned_response(request, conn, user_id, created, title)
 
 
 @router.get("/{planned_id:int}/edit", response_class=HTMLResponse)
@@ -348,46 +345,3 @@ def promote_submit(
     )
     refresh_unless_on(request, html, LEDGER_PATH)
     return html
-
-
-@router.get(EXPORT_PATH)
-def export(
-    request: Request,
-    conn: sqlite3.Connection = Depends(get_db),
-    user_id: int = Depends(current_user_id),
-    today: date = Depends(get_today),
-) -> Response:
-    fmt = query_choice("format", request.query_params.get("format"), EXPORT_FORMATS) or "csv"
-    flt = ledger_data.parse_planned_filter(request, today)
-    views = list(planned_service.list_planned(conn, user_id, flt, today=today))
-    rows = [
-        {
-            "key": v.persisted_id if v.persisted_id is not None else -1,
-            "operation_date": v.operation_date,
-            "amount_minor": v.amount_minor,
-            "description": v.description,
-            "kind": str(v.kind),
-            "is_promoted": v.is_promoted,
-        }
-        for v in views
-    ]
-    columns = [
-        export_service.ExportColumn(key="key", header="id", kind="int"),
-        export_service.ExportColumn(key="operation_date", header="date", kind="date"),
-        export_service.ExportColumn(key="amount_minor", header="amount_minor", kind="money_minor"),
-        export_service.ExportColumn(key="description", header="description", kind="str"),
-        export_service.ExportColumn(key="kind", header="kind", kind="str"),
-        export_service.ExportColumn(key="is_promoted", header="promoted", kind="bool"),
-    ]
-    stamp = today.strftime("%Y%m%d")
-    if fmt == "parquet":
-        return Response(
-            content=export_service.export_parquet(rows, columns),
-            media_type=PARQUET_MEDIA_TYPE,
-            headers={CONTENT_DISPOSITION: f'attachment; filename="planned_{stamp}.parquet"'},
-        )
-    return Response(
-        content=export_service.export_csv(rows, columns),
-        media_type=CSV_MEDIA_TYPE,
-        headers={CONTENT_DISPOSITION: f'attachment; filename="planned_{stamp}.csv"'},
-    )

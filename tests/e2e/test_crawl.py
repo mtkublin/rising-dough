@@ -52,6 +52,7 @@ PAGES: tuple[str, ...] = (
     "/ledger",
     "/ledger/recently-deleted",
     "/plan",
+    "/plan/rules",
     "/settings",
     "/settings/password",
     "/settings/security",
@@ -61,7 +62,7 @@ PAGES: tuple[str, ...] = (
 
 # Extra tab views of a page route, crawled as pages in their own right. A view
 # is a query-string variant users open; its path must be in PAGES.
-VIEWS: tuple[str, ...] = ("/plan?tab=year",)
+VIEWS: tuple[str, ...] = ("/plan?tab=year", "/ledger?view=upcoming")
 
 # GET routes deliberately not crawled as pages: htmx fragments, forms opened
 # from a page control (reached through that control), downloads, and auth
@@ -74,6 +75,7 @@ NOT_PAGES: dict[str, str] = {
     "/auth/login": "login form (crawl starts logged in)",
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
+    "/plan/rules/{rule_id}/delete": "dialog fragment",
     "/budget": "redirect to /plan?tab=budget (T-UR15a)",
     "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
@@ -84,7 +86,8 @@ NOT_PAGES: dict[str, str] = {
     "/forecast/view": "redirect to /plan?tab=forecast (T-UR15a)",
     "/ledger/recently-deleted/panel": "fragment (self-refetching deleted panel, T-UR10a)",
     "/ledger/table": "fragment",
-    "/planned/export": "download",
+    "/ledger/upcoming/formula/{rule_id}": "fragment (formula row derivation, T-LU18)",
+    "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",
     "/planned/{planned_id}/edit": "dialog fragment",
     "/planned/{planned_id}/promote": "dialog fragment",

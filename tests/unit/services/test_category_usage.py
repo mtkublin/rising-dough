@@ -22,6 +22,7 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.services import categories as categories_svc
+from budget_planner.web.settings_view import UsagePart, category_usage_parts
 from budget_planner.web.view_models import category_usage_text
 
 USER_ID = 1
@@ -263,3 +264,14 @@ def test_category_usage_text(entries: int, planned: int, rules: int, text: str |
         entry_count=entries, planned_count=planned, rule_count=rules, last_used=None
     )
     assert category_usage_text(usage) == text
+
+
+def test_category_usage_parts_link_planned_to_upcoming_and_rules_to_the_rules_page() -> None:
+    usage = categories_svc.CategoryUsage(
+        entry_count=41, planned_count=2, rule_count=3, last_used=None
+    )
+    assert category_usage_parts(7, usage) == (
+        UsagePart("41 entries"),
+        UsagePart("2 planned", "/ledger?view=upcoming&all=1&category_id=7"),
+        UsagePart("3 rules", "/plan/rules?category_id=7"),
+    )

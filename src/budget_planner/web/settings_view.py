@@ -20,6 +20,7 @@ from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.fx import FxRate
 from budget_planner.repositories.invites import Invite
+from budget_planner.services.categories import CategoryUsage
 from budget_planner.services.invites import EXPIRED, PENDING, invite_state
 from budget_planner.services.security_settings import SessionRow
 from budget_planner.services.users import (
@@ -27,8 +28,9 @@ from budget_planner.services.users import (
     SELF_DELETE_MESSAGE,
     AuthUser,
 )
-from budget_planner.web.paths import DELETE_PATH, EDIT_PATH
-from budget_planner.web.view_models import direction_label
+from budget_planner.web.ledger_upcoming_view import upcoming_url
+from budget_planner.web.paths import DELETE_PATH, EDIT_PATH, PLAN_RULES_PATH
+from budget_planner.web.view_models import category_usage_text, direction_label
 
 _PRESET_HEX: Final[Mapping[str, str]] = MappingProxyType(
     {preset.name: preset.cat for preset in category_colors.PRESETS}
@@ -108,6 +110,39 @@ class SwatchView:
 
 
 @dataclass(frozen=True, slots=True)
+class UsagePart:
+    """One part of the usage line; ``href`` is set for the planned and rule counts."""
+
+    text: str
+    href: str | None = None
+
+
+def category_usage_parts(category_id: int, usage: CategoryUsage) -> tuple[UsagePart, ...]:
+    """The usage line as parts: "N planned" opens Upcoming (all range), "N rules" the Rules page."""
+    text = category_usage_text(usage)
+    if text is None:
+        return ()
+    cid = str(category_id)
+    links = {
+        "planned": upcoming_url({}, {"all": "1", "category_id": cid}),
+        "rule": f"{PLAN_RULES_PATH}?category_id={cid}",
+    }
+    out = []
+    for part in text.split(" \u00b7 "):
+        kind = part.split(" ", 1)[1].rstrip("s") if " " in part else part
+        out.append(UsagePart(part, links.get(kind)))
+    return tuple(out)
+
+
+def _usage_parts_of(
+    category: Category | None, usage: CategoryUsage | None
+) -> tuple[UsagePart, ...]:
+    if category is None or usage is None:
+        return ()
+    return category_usage_parts(category.id, usage)
+
+
+@dataclass(frozen=True, slots=True)
 class CategoryFormView:
     """Values of the new / edit category dialog."""
 
@@ -120,6 +155,7 @@ class CategoryFormView:
     swatches: tuple[SwatchView, ...]
     preview_color: str
     usage_text: str | None
+    usage_parts: tuple[UsagePart, ...] = ()
 
 
 def _picked_direction(category: Category | None, direction: str | None) -> Direction:
@@ -140,7 +176,7 @@ def category_form_view(
     name: str | None = None,
     direction: str | None = None,
     color: str | None = None,
-    usage_text: str | None = None,
+    usage: CategoryUsage | None = None,
 ) -> CategoryFormView:
     """Dialog values: the stored category first, submitted values (422 re-render) over them."""
     picked = _picked_direction(category, direction)
@@ -161,7 +197,8 @@ def category_form_view(
             for swatch in category_colors.FORM_SWATCH_NAMES
         ),
         preview_color=preview.name or "",
-        usage_text=usage_text,
+        usage_text=None if usage is None else category_usage_text(usage),
+        usage_parts=_usage_parts_of(category, usage),
     )
 
 

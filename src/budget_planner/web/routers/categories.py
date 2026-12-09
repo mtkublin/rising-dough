@@ -118,7 +118,7 @@ def edit_form(
         _DIALOG,
         {
             "category": cat,
-            "form": category_form_view(cat, usage_text=category_usage_text(usage)),
+            "form": category_form_view(cat, usage=usage),
             "action": f"/categories/{category_id}",
             "target": f"#category-{category_id}",
             "errors": {},

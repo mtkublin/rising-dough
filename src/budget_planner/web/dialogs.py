@@ -71,13 +71,21 @@ def saved_response(
     *,
     message: str,
     events: tuple[Event, ...] = (),
+    toast: Mapping[str, object] | None = None,
 ) -> HTMLResponse:
     """A successful POST: swap the row, close the dialog, flash the result out of band.
+
+    With ``toast`` (``htmx.toast_payload``) the result is a toast with its action link instead
+    of the flash.
 
     The body is the row fragment (swapped into the caller's target), then the
     out-of-band emptying of ``#modal-root`` and the ``flash/success`` message.
     """
     row = _html(request, row_template, context) if row_template else ""
+    if toast is not None:
+        response = HTMLResponse(row + _oob("modal-root", ""))
+        trigger(response, *events, toast=toast)
+        return response
     flash = _html(request, FLASH_SUCCESS, {"message": message})
     body = row + _oob("modal-root", "") + _oob("flash-region", flash)
     response = HTMLResponse(body)

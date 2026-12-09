@@ -21,6 +21,18 @@
     <link rel="icon"
           type="image/svg+xml"
           href="{{ url_for('static', path='rd/img/favicon.svg') }}">
+    {# the two Latin faces load with the stylesheet, so the swap from the fallback font lands before first paint
+       settles and moves no layout (CLS budget) #}
+    <link rel="preload"
+          as="font"
+          type="font/woff2"
+          crossorigin
+          href="{{ url_for('static', path='rd/fonts/geist-mono-var.woff2') }}">
+    <link rel="preload"
+          as="font"
+          type="font/woff2"
+          crossorigin
+          href="{{ url_for('static', path='rd/fonts/unbounded-700-latin.woff2') }}">
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/css/app.bundle.css') }}">
     <link rel="stylesheet"
@@ -59,8 +71,8 @@
         <div class="rd-topbar__actions">
           {% block header_actions %}
             <a class="rd-btn rd-btn--primary rd-topbar__new"
-               href="/add?when=happened&dialog=1"
-               hx-get="/add?when=happened&dialog=1"
+               href="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
+               hx-get="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
                hx-target="#modal-root"
                hx-swap="innerHTML"
                data-js="new-entry"
@@ -100,8 +112,8 @@
          href="/ledger"
          {% if nav_current | default("") == "ledger" %}aria-current="page"{% endif %}>ledger</a>
       <a class="rd-tabbar__new"
-         href="/add?when=happened&dialog=1"
-         hx-get="/add?when=happened&dialog=1"
+         href="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
+         hx-get="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
          hx-target="#modal-root"
          hx-swap="innerHTML"
          aria-label="New entry">+</a>

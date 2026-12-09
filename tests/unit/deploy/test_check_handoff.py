@@ -295,6 +295,41 @@ def test_links_must_resolve_inside_allowed_roots() -> None:
     )
 
 
+def _page_linking(target: str) -> str:
+    return PAGE.replace("</body>", f'<a href="{target}">go</a></body>')
+
+
+def _links_finding(tmp_path: Path, target: str) -> str:
+    tmp_path = tmp_path / str(abs(hash(target)))
+    tmp_path.mkdir()
+    pkg = make_package(tmp_path, **{"pages/goals.html": _page_linking(target)})
+    base = tmp_path / "base-pkg"
+    (base / "pages").mkdir()
+    (base / "pages" / "today.html").write_text("<html></html>")
+    (base / "index.html").write_text("<html></html>")
+    (tmp_path / "secret.html").write_text("<html></html>")
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    return next(line for line in found if line.split(":")[0].endswith(" links"))
+
+
+def test_extension_may_link_a_base_page_and_the_base_index(tmp_path: Path) -> None:
+    assert _links_finding(tmp_path, "../../base-pkg/pages/today.html").startswith("PASS links")
+    assert _links_finding(tmp_path, "../../base-pkg/index.html").startswith("PASS links")
+
+
+def test_link_to_a_missing_base_page_fails(tmp_path: Path) -> None:
+    assert _links_finding(tmp_path, "../../base-pkg/pages/nope.html") == (
+        "FAIL links: pages/goals.html -> ../../base-pkg/pages/nope.html: missing"
+    )
+
+
+def test_link_outside_the_package_and_its_base_fails(tmp_path: Path) -> None:
+    assert _links_finding(tmp_path, "../../secret.html") == (
+        "FAIL links: pages/goals.html -> ../../secret.html: outside the package and its base"
+    )
+    assert _links_finding(tmp_path, "../../base-pkg/handoff.toml").startswith("FAIL links")
+
+
 def test_every_page_is_reachable_from_index() -> None:
     texts = {
         "index.html": '<a href="pages/a.html">a</a>',
@@ -304,6 +339,56 @@ def test_every_page_is_reachable_from_index() -> None:
     }
     assert check_handoff.check_reachable(texts).line() == (
         "FAIL reachable: pages/orphan.html not reachable from index.html"
+    )
+
+
+def test_manifest_reads_board_region_and_selector_and_no_board_pages() -> None:
+    rows = (
+        '\n[[board]]\nartboard = "P.dc.html"\npage = "pages/piece.html"\nviewport = 1440\n'
+        'theme = "dark"\nregion = [80, 120, 560, 750]\nselector = "dialog[open]"\n'
+        '\n[[deviation]]\nid = 5\npage = "pages/undrawn.html"\nno_board = true\n'
+        'reason = "the canvas has no board for it"\n'
+    )
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + rows))
+    assert problems == []
+    piece = manifest.boards[-1]
+    assert (piece.region, piece.selector) == ((80, 120, 560, 750), "dialog[open]")
+    assert manifest.boards[0].region is None
+    assert manifest.no_board == frozenset({"pages/undrawn.html"})
+
+
+def test_manifest_rejects_a_bad_region_and_a_reasonless_no_board() -> None:
+    rows = (
+        '\n[[board]]\nartboard = "P.dc.html"\npage = "pages/p.html"\nviewport = 1440\n'
+        'theme = "dark"\nregion = [1, 2, 0, 4]\n'
+        '\n[[deviation]]\nid = 5\npage = "pages/u.html"\nno_board = true\n'
+        '\n[[deviation]]\nid = 6\npage = "pages/goals.html"\nno_board = true\nreason = "x"\n'
+    )
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + rows))
+    assert manifest is None
+    assert problems == [
+        "board 3: region must be [x, y] or [x, y, width, height] in px",
+        "deviation 5: no_board needs a page and a reason",
+        "pages/goals.html: declared no_board but has a [[board]] row",
+    ]
+
+
+def test_a_declared_no_board_page_needs_no_artboard() -> None:
+    boards = [check_handoff.Board("A.dc.html", "pages/a.html", 1440, "light")]
+    pages = ["pages/a.html", "pages/undrawn.html"]
+
+    def exists(_page: str) -> bool:
+        return True
+
+    assert check_handoff.check_coverage(pages, boards, exists).line() == (
+        "FAIL coverage: pages/a.html: no dark artboard; "
+        "pages/undrawn.html: no light or dark artboard"
+    )
+    assert (
+        check_handoff.check_coverage(
+            pages, boards, exists, frozenset({"pages/undrawn.html"})
+        ).line()
+        == "FAIL coverage: pages/a.html: no dark artboard"
     )
 
 
@@ -469,3 +554,24 @@ def test_artboard_refs_render_offline_at_the_board_size(tmp_path: Path) -> None:
     ]
     assert check_handoff.png_size(refs / "A.png") == (200, 120)
     assert not (refs / "Wide.png").exists()
+
+
+@pytest.mark.skipif(not _chromium_available(), reason="Playwright Chromium is not installed")
+def test_crop_png_cuts_the_region_pixel_for_pixel(tmp_path: Path) -> None:
+    ref = _png(tmp_path / "ref.png", block=20)  # black 20x20 square at (10, 10) on white
+    black = tmp_path / "black.png"
+    black.write_bytes(VISUAL._png(20, 20, b"\x00" * (20 * 20 * 3)))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def context(width: int, theme: str, height: int = 900) -> Any:
+            return browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=1
+            )
+
+        inside = check_handoff.crop_png(context, ref, (10, 10, 20, 20), tmp_path / "in.png")
+        outside = check_handoff.crop_png(context, ref, (40, 40, 20, 20), tmp_path / "out.png")
+        browser.close()
+    assert check_handoff.png_size(inside) == (20, 20)
+    assert VISUAL.compare(black, inside, ratio_limit=1.0, cluster_cap=10**6).ratio == 0.0
+    assert VISUAL.compare(black, outside, ratio_limit=1.0, cluster_cap=10**6).ratio == 1.0

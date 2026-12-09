@@ -48,10 +48,11 @@ Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered rev
 ## Hook enforcement (`scripts/ci/agent_guard.py`, `.claude/settings.json`)
 
 - `pre-tool` acts only for the six roles: denies `-n` other than 0/1/2; foreground waits (`sleep` over 30 s, `until`/`while` sleep loops, `gh run watch`) unless `run_in_background: true`; implementer suites, directory runs, whole-e2e runs and a fifth local e2e-file run; any suite, directory or e2e run for reviewer, visual-auditor, scribe, explorer. `tests/architecture` and `tests/ui_map` directories count as single files (ADR-0150 amendment 2026-11-25 §1, §2).
-- Runtime budget per role (active minutes, idle gap capped at 15): implementer 60, tester 60, visual-auditor 45, reviewer 30, scribe 20, explorer 20. Past it: commit what is green, report `PARTIAL` (same amendment, §3).
-- `stop` hook: an orchestrator session must end its last message with `RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused <operator asked> | done`; the second stop in a row passes (§4).
+- Runtime budget per role (active minutes, idle gap max 15): implementer 60, tester 60, visual-auditor 45, reviewer 30, scribe 20, explorer 20. Past it: commit what is green, report `PARTIAL` (same amendment, §3).
+- `stop` hook: an orchestrator session must end its last message with `RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused <operator asked> | done`; a second stop passes (§4).
 - The guard fails open and is a guardrail, not a security boundary; a suite run disguised past it is guard-gaming for the reviewer (§6).
-- Worktree git: a denied `cd <path> && git <args>` names the `git -C <path> <args>` command to use (T-OR06); every deny reason is copy-ready (T-OR07); a `SubagentStop` hook checks the report block once (T-OR08); main-thread rules for the orchestrator (T-OR09).
+- Worktree git: a denied `cd <path> && git <args>` names the `git -C <path> <args>` command to use (T-OR06); every deny reason is copy-ready (T-OR07); a `SubagentStop` hook checks the report block once (T-OR08); main-thread rules (T-OR09).
+- Also dispatchable: `ui-reviewer`, `handoff-builder`, `fork`.
 - A role agent's single-pytest-file command is plain: no `2>&1`, pipes, `&&` or `cd ... &&` before pytest (ADR-0150 amendment 2026-11-26 item 3).
 
 ## Run discipline
@@ -105,6 +106,7 @@ The skill holds the loop; the detail is here.
 - Runtime: about 30 min `SendMessage` for status; about 60 min without commit progress: split the rest into a new item, or `TaskStop` and hand the worktree (including uncommitted work) to a fresh `implementer` with the handover addition of `brief-common.md`. Never `git worktree remove`, `checkout .`, `stash` or `reset` a stopped agent's worktree. A second stall on one item escalates the model; record every overrun and stop in the PR description.
 - A `SessionStart` hook (`orch session-start`) re-injects the ledger on `compact`/`resume`; keep it current with `just orch`.
 - `RUN-STATE`: end every turn with `RUN-STATE: <word> <counts> <free text>`, the counts exactly as `just orch status --line --run <run>` prints them, e.g. `RUN-STATE: waiting merged=3 in-flight=2 queued=5 blocked=0 questions=1 <agents and jobs>`. Words: `waiting`, `question <for the operator>`, `blocked <why>`, `paused`, `done`. Never end a turn whose only in-flight work is one agent waiting on its own background job; an operator question is answered in the same turn.
+- No-stop runs: when the operator's goal says to run to completion or not to stop, never end a turn on a question (operator rule 2026-12-09, ledger-upcoming-ui run: a classifier-denied tool call paused the whole run). A denied call or an open decision goes into `just orch question add`; choose the most defensible option, record it in the ledger and the PR, keep every independent item moving in the same turn, and ask at the finish.
 - One `TaskCreate` per item at dispatch, `TaskUpdate` on each stage move. Optional: a user-settings `statusLine` running `just orch status --line --run <run>`.
 
 ### Review and merge

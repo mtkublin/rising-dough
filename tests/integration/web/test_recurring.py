@@ -130,14 +130,17 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         },
     )
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {
+    events = json.loads(r.headers["HX-Trigger"])
+    toast = events.pop("toast")
+    assert events == {
         "forecast-stale": True,
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
     }
+    assert toast["message"] == "repeats \u00b7 Rent saved \u00b7 first on tue 01 dec"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Recurring rule saved"
     row = db.execute(
         "SELECT id, default_amount FROM recurring_rules ORDER BY id DESC LIMIT 1"
     ).fetchone()
@@ -784,35 +787,6 @@ def test_skip_next_404(client: TestClient, db: sqlite3.Connection) -> None:
 # ---------------------------------------------------------------------------
 # T-122 — Ledger Recurring row actions (ADR-0038)
 # ---------------------------------------------------------------------------
-def test_recurring_row_renders_next_due_column(
-    client: TestClient, ctx: dict[str, int], _migrated: Settings
-) -> None:
-    """T-122: the Ledger Recurring tab shows the rule's `next_due` column
-    (not `start_date`) with the five row actions in place."""
-    r = client.get("/ledger?view=recurring")
-    assert r.status_code == 200
-    # Table headers include the mockup column set (manual-audit #25 removed
-    # the separate Cadence + Active columns — Cadence is now a group header
-    # and Active status folds into the description column).
-    for header in ("NEXT DUE", "DESCRIPTION · ACCOUNT", "CATEGORY", "AMOUNT", "OVERRIDES"):
-        assert _html.exists(r.text, ledger.column_header(header)), header
-    # The skip action names the rule's next_due date (not start_date).
-    expected_next = _get_rule_next_due(_migrated, ctx["rule"]).isoformat()
-    actions = ledger.menu_actions(r.text, ledger.recurring_row(ctx["rule"]))
-    assert str(actions["skip next"].get("hx-confirm")).startswith(f"Skip {expected_next}?")
-    assert str(actions["skip next"].get("hx-post")).endswith(f"?occurrence_date={expected_next}")
-    # Five action buttons (promote / override-next / skip-next / edit / delete).
-    rid = ctx["rule"]
-    assert {label: (b.get("hx-get") or b.get("hx-post")) for label, b in actions.items()} == {
-        "promote": f"/recurring/{rid}/promote",
-        "override": f"/recurring/{rid}/overrides/new",
-        "skip next": f"/recurring/{rid}/skip-next?occurrence_date={expected_next}",
-        "edit": f"/recurring/{rid}/edit",
-        "delete": f"/recurring/{rid}/deactivate",
-        "cancel": None,
-    }
-
-
 def test_recurring_promote_modal_shows_override_banner(
     client: TestClient, ctx: dict[str, int], _migrated: Settings
 ) -> None:
@@ -905,17 +879,20 @@ def test_recurring_delete_flashes_and_triggers_ledger_stale(
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Recurring rule deactivated")
 
 
-def test_recurring_delete_hides_from_ledger_view(client: TestClient, ctx: dict[str, int]) -> None:
-    """ADR-0038 §Ledger-UI: deactivated rules are not 'live' and must not
-    appear in the Ledger Recurring tab."""
-    before = client.get("/ledger?view=recurring")
-    assert _html.exists(before.text, ledger.recurring_row(ctx["rule"]))
+def test_recurring_delete_hides_from_upcoming(
+    client: TestClient, ctx: dict[str, int], _migrated: Settings
+) -> None:
+    """ADR-0038: a deactivated rule is not live and must not appear in Ledger > Upcoming."""
+    day = _get_rule_next_due(_migrated, ctx["rule"])
+    url = f"/ledger?view=upcoming&from={day}&to={day}"
+    before = client.get(url)
+    assert _html.exists(before.text, ledger.upcoming_row(f"r-{ctx['rule']}-{day}"))
 
     client.post(f"/recurring/{ctx['rule']}/deactivate")
 
-    after = client.get("/ledger?view=recurring")
+    after = client.get(url)
     assert after.status_code == 200
-    assert not _html.exists(after.text, ledger.recurring_row(ctx["rule"]))
+    assert not _html.exists(after.text, ledger.upcoming_row(f"r-{ctx['rule']}-{day}"))
 
 
 def test_recurring_overrides_new_form_renders(
@@ -964,20 +941,20 @@ def test_recurring_overrides_new_form_defaults_to_next_due(
     )
 
 
-def test_recurring_row_amount_italic_when_override_amount_set(
+def test_upcoming_row_shows_the_override_amount_and_tag(
     client: TestClient, ctx: dict[str, int], _migrated: Settings
 ) -> None:
-    """Amount cell gains ``<em data-amount-overridden>`` when the override
-    on the current ``next_due`` carries an ``amount_override``."""
+    """The Upcoming row of an occurrence with an amount override shows it and the override tag."""
     next_due = _get_rule_next_due(_migrated, ctx["rule"])
     client.post(
         f"/recurring/{ctx['rule']}/overrides",
         data={"year": next_due.year, "month": next_due.month, "amount": "99.00"},
     )
-    r = client.get("/ledger?view=recurring")
+    r = client.get(f"/ledger?view=upcoming&from={next_due}&to={next_due}")
     assert r.status_code == 200
-    row_text = _html.text_of(r.text, ledger.recurring_row(ctx["rule"]))
-    assert "99.00" in row_text  # the overridden amount replaces the default
+    row_text = _html.text_of(r.text, ledger.upcoming_row(f"r-{ctx['rule']}-{next_due}"))
+    assert "99.00 PLN" in row_text  # the overridden amount replaces the default
+    assert "↻ override" in row_text
 
 
 def test_promote_submit_backfilled_next_due(client: TestClient, _migrated: Settings) -> None:
@@ -1223,7 +1200,7 @@ def test_create_on_ledger_does_not_refresh_page(client: TestClient, ctx: dict[st
     r = client.post(
         "/recurring",
         data=_rule_data(ctx),
-        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=recurring"},
+        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"},
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
@@ -1239,7 +1216,7 @@ def test_new_form_posts_into_the_modal_root_not_the_ledger_table(client: TestCli
 
 
 _ON_TODAY = {"HX-Request": "true", "HX-Current-URL": "http://testserver/today"}
-_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=recurring"}
+_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"}
 
 
 def test_edit_dialog_posts_into_the_modal_root(client: TestClient, ctx: dict[str, int]) -> None:

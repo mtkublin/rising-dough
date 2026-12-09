@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from budget_planner.domain.recurring import RecurringRule
@@ -196,6 +197,22 @@ def _created_by_promote(conn: sqlite3.Connection, user_id: int, txn_id: int) -> 
     return True  # legacy row with no create audit: cannot prove it was linked
 
 
+def linked_transactions(
+    conn: sqlite3.Connection, user_id: int, txn_ids: Iterable[int]
+) -> dict[int, Transaction]:
+    """The given transactions that stand for an occurrence by a link (not by promote).
+
+    Read-only, for the Upcoming view: a row paid by a linked transaction shows its
+    description and date and offers ``unlink``; a promoted one does neither.
+    """
+    linked: dict[int, Transaction] = {}
+    for txn_id in txn_ids:
+        txn = transactions_repo.find_by_id(conn, user_id, txn_id)
+        if txn is not None and not _created_by_promote(conn, user_id, txn_id):
+            linked[txn_id] = txn
+    return linked
+
+
 def unlink(conn: sqlite3.Connection, user_id: int, occ: Occurrence) -> Transaction:
     """Return a linked occurrence to pending; 422 when it is not linked or was promoted."""
     with db_transaction(conn):
@@ -227,5 +244,6 @@ __all__ = [
     "TransactionNotFoundError",
     "candidates",
     "link",
+    "linked_transactions",
     "unlink",
 ]

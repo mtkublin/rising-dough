@@ -226,8 +226,7 @@ def test_planned_saved_from_today_keeps_the_flash(
     fill_stable(to_playwright(page, entries.hero_amount), "21.00")
     fill_stable(to_playwright(page, entries.field_note), "today-planned")
     save_entry(page, "planned")
-    expect(to_playwright(page, rd_shell.flash_saved)).to_contain_text("saved")
-    assert page.evaluate("document.querySelector('#flash-region .rd-flash') !== null")
+    expect(to_playwright(page, rd_shell.toast_root)).to_contain_text("today-planned saved for")
     planned_id = db_probe.planned_id(db_path, "today-planned")
     expect(to_playwright(page, today.upcoming_planned(planned_id))).to_have_count(1)
 
@@ -319,7 +318,7 @@ def test_add_planned_from_today_submits_under_csp(
     assert [row[1] for row in stored] == ["today-planned"], f"posted {posted!r}, stored {stored!r}"
     planned_row = today.upcoming_planned(db_probe.planned_id(db_path, "today-planned"))
     expect(to_playwright(page, planned_row)).to_be_visible()
-    page.goto(f"{base_url}/ledger?view=planned")
+    page.goto(f"{base_url}/ledger?view=upcoming&all=1")
     expect(to_playwright(page, ledger.table_container)).to_contain_text("today-planned")
 
 
@@ -351,8 +350,8 @@ def test_add_recurring_from_today_submits_under_csp(
     save_entry(page, "repeats")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)  # saved: Today reloaded
     rule = ledger.recurring_row(db_probe.rule_id(db_path, "today-rule"))
-    page.goto(f"{base_url}/ledger?view=recurring")
-    expect(to_playwright(page, rule)).to_be_visible()
+    page.goto(f"{base_url}/ledger?view=upcoming&all=1")
+    expect(to_playwright(page, rule).first).to_be_visible()
 
 
 def _open_new_account_form(page: Page, base_url: str) -> None:
