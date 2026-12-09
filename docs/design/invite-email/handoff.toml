@@ -1,0 +1,49 @@
+name = "invite-email"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/MKcXcvQK9CjMbiS7LMLFpt"
+spec = "docs/design/specs/invite-email.md"
+delivered = "2026-12-09"
+
+[[board]]
+artboard = "Main.dc.html"
+page = "pages/email/invite.html"
+viewport = 680
+theme = "light"
+
+[[board]]
+artboard = "InviteEmailDark.dc.html"
+page = "pages/email/invite.html"
+viewport = 680
+theme = "dark"
+
+[[deviation]]
+id = 1
+page = "pages/email/invite.html"
+reason = "The canvas loads Unbounded and Geist Mono from Google Fonts; the package uses the base package's vendored fonts."
+
+[[deviation]]
+id = 2
+page = "pages/email/invite.html"
+reason = "The dashed subject and from chip is canvas annotation; the package draws it as annotation (aria-hidden, dashed, --color-annotation), never as email body."
+
+[[deviation]]
+id = 3
+page = "pages/email/invite.html"
+reason = "The card is fluid, width 100% up to 600 px (IE5), not a fixed 600 px table; at 680 px it is the same 600 px."
+
+[[deviation]]
+id = 4
+page = "pages/email/invite.html"
+reason = "The CTA and the raw link point to the in-page anchor #invite: outside-urls forbids an https href, so the sample invite URL is shown as text only."
+
+[[deviation]]
+id = 5
+page = "pages/email/invite.html"
+reason = "The canvas chip shows the subject as: You're invited to Rising Dough. The requirement (section 6.2) is: <inviter> invited you to Rising Dough. The page keeps the canvas text for parity; the long-content page uses the requirement subject."
+
+[[deviation]]
+id = 6
+page = "pages/email/invite--long-content.html"
+no_board = true
+reason = "The canvas draws no long-content state (a 254-character inviter email and a long link, wrapping at 375 px); the page is derived from the invite page."
