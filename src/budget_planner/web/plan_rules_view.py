@@ -191,6 +191,7 @@ class PlanRulesView:
     filtered: bool
     no_rules: bool
     summary_text: str
+    color_rules: str = ""  # style rules for custom category hues (presets need none)
 
 
 def _rule_hue(category: Category | None) -> str:
