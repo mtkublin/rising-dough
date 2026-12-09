@@ -28,7 +28,9 @@ from budget_planner.repositories import (
     recurring,
     transactions,
 )
-from budget_planner.services import budget as bs, pay_periods
+from budget_planner.services import budget as bs, pay_periods, recurring as recurring_svc
+from budget_planner.services.recurring_promotion import PromotionEdits
+from tests.formula_fx_support import formula_fx_of
 
 USER_ID = 1
 D = date(2026, 12, 7)  # payday of the monthly day-7 salary
@@ -220,4 +222,126 @@ def test_anchor_without_future_occurrence_ignores_other_users(
 ) -> None:
     assert pay_periods.current_period(conn, 2, date(2026, 11, 20)) == PeriodWindow(
         start=date(2026, 11, 1), end=date(2026, 12, 1)
+    )
+
+
+# ---------------------------------------------------------------------------
+# T-MT20 (ADR-0176 section 1, F4.6a): a promoted occurrence with an overridden date is a
+# boundary at min(overridden planned date, landed date), not at the canonical date.
+# ---------------------------------------------------------------------------
+MOVED = date(2026, 12, 12)  # the Dec 7 payday moved to the 12th by an override
+
+
+def _promote_overridden(
+    conn: sqlite3.Connection,
+    rule_id: int,
+    *,
+    user_id: int = USER_ID,
+    moved_to: date = MOVED,
+    landed: date | None = None,
+) -> None:
+    recurring.upsert_override(
+        conn,
+        user_id,
+        NewRecurringOverride(
+            rule_id=rule_id,
+            occurrence_date=D,
+            state=OverrideState.OVERRIDDEN,
+            date_override=moved_to,
+        ),
+    )
+    recurring_svc.promote_recurring(
+        conn,
+        user_id,
+        rule_id,
+        PromotionEdits(operation_date=landed),
+        fx=formula_fx_of(conn, user_id),
+        expected_due=D,
+    )
+
+
+@pytest.mark.parametrize(
+    ("moved_to", "landed", "start"),
+    [
+        (MOVED, None, MOVED),  # lands on the moved date: not the canonical Dec 7
+        (MOVED, date(2026, 12, 15), MOVED),  # lands later than the moved date: the moved date
+        (MOVED, date(2026, 12, 10), date(2026, 12, 10)),  # lands before it: the landing day
+        (date(2026, 12, 3), date(2026, 12, 5), date(2026, 12, 3)),  # moved earlier than canonical
+    ],
+)
+def test_overridden_promoted_salary_boundary(
+    conn: sqlite3.Connection,
+    ids: dict[str, int],
+    moved_to: date,
+    landed: date | None,
+    start: date,
+) -> None:
+    rule_id = _rule(conn, ids, date(2026, 1, 7), D)
+    _promote_overridden(conn, rule_id, moved_to=moved_to, landed=landed)
+    today = date(2026, 12, 20)
+    assert pay_periods.current_period(conn, USER_ID, today) == PeriodWindow(start=start, end=JAN)
+    assert pay_periods.fiscal_month_for(conn, USER_ID, today) == (2026, 12)
+
+
+def test_overridden_promoted_salary_is_no_boundary_on_the_canonical_date(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rule_id = _rule(conn, ids, date(2026, 1, 7), D)
+    _promote_overridden(conn, rule_id)
+    # Dec 7..11 still belong to the previous period; before the fix it reset on the 7th.
+    assert pay_periods.current_period(conn, USER_ID, date(2026, 12, 10)) == PeriodWindow(
+        start=date(2026, 12, 1), end=MOVED
+    )
+
+
+def test_overridden_promoted_salary_pay_period_windows(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rule_id = _rule(conn, ids, date(2026, 1, 7), D)
+    _promote_overridden(conn, rule_id)
+    windows = pay_periods.pay_period_windows(conn, USER_ID, date(2026, 12, 20), 3)
+    assert windows[0] == PeriodWindow(start=MOVED, end=JAN)
+    assert windows[1] == PeriodWindow(start=JAN, end=date(2027, 2, 7))
+
+
+def test_overridden_promoted_salary_days_to_next_income(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rule_id = _rule(conn, ids, date(2026, 1, 7), D)
+    _promote_overridden(conn, rule_id)
+    after = _summary(conn, date(2026, 12, 20))
+    assert after.period_start == MOVED
+    assert after.next_income_date == JAN
+    assert after.days_until_next_income == 18
+    before = _summary(conn, date(2026, 12, 10))
+    assert before.next_income_date == MOVED
+    assert before.days_until_next_income == 2
+
+
+def test_overridden_promoted_salary_ignores_a_second_user(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    conn.execute("INSERT INTO users(id, name) VALUES (2, 'other')")
+    acc2 = accounts.create(conn, 2, NewAccount(name="Checking", currency="PLN")).id
+    sal2 = categories.create(conn, 2, NewCategory(name="Salary", direction=Direction.INCOME)).id
+    preferences_repo.upsert(conn, 2, PREF_INCOME_ANCHOR_CATEGORY_ID, str(sal2))
+    rule2 = recurring.create_rule(
+        conn,
+        2,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=date(2026, 1, 7),
+            category_id=sal2,
+            account_id=acc2,
+            default_amount=900_000,
+            default_description="payroll",
+        ),
+    )
+    recurring.update_rule(conn, 2, rule2.id, PatchRecurringRule(next_due=D))
+    _promote_overridden(conn, rule2.id, user_id=2, moved_to=date(2026, 12, 18))
+    _promote_overridden(conn, _rule(conn, ids, date(2026, 1, 7), D))
+    today = date(2026, 12, 20)
+    assert pay_periods.current_period(conn, USER_ID, today) == PeriodWindow(start=MOVED, end=JAN)
+    assert pay_periods.current_period(conn, 2, today) == PeriodWindow(
+        start=date(2026, 12, 18), end=JAN
     )

@@ -17,6 +17,7 @@ Operational procedures for v3. Each runbook is a check-list the operator (or an 
 | [`key-rotation.md`](key-rotation.md) | Rotating the leaked org-admin key and the per-environment CI keys; cadence and expiry alerts (ADR-0100). |
 | [`github-settings.md`](github-settings.md) | Manual GitHub environment and branch-protection checklist that enforces ADR-0099 and ADR-0100. |
 | [`prod-db-seed.md`](prod-db-seed.md) | One-time copy of the local DB onto prod (ADR-0099 exception d; done 2026-11-07). |
+| [`demo-user-seed.md`](demo-user-seed.md) | Copy the demo data into an empty prod user (ADR-0099 exception e; T-MT04). |
 | [`image-retention.md`](image-retention.md) | Weekly GHCR cleanup (keep newest 20 `sha-*`, `main`/`v*`); dry-run first, then enable (T-D126). |
 | [`data-inventory.md`](data-inventory.md) | Where every piece of user data and every secret lives, its protection and retention, and what the operator can technically see (T-D61, ADR-0078 §8). |
 | [`security-audit-log.md`](security-audit-log.md) | Append-only log of external security scans of prod (Observatory, testssl, nikto, trivy) with findings to act on (T-D42). |
