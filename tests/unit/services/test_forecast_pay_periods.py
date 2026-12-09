@@ -291,3 +291,44 @@ def test_overspent_category_reduces_the_netted_budget_on_every_row(
     # Dec row: groceries 100k - 150k spent = -50k, rent 200k unspent -> 150k.
     # Jan row: groceries 100k - 150k committed (Jan 20) = -50k, rent 200k -> 150k.
     assert [r.planned_budget_base_minor for r in rows] == [150_000, 150_000]
+
+
+def _bonus_split_rows(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> list[forecast_svc.MonthlyPoint]:
+    """A bonus planned on 20 Dec (anchor category) adds a boundary: Dec 7-19 and Dec 20-Jan 6
+    both hold most of their days in December (T-MT21)."""
+    _salary_state(conn, ids, promoted=False, second_rule=True)
+    _plan(conn, ids, "salary", date(2026, 12, 20), 100_000)
+    _plans(conn, ids)
+    return _rows(conn, D, 4)
+
+
+def test_periods_sharing_a_label_month_merge_into_one_row(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rows = _bonus_split_rows(conn, ids)
+    # Dec 7-19, Dec 20-Jan 6 -> one December row; then January; then February.
+    assert [r.month for r in rows] == [date(2026, 12, 1), date(2027, 1, 1), date(2027, 2, 1)]
+    assert len({r.month for r in rows}) == len(rows)
+
+
+def test_merged_row_sums_both_periods_and_chains_the_balance(
+    conn: sqlite3.Connection, ids: dict[str, int]
+) -> None:
+    rows = _bonus_split_rows(conn, ids)
+    dec = rows[0]
+    # Salary 500k (Dec 7) + bonus 100k (Dec 20); expenses 20k + 50k.
+    assert dec.income_base_minor == SALARY + 100_000
+    assert dec.expense_base_minor == 70_000
+    assert dec.net_base_minor == dec.income_base_minor - dec.expense_base_minor - (
+        dec.planned_budget_base_minor
+    )
+    opening = OPENING + SALARY  # Nov salary landed
+    assert dec.end_balance_base_minor == opening + dec.net_base_minor
+    assert rows[1].end_balance_base_minor == dec.end_balance_base_minor + rows[1].net_base_minor
+    assert rows[1].expense_base_minor == 30_000
+    assert rows[2].expense_base_minor == 40_000
+    # Totals over all rows equal the totals before merging: every item counted once.
+    assert sum(r.income_base_minor for r in rows) == 3 * SALARY + 100_000
+    assert sum(r.expense_base_minor for r in rows) == 20_000 + 50_000 + 30_000 + 40_000
