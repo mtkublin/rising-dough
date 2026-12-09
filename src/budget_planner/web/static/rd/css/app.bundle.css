@@ -5261,42 +5261,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-body);
 }
 
-/* Upcoming: the derivation card of an expanded formula row (T-LU18) */
-.rd-up-detail > td {
-  max-width: var(--track-content-max);
-}
-
-.rd-up-formula__kv,
-.rd-up-formula__result {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--font-size-body);
-  overflow-wrap: anywhere;
-}
-
-.rd-up-formula__kv {
-  padding-inline-start: var(--space-4);
-}
-
-.rd-up-formula__result {
-  justify-content: flex-start;
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--color-rule);
-  font-weight: var(--font-weight-medium);
-}
-
-.rd-up-formula__note {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-data);
-}
-
-.rd-up-formula__note [data-overridden="true"] {
-  color: var(--color-ink);
-}
-
 /* Recently deleted */
 .rd-deleted {
   display: flex;

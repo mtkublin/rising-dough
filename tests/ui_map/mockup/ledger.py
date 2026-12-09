@@ -86,7 +86,6 @@ NO_HANDOFF_TWIN = frozenset(
         "selected_option",
         "option_labels",
         "hidden_inputs",
-        "formula_toggle",
         "paid_by_dialog",
         "paid_by_results",
         "paid_by_context",
@@ -282,10 +281,6 @@ def formula_source(category_name: str) -> Locator:
 
 def upcoming_row(key: str) -> Locator:
     return _app.upcoming_row(key)
-
-
-def formula_toggle(rule_id: int) -> Locator:
-    return _app.formula_toggle(rule_id)
 
 
 def upcoming_heads(source: _html.Source) -> list[str]:
