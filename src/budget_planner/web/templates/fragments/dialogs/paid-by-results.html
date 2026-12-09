@@ -16,6 +16,7 @@
                    name="txn_id"
                    value="{{ c.value }}"
                    aria-label="{{ c.label }}"
+                   {% if c.picked %}checked{% endif %}
                    required>
             <span class="rd-up-cand__date">{{ c.date_text }}</span>
             <span class="rd-up-cand__desc">

@@ -149,6 +149,7 @@ def paid_by_picker(
     rule_id: int | None = Query(None),
     occurrence_date: str = Query(""),
     q: str = Query(""),
+    txn_id: str = Query(""),
     part: str = Query(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
@@ -160,7 +161,9 @@ def paid_by_picker(
     shown = link_data.find_occurrence(conn, user_id, key, day=day, fx=fx, today=today)
     if shown is None:
         return not_found_response(request, *link_data.entity_of(planned_id, rule_id))
-    picker = link_data.picker_view(conn, user_id, key, shown, search=q.strip(), today=today)
+    picker = link_data.picker_view(
+        conn, user_id, key, shown, search=q.strip(), today=today, picked=txn_id
+    )
     status = 422 if picker.error else 200
     if part == "results":
         return render(request, RESULTS_TEMPLATE, status_code=status, picker=picker)
@@ -209,7 +212,7 @@ def link_occurrence(
             )
             return response
     picker = link_data.picker_view(
-        conn, user_id, key, shown, search=q.strip(), today=today, error=failure
+        conn, user_id, key, shown, search=q.strip(), today=today, error=failure, picked=txn_id
     )
     return dialog_response(request, PICKER_TEMPLATE, {"picker": picker}, status_code=422)
 

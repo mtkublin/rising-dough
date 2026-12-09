@@ -10,6 +10,7 @@ Pure reads: ``today`` is an argument and nothing is written.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import logging
 import sqlite3
@@ -19,7 +20,7 @@ from typing import Literal
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.periods import UpcomingRange
 from budget_planner.repositories import planned as planned_repo, recurring as recurring_repo
-from budget_planner.services import upcoming_range
+from budget_planner.services import occurrence_link, upcoming_range
 from budget_planner.services.fx import FxUnavailableError, currency_by_account
 from budget_planner.services.ledger_totals import signed_effect
 from budget_planner.services.occurrences import Occurrence, list_occurrences
@@ -47,6 +48,9 @@ class UpcomingRow:
 
     occurrence: Occurrence
     base_amount: int | None
+    planned_amount: int | None = (
+        None  # the plan's amount when a linked payment's amount replaces it
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -263,6 +267,30 @@ def _in_view(o: Occurrence, floors: dict[int, dt.date], start: dt.date, *, pinne
     return o.effective_date >= start or (pinned and o.state == "overdue")
 
 
+def _rows(
+    conn: sqlite3.Connection, user_id: int, found: list[Occurrence], fx: FormulaFx
+) -> list[UpcomingRow]:
+    """Rows for ``found``; a row paid by a link carries the payment's amount (F3.12k, D7).
+
+    The totals then count what was paid, as the linked transaction stands for the occurrence;
+    ``planned_amount`` keeps the plan's figure for the row's sub line.
+    """
+    ids = [o.txn_id for o in found if o.txn_id is not None]
+    paid = occurrence_link.linked_transactions(conn, user_id, ids) if ids else {}
+    rows: list[UpcomingRow] = []
+    for o in found:
+        txn = paid.get(o.txn_id) if o.txn_id is not None else None
+        shown = o if txn is None else dataclasses.replace(o, amount=txn.amount)
+        rows.append(
+            UpcomingRow(
+                occurrence=shown,
+                base_amount=_base(shown, fx),
+                planned_amount=None if txn is None else o.amount,
+            )
+        )
+    return rows
+
+
 def _collect_rows(
     conn: sqlite3.Connection,
     user_id: int,
@@ -281,20 +309,23 @@ def _collect_rows(
     pinned = range.start <= today < range.end
     start = min(range.start, _earliest_unresolved(conn, user_id, today)) if pinned else range.start
     floors = {r.id: r.next_due for r in recurring_repo.list_rules(conn, user_id)}
-    rows = [
-        UpcomingRow(occurrence=o, base_amount=_base(o, fx))
-        for o in list_occurrences(conn, user_id, fx=fx, start=start, end=range.end, today=today)
-        if _matches(o, filters) and _in_view(o, floors, range.start, pinned=pinned)
-    ]
+    found = list_occurrences(conn, user_id, fx=fx, start=start, end=range.end, today=today)
+    rows = _rows(
+        conn,
+        user_id,
+        [
+            o
+            for o in found
+            if _matches(o, filters) and _in_view(o, floors, range.start, pinned=pinned)
+        ],
+        fx,
+    )
     if range.kind == "all":
         far_end = _latest_planned(conn, user_id, range.end)
-        rows += [
-            UpcomingRow(occurrence=o, base_amount=_base(o, fx))
-            for o in list_occurrences(
-                conn, user_id, fx=fx, start=range.end, end=far_end, today=today
-            )
-            if o.source == "planned" and _matches(o, filters)
-        ]
+        far = list_occurrences(conn, user_id, fx=fx, start=range.end, end=far_end, today=today)
+        rows += _rows(
+            conn, user_id, [o for o in far if o.source == "planned" and _matches(o, filters)], fx
+        )
     return rows
 
 

@@ -82,6 +82,7 @@ def picker_view(
     search: str,
     today: date,
     error: str = "",
+    picked: str = "",
 ) -> view.PickerView:
     """The picker of ``o``: the candidates for ``search``, of the unfiltered window total.
 
@@ -105,6 +106,7 @@ def picker_view(
         today=today,
         look=lookups(conn, user_id),
         error=error,
+        picked=picked,
     )
 
 

@@ -329,11 +329,6 @@ def promote_dialog_url(o: Occurrence) -> str | None:
 _RULES_PATH: Final = RULES_URL
 
 
-def payment_day(day: date) -> str:
-    """``sat 28 nov``: the day wording of a payment in the picker and its toasts."""
-    return _due_text(day)
-
-
 def picker_note(o: Occurrence, today: date, look: Lookups) -> str:
     """The paid-by hero note: ``due sun 18 oct . Checking . repeats monthly . overdue 13 days``."""
     acct = look.accts.get(o.account_id)
@@ -456,10 +451,12 @@ def _formula_url(o: Occurrence) -> str | None:
     return f"{LEDGER_PATH}{UPCOMING_FORMULA_PATH}/{o.rule_id}?occurrence_date={day}"
 
 
-def _linked_sub(o: Occurrence, txn: Transaction, currency: str) -> str:
-    """``paid by BLIK, fri 16 oct . -1,850.00``: the payment; the row and totals keep the plan."""
+def _linked_sub(row: UpcomingRow, txn: Transaction, currency: str) -> str:
+    """``paid by BLIK, fri 16 oct . planned -1,900.00``: the payment and the plan it paid."""
+    o = row.occurrence
+    planned = signed_text(row.planned_amount or 0, o.direction, currency)
     paid = f"paid by {txn.description or _EM_DASH}, {_due_text(txn.operation_date)}"
-    return f"{paid}{SEP}{signed_text(txn.amount, o.direction, currency)}"
+    return f"{paid}{SEP}planned {planned}"
 
 
 def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRowView:
@@ -472,9 +469,9 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
     amount = _occurrence_amount(o, currency)
     sub = _sub_text(o, look)
     linked_txn = look.linked.get(o.txn_id) if o.txn_id is not None else None
-    if linked_txn is not None:  # amounts and totals treat it like a promoted row
+    if linked_txn is not None:  # the occurrence carries the payment's amount (the service)
         status = f"{_CHECK} linked"
-        sub = _linked_sub(o, linked_txn, currency)
+        sub = _linked_sub(row, linked_txn, currency)
     txn_url = f"/transactions/{o.txn_id}{EDIT_PATH}" if o.txn_id is not None else None
     return UpcomingRowView(
         dom_id=_dom_id(o),

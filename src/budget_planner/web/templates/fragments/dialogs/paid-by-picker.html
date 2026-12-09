@@ -6,22 +6,24 @@
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% call dialog("paid-by-dialog", picker.title, action=picker.action, hx_post=picker.action, hero={"output": true, "sign": picker.sign, "amount_value": picker.amount, "currency": picker.currency, "note": picker.note, "amount_id": "paid-by-q"}, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ link ]", "id": "paid-by-link"}]) %}
   {% if picker.error %}<div class="rd-alert" role="alert" id="paid-by-error">▲ {{ picker.error }}</div>{% endif %}
-  <div class="rd-field">
-    <label class="rd-field__label" for="paid-by-q">find the payment</label>
-    <span class="rd-input">
-      <input class="rd-input__control"
-             id="paid-by-q"
-             name="q"
-             type="search"
-             autocomplete="off"
-             placeholder="search description"
-             value="{{ picker.search }}"
-             hx-get="{{ picker.action }}&amp;part=results"
-             hx-trigger="input changed delay:250ms, search"
-             hx-target="#paid-by-results"
-             hx-swap="outerHTML"
-             hx-include="this">
-    </span>
-  </div>
+  {% if picker.show_search %}
+    <div class="rd-field">
+      <label class="rd-field__label" for="paid-by-q">find the payment</label>
+      <span class="rd-input">
+        <input class="rd-input__control"
+               id="paid-by-q"
+               name="q"
+               type="search"
+               autocomplete="off"
+               placeholder="search description"
+               value="{{ picker.search }}"
+               hx-get="{{ picker.action }}&amp;part=results"
+               hx-trigger="input changed delay:250ms, search"
+               hx-target="#paid-by-results"
+               hx-swap="outerHTML"
+               hx-include="this, #paid-by-list input[name=txn_id]:checked">
+      </span>
+    </div>
+  {% endif %}
   {% include "fragments/dialogs/paid-by-results.html" %}
 {% endcall %}

@@ -22,11 +22,10 @@ from budget_planner.services.occurrences import Occurrence
 from budget_planner.web.ledger_upcoming_view import (
     Lookups,
     paid_by_url,
-    payment_day,
     picker_note,
     promote_dialog_url,
 )
-from budget_planner.web.ledger_view import SEP, short_date, signed_text
+from budget_planner.web.ledger_view import SEP, due_text, short_date, signed_text
 
 _QUOTES: Final = ("\N{LEFT DOUBLE QUOTATION MARK}", "\N{RIGHT DOUBLE QUOTATION MARK}")
 _EM_DASH: Final = "\N{EM DASH}"
@@ -73,6 +72,7 @@ class PickerView:
     empty_sub: str
     promote_url: str | None
     error: str
+    show_search: bool
 
 
 def _span(o: Occurrence) -> str:
@@ -89,6 +89,7 @@ def _candidate(
     currency: str,
     cats: Mapping[int, Category],
     account_name: str,
+    picked: bool,
 ) -> CandidateView:
     amount = signed_text(txn.amount, o.direction, currency)
     if txn.amount == o.amount:
@@ -98,7 +99,7 @@ def _candidate(
         diff += "more" if txn.amount > o.amount else "less"
     cat = cats.get(txn.category_id)
     desc = txn.description or _EM_DASH
-    day = payment_day(txn.operation_date)
+    day = due_text(txn.operation_date)
     return CandidateView(
         value=str(txn.id),
         date_text=day,
@@ -108,7 +109,7 @@ def _candidate(
         currency=currency,
         diff_text=diff,
         label=f"{desc}, {day}, {amount} {currency}",
-        picked=False,
+        picked=picked,
     )
 
 
@@ -144,6 +145,7 @@ def picker(
     today: date,
     look: Lookups,
     error: str = "",
+    picked: str = "",
 ) -> PickerView:
     """The dialog for ``o`` listing ``shown`` (the search result of ``total`` in the window)."""
     acct = look.accts.get(o.account_id)
@@ -163,13 +165,21 @@ def picker(
         search=search,
         ctx=_ctx_line(o, account_name=account_name, search=search, shown=len(shown), total=total),
         candidates=tuple(
-            _candidate(t, o, currency=currency, cats=look.cats, account_name=account_name)
+            _candidate(
+                t,
+                o,
+                currency=currency,
+                cats=look.cats,
+                account_name=account_name,
+                picked=str(t.id) == picked,
+            )
             for t in shown
         ),
         empty_msg=empty_msg,
         empty_sub=empty_sub,
         promote_url=promote_dialog_url(o),
         error=error,
+        show_search=bool(total or search),  # nothing in the window: nothing to search
     )
 
 
@@ -177,7 +187,7 @@ def link_message(o: Occurrence, txn: Transaction, currency: str) -> str:
     """``Rent . linked to tue 20 oct . -1,900.00 PLN``: the toast of a link (undo unlinks)."""
     amount = signed_text(txn.amount, o.direction, currency)
     name = o.description or _EM_DASH
-    return f"{name}{SEP}linked to {payment_day(txn.operation_date)}{SEP}{amount} {currency}"
+    return f"{name}{SEP}linked to {due_text(txn.operation_date)}{SEP}{amount} {currency}"
 
 
 def unlink_message(o: Occurrence) -> str:
