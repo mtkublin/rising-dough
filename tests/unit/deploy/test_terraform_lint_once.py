@@ -59,13 +59,14 @@ def test_one_lint_per_run_of_each_workflow() -> None:
 
 
 def test_upgrade_drill_lints_beside_the_baseline_lookup_not_before_the_apply() -> None:
-    """T-CS28: one parallel lint job; the baseline apply waits for it, only in upgrade mode."""
+    """T-CS28/T-MT31: one parallel lint job; the baseline apply does not wait, the verdict does."""
     jobs = _load("drill.yml")["jobs"]
     lint = jobs["lint"]
     assert lint["uses"] == "./.github/workflows/terraform-lint.yml"
     assert lint["needs"] == "drill-lock"
     assert lint["if"] == "${{ inputs.mode == 'upgrade' }}"
-    assert set(jobs["apply-baseline"]["needs"]) == {"baseline", "image", "ttl", "lint"}
+    assert set(jobs["apply-baseline"]["needs"]) == {"baseline", "image", "ttl"}
+    assert "lint" in jobs["drill-verdict"]["needs"]
 
 
 def test_release_prod_apply_still_needs_the_linting_drill() -> None:

@@ -2,7 +2,7 @@
 # ruff: noqa: E501
 """INV-7: period windows agree when no income anchor is configured (Q-003).
 
-``budget._resolve_anchor`` returns the last day of the month as the exclusive end of the committed window and divides
+``pay_periods.resolve_anchor`` returns the last day of the month as the exclusive end of the committed window and divides
 by ``(end - today).days``; ``account_planned.resolve_window`` returns last day + 1. A 5000 expense planned on the last
 day is the probe.
 """

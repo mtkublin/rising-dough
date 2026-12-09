@@ -202,7 +202,7 @@ def test_host_health_defaults_adr_0174() -> None:
     s = Settings(_env_file=None)
     assert s.host_health_enabled is None
     assert s.host_disk_path == "/data"
-    assert (s.host_disk_warn_pct, s.host_disk_crit_pct) == (80.0, 90.0)
+    assert (s.host_disk_warn_pct, s.host_disk_crit_pct) == (75.0, 90.0)
     assert (s.host_mem_avail_warn_pct, s.host_mem_avail_crit_pct) == (15.0, 5.0)
     assert (s.host_load_warn_ratio, s.host_load_crit_ratio) == (1.5, 3.0)
 

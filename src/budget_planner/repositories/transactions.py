@@ -291,12 +291,17 @@ def _normalise_txn_patch(changes: dict[str, object]) -> dict[str, object]:
 
 
 def create(conn: sqlite3.Connection, user_id: int, data: NewTransaction) -> Transaction:
+    # A rule keeps firing after its category is archived (F1.6a): its occurrence resolves the
+    # category with archived rows included; accounts stay live-only.
+    from_rule = data.promoted_from_recurring_rule_id is not None
     require_owned(
         conn,
         user_id,
         account_ids=(data.account_id, data.dest_account_id),
-        category_ids=(data.category_id,),
+        category_ids=() if from_rule else (data.category_id,),
     )
+    if from_rule:
+        require_owned(conn, user_id, category_ids=(data.category_id,), include_deleted=True)
     return insert_owned(
         conn,
         _TRANSACTIONS,

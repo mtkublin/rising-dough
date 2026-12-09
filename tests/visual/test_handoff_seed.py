@@ -38,6 +38,7 @@ from budget_planner.services import (
     fortune as fortune_service,
     fx as fx_service,
     invites as invites_service,
+    pay_periods,
     recurring_formula,
     security_settings,
     today as today_service,
@@ -258,7 +259,7 @@ def test_ledger_rows(base: Built) -> None:
 
 def test_budget_and_today(base: Built) -> None:
     conn, _ = base
-    year, month = budget_service.fiscal_month_for(conn, USER, DAY)
+    year, month = pay_periods.fiscal_month_for(conn, USER, DAY)
     summary = budget_service.month_summary(
         conn, USER, year, month, today=DAY, base_currency="PLN", display_timezone=TZ
     )

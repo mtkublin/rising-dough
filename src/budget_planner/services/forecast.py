@@ -22,7 +22,7 @@ from __future__ import annotations
 import datetime as dt
 import sqlite3
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Protocol
 
@@ -45,6 +45,7 @@ from budget_planner.services import (
     budget_batch,
     categories as categories_svc,
     fx as fx_svc,
+    pay_periods,
     recurring as recurring_svc,
 )
 from budget_planner.services.forecast_events import CashEvent, collect_events
@@ -465,7 +466,7 @@ def _monthly_table(
     )
     accounts = _rated_accounts(accounts_repo.list_all(conn, user_id), fx)
     if accounts:
-        return _monthly_rows(
+        rows = _monthly_rows(
             conn,
             user_id,
             today=today,
@@ -476,7 +477,30 @@ def _monthly_table(
             planned_budget_by_window=planned_budget_by_window,
             display_timezone=display_timezone,
         )
-    return _zero_flow_rows(windows, planned_budget_by_window)
+    else:
+        rows = _zero_flow_rows(windows, planned_budget_by_window)
+    return _merge_same_label_rows(rows)
+
+
+def _merge_same_label_rows(rows: Sequence[MonthlyPoint]) -> tuple[MonthlyPoint, ...]:
+    """Combine consecutive pay periods sharing a label month into one row (F5.5, T-MT21).
+
+    Flows, planned budget and net are summed; the end balance is the last period's.
+    """
+    merged: list[MonthlyPoint] = []
+    for row in rows:
+        if not merged or merged[-1].month != row.month:
+            merged.append(row)
+            continue
+        p = merged[-1]
+        merged[-1] = replace(
+            row,
+            income_base_minor=p.income_base_minor + row.income_base_minor,
+            expense_base_minor=p.expense_base_minor + row.expense_base_minor,
+            planned_budget_base_minor=p.planned_budget_base_minor + row.planned_budget_base_minor,
+            net_base_minor=p.net_base_minor + row.net_base_minor,
+        )
+    return tuple(merged)
 
 
 def forecast_monthly(
@@ -499,7 +523,7 @@ def forecast_monthly(
     """
     if horizon_months < 1:
         raise ValueError(f"horizon_months must be >= 1, got {horizon_months}")
-    windows = budget_svc.pay_period_windows(conn, user_id, today, horizon_months)
+    windows = pay_periods.pay_period_windows(conn, user_id, today, horizon_months)
     rows = _monthly_table(
         conn, user_id, fx, today=today, windows=windows, display_timezone=display_timezone
     )
