@@ -9,9 +9,9 @@ Policy: ADR-0099 decision 3. The drill is the only place a non-`main` branch run
 - **upgrade**, the release drill, called by `release.yml` with `image_ref` = the release image (no CI, no build; `deploy.md`). Dispatchable on a work branch too (it builds its own image); full coverage is two dispatches, one at a time (check `gh run list --workflow drill.yml` first):
   - `gh workflow run drill.yml --ref <branch> -f mode=upgrade` (in place + rollback)
   - `gh workflow run drill.yml --ref <branch> -f mode=upgrade -f force_replace=true` (VM replacement, no rollback)
-- **explore**, to browse the drill: `gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>` (`ttl_minutes` 15..480, default 60; `-f keep=false` destroys right after the smoke test; `-f boot_logs=true`).
+- **explore**, to browse the drill: `gh workflow run drill.yml --ref <branch> -f mode=explore -f ttl_minutes=90 -f setup_token_hash=<sha256>` (`ttl_minutes` 15..480, default 60; `-f keep=false` destroys right after the smoke test; `-f boot_logs=true` for boot diagnostics). Posts no status.
 
-Explore pipeline: ci -> build -> terraform apply drill (server and tailnet key always replaced, so cloud-init picks up the new tag) -> smoke (the runner joins the tailnet as `tag:ci` and waits up to 10 min for `https://budget-planner-drill-<run id>.$TAILNET_DNS_NAME/ready`). The fresh VM already runs the built image; runs queue in the `drill` group.
+Explore pipeline: ci -> build -> terraform apply drill (server and tailnet key always replaced, so cloud-init picks up the new tag) -> smoke (the runner joins the tailnet as `tag:ci` and waits up to 10 min for `https://budget-planner-drill-<run id>.$TAILNET_DNS_NAME/ready`; a fresh boot takes ~3.5 min). There is no separate deploy step: the fresh VM already runs the built image (ADR-0099 amendment). Runs queue behind other drill work (concurrency group `drill`).
 
 ## Tailnet-only (ADR-0101)
 
@@ -23,11 +23,11 @@ A manual dispatch is already a human action, so a required reviewer on the `dril
 
 ## Drill lock and the release
 
-`drill-lock` (check a) also counts active `release.yml` runs, so a release run that holds the group (drill, or waiting at the `tf-apply-prod` approval) blocks an explore drill. The reverse also holds: a kept explore drill (VM up, until its TTL) makes the release drill fail at `drill-lock` (fails closed). Destroy it (`drill-sweeper.yml`) or wait for the sweeper, then re-run the failed jobs. A release never blocks itself.
+`drill-lock` (check a) also counts active `release.yml` runs, so a release run that holds the group (drill, or waiting at the `tf-apply-prod` approval) blocks an explore drill. The reverse also holds: a kept explore drill (VM up, until its TTL) makes the release drill fail at `drill-lock` (fails closed). Destroy it (`drill-sweeper.yml`) or wait for the sweeper, then re-run the failed jobs. A release never blocks itself (own run id excluded).
 
 ## No PR drill
 
-A PR runs no drill (ADR-0177); the release runs it before `tf-apply-prod`.
+The `drill-gate` commit status and `drill-gate-skip.yml` are retired (ADR-0177, T-CS19): a PR runs no drill. The drill runs once per release, inside `release.yml`, before `tf-apply-prod`.
 
 ## TTL and sweeper
 
