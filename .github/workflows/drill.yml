@@ -379,7 +379,7 @@ jobs:
   # Phase baseline: the tag's Terraform and templates plus its signed image (ADR-0149 §2).
   apply-baseline:
     name: terraform apply (baseline)
-    needs: [baseline, image, ttl, lint]
+    needs: [baseline, image, ttl]  # T-MT31: `lint` runs beside it; drill-verdict requires it
     if: ${{ !cancelled() && !failure() && inputs.mode == 'upgrade' }}
     # T-D121: reusable callee requests these; less is a startup_failure.
     permissions:
@@ -993,6 +993,7 @@ jobs:
   drill-verdict:
     name: drill verdict
     needs:
+      - lint
       - baseline
       - apply
       - smoke
