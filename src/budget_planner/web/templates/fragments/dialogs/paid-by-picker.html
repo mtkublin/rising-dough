@@ -21,7 +21,7 @@
                hx-trigger="input changed delay:250ms, search"
                hx-target="#paid-by-results"
                hx-swap="outerHTML"
-               hx-include="this, #paid-by-list input[name=txn_id]:checked">
+               hx-include="closest form">
       </span>
     </div>
   {% endif %}

@@ -597,3 +597,9 @@ def test_a_linked_row_in_another_currency_shows_the_payment_and_nets_it(
     assert (state, status) == ("promoted", "✓ linked · view")
     assert sub == f"paid by Ramen card, tue 08 dec · planned {MINUS}80,000 · ✓ linked"
     assert amount == f"{MINUS}79,000 JPY"
+
+
+def test_search_field_includes_its_whole_form(client: TestClient, ids: dict[str, int]) -> None:
+    _, body = _picker(client, _flat(ids))
+    field = _html.resolve_one(body, ledger.paid_by_search)
+    assert field["hx-include"] == "closest form"  # q plus the checked radio, no match error
