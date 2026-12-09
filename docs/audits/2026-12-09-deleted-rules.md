@@ -37,4 +37,18 @@ None: existing section, table, row and chip components only; no new CSS.
 None blocking. Observation: the error flash from a failed restore stays until dismissed (same as the other restores).
 
 ## UI review
-CHECK-UI: see the PR run (`just check-ui`).
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS (colours, lengths, tokens); HINT new-template fragments/rows/deleted-rule.html
+ROUTES: /ledger/recently-deleted[rules: 9 ended + 9 deleted, empty, restore success, restore 404 stale, restore forced 500, #deleted-rules anchor, Tab order] x 1440/1024/375 x light/dark
+Run: scratch copy of data/demo.sqlite plus a fresh empty DB, worktree at 84c4fd75; screenshots in `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir51/shots/`. All 12 page captures: horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0. Restore: toast "Rule restored", row leaves, count drops; stale 404 shows "Recurring rule not found", forced 500 shows "Something went wrong on our side. Try again.", row kept (all four width/theme pairs). Buttons 44px high, focus reaches every restore button in order after Planned.
+FINDINGS:
+  - CLOSED new-template HINT (step 7): issue #547 records the operator's choice "Built from existing components only (same section and row pattern as Transactions/Planned/Categories; no /designer)"; the row uses the existing deleted-row classes and no new CSS.
+  - RETURN base-ui /ledger/recently-deleted[rules] @ 1440 and 1024, light and dark: the STATUS column mixes "ended 31 dec 2025", "stopped" and a bare "09 DEC 21:47" on deleted rows; the "deleted " prefix is hidden from md up (`u-hide-from-md`), which only works in the sibling sections because their column header says DELETED. Nothing but the restore button says these rules are deleted, and the issue's acceptance criterion asks for "deleted <date>". Show the prefix at every width for rule rows (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir51/shots/demo-light-1440-rules.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir51/shots/demo-dark-1024-page.png, src/budget_planner/web/templates/fragments/rows/deleted-rule.html:7).
+SUGGESTIONS:
+  - Same column, case: "ended 31 dec 2025" is lower case and the deleted stamp "09 DEC 21:47" upper case (`ledger_view.ended_rule_row` vs `_deleted_stamp`); pick one.
+  - Order: the read-only ended rows (no age cutoff, so the list only grows) come before the restorable ones; with 9 ended rules the restore actions start below the fold at 1440. Listing deleted rows first, or ended rows last, keeps the actionable rows on top.
+  - The hero subtitle "last 90 days" no longer covers the whole page now that ended rules have no cutoff; consider "deleted in the last 90 days" or a short note under the Rules title.
+  - 375: with a long chip (RECONCILIATION) "deleted 09 DEC 21:47" wraps to three lines (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir51/shots/demo-light-375-page.png); Categories has the same two-line wrap, so it is the inherited pattern.
+  - After a restore focus falls to BODY (row removed); same as the sibling sections; moving focus to the section title would help keyboard users.
+  - Code: the rule name sits in `rd-del__cat` and the chip in `rd-del__dir` (class names swapped relative to their meaning); the ended-text logic duplicates `plan_rules_view.ended_rule` until T-MT52 removes it.
+VERDICT: RETURN
