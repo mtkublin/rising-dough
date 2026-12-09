@@ -20,7 +20,7 @@ from budget_planner.domain.enums import Direction
 from budget_planner.domain.periods import UpcomingRange
 from budget_planner.repositories import planned as planned_repo, recurring as recurring_repo
 from budget_planner.services import upcoming_range
-from budget_planner.services.fx import FxUnavailableError
+from budget_planner.services.fx import FxUnavailableError, currency_by_account
 from budget_planner.services.ledger_totals import signed_effect
 from budget_planner.services.occurrences import Occurrence, list_occurrences
 from budget_planner.services.recurring_formula import FormulaFx
@@ -149,6 +149,11 @@ def _order(row: UpcomingRow) -> tuple[int, int, int, int]:
 def _day_net(rows: list[UpcomingRow]) -> int | None:
     nets = [_signed_base(r) for r in rows]
     return None if None in nets else sum(n for n in nets if n is not None)
+
+
+def _on_live_accounts(o: Occurrence, live: set[int]) -> bool:
+    """Source and destination accounts are not soft-deleted (ADR-0136)."""
+    return o.account_id in live and (o.dest_account_id is None or o.dest_account_id in live)
 
 
 def _hero(rows: list[UpcomingRow]) -> UpcomingHero:
@@ -321,8 +326,12 @@ def build_upcoming(
         next_match = _next_match(
             conn, user_id, fx=fx, after=range.end, filters=filters, today=today
         )
+    # ADR-0136: the list keeps rows on a soft-deleted account (as the retired strip did);
+    # the hero totals and counts leave them out.
+    live = set(currency_by_account(conn, user_id))
+    hero = _hero([r for r in rows if _on_live_accounts(r.occurrence, live)])
     return UpcomingView(
-        range=range, overdue=overdue, days=days, hero=_hero(rows), next_match_date=next_match
+        range=range, overdue=overdue, days=days, hero=hero, next_match_date=next_match
     )
 
 

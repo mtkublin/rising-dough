@@ -1,6 +1,6 @@
 """Plan hub — Rising Dough v2 (ADR-0051 §5).
 
-Renders a tabbed shell (Budget · Year · Forecast · Analytics) with the
+Renders a tabbed shell (Budget · Year · Rules · Forecast · Analytics) with the
 period header above tabs. Each tab assembles data from the existing
 service helpers and renders a v2 template.
 """
@@ -12,18 +12,23 @@ from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
     budget as budget_service,
     export as export_service,
-    forecast as forecast_service,
     upcoming_ledger,
 )
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import plan_data, upcoming_export, upcoming_params
+from budget_planner.web import (
+    plan_data,
+    plan_rules_data,
+    plan_rules_view,
+    upcoming_export,
+    upcoming_params,
+)
 from budget_planner.web.deps import (
     current_user_id,
     get_db,
@@ -39,16 +44,15 @@ from budget_planner.web.http_headers import (
 from budget_planner.web.params import (
     EXPORT_FORMATS,
     query_choice,
-    query_int,
     require_year_month,
 )
 from budget_planner.web.paths import UPCOMING_EXPORT_PATH
-from budget_planner.web.rendering import render
+from budget_planner.web.rendering import render, render_context
 
 router = APIRouter(tags=["plan"])
 
-PlanTab = Literal["budget", "year", "forecast", "analytics"]
-_VALID: tuple[PlanTab, ...] = ("budget", "year", "forecast", "analytics")
+PlanTab = Literal["budget", "year", "rules", "forecast", "analytics"]
+_VALID: tuple[PlanTab, ...] = ("budget", "year", "rules", "forecast", "analytics")
 
 
 @router.get("/plan", response_class=HTMLResponse)
@@ -58,8 +62,10 @@ def plan(
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
-) -> HTMLResponse:
+) -> Response:
     tab_norm: PlanTab = query_choice("tab", tab, _VALID) or "budget"
+    if tab_norm == "rules":
+        return RedirectResponse(plan_rules_view.RULES_URL, status_code=307)
     today_d = clock.today_local(settings)
     month_scoped = tab_norm in {"budget", "analytics"}
     query = request.query_params if month_scoped else {}
@@ -68,6 +74,7 @@ def plan(
         conn, user_id, today_d, year_raw=query.get("year"), month_raw=query.get("month")
     )
     ctx: dict[str, Any] = plan_data.base_context(tab_norm, today_d, settings.base_currency, picked)
+    ctx["rules_count"] = plan_rules_data.rules_count(conn, user_id)
     if tab_norm == "budget":
         budget = plan_data.budget_view_for(conn, user_id, picked, today_d, settings)
         ctx["budget"] = budget
@@ -79,28 +86,25 @@ def plan(
         )
         return render(request, "pages/plan/year.html", nav_current="plan", **ctx)
     if tab_norm == "forecast":
-        requested = query_int(
-            "horizon",
-            request.query_params.get("horizon"),
-            choices=plan_data.FORECAST_HORIZON_CHOICES,
-        )
-        horizon = forecast_service.normalize_horizon(
-            None if requested is None else str(requested), plan_data.FORECAST_HORIZON_CHOICES
-        )
-        ctx["forecast"] = plan_data.forecast_page_for(
-            conn,
-            user_id,
-            settings,
-            today_d,
-            horizon=horizon,
-            choices=plan_data.FORECAST_HORIZON_CHOICES,
-        )
-        ctx["unconverted_note"] = plan_data.forecast_rate_note(conn, user_id, settings, today_d)
+        ctx |= plan_data.forecast_context(conn, user_id, settings, today_d, request.query_params)
         return render(request, "pages/plan/forecast.html", nav_current="plan", **ctx)
     ctx["analytics"] = plan_data.analytics_page_for(
         conn, user_id, picked, request.query_params, settings=settings
     )
     return render(request, "pages/plan/analytics.html", nav_current="plan", **ctx)
+
+
+@router.get(plan_rules_view.RULES_URL, response_class=HTMLResponse)
+def plan_rules(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+) -> HTMLResponse:
+    """Plan > Rules: recurring rules by cadence with the per-month hero and filters (T-LU20)."""
+    today_d = clock.today_local(settings)
+    context = plan_rules_data.page_context(conn, user_id, settings, today_d, request.query_params)
+    return render_context(request, "pages/plan/rules.html", context)
 
 
 @router.get(UPCOMING_EXPORT_PATH)

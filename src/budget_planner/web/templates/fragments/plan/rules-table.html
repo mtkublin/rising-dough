@@ -1,0 +1,32 @@
+{# fragment: plan/rules-table. Inputs: rules.groups (CadenceGroup list). One tbody per cadence: label row, then its rules. #}
+<div class="rd-table-scroll"
+     tabindex="0"
+     role="region"
+     aria-label="Recurring rules (scrolls sideways)">
+  <table class="rd-ledger rd-ledger--rules">
+    <caption class="u-visually-hidden">Recurring rules by cadence</caption>
+    <thead>
+      <tr class="rd-row rd-row--head rd-row--sched">
+        <th scope="col">DAY</th>
+        <th scope="col">DESCRIPTION · ACCOUNT</th>
+        <th scope="col">CATEGORY</th>
+        <th scope="col" class="rd-row__amount">AMOUNT</th>
+        <th scope="col">NEXT</th>
+        <th scope="col">OVERRIDES</th>
+        <th scope="col">
+          <span class="u-visually-hidden">Actions</span>
+        </th>
+      </tr>
+    </thead>
+    {% for group in rules.groups %}
+      <tbody>
+        <tr class="rd-row rd-row--day rd-row--cadence">
+          <th scope="rowgroup" colspan="7" class="rd-row__day">{{ group.label }}</th>
+        </tr>
+        {% for row in group.rows %}
+          {% include "fragments/plan/rules-row.html" %}
+        {% endfor %}
+      </tbody>
+    {% endfor %}
+  </table>
+</div>
