@@ -29,14 +29,16 @@ No blocking finding.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none
-CHECK-UI: PASS (base fix/post-341)
-ROUTES: /plan/rules[with rules], /plan/rules[empty], /ledger[actual, reference aside] x 1440/1024/375 x light/dark (18 captures; horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0 on all; 0 disclosures in #rules-results; one link "ended and deleted rules →", href /ledger/recently-deleted#deleted-rules, in both states)
+CHECK-UI: PASS (base fix/post-341, sha c6d00607)
+ROUTES: /plan/rules[with rules], /plan/rules[empty], /ledger[actual, reference aside] x 1440/1024/375 x light/dark (18 captures at c6d00607; horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0 on all; 0 disclosures in #rules-results; one link "ended and deleted rules →", href /ledger/recently-deleted#deleted-rules, in both states)
 FINDINGS:
-  - RETURN base-ui /plan/rules[with rules, empty] @ 1440/1024/375 light+dark: the link is asked to be styled like the Ledger > Actual "recently deleted →" aside, but it renders at 13px (--font-size-body) while the reference renders at 12px (--font-size-data): .rd-pagination__aside sets only the colour and takes its size from .rd-pagination, which the new .rd-rules__ended wrapper does not reproduce. No reason stated. Fix: font-size: var(--font-size-data) on .rd-rules__ended (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir/shots/rules_1440_light_link.png vs /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir/shots/ledger_1440_light_link.png; src/budget_planner/web/static/rd/css/pages/plan.css:619, fragments/plan/rules-results.html:18)
+  - Closed: the earlier RETURN (link at 13px vs the Ledger aside at 12px) is fixed in c6d00607; the link now computes 12px (--font-size-data), ink colour in light (18,16,16) and dark (237,237,230), as the reference (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir/shots2/rules_1440_light_link.png vs /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir/shots2/ledger_1440_light_link.png).
+  - No open RETURN or ESCALATE. Keyboard: the link is reached by Tab in both states with the 2px focus outline; at 375 scrolled to the end it sits above the fixed bottom nav and is the hit target (elementFromPoint).
 SUGGESTIONS:
-  - Placement: the Ledger aside sits right-aligned in a bar with a rule above (space-6 + space-4 padding); the rules link is left-aligned 16px under the table with no rule. Left is fine without a pager; a right-aligned link above a rule would match the Ledger more closely if the operator wants it identical.
-  - .rd-pagination__aside is a pagination element used outside its block; a shared "aside link" class (or the same nav wrapper) would keep the two in sync.
-  - Touch target at 375 is 17px tall (the Ledger aside is 20px); the same as the base, but padding-block on the link would help thumbs.
-  - Wording "ended and deleted rules →" is clear and matches the lower-case arrow tone of the Ledger aside; keep it.
-  - Empty state CTA "[ new entry ]" on the rules empty state (shared recurring-empty fragment) is pre-existing; "+ new rule" would fit this tab (separate item, as the record notes).
-VERDICT: RETURN
+  - Tap height: padding-block sits on the p.rd-rules__ended wrapper, so the link's own box is still 16px tall at 375 (the Ledger aside is 20px). Moving the padding onto the link (or inline-block on it) would enlarge the tap target.
+  - Shell (pre-existing, app-wide): on /plan/rules[empty] @ 375, focusing the link by keyboard scrolls it to y 785-801, behind the fixed bottom nav (top 740); no scroll-padding-bottom exists in rd/css. Separate shell item: scroll-padding-block-end equal to the bottom nav height (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/b56d9e42-3896-4b91-bd54-a8fbb0379ba1/scratchpad/uir/shots2/empty_375_dark_focus.png).
+  - Placement: the Ledger aside sits right-aligned in a bar with a rule above; the rules link is left-aligned under the table. Left is fine without a pager.
+  - .rd-pagination__aside is a pagination element used outside its block; a shared aside-link class would keep both in sync.
+  - Wording "ended and deleted rules →" is clear and matches the Ledger aside tone; keep it.
+  - The rules empty state CTA "[ new entry ]" (shared recurring-empty fragment) is pre-existing; "+ new rule" would fit this tab (separate item).
+VERDICT: PASS
