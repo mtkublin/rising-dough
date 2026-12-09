@@ -5780,6 +5780,126 @@ form.htmx-request .rd-btn[type="submit"]::after {
     display: inline;
   }
 }
+
+/* Paid-by-existing picker (T-LU19): the context line, then one radio row per candidate */
+.rd-up-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rd-up-ctx {
+  margin: 0;
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cands {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: var(--size-picker-list);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rd-up-cand {
+  display: grid;
+  grid-template-columns: auto var(--size-pct) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  cursor: pointer;
+}
+
+.rd-up-cand:hover {
+  background: var(--color-raised);
+}
+
+.rd-up-cand:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-raised);
+}
+
+.rd-up-cand input {
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+
+.rd-up-cand__date {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+}
+
+.rd-up-cand__desc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rd-up-cand__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-up-cand__sub {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cand__amt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rd-up-cand__diff {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-up-cand__phone-date {
+  display: none;
+}
+
+/* The link button reads as disabled until a payment is picked (the radio group is required) */
+.rd-dialog__form:not(:has(.rd-up-cand input:checked)) #paid-by-link {
+  opacity: 0.5;
+}
+
+/* Phone: compact rows, the date moves under the description */
+@media (width < 48rem) {
+  .rd-up-cand {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .rd-up-cand__date {
+    display: none;
+  }
+
+  .rd-up-cand__phone-date {
+    display: inline;
+  }
+
+  .rd-up-cand__name,
+  .rd-up-cand__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 }
 
 /* pages/plan.css */

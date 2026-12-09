@@ -33,6 +33,7 @@ from budget_planner.services import (
     categories as categories_service,
     fx as fx_service,
     ledger_totals,
+    occurrence_link,
     planned as planned_service,
     recurring as recurring_service,
     recurring_formula as formula_svc,
@@ -420,7 +421,10 @@ def upcoming_context(
     bar, following = _upcoming_bar(conn, user_id, params, shown, today)
     cats, accts = _lookups(conn, user_id)
     rules = {r.id: r for r in recurring_service.list_rules(conn, user_id, active_only=False)}
-    look = upcoming_view.Lookups(cats=cats, accts=accts, rules=rules)
+    linked = occurrence_link.linked_transactions(
+        conn, user_id, upcoming_view.promoted_txn_ids(view)
+    )
+    look = upcoming_view.Lookups(cats=cats, accts=accts, rules=rules, linked=linked)
     csv_url, parquet_url = upcoming_view.export_links_for(params)
     count = upcoming_view.item_count(view)
     hero = upcoming_view.upcoming_hero(view, bar, base_ccy)

@@ -10,7 +10,7 @@ so the templates do no arithmetic (G9, G23).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from types import MappingProxyType
 from typing import Final
@@ -19,14 +19,13 @@ from urllib.parse import urlencode
 from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
-from budget_planner.domain.enums import Direction, OverrideState
-from budget_planner.domain.money import bps_to_percent, format_figure
+from budget_planner.domain.enums import Direction
+from budget_planner.domain.money import format_figure
 from budget_planner.domain.periods import MONTH_ABBR, UpcomingRange
 from budget_planner.domain.recurring import RecurringRule
+from budget_planner.domain.transactions import Transaction
 from budget_planner.services.ledger_totals import signed_effect
 from budget_planner.services.occurrences import Occurrence
-from budget_planner.services.recurring_formula_breakdown import FormulaTermBreakdown
-from budget_planner.services.upcoming_formula import FormulaDerivation
 from budget_planner.services.upcoming_ledger import (
     UpcomingDay,
     UpcomingFilters,
@@ -48,18 +47,21 @@ from budget_planner.web.paths import (
     DELETE_PATH,
     EDIT_PATH,
     LEDGER_PATH,
-    PLAN_RULES_PATH,
     PLANNED_PATH,
     PROMOTE_PATH,
     RECURRING_PATH,
     TABLE_PATH,
     UPCOMING_EXPORT_PATH,
     UPCOMING_FORMULA_PATH,
+    UPCOMING_PAID_BY_PATH,
+    UPCOMING_UNLINK_PATH,
 )
 from budget_planner.web.plan_rules_view import RULES_URL
 from budget_planner.web.view_models import hero_fit
 
 _ARROW: Final = "\N{RIGHTWARDS ARROW}"
+_CHECK: Final = "\N{CHECK MARK}"
+_EM_DASH: Final = "\N{EM DASH}"
 # the query keys the range bar and the filters carry from page to page
 _RANGE_KEYS: Final = ("all", "from", "to", "periods", "step")
 _FILTER_KEYS: Final = ("type", "category_id", "account_id", "direction", "q")
@@ -69,7 +71,7 @@ _PICKER_BACK: Final = 5
 _PICKER_AHEAD: Final = 6
 
 
-def _noun_count(count: int, noun: str) -> str:
+def noun_count(count: int, noun: str) -> str:
     return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
@@ -229,6 +231,7 @@ class UpcomingRowView:
     undo_url: str | None
     formula_url: str | None = None
     formula_id: str = ""
+    linked: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,12 +252,14 @@ class Lookups:
     cats: Mapping[int, Category]
     accts: Mapping[int, Account]
     rules: Mapping[int, RecurringRule]
+    # the transactions that pay a row by a link (not by promote), by id (T-LU19)
+    linked: Mapping[int, Transaction] = field(default_factory=lambda: MappingProxyType({}))
 
 
 # states with a fixed state cell: its text and the row class (promoted: muted, skipped: struck)
 _FIXED_STATES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
     {
-        "promoted": ("\N{CHECK MARK} promoted", " rd-up-row--done"),
+        "promoted": (f"{_CHECK} promoted", " rd-up-row--done"),
         "skipped": ("\N{EN DASH} skipped", " rd-up-row--skipped"),
     }
 )
@@ -266,10 +271,10 @@ def _state_cell(o: Occurrence, today: date) -> tuple[str, bool]:
         return _FIXED_STATES[o.state][0], False
     if o.state == "overdue":
         days = (today - o.effective_date).days
-        return f"\N{BLACK UP-POINTING TRIANGLE} overdue {_noun_count(days, 'day')}", False
+        return f"\N{BLACK UP-POINTING TRIANGLE} overdue {noun_count(days, 'day')}", False
     if o.state == "due_today":
         return "\N{BLACK CIRCLE} due today", False
-    return f"in {_noun_count((o.effective_date - today).days, 'day')}", True
+    return f"in {noun_count((o.effective_date - today).days, 'day')}", True
 
 
 def _is_planned(o: Occurrence) -> bool:
@@ -311,7 +316,7 @@ def _marks(o: Occurrence) -> tuple[str, ...]:
     return tuple(text for text, on in marks if on)
 
 
-def _promote_url(o: Occurrence) -> str | None:
+def promote_dialog_url(o: Occurrence) -> str | None:
     """The promote dialog of a row that can still be promoted (the existing routes)."""
     if o.state not in ("to_come", "due_today", "overdue"):
         return None
@@ -322,6 +327,24 @@ def _promote_url(o: Occurrence) -> str | None:
 
 
 _RULES_PATH: Final = RULES_URL
+
+
+def payment_day(day: date) -> str:
+    """``sat 28 nov``: the day wording of a payment in the picker and its toasts."""
+    return _due_text(day)
+
+
+def picker_note(o: Occurrence, today: date, look: Lookups) -> str:
+    """The paid-by hero note: ``due sun 18 oct . Checking . repeats monthly . overdue 13 days``."""
+    acct = look.accts.get(o.account_id)
+    rule = look.rules.get(o.rule_id) if o.rule_id is not None else None
+    parts = [
+        f"due {_due_text(o.effective_date)}",
+        acct.name if acct else "",
+        _source_text(o, rule),
+        _state_cell(o, today)[0],
+    ]
+    return SEP.join(p for p in parts if p)
 
 
 def _occurrence_query(occurrence: date) -> str:
@@ -336,6 +359,26 @@ def skip_url(rule_id: int, occurrence: date) -> str:
 def undo_skip_url(rule_id: int, occurrence: date) -> str:
     """POST: undo the skip of the occurrence (T-LU07 ``undo_skip``)."""
     return f"{RECURRING_PATH}/{rule_id}/undo-skip?{_occurrence_query(occurrence)}"
+
+
+def occurrence_query(o: Occurrence) -> str:
+    """The query naming an occurrence: ``planned_id`` or ``rule_id``, and ``occurrence_date``."""
+    key = {"planned_id": o.planned_id} if _is_planned(o) else {"rule_id": o.rule_id}
+    return urlencode({**key, "occurrence_date": o.occurrence_date.isoformat()})
+
+
+def paid_by_url(o: Occurrence) -> str:
+    """GET: the paid-by-existing picker; POST: link the picked transaction (T-LU19)."""
+    return f"{LEDGER_PATH}{UPCOMING_PAID_BY_PATH}?{occurrence_query(o)}"
+
+
+def unlink_url(o: Occurrence) -> str:
+    """POST: return a row paid by a link to pending (T-LU19)."""
+    return f"{LEDGER_PATH}{UPCOMING_UNLINK_PATH}?{occurrence_query(o)}"
+
+
+def _paid_by_item(o: Occurrence) -> MenuItem:
+    return {"label": "paid by existing\N{HORIZONTAL ELLIPSIS}", "hx_get": paid_by_url(o)}
 
 
 def _upcoming_rule_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
@@ -364,8 +407,7 @@ def _upcoming_rule_menu(o: Occurrence, rule_id: int) -> list[MenuItem]:
         "hx_post": skip_url(rule_id, o.occurrence_date),
         "hx_swap": "none",
     }
-    # the "paid by existing..." item (T-LU19) goes between skip and edit rule
-    return [override, skip, edit_rule, to_rules]
+    return [override, skip, _paid_by_item(o), edit_rule, to_rules]
 
 
 def _upcoming_planned_menu(o: Occurrence, dom_id: str) -> list[MenuItem]:
@@ -380,13 +422,13 @@ def _upcoming_planned_menu(o: Occurrence, dom_id: str) -> list[MenuItem]:
         "hx_confirm": "Delete this planned entry?",
         "danger": True,
     }
-    return [{"label": "edit", "hx_get": f"{base}{EDIT_PATH}"}, delete]
+    return [{"label": "edit", "hx_get": f"{base}{EDIT_PATH}"}, _paid_by_item(o), delete]
 
 
 def _menu_items(
-    o: Occurrence, txn_url: str | None, promote_url: str | None
+    o: Occurrence, txn_url: str | None, promote_url: str | None, *, linked: bool = False
 ) -> tuple[MenuItem, ...]:
-    """The row menu per state; promote leads the phone sheet (F3.12, T-LU17)."""
+    """The row menu per state; promote leads the phone sheet, unlink ends a link's (T-LU17)."""
     items: list[MenuItem] = []
     if promote_url is not None:
         items.append({"label": "promote", "hx_get": promote_url, "phone": True})
@@ -396,6 +438,8 @@ def _menu_items(
         items.extend(_upcoming_planned_menu(o, _dom_id(o)))
     elif o.rule_id is not None:
         items.extend(_upcoming_rule_menu(o, o.rule_id))
+    if linked:
+        items.append({"label": "unlink", "hx_post": unlink_url(o), "hx_swap": "none"})
     return tuple(items)
 
 
@@ -412,21 +456,33 @@ def _formula_url(o: Occurrence) -> str | None:
     return f"{LEDGER_PATH}{UPCOMING_FORMULA_PATH}/{o.rule_id}?occurrence_date={day}"
 
 
+def _linked_sub(o: Occurrence, txn: Transaction, currency: str) -> str:
+    """``paid by BLIK . landlord, fri 16 oct . planned -1,900.00``: the payment and the plan."""
+    paid = f"paid by {txn.description or _EM_DASH}, {_due_text(txn.operation_date)}"
+    return f"{paid}{SEP}planned {_occurrence_amount(o, currency)}"
+
+
 def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRowView:
     o = row.occurrence
     acct = look.accts.get(o.account_id)
     currency = acct.currency if acct else ""
     cat = look.cats.get(o.category_id)
     status, muted = _state_cell(o, today)
-    promote = _promote_url(o)
+    promote = promote_dialog_url(o)
     amount = _occurrence_amount(o, currency)
+    sub = _sub_text(o, look)
+    linked_txn = look.linked.get(o.txn_id) if o.txn_id is not None else None
+    if linked_txn is not None:  # the payment's own amount wins (D7)
+        status = f"{_CHECK} linked"
+        sub = _linked_sub(o, linked_txn, currency)
+        amount = signed_text(linked_txn.amount, o.direction, currency)
     txn_url = f"/transactions/{o.txn_id}{EDIT_PATH}" if o.txn_id is not None else None
     return UpcomingRowView(
         dom_id=_dom_id(o),
         css_class=f"rd-row rd-row--up{_FIXED_STATES.get(o.state, ('', ''))[1]}",
-        title=o.description or "\N{EM DASH}",
+        title=o.description or _EM_DASH,
         tags=_marks(o),
-        sub=_sub_text(o, look),
+        sub=sub,
         phone_status=status.removeprefix("\N{EN DASH} "),
         category_name=cat.name if cat else "",
         category_hue=category_hue(cat),
@@ -440,12 +496,13 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         menu_label=f"{o.description}{SEP}{amount} {currency}".strip(),
         menu_id=f"menu-{_dom_id(o)}",
         menu_sub=f"{short_date(o.effective_date)}{SEP}{_sub_text(o, look)}",
-        menu_items=_menu_items(o, txn_url, promote),
+        menu_items=_menu_items(o, txn_url, promote, linked=linked_txn is not None),
         undo_url=undo_skip_url(o.rule_id, o.occurrence_date)
         if o.state == "skipped" and o.rule_id is not None
         else None,
         formula_url=_formula_url(o),
         formula_id=f"formula-{_dom_id(o)}",
+        linked=linked_txn is not None,
     )
 
 
@@ -501,6 +558,12 @@ def day_views(
     return tuple(groups)
 
 
+def promoted_txn_ids(view: UpcomingView) -> tuple[int, ...]:
+    """The transactions that pay the listed promoted rows (to tell a link from a promote)."""
+    rows = [*view.overdue, *(r for d in view.days for r in d.rows)]
+    return tuple(r.occurrence.txn_id for r in rows if r.occurrence.txn_id is not None)
+
+
 def item_count(view: UpcomingView) -> int:
     """Rows listed (overdue group and day groups): the number on the ``upcoming`` tab."""
     return len(view.overdue) + sum(len(d.rows) for d in view.days)
@@ -514,7 +577,7 @@ def _hero_note(hero: UpcomingHero, items: int, currency: str) -> str:
     ]
     if counts.to_come + counts.due_today:
         parts.append(f"still to come {format_figure(hero.still_to_come_base, currency, plus=True)}")
-    parts.append(_noun_count(items, "item"))
+    parts.append(noun_count(items, "item"))
     for count, noun in (
         (counts.promoted, "promoted"),
         (counts.overdue, "overdue"),
@@ -572,7 +635,7 @@ def footer(
     A type filter names itself: ``3 planned items · recurring hidden by the type filter``.
     """
     noun, hidden = _TYPE_FOOTER.get(kind, ("item", ""))
-    items = _noun_count(item_count(view), noun)
+    items = noun_count(item_count(view), noun)
     if hidden:
         items = f"{items}{SEP}{hidden} hidden by the type filter"
     if view.range.kind == "all" or next_range is None:
@@ -673,101 +736,9 @@ def color_rules_of(view: UpcomingView, cats: Mapping[int, Category]) -> str:
     )
 
 
-@dataclass(frozen=True, slots=True)
-class FormulaTermView:
-    """One term of the derivation: ``+ 19 % of [Salary] [Side Income]`` and its source total."""
-
-    sign: str
-    percent: str
-    sources: tuple[tuple[str, str], ...]
-    source_label: str
-    source_total: str
-
-
-@dataclass(frozen=True, slots=True)
-class FormulaDetailView:
-    """The expanded formula row: terms, the one-line derivation, the override note and link."""
-
-    caption: str
-    terms: tuple[FormulaTermView, ...]
-    derivation: str
-    currency: str
-    problem: str
-    override_note: str
-    overridden: bool
-    rules_text: str
-    rules_url: str
-
-
-_SIGNS: Final[Mapping[str, str]] = MappingProxyType({"+": "+", "-": "\N{MINUS SIGN}"})
-_TIMES: Final = "\N{MULTIPLICATION SIGN}"
-
-
-def _percent_text(bps: int) -> str:
-    return f"{format(bps_to_percent(bps).normalize(), 'f')} %"
-
-
-def _term_view(
-    t: FormulaTermBreakdown, currency: str, cats: Mapping[int, Category]
-) -> FormulaTermView:
-    names = ", ".join(t.source_category_names)
-    return FormulaTermView(
-        sign=_SIGNS[t.sign],
-        percent=_percent_text(t.coefficient_bps),
-        sources=tuple(
-            (name, category_hue(cats.get(cid)))
-            for cid, name in zip(t.source_category_ids, t.source_category_names, strict=False)
-        ),
-        source_label=f"{names}{SEP}this month",
-        source_total=format_figure(t.source_sum_minor, currency),
-    )
-
-
-def _derivation_text(terms: Sequence[FormulaTermBreakdown], total: int, currency: str) -> str:
-    """``19 % x 16,213.97 Salary - 19 % x 0.00 Bank fees = 3,080.65``: the service's figures."""
-    parts: list[str] = []
-    for i, t in enumerate(terms):
-        sign = _SIGNS[t.sign]
-        lead = f"{sign} " if i or t.sign == "-" else ""
-        names = ", ".join(t.source_category_names)
-        figure = format_figure(t.source_sum_minor, currency)
-        parts.append(f"{lead}{_percent_text(t.coefficient_bps)} {_TIMES} {figure} {names}")
-    return f"{' '.join(parts)} = {format_figure(total, currency)}"
-
-
-def _override_note(d: FormulaDerivation) -> tuple[str, bool]:
-    month = MONTH_ABBR[d.month.month - 1]
-    if d.month_override is OverrideState.OVERRIDDEN:
-        return f"overridden for {month}", True
-    if d.month_override is OverrideState.SKIPPED:
-        return f"skipped for {month}", True
-    return f"no override for {month}", False
-
-
-def formula_detail(d: FormulaDerivation) -> FormulaDetailView:
-    """The view of one rule's derivation; the figures come from the breakdown as they are."""
-    month = MONTH_ABBR[d.month.month - 1]
-    note, overridden = _override_note(d)
-    b = d.breakdown
-    count = _noun_count(d.override_count, "override")
-    return FormulaDetailView(
-        caption=f"FORMULA{SEP}{month.upper()}",
-        terms=tuple(_term_view(t, d.currency, d.categories) for t in b.terms) if b else (),
-        derivation=_derivation_text(b.terms, b.total_minor, d.currency) if b else "",
-        currency=d.currency,
-        problem=d.problem,
-        override_note=f"{note}{SEP}{count} on this rule" if d.override_count else note,
-        overridden=overridden,
-        rules_text=f"open in rules {_ARROW}",
-        rules_url=f"{PLAN_RULES_PATH}?rule={d.rule.id}",
-    )
-
-
 __all__ = [
     "FilterBarView",
     "FooterView",
-    "FormulaDetailView",
-    "FormulaTermView",
     "Lookups",
     "NoMatchView",
     "PickerCell",
@@ -779,9 +750,9 @@ __all__ = [
     "export_links_for",
     "filter_bar",
     "footer",
-    "formula_detail",
     "item_count",
     "no_match",
+    "noun_count",
     "picker_steps",
     "range_bar",
     "refresh_url",

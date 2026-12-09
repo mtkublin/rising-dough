@@ -87,6 +87,14 @@ NO_HANDOFF_TWIN = frozenset(
         "option_labels",
         "hidden_inputs",
         "formula_toggle",
+        "paid_by_dialog",
+        "paid_by_results",
+        "paid_by_context",
+        "paid_by_empty",
+        "paid_by_error",
+        "paid_by_search",
+        "paid_by_link",
+        "paid_by_candidates",
     }
 )
 bulk_bar = _app.bulk_bar  # hidden until a row is selected; no twin
@@ -106,6 +114,14 @@ no_match = _app.no_match
 search_all = _app.search_all
 next_match = _app.next_match
 empty_state = _app.empty_state
+# The paid-by picker is an overlay of the Upcoming boards, not of the Actual page.
+paid_by_dialog = _app.paid_by_dialog
+paid_by_results = _app.paid_by_results
+paid_by_context = _app.paid_by_context
+paid_by_empty = _app.paid_by_empty
+paid_by_error = _app.paid_by_error
+paid_by_search = _app.paid_by_search
+paid_by_link = _app.paid_by_link
 
 
 def row(tx_id: int) -> Locator:
@@ -278,6 +294,10 @@ def upcoming_heads(source: _html.Source) -> list[str]:
 
 def upcoming_rows(source: _html.Source) -> list[tuple[str, str, str, str]]:
     return _app.upcoming_rows(source)
+
+
+def paid_by_candidates(source: _html.Source) -> list[tuple[str, str, str, str, str]]:
+    return _app.paid_by_candidates(source)
 
 
 def selected_option(source: _html.Source, field: Locator) -> str:
