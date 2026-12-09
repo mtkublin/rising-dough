@@ -6494,6 +6494,8 @@ form.htmx-request .rd-btn[type="submit"]::after {
 /* Link under the rules table to the ended and deleted rules on Recently deleted */
 .rd-rules__ended {
   margin-block-start: var(--space-4);
+  padding-block: var(--space-1);
+  font-size: var(--font-size-data);
 }
 }
 
