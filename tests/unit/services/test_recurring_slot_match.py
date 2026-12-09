@@ -54,6 +54,11 @@ def _rule(conn: sqlite3.Connection, user_id: int, cadence: Cadence, start: date)
     return rule.id
 
 
+def _next_due(conn: sqlite3.Connection, rule_id: int) -> date:
+    row = conn.execute("SELECT next_due FROM recurring_rules WHERE id = ?", (rule_id,)).fetchone()
+    return date.fromisoformat(row["next_due"])
+
+
 def _promote_nov(conn: sqlite3.Connection, rule_id: int) -> int:
     return rec_svc.promote_recurring(
         conn,
@@ -108,13 +113,13 @@ def test_quarterly_day_edit_keeps_promoted_quarter(conn: sqlite3.Connection) -> 
     ]
     feb = _list(conn, date(2027, 1, 1), date(2027, 3, 1))
     assert [(o.occurrence_date, o.state) for o in feb] == [(date(2027, 2, 12), "to_come")]
-    assert recurring_repo.find_rule(conn, USER_ID, rule_id).next_due == date(2027, 2, 12)  # type: ignore[union-attr]  # rule exists
+    assert _next_due(conn, rule_id) == date(2027, 2, 12)
 
 
 def test_update_rule_recomputes_next_due_and_audits(conn: sqlite3.Connection) -> None:
     rule_id = _rule(conn, USER_ID, Cadence.MONTHLY, date(2026, 10, 5))
     _promote_nov(conn, rule_id)
-    assert recurring_repo.find_rule(conn, USER_ID, rule_id).next_due == date(2026, 12, 5)  # type: ignore[union-attr]  # rule exists
+    assert _next_due(conn, rule_id) == date(2026, 12, 5)
 
     updated = rec_svc.update_rule(conn, USER_ID, rule_id, PatchRecurringRule(day_of_month=12))
 
