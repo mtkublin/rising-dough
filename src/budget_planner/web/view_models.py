@@ -24,6 +24,7 @@ from budget_planner.domain.periods import MONTH_ABBR
 from budget_planner.services import (
     budget as budget_service,
     ledger_totals,
+    pay_periods,
     today as today_service,
 )
 from budget_planner.services.categories import CategoryUsage
@@ -391,13 +392,19 @@ def day_month(day: date) -> str:
     return f"{day.day} {MONTH_SHORT[day.month - 1].lower()}"
 
 
+def day_month_upper(day: date, *, padded: bool) -> str:
+    """``07 NOV`` (row dates, padded) or ``7 NOV`` (the period caption): the Today display date."""
+    number = f"{day.day:02d}" if padded else str(day.day)
+    return f"{number} {MONTH_SHORT[day.month - 1].upper()}"
+
+
 def period_note(month: int, start: date, end: date) -> str:
     """Picker note ``oct = 7 oct -> 7 nov``: the month's income-to-income range."""
     return f"{MONTH_SHORT[month - 1].lower()} = {day_month(start)} \u2192 {day_month(end)}"
 
 
 def month_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     *,
     picker_id: str,
     note: str,
@@ -443,7 +450,7 @@ def month_period(
 
 
 def budget_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     summary: budget_service.MonthSummary,
     base_url: str,
     view_year: int | None = None,

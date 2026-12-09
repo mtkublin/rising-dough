@@ -20,8 +20,8 @@ from budget_planner.repositories import (
 )
 from budget_planner.services import (
     balance as balance_service,
-    budget as budget_svc,
     income as income_svc,
+    pay_periods,
     preferences as preferences_svc,
     recurring as recurring_svc,
 )
@@ -52,7 +52,7 @@ class AccountsPlanned:
 
 def resolve_window(conn: sqlite3.Connection, user_id: int, today: dt.date) -> PlannedWindow:
     """Return the half-open fiscal window; end falls back to first-of-next-month (ADR-0138)."""
-    start = budget_svc.resolve_period_start(conn, user_id, today)
+    start = pay_periods.resolve_period_start(conn, user_id, today)
     anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
     hit = (
         income_svc.next_anchor_date(conn, user_id, anchor.id, after=today)

@@ -28,7 +28,7 @@ from budget_planner.repositories import (
     planned as planned_repo,
     transactions as transactions_repo,
 )
-from budget_planner.services import budget as budget_service
+from budget_planner.services import budget as budget_service, pay_periods
 from budget_planner.web import view_models
 from tests.ui_map import _html, plan_budget, today as today_ui
 
@@ -92,7 +92,7 @@ def test_today_hero_shows_view_model_values(
     today: date,
     world: None,
 ) -> None:
-    year, month = budget_service.fiscal_month_for(db, USER_ID, today)
+    year, month = pay_periods.fiscal_month_for(db, USER_ID, today)
     summary = budget_service.month_summary(
         db,
         USER_ID,
@@ -122,7 +122,7 @@ def test_plan_budget_tab_shows_view_model_values(
     today: date,
     world: None,
 ) -> None:
-    picked = budget_service.resolve_picker_month(db, USER_ID, today)
+    picked = pay_periods.resolve_picker_month(db, USER_ID, today)
     summary = budget_service.month_summary_for_picker(
         db,
         USER_ID,
@@ -160,7 +160,7 @@ def _plan_day(today: date) -> date:
 def _plan_hero_totals(
     client: TestClient, db: sqlite3.Connection, today: date
 ) -> tuple[budget_service.MonthTotals, str]:
-    picked = budget_service.resolve_picker_month(db, USER_ID, today)
+    picked = pay_periods.resolve_picker_month(db, USER_ID, today)
     summary = budget_service.month_summary_for_picker(
         db,
         USER_ID,

@@ -26,7 +26,11 @@ from budget_planner.repositories import (
     categories as categories_repo,
     transactions as transactions_repo,
 )
-from budget_planner.services import fx as fx_svc
+from budget_planner.services import (
+    account_planned as account_planned_svc,
+    fx as fx_svc,
+    pay_periods,
+)
 from budget_planner.services.aggregates import mean_minor, sum_by_category
 
 Period = Literal["month", "year", "trailing-12"]
@@ -94,9 +98,31 @@ def _trailing_12_months(today: dt.date) -> tuple[dt.date, dt.date]:
     return dt.date(year, start_month, 1), end
 
 
-def _period_bounds(today: dt.date, period: Period) -> tuple[dt.date, dt.date]:
+def month_window(
+    conn: sqlite3.Connection,
+    user_id: int,
+    today: dt.date,
+    picked: pay_periods.PickerMonth,
+) -> tuple[dt.date, dt.date]:
+    """Return the inclusive pay-period window of the picked month (F4.6, ADR-0138).
+
+    The current cycle is ``account_planned.resolve_window(today)`` (the Ledger · actual
+    window); any other month is ``[anchor_day(month), anchor_day(month + 1))`` as Plan ·
+    budget shows it (``budget.month_summary_for_picker``), the day clamped per month. No
+    anchor (or a stale one) is the calendar month.
+    """
+    if picked.is_fiscal:
+        window = account_planned_svc.resolve_window(conn, user_id, today)
+        return window.start, window.last_day
+    window = pay_periods.picked_month_window(conn, user_id, picked)
+    return window.start, window.last_day
+
+
+def _period_bounds(
+    today: dt.date, period: Period, month_range: tuple[dt.date, dt.date] | None
+) -> tuple[dt.date, dt.date]:
     if period == "month":
-        return month_bounds(today.year, today.month)
+        return month_range if month_range is not None else month_bounds(today.year, today.month)
     if period == "year":
         return dt.date(today.year, 1, 1), dt.date(today.year, 12, 31)
     return _trailing_12_months(today)
@@ -252,6 +278,7 @@ def bundle(
     today: dt.date,
     period: Period = "month",
     largest_limit: int = _DEFAULT_LARGEST_LIMIT,
+    month_range: tuple[dt.date, dt.date] | None = None,
 ) -> AnalyticsBundle:
     """Return the four-panel analytics bundle for ``period``.
 
@@ -260,9 +287,11 @@ def bundle(
     ``today`` is injected (ADR-0007). ``period`` picks the spend-by-category
     + largest-items window; the twelve-month averages + flow trend always
     span the trailing 12 months regardless (that's the whole point of
-    those two panels).
+    those two panels). ``month_range`` is the inclusive pay-period window of the
+    picked month (:func:`month_window`); without it ``"month"`` is the calendar
+    month of ``today``. ``year`` and ``trailing-12`` stay on calendar months.
     """
-    start, end = _period_bounds(today, period)
+    start, end = _period_bounds(today, period, month_range)
     return AnalyticsBundle(
         period=period,
         period_start=start,
@@ -281,6 +310,7 @@ __all__ = [
     "MonthlyFlow",
     "Period",
     "bundle",
+    "month_window",
     "normalize_period",
     "reference_today",
     "spend_total_minor",

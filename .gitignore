@@ -44,14 +44,13 @@ env/
 *.sqlite-wal
 *.sqlite-shm
 # Everything under data/ is ignored by default (prod DB, exports, backups).
-# Exceptions below keep the anonymized demo DB and build_demo_db.py tracked.
+# Exceptions below keep the anonymized demo DB tracked.
 # WAL/SHM sidecars still match the *.sqlite-wal / *.sqlite-shm rules above.
 data/*
 !data/.gitkeep
 !data/demo.sqlite
 !data/scripts/
 data/scripts/*
-!data/scripts/build_demo_db.py
 
 # Build artifacts
 dist/

@@ -37,6 +37,7 @@
     <dialog class="rd-dialog{% if size %} rd-dialog--{{ size }}{% endif %}"
             id="{{ dialog_id }}"
             aria-labelledby="{{ dialog_id }}-title"
+            aria-modal="true"
             {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}
             data-js="modal">
       <form class="rd-dialog__form"
@@ -94,6 +95,7 @@
     <dialog class="rd-dialog{% if size != 'plain' %} rd-dialog--{{ size or 'sm' }}{% endif %} rd-dialog--confirm"
             id="{{ dialog_id }}"
             role="alertdialog"
+            aria-modal="true"
             aria-labelledby="{{ dialog_id }}-title"
             {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}
             data-js="modal">

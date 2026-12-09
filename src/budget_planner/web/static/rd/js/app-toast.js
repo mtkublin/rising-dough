@@ -147,6 +147,12 @@
      shown in a live region inside the dialog instead (same role and aria-live as the page region),
      created empty first so assistive tech announces the content added next. Dialogs fetched into
      #modal-root are replaced on the next open; others drop it on the next request. */
+  /* The one scroll rule for both flash paths: "nearest" leaves a visible flash alone; reduced motion jumps. */
+  function revealFlash(region) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    region.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }
+
   function show(id, nodes) {
     dropClosedFlashes();
     const open = document.querySelectorAll('dialog[open]');
@@ -161,7 +167,7 @@
         Array.from(page.children).filter((el) => incoming.has(kind(el))).forEach((el) => el.remove());
         page.append(...nodes);
         /* An error flash must be seen: the page may have scrolled since the click (T-MT13). */
-        if (nodes.some((node) => kind(node) === 'error')) page.scrollIntoView({ block: 'center' });
+        if (nodes.some((node) => kind(node) === 'error')) revealFlash(page);
       }
       return;
     }
@@ -260,6 +266,15 @@
     if (!detail.elt || detail.elt.tagName !== 'FORM') return;
     const refresh = detail.elt.querySelector('#hero-refresh');
     if (refresh && window.htmx) window.htmx.trigger(refresh, 'htmx:abort');
+  });
+
+  /* A saved flash swaps into #flash-region out of band (no show() call): like an error flash it must be
+     seen when the page has scrolled since the click (T-MT25). "nearest" leaves a visible flash alone. */
+  document.addEventListener('htmx:oobAfterSwap', (event) => {
+    const target = event.detail && event.detail.target;
+    if (!target || target.id !== 'flash-region' || !target.children.length) return;
+    if (document.querySelector('dialog[open]')) return;
+    revealFlash(target);
   });
 
   let caret = null;

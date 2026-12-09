@@ -17,6 +17,7 @@ import sys
 from collections.abc import Mapping, Sequence
 
 _UPGRADE_ALWAYS = (
+    "lint",
     "baseline",
     "apply-baseline",
     "smoke-baseline",

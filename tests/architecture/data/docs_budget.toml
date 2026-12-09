@@ -44,4 +44,14 @@ claude_md_words = 2131
 # 2026-12-09 T-MT44: +188 words, docs/audits/2026-12-09-rules-tab-count.md (G31 record, deleted at release)
 # 2026-12-09 T-MT44 UI review: +108 words, ## UI review section in the same audit record
 # 2026-12-09 post-340 (T-MT47 scribe, v3.4.1): +58 words, v3.4.1 changelog line; measured on the branch, 63971 -> 64029
-searchable_docs_words = 64029
+# 2026-12-09 T-MT04: +526 words (measured on the merged tree), reference/runbooks/demo-user-seed.md (510) and its runbook index row
+# 2026-12-09 T-MT19: +1099 words (measured on the merged tree), docs/audits/2026-12-09-dialog-focus.md (G31 record, deleted at release)
+# 2026-12-09 T-MT25: +821 words (measured on the merged tree), docs/audits/2026-12-09-today-skip-polish.md (G31 record, deleted at release)
+# 2026-12-09 T-UR40: +60 words, browser e2e promotion evidence in reference/local-gate-and-ci.md (#127)
+# 2026-12-09 T-MT36: +0 words (re-measured on the merged tree; ADR-0111 amendment is outside the searchable set)
+# 2026-12-09 T-MT41: +451 words (measured on the merged tree), docs/audits/2026-12-09-skip-promote-feedback.md (G31 record, deleted at release)
+# 2026-12-09 T-MT41 UI review: +139 words, the ## UI review section of the same record
+# 2026-12-09 T-MT40: +223 words (measured on the merged tree), docs/audits record for the focus-ring UI review
+# 2026-12-09 T-MT40 UI review: +110 words, the ## UI review section of the same record (deleted at release)
+# 2026-12-09 maint-1209: merged origin/main (post-340); re-measured on the merged tree
+searchable_docs_words = 66151

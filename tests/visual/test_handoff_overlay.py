@@ -24,9 +24,9 @@ from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.services import (
     analytics as analytics_service,
-    budget as budget_service,
     categories as categories_service,
     fx as fx_service,
+    pay_periods,
 )
 from budget_planner.web import plan_views
 from tests.visual import handoff_seed
@@ -432,7 +432,7 @@ def seed_deltas() -> tuple[tuple[str, bool], ...]:
         conn = get_connection(settings)
         try:
             user = handoff_seed.OWNER_ID
-            picked = budget_service.resolve_picker_month(
+            picked = pay_periods.resolve_picker_month(
                 conn, user, DAY, year_raw=None, month_raw=None
             )
             bundle = analytics_service.bundle(

@@ -2471,6 +2471,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   outline-offset: var(--focus-offset);
 }
 
+/* The indicator's focus ring is the UA auto ring (Chrome rejects :focus on webkit pseudo-elements): recolour it to ink. */
+.rd-input input[type="date"]::-webkit-calendar-picker-indicator {
+  outline-color: var(--color-ink);
+}
+
 .rd-input:has([aria-invalid="true"]) {
   border-color: var(--color-over);
 }
@@ -3487,6 +3492,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-menu--static {
     width: var(--size-menu);
   }
+}
+
+/* Row menu trigger: ring drawn inside the button so list containers do not clip it. */
+[data-js="row-menu"]:focus-visible {
+  outline-offset: calc(var(--focus-offset) * -1);
 }
 }
 
@@ -6489,6 +6499,13 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-filters--rules {
     grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr;
   }
+}
+
+/* Link under the rules table to the ended and deleted rules on Recently deleted */
+.rd-rules__ended {
+  margin-block-start: var(--space-4);
+  padding-block: var(--space-1);
+  font-size: var(--font-size-data);
 }
 }
 
