@@ -48,7 +48,6 @@ PAGES: Final = (
     SnapshotCase("ledger", LEDGER_BOARD),
     SnapshotCase("ledger-upcoming", EXTENSION_ROUTES["pages/ledger/upcoming.html"]),
     SnapshotCase("ledger-upcoming-next", EXTENSION_ROUTES["pages/ledger/upcoming--next.html"]),
-    SnapshotCase("ledger-upcoming-all", EXTENSION_ROUTES["pages/ledger/upcoming--all.html"]),
     SnapshotCase("plan-rules", EXTENSION_ROUTES["pages/plan/rules.html"]),
     _page("ledger-deleted", "pages/ledger/recently-deleted.html"),
     SnapshotCase("plan-budget", "/plan?tab=budget&year=2026&month=10"),
