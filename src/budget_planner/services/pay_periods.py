@@ -62,8 +62,10 @@ def resolve_anchor(
     """Return (anchor_name, next_income_date) for the daily-spend math.
 
     ``next_income_date`` is the exclusive end of :func:`current_period` (ADR-0176).
-    Zero-budget months, a missing anchor and an anchor with no upcoming occurrence fall
-    back to ``fallback_end``, the first day of the next month (half-open window).
+    Zero-budget months and a missing anchor fall back to ``fallback_end``, the first day of
+    the next month (half-open window). An anchor with no upcoming occurrence keeps the
+    resolver's end, one month after the last payday (F4.6a), the same end the forecast's
+    first row has, but names no income.
     """
     if budgeted_total == 0:
         return None, fallback_end
@@ -71,7 +73,7 @@ def resolve_anchor(
     if anchor is None:
         return None, fallback_end
     if income_svc.next_anchor_date(conn, user_id, anchor.id, after=today) is None:
-        return None, fallback_end  # nothing scheduled: no "next income" to name
+        return None, current_period(conn, user_id, today).end  # no "next income" to name
     return anchor.name, current_period(conn, user_id, today).end
 
 
