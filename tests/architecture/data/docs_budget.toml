@@ -58,4 +58,5 @@ claude_md_words = 2131
 # 2026-12-09 T-MT51 UI review round 3: +74 words, the ## UI review section of the same record (deleted at release)
 # 2026-12-09 T-MT51 round 3 fixes: +56 words, the ## Review round 3 fixes note in the same record
 # 2026-12-09 post-341 scribe: +39 words, the v3.4.2 CHANGELOG line (PRs #531 and #550)
-searchable_docs_words = 68283
+# 2026-12-09 T-IE19: +239 words (measured on the branch), prod mail key rotation steps in reference/runbooks/key-rotation.md
+searchable_docs_words = 68522
