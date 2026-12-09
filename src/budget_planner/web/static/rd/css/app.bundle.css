@@ -6036,15 +6036,19 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-ledger.rd-ledger--rules {
-  min-width: var(--table-min-sched);
-
   --ledger-cols: var(--track-date) minmax(var(--track-min-sm), 2fr) minmax(var(--track-min-xs), 1.2fr) var(--track-amount-sched) var(--track-amount) var(--track-due) calc(var(--track-icon) * 2 + var(--space-1));
+}
+
+@media (width >= 48rem) {
+  .rd-ledger.rd-ledger--rules {
+    min-width: var(--table-min-sched);
+  }
 }
 
 /* Tablet band (48 to 64rem): a 672px panel, so tighter tracks and no table min-width let all seven columns fit. */
 @media (48rem <= width < 64rem) {
   .rd-table-scroll .rd-ledger.rd-ledger--rules {
-    --ledger-cols: 52px minmax(96px, 2fr) minmax(64px, 1fr) 108px 84px 72px calc(var(--track-icon) * 2 + var(--space-1));
+    --ledger-cols: 52px minmax(96px, 2fr) minmax(64px, 1fr) 108px 96px 72px calc(var(--track-icon) * 2 + var(--space-1));
 
     min-width: 0;
   }
