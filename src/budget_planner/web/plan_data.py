@@ -231,12 +231,14 @@ def analytics_page_for(
     period = analytics_service.normalize_period(
         query_choice("period", query.get("period"), get_args(analytics_service.Period))
     )
+    reference = analytics_service.reference_today(today, picked.year, picked.month)
     bundle = analytics_service.bundle(
         conn,
         user_id,
         fx_service.converter_for(conn, settings, today),
-        today=analytics_service.reference_today(today, picked.year, picked.month),
+        today=today if picked.is_fiscal else reference,
         period=period,
+        month_range=analytics_service.month_window(conn, user_id, today, picked),
     )
     colors = {
         c.id: c.color for c in categories_service.list_all(conn, user_id, include_deleted=True)
