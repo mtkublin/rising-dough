@@ -121,6 +121,57 @@ run "compose_with_admin_email_keeps_bootstrap_admin" {
   }
 }
 
+# T-IE03 / ADR-0171: invite email env only with a TEM secret key.
+run "compose_without_mail_key_has_no_mail_env" {
+  command = plan
+
+  module {
+    source = "./tests/render"
+  }
+
+  assert {
+    condition     = !strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_MAIL_")
+    error_message = "An empty mail_secret_key must render no BUDGET_MAIL_* env."
+  }
+
+  assert {
+    condition     = !strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_INVITE_EMAIL_ENABLED")
+    error_message = "An empty mail_secret_key must leave invite email off."
+  }
+}
+
+run "compose_with_mail_key_renders_tem_env" {
+  command = plan
+
+  module {
+    source = "./tests/render"
+  }
+
+  variables {
+    mail_secret_key = "00000000-dummy-0000-0000-00000000mail" # pragma: allowlist secret
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_MAIL_TEM_SECRET_KEY: \"00000000-dummy-0000-0000-00000000mail\"")
+    error_message = "A set mail_secret_key must reach BUDGET_MAIL_TEM_SECRET_KEY."
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_MAIL_TEM_PROJECT_ID: \"00000000-0000-4000-8000-000000000000\"")
+    error_message = "The TEM project id must be rendered."
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_MAIL_FROM: \"noreply@render-check.invalid\"")
+    error_message = "The sender address must be rendered."
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_INVITE_EMAIL_ENABLED: \"true\"")
+    error_message = "A set mail_secret_key must switch invite email on."
+  }
+}
+
 # T-UR22: empty admin_email is allowed for a drill only.
 run "empty_admin_email_rejected_on_prod" {
   command = plan

@@ -89,6 +89,12 @@ variable "setup_token_hash" {
   default     = ""
 }
 
+variable "mail_secret_key" {
+  description = "TEM secret key; empty renders no mail env (ADR-0171, T-IE03)."
+  type        = string
+  default     = ""
+}
+
 locals {
   dummy_digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" # pragma: allowlist secret
 }
@@ -112,6 +118,9 @@ module "compute" {
   github_repo       = "render-check-repo"
   admin_email       = var.admin_email
   setup_token_hash  = var.setup_token_hash
+  mail_secret_key   = var.mail_secret_key
+  mail_project_id   = "00000000-0000-4000-8000-000000000000"
+  mail_from         = "noreply@render-check.invalid"
   admin_password    = "dummy-admin-password" # pragma: allowlist secret
   cookie_secret     = "dummy-cookie-secret"  # pragma: allowlist secret
   trusted_hosts_csv = var.tailnet_only ? "budget-planner-drill.tail0000.ts.net" : "render-check.example.invalid"

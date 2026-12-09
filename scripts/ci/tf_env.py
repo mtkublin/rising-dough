@@ -105,6 +105,9 @@ ENTRIES: tuple[Entry, ...] = (
     # T-UR21a / ADR-0134 section 9: prod environment secret; empty leaves /setup closed.
     # A drill takes the per-deploy hash from `DRILL_SETUP_TOKEN_HASH` instead (T-UR22).
     Entry("setup_token_hash", "secret", "SETUP_TOKEN_HASH", default="", only_env="prod"),
+    # T-IE03 / ADR-0171 section 6: Scaleway TEM API key, prod environment secret. `prod-plan`
+    # does not hold it; empty keeps the compose without mail env, so the plan stays valid.
+    Entry("mail_secret_key", "secret", "MAIL_SCW_SECRET_KEY", default="", only_env="prod"),
     Entry("restore_reader_application_id", "secret", "RESTORE_READER_APPLICATION_ID", "", "prod"),
     # T-D67 / ADR-0094: Tailscale provider (auth key minting).
     # T-Q309: `prod-plan` holds no OAuth client (ADR-0132 §22); a prod plan runs

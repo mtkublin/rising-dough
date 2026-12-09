@@ -136,6 +136,25 @@ variable "setup_token_hash" {
   sensitive   = true
 }
 
+variable "mail_secret_key" {
+  description = "Scaleway TEM API secret key (ADR-0171). Empty = the app gets no mail env and invite email stays off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "mail_project_id" {
+  description = "Scaleway project id the TEM domain lives in; rendered only with mail_secret_key."
+  type        = string
+  default     = ""
+}
+
+variable "mail_from" {
+  description = "Invite email sender address; rendered only with mail_secret_key."
+  type        = string
+  default     = "noreply@rising-dough.eu"
+}
+
 variable "admin_password" {
   description = "Bootstrap admin initial password."
   type        = string
