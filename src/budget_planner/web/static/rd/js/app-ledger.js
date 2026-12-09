@@ -25,4 +25,24 @@
       field.value = params.get(field.name) || '';
     });
   });
+
+  /*
+   * Paid-by picker (T-LU19): [ link ] is aria-disabled (the design system's disabled button) until a
+   * payment is picked, and again when a search swaps the list; the server still answers a submit with
+   * no pick by the visible "Pick the payment to link." alert.
+   */
+  const syncLink = () => {
+    const button = document.getElementById('paid-by-link');
+    if (!button) return;
+    const picked = document.querySelector('#paid-by-dialog input[name="txn_id"]:checked');
+    button.setAttribute('aria-disabled', picked ? 'false' : 'true');
+  };
+  document.addEventListener('change', (event) => {
+    if (event.target instanceof Element && event.target.matches('#paid-by-dialog input[name="txn_id"]')) syncLink();
+  });
+  document.addEventListener('htmx:load', syncLink);
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('#paid-by-link') : null;
+    if (button && button.getAttribute('aria-disabled') === 'true') event.preventDefault();
+  });
 })();

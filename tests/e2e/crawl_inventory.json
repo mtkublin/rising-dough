@@ -615,6 +615,18 @@
       "via": "Row menu"
     },
     {
+      "kind": "hx-get",
+      "name": "paid by existing\u2026",
+      "target": "/ledger/upcoming/paid-by?planned_id={n}&occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "paid by existing\u2026",
+      "target": "/ledger/upcoming/paid-by?rule_id={n}&occurrence_date={date}",
+      "via": "Row menu"
+    },
+    {
       "destructive": true,
       "kind": "hx-post",
       "name": "delete",

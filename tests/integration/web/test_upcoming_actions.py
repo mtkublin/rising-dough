@@ -120,6 +120,7 @@ def test_recurring_row_menu_not_promoted(client: TestClient, ids: dict[str, int]
         "promote": _link(f"/recurring/{flat}/promote?{q}"),
         "override this month": _link(f"/recurring/{flat}/overrides/new?{q}"),
         "skip this month": {"hx-post": f"/recurring/{flat}/skip?{q}"},
+        "paid by existing…": _link(f"/ledger/upcoming/paid-by?rule_id={flat}&{q}"),
         "edit rule": _link(f"/recurring/{flat}/edit"),
         "open in rules →": {"href": f"/plan/rules?rule={flat}"},
         "cancel": {},
@@ -134,6 +135,9 @@ def test_planned_row_menu_not_promoted_then_promoted(
     assert _menu(client, key) == {
         "promote": _link(f"/planned/{gym}/promote"),
         "edit": _link(f"/planned/{gym}/edit"),
+        "paid by existing…": _link(
+            f"/ledger/upcoming/paid-by?planned_id={gym}&occurrence_date=2026-11-25"
+        ),
         "delete": {"hx-post": f"/planned/{gym}/delete"},
         "cancel": {},
     }

@@ -393,3 +393,36 @@ def hidden_inputs(source: _html.Source, form: Locator) -> dict[str, str]:
         str(i["name"]): str(i.get("value", ""))
         for i in root.find_all("input", attrs={"type": "hidden"})
     }
+
+
+# --- T-LU19: the "paid by existing…" picker -------------------------------------
+paid_by_dialog = by_id("paid-by-dialog")
+paid_by_results = by_id("paid-by-results")
+paid_by_context = by_id("paid-by-ctx")
+paid_by_empty = by_id("paid-by-empty")
+paid_by_error = by_id("paid-by-error")
+paid_by_search = label("find the payment").inside(paid_by_dialog)
+paid_by_link = by_id("paid-by-link")
+
+
+def paid_by_candidates(source: _html.Source) -> list[tuple[str, str, str, str, str]]:
+    """``(date, description, sub, amount, difference)`` of each candidate radio, in list order."""
+    root = _html.resolve_one(source, paid_by_results)
+    out: list[tuple[str, str, str, str, str]] = []
+    for item in root.find_all("label", class_="rd-up-cand"):
+        spans = item.find(class_="rd-up-cand__desc")
+        amount = item.find(class_="rd-up-cand__amt")
+        if not isinstance(spans, Tag) or not isinstance(amount, Tag):
+            raise LookupError("candidate without description or amount")
+        for phone_only in spans.find_all(class_="rd-up-cand__phone-date"):
+            phone_only.decompose()  # the phone repeats the date in the sub line
+        desc, sub = (
+            " ".join(s.get_text(" ").split()) for s in spans.find_all("span", recursive=False)
+        )
+        figure, diff = (
+            " ".join(s.get_text(" ").split()) for s in amount.find_all("span", recursive=False)
+        )
+        date_cell = item.find(class_="rd-up-cand__date")
+        day = " ".join(date_cell.get_text(" ").split()) if isinstance(date_cell, Tag) else ""
+        out.append((day, desc, sub, figure, diff))
+    return out
