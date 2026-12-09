@@ -187,7 +187,6 @@ class PlanRulesView:
     groups: tuple[CadenceGroup, ...]
     ended: tuple[EndedRuleView, ...]
     bar: RulesFilterBar
-    tab_count: int
     filtered: bool
     no_rules: bool
     summary_text: str

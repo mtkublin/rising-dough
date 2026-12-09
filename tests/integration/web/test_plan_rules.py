@@ -148,13 +148,13 @@ def test_tab_is_current_and_the_tab_set_is_complete(
     assert _html.texts(page, plan_rules.tab_links) == [
         "budget",
         "year",
-        "rules 5",
+        "rules",
         "forecast",
         "analytics",
     ]
-    assert _html.resolve_one(page, plan_budget.tab("rules 5"))["aria-current"] == "page"
-    assert _html.resolve_one(page, plan_budget.tab("rules 5"))["href"] == "/plan/rules"
-    assert _html.resolve_one(client.get("/plan?tab=forecast").text, plan_budget.tab("rules 5"))
+    assert _html.resolve_one(page, plan_budget.tab("rules"))["aria-current"] == "page"
+    assert _html.resolve_one(page, plan_budget.tab("rules"))["href"] == "/plan/rules"
+    assert _html.resolve_one(client.get("/plan?tab=forecast").text, plan_budget.tab("rules"))
 
 
 def test_plan_tab_rules_redirects_to_the_route(client: TestClient) -> None:
