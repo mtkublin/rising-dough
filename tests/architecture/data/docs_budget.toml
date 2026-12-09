@@ -62,4 +62,7 @@ claude_md_words = 2131
 # 2026-12-09 T-IE20: +39 words (measured on the merged tree), upgrade dispatch commands in runbooks/drill.md
 # 2026-12-09 T-IE09: +46 words (measured on the branch), invite email copy deck in requirements §6.2 and runbook config note
 # 2026-12-09 T-IE12: +602 words (measured on the merged tree), docs/audits/2026-12-09-invite-email-handoff.md (G31-style acceptance record)
-searchable_docs_words = 69209
+# 2026-12-10 T-IE18: +233 words (measured), runbook Preview section and docs/audits/2026-12-09-invite-email.md
+# 2026-12-10 T-IE18 merge: 69987 measured on the merged tree (feat/invite-email moved: T-IE12 audit record etc.)
+# 2026-12-10 T-IE21: +200 words (measured 70187), audit update, deviation 7 row and runbook preview tweaks
+searchable_docs_words = 70187
