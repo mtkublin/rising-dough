@@ -30,6 +30,8 @@ from budget_planner.repositories import (
 )
 from tests.ui_map import _html, edit_dialogs, ledger
 
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
 USER_ID = 1
 START = date(2026, 1, 1)
 DEC = date(2026, 12, 1)  # the first occurrence after the frozen today (21 nov 2026)

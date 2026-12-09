@@ -32,7 +32,7 @@ from tests.auth_support import seed_login_user
 from tests.ui_map import _html, ledger
 from tests.ui_map.locator import by_id
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("pinned_default_clock")]
 
 USER_ID = 1
 OTHER_ID = 2

@@ -39,6 +39,8 @@ from tests.formula_fx_support import TARGET_CCY, formula_fx_of
 from tests.recurring_support import due_of
 from tests.ui_map import _html, rd_shell as shell
 
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
 USER_ID = 1
 
 

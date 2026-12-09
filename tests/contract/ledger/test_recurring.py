@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -15,6 +16,8 @@ from tests.contract.conftest import covers
 from tests.contract.ledger.support import audit_ops, hx_events, query, rule_form, scalar
 from tests.ui_map import _html, ledger, rd_shell as shell
 from tests.ui_map.locator import by_id, role
+
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 
 Ids = dict[str, int]
 HTMX = {"HX-Request": "true"}
