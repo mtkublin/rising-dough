@@ -42,3 +42,15 @@ def _case_stepped(conn: sqlite3.Connection, world: World) -> None:
     preferences.set_income_anchor_category_id(conn, OTHER_ID, None)
     other = upcoming_range.stepped(conn, OTHER_ID, today, shown, 1)
     assert (other.start, other.end) == (_FOLLOWING, dt.date(2027, 2, 1))
+
+
+@covers("upcoming_range.holding")
+def _case_holding(conn: sqlite3.Connection, world: World) -> None:
+    today = dt.date(2026, 12, 15)
+    mid_december = dt.date(2026, 12, 20)
+    held = upcoming_range.holding(conn, OWNER_ID, today, mid_december)
+    assert (held.start, held.end) == (_NEXT_DUE, _FOLLOWING)
+    preferences.set_income_anchor_category_id(conn, OTHER_ID, None)
+    other = upcoming_range.holding(conn, OTHER_ID, today, mid_december)
+    assert (other.start, other.end) == (dt.date(2026, 12, 1), _FOLLOWING)
+    assert upcoming_range.holding(conn, OWNER_ID, today, mid_december) == held

@@ -1,0 +1,75 @@
+{# fragment: plan/rules-detail. Inputs: row (plan_rules_view.RuleRowView). The expanded rule: settings, the formula terms
+   (formula rules) and the full override history, newest first, consumed ones included. + override and the remove
+   buttons open the existing override dialogs (/recurring/{id}/overrides/new). #}
+<tr class="rd-detail"
+    id="{{ row.detail.expand_id }}"
+    {% if not row.expanded %}hidden{% endif %}>
+  <td colspan="7">
+    <div class="rd-detail__grid rd-detail__grid--rule">
+      <div class="rd-detail__panel">
+        <p class="rd-caption">RULE</p>
+        <dl class="rd-rule-kv">
+          {% for line in row.detail.settings %}
+            <dt class="rd-muted">{{ line.label }}</dt>
+            <dd>
+              {{ line.value }}
+            </dd>
+          {% endfor %}
+        </dl>
+      </div>
+      {% if row.detail.formula %}
+        <div class="rd-detail__panel">
+          <p class="rd-caption">FORMULA</p>
+          {% for term in row.detail.formula %}
+            <p class="rd-formula__line">
+              <span class="rd-formula__sign">{{ term.sign }}</span><span class="rd-num">{{ term.label }}</span><span class="rd-muted rd-formula__of">of</span>
+              {% for name, hue in term.sources %}
+                <span class="rd-chip" {% if hue %}data-color="{{ hue }}"{% endif %}>{{ name }}</span>
+              {% endfor %}
+            </p>
+          {% endfor %}
+          <p class="rd-muted rd-detail__note">{{ row.detail.formula_next }}</p>
+          <a class="rd-link" href="{{ row.detail.upcoming_url }}">see it in upcoming →</a>
+        </div>
+      {% endif %}
+      <div class="rd-detail__panel">
+        <div class="rd-ovr__head">
+          <p class="rd-caption">OVERRIDES · {{ row.detail.overrides|length }}</p>
+          <a class="rd-btn rd-btn--quiet"
+             href="{{ row.detail.new_override_url }}"
+             hx-get="{{ row.detail.new_override_url }}"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">+ override</a>
+        </div>
+        <ul class="rd-ovr__list">
+          {% for ov in row.detail.overrides %}
+            <li class="rd-ovr__item">
+              <span>{{ ov.label }}</span>
+              <span class="rd-ovr__amount rd-num">{{ ov.amount_text }}</span>
+              <span class="rd-ovr__delta rd-num">{{ ov.delta_text }}</span>
+              {% if ov.remove_url %}
+                <a class="rd-btn rd-btn--icon"
+                   href="{{ ov.remove_url }}"
+                   hx-get="{{ ov.remove_url }}"
+                   hx-target="#modal-root"
+                   hx-swap="innerHTML"
+                   aria-label="{{ ov.remove_label }}">
+                  <svg class="rd-icon" aria-hidden="true" focusable="false">
+                    <use href="/static/rd/icons/sprite.svg#icon-close"></use>
+                  </svg>
+                </a>
+              {% else %}
+                <span class="rd-expand-spacer-inline" aria-hidden="true"></span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if row.formula %}
+          <p class="rd-muted rd-detail__note">an override replaces the formula for that month only</p>
+        {% elif row.detail.overrides %}
+          <p class="rd-muted rd-detail__note">newest first · difference against the rule amount</p>
+        {% endif %}
+      </div>
+    </div>
+  </td>
+</tr>
