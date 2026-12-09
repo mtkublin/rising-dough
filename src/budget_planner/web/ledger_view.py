@@ -21,6 +21,7 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import format_figure
+from budget_planner.domain.recurring import RecurringRule
 from budget_planner.services.ledger_totals import (
     signed_effect,
 )
@@ -328,6 +329,8 @@ class DeletedRowView:
     direction_text: str
     amount_text: str
     restore_url: str
+    status: str = ""
+    when: str = ""
 
 
 _DIRECTION_ARROWS: Final[Mapping[str, str]] = MappingProxyType(
@@ -380,3 +383,48 @@ def deleted_category_row(category: Category, *, deleted_at: str) -> DeletedRowVi
         amount_text="",
         restore_url=_restore_url("categories", category.id),
     )
+
+
+def ended_rule_row(rule: RecurringRule, category: Category | None) -> DeletedRowView:
+    """A stopped rule (inactive, not deleted), read-only: ``31 DEC 2025`` or ``stopped``."""
+    ended = (
+        f"{short_date(rule.end_date)} {rule.end_date.year}"
+        if rule.end_date is not None
+        else "stopped"
+    )
+    return DeletedRowView(
+        dom_id=f"ended-rule-{rule.id}",
+        deleted_at="",
+        status="stopped" if rule.end_date is None else "ended",
+        when="" if rule.end_date is None else ended,
+        due_text="",
+        title=_rule_name(rule, category),
+        category_name=category.name if category else "",
+        category_hue=category_hue(category),
+        direction_text="",
+        amount_text="",
+        restore_url="",
+    )
+
+
+def deleted_rule_row(
+    rule: RecurringRule, category: Category | None, *, deleted_at: str
+) -> DeletedRowView:
+    """A soft-deleted rule: name, category chip, when, restore."""
+    return DeletedRowView(
+        dom_id=f"deleted-rule-{rule.id}",
+        deleted_at=deleted_at,
+        status="deleted",
+        when=deleted_at,
+        due_text="",
+        title=_rule_name(rule, category),
+        category_name=category.name if category else "",
+        category_hue=category_hue(category),
+        direction_text="",
+        amount_text="",
+        restore_url=_restore_url("recurring", rule.id),
+    )
+
+
+def _rule_name(rule: RecurringRule, category: Category | None) -> str:
+    return rule.default_description or (category.name if category else "\N{EM DASH}")

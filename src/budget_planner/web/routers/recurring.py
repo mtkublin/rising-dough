@@ -15,6 +15,7 @@ from budget_planner.services import (
     accounts as accounts_service,
     recurring as recurring_svc,
     recurring_formula as formula_svc,
+    recurring_rules,
 )
 from budget_planner.services._promotion import UnsupportedDirectionError, ValidationError
 from budget_planner.services.recurring_formula import FormulaFx
@@ -23,6 +24,7 @@ from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, tod
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.http_headers import HTML_MEDIA_TYPE
 from budget_planner.web.params import (
     ParamError,
     parse_date,
@@ -101,6 +103,28 @@ async def formula_preview(
         posting_category_id=posting_category_id,
     )
     return views.render_formula_result(request, result, target_ccy)
+
+
+@router.post("/{rule_id:int}/restore")
+def restore_rule(
+    rule_id: int,
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Undo a rule's soft-delete from Recently deleted (ADR-0019); ``next_due`` is untouched."""
+    try:
+        recurring_rules.undelete_rule(conn, user_id, rule_id)
+    except LookupError:
+        return not_found_response(request, "recurring rule", rule_id)
+    resp = Response(content="", media_type=HTML_MEDIA_TYPE)
+    trigger(
+        resp,
+        Event.FORECAST_STALE,
+        Event.LEDGER_STALE,
+        toast=toast_payload("success", "Rule restored"),
+    )
+    return resp
 
 
 @router.get("/{rule_id:int}/edit", response_class=HTMLResponse)
