@@ -61,7 +61,7 @@ PAGES: tuple[str, ...] = (
 
 # Extra tab views of a page route, crawled as pages in their own right. A view
 # is a query-string variant users open; its path must be in PAGES.
-VIEWS: tuple[str, ...] = ("/plan?tab=year",)
+VIEWS: tuple[str, ...] = ("/plan?tab=year", "/ledger?view=upcoming")
 
 # GET routes deliberately not crawled as pages: htmx fragments, forms opened
 # from a page control (reached through that control), downloads, and auth

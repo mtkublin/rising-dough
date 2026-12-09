@@ -111,7 +111,7 @@ def test_valid_month_is_still_honoured(client: TestClient) -> None:
         "/plan?tab=forecast",
         "/plan?tab=analytics&period=year",
         "/plan?tab=analytics&period=trailing-12",
-        "/ledger?view=planned",
+        "/ledger?view=upcoming",
         "/today?window=7",
         "/today?window=all",
         "/add?when=planned",

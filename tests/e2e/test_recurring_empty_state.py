@@ -30,8 +30,8 @@ def _seed(base_url: str, page: Page) -> None:
 
 
 def _open_repeats(page: Page, base_url: str) -> None:
-    page.goto(f"{base_url}/ledger?view=recurring")
-    empty = role("link", "[ new entry ]", exact=True).inside(ledger.view_table("recurring"))
+    page.goto(f"{base_url}/ledger?view=upcoming&all=1")
+    empty = role("link", "[ new entry ]", exact=True).inside(ledger.view_table("upcoming"))
     to_playwright(page, empty).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     to_playwright(page, entries.tab_repeats).click()
@@ -50,7 +50,7 @@ def test_empty_recurring_new_entry_saves_into_the_page(
     fill_stable(to_playwright(page, entries.hero_amount), "50.00")
     save_entry(page, "repeats")
     assert db_probe.scalar(db_path, "SELECT day_of_month FROM recurring_rules") == 6
-    rows = to_playwright(page, ledger.view_table("recurring"))
+    rows = to_playwright(page, ledger.view_table("upcoming"))
     expect(rows).to_be_visible()
     expect(rows).to_contain_text("50.00")
 

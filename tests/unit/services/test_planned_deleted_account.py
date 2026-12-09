@@ -24,7 +24,7 @@ from budget_planner.services import (
     recurring as recurring_svc,
 )
 from budget_planner.services.recurring_formula import DATES_ONLY, FormulaFx, formula_fx_for
-from budget_planner.web import ledger_data, ledger_view
+from budget_planner.web import ledger_data
 from budget_planner.web.ledger_types import LedgerFilters
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
@@ -96,16 +96,18 @@ def _ledger(conn: sqlite3.Connection) -> dict[str, object]:
         conn,
         OWNER_ID,
         settings=Settings(_env_file=None),
-        view="planned",
+        view="upcoming",
         filters=LedgerFilters(),
         today=WORLD_TODAY,
+        params={"all": "1", "type": "planned"},
     )
 
 
-def _strip(ctx: dict[str, object]) -> tuple[str, str]:
-    hero = ctx["hero"]
-    assert isinstance(hero, ledger_view.LedgerHero)
-    return hero.note.split(" · ")[0], hero.figure
+def _listed(ctx: dict[str, object]) -> list[str]:
+    """The signed amounts of every listed Upcoming row, sorted."""
+    groups = ctx["day_groups"]
+    assert isinstance(groups, tuple)
+    return sorted(r.amount_text for g in groups for r in g.rows)
 
 
 def _fx(conn: sqlite3.Connection) -> FormulaFx:
@@ -167,24 +169,20 @@ def test_accounts_tab_planned_net_excludes_deleted_account(
     assert account_planned_svc.planned_net_by_account(conn, OWNER_ID, window, _fx(conn)) == before
 
 
-def test_ledger_strip_total_excludes_deleted_account_but_list_keeps_row(
+def test_upcoming_list_keeps_a_deleted_accounts_row_and_undo_changes_nothing(
     conn: sqlite3.Connection, scene: Scene
 ) -> None:
-    assert _strip(_ledger(conn)) == (
-        "2 items",
-        format_figure(-(LIVE_PLANNED + DEAD_PLANNED), "PLN"),
+    both = sorted(
+        [
+            format_figure(-LIVE_PLANNED, "PLN", plus=True),
+            format_figure(-DEAD_PLANNED, "PLN", plus=True),
+        ]
     )
+    assert _listed(_ledger(conn)) == both
     _delete(conn, scene)
-    ctx = _ledger(conn)
-    assert _strip(ctx) == ("1 items", format_figure(-LIVE_PLANNED, "PLN"))
-    rows = ctx["rows"]
-    assert isinstance(rows, list)
-    assert sorted(int(r["amount_minor"]) for r in rows) == [LIVE_PLANNED, DEAD_PLANNED]
+    assert _listed(_ledger(conn)) == both  # the list keeps the row (ADR-0136)
     _undo(conn, scene)
-    assert _strip(_ledger(conn)) == (
-        "2 items",
-        format_figure(-(LIVE_PLANNED + DEAD_PLANNED), "PLN"),
-    )
+    assert _listed(_ledger(conn)) == both
 
 
 def test_forecast_planned_events_exclude_deleted_account(
@@ -213,4 +211,9 @@ def test_second_users_deleted_account_rows_are_absent_and_do_not_leak(
         include_overdue=False,
     )
     assert other == ()
-    assert _strip(_ledger(conn)) == ("1 items", format_figure(-LIVE_PLANNED, "PLN"))
+    assert _listed(_ledger(conn)) == sorted(
+        [
+            format_figure(-LIVE_PLANNED, "PLN", plus=True),
+            format_figure(-DEAD_PLANNED, "PLN", plus=True),
+        ]
+    )

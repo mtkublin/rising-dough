@@ -20,7 +20,7 @@ from tests.ui_map.locator import to_playwright
 
 pytestmark = pytest.mark.e2e
 
-PAGES = ["/today", "/ledger", "/ledger?tab=planned", "/plan", "/accounts"]
+PAGES = ["/today", "/ledger", "/ledger?view=upcoming", "/plan", "/accounts"]
 
 
 @pytest.mark.parametrize("path", PAGES)

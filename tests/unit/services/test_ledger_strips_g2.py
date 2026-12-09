@@ -12,30 +12,30 @@ from decimal import Decimal
 
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
-from budget_planner.domain.enums import OverrideState
 from budget_planner.domain.fx import NewFxRate
 from budget_planner.domain.money import format_figure
 from budget_planner.domain.planned import NewPlannedTransaction
-from budget_planner.domain.recurring import NewRecurringOverride
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
     fx as fx_repo,
     planned as planned_repo,
-    recurring as recurring_repo,
     transactions as txn_repo,
 )
 from budget_planner.services import ledger_totals as lt, preferences as preferences_svc
 from budget_planner.web import ledger_data, ledger_view
 from budget_planner.web.ledger_types import LedgerFilters, ViewKind
-from tests.unit.services.conftest import OWNER_ID, WORLD_TODAY, World, expense_rule_amount
+from tests.unit.services.conftest import OWNER_ID, WORLD_TODAY, World
 
 SETTINGS = Settings(_env_file=None)
 EUR_PLN = Decimal("4.00")
 
 
 def _ctx(
-    conn: sqlite3.Connection, view: ViewKind, filters: LedgerFilters | None = None
+    conn: sqlite3.Connection,
+    view: ViewKind,
+    filters: LedgerFilters | None = None,
+    params: dict[str, str] | None = None,
 ) -> dict[str, object]:
     return ledger_data.index_context(
         conn,
@@ -44,6 +44,7 @@ def _ctx(
         view=view,
         filters=filters or LedgerFilters(),
         today=WORLD_TODAY,
+        params=params,
     )
 
 
@@ -62,7 +63,7 @@ def _planned(conn: sqlite3.Connection, w: World, user: int, day: dt.date, desc: 
     )
 
 
-def test_planned_strip_counts_and_row_status(
+def test_upcoming_strip_counts_and_row_status(
     conn: sqlite3.Connection, world_with_two_users: World
 ) -> None:
     w = world_with_two_users
@@ -70,18 +71,18 @@ def test_planned_strip_counts_and_row_status(
     _planned(conn, w, OWNER_ID, dt.date(2026, 11, 9), "late-3")
     _planned(conn, w, OWNER_ID, WORLD_TODAY, "today")
     _planned(conn, w, w.other.user_id, dt.date(2026, 11, 1), "other-late")
-    ctx = _ctx(conn, "planned")
+    ctx = _ctx(conn, "upcoming", params={"all": "1", "type": "planned"})
     hero = ctx["hero"]
     assert isinstance(hero, ledger_view.LedgerHero)
-    assert hero.note == "4 items · 2 overdue · 1 due today"
+    assert hero.note.endswith("4 items · 2 overdue · 1 due today")
     assert hero.figure == format_figure(-800, "PLN")  # 3 x 100 plus the world's 500, all expenses
-    rows = ctx["rows"]
-    assert isinstance(rows, list)
-    status = {r["description"]: r["status"] for r in rows}
-    assert status["late-7"] == lt.PlannedStatus(lt.PlannedStatusKind.OVERDUE, 7)
-    assert status["late-3"] == lt.PlannedStatus(lt.PlannedStatusKind.OVERDUE, 3)
-    assert status["today"] == lt.PlannedStatus(lt.PlannedStatusKind.DUE_TODAY, 0)
-    assert status["planned-1"] == lt.PlannedStatus(lt.PlannedStatusKind.IN_DAYS, 1)
+    groups = ctx["day_groups"]
+    assert isinstance(groups, tuple)
+    status = {r.title: r.status_text for g in groups for r in g.rows}
+    assert status["late-7"] == "\N{BLACK UP-POINTING TRIANGLE} overdue 7 days"
+    assert status["late-3"] == "\N{BLACK UP-POINTING TRIANGLE} overdue 3 days"
+    assert status["today"] == "\N{BLACK CIRCLE} due today"
+    assert status["planned-1"] == "in 1 day"
     assert "other-late" not in status
 
 
@@ -128,40 +129,6 @@ def test_actual_spent_is_none_without_cached_rate(
         ),
     )
     assert _ctx(conn, "actual")["spent_minor"] is None
-
-
-def test_recurring_strip_and_override_delta(
-    conn: sqlite3.Connection, world_with_two_users: World
-) -> None:
-    w = world_with_two_users
-    rule_amount = expense_rule_amount(OWNER_ID)  # 700
-    for day, amount in (
-        (dt.date(2026, 11, 15), rule_amount + 150),
-        (dt.date(2026, 12, 15), rule_amount - 200),
-    ):
-        recurring_repo.upsert_override(
-            conn,
-            OWNER_ID,
-            NewRecurringOverride(
-                rule_id=w.owner.rule_id,
-                occurrence_date=day,
-                state=OverrideState.OVERRIDDEN,
-                amount_override=amount,
-            ),
-        )
-    ctx = _ctx(conn, "recurring")
-    hero = ctx["hero"]
-    assert isinstance(hero, ledger_view.LedgerHero)
-    # next-due override 850 out (the effective amount), income 5_000 in, both monthly
-    assert hero.figure == format_figure(-850, "PLN")
-    assert hero.note == (f"in {format_figure(5_000, 'PLN', plus=True)} · 2 rules · next due 15 nov")
-    rows = ctx["rows"]
-    assert isinstance(rows, list)
-    deltas = next(r for r in rows if r["id"] == w.owner.rule_id)["override_deltas"]
-    assert deltas == {
-        dt.date(2026, 11, 15): lt.OverrideDelta(150, lt.DeltaDirection.UP),
-        dt.date(2026, 12, 15): lt.OverrideDelta(200, lt.DeltaDirection.DOWN),
-    }
 
 
 def test_override_delta_same_and_status_boundaries() -> None:

@@ -158,7 +158,7 @@ def test_txn_edit_dialog_closes_and_row_updates(live_server: tuple[str, Path], p
 def test_ledger_planned_promote_closes(live_server: tuple[str, Path], page: Page) -> None:
     base_url, db_path = live_server
     _planned(base_url, page, _seed(base_url, db_path, page))
-    page.goto(_ledger(base_url, "planned"))
+    page.goto(f"{base_url}/ledger?view=upcoming&all=1")
     assert page.evaluate("typeof window.htmx") == "object"
     to_playwright(
         page, ledger.planned_promote(db_probe.planned_id(db_path, "edit-planned"))

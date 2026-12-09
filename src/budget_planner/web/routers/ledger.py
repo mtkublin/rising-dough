@@ -35,7 +35,13 @@ def index(
     view = query_view(request.query_params.get("view"))
     filters = ledger_data.parse_filters(request)
     ctx = ledger_data.index_context(
-        conn, user_id, settings=settings, view=view, filters=filters, today=today
+        conn,
+        user_id,
+        settings=settings,
+        view=view,
+        filters=filters,
+        today=today,
+        params=request.query_params,
     )
     return render_context(request, "pages/ledger/index.html", ctx)
 
