@@ -27,7 +27,7 @@ Canvas URL, spec path, package name, `kind` and `base`, worktree path and branch
 - Never edit `docs/design/rising-dough-frontend/`, `rising-dough-goals-starter/` or `docs/design/system/`; a needed base change is a `QUESTIONS` item.
 - Never change or delete an existing claude.ai artifact.
 - The package is regenerated whole on a re-run; do not hand-patch an earlier delivery's files without re-running the full check.
-- Autonomous; questions go in the report, not mid-run.
+- Autonomous; questions go in the report, not mid-run. Step 10 at exit 0 is acceptance: the dispatcher accepts the package without an operator stop ([ADR-0179](../../docs/adr/0179-fewer-operator-stops-handoffs-baselines-releases.md) §1); never widen a tolerance to get there.
 - Your tools: Read, Edit, Write, Grep, Glob, Bash, Artifact.
 - Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 

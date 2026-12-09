@@ -68,7 +68,7 @@ Before drawing, give 1 to 3 directions in chat, each in a few lines: what change
 
 ## Step 6: hand off to the builder
 
-When the operator says build it, dispatch the `handoff-builder` agent (`.claude/agents/handoff-builder.md`) in its own worktree with: the canvas URL, the spec path, the package name, `kind` and `base`, and the scratch directory for artboard references. Its DoD is `just check-handoff`; relay its report block to the operator. Package-to-Jinja is a later, separate step (`implementer` + `visual-auditor`, ADR-0150).
+Once the canvas is agreed and the spec written from it (you approve that spec; no second operator stop), dispatch the `handoff-builder` agent (`.claude/agents/handoff-builder.md`) in its own worktree with: the canvas URL, the spec path, the package name, `kind` and `base`, and the scratch directory for artboard references. Its DoD is `just check-handoff`. A `DONE` with `--render --parity` at exit 0 is accepted by you, not the operator ([ADR-0179](../../../docs/adr/0179-fewer-operator-stops-handoffs-baselines-releases.md) §1); relay its report block. A tolerance exception or a changed intent still goes to the operator. Package-to-Jinja is a later, separate step (`implementer` + `visual-auditor`, ADR-0150).
 
 ## Finish
 
