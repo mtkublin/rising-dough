@@ -43,4 +43,5 @@ claude_md_words = 2131
 # 2026-12-09 T-MT45: merged T-MT43; re-measured on the merged tree
 # 2026-12-09 T-MT44: +188 words, docs/audits/2026-12-09-rules-tab-count.md (G31 record, deleted at release)
 # 2026-12-09 T-MT44 UI review: +108 words, ## UI review section in the same audit record
-searchable_docs_words = 63971
+# 2026-12-09 post-340 (T-MT47 scribe, v3.4.1): +58 words, v3.4.1 changelog line; measured on the branch, 63971 -> 64029
+searchable_docs_words = 64029

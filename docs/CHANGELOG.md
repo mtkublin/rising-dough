@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2026-12-09 v3.4.1: post-v3.4.0 fixes: Plan › Rules colours every category incl. custom hex and formula-source hues (#539); Plan rules tab without the count (#540); Ledger › Upcoming formula disclosure removed, derivation lives in Plan › Rules (#541, F3.12e); a day-of-month edit keeps already-promoted slots in Upcoming at the transaction's date and re-anchors next_due (#542, F3.2/F3.8); no migrations.
 - 2026-12-08 v3.3.4: release drill fails closed when its stages are skipped (#475); first release on the ADR-0177 CI shape, contains v3.3.3; no migrations.
 - 2026-12-08 v3.3.3: CI shape (ADR-0177): one pr.yml with the single required pr-gate, sharded pytest and e2e sharded from real timing data with per-test e2e packing and a `just shard-data` generator (#461, #469), drill only at release inside release.yml (lean, always torn down), shifted clock on main push and nightly, shared drill and setup actions with the DRY guard G35, heavy-lock signal fix in scripts/ci (#470); one app fix (startup no longer exits when a setup token is set and no admin exists, explore drills), no migrations. Not deployed: its release drill skipped every stage (fixed in v3.3.4).
 - 2026-12-07 v3.3.2: payday fixes: the period resets on the planned payday (ADR-0176) and forecast rows are pay periods with a netted planned budget; unpromoted items due today counted; recurring skip/promote tied to the occurrence date with confirms; no migrations.
