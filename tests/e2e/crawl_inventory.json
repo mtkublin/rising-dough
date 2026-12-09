@@ -1246,7 +1246,7 @@
     },
     {
       "kind": "popover",
-      "name": "2026 \u25be",
+      "name": "{year} \u25be",
       "target": "#period-year"
     },
     {
@@ -1264,21 +1264,9 @@
     },
     {
       "kind": "link",
-      "name": "2025",
+      "name": "{year}",
       "target": "/plan?tab=year&year={n}",
-      "via": "2026 \u25be"
-    },
-    {
-      "kind": "link",
-      "name": "2026",
-      "target": "/plan?tab=year&year={n}",
-      "via": "2026 \u25be"
-    },
-    {
-      "kind": "link",
-      "name": "2027",
-      "target": "/plan?tab=year&year={n}",
-      "via": "2026 \u25be"
+      "via": "{year} \u25be"
     }
   ],
   "/settings": [

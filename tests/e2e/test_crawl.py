@@ -283,7 +283,10 @@ def test_known_bug(
 def test_normalise_month_label() -> None:
     """The period-picker trigger label must not leak the current month (T-UR108)."""
     assert normalise_name("December 2026 \u25be") == "{month} \u25be"
-    assert normalise_name("2026 \u25be") == "2026 \u25be"
+    assert normalise_name("2026 \u25be") == "{year} \u25be"
+    assert normalise_name("2027 \u25be") == "{year} \u25be"
+    assert normalise_name("2026") == "{year}"
+    assert normalise_name("Paid in 2026") == "Paid in 2026"
     assert normalise_name("Jan") == "Jan"
 
 

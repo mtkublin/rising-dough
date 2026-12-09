@@ -139,6 +139,9 @@ _MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _MONTH = re.compile(r"\d{4}-\d{2}(?!\d)")
 _MONTH_YEAR = re.compile(rf"{_MONTHS}\.? \d{{4}}")
+# The year-picker trigger ("2026 ▾") and its bare-year options ("2026") move with the calendar.
+_YEAR_PICKER = re.compile(r"\b(19|20)\d{2}\b(?= ▾)")
+_YEAR_OPTION = re.compile(r"(19|20)\d{2}")
 # The redesigned pages upper-case dates ("29 NOV"), so match the month name case-insensitively.
 _DAY_MONTH = re.compile(rf"\b\d{{1,2}} {_MONTHS}\b|\b{_MONTHS} \d{{1,2}}\b", re.IGNORECASE)
 _HANDLE = re.compile(r"/sessions/[0-9a-f]{16}")
@@ -156,8 +159,11 @@ def normalise_target(target: str) -> str:
 
 
 def normalise_name(name: str) -> str:
+    if _YEAR_OPTION.fullmatch(name):
+        return "{year}"
     out = _DATE.sub("{date}", name)
     out = _MONTH_YEAR.sub("{month}", out)
+    out = _YEAR_PICKER.sub("{year}", out)
     return _DAY_MONTH.sub("{day}", out)
 
 
