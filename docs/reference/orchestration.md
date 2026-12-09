@@ -48,10 +48,11 @@ Current rules. The run lifecycle (ledger, watcher, DONE means pushed, tiered rev
 ## Hook enforcement (`scripts/ci/agent_guard.py`, `.claude/settings.json`)
 
 - `pre-tool` acts only for the six roles: denies `-n` other than 0/1/2; foreground waits (`sleep` over 30 s, `until`/`while` sleep loops, `gh run watch`) unless `run_in_background: true`; implementer suites, directory runs, whole-e2e runs and a fifth local e2e-file run; any suite, directory or e2e run for reviewer, visual-auditor, scribe, explorer. `tests/architecture` and `tests/ui_map` directories count as single files (ADR-0150 amendment 2026-11-25 §1, §2).
-- Runtime budget per role (active minutes, idle gap capped at 15): implementer 60, tester 60, visual-auditor 45, reviewer 30, scribe 20, explorer 20. Past it: commit what is green, report `PARTIAL` (same amendment, §3).
-- `stop` hook: an orchestrator session must end its last message with `RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused <operator asked> | done`; the second stop in a row passes (§4).
+- Runtime budget per role (active minutes, idle gap max 15): implementer 60, tester 60, visual-auditor 45, reviewer 30, scribe 20, explorer 20. Past it: commit what is green, report `PARTIAL` (same amendment, §3).
+- `stop` hook: an orchestrator session must end its last message with `RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused <operator asked> | done`; a second stop passes (§4).
 - The guard fails open and is a guardrail, not a security boundary; a suite run disguised past it is guard-gaming for the reviewer (§6).
-- Worktree git: a denied `cd <path> && git <args>` names the `git -C <path> <args>` command to use (T-OR06); every deny reason is copy-ready (T-OR07); a `SubagentStop` hook checks the report block once (T-OR08); main-thread rules for the orchestrator (T-OR09).
+- Worktree git: a denied `cd <path> && git <args>` names the `git -C <path> <args>` command to use (T-OR06); every deny reason is copy-ready (T-OR07); a `SubagentStop` hook checks the report block once (T-OR08); main-thread rules (T-OR09).
+- Also dispatchable: `ui-reviewer`, `handoff-builder`, `fork`.
 - A role agent's single-pytest-file command is plain: no `2>&1`, pipes, `&&` or `cd ... &&` before pytest (ADR-0150 amendment 2026-11-26 item 3).
 
 ## Run discipline
