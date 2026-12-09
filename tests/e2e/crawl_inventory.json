@@ -810,6 +810,11 @@
     },
     {
       "kind": "link",
+      "name": "rules 1",
+      "target": "/plan/rules"
+    },
+    {
+      "kind": "link",
       "name": "settings",
       "target": "/settings"
     },
@@ -992,6 +997,11 @@
       "kind": "link",
       "name": "plan",
       "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "rules 1",
+      "target": "/plan/rules"
     },
     {
       "kind": "link",
