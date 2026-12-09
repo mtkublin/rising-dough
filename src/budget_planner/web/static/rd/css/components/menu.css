@@ -169,3 +169,8 @@
     width: var(--size-menu);
   }
 }
+
+/* Row menu trigger: ring drawn inside the button so list containers do not clip it. */
+[data-js="row-menu"]:focus-visible {
+  outline-offset: calc(var(--focus-offset) * -1);
+}
