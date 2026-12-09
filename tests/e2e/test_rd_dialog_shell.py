@@ -228,7 +228,10 @@ def test_removed_trigger_falls_back_to_main_not_body(journey: Journey) -> None:
     )
     journey.page.keyboard.press("Escape")
     _loc(journey, d.dev_standard).wait_for(state="hidden")
-    assert journey.page.evaluate("() => document.activeElement.id") == "main"
+    # The close event is queued after the dialog hides, so poll instead of reading once.
+    journey.page.wait_for_function(
+        "() => document.activeElement && document.activeElement.id === 'main'"
+    )
 
 
 def test_escape_on_the_form_dialog_returns_focus_to_its_trigger(journey: Journey) -> None:
