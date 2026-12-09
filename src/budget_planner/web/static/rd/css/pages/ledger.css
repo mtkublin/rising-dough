@@ -582,13 +582,13 @@
 /* Filter bar on Upcoming: four selects and a search, no date fields (the range bar owns the range) */
 @media (width >= 48rem) {
   .rd-filters--upcoming {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (width >= 90rem) {
   .rd-filters--upcoming {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+    grid-template-columns: minmax(var(--track-min-lg), 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
   }
 }
 
