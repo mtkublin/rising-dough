@@ -204,6 +204,16 @@ search = ["MailSender", "MailMessage", "send_mail", "smtp", "email_enabled"]
 banned = ["*send_mail*", "*smtplib*"]
 
 [[row]]
+concept = "Invite email rendering"
+module = "adapters/mail/render.py"
+symbol = "JinjaInviteRenderer"
+status = "exists"
+finding = "T-IE14"
+epic = "IE"
+search = ["InviteMailRenderer", "RenderedMail", "invite.txt", "invite.html"]
+banned = ["*render_invite_mail*", "*invite_email_body*"]
+
+[[row]]
 concept = "Due-date status (in N days, due today, overdue) and override delta"
 module = "services/ledger_totals.py"
 symbol = "planned_status"
