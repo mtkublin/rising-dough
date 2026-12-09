@@ -26,6 +26,7 @@ from budget_planner.services.ledger_totals import (
     override_delta,
     signed_effect,
 )
+from budget_planner.web.ledger_view import due_text
 from budget_planner.web.view_models import MONTH_SHORT, HeroFit, hero_fit
 
 RULES_URL: Final = "/plan/rules"
@@ -36,7 +37,6 @@ _TRANSIT_GLYPH: Final = "\N{RIGHTWARDS ARROW OVER LEFTWARDS ARROW}"
 _REPEAT: Final = "\N{ANTICLOCKWISE OPEN CIRCLE ARROW}"
 _OVERDUE: Final = "\N{BLACK UP-POINTING TRIANGLE}"
 _MINUS: Final = "\N{MINUS SIGN}"
-_WEEKDAYS: Final = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 CADENCE_ORDER: Final = (Cadence.MONTHLY, Cadence.QUARTERLY, Cadence.YEARLY)
 _DIRECTION_LABELS: Final = (
     (Direction.EXPENSE, "expense"),
@@ -199,7 +199,7 @@ def _rule_hue(category: Category | None) -> str:
 
 def next_text(due: date, today: date) -> str:
     """``sun 01 nov``; the year follows once it is not the current one."""
-    text = f"{_WEEKDAYS[due.weekday()]} {due.day:02d} {MONTH_SHORT[due.month - 1].lower()}"
+    text = due_text(due)
     return text if due.year == today.year else f"{text} {due.year}"
 
 

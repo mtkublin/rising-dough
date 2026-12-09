@@ -226,5 +226,6 @@ def page_context(
         **plan_data.base_context("rules", today, settings.base_currency, picked),
         "nav_current": "plan",
         "rules": page,
+        "new_entry_url": "/add?when=repeats&dialog=1",  # Rules adds a repeating entry (T-LU23)
         "rules_count": page.tab_count,
     }

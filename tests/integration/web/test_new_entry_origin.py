@@ -74,6 +74,8 @@ def test_rules_new_rule_and_empty_state_open_repeats(client: TestClient) -> None
     assert _hrefs(html, role("link", "+ new rule", exact=True)) == [_entry("repeats")]
     empty = role("link", "[ new entry ]", exact=True).inside(by_id("rules-results"))
     assert _hrefs(html, empty) == [_entry("repeats")]
+    assert _hrefs(html, rd_shell.new_entry) == [_entry("repeats")]
+    assert _hrefs(html, rd_shell.tabbar_new_entry) == [_entry("repeats")]
 
 
 @pytest.mark.parametrize("page", ["/today", "/ledger", "/ledger?view=actual"])

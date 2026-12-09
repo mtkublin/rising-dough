@@ -988,7 +988,7 @@
     {
       "kind": "hx-get",
       "name": "[ new entry ]",
-      "target": "/add?when=happened&dialog={n}"
+      "target": "/add?when=repeats&dialog={n}"
     },
     {
       "kind": "link",
