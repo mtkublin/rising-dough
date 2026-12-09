@@ -571,6 +571,52 @@ def test_overlay_pay_period_across_month_boundary_counts_once(conn: sqlite3.Conn
     assert sum(e.amount_minor for e in events) == -3_100
 
 
+def test_overlay_short_cadence_covers_the_horizon_tail(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    preferences_svc.set_income_anchor_category_id(conn, OWNER_ID, env.income_cat)
+    for due in (date(2026, 11, 5), date(2026, 11, 19), date(2026, 12, 3), date(2026, 12, 17)):
+        _plan(conn, OWNER_ID, due, env.income_cat, env.a1, amount=5_000)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 11, 20),
+        end_date=date(2026, 12, 31),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    assert max(e.on_date for e in events) == date(2026, 12, 31)
+    assert min(e.on_date for e in events) == date(2026, 11, 21)
+    by_period: dict[bool, int] = {}
+    for e in events:
+        by_period[e.on_date < date(2026, 12, 3)] = (
+            by_period.get(e.on_date < date(2026, 12, 3), 0) + e.amount_minor
+        )
+    assert by_period[True] == -3_100  # 11-21..12-02 is the rest of one period, counted once
+
+
+def test_overlay_year_end_horizon_exact_amounts(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 12, 29),
+        end_date=date(2027, 1, 3),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    assert [(e.on_date, e.amount_minor) for e in events] == [
+        (date(2026, 12, 30), -1_550),
+        (date(2026, 12, 31), -1_550),
+        (date(2027, 1, 1), -1_033),
+        (date(2027, 1, 2), -1_033),
+        (date(2027, 1, 3), -1_034),
+    ]
+
+
 def test_distribute_overlay_exact_events() -> None:
     evs = forecast_overlay.distribute_overlay(
         unaccounted_minor=10,
