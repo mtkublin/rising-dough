@@ -54,4 +54,4 @@ claude_md_words = 2131
 # 2026-12-09 T-MT40: +223 words (measured on the merged tree), docs/audits record for the focus-ring UI review
 # 2026-12-09 T-MT40 UI review: +110 words, the ## UI review section of the same record (deleted at release)
 # 2026-12-09 maint-1209: merged origin/main (post-340); re-measured on the merged tree
-searchable_docs_words = 66078
+searchable_docs_words = 66151
