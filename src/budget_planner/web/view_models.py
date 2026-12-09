@@ -392,6 +392,12 @@ def day_month(day: date) -> str:
     return f"{day.day} {MONTH_SHORT[day.month - 1].lower()}"
 
 
+def day_month_upper(day: date, *, padded: bool) -> str:
+    """``07 NOV`` (row dates, padded) or ``7 NOV`` (the period caption): the Today display date."""
+    number = f"{day.day:02d}" if padded else str(day.day)
+    return f"{number} {MONTH_SHORT[day.month - 1].upper()}"
+
+
 def period_note(month: int, start: date, end: date) -> str:
     """Picker note ``oct = 7 oct -> 7 nov``: the month's income-to-income range."""
     return f"{MONTH_SHORT[month - 1].lower()} = {day_month(start)} \u2192 {day_month(end)}"

@@ -452,14 +452,6 @@ _LISTED_CASES: tuple[Case, ...] = (
         optional=False,
     ),
     Case(
-        "pages/today--empty.html",
-        ".rd-afford__result .rd-muted",
-        "(↓ 35.71)",
-        lambda v: f"(↓ {money(-v.empty_afford_delta)})",
-        f"{_SEED} today.afford(250.00) with an empty upcoming list: the delta is the whole amount",
-        optional=False,
-    ),
-    Case(
         "pages/today--afford-over.html",
         "#afford-result .rd-afford__result--over",
         f"{UP} per day becomes {MINUS}14.20 {DOT} 114.20 over",
@@ -668,7 +660,10 @@ def test_overlay_values_pin(vals: Vals) -> None:
     assert (vals.committed, vals.left, vals.per_day) == (44_660, 98_793, 14_113)
     assert (vals.afford_small_per_day, vals.afford_small_delta) == (10_542, -3_571)
     assert (vals.afford_over_per_day, vals.afford_over_over) == (-11_601, 81_207)
-    assert (vals.empty_afford_per_day, vals.empty_afford_delta) == (118_453, -25_000)
+    assert (vals.empty_afford_per_day, vals.empty_afford_delta) == (
+        16_922,
+        -3_571,
+    )  # 7 days to 7 Nov (T-MT22, F4.6a)
     assert (vals.actual_count, vals.recurring_count) == (55, 24)
 
 

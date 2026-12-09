@@ -1,4 +1,4 @@
-"""Advisory browser jobs run on a frontend PR and weekly on main (T-CS12, ADR-0177 section 3)."""
+"""Firefox/WebKit e2e run on a frontend PR (required via pr-gate, T-UR40) and weekly on main."""
 
 from __future__ import annotations
 
@@ -25,26 +25,35 @@ def test_pr_runs_browsers_and_perf_as_frontend_only_jobs() -> None:
     assert jobs["e2e-browsers"]["uses"] == "./.github/workflows/e2e.yml"
     assert jobs["e2e-browsers"]["with"]["browsers"] is True
     assert jobs["e2e-browsers"]["with"]["browsers_only"] is True
-    assert "fail_on_error" not in jobs["e2e-browsers"]["with"]
+    assert jobs["e2e-browsers"]["with"]["fail_on_error"] is True
     assert "needs.changes.outputs.frontend == 'true'" in jobs["e2e-browsers"]["if"]
     assert "needs.changes.outputs.frontend == 'true'" in jobs["a11y-perf"]["if"]
 
 
-def test_pr_gate_needs_exactly_the_required_jobs_and_no_advisory_job() -> None:
+def test_pr_gate_needs_exactly_the_required_jobs_and_not_the_advisory_perf_job() -> None:
     needs = _load("pr.yml")["jobs"]["pr-gate"]["needs"]
 
-    assert sorted(needs) == ["changes", "ci", "e2e", "security", "terraform", "visual"]
-    assert "e2e-browsers" not in needs
+    assert sorted(needs) == [
+        "changes",
+        "ci",
+        "e2e",
+        "e2e-browsers",
+        "security",
+        "terraform",
+        "visual",
+    ]
     assert "a11y-perf" not in needs
 
 
-def test_e2e_browsers_job_is_conditional_and_advisory() -> None:
+def test_e2e_browsers_job_is_conditional_and_required_when_fail_on_error() -> None:
     wf = _load("e2e.yml")
     job = wf["jobs"]["e2e-browsers"]
 
     assert wf[True]["workflow_call"]["inputs"]["browsers"]["default"] is True
     assert job["if"] == "${{ inputs.browsers }}"
     assert job["continue-on-error"] == "${{ !inputs.fail_on_error }}"
+    assert job["name"] == "tests/e2e (${{ matrix.browser }}, Playwright container)"
+    assert job["strategy"]["matrix"]["browser"] == ["firefox", "webkit"]
 
 
 def test_axe_sweep_runs_in_the_chromium_shards_not_a_separate_job() -> None:

@@ -34,8 +34,6 @@ from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import round_div
 from budget_planner.domain.periods import (
     MONTHS_IN_YEAR,
-    PeriodWindow,
-    clamp_day,
     month_bounds,
     next_month_start,
     shift_month,
@@ -59,7 +57,7 @@ from budget_planner.services.budget_lines import (
 )
 from budget_planner.services.pay_periods import (
     PickerMonth,
-    anchor_day_for_picker,
+    picked_month_window,
     resolve_anchor,
     resolve_period_start,
 )
@@ -508,7 +506,7 @@ def month_summary_for_picker(
     The fiscal cycle uses the live anchor-window math. Any other month is
     shown over ``[anchor_day(month), anchor_day(month+1))`` with the day
     clamped per month (never capped at 28), committed zeroed (future: nothing
-    scheduled; past: already actuals) and spent clamped to that calendar month.
+    scheduled; past: already actuals) and spent summed over that same window (F4.6a).
     """
     year, month = picked.year, picked.month
     summarise = functools.partial(
@@ -522,14 +520,10 @@ def month_summary_for_picker(
     )
     if picked.is_fiscal:
         return summarise(today=today)
-    month_first, month_last = month_bounds(year, month)
+    month_last = month_bounds(year, month)[1]
     ref = today.replace(year=year, month=month, day=min(today.day, month_last.day))
-    summary = summarise(today=ref, period_window=(month_first, month_last))
-    anchor_day = anchor_day_for_picker(conn, user_id)
-    window = PeriodWindow(
-        start=clamp_day(year, month, anchor_day),
-        end=clamp_day(picked.next_year, picked.next_month, anchor_day),
-    )
+    window = picked_month_window(conn, user_id, picked)
+    summary = summarise(today=ref, period_window=(window.start, window.last_day))
     days_left = window.length_days if window.end > today else 0
     totals = dataclasses.replace(
         summary.totals,

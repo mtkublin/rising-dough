@@ -78,13 +78,12 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       ref: ${{ inputs.ref }}
-      # Chromium shards only; the advisory browsers run in `e2e-browsers` below (T-CS34).
+      # Chromium shards only; the Firefox and WebKit jobs run in `e2e-browsers` below (T-UR40).
       browsers: false
 
-  # Advisory firefox and webkit, only for a frontend PR (ADR-0177 s3). Not in pr-gate's
-  # `needs` (T-CS34): the gate does not wait for them; a failure shows as a red check run
-  # (continue-on-error is job-level inside e2e.yml, so the called job's check run is red
-  # while the caller's result is success) and never fails pr-gate.
+  # Required firefox and webkit, only for a frontend PR (ADR-0177 s3; promoted in T-UR40,
+  # docs/reference/local-gate-and-ci.md, #127). In pr-gate's `needs`; skipped (docs-only or non-frontend PR) passes.
+  # fail_on_error turns off the job-level continue-on-error so a browser failure fails the gate.
   e2e-browsers:
     needs: changes
     if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.frontend == 'true'
@@ -93,6 +92,7 @@ jobs:
       ref: ${{ inputs.ref }}
       browsers: true
       browsers_only: true
+      fail_on_error: true
 
   # Advisory perf (Lighthouse), only for a frontend PR (T-CS12), outside pr-gate (T-CS34); axe runs in the e2e shards.
   a11y-perf:
@@ -132,12 +132,12 @@ jobs:
       id-token: write
     secrets: inherit  # pragma: allowlist secret
 
-  # The one required check. Every required job is in `needs` (not the advisory e2e-browsers and a11y-perf); `always()` so that a failed
+  # The one required check. Every required job is in `needs` (not the advisory a11y-perf); `always()` so that a failed
   # or cancelled dependency fails the gate instead of skipping it. A job the classifier
   # skipped counts as a pass.
   pr-gate:
     name: pr-gate
-    needs: [changes, ci, e2e, visual, security, terraform]
+    needs: [changes, ci, e2e, e2e-browsers, visual, security, terraform]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

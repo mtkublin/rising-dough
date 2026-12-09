@@ -69,3 +69,17 @@ def test_users_named_like_system_groups_avoid_group_collision() -> None:
         assert match
         if match.group(1) in SYSTEM_GROUPS:
             assert "no_user_group: true" in entry or "primary_group:" in entry, match.group(1)
+
+
+def test_journald_cap_dropin_is_rendered_and_applied_before_the_agent() -> None:
+    # T-MT35: same content as bp_agent.JOURNALD_DROPIN_CONTENT; applied, then apt cache cleaned.
+    entries = [e for e in _entries(_section("write_files")) if e.startswith("path:")]
+    dropin = [e for e in entries if "/etc/systemd/journald.conf.d/50-bp-cap.conf" in e]
+    assert len(dropin) == 1
+    assert "    content: |\n      [Journal]\n      SystemMaxUse=50M\n" in dropin[0]
+    runcmd = BOOTSTRAP[BOOTSTRAP.index("\nruncmd:") :]  # template %{ } lines break _section
+    restart = runcmd.index("systemctl restart systemd-journald")
+    clean = runcmd.index("- apt-get clean")
+    assert restart < runcmd.index("systemctl start bp-converge.service")
+    assert runcmd.index("apt-get install -y tailscale") < clean
+    assert 'APT::Periodic::AutocleanInterval "7";' in BOOTSTRAP

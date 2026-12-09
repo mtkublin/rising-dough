@@ -22,6 +22,14 @@ Expectations come from ADR-0099/0100/0121 and
   (T-Q238; needs ``TAILSCALE_API_TOKEN`` and ``TAILSCALE_OWNER_EMAIL`` in the
   environment, otherwise SKIP; the token is never printed).
 
+The Actions policy exception that allows ``pull_request_target`` (T-MT34) is NOT checked
+here: no REST field exposes it. Tried 2026-12-09: ``actions/permissions`` (``enabled``,
+``allowed_actions``, ``sha_pinning_required``), ``.../selected-actions``, ``.../workflow``,
+``.../fork-pr-contributor-approval`` (none mention the trigger); the private-repo fork and
+access endpoints return 422 on this public repo. The repo-side guard
+``tests/architecture/test_no_pull_request_target.py`` fails when any workflow declares the
+trigger; removing the exception itself is an operator task.
+
 Usage: ``uv run python scripts/check_github_settings.py [--repo OWNER/NAME]``
 """
 
