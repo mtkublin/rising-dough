@@ -208,3 +208,47 @@ def test_attempts_left_takes_the_tightest_rule_and_never_counts(conn: sqlite3.Co
 
 def test_attempts_left_is_none_when_limiter_disabled(conn: sqlite3.Connection) -> None:
     assert svc.attempts_left(conn, "reauth", "user=1", (), now=T0) is None
+
+
+def test_invite_email_rules_are_10_per_hour_and_30_per_day() -> None:
+    assert svc.invite_email_rules() == (
+        RateRule(limit=10, window_seconds=3600),
+        RateRule(limit=30, window_seconds=86_400),
+    )
+
+
+def _send(conn: sqlite3.Connection, admin_id: int, now: datetime) -> bool:
+    return svc.consume(
+        conn,
+        svc.SCOPE_INVITE_EMAIL,
+        svc.user_identity(admin_id),
+        svc.invite_email_rules(),
+        now=now,
+    ).allowed
+
+
+def test_invite_email_11th_in_an_hour_is_denied(conn: sqlite3.Connection) -> None:
+    results = [_send(conn, 1, T0) for _ in range(11)]
+    assert results == [True] * 10 + [False]
+
+
+def test_invite_email_31st_in_a_day_is_denied(conn: sqlite3.Connection) -> None:
+    results: list[bool] = []
+    for hour in range(4):  # 10 per hour bucket, 3 full hours = 30, the 4th hour hits the day cap
+        now = T0 + timedelta(hours=hour)
+        results += [_send(conn, 1, now) for _ in range(10 if hour < 3 else 1)]
+    assert results == [True] * 30 + [False]
+
+
+def test_invite_email_second_admin_is_independent(conn: sqlite3.Connection) -> None:
+    first = [_send(conn, 1, T0) for _ in range(10)]
+    second = [_send(conn, 2, T0) for _ in range(10)]
+    assert first == second == [True] * 10
+    assert _send(conn, 1, T0) is False
+    assert _send(conn, 2, T0) is False
+
+
+def test_invite_email_hour_window_resets(conn: sqlite3.Connection) -> None:
+    for _ in range(11):
+        _send(conn, 1, T0)
+    assert _send(conn, 1, T0 + timedelta(hours=1)) is True

@@ -2,8 +2,11 @@
    Body of the invite link dialog and of its no-script inline card; the secret is a read-only output like forms/one-time-password. #}
 <p class="rd-dialog__lede" id="invite-link-note">
   {% if resent %}New link, the old one no longer works.{% else %}Invite created.{% endif %}
-  Shown once. Hand it to {{ invite.email_text }} yourself (no email is sent). Status: {{ invite.status_text }}.
+  Shown once.{% if not mail_message %} Hand it to {{ invite.email_text }} yourself (no email is sent).{% endif %} Status: {{ invite.status_text }}.
 </p>
+{% if mail_message %}
+  <p class="rd-dialog__lede" id="invite-mail-result" role="status">{{ mail_message }}</p>
+{% endif %}
 <div class="rd-secret">
   <output class="rd-secret__value"
           id="invite-link-value"

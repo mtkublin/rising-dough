@@ -49,7 +49,7 @@ from budget_planner.repositories import (
 from budget_planner.repositories._shared import transaction
 from budget_planner.repositories.auth_users import AuthUser
 from budget_planner.repositories.invites import Invite
-from budget_planner.services import users as users_service
+from budget_planner.services import rate_limit, users as users_service
 from budget_planner.services.password_change import MIN_PASSWORD_LENGTH, MSG_TOO_SHORT
 from budget_planner.services.setup import MSG_CONFIRM_MISMATCH
 
@@ -98,6 +98,7 @@ class IssuedInvite:
     invite: Invite
     token: str
     mail_sent: bool = False
+    mail_limited: bool = False
 
     def __repr__(self) -> str:
         return f"IssuedInvite(invite_id={self.invite.id})"
@@ -137,10 +138,25 @@ def _deliver(
     email_enabled: bool,
     base_url: str,
     display_timezone: str,
+    now: datetime,
 ) -> IssuedInvite:
-    """Render and send the invite mail after commit; never raises, never logs the token."""
+    """Render and send the invite mail after commit; never raises, never logs the token.
+
+    Over the per-admin limit (ADR-0171 section 8) the mail is skipped and
+    ``mail_limited`` is set; the invite itself is already written and valid.
+    """
     if not email_enabled or mail is None or renderer is None:
         return issued
+    decision = rate_limit.consume(
+        conn,
+        rate_limit.SCOPE_INVITE_EMAIL,
+        rate_limit.user_identity(actor_user_id),
+        rate_limit.invite_email_rules(),
+        now=now,
+    )
+    if not decision.allowed:
+        logger.warning("invite mail skipped (admin limit) for invite %s", issued.invite.id)
+        return replace(issued, mail_limited=True)
     content = InviteMailContent(
         inviter=_inviter_label(conn, actor_user_id),
         link=invite_link(base_url, issued.token),
@@ -228,6 +244,7 @@ def create_invite(
         email_enabled=email_enabled,
         base_url=base_url,
         display_timezone=display_timezone,
+        now=now,
     )
 
 
@@ -270,6 +287,7 @@ def resend_invite(
         email_enabled=email_enabled,
         base_url=base_url,
         display_timezone=display_timezone,
+        now=now,
     )
 
 

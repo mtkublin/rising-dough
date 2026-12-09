@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 
 from budget_planner import clock
 from budget_planner.adapters.entropy import SecretsTokenSource
+from budget_planner.adapters.mail.render import JinjaInviteRenderer
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.services import invites as invites_service
@@ -550,3 +551,120 @@ def test_switch_off_sends_nothing_and_still_shows_the_link(admin_client: TestCli
 
     assert fake.sent == []
     assert token
+
+
+# --- T-IE05: result message and the per-admin limit ------------------------------------------
+
+MSG_SENT = f"Email sent to {NEW_EMAIL}. Ask them to check spam if it does not arrive."
+MSG_FAILED = (
+    "Could not send the email. The invite is still valid: copy the link and send it yourself."
+)
+MSG_LIMIT = (
+    "You have reached the invite email limit. "
+    "The invite is still valid: copy the link and send it yourself."
+)
+
+
+def _post_invite(client: TestClient, email: str) -> str:
+    resp = client.post(
+        "/settings/users/invites", data={"email": email, "role": "member"}, headers=HX
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.text
+
+
+def test_sent_message_is_shown_verbatim(admin_client: TestClient) -> None:
+    _wire_mail(admin_client, enabled=True)
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_SENT
+
+
+def test_failed_send_shows_message_and_keeps_the_link(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    fake.fail = True
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_FAILED
+    assert "/invite/" in _shown_link(text)
+    assert _invite_row(db)["token_hash"]
+
+
+def test_switch_off_shows_no_mail_message(admin_client: TestClient) -> None:
+    _wire_mail(admin_client, enabled=False)
+    assert not _html.exists(_post_invite(admin_client, NEW_EMAIL), ui.invite_mail_result)
+
+
+def test_11th_invite_email_in_an_hour_is_skipped_but_the_invite_is_written(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    for n in range(10):
+        _post_invite(admin_client, f"p{n}@example.test")
+    assert len(fake.sent) == 10
+
+    text = _post_invite(admin_client, "p10@example.test")
+
+    assert len(fake.sent) == 10
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_LIMIT
+    token = _shown_link(text).rsplit("/invite/", 1)[1]
+    row = _invite_row(db, "p10@example.test")
+    assert row["token_hash"] == _sha(token)
+    assert datetime.fromisoformat(row["expires_at"]) - datetime.fromisoformat(
+        row["created_at"]
+    ) == timedelta(days=7)
+
+
+def test_resend_over_the_limit_is_skipped_but_rotates_the_link(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    for n in range(10):
+        _post_invite(admin_client, f"p{n}@example.test")
+    old_hash = _invite_row(db, "p0@example.test")["token_hash"]
+
+    resp = admin_client.post("/settings/users/invites/1/resend", headers=HX)
+
+    assert len(fake.sent) == 10
+    assert _html.text_of(resp.text, ui.invite_mail_result).strip() == MSG_LIMIT
+    assert _invite_row(db, "p0@example.test")["token_hash"] != old_hash
+
+
+def test_another_admins_count_is_independent(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    now = clock.utc_now()
+    tokens = SecretsTokenSource()
+    for n in range(10):
+        invites_service.create_invite(
+            db,
+            1,
+            email=f"a{n}@example.test",
+            is_admin=False,
+            tokens=tokens,
+            now=now,
+            mail=fake,
+            renderer=JinjaInviteRenderer(),
+            email_enabled=True,
+        )
+    assert len(fake.sent) == 10
+    db.execute(
+        "INSERT INTO users (id, email, name, is_admin, password_hash, created_at, updated_at) "
+        "SELECT 2, 'admin2@example.test', 'B', 1, password_hash, created_at, updated_at "
+        "FROM users WHERE id = 1"
+    )
+    db.commit()
+    for n in range(10):
+        invites_service.create_invite(
+            db,
+            2,
+            email=f"b{n}@example.test",
+            is_admin=False,
+            tokens=tokens,
+            now=now,
+            mail=fake,
+            renderer=JinjaInviteRenderer(),
+            email_enabled=True,
+        )
+    assert len(fake.sent) == 20
