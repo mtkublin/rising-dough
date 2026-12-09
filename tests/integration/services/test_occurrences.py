@@ -425,3 +425,36 @@ def test_a_planned_row_promoted_with_a_changed_date_sits_at_the_transactions_dat
     assert mine(date(2027, 3, 23), date(2027, 4, 1)) == []  # window holds the plan, not the txn
     assert mine(date(2027, 3, 1), date(2027, 4, 1)) == [day]
     assert mine(date(2027, 3, 1), date(2027, 4, 1), OTHER_USER_ID) == []
+
+
+def test_a_rule_linked_planned_row_and_its_promoted_rule_row_show_once(
+    conn: sqlite3.Connection,
+    make_account: Callable[..., int],
+    make_category: Callable[..., int],
+    make_rule: Callable[..., int],
+    make_planned: Callable[..., int],
+) -> None:
+    rule, txn = _promoted_rule(
+        conn, make_account, make_category, make_rule, paid_on=date(2027, 2, 3)
+    )
+    acct, cat = conn.execute(
+        "SELECT account_id, category_id FROM transactions WHERE id = ?", (txn,)
+    ).fetchone()
+    planned = make_planned(
+        account_id=acct,
+        category_id=cat,
+        amount=1_000,
+        operation_date=date(2027, 1, 30),
+        recurring_rule_id=rule,
+        occurrence_date=date(2027, 1, 30),
+    )
+    planned_repo.stamp_promotion(conn, USER_ID, planned, txn)
+    # the window holds only the transaction's date (3 Feb), not the stamp or the planned date
+    rows = [
+        r
+        for r in _list(conn, start=date(2027, 2, 1), end=date(2027, 2, 10))
+        if r.rule_id == rule and r.state == "promoted"
+    ]
+    assert [(r.occurrence_date, r.effective_date, r.amount, r.txn_id) for r in rows] == [
+        (date(2027, 1, 30), date(2027, 2, 3), 1_000, txn)
+    ]

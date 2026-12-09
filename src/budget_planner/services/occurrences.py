@@ -415,12 +415,12 @@ def _assemble(
 ) -> tuple[Occurrence, ...]:
     rules = list(rules)
     planned_rows = list(planned_rows)
-    in_window = {
+    dates = _txn_dates(conn, user_id, promoted, planned_rows)
+    in_window = {  # the promoted rows shown here are the ones whose transaction is in the window
         (p.rule_id, p.occurrence_date)
         for p in promoted
-        if window[0] <= p.occurrence_date < window[1]
+        if p.txn_id in dates and window[0] <= dates[p.txn_id] < window[1]
     }
-    dates = _txn_dates(conn, user_id, promoted, planned_rows)
     slots = _promoted_slots(rules, promoted, dates)
     kinds = {
         c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
