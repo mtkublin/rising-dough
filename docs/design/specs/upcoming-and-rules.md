@@ -2,7 +2,7 @@
 
 - Canvas: https://claude.ai/artifact/JAjAyWFFX1mg8ZEwpjMWNA ("Rising Dough · Ledger upcoming + Plan rules"; page 1 dark, page 2 light; every comment thread resolved)
 - Design system: Rising Dough — Sourdough (docs/design/system/)
-- Package: docs/design/rising-dough-frontend/ (kind: in-place change to the base package; no extension package)
+- Package: docs/design/ledger-upcoming/ (kind: extension, base: rising-dough-frontend)
 - Issue: #479 · feature #474 (decisions D0–D10) · change request docs/design/requests/2026-12-08-upcoming-paid-by.md · Requirements: docs/requirements.md F3.2 / F3.6, F4.6e (7), SH13, L11, L18 (changed by T-LU01)
 - Agreed with the operator: 2026-12-08
 

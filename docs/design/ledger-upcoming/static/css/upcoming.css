@@ -1,0 +1,57 @@
+/* Ledger › Upcoming and Plan › Rules (T-LU04): the pieces the base stylesheets do not have. Tokens only; both themes come from tokens.css.
+   Canvas theme/upcoming.css minus its scaffolding (up-anno, up-board, up-piece, up-bar, up-menu-anchor); raw sizes mapped to size tokens (README deviation 1). */
+
+/* Period stepper: ← label ▾ → plus "this period" (same pieces as Plan › budget) */
+.up-period{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1)}
+.up-period__label{gap:var(--space-2)}
+.up-period__label .rd-muted{font-size:var(--font-size-data)}
+
+/* Head row: tabs on the left, export on the right */
+.up-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4)}
+
+/* Filters: type takes the place of from / to */
+.up-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.3fr;gap:var(--space-3);align-items:end;margin-top:var(--space-4)}
+.up-filters .rd-field{gap:var(--space-1)}
+
+/* Row states */
+.up-row--done .rd-row__title,.up-row--done .rd-row__amount,.up-row--done .rd-amount__cur{color:var(--color-ink-muted)}
+.up-row--skipped .rd-row__title,.up-row--skipped .rd-row__amount{color:var(--color-ink-muted);text-decoration:line-through}
+.up-status{font-size:var(--font-size-data);line-height:var(--line-height-data)}
+.up-status a{text-decoration:underline;text-underline-offset:var(--underline-offset)}
+.up-src{font-weight:var(--font-weight-regular)}
+.up-title-tags{display:inline-flex;gap:var(--space-1);margin-inline-start:var(--space-2);vertical-align:middle}
+
+/* Today: the day group of today is the one "now" thing in the list */
+.rd-row--day.up-day--today{border-top:var(--border-width-strong) solid var(--color-now)}
+.up-day--today .rd-row__day{color:var(--color-now);font-weight:var(--font-weight-medium)}
+.rd-row--day.up-day--pinned{margin-top:0}
+
+/* Expanded formula / override detail under a row */
+.up-detail-row{display:block;padding:var(--space-2) 0 var(--space-4)}
+.up-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);max-width:var(--layout-reading)}
+.up-card{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4) var(--space-5);border-radius:var(--radius-menu);background:var(--color-raised);font-size:var(--font-size-body);line-height:var(--line-height-body)}
+.up-card__line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:var(--size-control-sm)}
+.up-card__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.up-card__kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1) var(--space-4);font-variant-numeric:tabular-nums}
+.up-card__rule{border-top:var(--border-width) solid var(--color-rule);padding-top:var(--space-2)}
+
+
+/* Paid by existing… (D7): candidate list in the link dialog. Tokens only. */
+.up-cands{display:flex;flex-direction:column;gap:var(--space-1);margin:0;padding:0;list-style:none;max-height:var(--size-picker-list);overflow-y:auto}
+.up-cand{display:grid;grid-template-columns:auto var(--size-pct) minmax(0,1fr) auto;align-items:center;gap:var(--space-3);min-height:var(--size-control);padding:var(--space-2) var(--space-3);border:var(--border-width) solid var(--color-rule);border-radius:var(--radius-menu);cursor:pointer}
+.up-cand:hover{background:var(--color-raised)}
+.up-cand:has(input:checked){border-color:var(--color-ink);background:var(--color-raised)}
+.up-cand input{margin:0;accent-color:var(--color-ink)}
+.up-cand__date{font-size:var(--font-size-data);color:var(--color-ink-muted);text-transform:uppercase}
+.up-cand__desc{display:flex;flex-direction:column;min-width:0}
+.up-cand__desc span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-cand__desc span+span{font-size:var(--font-size-data);color:var(--color-ink-muted)}
+.up-cand__amt{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.up-cand__amt span+span{font-size:var(--font-size-data);color:var(--color-ink-muted)}
+.up-ctx{font-size:var(--font-size-data);line-height:var(--line-height-data);color:var(--color-ink-muted)}
+/* Phone: date joins the sub line; long text truncates instead of pushing the amount out */
+.up-cands--compact .up-cand{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-2)}
+.up-cands--compact .up-cand__desc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-cand__amt{white-space:nowrap}
+/* A collapsed detail row stays collapsed (expand.js sets hidden; display:block above would win). */
+.up-detail-row[hidden]{display:none}

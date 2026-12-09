@@ -398,8 +398,8 @@ _LISTED_CASES: tuple[Case, ...] = (
     Case(
         "pages/overlays/edit-category.html",
         'p:-soup-contains-own("locked by 41 entries")',
-        "\u2193 expense \u00b7 locked by 41 entries",
-        lambda v: f"\u2193 expense \u00b7 locked by {v.takeaway_entries} entries",
+        "\u2193 expense \u00b7 locked by 41 entries \u00b7 ",
+        lambda v: f"\u2193 expense \u00b7 locked by {v.takeaway_entries} entries \u00b7 ",
         _CATEGORY_USAGE,
         optional=False,
     ),
@@ -506,13 +506,6 @@ _LISTED_CASES: tuple[Case, ...] = (
         "actual 616",
         lambda v: f"actual {v.actual_count}",
         f"{_SEED} ledger_data tab_counts (transactions.count_filtered)",
-    ),
-    Case(
-        ALL,
-        'a.rd-tabs__tab:-soup-contains-own("recurring 27")',
-        "recurring 27",
-        lambda v: f"recurring {v.recurring_count}",
-        f"{_SEED} ledger_data tab_counts (recurring.list_rules, active)",
     ),
     # The recurring hero, formula amounts and overrides live in the board-seed rows of
     # test_overlay_values_ledger.py (the board lists twelve of the base seed's 24 rules).

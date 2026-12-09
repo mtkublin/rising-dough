@@ -38,7 +38,7 @@
   <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </svg>
 <a class="rd-skip" href="#main">skip to content</a>
-<div class="rd-frame">
+<div class="rd-frame" data-handoff-inert="page behind the open dialog">
 <header class="rd-topbar">
 <div class="rd-topbar__start">
 <a class="rd-brand" href="../../pages/today.html">Rising Dough</a>
@@ -60,7 +60,7 @@
 </div>
 </section>
 <section class="rd-panel" aria-label="Recurring rules">
-<div class="rd-ledger-head"><nav class="rd-tabs" aria-label="Ledger view"><a class="rd-tabs__tab" href="../../pages/ledger/actual.html">actual 616</a><a class="rd-tabs__tab" href="../../pages/ledger/planned.html">planned 3</a><a class="rd-tabs__tab" href="../../pages/ledger/recurring.html" aria-current="page">recurring 27</a></nav></div>
+<div class="rd-ledger-head"><nav class="rd-tabs" aria-label="Ledger view"><a class="rd-tabs__tab" href="../../pages/ledger/actual.html">actual 616</a><a class="rd-tabs__tab" href="../../../ledger-upcoming/pages/ledger/upcoming.html" aria-current="page">upcoming 12</a></nav></div>
 <!-- fragment: ledger/filter-bar -->
 <form class="rd-filters" id="r-filters" method="post" action="#" role="search" aria-label="Filter transactions" data-js="filters" data-state="collapsed">
 <div class="rd-filters__extra" id="r-extra">
@@ -241,10 +241,10 @@
 </section>
 </main>
 </div>
-<nav class="rd-tabbar" aria-label="Main, phone"><a class="rd-tabbar__link" href="../../pages/today.html">today</a><a class="rd-tabbar__link" href="../../pages/ledger/actual.html" aria-current="page">ledger</a><a class="rd-tabbar__new" href="../../pages/overlays/new-entry--phone-sheet.html" aria-label="New entry">+</a><a class="rd-tabbar__link" href="../../pages/plan/budget.html">plan</a><a class="rd-tabbar__link" href="../../pages/accounts.html">accounts</a></nav>
+<nav class="rd-tabbar" data-handoff-inert="page behind the open dialog" aria-label="Main, phone"><a class="rd-tabbar__link" href="../../pages/today.html">today</a><a class="rd-tabbar__link" href="../../pages/ledger/actual.html" aria-current="page">ledger</a><a class="rd-tabbar__new" href="../../pages/overlays/new-entry--phone-sheet.html" aria-label="New entry">+</a><a class="rd-tabbar__link" href="../../pages/plan/budget.html">plan</a><a class="rd-tabbar__link" href="../../pages/accounts.html">accounts</a></nav>
 <div id="modal-root"><!-- fragment: overlays/override-occurrence -->
-<dialog class="rd-dialog" id="dlg-348" aria-labelledby="dlg-348-title" data-js="modal"><form class="rd-dialog__form" method="post" action="#"><header class="rd-dialog__band"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="dlg-348-title">override occurrence · Fixed Costs</h2><button type="button" class="rd-dialog__close" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div><div class="rd-dialog__hero"><div class="rd-dialog__hero-row"><span class="rd-dialog__sign" aria-hidden="true">−</span><label class="u-visually-hidden" for="hero-amount">Amount</label><input class="rd-dialog__amount" id="hero-amount" name="amount" inputmode="decimal" autocomplete="off" value="277.94" placeholder="0.00" data-js="amount-input" required><span class="rd-dialog__cur">PLN</span></div></div></header><div class="rd-dialog__body"><div class="rd-field rd-field--stepper" role="group" aria-labelledby="ov-month-label"><span class="rd-field__label" id="ov-month-label">month</span>
-<span class="rd-stepper"><a class="rd-stepper__btn" href="../../pages/overlays/override--occurrence.html?month=2026-10" aria-label="Previous month">←</a><output class="rd-stepper__value" name="month">November 2026</output><input type="hidden" name="month" value="2026-11"><a class="rd-stepper__btn" href="../../pages/overlays/override--occurrence.html?month=2026-12" aria-label="Next month">→</a></span></div><div class="rd-dialog__actions"><button type="button" class="rd-btn rd-btn--lg rd-btn--quiet" data-js="dialog-close">cancel</button><button type="submit" class="rd-btn rd-btn--lg rd-btn--primary">[ save ]</button></div></div></form></dialog>
+<dialog class="rd-dialog" id="dlg-348" aria-labelledby="dlg-348-title" data-js="modal"><form class="rd-dialog__form" method="post" action="#"><header class="rd-dialog__band"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="dlg-348-title">override occurrence · Taxes</h2><button type="button" class="rd-dialog__close" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div><div class="rd-dialog__hero"><div class="rd-dialog__hero-row"><span class="rd-dialog__sign" aria-hidden="true">−</span><label class="u-visually-hidden" for="hero-amount">Amount</label><input class="rd-dialog__amount" id="hero-amount" name="amount" inputmode="decimal" autocomplete="off" value="3,080.65" placeholder="0.00" data-js="amount-input" required><span class="rd-dialog__cur">PLN</span></div></div></header><div class="rd-dialog__body"><div class="rd-field rd-field--stepper" role="group" aria-labelledby="ov-month-label"><span class="rd-field__label" id="ov-month-label">month</span>
+<span class="rd-stepper"><a class="rd-stepper__btn" href="../../pages/overlays/override--occurrence.html?month=2026-10" aria-label="Previous month">←</a><output class="rd-stepper__value" name="month">November 2026</output><input type="hidden" name="month" value="2026-11"><a class="rd-stepper__btn" href="../../pages/overlays/override--occurrence.html?month=2026-12" aria-label="Next month">→</a></span></div><p class="rd-caption">formula gives 3,080.65 for nov</p><div class="rd-dialog__actions"><button type="button" class="rd-btn rd-btn--lg rd-btn--quiet" data-js="dialog-close">cancel</button><button type="submit" class="rd-btn rd-btn--lg rd-btn--primary">[ save ]</button></div></div></form></dialog>
 <!-- /fragment --></div>
 <div id="drawer-root"></div>
 <div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
