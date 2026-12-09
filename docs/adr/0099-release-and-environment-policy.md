@@ -138,3 +138,13 @@ Drills always build a fresh host, so the drill gate cannot catch a compose or ho
 - Code-owner review enforcement (`require_code_owner_review`) waits for OQ-24 (a second reviewer or bot). Accepted risk, operator 2026-11-24: self-approved merges stay, enforcement stays off until a second maintainer joins, and the `integration_id` 15368 pin is the gate. With the sole owner it would block every PR touching `.github/`, `scripts/ci/` or `terraform/`. CODEOWNERS keeps auto-requesting review.
 - The operator applies the ruleset change. The evidence is a refreshed `repro/H1/gh_api/ruleset_protect_main.json`, committed after the change.
 - Applied 2026-11-24 13:07 (+01:00): all 7 required contexts carry `integration_id` 15368; `drill-gate` on the gate and skip paths is created by `github-actions[bot]` (PR #52, PR #53), so the pin blocks nothing. Evidence refreshed (OPS-1).
+
+## Amendment 2026-12-09 (T-MT04): operator-run demo-user seed on prod
+
+Exception (e) to item 4: an operator-run, logged copy of the tracked demo data into an existing, empty prod user (the Demo user), through `python -m budget_planner.db.demo_seed` inside the app container. Unlike exception (d) it writes into a live prod DB, so:
+
+- explicit in-session operator go at execution time (the CLAUDE.md prod-DB rule still applies; agents never run it);
+- a fresh `.backup` copy of the prod DB first, its path recorded in the tracking issue;
+- the tool is bounded by design: it needs the target to own no data (soft-deleted and archived rows count), runs one transaction through the repositories (audit rows included), has no force flag, never writes to its source, and refuses the repository checkout's `data/budget.sqlite`;
+- a dry run (empty-user check and per-table counts) precedes the real run; the operator user's account and transaction counts are verified unchanged afterwards;
+- temp files are removed from the VM and container. Runbook: [demo-user-seed.md](../reference/runbooks/demo-user-seed.md).
