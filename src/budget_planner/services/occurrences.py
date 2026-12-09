@@ -2,8 +2,10 @@
 
 Lists every planned row and every rule occurrence in the window, each with its
 state (``to_come | due_today | overdue | promoted | skipped``), whole: past, current and
-future. Unlike ``pending_occurrences`` it does not start rules at ``next_due``. Ended rules
-list as normal, paused ones (inactive, not ended) only promoted and skipped. Pure reads:
+future. A promoted or linked row shows at its transaction's date (``effective_date``, #549)
+while ``occurrence_date`` keeps the schedule or planned date. Unlike ``pending_occurrences``
+it does not start rules at ``next_due``. Ended rules list as normal, paused ones (inactive,
+not ended) only promoted and skipped. Pure reads:
 ``today`` is an argument, the window is half-open, and money stays in minor units.
 """
 
@@ -89,20 +91,29 @@ def _planned_occurrences(
     today: dt.date,
     kinds: dict[int, Direction],
     promoted_keys: set[tuple[int, dt.date]],
+    window: tuple[dt.date, dt.date],
+    txn_dates: dict[int, dt.date],
 ) -> list[Occurrence]:
+    """Planned rows at their planned date, a promoted one at its transaction's date
+    (``occurrence_date`` keeps the planned date); the window applies to the shown date."""
     rows: list[Occurrence] = []
     for p in planned_rows:
         linked = p.recurring_rule_id is not None and p.occurrence_date is not None
         if linked and (p.recurring_rule_id, p.occurrence_date) in promoted_keys:
             continue  # the promoted rule occurrence already represents this row
         txn_id = p.promoted_to_txn_id
+        shown_on = (
+            txn_dates.get(txn_id, p.operation_date) if txn_id is not None else p.operation_date
+        )
+        if not window[0] <= shown_on < window[1]:
+            continue
         rows.append(
             Occurrence(
                 source="planned",
                 rule_id=p.recurring_rule_id,
                 planned_id=p.id,
                 occurrence_date=p.operation_date,
-                effective_date=p.operation_date,
+                effective_date=shown_on,
                 amount=p.amount,
                 direction=kinds[p.category_id],
                 account_id=p.account_id,
@@ -197,15 +208,13 @@ def _rule_rows(
     rows: list[Occurrence] = []
     for occ in base:
         key = (rule.id, occ.occurrence_date)
-        hit = promoted.get(cycle_slot(rule, occ.occurrence_date))
-        if hit is not None and hit[2]:
-            continue  # a stale-stamped promoted slot shows once, at its transaction's date
-        txn_id = None if hit is None else hit[0]
-        state = _rule_state(occ.occurrence_date, today, txn_id, skipped)
+        if cycle_slot(rule, occ.occurrence_date) in promoted:
+            continue  # a promoted slot shows once, at its transaction's date
+        state = _rule_state(occ.occurrence_date, today, None, skipped)
         if _is_hidden(state, linked=key in linked, paused=paused):
             continue
         shown = applied.get(occ.occurrence_date, occ)
-        rows.append(_rule_occurrence_row(rule, shown, kind, state, txn_id))
+        rows.append(_rule_occurrence_row(rule, shown, kind, state, None))
     rows += _stale_slot_rows(
         conn, user_id, rule, promoted, base=base, applied=applied, window=window, kind=kind, fx=fx
     )
@@ -224,16 +233,25 @@ def _stale_slot_rows(
     kind: Direction,
     fx: FormulaFx | DatesOnly,
 ) -> list[Occurrence]:
-    """One promoted row per stale-stamped slot, dated at its transaction and in its window."""
+    """One promoted row per promoted slot, dated at its transaction and in its window.
+
+    ``occurrence_date`` keeps the schedule date (keys and ids stay stable); a stale-stamped
+    slot (its day was edited) has no schedule date, so it carries the transaction's date."""
     rows: list[Occurrence] = []
     for slot, (txn_id, txn_date, stale) in promoted.items():
-        if not stale or not window[0] <= txn_date < window[1]:
+        if not window[0] <= txn_date < window[1]:
             continue
         slot_occ = _slot_occurrence(conn, user_id, rule, slot, base, txn_date=txn_date, fx=fx)
         if slot_occ is not None:
             shown = applied.get(slot_occ.occurrence_date, slot_occ)
             row = _rule_occurrence_row(rule, shown, kind, "promoted", txn_id)
-            rows.append(dataclasses.replace(row, occurrence_date=txn_date, effective_date=txn_date))
+            rows.append(
+                dataclasses.replace(
+                    row,
+                    occurrence_date=txn_date if stale else shown.occurrence_date,
+                    effective_date=txn_date,
+                )
+            )
     return rows
 
 
@@ -300,7 +318,16 @@ def list_occurrences(
     """
     window = (start, end)
     pad = dt.timedelta(days=366)  # a stamp sits at most one cycle slot from its occurrence
-    promoted = transactions_repo.list_promoted_occurrences(conn, user_id, start - pad, end + pad)
+    promoted = transactions_repo.list_promoted_occurrences(
+        conn, user_id, start - pad, end + pad, dated=window
+    )
+    planned_rows = {
+        p.id: p
+        for p in (
+            *planned_repo.list_in_window(conn, user_id, start, end),
+            *planned_repo.list_promoted_dated_in_window(conn, user_id, start, end),
+        )
+    }
     return _assemble(
         conn,
         user_id,
@@ -308,7 +335,7 @@ def list_occurrences(
         window=window,
         today=today,
         rules=recurring_repo.list_rules(conn, user_id),
-        planned_rows=planned_repo.list_in_window(conn, user_id, start, end),
+        planned_rows=sorted(planned_rows.values(), key=lambda p: p.id),
         promoted=promoted,
     )
 
@@ -363,6 +390,18 @@ def _promoted_slots(
     return out
 
 
+def _txn_dates(
+    conn: sqlite3.Connection,
+    user_id: int,
+    promoted: Sequence[PromotedOccurrence],
+    planned_rows: Sequence[PlannedTransaction],
+) -> dict[int, dt.date]:
+    """Operation dates of every transaction a rule promotion or a planned row points at."""
+    ids = [p.txn_id for p in promoted]
+    ids += [p.promoted_to_txn_id for p in planned_rows if p.promoted_to_txn_id is not None]
+    return transactions_repo.operation_dates(conn, user_id, ids)
+
+
 def _assemble(
     conn: sqlite3.Connection,
     user_id: int,
@@ -375,19 +414,27 @@ def _assemble(
     promoted: Sequence[PromotedOccurrence],
 ) -> tuple[Occurrence, ...]:
     rules = list(rules)
+    planned_rows = list(planned_rows)
     in_window = {
         (p.rule_id, p.occurrence_date)
         for p in promoted
         if window[0] <= p.occurrence_date < window[1]
     }
-    dates = transactions_repo.operation_dates(conn, user_id, [p.txn_id for p in promoted])
+    dates = _txn_dates(conn, user_id, promoted, planned_rows)
     slots = _promoted_slots(rules, promoted, dates)
     kinds = {
         c.id: c.direction for c in categories_repo.list_all(conn, user_id, include_deleted=True)
     }
     linked = linked_occurrence_keys(conn, user_id)
     by_rule = _overrides_by_rule(conn, user_id, *window)
-    rows = _planned_occurrences(planned_rows, today=today, kinds=kinds, promoted_keys=in_window)
+    rows = _planned_occurrences(
+        planned_rows,
+        today=today,
+        kinds=kinds,
+        promoted_keys=in_window,
+        window=window,
+        txn_dates=dates,
+    )
     for rule in rules:
         rows += _rule_rows(
             conn,

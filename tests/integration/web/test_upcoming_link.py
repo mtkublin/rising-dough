@@ -530,7 +530,8 @@ def test_a_linked_row_counts_in_hero_and_day_net_like_a_promoted_one(
     assert _hero_and_heads(client) == (
         f"{MINUS}4,100.00",
         f"in 0.00 · out {MINUS}4,100.00 · still to come {MINUS}2,250.00 · 4 items · 1 promoted",
-        [*heads[:1], "MON 30 NOV NET \N{MINUS SIGN}1,850.00", *heads[2:]],
+        # the linked row moves to the payment's own day (24 Nov, #549), ahead of 25 Nov
+        ["TUE 24 NOV NET \N{MINUS SIGN}1,850.00", heads[0], *heads[2:]],
     )
 
 
