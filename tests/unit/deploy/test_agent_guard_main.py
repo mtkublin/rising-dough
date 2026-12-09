@@ -78,7 +78,8 @@ def test_agent_with_other_type_is_denied(tmp_path: Path, kind: str | None) -> No
     tool_input = {"prompt": "x"} | ({"subagent_type": kind} if kind else {})
     reason = _pre(tmp_path, "Agent", tool_input)
     assert _tail(reason) == (
-        "subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer"
+        "subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer|ui-reviewer|"
+        "handoff-builder|fork"
     )
 
 
