@@ -125,7 +125,14 @@ def _reanchored(
     skipped; a schedule with none left ends the rule (F3.2, F3.8, T-MT46). An explicit
     ``next_due`` in the patch, or an inactive rule, is left alone.
     """
-    patched = dataclasses.replace(rule, **data.as_dict())  # type: ignore[arg-type]  # as_dict keys are RecurringRule fields
+    patched = dataclasses.replace(
+        rule,
+        cadence=rule.cadence if data.cadence is None else data.cadence,
+        start_date=rule.start_date if data.start_date is None else data.start_date,
+        end_date=_patched_end(rule, data),
+        day_of_month=rule.day_of_month if data.day_of_month is None else data.day_of_month,
+        month_of_year=rule.month_of_year if data.month_of_year is None else data.month_of_year,
+    )
     if not rule.active or "next_due" in data.as_dict() or _schedule(rule) == _schedule(patched):
         return data
     floor = max(rule.next_due.replace(day=1), patched.start_date)
