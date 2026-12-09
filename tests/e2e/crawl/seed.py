@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from playwright.sync_api import APIRequestContext
+
+from tests.e2e import server_clock
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,7 @@ def seed_world(request: APIRequestContext, base_url: str, db_path: Path) -> Seed
         conn.commit()
     finally:
         conn.close()
-    today = datetime.now().astimezone().date()
+    today = server_clock.today()
 
     def d(offset: int) -> str:
         return (today + timedelta(days=offset)).isoformat()

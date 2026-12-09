@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -22,7 +22,7 @@ from playwright.sync_api import (
     ViewportSize,
 )
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import entries, ledger, plan_forecast, rd_shell
 from tests.ui_map.locator import Locator as UiLocator, role, to_playwright
 
@@ -48,7 +48,7 @@ def _seed(base_url: str, db_path: Path, page: Page) -> None:
         form={"name": "Checking", "currency": "PLN", "opening_balance": "1000.00"},
     ).ok
     acc = db_probe.account_id(db_path, "Checking")
-    today = datetime.now(tz=UTC).date().isoformat()
+    today = server_clock.today().isoformat()
     for name in CATEGORIES:
         assert post(f"{base_url}/categories", form={"name": name, "direction": "expense"}).ok
         cat = db_probe.category_id(db_path, name)
@@ -64,7 +64,7 @@ def _seed(base_url: str, db_path: Path, page: Page) -> None:
             },
         ).ok
     sub = db_probe.category_id(db_path, "Subscriptions")
-    due = (datetime.now(tz=UTC).date() + timedelta(days=17)).isoformat()
+    due = (server_clock.today() + timedelta(days=17)).isoformat()
     assert post(
         f"{base_url}/planned",
         form={
