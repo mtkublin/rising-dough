@@ -5872,11 +5872,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: none;
 }
 
-/* The link button reads as disabled until a payment is picked (the radio group is required) */
-.rd-dialog__form:not(:has(.rd-up-cand input:checked)) #paid-by-link {
-  opacity: 0.5;
-}
-
 /* Phone: compact rows, the date moves under the description */
 @media (width < 48rem) {
   .rd-up-cand {
