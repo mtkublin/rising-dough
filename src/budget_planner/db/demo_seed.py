@@ -14,8 +14,8 @@ one transaction on the target. It refuses unless the target user owns nothing be
 user creation makes (the two system categories): soft-deleted and archived rows count. The
 check runs inside the same transaction as the copy. There is no bypass flag.
 
-Not restored (no repository path): original ``created_at`` / ``updated_at`` / ``taken_at``
-stamps (rows get the copy time), ``last_promoted_date`` on rules, the
+Not restored (no repository path): original ``created_at`` / ``updated_at`` stamps (rows get
+the copy time; snapshot ``taken_at`` IS restored), ``last_promoted_date`` on rules, the
 ``promoted_to_txn_id`` stamp on rule overrides, and overrides of soft-deleted rules.
 
 Exit codes: 0 success, 1 refusal or runtime failure, 2 usage error (argparse).
@@ -399,7 +399,10 @@ def _copy_snapshots(conn: sqlite3.Connection, uid: int, data: SourceData, ids: _
             conn,
             uid,
             NewAccountSnapshot(
-                account_id=ids.accounts[s.account_id], balance=s.balance, note=s.note
+                account_id=ids.accounts[s.account_id],
+                balance=s.balance,
+                note=s.note,
+                taken_at=s.taken_at,
             ),
         )
 

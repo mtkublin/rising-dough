@@ -8,7 +8,7 @@ Module `budget_planner.db.demo_seed` (in the image; `just seed-demo-user` wraps 
 scratch DBs). It migrates a temp copy of the source (the demo DB is at migration 0011),
 writes through the repositories in one transaction, never writes to the source, and refuses
 unless the target user owns no data beyond its two system categories (soft-deleted rows
-count; no force flag). Rows get the copy time as `created_at`; `last_promoted_date` and the
+count; no force flag). Rows get the copy time as `created_at` (snapshot `taken_at` is kept); `last_promoted_date` and the
 promoted stamp on rule overrides are not restored.
 
 ## Preconditions

@@ -7,11 +7,12 @@ import io
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import closing
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.db import demo_seed
 from budget_planner.db.connection import get_connection
@@ -413,6 +414,13 @@ def test_copy_remaps_every_foreign_key_to_the_target_rows(
         (demo_id,),
     ).fetchone()
     assert tuple(snap) == (own_acc["Bank"], 4_321_00)
+    taken = target.execute(
+        "SELECT s.taken_at FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
+        "WHERE a.user_id = ?",
+        (demo_id,),
+    ).fetchone()[0]
+    with closing(_open(source_db)) as src:
+        assert taken == src.execute("SELECT taken_at FROM account_snapshots").fetchone()[0]
 
 
 def test_copy_writes_audit_rows_for_the_target_user(
@@ -774,5 +782,30 @@ def test_tracked_demo_database_is_migrated_on_a_copy_and_copied(
         "account_snapshots": 60,
         "user_preferences": 1,
     }
+    demo_taken = target.execute(
+        "SELECT s.taken_at FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
+        "WHERE a.user_id = ? ORDER BY s.taken_at, s.balance",
+        (demo_id,),
+    ).fetchall()
+    with closing(sqlite3.connect(f"file:{REPO_DEMO}?mode=ro", uri=True)) as raw:
+        expected = raw.execute(
+            "SELECT taken_at FROM account_snapshots ORDER BY taken_at, balance"
+        ).fetchall()
+    assert len(demo_taken) == 60
+    assert [r[0] for r in demo_taken] == [r[0] for r in expected]
     dangling = target.execute("PRAGMA foreign_key_check").fetchall()
     assert dangling == []
+
+
+def test_snapshot_create_honours_taken_at_and_defaults_to_the_clock(
+    target: sqlite3.Connection,
+) -> None:
+    uid = _create_user(target, "Demo", EMAIL)
+    acc = _acc(target, uid)
+    pinned = datetime(2026, 4, 1, tzinfo=UTC)
+    kept = snapshots_repo.create(
+        target, uid, NewAccountSnapshot(account_id=acc, balance=1, taken_at=pinned)
+    )
+    now = snapshots_repo.create(target, uid, NewAccountSnapshot(account_id=acc, balance=2))
+    assert kept.taken_at == pinned
+    assert now.taken_at == clock.utc_now_ms()
