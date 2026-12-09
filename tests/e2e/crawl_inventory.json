@@ -496,7 +496,7 @@
     {
       "kind": "hx-get",
       "name": "[ new entry ]",
-      "target": "/add?when=happened&dialog={n}"
+      "target": "/add?when=planned&dialog={n}"
     },
     {
       "kind": "hx-get",
@@ -977,7 +977,7 @@
     {
       "kind": "hx-get",
       "name": "+ new rule",
-      "target": "/add?when=happened&dialog={n}"
+      "target": "/add?when=repeats&dialog={n}"
     },
     {
       "kind": "hx-get",
@@ -1104,14 +1104,14 @@
       "kind": "hx-post",
       "name": "new entry Amount PLN happened planned repeats category recen...",
       "skipped": "triggered by input or form event, not a click",
-      "target": "/transactions",
+      "target": "/recurring",
       "via": "+ new rule"
     },
     {
       "destructive": true,
       "kind": "submit",
       "name": "[ save ]",
-      "target": "/transactions",
+      "target": "/recurring",
       "via": "+ new rule"
     },
     {
