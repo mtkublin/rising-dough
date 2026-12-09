@@ -10,4 +10,12 @@
       b.setAttribute('aria-pressed', String(b === option));
     });
   });
+
+  // A tab strip that scrolls sideways opens with the current tab in view (scrolls the strip only, never the page).
+  document.querySelectorAll('.rd-tabs[data-scroll-current]').forEach((nav) => {
+    const current = nav.querySelector('[aria-current="page"]');
+    if (current && current.offsetLeft + current.offsetWidth > nav.clientWidth) {
+      nav.scrollLeft = current.offsetLeft + current.offsetWidth - nav.clientWidth;
+    }
+  });
 })();
