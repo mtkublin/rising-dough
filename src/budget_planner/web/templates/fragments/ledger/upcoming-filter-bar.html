@@ -1,0 +1,81 @@
+{# fragment: ledger/upcoming-filter-bar
+   Inputs: filter_bar (ledger_upcoming_view.FilterBarView). Query names are the Upcoming contract's (type, category_id,
+   account_id, direction, q). The range (all, from, to, periods, step) rides along as hidden inputs, so a change or a typed
+   search refetches the table region in the same range; the range selector replaces the from / to fields of the Actual bar.
+   filters.js collapses the four selects behind the "filters" button on phone. Works without script as a plain GET. #}
+<form class="rd-filters rd-filters--upcoming"
+      id="ledger-filters"
+      method="get"
+      action="/ledger"
+      role="search"
+      aria-label="Filter upcoming"
+      data-js="filters"
+      data-state="{{ 'expanded' if filter_bar.expanded else 'collapsed' }}"
+      hx-get="/ledger/table"
+      hx-target="#ledger-table"
+      hx-swap="outerHTML"
+      hx-sync="#ledger-table:replace"
+      hx-trigger="change, submit, input changed delay:400ms from:#f-q">
+  <input type="hidden" name="view" value="upcoming">
+  {% for key, value in filter_bar.hidden %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <div class="rd-filters__extra" id="f-extra">
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="f-type">type</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="f-type" name="type">
+          <option value="">all types</option>
+          {% for o in filter_bar.types %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="f-cat">category</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="f-cat" name="category_id">
+          <option value="">all categories</option>
+          {% for o in filter_bar.categories %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="f-acc">account</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="f-acc" name="account_id">
+          <option value="">all accounts</option>
+          {% for o in filter_bar.accounts %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+    <div class="rd-field">
+      <label class="rd-field__label rd-field__label--plain" for="f-dir">direction</label>
+      <span class="rd-select-wrap">
+        <select class="rd-select" id="f-dir" name="direction">
+          <option value="">any direction</option>
+          {% for o in filter_bar.directions %}
+            <option value="{{ o.value }}" {% if o.selected %}selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </div>
+  </div>
+  <div class="rd-field rd-filters__search">
+    <label class="rd-field__label rd-field__label--plain" for="f-q"><span class="u-hide-below-md">search</span><span class="u-hide-from-md u-visually-hidden">Search description</span></label>
+    <input class="rd-text"
+           type="search"
+           id="f-q"
+           name="q"
+           placeholder="search description"
+           value="{{ filter_bar.search }}">
+  </div>
+  <button type="button"
+          class="rd-btn rd-btn--secondary-rule rd-filters__toggle"
+          aria-expanded="{{ 'true' if filter_bar.expanded else 'false' }}"
+          aria-controls="f-extra"
+          data-js="filters-toggle">filters</button>
+</form>

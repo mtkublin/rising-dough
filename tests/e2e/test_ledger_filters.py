@@ -210,8 +210,7 @@ def _seed_planned_and_recurring(base_url: str, db_path: Path, page: Page) -> str
 def test_upcoming_keeps_url_filters_on_refetch(live_server: tuple[str, Path], page: Page) -> None:
     """Upcoming (planned items and rule occurrences) keeps its category and search filters.
 
-    The planned and recurring filter bars are gone (no filter bar on Upcoming yet), so the
-    filters arrive in the URL and the stale-refetch must carry them (T-LU15).
+    The filters arrive in the URL and the stale-refetch must carry them (T-LU15).
     """
     base_url, db_path = live_server
     messages: list[str] = []
@@ -235,4 +234,41 @@ def test_upcoming_keeps_url_filters_on_refetch(live_server: tuple[str, Path], pa
     page.goto(f"{base_url}/ledger?view=upcoming&{window}&q=apple")
     expect(table).to_contain_text("apple")
     expect(table).not_to_contain_text("banana")
+    _assert_no_include_warning(messages)
+
+
+def test_upcoming_filter_bar_keeps_the_range_and_updates_export(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    """Changing a field of the Upcoming filter bar swaps the rows in the same range (T-LU16)."""
+    base_url, db_path = live_server
+    messages: list[str] = []
+    page.on("console", lambda m: messages.append(m.text))
+    beta = _seed_planned_and_recurring(base_url, db_path, page)
+    page.goto(f"{base_url}/ledger?view=upcoming&from=2026-02-01&to=2026-02-28")
+    page.wait_for_function("typeof window.htmx === 'object'")
+    table = to_playwright(page, ledger.table_container)
+    expect(table).to_contain_text("apple")
+    with page.expect_response(
+        lambda r: (
+            "/ledger/table" in r.url
+            and f"category_id={beta}" in r.url
+            and "from=2026-02-01" in r.url
+        )
+    ):
+        to_playwright(page, ledger.filter_category).select_option(beta)
+    expect(table).not_to_contain_text("apple")
+    expect(table).to_contain_text("banana")
+    expect(page).to_have_url(
+        re.compile(rf"/ledger\?view=upcoming&from=2026-02-01&to=2026-02-28&category_id={beta}$")
+    )
+    csv = to_playwright(page, ledger.export_menu).get_by_role(
+        "menuitem", name="export as csv", include_hidden=True
+    )
+    expect(csv).to_have_attribute(
+        "href", f"/upcoming/export?from=2026-02-01&to=2026-02-28&category_id={beta}&format=csv"
+    )
+    with page.expect_response(lambda r: "q=zzz" in r.url and "from=2026-02-01" in r.url):
+        to_playwright(page, ledger.filter_search).fill("zzz")
+    expect(to_playwright(page, ledger.no_match)).to_contain_text("No matches for \u201czzz\u201d")
     _assert_no_include_warning(messages)

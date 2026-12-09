@@ -2,7 +2,11 @@
    Inputs: range_bar (ledger_upcoming_view.RangeBar), export (ExportLinks), view. ← → step the range (disabled when cleared),
    the label opens the range picker (nearby periods, a custom from / to, clear to "all"), "↺ this period" returns when
    another range is shown, export ▾ is the shared menu. Every control is a plain link or form, so it works without script. #}
-<div class="rd-period rd-up-period" role="group" aria-label="Range">
+<div class="rd-period rd-up-period"
+     id="ledger-range"
+     role="group"
+     aria-label="Range"
+     {% if oob_range|default(none) %}hx-swap-oob="true"{% endif %}>
   {% if range_bar.this_url %}
     <a class="rd-btn rd-btn--secondary-rule rd-up-period__this"
        href="{{ range_bar.this_url }}">↺ this period</a>
@@ -38,7 +42,10 @@
             disabled>→</button>
   {% endif %}
   {% if export %}
-    {% include "fragments/ledger/export-menu.html" %}
+    {# inside the range bar the menu is refreshed with it, never as its own out-of-band copy #}
+    {% with oob_export=none %}
+      {% include "fragments/ledger/export-menu.html" %}
+    {% endwith %}
   {% endif %}
   <div class="rd-period-pick rd-up-range-pick"
        id="rd-up-range-pick"
