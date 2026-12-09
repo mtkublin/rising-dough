@@ -110,14 +110,18 @@ def plan_rules(
     """Plan > Rules: recurring rules by cadence with the per-month hero and filters (T-LU20).
 
     ``?rule=<id>`` (repeatable) renders those rules expanded and scrolls the first into view; an id
-    that is not the caller's live rule is a 404 (T-LU21).
+    that is not the caller's live rule is a 404 on a full page and ignored on an HTMX refetch of the
+    results (a rule deleted since the page was drawn) (T-LU21).
     """
+    refetch = request.headers.get("HX-Request") == "true"
     open_ids: list[int] = []
     for raw in request.query_params.getlist("rule"):
         rule_id = query_int("rule", raw, minimum=1)
         if rule_id is None:
             continue
         if recurring_svc.find_rule(conn, user_id, rule_id) is None:
+            if refetch:
+                continue
             return not_found_response(request, "rule", rule_id)
         open_ids.append(rule_id)
     today_d = clock.today_local(settings)

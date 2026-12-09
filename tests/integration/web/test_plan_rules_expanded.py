@@ -263,3 +263,20 @@ def test_delete_of_a_second_users_rule_is_404_and_changes_nothing(
     assert client.post(f"/plan/rules/{theirs}/delete").status_code == 404
     stored = db.execute("SELECT deleted_at FROM recurring_rules WHERE id = ?", (theirs,)).fetchone()
     assert stored[0] is None
+
+
+def test_htmx_refetch_ignores_a_deleted_open_rule_but_a_full_page_stays_404(
+    client: TestClient, world: dict[str, int]
+) -> None:
+    rent = world["rent"]
+    hero = by_id("rules-hero")
+    before = _html.text_of(client.get(f"/plan/rules?rule={rent}").text, hero)
+    assert "1,000.00" in before
+    assert client.post(f"/plan/rules/{rent}/delete").status_code == 200
+
+    refetch = client.get(f"/plan/rules?rule={rent}", headers={"HX-Request": "true"})
+
+    assert refetch.status_code == 200
+    assert _html.resolve(refetch.text, by_id(f"rule-{rent}")) == []
+    assert "1,000.00" not in _html.text_of(refetch.text, hero)
+    assert client.get(f"/plan/rules?rule={rent}").status_code == 404
