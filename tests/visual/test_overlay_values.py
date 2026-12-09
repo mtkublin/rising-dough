@@ -35,6 +35,7 @@ from budget_planner.services import (
     forecast as forecast_service,
     fortune as fortune_service,
     fx as fx_service,
+    pay_periods,
     recurring_formula,
     security_settings,
     today as today_service,
@@ -114,7 +115,7 @@ def _collect(
     empty_afford: today_service.AffordResult,
 ) -> Vals:
     tz = settings.display_timezone
-    year, month = budget_service.fiscal_month_for(conn, USER, DAY)
+    year, month = pay_periods.fiscal_month_for(conn, USER, DAY)
     summary = budget_service.month_summary(
         conn, USER, year, month, today=DAY, base_currency="PLN", display_timezone=tz
     )

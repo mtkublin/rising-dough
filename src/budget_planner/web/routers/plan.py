@@ -17,8 +17,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
-    budget as budget_service,
     export as export_service,
+    pay_periods,
     recurring as recurring_svc,
     recurring_rules as rules_svc,
     upcoming_ledger,
@@ -76,7 +76,7 @@ def plan(
     month_scoped = tab_norm in {"budget", "analytics"}
     query = request.query_params if month_scoped else {}
     require_year_month(request.query_params.get("year"), query.get("month"))
-    picked = budget_service.resolve_picker_month(
+    picked = pay_periods.resolve_picker_month(
         conn, user_id, today_d, year_raw=query.get("year"), month_raw=query.get("month")
     )
     ctx: dict[str, Any] = plan_data.base_context(tab_norm, today_d, settings.base_currency, picked)

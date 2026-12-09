@@ -28,7 +28,7 @@ from budget_planner.repositories import (
     recurring,
     transactions,
 )
-from budget_planner.services import budget as bs
+from budget_planner.services import budget as bs, pay_periods
 
 USER_ID = 1
 D = date(2026, 12, 7)  # payday of the monthly day-7 salary
@@ -115,25 +115,25 @@ def _promoted_payday(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
 
 
 def test_no_anchor_rule_is_calendar_month(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
-    assert bs.current_period(conn, USER_ID, date(2026, 12, 20)) == PeriodWindow(
+    assert pay_periods.current_period(conn, USER_ID, date(2026, 12, 20)) == PeriodWindow(
         start=date(2026, 12, 1), end=date(2027, 1, 1)
     )
 
 
 def test_pending_payday_opens_the_new_period(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
     _unpromoted_payday(conn, ids)
-    assert bs.current_period(conn, USER_ID, D) == PeriodWindow(start=D, end=JAN)
-    assert bs.fiscal_month_for(conn, USER_ID, D) == (2026, 12)
+    assert pay_periods.current_period(conn, USER_ID, D) == PeriodWindow(start=D, end=JAN)
+    assert pay_periods.fiscal_month_for(conn, USER_ID, D) == (2026, 12)
 
 
 def test_late_salary_keeps_the_planned_start(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
     rule_id = _unpromoted_payday(conn, ids)
     late = date(2026, 12, 10)
-    assert bs.current_period(conn, USER_ID, late).start == D
+    assert pay_periods.current_period(conn, USER_ID, late).start == D
     # Lands three days late: the boundary stays the planned date.
     recurring.update_rule(conn, USER_ID, rule_id, PatchRecurringRule(next_due=JAN))
     _land(conn, ids, op=late, rule_id=rule_id, planned=D)
-    assert bs.current_period(conn, USER_ID, late) == PeriodWindow(start=D, end=JAN)
+    assert pay_periods.current_period(conn, USER_ID, late) == PeriodWindow(start=D, end=JAN)
 
 
 def test_early_salary_starts_the_day_it_lands(
@@ -142,8 +142,8 @@ def test_early_salary_starts_the_day_it_lands(
     rule_id = _rule(conn, ids, date(2026, 1, 7), JAN)
     _land(conn, ids, op=NOV, rule_id=rule_id, planned=NOV)
     _land(conn, ids, op=date(2026, 12, 6), rule_id=rule_id, planned=D)
-    assert bs.current_period(conn, USER_ID, date(2026, 12, 5)).start == NOV
-    assert bs.current_period(conn, USER_ID, date(2026, 12, 6)) == PeriodWindow(
+    assert pay_periods.current_period(conn, USER_ID, date(2026, 12, 5)).start == NOV
+    assert pay_periods.current_period(conn, USER_ID, date(2026, 12, 6)) == PeriodWindow(
         start=date(2026, 12, 6), end=JAN
     )
 
@@ -153,7 +153,7 @@ def test_landed_one_off_anchor_income_is_a_boundary(
 ) -> None:
     _unpromoted_payday(conn, ids)
     _land(conn, ids, op=date(2026, 12, 15))
-    assert bs.current_period(conn, USER_ID, date(2026, 12, 16)).start == date(2026, 12, 15)
+    assert pay_periods.current_period(conn, USER_ID, date(2026, 12, 16)).start == date(2026, 12, 15)
 
 
 def test_skipped_payday_is_no_boundary(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
@@ -163,7 +163,7 @@ def test_skipped_payday_is_no_boundary(conn: sqlite3.Connection, ids: dict[str, 
         USER_ID,
         NewRecurringOverride(rule_id=rule_id, occurrence_date=D, state=OverrideState.SKIPPED),
     )
-    assert bs.current_period(conn, USER_ID, D) == PeriodWindow(start=NOV, end=JAN)
+    assert pay_periods.current_period(conn, USER_ID, D) == PeriodWindow(start=NOV, end=JAN)
 
 
 @pytest.mark.parametrize("promoted", [False, True])
@@ -180,7 +180,7 @@ def test_payday_and_after_identical_promoted_or_not(
     assert s.period_start == D
     assert s.next_income_date == JAN
     assert s.days_until_next_income == days
-    assert bs.fiscal_month_for(conn, USER_ID, today) == (2026, 12)
+    assert pay_periods.fiscal_month_for(conn, USER_ID, today) == (2026, 12)
 
 
 def test_day_before_payday_is_the_old_period(conn: sqlite3.Connection, ids: dict[str, int]) -> None:
@@ -190,4 +190,4 @@ def test_day_before_payday_is_the_old_period(conn: sqlite3.Connection, ids: dict
     assert s.period_start == NOV
     assert s.next_income_date == D
     assert s.days_until_next_income == 1
-    assert bs.fiscal_month_for(conn, USER_ID, date(2026, 12, 6)) == (2026, 11)
+    assert pay_periods.fiscal_month_for(conn, USER_ID, date(2026, 12, 6)) == (2026, 11)
