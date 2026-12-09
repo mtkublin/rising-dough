@@ -144,7 +144,16 @@ PAGE_MODIFIERS: dict[str, tuple[str, ...]] = {
 # Overlays whose dialog needs data the base page does not have (an account nothing points at,
 # an account with recurring rules); the modifier applies to that overlay only.
 OVERLAY_MODIFIERS: dict[str, tuple[str, ...]] = {
-    # The recurring-rule dialogs open over the Upcoming list (the recurring board seed).
+    "pages/overlays/delete-account.html": ("unreferenced-account",),
+    "pages/overlays/delete-account--blocked-planned.html": ("account-with-rules",),
+    # D1-c(i): the board's picker lists 20 categories; the four it lacks are archived.
+    "pages/overlays/category-picker.html": ("picker-handoff-list",),
+    "pages/overlays/category-picker--no-match.html": ("picker-handoff-list",),
+}
+
+
+# Overlays that open over the Upcoming list take its recurring-board seed (T-LU04).
+BOARD_OVERLAYS: dict[str, tuple[str, ...]] = {
     "pages/overlays/edit-recurring--fixed.html": ("recurring-board",),
     "pages/overlays/edit-recurring--empty.html": ("recurring-board",),
     "pages/overlays/edit-recurring--incomplete.html": ("recurring-board",),
@@ -152,11 +161,6 @@ OVERLAY_MODIFIERS: dict[str, tuple[str, ...]] = {
     "pages/overlays/edit-recurring--formula.html": ("recurring-board",),
     "pages/overlays/promote--recurring.html": ("recurring-board",),
     "pages/overlays/override--occurrence.html": ("recurring-board",),
-    "pages/overlays/delete-account.html": ("unreferenced-account",),
-    "pages/overlays/delete-account--blocked-planned.html": ("account-with-rules",),
-    # D1-c(i): the board's picker lists 20 categories; the four it lacks are archived.
-    "pages/overlays/category-picker.html": ("picker-handoff-list",),
-    "pages/overlays/category-picker--no-match.html": ("picker-handoff-list",),
 }
 
 
@@ -207,4 +211,8 @@ def is_anonymous(page: str) -> bool:
 
 def modifiers_for(page: str) -> tuple[str, ...]:
     """Seed modifiers of a page; an overlay takes its base page's (recurring-board)."""
-    return OVERLAY_MODIFIERS.get(page) or PAGE_MODIFIERS.get(base_page_of(page), ())
+    return (
+        OVERLAY_MODIFIERS.get(page)
+        or BOARD_OVERLAYS.get(page)
+        or PAGE_MODIFIERS.get(base_page_of(page), ())
+    )
