@@ -26,4 +26,5 @@ claude_md_words = 2131
 # 2026-12-07 T-OR17: +2143 words, orchestrator procedure detail moved from SKILL.md (.claude/, not counted; 22 KB -> 5.9 KB) into reference/orchestration.md; net of two duplicate bullets removed there
 # 2026-12-08 T-CR05: +16 words (measured on the merged tree), v3.3.3 changelog line notes the app fix
 # 2026-12-08 T-CR01: +22 words (measured on the merged tree), v3.3.3 changelog line covers the full release
-searchable_docs_words = 54802
+# 2026-12-09 T-LU16: +1277 words, docs/audits/2026-12-09-upcoming-filters.md (required by G31, deleted at release); measured on the tree merged with ledger-upcoming-ui
+searchable_docs_words = 56079
