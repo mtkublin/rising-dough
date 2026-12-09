@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.periods import clamp_day, month_bounds
+from budget_planner.domain.periods import month_bounds
 from budget_planner.domain.transactions import TransactionFilter
 from budget_planner.repositories import (
     categories as categories_repo,
@@ -114,10 +114,8 @@ def month_window(
     if picked.is_fiscal:
         window = account_planned_svc.resolve_window(conn, user_id, today)
         return window.start, window.last_day
-    day = pay_periods.anchor_day_for_picker(conn, user_id)
-    start = clamp_day(picked.year, picked.month, day)
-    end = clamp_day(picked.next_year, picked.next_month, day)
-    return start, end - dt.timedelta(days=1)
+    window = pay_periods.picked_month_window(conn, user_id, picked)
+    return window.start, window.last_day
 
 
 def _period_bounds(
