@@ -168,3 +168,64 @@ def test_reopened_dialog_starts_without_the_old_flash(journey: Journey) -> None:
     # A closed dialog's region goes with the next request of any kind.
     _loc(journey, shell.dev_dialog).evaluate("d => { d.close(); htmx.ajax('GET', '/healthz'); }")
     _loc(journey, shell.in_dialog_flash).wait_for(state="detached")
+
+
+def _active_in(journey: Journey, dialog: Locator) -> bool:
+    return bool(_loc(journey, dialog).evaluate("el => el.contains(document.activeElement)"))
+
+
+@pytest.mark.parametrize(
+    ("item", "dialog"),
+    [("standard", d.dev_standard), ("delete", d.dev_confirm)],
+)
+def test_tab_and_shift_tab_wrap_inside_the_dialog(
+    journey: Journey, item: str, dialog: Locator
+) -> None:
+    _open(journey, item, dialog)
+    names = _loc(journey, dialog).evaluate(
+        """el => Array.from(el.querySelectorAll('button, input, select, textarea, a[href]'))
+            .filter(e => e.getClientRects().length > 0 && e.type !== 'hidden')
+            .map(e => e.id || e.getAttribute('aria-label') || e.textContent.trim() || e.name)"""
+    )
+    assert len(names) >= 2
+    # Shift+Tab from the first focusable wraps to the last one, and Tab wraps back to the first.
+    first_el = _loc(journey, dialog).evaluate_handle(
+        """el => Array.from(el.querySelectorAll('button, input, select, textarea, a[href]'))
+            .filter(e => e.getClientRects().length > 0 && e.type !== 'hidden')[0]"""
+    )
+    first_el.as_element().focus()
+    journey.page.keyboard.press("Shift+Tab")
+    assert _active_in(journey, dialog)
+    last_label = journey.page.evaluate(
+        "() => document.activeElement.id || document.activeElement.getAttribute('aria-label')"
+        " || document.activeElement.textContent.trim() || document.activeElement.name"
+    )
+    assert last_label == names[-1]
+    journey.page.keyboard.press("Tab")
+    assert _active_in(journey, dialog)
+    first_label = journey.page.evaluate(
+        "() => document.activeElement.id || document.activeElement.getAttribute('aria-label')"
+        " || document.activeElement.textContent.trim() || document.activeElement.name"
+    )
+    assert first_label == names[0]
+    # Many Tab presses never leave the dialog (no skip link, no page behind).
+    for _ in range(len(names) + 2):
+        journey.page.keyboard.press("Tab")
+        assert _active_in(journey, dialog)
+
+
+def test_confirm_button_returns_focus_to_the_trigger(journey: Journey) -> None:
+    _open(journey, "blocked", d.dev_blocked)
+    _loc(journey, d.action(d.dev_blocked, "[ ok ]")).click()
+    _loc(journey, d.dev_blocked).wait_for(state="hidden")
+    assert _loc(journey, d.dev_menu_button).evaluate("el => el === document.activeElement")
+
+
+def test_removed_trigger_falls_back_to_main_not_body(journey: Journey) -> None:
+    _open(journey, "standard", d.dev_standard)
+    journey.page.evaluate(
+        "() => { document.querySelectorAll('[aria-label=\"Row menu\"]').forEach(e => e.remove()); }"
+    )
+    journey.page.keyboard.press("Escape")
+    _loc(journey, d.dev_standard).wait_for(state="hidden")
+    assert journey.page.evaluate("() => document.activeElement.id") == "main"
