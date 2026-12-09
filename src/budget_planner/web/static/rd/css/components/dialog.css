@@ -57,7 +57,7 @@
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-heading);
   letter-spacing: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .rd-dialog__close {
@@ -516,6 +516,7 @@
   color: var(--color-ink);
   font-size: var(--font-size-heading);
   line-height: var(--line-height-relaxed);
+  overflow-wrap: anywhere;
 }
 
 /* Secret shown once: ink pill with a copy button */

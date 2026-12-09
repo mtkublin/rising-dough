@@ -7,11 +7,12 @@ to the admin once and only ``sha256(token)`` is stored.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator
-from datetime import datetime, timedelta
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from typing import cast
 from zoneinfo import ZoneInfo
 
@@ -565,6 +566,17 @@ MSG_LIMIT = (
 )
 
 
+def _frozen_mid_hour(test: Callable[..., None]) -> Callable[..., None]:
+    """Run ``test`` at a fixed mid-hour instant so hour buckets never roll over mid-test."""
+
+    @functools.wraps(test)
+    def wrapper(*args: object, **kwargs: object) -> None:
+        with clock.frozen(datetime(2026, 6, 1, 12, 30, tzinfo=UTC)):
+            test(*args, **kwargs)
+
+    return wrapper
+
+
 def _post_invite(client: TestClient, email: str) -> str:
     resp = client.post(
         "/settings/users/invites", data={"email": email, "role": "member"}, headers=HX
@@ -595,6 +607,7 @@ def test_switch_off_shows_no_mail_message(admin_client: TestClient) -> None:
     assert not _html.exists(_post_invite(admin_client, NEW_EMAIL), ui.invite_mail_result)
 
 
+@_frozen_mid_hour
 def test_11th_invite_email_in_an_hour_is_skipped_but_the_invite_is_written(
     admin_client: TestClient, db: sqlite3.Connection
 ) -> None:
@@ -613,8 +626,10 @@ def test_11th_invite_email_in_an_hour_is_skipped_but_the_invite_is_written(
     assert datetime.fromisoformat(row["expires_at"]) - datetime.fromisoformat(
         row["created_at"]
     ) == timedelta(days=7)
+    assert row["created_at"].startswith("2026-06-01T12:30")
 
 
+@_frozen_mid_hour
 def test_resend_over_the_limit_is_skipped_but_rotates_the_link(
     admin_client: TestClient, db: sqlite3.Connection
 ) -> None:
