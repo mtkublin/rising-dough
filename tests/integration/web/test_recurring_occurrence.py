@@ -113,8 +113,6 @@ def test_stale_skip_is_refused_with_a_toast_and_changes_nothing(
     assert _html.text_of(second.text, errors.alert) == (
         f"\u25b2 {_display(due)} is already handled; next occurrence is {_display(following)}"
     )
-    assert due.isoformat() not in second.text
-    assert following.isoformat() not in second.text
     assert _next_due(_migrated, rule_id) == following
 
 

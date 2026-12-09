@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
 
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.domain.enums import OverrideState
-from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.recurring import (
     NewRecurringOverride,
 )
@@ -25,7 +23,6 @@ from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, tod
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, toast_payload, trigger
-from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import (
     ParamError,
     parse_date,
@@ -34,8 +31,7 @@ from budget_planner.web.params import (
     required_query_date,
 )
 from budget_planner.web.paths import RECURRING_PATH
-from budget_planner.web.rendering import is_hx_request, render
-from budget_planner.web.view_models import day_month_upper, month_name
+from budget_planner.web.view_models import month_name
 
 router = APIRouter(prefix=RECURRING_PATH, tags=["recurring"])
 
@@ -299,15 +295,6 @@ def promote_form(
 _SKIP_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
 
 
-def _stale_message(conn: sqlite3.Connection, user_id: int, rule_id: int, handled: date) -> str:
-    """The stale-occurrence refusal in the display date format of the Today rows (``09 DEC``)."""
-    rule = recurring_svc.find_rule(conn, user_id, rule_id)
-    following = (
-        f"; next occurrence is {day_month_upper(rule.next_due, padded=True)}" if rule else ""
-    )
-    return f"{day_month_upper(handled, padded=True)} is already handled{following}"
-
-
 @router.post("/{rule_id:int}/promote")
 def promote_submit(
     rule_id: int,
@@ -345,9 +332,8 @@ def promote_submit(
         return not_found_response(request, "rule", rule_id)
     except recurring_svc.StaleOccurrenceError:
         # The dialog reloads for the rule's next occurrence: its promote button binds to that date.
-        message = _stale_message(conn, user_id, rule_id, expected_due)
-        return views.render_promote_modal(
-            request, conn, user_id, rule_id, fx, errors={"promotion": message}
+        return views.stale_promote_response(
+            request, conn, user_id, rule_id, fx, handled=expected_due
         )
     except (
         recurring_svc.InactiveRecurringError,
@@ -379,20 +365,7 @@ def skip_next(
     try:
         recurring_svc.skip_and_advance(conn, user_id, rule_id, expected_due=expected_due)
     except recurring_svc.StaleOccurrenceError:
-        message = _stale_message(conn, user_id, rule_id, expected_due)
-        if not is_hx_request(request):
-            raise ConflictError(message) from None
-        # The flash says why; the stale events refetch the list so the handled row is gone.
-        stale = render(
-            request,
-            "fragments/flash/error.html",
-            409,
-            region="flash-region",
-            message=message,
-        )
-        stale.headers[HX_RESWAP] = "none"
-        trigger(stale, *_SKIP_EVENTS)
-        return stale
+        return views.stale_skip_response(request, conn, user_id, rule_id, expected_due)
     except recurring_svc.InactiveRecurringError:
         return Response(status_code=422, content="rule is inactive")
     except ValidationError as exc:
