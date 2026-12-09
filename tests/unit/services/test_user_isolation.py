@@ -32,6 +32,7 @@ from budget_planner.services import (
     fx,
     recurring_formula,
     recurring_formula_breakdown as breakdown,
+    recurring_rules,
 )
 from tests.architecture._ratchet import REPO_ROOT, Violation, assert_ratchet, repo_rel, src_files
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
@@ -167,6 +168,15 @@ def _case_analytics(conn: sqlite3.Connection, world: World) -> None:
 def _case_yearly_grid(conn: sqlite3.Connection, world: World) -> None:
     assert world.other.category_id not in _grid_categories(conn, OWNER_ID)
     assert world.owner.category_id not in _grid_categories(conn, OTHER_ID)
+
+
+@covers("recurring_rules.delete_rule")
+def _case_delete_rule(conn: sqlite3.Connection, world: World) -> None:
+    rule_id = world.owner.rule_id
+    recurring_rules.delete_rule(conn, OTHER_ID, rule_id)
+    assert recurring_repo.find_rule(conn, OWNER_ID, rule_id) is not None
+    recurring_rules.delete_rule(conn, OWNER_ID, rule_id)
+    assert recurring_repo.find_rule(conn, OWNER_ID, rule_id) is None
 
 
 @covers("recurring_formula.invalid_source_ids")

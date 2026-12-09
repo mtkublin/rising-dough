@@ -15,7 +15,7 @@ from budget_planner.config import Settings
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Cadence, Direction
-from budget_planner.domain.recurring import RecurringRule
+from budget_planner.domain.recurring import RecurringOverride, RecurringRule
 from budget_planner.services import (
     accounts as accounts_service,
     budget as budget_service,
@@ -24,8 +24,9 @@ from budget_planner.services import (
     ledger_totals,
     recurring_formula as formula_svc,
     recurring_rules as rules_service,
+    upcoming_range,
 )
-from budget_planner.web import plan_data, plan_rules_view
+from budget_planner.web import ledger_upcoming_view as upcoming_view, plan_data, plan_rules_view
 from budget_planner.web.params import query_choice, query_int
 
 
@@ -77,6 +78,32 @@ class _Lookups:
     accounts: Mapping[int, Account]
 
 
+def _upcoming_link(conn: sqlite3.Connection, user_id: int, rule: RecurringRule, today: date) -> str:
+    """Ledger > Upcoming at the pay period that holds the rule's next date."""
+    held = upcoming_range.holding(conn, user_id, today, rule.next_due)
+    return upcoming_view.upcoming_url(
+        {"from": held.start.isoformat(), "to": held.last_day.isoformat()}
+    )
+
+
+def _formula_amounts(
+    conn: sqlite3.Connection,
+    user_id: int,
+    rule: RecurringRule,
+    overrides: Sequence[RecurringOverride],
+    formula_fx: formula_svc.FormulaFx,
+) -> dict[date, int]:
+    """The formula amount of each overridden month (empty for a fixed rule)."""
+    if rule.amount_formula is None:
+        return {}
+    return {
+        o.occurrence_date: formula_svc.live_rule_amount(
+            conn, user_id, rule, o.occurrence_date, formula_fx
+        )[0]
+        for o in overrides
+    }
+
+
 def _row_and_totals(
     conn: sqlite3.Connection,
     user_id: int,
@@ -85,9 +112,10 @@ def _row_and_totals(
     look: _Lookups,
     formula_fx: formula_svc.FormulaFx,
     today: date,
+    open_ids: Sequence[int],
 ) -> tuple[plan_rules_view.RuleRowView, dict[str, object]]:
     """The row of one rule and the mapping ``recurring_monthly_totals`` reads for it."""
-    overrides = rules_service.list_overrides(conn, user_id, rule.id)
+    overrides = rules_service.list_overrides(conn, user_id, rule.id, include_consumed=True)
     amount, cycle = formula_svc.live_rule_amount(conn, user_id, rule, rule.next_due, formula_fx)
     on_due = next((o for o in overrides if o.occurrence_date == rule.next_due), None)
     if on_due is not None and on_due.amount_override is not None:
@@ -95,15 +123,21 @@ def _row_and_totals(
     account = look.accounts.get(rule.account_id)
     category = look.categories.get(rule.category_id)
     dest = look.accounts.get(rule.dest_account_id) if rule.dest_account_id is not None else None
-    row = plan_rules_view.rule_row(
-        rule,
+    formula_amounts = _formula_amounts(conn, user_id, rule, overrides, formula_fx)
+    ctx = plan_rules_view.RuleContext(
         category=category,
         account=account,
         dest=dest,
+        names=look.categories,
         amount_minor=amount,
-        override_count=len(overrides),
+        overrides=overrides,
+        formula_amounts=formula_amounts,
         cycle=cycle,
         today=today,
+        upcoming_url=_upcoming_link(conn, user_id, rule, today),
+    )
+    row = plan_rules_view.rule_row(
+        rule, ctx, expanded=rule.id in open_ids, focus=rule.id in open_ids
     )
     totals_row: dict[str, object] = {
         "cadence": rule.cadence,
@@ -134,6 +168,8 @@ def page_for(
     settings: Settings,
     today: date,
     filters: plan_rules_view.PlanRulesFilters,
+    *,
+    open_ids: Sequence[int] = (),
 ) -> plan_rules_view.PlanRulesView:
     """Hero, grouped rows, ended rules and filter bar of Plan > Rules."""
     base_ccy = settings.base_currency
@@ -147,7 +183,9 @@ def page_for(
     live = sorted((r for r in rules if r.active), key=plan_rules_view.sort_key)
     shown = [r for r in live if _passes(r, look.categories.get(r.category_id), filters)]
     built = [
-        _row_and_totals(conn, user_id, r, look=look, formula_fx=formula_fx, today=today)
+        _row_and_totals(
+            conn, user_id, r, look=look, formula_fx=formula_fx, today=today, open_ids=open_ids
+        )
         for r in shown
     ]
     totals = ledger_totals.recurring_monthly_totals(
@@ -177,11 +215,13 @@ def page_context(
     settings: Settings,
     today: date,
     query: Mapping[str, str],
+    *,
+    open_ids: Sequence[int] = (),
 ) -> dict[str, object]:
     """Every template key of ``pages/plan/rules.html``: the shared Plan keys and the rules page."""
     filters = parse_filters(query)
     picked = budget_service.resolve_picker_month(conn, user_id, today)
-    page = page_for(conn, user_id, settings, today, filters)
+    page = page_for(conn, user_id, settings, today, filters, open_ids=open_ids)
     return {
         **plan_data.base_context("rules", today, settings.base_currency, picked),
         "nav_current": "plan",

@@ -6439,19 +6439,84 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-over);
 }
 
-.rd-rule-menu {
-  order: 3;
-  flex: none;
-}
-
 .rd-rules__note {
   margin-top: var(--space-3);
   font-size: var(--font-size-data);
 }
 
+/* Expanded rule (T-LU21): settings, formula and override history side by side from tablet up. */
+.rd-detail__grid--rule {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rd-detail__grid--rule::before {
+  content: none;
+}
+
+.rd-rule-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-body);
+}
+
+.rd-rule-kv > dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rd-detail__note {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-data);
+}
+
+.rd-ovr__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-expand-spacer-inline {
+  display: block;
+  width: var(--track-icon);
+}
+
+/* Phone: label and amount share the first line, the difference sits under the amount, so a long month never
+   runs into the number (#426). */
+.rd-detail__grid--rule .rd-ovr__item {
+  grid-template-columns: auto minmax(0, 1fr) var(--track-icon);
+  grid-template-areas:
+    "label amount icon"
+    "label delta icon";
+  row-gap: 0;
+  padding-block: var(--space-1);
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(1) {
+  grid-area: label;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(2) {
+  grid-area: amount;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(3) {
+  grid-area: delta;
+}
+
+.rd-detail__grid--rule .rd-ovr__item > :nth-child(4) {
+  grid-area: icon;
+}
+
 @media (width >= 48rem) {
-  .rd-rule-menu {
-    order: 0;
+  .rd-detail__grid--rule {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+
+  .rd-detail__grid--rule .rd-ovr__item {
+    grid-template-columns: auto minmax(0, 1fr) auto var(--track-icon);
+    grid-template-areas: "label amount delta icon";
+    padding-block: 0;
   }
 }
 

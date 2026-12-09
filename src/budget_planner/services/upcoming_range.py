@@ -34,6 +34,15 @@ def current(
     return current_range(boundaries, today, count)
 
 
+def holding(conn: sqlite3.Connection, user_id: int, today: dt.date, day: dt.date) -> UpcomingRange:
+    """Return the single pay period that holds ``day`` (past or future), by the same boundaries."""
+    horizon = max(
+        income_svc.DEFAULT_HORIZON_DAYS, abs((day - today).days) + 2 * _STEP_PERIODS_HORIZON
+    )
+    boundaries = income_svc.anchor_boundaries(conn, user_id, today, horizon_days=horizon)
+    return current_range(boundaries, day, 1)
+
+
 def stepped(
     conn: sqlite3.Connection, user_id: int, today: dt.date, shown: UpcomingRange, n: int
 ) -> UpcomingRange:
