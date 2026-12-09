@@ -72,3 +72,16 @@ the box lies inside the viewport. Title 364 px (1440 and 1024) and 279 px (375);
 `re-sent2-long__375__dark.png` viewed: title, message and link wrap fully, nothing clipped.
 
 Result: finding 1 is fixed. No new findings. Audit servers stopped.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none (vs origin/feat/invite-email); vs origin/main handoff=docs/design/invite-email,docs/design/specs/invite-email.md (email body only; the admin dialog is not in it)
+CHECK-UI: PASS (colours, lengths, tokens; both bases)
+ROUTES: /settings/users[create dialog: off, sent, failed, over limit; each with a 254-char email], [resend from row menu: sent, over limit], [row menu open], [no-JS inline card: over limit, failed] x 1440/1024/375 x light/dark
+Reviewer run at 255a86df: scratch copies of data/demo.sqlite, three servers (switch off; switch on with the no-op sender; switch on with a sender that raises MailSendError), 71 captures under `<scratchpad>/ui-review/` (session scratchpad, not committed). horizontalScroll, overflowingElements, duplicateIds, console errors and request failures are 0 or false in every capture. One `#invite-mail-result` when a message exists, none when off. Title, lede and message stay inside the dialog at every width (message box 412 px, 327 px at 375; scrollWidth = clientWidth), so the wrap fix holds. Dark theme: lede and message are ink-on-surface, as legible as light. Tab order in the dialog: [ done ] (initial focus), close, then back to [ done ].
+FINDINGS:
+  - RETURN base-ui/UX /settings/users[failed, over limit, resend over limit] @ 1440/1024/375 light/dark: the message says "copy the link and send it yourself" and requirements §6.2 (docs/requirements.md:387) and the issue #95 AC say "failed and over-limit show the copy-link control", but the link pill has no copy button. The sibling one-time-password dialog has the same `.rd-secret` pill with `[copy]` (fragments/forms/one-time-password.html:11, base handoff overlays/one-time-password.html). The `<output>` cannot be focused (Tab only reaches done and close), so keyboard users cannot copy the link, and at 375 selecting a 3-line URL by touch is awkward. Fix: add `<button type="button" class="rd-btn rd-btn--quiet" data-js="copy-secret">copy</button>` to the pill, as one-time-password does (copy-secret.js is already loaded), and have the HTTP test assert it. (failed__375__light.png, limit__1440__dark.png, resend-limit__375__light.png, nojs-failed__1440__light.png; src/budget_planner/web/templates/fragments/forms/invite-link.html:10-14)
+SUGGESTIONS:
+  - The result message is the most important line in the failed and limit states but looks the same as the status lede above it, and comes second. Put it first, or use the error tone for failed and limit (taste, not blocking).
+  - Pre-existing, not in this diff: a 254-char email in the users table runs past its column and over role, status and the row menu at 1440 and 1024, and under the menu button at 375 (row-menu-open__1440__light.png, failed-long__1024__dark.png, resend-limit__375__light.png; fragments/rows/invite-row.html:4). Open a follow-up issue.
+  - The fragment header comment in invite-link.html:1 still lists only invite, invite_link and resent as inputs; add mail_message.
+VERDICT: RETURN
