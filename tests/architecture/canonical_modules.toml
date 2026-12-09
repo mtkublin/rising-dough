@@ -195,8 +195,8 @@ banned = ["*setup_token*", "*setup_open*"]
 
 [[row]]
 concept = "Outbound mail (send one message)"
-module = "adapters/mail/noop.py"
-symbol = "NoopMailSender"
+module = "adapters/mail/scaleway_tem.py"
+symbol = "ScalewayTemMailSender"
 status = "exists"
 finding = "T-UR31"
 epic = "UR"
