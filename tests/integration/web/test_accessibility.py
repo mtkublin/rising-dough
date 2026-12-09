@@ -36,8 +36,7 @@ _ROUTES = (
     "/forecast",
     # T-071 — new ADR-0023 surfaces.
     "/ledger",
-    "/ledger?view=planned",
-    "/ledger?view=recurring",
+    "/ledger?view=upcoming",
     # Rising Dough v2 surfaces (ADR-0051 §1).
     "/today",
     "/plan",
@@ -212,8 +211,8 @@ def test_new_entry_is_a_labelled_modal_dialog(client: TestClient) -> None:
 
 def test_ledger_tabs_mark_active_view(client: TestClient) -> None:
     """The view tabs are links in a labelled nav; the open view carries aria-current."""
-    soup = _soup(client, "/ledger?view=planned")
+    soup = _soup(client, "/ledger?view=upcoming")
     items = _html.resolve(soup, role("link").inside(role("navigation", "Ledger view")))
-    assert [a.get_text(strip=True) for a in items] == ["actual 0", "planned 0", "recurring 0"]
+    assert [a.get_text(strip=True) for a in items] == ["actual 0", "upcoming 0"]
     active = [a for a in items if a.get("aria-current") == "page"]
-    assert [a.get("href") for a in active] == ["/ledger?view=planned"]
+    assert [a.get("href") for a in active] == ["/ledger?view=upcoming"]

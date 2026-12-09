@@ -1,0 +1,88 @@
+{# fragment: ledger/upcoming-range-bar
+   Inputs: range_bar (ledger_upcoming_view.RangeBar), export (ExportLinks), view. ← → step the range (disabled when cleared),
+   the label opens the range picker (nearby periods, a custom from / to, clear to "all"), "↺ this period" returns when
+   another range is shown, export ▾ is the shared menu. Every control is a plain link or form, so it works without script. #}
+<div class="rd-period rd-up-period" role="group" aria-label="Range">
+  {% if range_bar.this_url %}
+    <a class="rd-btn rd-btn--secondary-rule rd-up-period__this"
+       href="{{ range_bar.this_url }}">↺ this period</a>
+  {% endif %}
+  {% if range_bar.prev_url %}
+    <a class="rd-btn rd-btn--icon rd-btn--icon-outline"
+       href="{{ range_bar.prev_url }}"
+       aria-label="Previous period"
+       aria-keyshortcuts="ArrowLeft">←</a>
+  {% else %}
+    <button type="button"
+            class="rd-btn rd-btn--icon rd-btn--icon-outline"
+            aria-label="Previous period"
+            disabled>←</button>
+  {% endif %}
+  <button type="button"
+          class="rd-btn rd-btn--secondary-rule rd-period__label rd-up-period__label"
+          popovertarget="rd-up-range-pick"
+          aria-haspopup="dialog"
+          data-js="period-trigger">
+    {% if range_bar.name %}{{ range_bar.name }}{% endif %}
+    <span class="rd-muted">{{ range_bar.span }}</span> <span aria-hidden="true">▾</span>
+  </button>
+  {% if range_bar.next_url %}
+    <a class="rd-btn rd-btn--icon rd-btn--icon-outline"
+       href="{{ range_bar.next_url }}"
+       aria-label="Next period"
+       aria-keyshortcuts="ArrowRight">→</a>
+  {% else %}
+    <button type="button"
+            class="rd-btn rd-btn--icon rd-btn--icon-outline"
+            aria-label="Next period"
+            disabled>→</button>
+  {% endif %}
+  {% if export %}
+    {% include "fragments/ledger/export-menu.html" %}
+  {% endif %}
+  <div class="rd-period-pick rd-up-range-pick"
+       id="rd-up-range-pick"
+       popover
+       role="dialog"
+       aria-label="Pick range">
+    <div class="rd-period-pick__grid">
+      {% for cell in range_bar.cells %}
+        <a class="rd-period-pick__cell"
+           href="{{ cell.url }}"
+           title="{{ cell.title }}"
+           {% if cell.current %}aria-current="true"{% endif %}>{{ cell.label }}</a>
+      {% endfor %}
+    </div>
+    {% if range_bar.note %}<p class="rd-period-pick__note">{{ range_bar.note }}</p>{% endif %}
+    <form class="rd-up-range-form" method="get" action="/ledger">
+      <input type="hidden" name="view" value="upcoming">
+      {% for key, value in range_bar.hidden %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <div class="rd-field">
+        <label class="rd-field__label" for="rd-up-from">from</label>
+        <span class="rd-input">
+          <input class="rd-input__control"
+                 id="rd-up-from"
+                 name="from"
+                 type="date"
+                 value="{{ range_bar.from_value }}"
+                 required>
+        </span>
+      </div>
+      <div class="rd-field">
+        <label class="rd-field__label" for="rd-up-to">to</label>
+        <span class="rd-input">
+          <input class="rd-input__control"
+                 id="rd-up-to"
+                 name="to"
+                 type="date"
+                 value="{{ range_bar.to_value }}"
+                 required>
+        </span>
+      </div>
+      <div class="rd-up-range-form__actions">
+        <a class="rd-btn rd-btn--quiet" href="{{ range_bar.all_url }}">clear · show all</a>
+        <button type="submit" class="rd-btn">apply range</button>
+      </div>
+    </form>
+  </div>
+</div>

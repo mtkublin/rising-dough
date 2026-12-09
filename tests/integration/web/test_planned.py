@@ -91,8 +91,8 @@ def ctx(_migrated: Settings) -> dict[str, int]:
 
 
 def test_table_fragment(client: TestClient, ctx: dict[str, int]) -> None:
-    r = client.get("/planned/table")
-    assert _html.exists(r.text, ledger.view_table("planned"))
+    r = client.get("/planned/table")  # the legacy alias answers with the Upcoming region
+    assert _html.exists(r.text, ledger.view_table("upcoming"))
     # no page chrome: the only heading is the hero that refreshes out of band with the rows
     assert _html.count(r.text, ledger.heading) == 1
     assert _html.exists(r.text, ledger.heading.inside(ledger.schedule_hero))
@@ -558,7 +558,7 @@ def test_create_on_ledger_does_not_refresh_page(client: TestClient, ctx: dict[st
     r = client.post(
         "/planned",
         data=_planned_data(ctx),
-        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=planned"},
+        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"},
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
@@ -574,7 +574,7 @@ def test_new_form_posts_into_the_modal_root_not_the_planned_table(client: TestCl
 
 
 _ON_TODAY = {"HX-Request": "true", "HX-Current-URL": "http://testserver/today"}
-_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=planned"}
+_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"}
 
 
 def test_update_closes_the_dialog_from_any_page(

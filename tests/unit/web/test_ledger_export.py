@@ -26,11 +26,7 @@ def test_actual_links_carry_every_filter() -> None:
     )
 
 
-def test_planned_links_without_filters() -> None:
-    assert export_links("planned", LedgerFilters()) == ExportLinks(
-        csv="/planned/export?format=csv", parquet="/planned/export?format=parquet"
+def test_upcoming_links_without_filters() -> None:
+    assert export_links("upcoming", LedgerFilters()) == ExportLinks(
+        csv="/upcoming/export?format=csv", parquet="/upcoming/export?format=parquet"
     )
-
-
-def test_recurring_has_no_export() -> None:
-    assert export_links("recurring", LedgerFilters()) is None

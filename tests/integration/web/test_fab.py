@@ -28,8 +28,7 @@ def test_no_fab_on_any_route(client: TestClient) -> None:
     for path in (
         "/",
         "/ledger",
-        "/ledger?view=planned",
-        "/ledger?view=recurring",
+        "/ledger?view=upcoming",
         "/accounts",
         "/budget",
         "/settings",

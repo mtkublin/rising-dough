@@ -344,7 +344,7 @@ def _dialog_openers(
     acc: int, cat: int, planned: int, rule: int
 ) -> dict[str, tuple[str, tuple[UiLocator, ...], UiLocator]]:
     """Per dialog: the page it opens on, the clicks that open it (row menu first), its locator."""
-    rng = "date_from=2026-01-01&date_to=2027-12-31"
+    rng = "from=2026-01-01&to=2027-12-31"
     planned_row = ledger.planned_row(planned)
     rule_row = ledger.recurring_row(rule)
     new_entry = (rd_shell.tabbar_new_entry,)
@@ -374,20 +374,16 @@ def _dialog_openers(
         "entry planned": ("/today", (*new_entry, entries.tab_planned), entries.dialog),
         "entry repeats": ("/today", (*new_entry, entries.tab_repeats), entries.dialog),
         "planned edit": (
-            f"/ledger?view=planned&{rng}",
+            f"/ledger?view=upcoming&{rng}",
             (ledger.row_kebab(planned_row), ledger.row_menu_item(planned_row, "edit")),
             edit_dialogs.planned_dialog("Savings"),
         ),
         "recurring edit": (
-            f"/ledger?view=recurring&{rng}",
-            (ledger.row_kebab(rule_row), ledger.row_menu_item(rule_row, "edit")),
+            f"/ledger?view=upcoming&{rng}",
+            (ledger.row_kebab(rule_row), ledger.row_menu_item(rule_row, "edit rule")),
             edit_dialogs.recurring_dialog("sweep rule"),
         ),
-        "recurring override": (
-            f"/ledger?view=recurring&{rng}",
-            (ledger.row_kebab(rule_row), ledger.row_menu_item(rule_row, "override")),
-            edit_dialogs.occurrence_dialog("sweep rule"),
-        ),
+        # "recurring override": the Upcoming row menu has no override item until T-LU17.
         "budget override": (
             "/plan?tab=budget&year=2026&month=6",
             (plan_budget.row_menu_button("Savings"), plan_budget.edit_budget_item("Savings")),
@@ -447,7 +443,7 @@ def test_every_touch_input_is_16px_in_every_route_and_dialog(
     for label_, (route, steps, dialog_loc) in dialogs.items():
         load(route)
         for step in steps:
-            to_playwright(phone, step).click()
+            to_playwright(phone, step).first.click()
         expect(to_playwright(phone, dialog_loc).first).to_be_visible()
         measure(label_, "dialog[open]")
         phone.keyboard.press("Escape")

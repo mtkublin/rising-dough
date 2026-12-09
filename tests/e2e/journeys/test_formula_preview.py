@@ -22,7 +22,6 @@ from tests.ui_map.locator import Locator, label
 pytestmark = pytest.mark.e2e
 
 LEDGER_ALL_TIME = "/ledger?view=actual&date_from=2000-01-01&date_to=2099-12-31"
-LEDGER_RECURRING = "/ledger?view=recurring&date_from=2000-01-01&date_to=2099-12-31"
 
 
 def _pick(world: World, field: Locator, option: str) -> None:
