@@ -229,3 +229,19 @@ def test_removed_trigger_falls_back_to_main_not_body(journey: Journey) -> None:
     journey.page.keyboard.press("Escape")
     _loc(journey, d.dev_standard).wait_for(state="hidden")
     assert journey.page.evaluate("() => document.activeElement.id") == "main"
+
+
+def test_escape_on_the_form_dialog_returns_focus_to_its_trigger(journey: Journey) -> None:
+    _open(journey, "standard", d.dev_standard)
+    assert _active_in(journey, d.dev_standard)
+    journey.page.keyboard.press("Escape")
+    _loc(journey, d.dev_standard).wait_for(state="hidden")
+    assert _loc(journey, d.dev_menu_button).evaluate("el => el === document.activeElement")
+
+
+def test_swap_that_removes_the_dialog_returns_focus(journey: Journey) -> None:
+    _open(journey, "standard", d.dev_standard)
+    # An HTMX swap replaces #modal-root content: the dialog leaves the DOM without a close event.
+    journey.page.evaluate("() => { document.getElementById('modal-root').innerHTML = ''; }")
+    _loc(journey, d.dev_menu_button).wait_for(state="visible")
+    assert _loc(journey, d.dev_menu_button).evaluate("el => el === document.activeElement")

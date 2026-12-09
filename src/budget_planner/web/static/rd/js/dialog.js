@@ -21,6 +21,7 @@
 
   function restoreFocus(dialog) {
     tracked.delete(dialog);
+    if (tracked.size === 0) removalWatcher.disconnect();
     const target = returnFocus.get(dialog);
     if (target && target.isConnected) target.focus();
     // Trigger gone or hidden (its menu closed): focus() was a no-op, so land on #main, never body.
@@ -31,17 +32,19 @@
   }
 
   // A swap that replaces the dialog never fires "close": restore focus once it left the DOM.
-  new MutationObserver(() => {
-    tracked.forEach((dialog) => {
+  // The observer runs only while a dialog is open (connected in open(), disconnected when none is tracked).
+  const removalWatcher = new MutationObserver(() => {
+    Array.from(tracked).forEach((dialog) => {
       if (!dialog.isConnected) restoreFocus(dialog);
     });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  });
 
   function open(dialog) {
     if (dialog.open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     returnFocus.set(dialog, opener);
     tracked.add(dialog);
+    removalWatcher.observe(document.documentElement, { childList: true, subtree: true });
     dialog.showModal();
     /* After a 422 focus goes to the first invalid field: the amount when it has an error, else the
        category picker's search button (its radios are not a sensible stop), else any aria-invalid. */
