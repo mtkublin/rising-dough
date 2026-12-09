@@ -15,11 +15,13 @@ from budget_planner.domain.transactions import NewTransaction, PatchTransaction
 from budget_planner.repositories import categories as categories_repo
 from budget_planner.services import (
     planned as planned_svc,
+    recurring as recurring_svc,
     recurring_rules as rules_svc,
     transactions as txn_svc,
     upcoming as upcoming_svc,
 )
 from tests.formula_fx_support import formula_fx_of
+from tests.recurring_support import due_of
 from tests.unit.services.conftest import (
     EXPENSE_RULE_DUE,
     OWNER_ID,
@@ -171,6 +173,40 @@ def test_update_rule_category_rules_and_rule_still_fires(
     assert [(i.effective_date, i.amount_minor) for i in firing] == [
         (EXPENSE_RULE_DUE, expense_rule_amount(OWNER_ID))
     ]
+
+
+def test_promoting_a_rule_with_an_archived_category_stores_the_entry(
+    conn: sqlite3.Connection, world_with_two_users: World
+) -> None:
+    owner, other = world_with_two_users.owner, world_with_two_users.other
+    categories_repo.soft_delete(conn, OWNER_ID, owner.category_id)
+    other_rows = conn.execute(
+        "SELECT id, category_id, amount FROM transactions WHERE user_id = 2 ORDER BY id"
+    ).fetchall()
+    txn = recurring_svc.promote_recurring(
+        conn,
+        OWNER_ID,
+        owner.rule_id,
+        recurring_svc.PromotionEdits(),
+        fx=formula_fx_of(conn, OWNER_ID),
+        expected_due=due_of(conn, OWNER_ID, owner.rule_id),
+    )
+    assert (txn.category_id, txn.amount, txn.user_id) == (
+        owner.category_id,
+        expense_rule_amount(OWNER_ID),
+        OWNER_ID,
+    )
+    stored = conn.execute(
+        "SELECT category_id, amount FROM transactions WHERE id = ?", (txn.id,)
+    ).fetchone()
+    assert tuple(stored) == (owner.category_id, expense_rule_amount(OWNER_ID))
+    assert (
+        conn.execute(
+            "SELECT id, category_id, amount FROM transactions WHERE user_id = 2 ORDER BY id"
+        ).fetchall()
+        == other_rows
+    )
+    assert other.user_id == 2
 
 
 def test_other_users_archived_category_stays_unknown(
