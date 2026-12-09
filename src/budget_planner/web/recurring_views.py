@@ -36,7 +36,7 @@ from budget_planner.web.form_responses import (
 )
 from budget_planner.web.htmx import Event, refresh_unless_on
 from budget_planner.web.params import parse_int
-from budget_planner.web.paths import LEDGER_PATH, PROMOTE_PATH
+from budget_planner.web.paths import LEDGER_PATH, PROMOTE_PATH, RECURRING_PATH
 from budget_planner.web.recurring_forms import (
     EMPTY_TERM_INPUT,
     OverrideError,
@@ -50,7 +50,7 @@ EDIT_TEMPLATE = "fragments/dialogs/edit-recurring.html"
 FORMULA_RESULT_TEMPLATE = "fragments/dialogs/formula-result.html"
 OCCURRENCE_TEMPLATE = "fragments/dialogs/override-occurrence.html"
 OCCURRENCE_REMOVE_TEMPLATE = "fragments/dialogs/override-remove-occurrence.html"
-CREATE_ACTION = "/recurring"
+CREATE_ACTION = RECURRING_PATH
 CYCLE_NOTE = "formula cycle: the amount shows 0.00 until the formula is edited to remove the cycle."
 
 

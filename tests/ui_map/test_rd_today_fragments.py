@@ -14,7 +14,7 @@ from budget_planner.services.today import AffordResult
 from budget_planner.web import today_data
 from budget_planner.web.templating import build_jinja_env
 from tests.ui_map import _html
-from tests.ui_map.locator import by_id
+from tests.ui_map.locator import by_id, role
 
 _NOW = datetime(2026, 11, 1, tzinfo=UTC)
 _TODAY = date(2026, 10, 31)
@@ -182,3 +182,6 @@ def test_upcoming_cap_applies_to_next_days_rows_not_to_flagged_rows() -> None:
         ("upcoming", 6),
     ]
     assert (view.shown_count, view.total_count, view.has_more) == (6, 10, True)
+    html = _render("today/upcoming-list", upcoming=view, window_label="30")
+    more = _html.resolve_one(html, role("link", "open in ledger →", exact=True))
+    assert more["href"] == "/ledger?view=upcoming"

@@ -1473,6 +1473,18 @@
       "via": "edit"
     },
     {
+      "kind": "link",
+      "name": "1 planned",
+      "target": "/ledger?view=upcoming&all={n}&category_id={n}",
+      "via": "edit"
+    },
+    {
+      "kind": "link",
+      "name": "1 rule",
+      "target": "/plan/rules?category_id={n}",
+      "via": "edit"
+    },
+    {
       "destructive": true,
       "kind": "submit",
       "name": "[ save ]",

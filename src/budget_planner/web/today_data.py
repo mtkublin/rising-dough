@@ -37,6 +37,7 @@ from budget_planner.services import (
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
 from budget_planner.web.accounts_data import rate_note
+from budget_planner.web.ledger_upcoming_view import upcoming_url
 from budget_planner.web.params import positive_amount, query_choice
 from budget_planner.web.paths import RECURRING_PATH
 
@@ -472,6 +473,7 @@ class TodayUpcoming:
     has_more: bool
     has_due: bool
     color_rules: str
+    more_url: str = upcoming_url({})  # "open in ledger": Ledger > Upcoming, current range
 
 
 def _status_key(item: vm.UpcomingItem) -> str:

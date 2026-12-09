@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import io
 import re
 from datetime import timedelta
 
-import pyarrow.parquet as pq
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -282,15 +280,3 @@ def test_batch_promote_due_with_nothing_due_is_a_noop_toast(
         "promoted_txn_ids": [],
         "promoted_planned_ids": [],
     }
-
-
-@covers("GET /planned/export")
-def test_export_csv_and_parquet(client: TestClient, seeded: Ids) -> None:
-    csv = client.get("/planned/export", params={"date_from": "2000-01-01", "date_to": "2100-01-01"})
-    assert csv.status_code == 200
-    assert csv.headers["content-type"].startswith("text/csv")
-    assert csv.headers["content-disposition"].startswith('attachment; filename="planned_')
-    assert "seed planned" in csv.text
-    resp = client.get("/planned/export", params={"format": "parquet", "scope": "unpromoted"})
-    assert resp.headers["content-type"] == "application/vnd.apache.parquet"
-    assert isinstance(pq.read_table(io.BytesIO(resp.content)).num_rows, int)

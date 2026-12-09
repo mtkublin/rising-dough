@@ -33,8 +33,22 @@
     <div class="rd-field">
       <span class="rd-field__label rd-field__label--tight">direction</span>
       <p class="rd-locked">
-        {{ form.direction_text }} ·
-        {% if form.usage_text %}locked by {{ form.usage_text }}{% else %}fixed once created{% endif %}
+        <span class="rd-locked__part">{{ form.direction_text }} ·</span>
+        {% if form.usage_parts %}
+          {% for part in form.usage_parts %}
+            <span class="rd-locked__part">
+              {% if loop.first %}locked by{% endif %}
+              {% if part.href %}
+                <a class="rd-link" href="{{ part.href }}">{{ part.text }}</a>
+              {% else %}
+                {{ part.text }}
+              {% endif %}
+              {% if not loop.last %}·{% endif %}
+            </span>
+          {% endfor %}
+        {% else %}
+          <span class="rd-locked__part">fixed once created</span>
+        {% endif %}
       </p>
     </div>
   {% else %}

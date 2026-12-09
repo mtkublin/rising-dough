@@ -2141,14 +2141,20 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-locked {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  height: var(--size-control);
-  padding: 0 var(--space-4);
+  column-gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-4);
   border: var(--border-width) solid var(--color-rule);
   border-radius: var(--radius-pill);
   background: var(--color-raised);
   color: var(--color-ink-muted);
   font-size: var(--font-size-heading);
+}
+
+.rd-locked__part {
+  white-space: nowrap;
 }
 
 .rd-dialog__left {

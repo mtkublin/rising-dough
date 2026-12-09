@@ -1,7 +1,7 @@
 """Ledger router (T-064, T-Q265).
 
-Unifies ``/transactions``, ``/planned``, and ``/recurring`` behind a single
-``/ledger`` page + ``/ledger/table`` fragment with a ``view`` query parameter.
+The ``/ledger`` page + ``/ledger/table`` fragment with a ``view`` query parameter
+(actual or upcoming).
 Parse, call, render: the data assembly lives in ``web/ledger_data.py``.
 See ADR-0023 for the information-architecture decision.
 """
