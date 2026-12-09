@@ -141,7 +141,7 @@ Policy: `docs/reference/release-and-environments.md`.
 | File | Role | Policy | - |
 |------|------|--------|
 | `data/budget.sqlite` | **Prod** (local, canonical user data). Gitignored. | **Hands off.** See rule above. No writes without explicit user confirmation in the current session. | - |
-| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Tracked in git and refreshed by a dedicated seed, not by a recipe (no prod -> demo rebuild exists). Prod is untouched. | - |
+| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Tracked in git. No recipe regenerates it (`build_demo_db.py` removed). Prod is untouched. | - |
 | `/tmp/*.sqlite` or any path via `--db=` | Scratch / testing. | Default target for any agent-driven DB experiment. Create, abuse, delete freely. | - |
 
 ## Handoff checklist (before marking a task done)
