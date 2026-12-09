@@ -383,7 +383,11 @@ def _dialog_openers(
             (ledger.row_kebab(rule_row), ledger.row_menu_item(rule_row, "edit rule")),
             edit_dialogs.recurring_dialog("sweep rule"),
         ),
-        # "recurring override": the Upcoming row menu has no override item until T-LU17.
+        "recurring override": (
+            f"/ledger?view=upcoming&{rng}",
+            (ledger.row_kebab(rule_row), ledger.row_menu_item(rule_row, "override this month")),
+            edit_dialogs.occurrence_dialog("sweep rule"),
+        ),
         "budget override": (
             "/plan?tab=budget&year=2026&month=6",
             (plan_budget.row_menu_button("Savings"), plan_budget.edit_budget_item("Savings")),
