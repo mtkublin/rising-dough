@@ -1,6 +1,6 @@
 # ADR-0171: Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)
 
-- **Status**: Proposed
+- **Status**: Accepted (operator decision 2026-12-09: sender `noreply@`, no Reply-To; T-IE01b #521)
 - **Date**: 2026-11-26
 - **Amends**: [ADR-0134](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md) section 1 (the switch may be turned on in prod once this plan lands; the 2026-11-25 NO-GO on `ui/sourdough` is superseded)
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md) (port and adapter), [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (zone ownership), [ADR-0096](0096-terraform-state-bootstrap-stack.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0100](0100-least-privilege-ci-credentials.md), [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md)
@@ -12,15 +12,15 @@ ADR-0134 section 1 put the invite email behind a switch (`BUDGET_INVITE_EMAIL_EN
 
 Cost check (2026-11-26, Scaleway public catalog; table in issue #91): TEM Essential is €0.25 per 1,000 emails with 300 free per month, default quota 10,000 per month, no plan fee; DNS records, IAM and the secret cost €0. Expected use is a few invites a month, so the cost is **€0 per month**. The worst case under the default quota is (10,000 - 300) x €0.00025 = **€2.43 per month**. TEM runs only in `fr-par` (no `pl-waw` SKU in the catalog); that is still in the EU.
 
-Scaleway Instances block outbound SMTP (ports 25, 465, 587, 2465) until the account passes identity verification and the security group enables SMTP. The HTTPS API on port 443 is not blocked: the security group already has `outbound_default_policy = "accept"` (ADR-0145 section 7 relies on the same path).
+Scaleway Instances block outbound SMTP (ports 25, 465, 587, 2465) until the account passes identity verification and the security group enables SMTP. Identity verification is done (operator, 2026-12-09); SMTP would still need a security-group change and a mail library, while the HTTPS API needs neither. The HTTPS API on port 443 is not blocked: the security group already has `outbound_default_policy = "accept"` (ADR-0145 section 7 relies on the same path).
 
 Polish providers were looked at (EmailLabs and MessageFlow by Vercom, Poznań). They add a vendor, an account and a secret outside Terraform, and have no Terraform provider. Their free tiers could not be confirmed. TEM costs the same (€0), reuses the Scaleway provider, IAM, billing and DNS module, and keeps data in the EU.
 
 ## Decision
 
 1. **Provider and plan.** Scaleway Transactional Email, **Essential plan**, region `fr-par`. Terraform never creates a plan subscription, so the project stays on Essential. A move to Scale (€80) needs a new ADR.
-2. **Transport: HTTPS API, not SMTP.** `POST https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails` with `X-Auth-Token`. No security-group change, no SMTP unblock, no KYC request.
-3. **Sending domain.** The apex `rising-dough.eu` (registered at Scaleway, zone in the prod project, no existing SPF, DMARC or MX records on 2026-11-26). From: `Rising Dough <invite@rising-dough.eu>` (any local part works: TEM verifies the domain, not the address; `invite@` reads better than `no-reply@` to readers and filters). `invite@` has no inbox (no MX for receiving); Reply-To is the inviting admin's email, so a reply reaches a person. The message is multipart: a plain-text part and a simple HTML part with the same content (`MailMessage` gains an optional `html`).
+2. **Transport: HTTPS API, not SMTP.** `POST https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails` with `X-Auth-Token`. No security-group change, no SMTP unblock, no mail library.
+3. **Sending domain.** The apex `rising-dough.eu` (registered at Scaleway, zone in the prod project, no existing SPF, DMARC or MX records on 2026-11-26). From: `Rising Dough <noreply@rising-dough.eu>` (any local part works: TEM verifies the domain, not the address). `noreply@` has no inbox (no MX for receiving) and the message sets no Reply-To, so replies are not received by anyone (operator decision 2026-12-09). The message is multipart: a plain-text part and a simple HTML part with the same content (`MailMessage` gains an optional `html`).
 4. **DNS, prod only.** A new Terraform module `modules/mail` (prod env only, `managed_zone = true`; the drill never touches the prod zone, ADR-0088, ADR-0101) creates:
    - `scaleway_tem_domain` (`accept_tos = true`, region `fr-par`, prod project) and `scaleway_tem_domain_validation`;
    - `scaleway_domain_record` TXT records from the domain's exported attributes: SPF on the apex (`v=spf1 include:_spf.tem.scaleway.com -all`), DKIM at `<project_id>._domainkey`, DMARC at `_dmarc` starting with `p=none`; plus the MX record TEM exports for bounce handling, if the provider exports one.
