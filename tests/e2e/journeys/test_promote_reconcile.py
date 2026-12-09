@@ -99,3 +99,22 @@ def test_reconcile_liability_asks_for_available_credit(world: World) -> None:
     )[0]
     assert adj["amount"] == 23456
     expect(world.find(accounts.row(card))).to_contain_text("available 4,000.00 of 5,000.00")
+
+
+def test_stale_promote_rerender_focuses_the_date_field(world: World) -> None:
+    account = world.account()
+    start = days_from_today(1)
+    rule = world.rule(account, world.category("Rent"), "800.00", "stale-rule", start=start)
+    world.goto(UPCOMING)
+    world.find(role("link", "promote").inside(ledger.recurring_row(rule))).first.click()
+    expect(world.find(ledger.slideover)).to_be_visible()
+    # Another tab handled the occurrence: the rule moved on before this dialog submits.
+    world.write("UPDATE recurring_rules SET next_due = ? WHERE id = ?", (days_from_today(32), rule))
+    world.find(entries.promote_submit).click()
+
+    date_input = world.find(entries.promote_date)
+    error_id = world.find(entries.alert).first.get_attribute("id")
+    expect(date_input).to_be_focused()
+    assert error_id
+    expect(date_input).to_have_attribute("aria-describedby", error_id)
+    expect(world.find(entries.alert).first).to_contain_text("is already handled")

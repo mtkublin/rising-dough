@@ -31,7 +31,7 @@ from budget_planner.web.params import (
     required_query_date,
 )
 from budget_planner.web.paths import RECURRING_PATH
-from budget_planner.web.view_models import month_name
+from budget_planner.web.view_models import day_month_upper, month_name
 
 router = APIRouter(prefix=RECURRING_PATH, tags=["recurring"])
 
@@ -374,7 +374,7 @@ def skip_next(
         request,
         None,
         {},
-        message="Next occurrence skipped",
+        message=f"Skipped {day_month_upper(expected_due, padded=True)}",
         events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
     )
 
@@ -405,7 +405,7 @@ def skip_occurrence(
         *_SKIP_EVENTS,
         toast=toast_payload(
             "success",
-            f"Skipped {month_name(occurrence.month)} {occurrence.day:02d}",
+            f"Skipped {day_month_upper(occurrence, padded=True)}",
             undo_url=f"{RECURRING_PATH}/{rule_id}/undo-skip?occurrence_date={occurrence.isoformat()}",
         ),
     )

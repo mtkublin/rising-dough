@@ -11,6 +11,7 @@ from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.repositories._unaudited import set_next_due
+from budget_planner.web.view_models import day_month_upper
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import audit_ops, hx_events, query, rule_form, scalar
 from tests.ui_map import _html, ledger, rd_shell as shell
@@ -342,7 +343,9 @@ def test_skip_next_advances_without_a_transaction(
     r = client.post(f"/recurring/{rid}/skip-next?occurrence_date={due_before}")
     assert r.status_code == 200
     assert hx_events(r) == PROMOTE_EVENTS
-    assert _html.text_of(r.text, by_id("flash-region")).endswith("Next occurrence skipped")
+    assert _html.text_of(r.text, by_id("flash-region")).endswith(
+        f"Skipped {day_month_upper(date.fromisoformat(due_before), padded=True)}"
+    )
     assert _next_due(_migrated, rid) > due_before
     assert scalar(_migrated, "SELECT COUNT(*) FROM transactions") == txns_before
     assert client.post("/recurring/99999/skip-next").status_code == 404
