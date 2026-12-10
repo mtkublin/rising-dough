@@ -54,9 +54,9 @@ def test_page_renders_its_location_key(client: TestClient, path: str, key: str) 
     assert key in LOCATION_KEYS
 
 
-@covers("GET /login")
+@covers("GET /auth/login")
 def test_auth_page_renders_app_auth(anon_client: TestClient) -> None:
-    r = anon_client.get("/login")
+    r = anon_client.get("/auth/login")
     assert r.status_code == 200
     assert _data_view(r.text) == "app.auth"
     assert "app.auth" in LOCATION_KEYS
