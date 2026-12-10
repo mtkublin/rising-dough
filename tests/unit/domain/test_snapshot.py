@@ -1,13 +1,23 @@
-"""Snapshot decode, sanitize and mask (T-FB13)."""
+"""Snapshot decode, sanitize and mask (T-FB13).
+
+The output of ``sanitize``/``mask`` is the subject here (it is committed as the snapshot file), so
+the tests compare whole strings. The adversarial inputs are the security review's.
+"""
 
 from __future__ import annotations
 
 import gzip
+import time
 from pathlib import Path
+
+import pytest
 
 from budget_planner.domain.snapshot import decode, mask, sanitize
 
-FIXTURE = Path(__file__).parents[2] / "fixtures" / "snapshots" / "ledger.html"
+FIXTURES = Path(__file__).parents[2] / "fixtures" / "snapshots"
+FIXTURE = FIXTURES / "ledger.html"
+# Generous bound for a shared CI runner; measured locally at 0.03-0.7 s per call.
+LINEAR_BOUND_S = 2.0
 
 
 def test_decode_roundtrip() -> None:
@@ -43,11 +53,15 @@ def test_sanitize_removes_secrets_and_scripts() -> None:
         "steal()",
         "javascript:",
         "<script",
+        "<style",
         "<iframe",
         "evil.example",
         "Secret draft",
         "inner",
         "<dialog",
+        "hx-get",
+        "q=Takeaway",
+        "--cat",
     ):
         assert gone not in out
     assert '<link rel="stylesheet" href="/static/app.css">' in out
@@ -68,8 +82,175 @@ def test_mask_ledger_fragment() -> None:
     assert 'rel="stylesheet"' in out
 
 
-def test_mask_keeps_entities_and_style() -> None:
-    assert (
-        mask("<p>a &amp; b 7</p><style>.a{color:red}</style>")
-        == "<p>x &amp; x 0</p><style>.a{color:red}</style>"
-    )
+def test_mask_ledger_keeps_classes_and_structure() -> None:
+    """Visual fidelity: every class, the svg sprite icon and the element tree survive."""
+    out = mask(sanitize(FIXTURE.read_text()))
+    assert out == (FIXTURES / "ledger.masked.html").read_text()
+    assert mask(FIXTURE.read_text()) == out  # mask alone applies the same allow-list
+
+
+def test_mask_entities_and_drops_style() -> None:
+    assert mask("<p>a &amp; b 7</p><style>.a{color:red}</style>") == "<p>x &amp; x 0</p>"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param("<a" * 1_000_000, id="lt-a"),
+        pytest.param("<a " * 700_000, id="lt-a-space"),
+        pytest.param('<a x="' * 500_000, id="open-quote"),
+        pytest.param("<" * 2_000_000, id="lt-run"),
+        pytest.param("<span>" * 200_000 + "</div>" * 100_000, id="deep-unmatched-close"),
+        pytest.param(FIXTURE.read_text() * 2_000, id="real-page-1.5mb"),
+    ],
+)
+def test_sanitize_and_mask_are_linear(payload: str) -> None:
+    for render in (sanitize, mask):
+        start = time.perf_counter()
+        render(payload)
+        assert time.perf_counter() - start < LINEAR_BOUND_S
+
+
+def test_unterminated_tag_becomes_escaped_text() -> None:
+    # "<a<p>" is one (unknown, unwrapped) tag named "a<p", as in a browser; the last "<a" never ends
+    assert sanitize("<p>ok</p><a" * 3) == "<p>ok</p>okok&lt;a"
+    assert mask('<p>5</p><a x="Takeaway') == '<p>0</p>&lt;x x="xxxxxxxx'
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ("<svg><style><img src=x onerror=alert(1)></style></svg>", "<svg></svg>"),
+        ("<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>", ""),
+        ("<img src=x onerror=alert(1) '>", "<img>"),
+        ('<img src=x onerror=alert(1) "><p class=a>z</p>', '<img><p class="a">z</p>'),
+        ("<scr<script>ipt>alert(1)</script>", "ipt&gt;alert(1)"),
+        ("<SCRIPT>alert(1)</SCRIPT>after", "after"),
+        ("<script>a</script >b<script/x>c</script>d", "bd"),
+        ('<noscript><p title="</noscript><img src=x onerror=alert(1)>"></noscript>', '<img>"&gt;'),
+        ("<!-- a --!> <img src=x onerror=alert(1)> -->", " <img> --&gt;"),
+        ("<!--><img src=x onerror=alert(1)>", "<img>"),
+        ('<iframe srcdoc="<script>alert(1)</script>"></iframe>', ""),
+        ('<div srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></div>', "<div></div>"),
+        ("<svg onload=alert(1)>", "<svg>"),
+        ('<frameset onload=alert(1)><frame src="javascript:alert(1)">', ""),
+        ("<object data=x>Takeaway<p>z", ""),
+        ("<embed src=x><p>after</p>", "<p>after</p>"),
+    ],
+)
+def test_sanitize_script_vectors(payload: str, expected: str) -> None:
+    assert sanitize(payload) == expected
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ('<base href="https://evil.example/">', ""),
+        ('<meta http-equiv="refresh" content="0;url=https://evil.example">', ""),
+        (
+            '<form action="https://evil.example"><button formaction="//x">Go</button></form>',
+            "<form><button>Go</button></form>",
+        ),
+        ('<link rel=import href="https://evil.example">', ""),
+        ('<link rel="stylesheet" href="//evil.example/x.css">', ""),
+        ('<link rel="stylesheet" href="/\\evil.example/x.css">', ""),
+        (
+            "<style>@import url(https://evil.example/x.css);"
+            " .a{background:url(https://evil.example/p)}</style>",
+            "",
+        ),
+        ('<a href="data:text/html,<script>alert(1)</script>">x</a>', "<a>x</a>"),
+        ('<a href="vbscript:msgbox">x</a>', "<a>x</a>"),
+        ('<a href=" javascript:alert(1)">x</a>', "<a>x</a>"),
+        ('<a href="jav&#x09;ascript:alert(1)">x</a>', "<a>x</a>"),
+        ('<a href="https://evil.example/">x</a>', "<a>x</a>"),
+        (
+            '<svg><a><animate attributeName="href" values="x;javascript:alert(1)"/>'
+            "<text>click</text></a></svg>",
+            "<svg><a><text>click</text></a></svg>",
+        ),
+        (
+            '<svg><set attributeName="href" to="javascript:alert(1)"/>'
+            '<use xlink:href="data:x" href="//e/#a"/></svg>',
+            "<svg><use></use></svg>",
+        ),
+        (
+            '<img src="/static/rd/logo.svg?v=1" srcset="https://e/x 1x">',
+            '<img src="/static/rd/logo.svg">',
+        ),
+        ('<img src="/ledger/export.csv">', "<img>"),
+    ],
+)
+def test_sanitize_drops_active_and_navigating_markup(payload: str, expected: str) -> None:
+    assert sanitize(payload) == expected
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ("<svg><![CDATA[ Takeaway 5014.55 ]]></svg>", "<svg></svg>"),
+        ("<?xml Takeaway 5014?><p>a</p>", "<p>x</p>"),
+        ("<!DOCTYPE Takeaway 5014><p>a</p>", "<p>x</p>"),
+        ("<!DOCTYPE html><p>a</p>", "<!doctype html><p>x</p>"),
+        ("<!-- Takeaway 5014 --><p>a</p>", "<p>x</p>"),
+        ('<style>.x::after{content:"Takeaway 5014"}</style>', ""),
+        (
+            '<a href="/ledger/export.csv?q=Takeaway&amp;format=csv#Takeaway" '
+            'aria-valuetext="5014 PLN" '
+            'aria-describedby="note-Takeaway" id="tx-Takeaway" name="Takeaway" '
+            'hx-vals=\'{"amount":"5014"}\' hx-confirm="Delete Takeaway 5014?" '
+            'content="Takeaway">x</a>',
+            '<a href="/ledger/export.csv" id="xx-xxxxxxxx" name="xxxxxxxx">x</a>',
+        ),
+        ("<p style=\"--note:'Takeaway 5014'\">a</p>", "<p>x</p>"),
+        ('<meta name="description" content="Takeaway 5014">', ""),
+        ("<p>¼ ½ ① Ⅻ \u0665 ² ą</p>", "<p>0 0 0 0 0 0 x</p>"),  # \u0665: Arabic-Indic five
+        ("<th>¼ Ⅻ Total</th>", "<th>0 0 Total</th>"),
+        ("<p>&#53;&#48;14 T&#97;keaway &lt;b&gt;</p>", "<p>0000 xxxxxxxx &lt;x&gt;</p>"),
+        (
+            '<input value="5014" placeholder="Takeaway" data-amount="-12.50">',
+            '<input value="0000" placeholder="xxxxxxxx" data-amount="-00.00">',
+        ),
+        (
+            '<label for="cat-Takeaway">Category 7</label>',
+            '<label for="xxx-xxxxxxxx">Category 0</label>',
+        ),
+        (
+            '<div class="rd-tab"><span>actual 616</span></div>',
+            '<div class="rd-tab"><span>actual 000</span></div>',
+        ),
+        (
+            '<p class="Takeaway 5014">a</p><p class="a\'b">c</p>',
+            '<p class="Takeaway 5014">x</p><p>x</p>',
+        ),
+        ('<td colspan="2;x" width="10%" fill="url(#a)">1</td>', '<td width="10%">0</td>'),
+        ('<custom-el title="Takeaway">Card<b>Credit</b></custom-el>', "xxxx<b>xxxxxx</b>"),
+    ],
+)
+def test_mask_default_deny(payload: str, expected: str) -> None:
+    assert mask(payload) == expected
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ("<input type=HIDDEN value=secret1>", '<input type="HIDDEN">'),
+        ('<input type=" password" value=secret2>', "<input>"),
+        ("<input type=hidden value=s3 type=text>", '<input type="hidden">'),
+        ("<input value=s4 type=hidden>", '<input type="hidden">'),
+        ("<meta name=CSRF-token content=tok><meta content=tok2 name=csrf_token>", ""),
+        ("<div id=feedback><p>Secret</p></div><p>after</p>", "<p>after</p>"),
+        ('<dialog id="FEEDBACK"><p>Secret</p></dialog>', ""),
+        (
+            '<dialog id="feedback"><dialog>inner</dialog><p>Secret2</p></dialog><p>after</p>',
+            "<p>after</p>",
+        ),
+    ],
+)
+def test_sanitize_removes_secrets(payload: str, expected: str) -> None:
+    assert sanitize(payload) == expected
+
+
+def test_unclosed_cells_do_not_inherit_keep() -> None:
+    """``<th>`` keeps letters; its implied end tag must not leak them into the next cell."""
+    assert mask("<tr><th>Amount<td>Takeaway</tr>") == "<tr><th>Amount</th><td>xxxxxxxx</td></tr>"
