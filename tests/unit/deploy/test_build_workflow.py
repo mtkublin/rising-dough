@@ -45,11 +45,27 @@ def test_release_chain_runs_ci_beside_build_and_gates_the_apply() -> None:
     assert jobs["ci"]["needs"] == "guard"
     # ADR-0177 §2 (T-CS11): build does not wait for ci; the apply needs all of them.
     assert jobs["build"]["needs"] == "guard"
-    assert set(jobs["tf-apply-prod"]["needs"]) == {"guard", "ci", "build", "drill"}
+    # T-MT58: the read-only mail preflight also runs before the approval-gated apply.
+    assert set(jobs["tf-apply-prod"]["needs"]) == {
+        "guard",
+        "ci",
+        "build",
+        "drill",
+        "mail-preflight",
+    }
+    assert jobs["mail-preflight"]["needs"] == "guard"
     assert "if" not in jobs["tf-apply-prod"]
     # ADR-0111: the apply is the release; no SSH deploy job. T-D156: the tailnet
     # cleanup after a VM replacement is not a deploy step.
-    assert set(jobs) == {"guard", "ci", "build", "drill", "tf-apply-prod", "tailnet-cleanup-prod"}
+    assert set(jobs) == {
+        "guard",
+        "ci",
+        "build",
+        "drill",
+        "mail-preflight",
+        "tf-apply-prod",
+        "tailnet-cleanup-prod",
+    }
 
 
 def test_release_triggers_on_published_release_not_push() -> None:
