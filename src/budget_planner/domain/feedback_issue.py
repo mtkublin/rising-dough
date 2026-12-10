@@ -142,6 +142,17 @@ def render_issue(
     )
 
 
+_TABLE_START = "\n\n| field | value |"
+_PAGE_ROW = "\n| page | [page snapshot]("
+
+
+def parse_report_body(body: str) -> tuple[str, bool]:
+    """The reporter's details and whether a page snapshot is attached, from a filed issue body."""
+    details = body.split(_TABLE_START, 1)[0] if _TABLE_START in body else body
+    shown = details.strip().replace("&lt;", "<").replace("&gt;", ">")  # undo ``_safe``
+    return shown, _PAGE_ROW in body
+
+
 def user_status(issue: IssueState) -> FeedbackStatus:
     """Map GitHub state to the reporter's status; unknown shows as received."""
     if issue.state == "closed":

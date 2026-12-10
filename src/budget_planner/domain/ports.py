@@ -163,6 +163,7 @@ class IssueSummary:
     state_reason: str | None = None  # "completed" | "not_planned" | "reopened" | None
     project_status: str | None = None  # the board column name
     comments: tuple[IssueComment, ...] = ()  # newest 20, for ``user_note``
+    body: str = ""  # the issue body: details, field table, marker
 
 
 class SinkUnavailableError(Exception):

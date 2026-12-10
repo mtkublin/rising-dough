@@ -197,3 +197,7 @@ report_row = role("link").inside(reports_box)  # one link per report
 reports_alert = role("alert").inside(reports_box)
 send_feedback = role("link", "[ send feedback ]", exact=True)
 try_again = role("link", "try again", exact=True)
+
+# --- Settings feedback, one report in the read-only dialog (T-FB24b) ---
+report_dialog_any = role("dialog")
+report_dialog_close = role("button", "Close", exact=True).inside(report_dialog_any)
