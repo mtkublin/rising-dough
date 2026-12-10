@@ -100,6 +100,11 @@ def _table_cell(text: str) -> str:
     return _safe(" ".join(text.split())).replace("|", "\\|")
 
 
+def path_without_query(path: str) -> str:
+    """The URL path cut at the first `?` or `#`: query and hash can carry user data."""
+    return path.split("?", 1)[0].split("#", 1)[0]
+
+
 def _location_label(key: str) -> str:
     for loc in LOCATIONS:
         if loc.key == key:
@@ -116,7 +121,7 @@ def render_issue(
     rows = (
         ("where", f"{_location_label(report.location)} (`{report.location}`)"),
         ("view", f"`{_table_cell(meta.view)}`"),
-        ("path", f"`{_table_cell(meta.path)}`"),
+        ("path", f"`{_table_cell(path_without_query(meta.path))}`"),
         ("location changed", changed),
         ("app version", _table_cell(meta.app_version)),
         ("theme", _table_cell(meta.theme)),
