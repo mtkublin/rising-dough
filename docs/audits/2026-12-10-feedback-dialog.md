@@ -60,4 +60,10 @@ SUGGESTIONS:
   - Title placeholder is cut at 375 ("... doesn't move af"); package is drawn at 390 and the phone 320/390 pages are the reference. Consider a shorter placeholder or let it be.
   - Deviations judged acceptable: no name on the where combobox (hidden location field), details field name, :has()/aria-invalid state classes instead of .is-*, literal lengths replaced by tokens, phone where-sheet deferred to T-FB23. None changes intent (focal point, primary action, flow).
   - States errors, sending, send-failed, discard, where-open need wiring and are not reachable in this item; re-review them in T-FB22/23.
-VERDICT: RETURN
+
+### Re-review at 88086886
+check-ui PASS. main.css now imports feedback-report.css after field.css. Computed style of the details textarea in an
+open (showModal) dialog with the app bundle, light and dark, 1440 and 375: resize none, padding 14px 20px, border-radius
+24px, height 140px (1440) / 132px (375). All equal the package feedback.css (.rd-fb-textarea, narrow override 132px).
+The earlier RETURN finding (grip, inset, radius) is fixed. Remaining items are suggestions only.
+VERDICT: PASS
