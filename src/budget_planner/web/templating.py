@@ -120,6 +120,7 @@ def build_jinja_env(settings: Settings) -> Environment:
         env.filters[name] = _date_style_filter(pattern)
     env.globals["recurring_path"] = RECURRING_PATH  # one owner of the route prefix (#434)
     env.globals["base_ccy"] = settings.base_currency
+    env.globals["app_version"] = settings.app_version
     # T-110 / ADR-0030 — shared primitives: default-date-today + ISO 4217 list.
     env.globals["today_local"] = _display_today_global(settings)
     env.globals["iso_4217_currencies"] = ISO_4217_CURRENCIES

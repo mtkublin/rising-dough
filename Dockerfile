@@ -108,6 +108,11 @@ ENTRYPOINT ["/app/docker-entrypoint.sh"]
 # default with the address of their proxy hop.
 ENV FORWARDED_ALLOW_IPS=127.0.0.1
 
+# T-FB17b: the version arg sits last so a per-tag value invalidates only this
+# layer, not the cached build above it.
+ARG APP_VERSION=dev
+ENV BUDGET_APP_VERSION=${APP_VERSION}
+
 CMD ["uvicorn", "budget_planner.web.app:app", \
      "--host", "0.0.0.0", \
      "--port", "8000", \
