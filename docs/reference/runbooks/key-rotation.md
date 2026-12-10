@@ -143,6 +143,15 @@ The prod mail key (`budget-planner-prod-mail`, created by T-IE02b) feeds the inv
 4. Downtime: `-replace` deletes the old key before the release lands, so invite emails fail in between. The invite itself stays valid; the admin copies the invite link instead (ADR-0171 §7). Prefer rotating right before a planned release to keep that window short.
 5. `prod_mail_key_expires_at` appears only after `terraform apply -refresh-only`; the expiry alert does not need it.
 
+### Feedback GitHub token and marker key
+
+`FEEDBACK_GITHUB_TOKEN` (fine-grained PAT of the app's feedback issues, prod environment secret) and `FEEDBACK_MARKER_KEY` (HMAC key of the reporter marker, prod environment secret) reach the VM as `BUDGET_FEEDBACK_GITHUB_TOKEN` / `BUDGET_FEEDBACK_MARKER_KEY`; feedback is switched on (`BUDGET_FEEDBACK_ENABLED`) only when the token is set. `key-expiry.yml` reads the PAT's expiry from the repo variable `FEEDBACK_TOKEN_EXPIRES_AT` (ISO 8601, e.g. `2027-12-01`) and fails when it is unset or malformed. The token never enters that workflow.
+
+1. Create a new fine-grained PAT (repository issues: read and write, nothing else) with an expiry of at most one year.
+2. `gh secret set FEEDBACK_GITHUB_TOKEN --env prod` and `gh variable set FEEDBACK_TOKEN_EXPIRES_AT --body <new ISO date>`.
+3. Cut a release so the VM gets the new token; revoke the old PAT afterwards.
+4. Marker key: rotate only on a leak. Reports filed under the old key stop matching their reporter, so users no longer see their older reports. There is no re-keying.
+
 ## Rollback
 
 If new CI keys do not work, restore access with the break-glass key ([`break-glass.md`](break-glass.md)); do not re-create a shared admin key in GitHub.

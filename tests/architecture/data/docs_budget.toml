@@ -73,4 +73,5 @@ claude_md_words = 2131
 # 2026-12-10 T-MT59: +119 words (measured 57176), invite-email runbook first-prod-apply section and #555 result (ADR-0171 amendment is outside the searchable set)
 # 2026-12-10 T-MT59 review: +16 words (measured 57192), runbook sentence on attempt 1 converging the host
 # 2026-12-10 T-FB17b: +427 words (measured 57619), the app-version 2026-12-10 audit record incl. UI review (G31 record, deleted at release)
-searchable_docs_words = 57619
+# 2026-12-10 T-FB07: +158 words (measured 57777 on the merged tree), feedback token and marker key rotation in runbooks/key-rotation.md
+searchable_docs_words = 57777

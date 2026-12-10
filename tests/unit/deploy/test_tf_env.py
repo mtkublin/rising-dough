@@ -237,6 +237,26 @@ def test_mail_secret_key_is_prod_only_and_empty_in_a_prod_plan_without_it() -> N
     assert tf_env.build_env("drill", given, VARS, owner="o", run_id="1")[key] == ""
 
 
+def test_feedback_secrets_are_prod_only_and_empty_in_a_prod_plan_without_them() -> None:
+    """T-FB07: the PAT and marker key reach prod only; absent they stay empty."""
+    given = {
+        **SECRETS,
+        "FEEDBACK_GITHUB_TOKEN": "pat",
+        "FEEDBACK_MARKER_KEY": "mk",
+    }  # pragma: allowlist secret
+
+    prod = _build_prod(plan_only=False, secrets=given)
+    drill = tf_env.build_env("drill", given, VARS, owner="o", run_id="1")
+    plan = _build_prod(plan_only=True)
+
+    assert (prod["TF_VAR_feedback_github_token"], prod["TF_VAR_feedback_marker_key"]) == (
+        "pat",
+        "mk",
+    )
+    assert (drill["TF_VAR_feedback_github_token"], drill["TF_VAR_feedback_marker_key"]) == ("", "")
+    assert (plan["TF_VAR_feedback_github_token"], plan["TF_VAR_feedback_marker_key"]) == ("", "")
+
+
 HASH = (
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # pragma: allowlist secret
 )

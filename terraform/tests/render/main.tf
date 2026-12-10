@@ -95,6 +95,18 @@ variable "mail_secret_key" {
   default     = ""
 }
 
+variable "feedback_github_token" {
+  description = "Feedback PAT; empty renders no BUDGET_FEEDBACK_* env (T-FB07)."
+  type        = string
+  default     = ""
+}
+
+variable "feedback_marker_key" {
+  description = "Feedback marker HMAC key (T-FB07)."
+  type        = string
+  default     = ""
+}
+
 locals {
   dummy_digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" # pragma: allowlist secret
 }
@@ -102,29 +114,31 @@ locals {
 module "compute" {
   source = "../../modules/compute"
 
-  name_prefix       = "render-check"
-  scaleway_zone     = "pl-waw-2"
-  app_image_ref     = "sha-1234567@sha256:${local.dummy_digest}"
-  hostname          = var.tailnet_only ? "budget-planner-drill.tail0000.ts.net" : "render-check.example.invalid"
-  bucket_name       = "render-check-bucket"
-  bucket_endpoint   = "https://s3.pl-waw.scw.cloud"
-  bucket_region     = "pl-waw"
-  scw_access_key    = "SCWDUMMYACCESSKEY0000"
-  scw_secret_key    = "00000000-dummy-0000-0000-000000000000" # pragma: allowlist secret
-  operator_ssh_pub  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAADUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMM operator-dummy"
-  ci_ssh_pub        = var.ci_ssh_pub
-  ghcr_pull_pat     = "ghp_DUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
-  github_owner      = "render-check-owner"
-  github_repo       = "render-check-repo"
-  admin_email       = var.admin_email
-  setup_token_hash  = var.setup_token_hash
-  mail_secret_key   = var.mail_secret_key
-  mail_project_id   = "00000000-0000-4000-8000-000000000000"
-  mail_from         = "noreply@render-check.invalid"
-  admin_password    = "dummy-admin-password" # pragma: allowlist secret
-  cookie_secret     = "dummy-cookie-secret"  # pragma: allowlist secret
-  trusted_hosts_csv = var.tailnet_only ? "budget-planner-drill.tail0000.ts.net" : "render-check.example.invalid"
-  tailnet_only      = var.tailnet_only
+  name_prefix           = "render-check"
+  scaleway_zone         = "pl-waw-2"
+  app_image_ref         = "sha-1234567@sha256:${local.dummy_digest}"
+  hostname              = var.tailnet_only ? "budget-planner-drill.tail0000.ts.net" : "render-check.example.invalid"
+  bucket_name           = "render-check-bucket"
+  bucket_endpoint       = "https://s3.pl-waw.scw.cloud"
+  bucket_region         = "pl-waw"
+  scw_access_key        = "SCWDUMMYACCESSKEY0000"
+  scw_secret_key        = "00000000-dummy-0000-0000-000000000000" # pragma: allowlist secret
+  operator_ssh_pub      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAADUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMM operator-dummy"
+  ci_ssh_pub            = var.ci_ssh_pub
+  ghcr_pull_pat         = "ghp_DUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY"
+  github_owner          = "render-check-owner"
+  github_repo           = "render-check-repo"
+  admin_email           = var.admin_email
+  setup_token_hash      = var.setup_token_hash
+  mail_secret_key       = var.mail_secret_key
+  feedback_github_token = var.feedback_github_token
+  feedback_marker_key   = var.feedback_marker_key
+  mail_project_id       = "00000000-0000-4000-8000-000000000000"
+  mail_from             = "noreply@render-check.invalid"
+  admin_password        = "dummy-admin-password" # pragma: allowlist secret
+  cookie_secret         = "dummy-cookie-secret"  # pragma: allowlist secret
+  trusted_hosts_csv     = var.tailnet_only ? "budget-planner-drill.tail0000.ts.net" : "render-check.example.invalid"
+  tailnet_only          = var.tailnet_only
 
   allow_branch_builds = var.allow_branch_builds
 
