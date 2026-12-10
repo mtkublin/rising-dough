@@ -22,11 +22,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from budget_planner.adapters.bcrypt_hasher import BcryptHasher
+from budget_planner.adapters.feedback.github import GitHubFeedbackSink
 from budget_planner.adapters.feedback.noop import NoopFeedbackSink
 from budget_planner.config import Settings, get_settings
+from budget_planner.domain.ports import FeedbackSink
 from budget_planner.logging import configure as _configure_logging, get_logger
 from budget_planner.services import users as users_service
 from budget_planner.services.connections import get_connection
+from budget_planner.services.feedback import FeedbackCache
 from budget_planner.web import background_tasks, fx_refresh_task, retention_task
 from budget_planner.web.errors import register_exception_handlers
 from budget_planner.web.middleware.admin import admin_required_middleware
@@ -248,6 +251,24 @@ def _install_middleware(app: FastAPI, cfg: Settings) -> None:
     app.add_middleware(request_id_middleware)
 
 
+def feedback_sink_for(cfg: Settings) -> FeedbackSink:
+    """GitHub sink only when enabled with a token and a marker key, else the no-op sink (ADR-0182).
+
+    An empty marker key would make the public reporter marker an unkeyed, enumerable hash.
+    """
+    if not cfg.feedback_enabled:
+        return NoopFeedbackSink()
+    token = cfg.feedback_github_token
+    if not token.get_secret_value():
+        return NoopFeedbackSink()
+    if not cfg.feedback_marker_key.get_secret_value():
+        get_logger("budget_planner.feedback").warning(
+            "feedback: enabled but BUDGET_FEEDBACK_MARKER_KEY is empty; sink disabled"
+        )
+        return NoopFeedbackSink()
+    return GitHubFeedbackSink(token=token)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
     _configure_logging()
@@ -265,9 +286,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.crashed_tasks = crashed_tasks
     app.state.jinja_env = build_jinja_env(cfg)
-    # T-FB14: only the no-op sink exists; the GitHub adapter lands with T-FB16 and
-    # is chosen here when ``cfg.feedback_enabled`` is true.
-    app.state.feedback_sink = NoopFeedbackSink()
+    app.state.feedback_sink = feedback_sink_for(cfg)
+    app.state.feedback_cache = FeedbackCache()
 
     _install_middleware(app, cfg)
 

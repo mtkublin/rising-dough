@@ -7,12 +7,15 @@ at the canonical URL ``/today``. ``/`` redirects here (ADR-0077).
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from budget_planner import clock
 from budget_planner.config import Settings
+from budget_planner.domain.ports import TokenSource
 from budget_planner.services import (
     accounts as accounts_service,
     fortune as fortune_service,
@@ -22,7 +25,17 @@ from budget_planner.services import (
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import entry_forms, form_responses, today_data, view_models
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
-from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, get_settings_dep
+from budget_planner.web.auth_deps import rate_limit_now
+from budget_planner.web.deps import (
+    current_user,
+    current_user_id,
+    get_db,
+    get_formula_fx,
+    get_settings_dep,
+    get_token_source,
+)
+from budget_planner.web.feedback_flow import FeedbackForm, file_report_response
+from budget_planner.web.middleware.auth import CurrentUser
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import GET_HEAD_METHODS
 from budget_planner.web.rendering import render
@@ -173,3 +186,31 @@ def add_entry_overlay(
     if hero:
         return form_responses.new_entry_hero(request, conn, user_id, tab=tab, fx=fx)
     return form_responses.open_new_entry(request, conn, user_id, tab=tab)
+
+
+@router.post("/feedback")
+def submit_feedback(
+    request: Request,
+    *,
+    form: Annotated[FeedbackForm, Form()],
+    conn: Annotated[sqlite3.Connection, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    user: Annotated[CurrentUser, Depends(current_user)],
+    tokens: Annotated[TokenSource, Depends(get_token_source)],
+    now: Annotated[datetime, Depends(rate_limit_now)],
+) -> JSONResponse:
+    """File a feedback report (T-FB19, ADR-0182): JSON 201, 413, 422, 429 or 503.
+
+    A plain ``def`` so FastAPI runs it in the threadpool: decoding, sanitizing and masking a
+    2 MB snapshot is seconds of CPU and must never block the event loop.
+    """
+    return file_report_response(
+        conn,
+        request.app.state.feedback_sink,
+        request.app.state.feedback_cache,
+        tokens=tokens,
+        settings=settings,
+        form=form,
+        user_id=user.id,
+        now=now,
+    )
