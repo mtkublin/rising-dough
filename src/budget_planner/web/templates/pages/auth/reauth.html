@@ -7,7 +7,7 @@
 {% endblock %}
 {% block form %}
   <p class="rd-caption rd-caption--upper">signed in as {{ current_user.email or current_user.name }}</p>
-  <h1 class="rd-auth__title">Confirm it’s you</h1>
+  <h1 data-snapshot-keep class="rd-auth__title">Confirm it’s you</h1>
   {# A throttled attempt has no field to blame: generic alert instead of the field error. #}
   {% if error and throttled %}
     <div class="rd-alert" role="alert" id="form-alert" data-throttled>▲ {{ error }}</div>

@@ -6,14 +6,14 @@
 {% block main %}
   <section class="rd-hero rd-hero--band" aria-labelledby="page-title">
     <div class="rd-hero__body">
-      <h1 class="rd-hero__title" id="page-title">Preferences</h1>
+      <h1 data-snapshot-keep class="rd-hero__title" id="page-title">Preferences</h1>
     </div>
   </section>
   <section class="rd-panel" aria-label="Preferences settings">
     <div class="rd-settings">
       <div class="rd-settings__head">{% include "fragments/nav/settings-tabs.html" %}</div>
       <section class="rd-card rd-card--outline" aria-labelledby="appearance-title">
-        <h2 class="rd-card__title" id="appearance-title">Appearance</h2>
+        <h2 data-snapshot-keep class="rd-card__title" id="appearance-title">Appearance</h2>
         <div class="rd-card__body">
           <div class="rd-setting-line">
             <span class="rd-field__label" id="theme-label">theme</span>
@@ -38,7 +38,7 @@
         </div>
       </section>
       <section class="rd-card rd-card--outline" aria-labelledby="workspace-title">
-        <h2 class="rd-card__title" id="workspace-title">Workspace</h2>
+        <h2 data-snapshot-keep class="rd-card__title" id="workspace-title">Workspace</h2>
         <div class="rd-card__body">
           <dl class="rd-kv">
             <div class="rd-kv__row">
