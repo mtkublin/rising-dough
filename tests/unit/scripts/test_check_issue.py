@@ -388,3 +388,34 @@ def test_owned_glob_overlapping_infra_counts_as_infra(entry: str) -> None:
 )
 def test_owned_paths_outside_infra_do_not_count(entry: str) -> None:
     assert ci.owns_infra(entry) is False
+
+
+def test_parse_wait_kinds() -> None:
+    assert ci.parse_wait("- Not before: 2027-01-09") == ci.Wait(
+        "date", "2027-01-09", "Not before: 2027-01-09"
+    )
+    assert ci.parse_wait("Not before: next release after v3.5.0").value == "v3.5.0"
+    assert ci.parse_wait("Not before: next release after v3.5.0").kind == "release"
+    assert ci.parse_wait("* Waits for: the starter release").kind == "event"
+    assert ci.parse_wait("Not before: soon").kind == "invalid"
+    assert ci.parse_wait("no line here") is None
+
+
+def test_waiting_issue_needs_a_valid_wait_line() -> None:
+    labels = ["area:ci", "waiting"]
+    assert ci.dor_problems("Task", TITLE, good(), 7, labels) == [
+        "waiting issue has no `Not before:` or `Waits for:` line"
+    ]
+    bad = good() | {"links": "- Not before: 9 Jan"}
+    assert ci.dor_problems("Task", TITLE, bad, 7, labels) == [
+        "`Not before:` takes YYYY-MM-DD or `next release after vX.Y.Z`: got 9 Jan"
+    ]
+    dated = good() | {"links": "- Not before: 2027-01-09"}
+    assert ci.dor_problems("Task", TITLE, dated, 7, labels) == []
+
+
+def test_waiting_issue_cannot_move_to_todo_or_in_progress() -> None:
+    fields = {"labels": "area:ci,waiting", "assignees": "bot"}
+    expected = ["waiting issue: not due yet; due-dates.yml removes the flag when it is"]
+    assert ci.transition_problems(BACKLOG, "ready", fields, "none") == expected
+    assert ci.transition_problems("todo", "in-progress", fields, "none") == expected

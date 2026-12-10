@@ -59,6 +59,43 @@ resource "scaleway_iam_api_key" "prod_mail" {
   }
 }
 
+# T-MT61 (ADR-0181): send-only identity for the due-date reminder mail (due-dates.yml).
+# Its own application so it can be revoked without touching invite email. Same least
+# privilege as prod_mail: TEM send only, prod project only. Copy the secret key at
+# creation to the GitHub `notify` environment secret NOTIFY_SCW_SECRET_KEY (T-MT61b #564).
+resource "scaleway_iam_application" "notify" {
+  name        = "budget-planner-notify"
+  description = "Send-only identity for due-date reminder mail via Scaleway TEM (GitHub notify env)."
+}
+
+resource "scaleway_iam_policy" "notify" {
+  name           = "budget-planner-notify"
+  description    = "TEM send only, prod project only (due-dates.yml)."
+  application_id = scaleway_iam_application.notify.id
+
+  rule {
+    project_ids          = [var.prod_project_id]
+    permission_set_names = [local.tem_send]
+  }
+}
+
+resource "scaleway_iam_api_key" "notify" {
+  application_id     = scaleway_iam_application.notify.id
+  description        = "GitHub environment notify: due-date reminder mail via TEM (NOTIFY_SCW_SECRET_KEY)"
+  default_project_id = var.prod_project_id
+
+  # Scaleway's 1-year default expiry; key-expiry.yml warns 30 days ahead.
+  lifecycle {
+    ignore_changes = [expires_at]
+  }
+}
+
+output "notify_secret_key" {
+  description = "Notify secret key -> GitHub environment notify, secret NOTIFY_SCW_SECRET_KEY."
+  value       = scaleway_iam_api_key.notify.secret_key
+  sensitive   = true
+}
+
 # Outputs kept next to the identity (read with `terraform output -raw <name>`).
 output "prod_mail_application_id" {
   description = "Prod mail application id (not secret)."

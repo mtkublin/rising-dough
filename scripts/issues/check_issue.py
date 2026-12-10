@@ -11,6 +11,8 @@ Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] 
        (--transition/--move ready, or --with-blockers for an issue already in Todo).
        An issue labelled `needs-triage` skips the DoR entirely (T-FB09).
        Dispatch (--move in-progress) refuses `operator` issues and `ideation` Features.
+       A `waiting` issue (T-MT61) needs one `Not before:` or `Waits for:` line and is refused
+       on the move to Todo and to In progress until due-dates.yml removes the flag.
        --move <state>: run the transition gate, then set the native issue status and post
        one evidence comment (check output plus --evidence); on problems nothing is edited.
        States: ready (Todo), in-progress, in-review, closed (Done, closes), blocked (Backlog).
@@ -53,10 +55,23 @@ RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
 INFRA_CLASS = "infra-drill-workflows"
 TRACKS = ("product", "platform", "devex", "ops")
 NEEDS_TRIAGE = "needs-triage"
+WAITING = "waiting"
 TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
 NO_RESPONSE = "_No response_"
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
 _AC_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+\S", re.MULTILINE)
+_WAIT_LINE = re.compile(r"^\s*(?:[-*]\s+)?(Not before|Waits for):\s*(\S.*?)\s*$", re.MULTILINE)
+_WAIT_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})$")
+_WAIT_RELEASE = re.compile(r"^next release after (v\d+\.\d+\.\d+)$")
+
+
+@dataclass(frozen=True)
+class Wait:
+    """What a `waiting` issue waits for (T-MT61): a date, the release after a tag, or an event."""
+
+    kind: str  # "date" | "release" | "event"
+    value: str  # ISO date, release tag, or the free event text
+    line: str
 
 
 @dataclass(frozen=True)
@@ -160,6 +175,34 @@ def criteria(text: str) -> list[bool]:
     return [m.group(1) in "xX" for m in _AC_LINE.finditer(text)]
 
 
+def parse_wait(body: str) -> Wait | None:
+    """The first `Not before:` / `Waits for:` line. A `Not before:` value that is neither a date
+    nor `next release after vX.Y.Z` parses as kind ``invalid``."""
+    match = _WAIT_LINE.search(body)
+    if match is None:
+        return None
+    key, value = match.groups()
+    line = f"{key}: {value}"
+    if key == "Waits for":
+        return Wait("event", value, line)
+    date = _WAIT_DATE.match(value)
+    if date:
+        return Wait("date", date.group(1), line)
+    release = _WAIT_RELEASE.match(value)
+    if release:
+        return Wait("release", release.group(1), line)
+    return Wait("invalid", value, line)
+
+
+def waiting_dor_problems(fields: dict[str, str]) -> list[str]:
+    wait = parse_wait("\n".join(fields.values()))
+    if wait is None:
+        return ["waiting issue has no `Not before:` or `Waits for:` line"]
+    if wait.kind == "invalid":
+        return [f"`Not before:` takes YYYY-MM-DD or `next release after vX.Y.Z`: got {wait.value}"]
+    return []
+
+
 def dor_problems(
     kind: str,
     title: str,
@@ -194,6 +237,8 @@ def dor_problems(
             problems.append("task has no parent issue")
     if labels is not None:
         problems += taxonomy_problems(kind, labels)
+        if WAITING in labels:
+            problems += waiting_dor_problems(fields)
     return problems
 
 
@@ -226,7 +271,14 @@ def _to_ready(current: str, fields: dict[str, str], _pr: str) -> list[str]:
     if current != "backlog":
         problems.append("ready needs the Backlog status as the current state")
     problems += _ideation_problems(fields)
+    problems += _waiting_problems(fields)
     return problems
+
+
+def _waiting_problems(fields: dict[str, str]) -> list[str]:
+    if WAITING in fields.get("labels", "").split(","):
+        return ["waiting issue: not due yet; due-dates.yml removes the flag when it is"]
+    return []
 
 
 def _ideation_problems(fields: dict[str, str]) -> list[str]:
@@ -245,6 +297,7 @@ def _to_in_progress(current: str, fields: dict[str, str], _pr: str) -> list[str]
     if "operator" in fields.get("labels", "").split(","):
         problems.append("operator issue: the operator does it, never dispatch")
     problems += _ideation_problems(fields)
+    problems += _waiting_problems(fields)
     return problems
 
 

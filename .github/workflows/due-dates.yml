@@ -1,0 +1,62 @@
+# T-MT61 / ADR-0181: due-date reminders for `waiting` issues. Daily: an issue whose
+# `Not before:` date has come, or whose `next release after vX.Y.Z` has shipped, loses the
+# `waiting` flag and gets one comment; the operator gets one email listing them. Mondays (and
+# dispatch with digest=true) the email also lists every issue still waiting. Logic and tests:
+# scripts/issues/due_dates.py. Mail goes through the app's TEM sender with the send-only
+# `budget-planner-notify` key (terraform/bootstrap/ci/app_iam.tf).
+#
+# Environment `notify` secrets used: NOTIFY_SCW_SECRET_KEY, NOTIFY_SCW_PROJECT_ID, NOTIFY_TO.
+
+name: Due dates
+
+on:
+  schedule:
+    - cron: "41 6 * * *" # daily 06:41 UTC; the Monday run also sends the digest
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: "Also mail the list of every issue still waiting"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Print the plan and the mail; edit no issue, send nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: due-dates
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    name: Waiting issues due
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: notify
+    env:
+      NOTIFY_SCW_SECRET_KEY: ${{ secrets.NOTIFY_SCW_SECRET_KEY }}
+      NOTIFY_SCW_PROJECT_ID: ${{ secrets.NOTIFY_SCW_PROJECT_ID }}
+      NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DIGEST: ${{ github.event_name == 'schedule' && 'auto' || inputs.digest }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@5f42d5af6c403a722299fda36d451c39f302a433 # v4.1.0
+
+      - name: Remind
+        run: |
+          flags=(--today "$(date -u +%F)")
+          if [ "$DIGEST" = "true" ] || { [ "$DIGEST" = "auto" ] && [ "$(date -u +%u)" = "1" ]; }; then
+            flags+=(--digest)
+          fi
+          if [ "$DRY_RUN" = "true" ]; then flags+=(--dry-run); fi
+          uv run --no-dev python scripts/issues/due_dates.py "${flags[@]}"

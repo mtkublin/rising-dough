@@ -131,7 +131,7 @@ Then **delete repo-level `SCW_ACCESS_KEY`/`SCW_SECRET_KEY`** so a missing enviro
 1. In `terraform/bootstrap/ci`: `terraform apply -replace=scaleway_iam_api_key.ci_<prod|drill|plan>` with the break-glass key. This creates a new key (new `expires_at`) and deletes the old one.
 2. Update the matching environment secrets (table above).
 3. Re-run the failed/next workflow to confirm; close the issue.
-For a Litestream key follow `deploy.md`.
+For a Litestream key follow `deploy.md`. Notify key (ADR-0181): replace `scaleway_iam_api_key.notify`, set `NOTIFY_SCW_SECRET_KEY` in `notify`; no release.
 
 ### Prod mail key
 
@@ -141,7 +141,7 @@ The prod mail key (`budget-planner-prod-mail`, created by T-IE02b) feeds the inv
 2. Pipe the new key into the prod environment (`MAIL_SCW_SECRET_KEY`): `terraform output -raw prod_mail_secret_key | gh secret set MAIL_SCW_SECRET_KEY --env prod`.
 3. The new key reaches the VM only with the next prod release (secret path `tf_env.py` to the compose env, ADR-0171 §6). Cut a release right after step 2 so the VM gets it.
 4. Downtime: `-replace` deletes the old key before the release lands, so invite emails fail in between. The invite itself stays valid; the admin copies the invite link instead (ADR-0171 §7). Prefer rotating right before a planned release to keep that window short.
-5. The `prod_mail_key_expires_at` output appears in the bootstrap state only after a later apply or `terraform apply -refresh-only` in `bootstrap/ci` (it was missing after the first apply). Run `terraform apply -refresh-only` after the release if the output is needed; a missing output does not block the expiry alert.
+5. `prod_mail_key_expires_at` appears only after `terraform apply -refresh-only`; the expiry alert does not need it.
 
 ## Rollback
 
