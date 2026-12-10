@@ -10,6 +10,8 @@ Deleting the file in a new commit is not a purge: the old commit stays in histor
 
 Nothing here touches `main`, the app, the host or `data/budget.sqlite`.
 
+To view a report's snapshot before deciding (read-only): `just feedback-view <report-id>` serves it on 127.0.0.1 with the reporter's app-version CSS and a `script-src 'none'` CSP.
+
 ## Preconditions
 
 - The request is genuine and the operator has decided to remove the snapshot. Note the request and the decision in the operator's ops notes.
