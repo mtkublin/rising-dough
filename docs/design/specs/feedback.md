@@ -323,7 +323,7 @@ The ticketing integration owns the status; the app only shows it.
 | attributes | value, placeholder, title, aria-label, alt and every data-*, by the same rule |
 | kept readable | inside header, nav, button, label, th, h1–h3, `.rd-caption`, `.rd-tab`, `.rd-unit`, `.rd-bake__label`, and any element with `data-snapshot-keep`; digits are masked there too (tab counts, dates) |
 | default | deny: a new element is masked unless it is on the keep list, so a forgotten mark never leaks |
-| kept as is | classes, inline styles (category colours), layout; never data |
+| kept as is | classes and layout; never data. Inline styles and `<style>` are dropped (no template uses them) |
 | who masks | the browser before send, then the server again with the same rule; the server's copy is what is committed |
 
 ## Motion

@@ -40,10 +40,14 @@ SCOPE_REGISTER: Final = "passkey_register"
 SCOPE_PASSWORD_CHANGE: Final = "password_change"  # noqa: S105  # scope name, not a secret
 SCOPE_REAUTH: Final = "reauth"
 SCOPE_INVITE_EMAIL: Final = "invite_email"
+SCOPE_FEEDBACK: Final = "feedback"
 DAY: Final = 86400
 # Invite-email abuse and cost guard per admin (ADR-0171 section 8): create and resend both count.
 INVITE_EMAIL_PER_HOUR: Final = 10
 INVITE_EMAIL_PER_DAY: Final = 30
+# Feedback submit spam guard per user (ADR-0182, requirements section 17).
+FEEDBACK_PER_MINUTE: Final = 5
+FEEDBACK_PER_DAY: Final = 30
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +294,17 @@ def invite_email_rules() -> tuple[RateRule, ...]:
     return (
         RateRule(limit=INVITE_EMAIL_PER_HOUR, window_seconds=HOUR),
         RateRule(limit=INVITE_EMAIL_PER_DAY, window_seconds=DAY),
+    )
+
+
+def feedback_rules() -> tuple[RateRule, ...]:
+    """Per user: feedback submits (5 / minute and 30 / day; ADR-0182).
+
+    Not behind the auth kill switch: the cap bounds the public tracker's spam, not login abuse.
+    """
+    return (
+        RateRule(limit=FEEDBACK_PER_MINUTE, window_seconds=MINUTE),
+        RateRule(limit=FEEDBACK_PER_DAY, window_seconds=DAY),
     )
 
 
