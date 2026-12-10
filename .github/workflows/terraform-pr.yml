@@ -92,6 +92,16 @@ jobs:
           TF_VAR_app_image_previous_ref: ${{ steps.refs.outputs.previous }}
         run: python3 scripts/check_tf_vars.py
 
+      # T-MT58 (#558): the plan reads state only; this reads the live TEM domain and DNS zone
+      # (read-only ci-plan key) so a console-made domain or DKIM record fails the PR, not the apply.
+      - name: Mail preflight (prod)
+        if: matrix.env == 'prod'
+        run: |
+          set -euo pipefail
+          in_state=no
+          if terraform state list | grep -qxF 'module.mail[0].scaleway_tem_domain.this'; then in_state=yes; fi
+          python3 ../scripts/ci/mail_preflight.py --in-state "${in_state}"
+
       - name: terraform plan (${{ matrix.env }})
         id: plan
         env:
