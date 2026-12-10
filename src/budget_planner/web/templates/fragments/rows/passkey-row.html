@@ -12,6 +12,7 @@
           hx-swap="outerHTML">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
       <button type="submit"
+              data-snapshot-mask
               class="rd-btn"
               aria-label="Remove passkey {{ pk.label }}">remove</button>
     </form>

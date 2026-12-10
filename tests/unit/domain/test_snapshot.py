@@ -316,3 +316,21 @@ def test_real_dialog_title_and_hero_note_are_masked() -> None:
     out = mask(env.from_string(src).render(email="ann@example.com", acc="mBank Savings"))
     for leaked in ("ann", "example", "mBank", "Savings", "Groceries", "Lidl"):
         assert leaked not in out
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        (
+            '<button data-snapshot-mask aria-label="Remove passkey Ann phone">remove</button>',
+            '<button data-snapshot-mask="" aria-label="xxxxxx xxxxxxx xxx xxxxx">xxxxxx</button>',
+        ),
+        (
+            "<button data-snapshot-mask>+ new category “<span>Rent</span>”</button>",
+            '<button data-snapshot-mask="">+ xxx xxxxxxxx “<span>xxxx</span>”</button>',
+        ),
+        ("<button>save <span>Rent</span></button>", "<button>save <span>Rent</span></button>"),
+    ],
+)
+def test_user_value_buttons_opt_out_of_keep(payload: str, expected: str) -> None:
+    assert mask(payload) == expected
