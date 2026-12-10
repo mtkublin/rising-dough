@@ -38,6 +38,22 @@ REVOKE_DIALOG: Final = "fragments/dialogs/revoke-invite.html"
 NOT_FOUND_MESSAGE: Final = "Invite not found"
 
 
+def mail_message(issued: IssuedInvite, *, email_enabled: bool) -> str:
+    """The admin-facing mail result (requirements 6.2); empty when invite email is off."""
+    if not email_enabled:
+        return ""
+    if issued.mail_sent:
+        return f"Email sent to {issued.invite.email}. Ask them to check spam if it does not arrive."
+    if issued.mail_limited:
+        return (
+            "You have reached the invite email limit. "
+            "The invite is still valid: copy the link and send it yourself."
+        )
+    return (
+        "Could not send the email. The invite is still valid: copy the link and send it yourself."
+    )
+
+
 def create_context(*, email: str = "", is_admin: bool = False) -> dict[str, object]:
     """Values of the create invite dialog (submitted values come back on a 422)."""
     return {"email": email, "is_admin": is_admin, "errors": {}}
@@ -61,6 +77,9 @@ def link_response(
         "invite_link": link,
         "invite": row,
         "resent": resent,
+        "mail_message": mail_message(
+            issued, email_enabled=request.app.state.settings.invite_email_enabled
+        ),
     }
     if not is_hx_request(request):
         response = render_context(request, LIST_TEMPLATE, context)
