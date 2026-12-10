@@ -311,7 +311,8 @@ function wire(form) {
     event.preventDefault();
     if (!(await prepare(form))) return;
     form.dataset.fbPrepared = '1';
-    form.requestSubmit(event.submitter ?? undefined);
+    // A task later: a requestSubmit while the first submit event is still firing is ignored.
+    setTimeout(() => form.requestSubmit(event.submitter ?? undefined), 0);
   });
 }
 

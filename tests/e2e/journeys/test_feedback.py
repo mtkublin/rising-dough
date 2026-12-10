@@ -150,7 +150,7 @@ def test_ledger_snapshot_hides_seed_data_and_keeps_tab_captions(world: World) ->
         assert value not in received, value
         assert value not in stored, value
     assert _html.exists(stored, ledger.view_tab("actual"))
-    assert _html.exists(stored, ledger.view_tab("planned"))
+    assert _html.exists(stored, ledger.view_tab("upcoming"))
     assert _server(received) == stored
 
 
