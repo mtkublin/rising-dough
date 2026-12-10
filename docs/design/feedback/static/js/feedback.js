@@ -273,7 +273,9 @@
     if (!found.length) {
       const li = document.createElement('li');
       li.className = 'rd-listbox__empty';
-      li.setAttribute('role', 'presentation');
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-disabled', 'true');
+      li.setAttribute('aria-selected', 'false');
       li.textContent = `Nothing matches “${q.trim()}”. Pick “not sure · somewhere else”.`;
       target.append(li);
       return;
