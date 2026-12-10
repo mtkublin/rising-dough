@@ -24,6 +24,7 @@ from budget_planner.domain.money import (
     minor_to_major,
 )
 from budget_planner.web import view_models
+from budget_planner.web.paths import RECURRING_PATH
 
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -117,6 +118,7 @@ def build_jinja_env(settings: Settings) -> Environment:
     env.filters["date_fmt"] = _date_fmt_filter
     for name, pattern in _DATE_STYLES.items():
         env.filters[name] = _date_style_filter(pattern)
+    env.globals["recurring_path"] = RECURRING_PATH  # one owner of the route prefix (#434)
     env.globals["base_ccy"] = settings.base_currency
     # T-110 / ADR-0030 — shared primitives: default-date-today + ISO 4217 list.
     env.globals["today_local"] = _display_today_global(settings)

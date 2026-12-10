@@ -172,6 +172,7 @@ def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Any]:
     monkeypatch.setattr(agent, "DRAINED_FILE", state / "drained")
     monkeypatch.setattr(agent, "DOCKER_CONFIG_DIR", state / "docker")
     monkeypatch.setattr(agent, "RESTORE_REPORT_FILE", tmp_path / "data" / "restore-report.json")
+    monkeypatch.setattr(agent, "JOURNALD_DROPIN", tmp_path / "journald" / "50-bp-cap.conf")
     monkeypatch.setattr(agent, "ensure_cosign", lambda _policy: tmp_path / "cosign")
     monkeypatch.setattr(os, "chown", lambda *_a, **_k: None)
     monkeypatch.setattr(agent, "free_bytes", lambda: 10 * agent.MIN_FREE_BYTES_BEFORE_PULL)
@@ -291,6 +292,9 @@ def test_fresh_host_verifies_writes_composes_and_reports_ok(
         "compose restart",
         "curl",
         "inspect",
+        "systemctl",
+        "apt-get",
+        "timeout",  # apt-get autoremove, bounded
         "image prune",
     ]
     assert (tmp_path / "etc" / "Caddyfile").read_text() == "h.example {}\n"
@@ -320,6 +324,104 @@ def test_successful_converge_prunes_unused_images(tmp_path: Path, host: Callable
     assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
 
 
+def test_converge_writes_journald_cap_restarts_and_cleans_apt(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    runner = FakeRunner()
+
+    host(_doc(tmp_path), runner)
+
+    dropin = tmp_path / "journald" / "50-bp-cap.conf"
+    assert dropin.read_text() == "[Journal]\nSystemMaxUse=50M\n"
+    assert runner.calls.count(["systemctl", "restart", "systemd-journald"]) == 1
+    assert runner.calls.count(["apt-get", "clean"]) == 1
+    autoremove = ["timeout", "300", "apt-get", "autoremove", "--purge", "-y"]
+    assert runner.calls.count(autoremove) == 1
+    assert runner.calls.index(["apt-get", "clean"]) < runner.calls.index(autoremove)
+    assert runner.calls[-1] == ["docker", "image", "prune", "-af"]
+
+
+def test_unchanged_journald_cap_is_not_restarted_again(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    host(_doc(tmp_path), FakeRunner())
+    (tmp_path / "state" / "status" / "status.json").unlink()
+    second = FakeRunner(running=REF)
+
+    host(_doc(tmp_path), second)
+
+    assert ["systemctl", "restart", "systemd-journald"] not in second.calls
+    assert second.calls.count(["apt-get", "clean"]) == 1
+    assert (tmp_path / "journald" / "50-bp-cap.conf").read_text() == "[Journal]\nSystemMaxUse=50M\n"
+
+
+class _AptFailRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if list(cmd) == ["apt-get", "clean"]:
+            self.calls.append(list(cmd))
+            return subprocess.CompletedProcess(list(cmd), 100, "", "apt locked")
+        return super().__call__(cmd, env)
+
+
+class _JournaldRaisesRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if list(cmd) == ["systemctl", "restart", "systemd-journald"]:
+            self.calls.append(list(cmd))
+            raise OSError("no systemctl")
+        return super().__call__(cmd, env)
+
+
+def test_apt_clean_nonzero_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_doc(tmp_path), _AptFailRunner())
+
+    assert rc == 0
+    assert "bp-agent: apt-get clean failed: apt locked" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+class _AutoremoveFailRunner(FakeRunner):
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        if "autoremove" in cmd:
+            self.calls.append(list(cmd))
+            return subprocess.CompletedProcess(list(cmd), 124, "", "")
+        return super().__call__(cmd, env)
+
+
+def test_apt_autoremove_nonzero_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_doc(tmp_path), _AutoremoveFailRunner())
+
+    assert rc == 0
+    assert "bp-agent: apt-get autoremove failed (rc=124)" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_journald_restart_raising_still_runs_apt_clean(
+    tmp_path: Path, host: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner = _JournaldRaisesRunner()
+
+    rc = host(_doc(tmp_path), runner)
+
+    assert rc == 0
+    restart = runner.calls.index(["systemctl", "restart", "systemd-journald"])
+    assert restart < runner.calls.index(["apt-get", "clean"])
+    assert capsys.readouterr().err == "bp-agent: journald cap failed: OSError('no systemctl')\n"
+
+
+def test_failed_converge_does_not_touch_journald_or_apt(
+    tmp_path: Path, host: Callable[..., int]
+) -> None:
+    runner = FakeRunner(ready_ok=False)
+
+    assert host(_doc(tmp_path), runner) == 1
+    assert ["apt-get", "clean"] not in runner.calls
+    assert not (tmp_path / "journald" / "50-bp-cap.conf").exists()
+
+
 def test_prune_failure_does_not_change_the_result(tmp_path: Path, host: Callable[..., int]) -> None:
     runner = FakeRunner(prune_ok=False)
 
@@ -346,7 +448,7 @@ def test_already_converged_host_with_missing_status_prunes(
     runner = FakeRunner(running=REF, prune_ok=False)
 
     assert host(_doc(tmp_path), runner) == 0
-    assert runner.kinds() == ["inspect", "image prune"]
+    assert runner.kinds() == ["inspect", "apt-get", "timeout", "image prune"]
     assert _status(tmp_path)["state"] == "ok"
 
 
@@ -988,3 +1090,227 @@ def test_second_up_failure_is_reported(tmp_path: Path, host: Callable[..., int])
 
     assert rc == 1
     assert _status(tmp_path)["error"] == "compose"
+
+
+# --- read-only host diagnostics bundle (T-MT36) ---------------------------
+
+AK = "SCWAKEXAMPLE0000000"
+SK = "11111111-2222-3333-4444-secretvalue00"
+COMPOSE_WITH_KEYS = f"""services:
+  litestream:
+    environment:
+      SCW_ACCESS_KEY: "{AK}"
+      SCW_SECRET_KEY: "{SK}"
+      LITESTREAM_ALLOW_EMPTY_DB: "false"
+"""
+LITESTREAM_YML = (
+    "dbs:\n  - path: /data/budget.db\n    replicas:\n      - type: s3\n"
+    "        endpoint: https://s3.pl-waw.scw.cloud\n        region: pl-waw\n"
+    "        bucket: bp-prod\n        path: db\n"
+)
+DIAG_BINARIES = {"journalctl", "df", "free", "uptime"}
+
+
+def _diag_doc(tmp: Path) -> dict[str, Any]:
+    doc = _doc(tmp)
+    doc["files"][0]["content"] = COMPOSE_WITH_KEYS
+    doc["files"].append(
+        {
+            "path": str(tmp / "etc" / "litestream.yml"),
+            "mode": "0644",
+            "owner": USER,
+            "group": GROUP,
+            "content": LITESTREAM_YML,
+            "restart": [],
+        }
+    )
+    return doc
+
+
+class _DiagRunner(FakeRunner):
+    """Answers the diagnostics commands and captures the curl upload at call time."""
+
+    def __init__(self, *, curl_rc: int = 0, raise_on: str = "", hang: str = "", **kw: Any) -> None:
+        super().__init__(**kw)
+        self.hang = hang
+        self.curl_rc = curl_rc
+        self.raise_on = raise_on
+        self.uploads: list[dict[str, Any]] = []
+
+    def __call__(self, cmd: Sequence[str], env: Mapping[str, str] | None) -> Any:
+        args = list(cmd)
+        if args[:2] == ["timeout", "20"]:
+            args = args[2:]
+            if self.hang == args[0]:
+                self.calls.append(args)
+                return subprocess.CompletedProcess(args, 124, "", "")
+        if args[0] == "curl" and "--aws-sigv4" in args:
+            self.calls.append(args)
+            cfg = Path(args[args.index("--config") + 1])
+            body = Path(args[args.index("-T") + 1])
+            self.uploads.append(
+                {
+                    "url": args[-1],
+                    "args": args,
+                    "config": cfg.read_text(),
+                    "config_mode": cfg.stat().st_mode & 0o777,
+                    "body": body.read_text(),
+                }
+            )
+            err = "denied" if self.curl_rc else ""
+            return subprocess.CompletedProcess(args, self.curl_rc, "", err)
+        if args[0] in DIAG_BINARIES or args[:2] in (["docker", "ps"], ["docker", "system"]):
+            self.calls.append(args)
+            if self.raise_on == args[0]:
+                raise OSError("boom")
+            return subprocess.CompletedProcess(args, 0, f"OUT-{args[0]}-{args[1:2]}\n", "")
+        return super().__call__(cmd, env)
+
+
+@pytest.fixture
+def diag(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    repl = tmp_path / "state" / "replication"
+    repl.mkdir(parents=True)
+    (repl / "status.json").write_text('{"newest_object_at": "2026-12-09T10:00:00Z"}')
+    monkeypatch.setattr(agent, "REPLICATION_STATUS_FILE", repl / "status.json")
+
+
+def test_successful_converge_uploads_latest_and_weekday_bundle(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    rc = host(_diag_doc(tmp_path), runner, 1_800_000_000.0)  # Fri 2027-01-15 08:00 UTC
+
+    assert rc == 0
+    assert [u["url"] for u in runner.uploads] == [
+        "https://s3.pl-waw.scw.cloud/bp-prod/host-diagnostics/latest.txt",
+        "https://s3.pl-waw.scw.cloud/bp-prod/host-diagnostics/Fri.txt",
+    ]
+    body = runner.uploads[0]["body"]
+    for marker in ("OUT-journalctl", "OUT-df", "OUT-free", "OUT-uptime", "OUT-docker"):
+        assert marker in body
+    assert '"state": "ok"' in body  # last converge state
+    assert "2026-12-09T10:00:00Z" in body  # replication probe
+    assert runner.uploads[1]["body"] == body
+
+
+def test_bundle_and_argv_carry_no_credentials(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    host(_diag_doc(tmp_path), runner)
+
+    up = runner.uploads[0]
+    assert up["config"] == f'user = "{AK}:{SK}"\n'
+    assert up["config_mode"] == 0o600
+    for upload in runner.uploads:
+        argv = " ".join(upload["args"])
+        assert AK not in upload["body"]
+        assert SK not in upload["body"]
+        assert AK not in argv
+        assert SK not in argv
+    assert not Path(up["args"][up["args"].index("--config") + 1]).exists()
+
+
+def test_diagnostic_commands_are_read_only() -> None:
+    prefixes = [
+        ("journalctl", "-u", "bp-converge"),
+        ("journalctl", "-u", "docker"),
+        ("df", "-h"),
+        ("free", "-m"),
+        ("uptime",),
+        ("docker", "ps", "-a"),
+        ("docker", "system", "df"),
+    ]
+    cmds = [tuple(c) for _label, c in agent.DIAG_COMMANDS]
+
+    assert sorted(tuple(c[: len(p)]) for c in cmds for p in prefixes if c[: len(p)] == p) == sorted(
+        prefixes
+    )
+    assert len(cmds) == len(prefixes)
+    words = {w for c in cmds for w in c}
+    assert not words & {"rm", "prune", "restart", "stop", "kill", "exec", "run", "-f", "--follow"}
+
+
+def test_secret_looking_values_are_redacted_and_size_is_capped() -> None:
+    out = agent.redact_diagnostics("ok SCW_SECRET_KEY=abc123 token=zzz1 plain=keep\n")
+
+    assert out == "ok SCW_SECRET_KEY=<redacted> token=<redacted> plain=keep\n"
+    big = agent.cap_bundle("a" * (agent.DIAG_MAX_BYTES + 500))
+    assert len(big.encode()) == agent.DIAG_MAX_BYTES
+    assert big.endswith("a" * 100)
+
+
+def test_failed_converge_uploads_nothing(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner(ready_ok=False)
+
+    assert host(_diag_doc(tmp_path), runner) == 1
+    assert runner.uploads == []
+    assert "journalctl" not in [c[0] for c in runner.calls]
+
+
+def test_upload_failure_is_logged_and_result_unchanged(
+    tmp_path: Path, host: Callable[..., int], diag: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rc = host(_diag_doc(tmp_path), _DiagRunner(curl_rc=22))
+
+    assert rc == 0
+    assert "bp-agent: diagnostics upload failed: denied" in capsys.readouterr().err
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_command_exception_becomes_a_section_and_others_remain(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner(raise_on="journalctl")
+
+    rc = host(_diag_doc(tmp_path), runner)
+
+    body = runner.uploads[0]["body"]
+    assert rc == 0
+    assert "(failed: OSError('boom'))" in body
+    assert "OUT-df" in body
+    assert _status(tmp_path)["state"] == "ok"
+
+
+def test_hung_command_is_cut_off_and_other_sections_remain(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner(hang="docker")
+
+    rc = host(_diag_doc(tmp_path), runner)
+
+    body = runner.uploads[0]["body"]
+    assert rc == 0
+    assert body.count("(timed out)") == 2  # docker ps -a and docker system df
+    assert "OUT-df" in body
+    assert "OUT-uptime" in body
+    diag_calls = [c for c in runner.calls if c[0] == "timeout" and "autoremove" not in c]
+    assert all(c[:2] == ["timeout", "20"] for c in diag_calls)
+
+
+def test_authorization_bearer_and_json_secrets_are_redacted() -> None:
+    assert agent.redact_diagnostics("Authorization: Bearer abc.def-1 ok") == (
+        "Authorization: <redacted> ok"
+    )
+    assert agent.redact_diagnostics("curl -H 'authorization=Basic Zm9v' x").startswith(
+        "curl -H 'authorization=<redacted>"
+    )
+    assert agent.redact_diagnostics("sent bearer tok_123 end") == "sent bearer <redacted> end"
+    raw = '{"api_key": "s3cr3t", "name": "keep", "Token":"t"}'  # pragma: allowlist secret
+    out = '{"api_key": "<redacted>", "name": "keep", "Token":"<redacted>"}'
+    assert agent.redact_diagnostics(raw) == out
+
+
+def test_missing_credentials_skip_diagnostics_silently(
+    tmp_path: Path, host: Callable[..., int], diag: None
+) -> None:
+    runner = _DiagRunner()
+
+    assert host(_doc(tmp_path), runner) == 0
+    assert runner.uploads == []
+    assert "journalctl" not in [c[0] for c in runner.calls]

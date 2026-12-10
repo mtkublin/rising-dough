@@ -2,7 +2,6 @@ name: Task
 description: One work item (T-<plan><n>), sized under an hour for one agent.
 title: "T-"
 type: Task
-labels: ["status:triage"]
 body:
   - type: textarea
     id: why
@@ -26,6 +25,13 @@ body:
       description: Files and globs the task may change.
     validations:
       required: true
+  - type: textarea
+    id: system_model
+    attributes:
+      label: System model
+      description: "For infra tasks: the ref each drill phase applies, resources with names and lifetimes, state-lock behaviour, what cannot be undone."
+    validations:
+      required: false
   - type: dropdown
     id: docs_impact
     attributes:

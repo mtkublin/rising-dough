@@ -7,16 +7,18 @@ from playwright.sync_api import expect
 
 from tests.e2e.journeys._world import World, days_from_today
 from tests.ui_map import accounts, entries, ledger
+from tests.ui_map.locator import role
 
 pytestmark = pytest.mark.e2e
 
 LEDGER = "/ledger?view={view}&date_from=2000-01-01&date_to=2099-12-31"
+UPCOMING = "/ledger?view=upcoming&all=1"
 
 
 def test_promote_planned_entry_creates_the_transaction(world: World) -> None:
     account = world.account()
     planned = world.planned(account, world.category(), "25.00", "promote-planned")
-    world.goto(LEDGER.format(view="planned"))
+    world.goto(UPCOMING)
     world.find(ledger.planned_promote(planned)).click()
     expect(world.find(ledger.slideover)).to_be_visible()
     world.find(entries.promote_submit).click()
@@ -43,9 +45,8 @@ def test_promote_recurring_rule_advances_it(world: World) -> None:
     account = world.account()
     start = days_from_today(1)
     rule = world.rule(account, world.category("Rent"), "800.00", "promote-rule", start=start)
-    world.goto(LEDGER.format(view="recurring"))
-    world.find(ledger.recurring_menu(rule)).click()
-    world.find(ledger.row_action("promote")).click()
+    world.goto(UPCOMING)
+    world.find(role("link", "promote").inside(ledger.recurring_row(rule))).first.click()
     expect(world.find(ledger.slideover)).to_be_visible()
     world.find(entries.promote_submit).click()
 
@@ -98,3 +99,22 @@ def test_reconcile_liability_asks_for_available_credit(world: World) -> None:
     )[0]
     assert adj["amount"] == 23456
     expect(world.find(accounts.row(card))).to_contain_text("available 4,000.00 of 5,000.00")
+
+
+def test_stale_promote_rerender_focuses_the_date_field(world: World) -> None:
+    account = world.account()
+    start = days_from_today(1)
+    rule = world.rule(account, world.category("Rent"), "800.00", "stale-rule", start=start)
+    world.goto(UPCOMING)
+    world.find(role("link", "promote").inside(ledger.recurring_row(rule))).first.click()
+    expect(world.find(ledger.slideover)).to_be_visible()
+    # Another tab handled the occurrence: the rule moved on before this dialog submits.
+    world.write("UPDATE recurring_rules SET next_due = ? WHERE id = ?", (days_from_today(32), rule))
+    world.find(entries.promote_submit).click()
+
+    date_input = world.find(entries.promote_date)
+    error_id = world.find(entries.alert).first.get_attribute("id")
+    expect(date_input).to_be_focused()
+    assert error_id
+    expect(date_input).to_have_attribute("aria-describedby", error_id)
+    expect(world.find(entries.alert).first).to_contain_text("is already handled")

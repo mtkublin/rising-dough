@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Components · Rising Dough</title>
+<link rel="icon" href="../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../rising-dough-frontend/static/css/main.css">
+<link rel="stylesheet" href="static/css/upcoming.css">
+<script src="../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../rising-dough-frontend/static/js/reveal.js"></script>
+<script defer src="../rising-dough-frontend/static/js/expand.js"></script>
+<script defer src="../rising-dough-frontend/static/js/filters.js"></script>
+<script defer src="../rising-dough-frontend/static/js/formula.js"></script>
+<script defer src="../rising-dough-frontend/static/js/dialog.js"></script>
+<script defer src="../rising-dough-frontend/static/js/row-menu.js"></script>
+<script defer src="../rising-dough-frontend/static/js/palette.js"></script>
+<script defer src="../rising-dough-frontend/static/js/shortcuts.js"></script>
+<script defer src="../rising-dough-frontend/static/js/combobox.js"></script>
+<script defer src="../rising-dough-frontend/static/js/amount-input.js"></script>
+<script defer src="../rising-dough-frontend/static/js/bulk-select.js"></script>
+<script defer src="../rising-dough-frontend/static/js/segmented.js"></script>
+<script defer src="../rising-dough-frontend/static/js/toast.js"></script>
+<script defer src="../rising-dough-frontend/static/js/theme-switch.js"></script>
+<script defer src="../rising-dough-frontend/static/js/stand-in.js"></script>
+</head>
+<body class="rd-app rd-app--bare">
+<!-- icon sprite: inline copy of static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false">
+  
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<a class="rd-skip" href="#main">skip to content</a>
+<div class="rd-frame">
+<div id="flash-region" class="rd-flash-region"></div>
+<main id="main" class="rd-main rd-main--gap">
+<h1 class="rd-comp-title">Components</h1>
+<p class="rd-body rd-muted">Every component, variant and state. Switch theme: <a class="rd-link" href="?theme=light">light</a> · <a class="rd-link" href="?theme=dark">dark</a> · <a class="rd-link" href="?theme=system">system</a></p>
+<div class="rd-comp-grid"><section class="rd-card rd-comp-card rd-comp-card--span3" aria-label="upcoming · rules"><h2 class="rd-caption rd-caption--upper">upcoming · rules</h2><div data-handoff-inert="specimen"><div class="up-head"><nav class="rd-tabs" aria-label="Example tabs"><a class="rd-tabs__tab" href="#" aria-current="page">upcoming 12</a><a class="rd-tabs__tab" href="#">actual 616</a></nav><div class="up-period"><a class="rd-btn rd-btn--secondary-rule" href="#">↺ this period</a><button type="button" class="rd-btn rd-btn--icon rd-btn--icon-outline" aria-label="Previous period">←</button><button type="button" class="rd-btn rd-btn--secondary-rule up-period__label">oct <span class="rd-muted">07 oct – 06 nov</span> ▾</button><button type="button" class="rd-btn rd-btn--icon rd-btn--icon-outline" aria-label="Next period">→</button></div></div><p class="rd-caption">up-head, up-period, up-period__label: tabs left, period stepper and export right, wraps</p><div class="up-filters"><div class="rd-field"><label class="rd-field__label" for="cmp-up-type">type</label><span class="rd-select-wrap"><select class="rd-select" id="cmp-up-type"><option>all types</option></select></span></div><div class="rd-field"><label class="rd-field__label" for="cmp-up-cat">category</label><span class="rd-select-wrap"><select class="rd-select" id="cmp-up-cat"><option>all categories</option></select></span></div><div class="rd-field"><label class="rd-field__label" for="cmp-up-acc">account</label><span class="rd-select-wrap"><select class="rd-select" id="cmp-up-acc"><option>all accounts</option></select></span></div><div class="rd-field"><label class="rd-field__label" for="cmp-up-dir">direction</label><span class="rd-select-wrap"><select class="rd-select" id="cmp-up-dir"><option>any direction</option></select></span></div><div class="rd-field"><label class="rd-field__label" for="cmp-up-q">search</label><span class="rd-input"><input class="rd-input__control" id="cmp-up-q" type="search" placeholder="search description"></span></div></div><p class="rd-caption">up-filters: four selects and a wider search, five columns</p><div class="rd-comp-row"><span class="up-status">▲ overdue 13 days</span><span class="up-status">● due today</span><span class="up-status rd-muted">in 5 days</span><span class="up-status">✓ promoted · <a href="#">view</a></span><span class="up-status">– skipped · <a href="#">undo</a></span><span class="up-title-tags"><span class="rd-tag">ƒ formula</span><span class="rd-tag">↻ override</span></span></div><p class="rd-caption">up-status (nothing relies on colour alone) · up-title-tags after a row title</p><table class="rd-ledger" style="--ledger-cols:minmax(220px,2fr) 170px 160px"><tbody><tr class="rd-row rd-row--day up-day--today"><th class="rd-row__day" scope="rowgroup">TODAY · SAT 31 OCT</th><td class="rd-row__net">NET +1,120.45</td></tr><tr class="rd-row up-row--done"><td class="rd-row__desc"><span class="rd-row__title">Salary</span><span class="rd-row__sub">up-row--done</span></td><td class="rd-row__amount"><span class="rd-amount">+15,800.00 <span class="rd-amount__cur">PLN</span></span></td><td class="up-status">✓ promoted</td></tr><tr class="rd-row up-row--skipped"><td class="rd-row__desc"><span class="rd-row__title">Subscriptions</span><span class="rd-row__sub">up-row--skipped</span></td><td class="rd-row__amount"><span class="rd-amount">−23.29 <span class="rd-amount__cur">PLN</span></span></td><td class="up-status">– skipped</td></tr></tbody></table><p class="rd-caption">up-day--today (the one current thing) · up-row--done · up-row--skipped</p><div class="up-detail"><div class="up-card"><div class="up-card__head"><span class="rd-caption">FORMULA · NOV</span></div><div class="up-card__line"><span>+</span><span>19 %</span><span class="rd-muted">of</span><span class="rd-chip" data-color="chartreuse">Salary</span></div><div class="up-card__kv"><span class="rd-muted">Salary · sat 07 nov</span><span>16,213.97</span></div><div class="up-card__kv up-card__rule"><span>19 % × 16,213.97 − 19 % × 0.00</span><span>= 3,080.65 PLN</span></div></div><div class="up-card"><div class="up-card__head"><span class="rd-caption">OVERRIDES · 1</span></div><div class="up-card__kv"><span>Oct 2026</span><span>1,640.00 PLN</span></div></div></div><p class="rd-caption">up-detail-row, up-detail, up-card, up-card__head, __line, __kv, __rule</p><p class="up-ctx">Checking · expense · 03 oct – 02 nov (± 15 days) · not linked yet · closest amount first</p><ul class="up-cands" role="radiogroup" aria-label="Transactions"><li><label class="up-cand"><input type="radio" name="cmp-c" checked aria-label="Transfer · rent october"><span class="up-cand__date">tue 20 oct</span><span class="up-cand__desc"><span>Transfer · rent october</span><span>ref 2026/10/RENT · Checking</span></span><span class="up-cand__amt"><span class="rd-amount">−1,900.00 <span class="rd-amount__cur">PLN</span></span><span>same amount</span></span></label></li><li><label class="up-cand"><input type="radio" name="cmp-c" aria-label="BLIK · landlord"><span class="up-cand__date">fri 16 oct</span><span class="up-cand__desc"><span>BLIK · landlord</span><span>phone transfer · Checking</span></span><span class="up-cand__amt"><span class="rd-amount">−1,850.00 <span class="rd-amount__cur">PLN</span></span><span>50.00 less</span></span></label></li></ul><p class="rd-caption">up-ctx · up-cands, up-cand, __date, __desc, __amt (checked and hover states) · up-cands--compact on phone</p></div></section></div>
+</main>
+</div>
+
+<div id="modal-root"></div>
+<div id="drawer-root"></div>
+<div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
+
+</body>
+</html>

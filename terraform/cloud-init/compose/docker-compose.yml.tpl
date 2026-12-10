@@ -31,6 +31,13 @@ services:
       # T-UR21a / ADR-0134 section 9: sha256 of the one-time setup token.
       BUDGET_PLANNER_SETUP_TOKEN_HASH: "${setup_token_hash}"
 %{~ endif }
+%{~ if mail_secret_key != "" }
+      # T-IE03 / ADR-0171: invite email through Scaleway TEM (prod only; an empty key renders nothing).
+      BUDGET_INVITE_EMAIL_ENABLED: "true"
+      BUDGET_MAIL_TEM_SECRET_KEY: "${mail_secret_key}"
+      BUDGET_MAIL_TEM_PROJECT_ID: "${mail_project_id}"
+      BUDGET_MAIL_FROM: "${mail_from}"
+%{~ endif }
       BUDGET_BACKUP_MAX_AGE_DAYS: "${backup_max_age_days}"
       # T-D144 / ADR-0119: freshness file written by litestream-probe.
       BUDGET_REPLICATION_STATUS_FILE: "/replication/status.json"

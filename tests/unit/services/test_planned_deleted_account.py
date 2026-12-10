@@ -14,17 +14,25 @@ import pytest
 
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.enums import Cadence
 from budget_planner.domain.money import format_figure
+from budget_planner.domain.periods import UpcomingRange
 from budget_planner.domain.planned import NewPlannedTransaction
-from budget_planner.repositories import accounts as accounts_repo, planned as planned_repo
+from budget_planner.domain.recurring import NewRecurringRule
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    planned as planned_repo,
+    recurring as recurring_repo,
+)
 from budget_planner.services import (
     account_planned as account_planned_svc,
     budget as budget_svc,
     forecast_events,
     recurring as recurring_svc,
+    upcoming_ledger,
 )
 from budget_planner.services.recurring_formula import DATES_ONLY, FormulaFx, formula_fx_for
-from budget_planner.web import ledger_data, ledger_view
+from budget_planner.web import ledger_data
 from budget_planner.web.ledger_types import LedgerFilters
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
@@ -96,16 +104,18 @@ def _ledger(conn: sqlite3.Connection) -> dict[str, object]:
         conn,
         OWNER_ID,
         settings=Settings(_env_file=None),
-        view="planned",
+        view="upcoming",
         filters=LedgerFilters(),
         today=WORLD_TODAY,
+        params={"all": "1", "type": "planned"},
     )
 
 
-def _strip(ctx: dict[str, object]) -> tuple[str, str]:
-    hero = ctx["hero"]
-    assert isinstance(hero, ledger_view.LedgerHero)
-    return hero.note.split(" · ")[0], hero.figure
+def _listed(ctx: dict[str, object]) -> list[str]:
+    """The signed amounts of every listed Upcoming row, sorted."""
+    groups = ctx["day_groups"]
+    assert isinstance(groups, tuple)
+    return sorted(r.amount_text for g in groups for r in g.rows)
 
 
 def _fx(conn: sqlite3.Connection) -> FormulaFx:
@@ -167,24 +177,20 @@ def test_accounts_tab_planned_net_excludes_deleted_account(
     assert account_planned_svc.planned_net_by_account(conn, OWNER_ID, window, _fx(conn)) == before
 
 
-def test_ledger_strip_total_excludes_deleted_account_but_list_keeps_row(
+def test_upcoming_list_keeps_a_deleted_accounts_row_and_undo_changes_nothing(
     conn: sqlite3.Connection, scene: Scene
 ) -> None:
-    assert _strip(_ledger(conn)) == (
-        "2 items",
-        format_figure(-(LIVE_PLANNED + DEAD_PLANNED), "PLN"),
+    both = sorted(
+        [
+            format_figure(-LIVE_PLANNED, "PLN", plus=True),
+            format_figure(-DEAD_PLANNED, "PLN", plus=True),
+        ]
     )
+    assert _listed(_ledger(conn)) == both
     _delete(conn, scene)
-    ctx = _ledger(conn)
-    assert _strip(ctx) == ("1 items", format_figure(-LIVE_PLANNED, "PLN"))
-    rows = ctx["rows"]
-    assert isinstance(rows, list)
-    assert sorted(int(r["amount_minor"]) for r in rows) == [LIVE_PLANNED, DEAD_PLANNED]
+    assert _listed(_ledger(conn)) == both  # the list keeps the row (ADR-0136)
     _undo(conn, scene)
-    assert _strip(_ledger(conn)) == (
-        "2 items",
-        format_figure(-(LIVE_PLANNED + DEAD_PLANNED), "PLN"),
-    )
+    assert _listed(_ledger(conn)) == both
 
 
 def test_forecast_planned_events_exclude_deleted_account(
@@ -213,4 +219,63 @@ def test_second_users_deleted_account_rows_are_absent_and_do_not_leak(
         include_overdue=False,
     )
     assert other == ()
-    assert _strip(_ledger(conn)) == ("1 items", format_figure(-LIVE_PLANNED, "PLN"))
+    assert _listed(_ledger(conn)) == sorted(
+        [
+            format_figure(-LIVE_PLANNED, "PLN", plus=True),
+            format_figure(-DEAD_PLANNED, "PLN", plus=True),
+        ]
+    )
+
+
+RULE_AMOUNT = 300
+UPCOMING_NOV = UpcomingRange(kind="period", start=MONTH_START, end=MONTH_END)
+
+
+def _upcoming(conn: sqlite3.Connection) -> upcoming_ledger.UpcomingView:
+    return upcoming_ledger.build_upcoming(
+        conn,
+        OWNER_ID,
+        fx=_fx(conn),
+        range=UPCOMING_NOV,
+        filters=upcoming_ledger.UpcomingFilters(),
+        today=WORLD_TODAY,
+    )
+
+
+def test_upcoming_hero_excludes_deleted_account_planned_and_rule_but_list_keeps_rows(
+    conn: sqlite3.Connection, scene: Scene
+) -> None:
+    """ADR-0136: hero totals and counts drop a soft-deleted account; the list keeps its rows."""
+    recurring_repo.create_rule(
+        conn,
+        OWNER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=PLANNED_DAY,
+            category_id=scene.world.owner.category_id,
+            account_id=scene.dead_account_id,
+            default_amount=RULE_AMOUNT,
+        ),
+    )
+    hero = _upcoming(conn).hero
+    assert (hero.out_base, hero.in_base, hero.net_base, hero.still_to_come_base) == (
+        LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT,
+        0,
+        -(LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT),
+        -(LIVE_PLANNED + DEAD_PLANNED + RULE_AMOUNT),
+    )
+    assert hero.counts.to_come == 3
+    _delete(conn, scene)
+    view = _upcoming(conn)
+    hero = view.hero
+    assert (hero.out_base, hero.in_base, hero.net_base, hero.still_to_come_base) == (
+        LIVE_PLANNED,
+        0,
+        -LIVE_PLANNED,
+        -LIVE_PLANNED,
+    )
+    assert hero.counts.to_come == 1
+    listed = sorted(r.occurrence.amount for d in view.days for r in d.rows)
+    assert listed == sorted([LIVE_PLANNED, DEAD_PLANNED, RULE_AMOUNT])
+    _undo(conn, scene)
+    assert _upcoming(conn).hero.counts.to_come == 3

@@ -26,7 +26,12 @@
     if (pop.classList.contains('rd-period-pick')) left = r.left;
     left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
     let top = r.bottom + 4;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    if (top + h > window.innerHeight - 8) {
+      // a tall picker slides up just far enough to fit; it never flips over the topbar
+      top = pop.classList.contains('rd-up-range-pick')
+        ? Math.max(8, window.innerHeight - h - 8)
+        : Math.max(8, r.top - h - 4);
+    }
     pop.style.top = `${top}px`;
     pop.style.left = `${left}px`;
   }

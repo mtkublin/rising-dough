@@ -37,7 +37,9 @@ from budget_planner.services import (
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
 from budget_planner.web.accounts_data import rate_note
+from budget_planner.web.ledger_upcoming_view import upcoming_url
 from budget_planner.web.params import positive_amount, query_choice
+from budget_planner.web.paths import RECURRING_PATH
 
 PaceKind = Literal["on_track", "pacing_high", "over_budget"]
 
@@ -102,6 +104,8 @@ class UpcomingRow:
     category_id: int
     account_id: int
     dest_account_id: int | None
+    # recurring only: the rule's canonical ``next_due`` (not the shown date under a date override).
+    occurrence_date: date | None = None
 
 
 def collect_account_rows(
@@ -209,6 +213,7 @@ def list_upcoming(
             category_id=item.category_id,
             account_id=item.account_id,
             dest_account_id=item.dest_account_id,
+            occurrence_date=item.occurrence_date,
         )
         for item in items
     )
@@ -275,12 +280,6 @@ _ROW_CLASSES: Final[Mapping[str, str]] = MappingProxyType(
 _WINDOW_HEADINGS: Final[Mapping[str, str]] = MappingProxyType(
     {"7": "NEXT 7 DAYS", "30": "NEXT 30 DAYS", "all": "LATER"}
 )
-
-
-def _day_month_upper(day: date, *, padded: bool) -> str:
-    """``07 NOV`` (row dates, padded) or ``7 NOV`` (the period caption)."""
-    number = f"{day.day:02d}" if padded else str(day.day)
-    return f"{number} {vm.MONTH_SHORT[day.month - 1].upper()}"
 
 
 def _count_noun(count: int, noun: str) -> str:
@@ -387,8 +386,8 @@ def today_view(
         note_long=f"{days} until {long_who}",
         note_short=f"{days} until {short_who}",
         caption=(
-            f"PERIOD · {_day_month_upper(budget.period_start, padded=False)} → "
-            f"{_day_month_upper(budget.period_end, padded=False)} · "
+            f"PERIOD · {vm.day_month_upper(budget.period_start, padded=False)} → "
+            f"{vm.day_month_upper(budget.period_end, padded=False)} · "
             f"DAY {budget.period_day} OF {budget.period_total_days}"
         ),
         bar=_today_bar(budget),
@@ -445,6 +444,8 @@ class UpcomingRowView:
     menu_title: str
     menu_sub: str
     occurrence: str
+    skip_confirm: str
+    remove_url: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -466,6 +467,7 @@ class TodayUpcoming:
     has_more: bool
     has_due: bool
     color_rules: str
+    more_url: str = upcoming_url({})  # "open in ledger": Ledger > Upcoming, current range
 
 
 def _status_key(item: vm.UpcomingItem) -> str:
@@ -481,9 +483,17 @@ def _category_hue(category: Category | None) -> str:
     return category_color(category.color).name or ""
 
 
+def _skip_confirm(item: vm.UpcomingItem, occurrence: date) -> str:
+    """Confirm text of a recurring row's skip: names the date and a dropped override."""
+    text = f"Skip {vm.day_month_upper(occurrence, padded=True)}?"
+    if item.row.override_present:
+        text += " Its override is removed."
+    return text
+
+
 def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> UpcomingRowView:
     status = ledger_totals.planned_status(item.row.operation_date, today)
-    date_text = _day_month_upper(item.row.operation_date, padded=True)
+    date_text = vm.day_month_upper(item.row.operation_date, padded=True)
     is_expense = item.direction == Direction.EXPENSE.value
     # The account owns the currency; the base currency only stands in when the account is gone.
     currency = item.account.currency if item.account else base_currency
@@ -494,6 +504,7 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
     )
     cat_color = _category_hue(item.category)
     account = item.account.name if item.account else ""
+    occurrence = item.row.occurrence_date or item.row.operation_date
     return UpcomingRowView(
         item=item,
         status=_status_key(item),
@@ -505,7 +516,12 @@ def _row_view(item: vm.UpcomingItem, today: date, base_currency: str) -> Upcomin
         cat_color=cat_color,
         menu_title=f"{item.row.description} · {amount} {currency}",
         menu_sub=f"{date_text} · {account}" if account else date_text,
-        occurrence=item.row.operation_date.isoformat(),
+        occurrence=occurrence.isoformat(),
+        skip_confirm=_skip_confirm(item, occurrence),
+        remove_url=f"{RECURRING_PATH}/{item.row.rule_id}/overrides/new"
+        f"?occurrence_date={occurrence.isoformat()}&remove=1"
+        if item.row.override_present
+        else "",
     )
 
 

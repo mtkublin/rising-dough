@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -281,7 +283,8 @@ def test_docs_threshold_needs_a_declared_impact() -> None:
     f = check_item.docs_impact_problems
     assert f(["uv.lock", "src/a.py"], "none") == [
         "docs impact none but uv.lock changed: "
-        "declare ADR new/amend or requirements, or justify in the issue"
+        "declare ADR new/amend or requirements, or add 'Docs impact justification: <text>' "
+        "to the issue"
     ]
     assert f(["uv.lock"], "requirements") == []
     assert f(["src/a.py"], "none") == []
@@ -302,3 +305,142 @@ def test_threshold_findings_warn_without_issue_and_pass_with_impact() -> None:
     assert f(["src/a.py"], None) == []
     assert f(["uv.lock"], "requirements")[0].line() == "PASS docs-threshold: requirements"
     assert f(["uv.lock"], "none")[0].level == "FAIL"
+
+
+def _tier(rc: int, findings: list[object], changed: list[str]) -> int:
+    return int(check_item.review_tier(rc, findings, changed))
+
+
+def test_tier_zero_for_docs_and_tests_only() -> None:
+    ok = [check_item.Finding("PASS", "ahead")]
+    assert _tier(0, ok, ["docs/reference/x.md", "tests/unit/test_x.py"]) == 0
+    assert _tier(0, ok, []) == 1
+
+
+def test_tier_one_for_code_gates_config_and_templates() -> None:
+    ok = [check_item.Finding("PASS", "ahead")]
+    for path in (
+        "src/budget_planner/services/a.py",
+        "src/budget_planner/web/static/app.css",
+        "src/budget_planner/web/templates/x.html",
+        "README.md",
+        "scripts/x.py",
+        ".claude/agents/reviewer.md",
+        "CLAUDE.md",
+        "tests/architecture/allowlists/x.toml",
+        "tests/architecture/data/x",
+        ".github/workflows/pr.yml",
+        "justfile",
+        "pyproject.toml",
+        "tests/conftest.py",
+        "tests/unit/conftest.py",
+        "tests/unit/fixtures/a.txt",
+        "docs/x.json",
+    ):
+        assert _tier(0, ok, ["docs/a.md", path]) == 1, path
+
+
+def test_tier_one_on_failure_or_any_warn() -> None:
+    docs = ["docs/a.md"]
+    assert _tier(1, [check_item.Finding("FAIL", "owned")], docs) == 1
+    new_def = check_item.definition_findings([("src/budget_planner/a.py", "def pub():")])
+    assert _tier(0, new_def, ["tests/unit/test_a.py"]) == 1
+    supp = check_item.suppression_findings([("tests/a.py", "x = 1  # noqa: E501  # why")])
+    assert _tier(0, supp, ["tests/a.py"]) == 1
+    assert _tier(0, [check_item.Finding("WARN", "owned")], docs) == 1
+
+
+def test_adr_new_matches_numbered_and_draft_names() -> None:
+    assert check_item._ADR_NEW.match("docs/adr/NNNN-x.md")
+    assert check_item._ADR_NEW.match("docs/adr/0177-x.md")
+    assert not check_item._ADR_NEW.match("docs/adr/README.md")
+    draft = ["docs/adr/NNNN-x.md"]
+    finding = check_item.check_docs_impact("adr-new", draft, draft)
+    assert finding.level == "PASS"
+
+
+_CLASSES = {"auth": ["src/budget_planner/services/auth.py"], "migrations": ["migrations/*"]}
+
+
+def test_risk_declared_class_passes() -> None:
+    got = check_item.risk_findings(["migrations/0099_x.sql"], _CLASSES, ["migrations"])
+    assert [f.line() for f in got] == ["PASS risk-class: migrations declared in the run charter"]
+
+
+def test_risk_undeclared_class_fails() -> None:
+    got = check_item.risk_findings(
+        ["migrations/0099_x.sql", "src/budget_planner/services/auth.py"], _CLASSES, ["auth"]
+    )
+    assert [f.line() for f in got] == [
+        "PASS risk-class: auth declared in the run charter",
+        "FAIL risk-class: migrations not declared in the run charter (migrations/0099_x.sql)",
+    ]
+
+
+def test_risk_no_charter_warns_with_classes() -> None:
+    got = check_item.risk_findings(["migrations/0099_x.sql"], _CLASSES, None)
+    assert [f.line() for f in got] == [
+        "WARN risk-class: no run charter; risk classes not checked (migrations)"
+    ]
+
+
+def test_risk_no_match_passes() -> None:
+    got = check_item.risk_findings(["docs/a.md"], _CLASSES, None)
+    assert [f.line() for f in got] == ["PASS risk-class: no risk-class path changed"]
+    assert check_item.risk_findings(["docs/a.md"], _CLASSES, [])[0].level == "PASS"
+
+
+def test_risk_classes_toml_is_well_formed() -> None:
+    classes = check_item.load_risk_classes()
+    assert set(classes) == {"csp-headers", "infra-drill-workflows", "migrations", "auth"}
+    assert all(globs for globs in classes.values())
+    got = check_item.risk_findings(["migrations/0001_schema_meta.sql"], classes, [])
+    assert got[0].level == "FAIL"
+
+
+def test_read_charter_from_ledger(tmp_path: Path) -> None:
+    state = tmp_path / ".cache/budget-orch/r1/state.json"
+    state.parent.mkdir(parents=True)
+    state.write_text('{"charter": ["auth"]}')
+    assert check_item.read_charter("r1", home=tmp_path) == ["auth"]
+    assert check_item.read_charter("nope", home=tmp_path) is None
+    assert check_item.read_charter("", home=tmp_path) is None
+
+
+def test_every_auth_like_source_file_is_classified() -> None:
+    out = subprocess.run(  # fixed git argv, test only
+        ["git", "ls-files", "src/*.py"],  # noqa: S607  # git on PATH
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=ROOT,
+    ).stdout.split()
+    word = re.compile(
+        r"login|session|password|invite|token|csrf|reauth|webauthn|setup|security|users|rate_limit"
+    )
+    classes = check_item.load_risk_classes()
+    unclassified = [
+        p
+        for p in out
+        if word.search(p) and check_item.risk_findings([p], classes, None)[0].level == "PASS"
+    ]
+    assert unclassified == []
+
+
+def test_justification_turns_the_threshold_fail_into_pass() -> None:
+    f = check_item.impact_findings
+    assert f(["uv.lock"], "none", "lockfile bump only")[0].line() == (
+        "PASS docs-threshold: justified: lockfile bump only"
+    )
+    assert f(["uv.lock"], "none", "")[0].level == "FAIL"
+    assert f(["uv.lock"], "none")[0].level == "FAIL"
+
+
+def test_justification_is_read_from_body_or_comment_case_insensitively() -> None:
+    f = check_item.justification
+    assert f(["intro\nDocs impact justification: Moves files, no rule.\n"]) == (
+        "Moves files, no rule."
+    )
+    assert f(["x", "docs IMPACT Justification:   only comment "]) == "only comment"
+    assert f(["Docs impact justification:   "]) == ""
+    assert f(["nothing here"]) == ""

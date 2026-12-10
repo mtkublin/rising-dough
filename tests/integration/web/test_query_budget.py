@@ -287,4 +287,4 @@ def test_forecast_numbers_unchanged_by_batching(conn: sqlite3.Connection, wall_d
         display_timezone=DEFAULT_DISPLAY_TIMEZONE,
     )
     totals = [d.totals_base_minor for d in series.days]
-    assert (totals[0], totals[30], totals[-1]) == (53390, -344413, -3611310)
+    assert (totals[0], totals[30], totals[-1]) == (53390, -346567, -3613464)

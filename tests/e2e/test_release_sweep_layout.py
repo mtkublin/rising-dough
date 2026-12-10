@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -22,7 +22,7 @@ from playwright.sync_api import (
     ViewportSize,
 )
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import entries, ledger, plan_forecast, rd_shell
 from tests.ui_map.locator import Locator as UiLocator, role, to_playwright
 
@@ -48,7 +48,7 @@ def _seed(base_url: str, db_path: Path, page: Page) -> None:
         form={"name": "Checking", "currency": "PLN", "opening_balance": "1000.00"},
     ).ok
     acc = db_probe.account_id(db_path, "Checking")
-    today = datetime.now(tz=UTC).date().isoformat()
+    today = server_clock.today().isoformat()
     for name in CATEGORIES:
         assert post(f"{base_url}/categories", form={"name": name, "direction": "expense"}).ok
         cat = db_probe.category_id(db_path, name)
@@ -64,7 +64,7 @@ def _seed(base_url: str, db_path: Path, page: Page) -> None:
             },
         ).ok
     sub = db_probe.category_id(db_path, "Subscriptions")
-    due = (datetime.now(tz=UTC).date() + timedelta(days=17)).isoformat()
+    due = (server_clock.today() + timedelta(days=17)).isoformat()
     assert post(
         f"{base_url}/planned",
         form={
@@ -197,15 +197,15 @@ def test_planned_status_clears_the_promote_button_at_768(
     context = _context(browser, 768, state)
     try:
         tab = context.new_page()
-        tab.goto(f"{base_url}/ledger?view=planned")
+        tab.goto(f"{base_url}/ledger?view=upcoming&all=1")
         row = to_playwright(tab, ledger.any_planned_row).first
         promote = to_playwright(tab, PROMOTE_LINK.inside(ledger.any_planned_row)).first
         promote_box = promote.bounding_box()
         assert promote_box is not None
-        # The status is the fifth cell; its content (text and children) must end before the button.
+        # The status is the fourth cell; its content (text and children) must end before the button.
         status_right: float = row.evaluate(
             """(el) => {
-              const cell = el.children[4];
+              const cell = el.children[3];
               const range = document.createRange();
               range.selectNodeContents(cell);
               const rights = [range.getBoundingClientRect().right];
@@ -220,14 +220,14 @@ def test_planned_status_clears_the_promote_button_at_768(
         context.close()
 
 
-def test_category_chips_do_not_clip_in_the_recurring_table_at_768(
+def test_category_chips_do_not_clip_in_the_upcoming_table_at_768(
     signed_in: tuple[str, Browser, StorageState],
 ) -> None:
     base_url, browser, state = signed_in
     context = _context(browser, 768, state)
     try:
         tab = context.new_page()
-        tab.goto(f"{base_url}/ledger?view=recurring")
+        tab.goto(f"{base_url}/ledger?view=upcoming&all=1")
         region = to_playwright(tab, TABLE_REGION).first
         clipped: list[str] = region.evaluate(
             """(el) => [...el.querySelectorAll('tbody td span, tbody td a')]
@@ -298,19 +298,19 @@ def test_recent_chip_strip_stays_inside_the_dialog(
         context.close()
 
 
-def test_recurring_descriptions_do_not_break_mid_word_at_768(
+def test_upcoming_descriptions_do_not_break_mid_word_at_768(
     signed_in: tuple[str, Browser, StorageState],
 ) -> None:
     base_url, browser, state = signed_in
     context = _context(browser, 768, state)
     try:
         tab = context.new_page()
-        tab.goto(f"{base_url}/ledger?view=recurring")
+        tab.goto(f"{base_url}/ledger?view=upcoming&all=1")
         region = to_playwright(tab, TABLE_REGION).first
         broken: list[str] = region.evaluate(
             """(el) => {
               const out = [];
-              for (const cell of el.querySelectorAll('tbody tr td:nth-child(2)')) {
+              for (const cell of el.querySelectorAll('tbody tr td:nth-child(1)')) {
                 const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
                 for (let n = walker.nextNode(); n; n = walker.nextNode()) {
                   for (const m of n.textContent.matchAll(/\\S{8,}/g)) {
@@ -327,7 +327,7 @@ def test_recurring_descriptions_do_not_break_mid_word_at_768(
         )
         assert broken == []
         seen: list[str] = region.evaluate(
-            "(el) => [...el.querySelectorAll('tbody tr td:nth-child(2)')].map((c) => c.textContent)"
+            "(el) => [...el.querySelectorAll('tbody tr td:nth-child(1)')].map((c) => c.textContent)"
         )
         assert any("Subscriptions" in text for text in seen)
     finally:

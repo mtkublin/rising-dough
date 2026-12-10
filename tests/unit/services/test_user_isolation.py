@@ -11,6 +11,7 @@ entry). The registry check is an exact ratchet in both directions.
 from __future__ import annotations
 
 import ast
+import dataclasses
 import sqlite3
 from datetime import date
 
@@ -21,6 +22,7 @@ from budget_planner.config import Settings
 from budget_planner.domain.accounts import AccountReferences
 from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.recurring import AmountFormula, FormulaTerm
+from budget_planner.repositories import recurring as recurring_repo
 from budget_planner.services import (
     accounts,
     analytics,
@@ -28,7 +30,10 @@ from budget_planner.services import (
     categories,
     fortune,
     fx,
+    pay_periods,
     recurring_formula,
+    recurring_formula_breakdown as breakdown,
+    recurring_rules,
 )
 from tests.architecture._ratchet import REPO_ROOT, Violation, assert_ratchet, repo_rel, src_files
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
@@ -36,6 +41,12 @@ from tests.unit.services import (  # noqa: F401 - importing registers the cases
     _isolation_account_cases,
     _isolation_crud_cases,
     _isolation_ledger_cases,
+    _isolation_lu08_cases,
+    _isolation_lu10_cases,
+    _isolation_lu11_cases,
+    _isolation_lu12_cases,
+    _isolation_mt46_cases,
+    _isolation_mt51_cases,
     _isolation_read_cases,
     _isolation_t266_cases,
     _isolation_t267_cases,
@@ -155,10 +166,38 @@ def _case_analytics(conn: sqlite3.Connection, world: World) -> None:
     assert world.owner.category_id not in _analytics_categories(conn, OTHER_ID)
 
 
+def _analytics_window_categories(conn: sqlite3.Connection, user_id: int) -> set[int]:
+    picked = pay_periods.resolve_picker_month(conn, user_id, TODAY)
+    bundle = analytics.bundle(
+        conn,
+        user_id,
+        fx.converter_for(conn, Settings(_env_file=None), TODAY),
+        today=TODAY,
+        period="month",
+        month_range=analytics.month_window(conn, user_id, TODAY, picked),
+    )
+    return {r.category_id for r in bundle.spend_by_category}
+
+
+@covers("analytics.month_window")
+def _case_analytics_month_window(conn: sqlite3.Connection, world: World) -> None:
+    assert world.other.category_id not in _analytics_window_categories(conn, OWNER_ID)
+    assert world.owner.category_id not in _analytics_window_categories(conn, OTHER_ID)
+
+
 @covers("budget.yearly_grid")
 def _case_yearly_grid(conn: sqlite3.Connection, world: World) -> None:
     assert world.other.category_id not in _grid_categories(conn, OWNER_ID)
     assert world.owner.category_id not in _grid_categories(conn, OTHER_ID)
+
+
+@covers("recurring_rules.delete_rule")
+def _case_delete_rule(conn: sqlite3.Connection, world: World) -> None:
+    rule_id = world.owner.rule_id
+    recurring_rules.delete_rule(conn, OTHER_ID, rule_id)
+    assert recurring_repo.find_rule(conn, OWNER_ID, rule_id) is not None
+    recurring_rules.delete_rule(conn, OWNER_ID, rule_id)
+    assert recurring_repo.find_rule(conn, OWNER_ID, rule_id) is None
 
 
 @covers("recurring_formula.invalid_source_ids")
@@ -195,6 +234,48 @@ def _case_compute_savable_amount(conn: sqlite3.Connection, world: World) -> None
             fx=formula_fx_of(conn, OTHER_ID),
             target_ccy=TARGET_CCY,
         )
+
+
+@covers("recurring_formula_breakdown.evaluate_terms")
+@covers("recurring_formula_breakdown.evaluate_rule_terms")
+@covers("recurring_formula_breakdown.sum_category_in_month")
+@covers("recurring_formula_breakdown.formula_breakdown")
+def _case_formula_breakdown(conn: sqlite3.Connection, world: World) -> None:
+    def formula(category_id: int) -> AmountFormula:
+        term = FormulaTerm(sign="+", coefficient_bps=10_000, source_category_ids=(category_id,))
+        return AmountFormula(terms=(term,))
+
+    def sums_for(user_id: int, category_id: int) -> tuple[int, ...]:
+        got = breakdown.evaluate_rule_terms(
+            conn,
+            user_id,
+            formula(category_id),
+            2026,
+            12,
+            fx=formula_fx_of(conn, user_id),
+            target_ccy=TARGET_CCY,
+        )
+        return tuple(t.source_sum_minor for t in got)
+
+    assert sums_for(OWNER_ID, world.owner.income_category_id) == (5_000,)
+    assert sums_for(OTHER_ID, world.owner.income_category_id) == (0,)
+    assert sums_for(OWNER_ID, world.other.income_category_id) == (0,)
+
+    host = recurring_repo.find_rule(conn, OWNER_ID, world.owner.rule_id)
+    assert host is not None
+    host = dataclasses.replace(host, amount_formula=formula(world.owner.income_category_id))
+    fx_ctx = formula_fx_of(conn, OWNER_ID)
+    got_bd = breakdown.formula_breakdown(conn, OWNER_ID, host, 2026, 12, fx=fx_ctx)
+    assert got_bd is not None
+    assert got_bd.total_minor == 5_000
+    assert got_bd.terms[0].source_category_names != ()
+    assert breakdown.formula_breakdown(conn, OTHER_ID, host, 2026, 12, fx=fx_ctx) is not None
+    other_bd = breakdown.formula_breakdown(
+        conn, OTHER_ID, host, 2026, 12, fx=formula_fx_of(conn, OTHER_ID)
+    )
+    assert other_bd is not None
+    assert other_bd.total_minor == 0
+    assert other_bd.terms[0].source_category_names == ("",)
 
 
 @pytest.mark.parametrize("function_id", sorted(COVERED))

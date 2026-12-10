@@ -9,18 +9,18 @@ repos:
     rev: v4.6.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
+        exclude: ^(\.test_durations|package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
       - id: end-of-file-fixer
-        exclude: ^(package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
+        exclude: ^(\.test_durations|package-lock\.json|tests/e2e/vendor/.*|docs/design/.*)$
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
         args: [--maxkb=500]
-        exclude: ^tests/e2e/vendor/axe\.min\.js$ # vendored axe-core (T-Q300), 540 kB
+        exclude: ^(tests/e2e/vendor/axe\.min\.js|\.test_durations)$ # vendored axe-core (T-Q300), 540 kB; pytest-split weights (T-CR07), ~1 MB
       - id: check-merge-conflict
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: ^(tests/e2e/vendor/.*|docs/design/.*)$
+        exclude: ^(\.test_durations|tests/e2e/vendor/.*|docs/design/.*)$
 
   # ADR-0120 amendment (2026-11-21, T-Q240): Python tool hooks run the versions
   # locked in uv.lock (`uv run <tool>`), so local, CI and `just` agree.
@@ -98,7 +98,8 @@ repos:
         name: pytest (affected tests, testmon)
         # The local gate (ADR-0120): testmon-selected tests across the whole
         # suite, xdist workers from PYTEST_WORKERS. Recipe lives in the justfile.
-        entry: just test-fast
+        # A no-op on wi/* branches (ADR-0178 §3): PR CI runs it.
+        entry: uv run --quiet python scripts/ci/pytest_fast.py
         language: system
         pass_filenames: false
         stages: [pre-commit]

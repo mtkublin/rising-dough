@@ -291,3 +291,9 @@ delete it (and those attributes) view by view as you wire each one.
 `static/fonts/`: **Unbounded 700** (latin + latin-ext A split by `unicode-range`) and **Geist Mono variable
 400–500** (latin, latin-ext A, arrows, box drawing and block elements for the bars). Both SIL OFL 1.1, which
 permits self-hosting; licences are next to the files. Total ≈ 60 kB.
+
+---
+
+## Update 2026-12-08 (T-LU04): Upcoming and Rules
+
+The new Ledger › upcoming and Plan › rules design ships as the extension package `../ledger-upcoming/`. This package changed in place only: the ledger tabs are `actual · upcoming`, the Plan tabs `budget · year · rules · forecast · analytics`; `ledger/planned*`, `ledger/recurring*` and the overlays `row-menu--planned`, `row-menu--recurring` and `row-menu--upcoming` are removed, and links to them go to the extension's pages; `overlays/override--occurrence`, `overlays/edit-category` and `overlays/delete-account--blocked-planned` follow the canvas.

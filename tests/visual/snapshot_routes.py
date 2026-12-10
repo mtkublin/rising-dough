@@ -14,6 +14,7 @@ from typing import Final
 from tests.visual.handoff import THEMES, VIEWPORTS
 from tests.visual.reference_map import (
     ANONYMOUS_PAGES,
+    EXTENSION_ROUTES,
     LEDGER_BOARD,
     OVERLAY_DIALOGS,
     PAGE_ROUTES,
@@ -45,8 +46,9 @@ def _dialog(name: str, overlay: str, base: str) -> SnapshotCase:
 PAGES: Final = (
     SnapshotCase("today", SURFACE_ROUTES["today"]),
     SnapshotCase("ledger", LEDGER_BOARD),
-    _page("ledger-planned", "pages/ledger/planned.html"),
-    _page("ledger-recurring", "pages/ledger/recurring.html"),
+    SnapshotCase("ledger-upcoming", EXTENSION_ROUTES["pages/ledger/upcoming.html"]),
+    SnapshotCase("ledger-upcoming-next", EXTENSION_ROUTES["pages/ledger/upcoming--next.html"]),
+    SnapshotCase("plan-rules", EXTENSION_ROUTES["pages/plan/rules.html"]),
     _page("ledger-deleted", "pages/ledger/recently-deleted.html"),
     SnapshotCase("plan-budget", "/plan?tab=budget&year=2026&month=10"),
     _page("plan-year", "pages/plan/year.html"),
@@ -72,7 +74,7 @@ DIALOGS: Final = (
     _dialog("new-account", "new-account", "/accounts"),
     _dialog("reconcile", "reconcile", "/accounts"),
     _dialog("set-budget", "override--budget-month", "/plan?tab=budget&year=2026&month=10"),
-    _dialog("override", "override--occurrence", "/ledger?view=recurring"),
+    _dialog("override", "override--occurrence", "/ledger?view=upcoming"),
     _dialog("new-category", "new-category", "/settings?tab=categories"),
     _dialog("palette", "command-palette", "/today"),
 )

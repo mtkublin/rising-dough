@@ -20,9 +20,11 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import format_figure, format_money, percent_of, round_div
+from budget_planner.domain.periods import MONTH_ABBR
 from budget_planner.services import (
     budget as budget_service,
     ledger_totals,
+    pay_periods,
     today as today_service,
 )
 from budget_planner.services.categories import CategoryUsage
@@ -30,20 +32,7 @@ from budget_planner.services.categories import CategoryUsage
 if TYPE_CHECKING:
     from budget_planner.web.today_data import UpcomingRow
 
-MONTH_SHORT: Final[tuple[str, ...]] = (
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-)
+MONTH_SHORT: Final[tuple[str, ...]] = tuple(m.capitalize() for m in MONTH_ABBR)
 MONTH_LONG: Final[tuple[str, ...]] = (
     "January",
     "February",
@@ -403,13 +392,19 @@ def day_month(day: date) -> str:
     return f"{day.day} {MONTH_SHORT[day.month - 1].lower()}"
 
 
+def day_month_upper(day: date, *, padded: bool) -> str:
+    """``07 NOV`` (row dates, padded) or ``7 NOV`` (the period caption): the Today display date."""
+    number = f"{day.day:02d}" if padded else str(day.day)
+    return f"{number} {MONTH_SHORT[day.month - 1].upper()}"
+
+
 def period_note(month: int, start: date, end: date) -> str:
     """Picker note ``oct = 7 oct -> 7 nov``: the month's income-to-income range."""
     return f"{MONTH_SHORT[month - 1].lower()} = {day_month(start)} \u2192 {day_month(end)}"
 
 
 def month_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     *,
     picker_id: str,
     note: str,
@@ -455,7 +450,7 @@ def month_period(
 
 
 def budget_period(
-    picked: budget_service.PickerMonth,
+    picked: pay_periods.PickerMonth,
     summary: budget_service.MonthSummary,
     base_url: str,
     view_year: int | None = None,
@@ -586,6 +581,7 @@ def plan_header(tab: str, year: int, month: int, year_selected: int | None = Non
     titles = {
         "budget": f"{month_name(month)} budget",
         "year": f"Budget {year_selected if year_selected is not None else year}",
+        "rules": "Recurring rules",
         "forecast": "Projected balance",
         "analytics": "Where it went",
     }

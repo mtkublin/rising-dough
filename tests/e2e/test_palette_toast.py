@@ -8,13 +8,12 @@ the toast JS read ``kind`` / ``undo_href`` while the server sends ``variant`` /
 
 from __future__ import annotations
 
-import datetime as dt
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import entries, ledger, rd_shell, shell, today
 from tests.ui_map.locator import to_playwright
 
@@ -61,7 +60,7 @@ def test_promote_all_due_toast_offers_undo(live_server: tuple[str, Path], page: 
     resp = page.request.post(
         f"{base_url}/planned",
         form={
-            "operation_date": dt.date.today().isoformat(),  # noqa: DTZ011
+            "operation_date": server_clock.today().isoformat(),
             "category_id": str(category_id),
             "account_id": str(account_id),
             "amount": "42.00",
@@ -96,7 +95,7 @@ def test_new_entry_opens_in_place_on_the_ledger(
     live_server: tuple[str, Path], page: Page, opener: str
 ) -> None:
     base_url, _ = live_server
-    page.goto(f"{base_url}/ledger?view=planned")
+    page.goto(f"{base_url}/ledger?view=upcoming")
     if opener == "button":
         to_playwright(page, rd_shell.new_entry).click()
     elif opener == "key":
@@ -105,7 +104,7 @@ def test_new_entry_opens_in_place_on_the_ledger(
         _open_palette(page)
         to_playwright(page, rd_shell.palette_option("New entry")).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
-    assert page.url == f"{base_url}/ledger?view=planned"
+    assert page.url == f"{base_url}/ledger?view=upcoming"
 
 
 def test_phone_tabbar_plus_opens_in_place(live_server: tuple[str, Path], page: Page) -> None:
@@ -182,7 +181,8 @@ def test_schedule_actions_cells_fully_visible_at_1024(
         },
     ).ok
     page.set_viewport_size({"width": 1024, "height": 768})
-    for view in ("planned", "recurring"):
-        page.goto(f"{base_url}/ledger?view={view}&date_from=2030-01-01&date_to=2030-12-31")
-        probe = page.evaluate(_ACTIONS_CLIPPED_JS)
-        assert probe == {"cells": 1, "clipped": 0, "scrolls": False}, view
+    # One Upcoming table holds the planned item and the rule occurrences (T-LU15).
+    page.goto(f"{base_url}/ledger?view=upcoming&from=2030-01-01&to=2030-12-31")
+    probe = page.evaluate(_ACTIONS_CLIPPED_JS)
+    assert probe["cells"] >= 2  # p1 and at least one occurrence of r1
+    assert (probe["clipped"], probe["scrolls"]) == (0, False)

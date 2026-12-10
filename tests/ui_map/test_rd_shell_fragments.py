@@ -52,6 +52,6 @@ def test_states_render_their_copy_and_actions() -> None:
     assert "Transport · “pizza”" in no_matches
     assert _html.count(no_matches, role("link", "clear filters")) == 1
     assert "Nothing deleted." in _render("states/empty-inline")
-    for name in ("ledger-first-run", "planned-empty", "recurring-empty"):
+    for name in ("ledger-first-run", "recurring-empty"):
         assert _html.count(_render(f"states/{name}"), role("link", "[ new entry ]")) == 1, name
     assert "rd-skeleton" in _render("states/loading")

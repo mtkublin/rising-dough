@@ -144,6 +144,36 @@ def _planned_rule_parts(filters: PlannedFilter, include_deleted: bool) -> list[F
     return parts
 
 
+def list_in_window(
+    conn: sqlite3.Connection, user_id: int, start: date, end: date
+) -> list[PlannedTransaction]:
+    """Live planned rows with ``operation_date`` in ``[start, end)``, promoted ones included."""
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM planned_transactions "
+        "WHERE user_id = ? AND deleted_at IS NULL "
+        "AND operation_date >= ? AND operation_date < ? "
+        "ORDER BY operation_date ASC, id ASC",
+        (user_id, start.isoformat(), end.isoformat()),
+    ).fetchall()
+    return [_row_to_planned(r) for r in rows]
+
+
+def list_promoted_dated_in_window(
+    conn: sqlite3.Connection, user_id: int, start: date, end: date
+) -> list[PlannedTransaction]:
+    """Live planned rows promoted to a live transaction whose operation date is in
+    ``[start, end)``, whatever the planned date (a promote with an edited date)."""
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM planned_transactions "
+        "WHERE user_id = ? AND deleted_at IS NULL AND promoted_to_txn_id IN ("
+        "SELECT id FROM transactions WHERE user_id = ? AND deleted_at IS NULL "
+        "AND operation_date >= ? AND operation_date < ?) "
+        "ORDER BY operation_date ASC, id ASC",
+        (user_id, user_id, start.isoformat(), end.isoformat()),
+    ).fetchall()
+    return [_row_to_planned(r) for r in rows]
+
+
 def list_filtered(
     conn: sqlite3.Connection,
     user_id: int,
@@ -310,6 +340,7 @@ __all__ = [
     "create",
     "find_by_id",
     "list_filtered",
+    "list_in_window",
     "list_recently_deleted",
     "soft_delete",
     "stamp_promotion",

@@ -24,6 +24,13 @@ locals {
     "s3:GetBucketLocation",
     "s3:GetObject",
   ]
+
+  # T-IE02 / ADR-0171 section 5: Transactional Email (TEM) permission sets, names checked
+  # with `scw iam permission-set list` on 2026-12-09 (T-IE02b #514). Domain-scoped sets only:
+  # the TEM full/read sets also cover offer subscriptions (plan changes) and sent e-mails.
+  tem_domain_full = "TransactionalEmailDomainFullAccess" # ci-prod: manage the TEM domain
+  tem_domain_read = "TransactionalEmailDomainReadOnly"   # ci-plan: refresh the TEM domain
+  tem_send        = "TransactionalEmailEmailApiCreate"   # prod mail identity: send via API only
 }
 
 # ---------------------------------------------------------------- ci-prod
@@ -53,6 +60,13 @@ resource "scaleway_iam_policy" "ci_prod" {
       organization_id      = var.scaleway_organization_id
       permission_set_names = ["IAMReadOnly"]
     }
+  }
+
+  # T-IE02 / ADR-0171 section 5: the prod env stack manages the TEM domain.
+  # Its own rule, last, so the plan shows one rule added and no index shift.
+  rule {
+    project_ids          = [var.prod_project_id]
+    permission_set_names = [local.tem_domain_full]
   }
 }
 
@@ -121,6 +135,12 @@ resource "scaleway_iam_policy" "ci_plan" {
   rule {
     organization_id      = var.scaleway_organization_id
     permission_set_names = ["IAMReadOnly"]
+  }
+
+  # T-IE02: the prod PR plan refreshes scaleway_tem_domain. Read only, never TEM write.
+  rule {
+    project_ids          = [var.prod_project_id]
+    permission_set_names = [local.tem_domain_read]
   }
 }
 

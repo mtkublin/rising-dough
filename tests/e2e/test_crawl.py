@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control, normalise_name
+from tests.e2e.crawl.dom import Control, normalise_name, picker_year
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -52,6 +52,7 @@ PAGES: tuple[str, ...] = (
     "/ledger",
     "/ledger/recently-deleted",
     "/plan",
+    "/plan/rules",
     "/settings",
     "/settings/password",
     "/settings/security",
@@ -61,7 +62,7 @@ PAGES: tuple[str, ...] = (
 
 # Extra tab views of a page route, crawled as pages in their own right. A view
 # is a query-string variant users open; its path must be in PAGES.
-VIEWS: tuple[str, ...] = ("/plan?tab=year",)
+VIEWS: tuple[str, ...] = ("/plan?tab=year", "/ledger?view=upcoming")
 
 # GET routes deliberately not crawled as pages: htmx fragments, forms opened
 # from a page control (reached through that control), downloads, and auth
@@ -74,6 +75,7 @@ NOT_PAGES: dict[str, str] = {
     "/auth/login": "login form (crawl starts logged in)",
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
+    "/plan/rules/{rule_id}/delete": "dialog fragment",
     "/budget": "redirect to /plan?tab=budget (T-UR15a)",
     "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
@@ -84,13 +86,14 @@ NOT_PAGES: dict[str, str] = {
     "/forecast/view": "redirect to /plan?tab=forecast (T-UR15a)",
     "/ledger/recently-deleted/panel": "fragment (self-refetching deleted panel, T-UR10a)",
     "/ledger/table": "fragment",
-    "/planned/export": "download",
+    "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",
     "/planned/{planned_id}/edit": "dialog fragment",
     "/planned/{planned_id}/promote": "dialog fragment",
     "/recurring/{rule_id}/edit": "dialog fragment",
     "/recurring/{rule_id}/overrides/new": "dialog fragment",
     "/recurring/{rule_id}/promote": "dialog fragment",
+    "/upcoming/export": "download",
     "/settings/close": "fragment",
     "/invite/{token}": "public page behind an invite token (T-UR20a)",
     "/settings/users/invites/new": "dialog fragment",
@@ -182,7 +185,10 @@ def crawl_page(
         # run but not inventoried per page: whether a page activates the shell
         # control depends on run order, and the inventory must not.
         if via is None or not via.shell:
-            entry = control.inventory(normalise_name(via.name) if via else None)
+            entry = control.inventory(
+                normalise_name(via.name) if via else None,
+                year=picker_year(via.name) if via else None,
+            )
             reason = skip_reason(control)
             if reason:
                 entry["skipped"] = reason
@@ -279,8 +285,23 @@ def test_known_bug(
 def test_normalise_month_label() -> None:
     """The period-picker trigger label must not leak the current month (T-UR108)."""
     assert normalise_name("December 2026 \u25be") == "{month} \u25be"
-    assert normalise_name("2026 \u25be") == "2026 \u25be"
+    assert normalise_name("2026 \u25be") == "{year} \u25be"
+    assert normalise_name("2027 \u25be") == "{year} \u25be"
+    assert normalise_name("Paid in 2026") == "Paid in 2026"
     assert normalise_name("Jan") == "Jan"
+
+
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_year_picker_inventory_is_clock_independent(year: int) -> None:
+    """AC4 evidence: the picker at 2026 and at 2027 yield the same inventory keys."""
+    trigger = f"{year} ▾"
+    assert picker_year(trigger) == year
+    assert normalise_name(trigger) == "{year} ▾"
+    options = [normalise_name(str(y), year=year) for y in (year - 1, year, year + 1)]
+    assert options == ["{year-1}", "{year}", "{year+1}"]
+    # A year outside the window is not folded into a placeholder: drift stays visible.
+    assert normalise_name(str(year + 2), year=year) == str(year + 2)
+    assert normalise_name(str(year)) == str(year)
 
 
 def test_inventory_covers_exactly_the_pages() -> None:

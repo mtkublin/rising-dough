@@ -11,6 +11,7 @@ adapter lives in ``adapters/fx/nbp.py``. Outbound mail comes in through :class:`
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Final, Protocol
 
 from budget_planner.domain.fx import RateTable
@@ -63,14 +64,51 @@ class RateSource(Protocol):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MailMessage:
-    """One plain-text message. The body may carry a secret link: never log or repr it."""
+    """One message: text plus an optional HTML part. It may carry a secret link: never repr it.
+
+    No Reply-To (ADR-0171 section 3).
+    """
 
     to: str
     subject: str
     body: str
+    html: str | None = None
 
     def __repr__(self) -> str:
         return "MailMessage(<redacted>)"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InviteMailContent:
+    """Facts the invite mail shows; ``link`` is a secret, never log or repr it."""
+
+    inviter: str
+    link: str
+    expires_on: date
+    lifetime_days: int
+
+    def __repr__(self) -> str:
+        return "InviteMailContent(<redacted>)"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RenderedMail:
+    """A rendered subject with text and HTML parts; both may carry the secret link."""
+
+    subject: str
+    text: str
+    html: str
+
+    def __repr__(self) -> str:
+        return "RenderedMail(<redacted>)"
+
+
+class InviteMailRenderer(Protocol):
+    """Renders the invite mail (an edge concern, ADR-0171 section 7)."""
+
+    def render(self, content: InviteMailContent) -> RenderedMail:
+        """Return the subject, text and HTML for ``content``."""
+        ...
 
 
 class MailSendError(Exception):

@@ -145,7 +145,7 @@
 
   document.addEventListener('htmx:beforeRequest', (event) => {
     const slot = event.detail.elt;
-    if (!slot || slot.getAttribute('hx-post') !== '/recurring/formula/preview') return;
+    if (!slot || !slot.hasAttribute('data-formula-preview')) return;
     const formula = slot.querySelector('[data-js="formula"]');
     if (!formula || hasTerm(formula)) return;
     event.preventDefault();

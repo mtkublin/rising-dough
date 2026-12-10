@@ -1,0 +1,41 @@
+{# Email-safe invite (ADR-0171 amendment, requirements 6.2). Inline light styles; dark via the style block. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>You're invited to Rising Dough</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .dm-page { background-color: #161613 !important; }
+  .dm-card { background-color: #0d0d0b !important; }
+  .dm-ink { color: #edede6 !important; }
+  .dm-muted { color: #8a8a80 !important; }
+  .dm-rule { border-top-color: #2a2a26 !important; }
+  .dm-cta, .dm-cta-f { background-color: #d7ff5c !important; }
+  .dm-cta-a { color: #0d0d0b !important; }
+}
+@media (max-width: 679px) {
+  .ie-px { padding-left: 20px !important; padding-right: 20px !important; }
+}
+</style>
+</head>
+<body class="dm-page" style="margin:0;padding:40px 16px;background-color:#faf7f3;">
+<table role="presentation" class="dm-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;background-color:#fff;border-collapse:separate;border-spacing:0;border-radius:28px;">
+<tr><td class="ie-px dm-ink" style="padding:40px 40px 0 40px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;font-size:18px;line-height:24px;letter-spacing:-0.03em;color:#121010;">Rising Dough</td></tr>
+<tr><td class="ie-px dm-ink" style="padding:32px 40px 0 40px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;font-size:24px;line-height:30px;letter-spacing:-0.03em;color:#121010;">You're invited to Rising Dough</td></tr>
+<tr><td class="ie-px dm-ink" style="padding:16px 40px 0 40px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:14px;line-height:22px;color:#121010;">{{ inviter }} invited you to join Rising Dough, a private budgeting app. Accept the invite to choose your name and a password.</td></tr>
+<tr><td class="ie-px" style="padding:28px 40px 0 40px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="dm-cta" align="center" style="padding:1px;background-color:#c9400c;border-radius:24px;"><a class="dm-cta-a dm-cta-f" href="{{ link }}" style="display:inline-block;padding:0 27px;background-color:#ff5a1f;border-radius:23px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:14px;font-weight:500;line-height:46px;color:#121010;text-decoration:none;white-space:nowrap;">[ accept invite ]</a></td></tr>
+</table>
+</td></tr>
+<tr><td class="ie-px dm-muted" style="padding:20px 40px 0 40px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:12px;line-height:18px;color:#635c55;">or paste this link into your browser</td></tr>
+<tr><td class="ie-px dm-ink" style="padding:4px 40px 0 40px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:12px;line-height:18px;color:#121010;word-break:break-all;overflow-wrap:anywhere;">{{ link }}</td></tr>
+<tr><td class="ie-px dm-ink" style="padding:20px 40px 0 40px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:13px;line-height:20px;color:#121010;">This link expires on {{ expires_on | expiry_date }}, {{ lifetime_days }} days after it was sent.</td></tr>
+<tr><td class="ie-px" style="padding:32px 40px;"><div class="dm-rule dm-muted" style="border-top:1px solid #ece6de;padding-top:16px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:12px;line-height:18px;color:#635c55;">Not meant for you? You can ignore this email.</div></td></tr>
+</table>
+</body>
+</html>

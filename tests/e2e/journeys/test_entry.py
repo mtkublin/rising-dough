@@ -80,7 +80,7 @@ def test_new_planned_entry_lands_in_planned(world: World) -> None:
     assert found[0]["promoted_to_txn_id"] is None
     assert world.audit_ops("planned_transaction", found[0]["id"]) == ["create"]
     assert world.scalar("SELECT COUNT(*) FROM transactions") == 0
-    world.goto("/ledger?view=planned&date_from=2000-01-01&date_to=2099-12-31")
+    world.goto("/ledger?view=upcoming&all=1")
     expect(world.find(ledger.planned_row(found[0]["id"]))).to_contain_text("planned-entry")
 
 
@@ -107,8 +107,8 @@ def test_new_repeating_fixed_rule_lands_in_recurring(world: World) -> None:
     )
     assert (rule["category_id"], rule["amount_formula"], rule["active"]) == (category, None, 1)
     assert world.audit_ops("recurring_rule", rule["id"]) == ["create"]
-    world.goto("/ledger?view=recurring")
-    expect(world.find(ledger.recurring_row(rule["id"]))).to_contain_text("fixed-rule")
+    world.goto("/ledger?view=upcoming&all=1")
+    expect(world.find(ledger.recurring_row(rule["id"])).first).to_contain_text("fixed-rule")
 
 
 def test_new_repeating_formula_rule_derives_from_source(world: World) -> None:
@@ -133,8 +133,8 @@ def test_new_repeating_formula_rule_derives_from_source(world: World) -> None:
     assert f'"source_category_ids": [{salary}]' in rule["amount_formula"].replace('":[', '": [')
     assert source_rule != rule["id"]
     assert world.audit_ops("recurring_rule", rule["id"]) == ["create"]
-    world.goto("/ledger?view=recurring")
-    row = world.find(ledger.recurring_row(rule["id"]))
+    world.goto("/ledger?view=upcoming&all=1")
+    row = world.find(ledger.recurring_row(rule["id"])).first
     expect(row).to_contain_text("formula-rule")
     expect(row).to_contain_text("100.00")  # 10% of the 1000.00 salary rule
 

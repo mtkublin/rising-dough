@@ -34,11 +34,13 @@ from budget_planner.repositories._shared import (
     find_owned,
     insert_owned,
     list_owned,
+    list_recently_deleted_owned,
     mutate,
     parse_dt,
     parse_dt_required,
     require_owned,
     soft_delete_owned,
+    undelete_owned,
     update_owned,
 )
 
@@ -265,6 +267,18 @@ def soft_delete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> No
     soft_delete_owned(conn, _RULES, user_id, rule_id)
 
 
+def undelete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Clear ``deleted_at`` on the caller's rule with the ``undelete`` audit row."""
+    return undelete_owned(conn, _RULES, user_id, rule_id)
+
+
+def list_recently_deleted(
+    conn: sqlite3.Connection, user_id: int, *, days: int = 90, limit: int = 500
+) -> list[RecurringRule]:
+    """The caller's rules soft-deleted within ``days``, newest first."""
+    return list_recently_deleted_owned(conn, _RULES, user_id, days=days, limit=limit)
+
+
 # ---------------------------------------------------------------------------
 # Overrides — FK-scoped to recurring_rules.user_id (ADR-0061 §2).
 # Every query joins through `recurring_rules` so a leaked rule_id from a
@@ -310,6 +324,22 @@ def list_pending_overrides_by_rule(
         override = _row_to_override(row)
         out.setdefault(override.rule_id, []).append(override)
     return out
+
+
+def list_overrides_in_window(
+    conn: sqlite3.Connection, user_id: int, start: date, end: date
+) -> list[RecurringOverride]:
+    """Overrides (skipped and overridden, consumed too) of live rules, date in ``[start, end)``."""
+    cols = ", ".join(f"o.{c}" for c in _OVERRIDE_COLUMNS.split(", "))
+    rows = conn.execute(
+        f"SELECT {cols} FROM recurring_rule_overrides o "
+        "JOIN recurring_rules r ON r.id = o.rule_id "
+        "WHERE r.user_id = ? AND r.deleted_at IS NULL "
+        "AND o.occurrence_date >= ? AND o.occurrence_date < ? "
+        "ORDER BY o.occurrence_date ASC, o.id ASC",
+        (user_id, start.isoformat(), end.isoformat()),
+    ).fetchall()
+    return [_row_to_override(r) for r in rows]
 
 
 def list_overrides_all(
@@ -462,6 +492,7 @@ __all__ = [
     "find_rule",
     "list_overrides",
     "list_overrides_all",
+    "list_overrides_in_window",
     "list_rules",
     "soft_delete_rule",
     "update_rule",

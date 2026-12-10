@@ -33,14 +33,17 @@ from budget_planner.services import (
     categories,
     forecast,
     fx,
+    occurrences,
     planned,
     reconciliation,
     recurring,
     recurring_formula as formula_svc,
+    recurring_skip,
     recurring_undo,
     transactions as transactions_service,
 )
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
+from tests.recurring_support import due_of
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import (
     EXPENSE_RULE_DUE,
@@ -233,7 +236,7 @@ def _case_pending_occurrences(conn: sqlite3.Connection, world: World) -> None:
     ]  # inactive rules expand to nothing
 
 
-@covers("recurring.linked_occurrence_keys")
+@covers("occurrences.linked_occurrence_keys")
 def _case_linked_occurrence_keys(conn: sqlite3.Connection, world: World) -> None:
     for user_id in (OWNER_ID, OTHER_ID):
         rows = _rows(world, user_id)
@@ -263,10 +266,10 @@ def _case_linked_occurrence_keys(conn: sqlite3.Connection, world: World) -> None
         ),
     )
     planned_repo.soft_delete(conn, OWNER_ID, dead.id)
-    assert recurring.linked_occurrence_keys(conn, OWNER_ID) == frozenset(
+    assert occurrences.linked_occurrence_keys(conn, OWNER_ID) == frozenset(
         {(world.owner.rule_id, EXPENSE_RULE_DUE)}
     )
-    assert recurring.linked_occurrence_keys(conn, OTHER_ID) == frozenset(
+    assert occurrences.linked_occurrence_keys(conn, OTHER_ID) == frozenset(
         {(world.other.rule_id, EXPENSE_RULE_DUE)}
     )
 
@@ -277,7 +280,12 @@ def _case_promote_recurring(conn: sqlite3.Connection, world: World) -> None:
     edits = recurring.PromotionEdits()
     with pytest.raises(recurring.RecurringNotFoundError):
         recurring.promote_recurring(
-            conn, OTHER_ID, world.owner.rule_id, edits, fx=formula_fx_of(conn, OTHER_ID)
+            conn,
+            OTHER_ID,
+            world.owner.rule_id,
+            edits,
+            fx=formula_fx_of(conn, OTHER_ID),
+            expected_due=due_of(conn, OTHER_ID, world.owner.rule_id),
         )
     with pytest.raises(recurring.RecurringNotFoundError):  # soft-deleted rule
         recurring.promote_recurring(
@@ -286,6 +294,7 @@ def _case_promote_recurring(conn: sqlite3.Connection, world: World) -> None:
             world.tombstones.deleted_rule_id,
             edits,
             fx=formula_fx_of(conn, OWNER_ID),
+            expected_due=due_of(conn, OWNER_ID, world.tombstones.deleted_rule_id),
         )
     with pytest.raises(recurring.InactiveRecurringError):
         recurring.promote_recurring(
@@ -294,10 +303,16 @@ def _case_promote_recurring(conn: sqlite3.Connection, world: World) -> None:
             world.tombstones.inactive_rule_id,
             edits,
             fx=formula_fx_of(conn, OWNER_ID),
+            expected_due=due_of(conn, OWNER_ID, world.tombstones.inactive_rule_id),
         )
     assert _rule(conn, OWNER_ID, world.owner.rule_id).next_due == EXPENSE_RULE_DUE  # nothing moved
     txn = recurring.promote_recurring(
-        conn, OWNER_ID, world.owner.rule_id, edits, fx=formula_fx_of(conn, OWNER_ID)
+        conn,
+        OWNER_ID,
+        world.owner.rule_id,
+        edits,
+        fx=formula_fx_of(conn, OWNER_ID),
+        expected_due=due_of(conn, OWNER_ID, world.owner.rule_id),
     )
     assert (txn.amount, txn.operation_date, txn.account_id) == (
         700,
@@ -312,11 +327,118 @@ def _case_promote_recurring(conn: sqlite3.Connection, world: World) -> None:
 def _case_skip_and_advance(conn: sqlite3.Connection, world: World) -> None:
     assert world.tombstones is not None
     with pytest.raises(recurring.RecurringNotFoundError):
-        recurring.skip_and_advance(conn, OTHER_ID, world.owner.rule_id)
+        recurring.skip_and_advance(
+            conn,
+            OTHER_ID,
+            world.owner.rule_id,
+            expected_due=due_of(conn, OTHER_ID, world.owner.rule_id),
+        )
     with pytest.raises(recurring.InactiveRecurringError):
-        recurring.skip_and_advance(conn, OWNER_ID, world.tombstones.inactive_rule_id)
-    assert recurring.skip_and_advance(conn, OWNER_ID, world.owner.rule_id) == dt.date(2026, 12, 15)
+        recurring.skip_and_advance(
+            conn,
+            OWNER_ID,
+            world.tombstones.inactive_rule_id,
+            expected_due=due_of(conn, OWNER_ID, world.tombstones.inactive_rule_id),
+        )
+    assert recurring.skip_and_advance(
+        conn,
+        OWNER_ID,
+        world.owner.rule_id,
+        expected_due=due_of(conn, OWNER_ID, world.owner.rule_id),
+    ) == dt.date(2026, 12, 15)
     assert _rule(conn, OTHER_ID, world.other.rule_id).next_due == EXPENSE_RULE_DUE
+
+
+@covers("recurring.skip_occurrence")
+def _case_skip_occurrence(conn: sqlite3.Connection, world: World) -> None:
+    assert world.tombstones is not None
+    later = dt.date(2026, 12, 15)
+    with pytest.raises(recurring.RecurringNotFoundError):
+        recurring.skip_occurrence(conn, OTHER_ID, world.owner.rule_id, later)
+    with pytest.raises(recurring.InactiveRecurringError):
+        recurring.skip_occurrence(conn, OWNER_ID, world.tombstones.inactive_rule_id, later)
+    assert recurring.skip_occurrence(conn, OWNER_ID, world.owner.rule_id, later) == EXPENSE_RULE_DUE
+    assert recurring_repo.list_overrides_all(conn, OTHER_ID, world.other.rule_id) == []
+    assert _rule(conn, OTHER_ID, world.other.rule_id).next_due == EXPENSE_RULE_DUE
+
+
+@covers("recurring.undo_skip")
+def _case_undo_skip(conn: sqlite3.Connection, world: World) -> None:
+    later = dt.date(2026, 12, 15)
+    recurring.skip_occurrence(conn, OWNER_ID, world.owner.rule_id, later)
+    with pytest.raises(recurring.RecurringNotFoundError):
+        recurring.undo_skip(conn, OTHER_ID, world.owner.rule_id, later)
+    assert recurring.undo_skip(conn, OWNER_ID, world.owner.rule_id, later) == EXPENSE_RULE_DUE
+    assert recurring_repo.list_overrides_all(conn, OWNER_ID, world.owner.rule_id) == []
+
+
+@covers("recurring_skip.recompute_next_due")
+def _case_recompute_next_due(conn: sqlite3.Connection, world: World) -> None:
+    mine = _rule(conn, OWNER_ID, world.owner.rule_id)
+    recurring_repo.upsert_override(
+        conn,
+        OWNER_ID,
+        NewRecurringOverride(
+            rule_id=mine.id, occurrence_date=EXPENSE_RULE_DUE, state=OverrideState.SKIPPED
+        ),
+    )
+    assert recurring_skip.recompute_next_due(
+        conn, OWNER_ID, mine, floor=EXPENSE_RULE_DUE
+    ) == dt.date(2026, 12, 15)
+    # User 2's skip on the same date does not move user 1's rule (their rule id differs).
+    assert (
+        recurring_skip.recompute_next_due(conn, OTHER_ID, mine, floor=EXPENSE_RULE_DUE)
+        == EXPENSE_RULE_DUE
+    )
+
+
+@covers("recurring_skip.is_skipped")
+def _case_is_skipped(conn: sqlite3.Connection, world: World) -> None:
+    recurring_repo.upsert_override(
+        conn,
+        OWNER_ID,
+        NewRecurringOverride(
+            rule_id=world.owner.rule_id,
+            occurrence_date=EXPENSE_RULE_DUE,
+            state=OverrideState.SKIPPED,
+        ),
+    )
+    assert recurring_skip.is_skipped(conn, OWNER_ID, world.owner.rule_id, EXPENSE_RULE_DUE)
+    assert not recurring_skip.is_skipped(conn, OTHER_ID, world.owner.rule_id, EXPENSE_RULE_DUE)
+
+
+@covers("recurring_skip.override_on")
+def _case_override_on(conn: sqlite3.Connection, world: World) -> None:
+    recurring_repo.upsert_override(
+        conn,
+        OWNER_ID,
+        NewRecurringOverride(
+            rule_id=world.owner.rule_id,
+            occurrence_date=EXPENSE_RULE_DUE,
+            state=OverrideState.OVERRIDDEN,
+            amount_override=7,
+        ),
+    )
+    mine = recurring_skip.override_on(conn, OWNER_ID, world.owner.rule_id, EXPENSE_RULE_DUE)
+    assert mine is not None
+    assert mine.amount_override == 7
+    assert recurring_skip.override_on(conn, OTHER_ID, world.owner.rule_id, EXPENSE_RULE_DUE) is None
+
+
+@covers("recurring_skip.load_active_rule")
+def _case_load_active_rule(conn: sqlite3.Connection, world: World) -> None:
+    rule = recurring_skip.load_active_rule(conn, OWNER_ID, world.owner.rule_id)
+    assert rule.id == world.owner.rule_id
+    with pytest.raises(recurring_skip.RecurringNotFoundError):
+        recurring_skip.load_active_rule(conn, OTHER_ID, world.owner.rule_id)
+
+
+@covers("recurring_skip.ensure_skippable")
+def _case_ensure_skippable(conn: sqlite3.Connection, world: World) -> None:
+    mine = _rule(conn, OWNER_ID, world.owner.rule_id)
+    assert recurring_skip.ensure_skippable(conn, OWNER_ID, mine, EXPENSE_RULE_DUE) is False
+    with pytest.raises(_promotion.ValidationError):
+        recurring_skip.ensure_skippable(conn, OWNER_ID, mine, dt.date(2026, 11, 16))
 
 
 @covers("recurring.batch_promote_due")

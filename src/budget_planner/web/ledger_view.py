@@ -20,32 +20,25 @@ from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.money import bps_to_percent, format_figure
-from budget_planner.domain.recurring import AmountFormula, RecurringOverride
+from budget_planner.domain.money import format_figure
+from budget_planner.domain.recurring import RecurringRule
 from budget_planner.services.ledger_totals import (
-    DeltaDirection,
-    OverrideDelta,
-    PlannedStatus,
-    PlannedStatusKind,
-    PlannedTotals,
-    RecurringTotals,
     signed_effect,
 )
-from budget_planner.services.recurring_formula import cycle_label
 from budget_planner.web.ledger_export import filter_query
 from budget_planner.web.ledger_types import LedgerFilters, ViewKind, view_kinds
-from budget_planner.web.paths import EDIT_PATH, PROMOTE_PATH
+from budget_planner.web.paths import EDIT_PATH
 from budget_planner.web.view_models import MONTH_SHORT, HeroFit, hero_fit
 
 if TYPE_CHECKING:
     from budget_planner.web.ledger_data import FilterSummary, TxnRow
 
-_WEEKDAYS: Final = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
-_TRANSIT_GLYPH: Final = "\N{RIGHTWARDS ARROW OVER LEFTWARDS ARROW}"  # U+21C4, the handoff glyph
+WEEKDAYS: Final = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+TRANSIT_GLYPH: Final = "\N{RIGHTWARDS ARROW OVER LEFTWARDS ARROW}"  # U+21C4, the handoff glyph
 _ARROW: Final = "\N{RIGHTWARDS ARROW}"
 _EN_DASH: Final = "\N{EN DASH}"
 _QUOTES: Final = ("\N{LEFT DOUBLE QUOTATION MARK}", "\N{RIGHT DOUBLE QUOTATION MARK}")
-_SEP: Final = " \N{MIDDLE DOT} "
+SEP: Final = " \N{MIDDLE DOT} "
 _DIRECTION_LABELS: Final[Mapping[str, str]] = MappingProxyType(
     {"expense": "expense", "income": "income", "transit": "transfer"}
 )
@@ -54,8 +47,7 @@ _DIRECTION_LABELS: Final[Mapping[str, str]] = MappingProxyType(
 VIEW_TITLES: Final[Mapping[ViewKind, str]] = MappingProxyType(
     {
         "actual": "spent this period",
-        "planned": "planned",
-        "recurring": "recurring \N{MIDDLE DOT} per month",
+        "upcoming": "upcoming",
     }
 )
 
@@ -70,7 +62,7 @@ class LedgerTab:
 
 
 def ledger_tabs(view: ViewKind, counts: Mapping[str, int]) -> tuple[LedgerTab, ...]:
-    """The three view tabs with their counts; ``actual`` links to the bare ``/ledger``."""
+    """The view tabs (actual, upcoming) with their counts; actual links to the bare /ledger."""
     return tuple(
         LedgerTab(
             label=f"{kind} {counts[kind]}" if kind in counts else kind,
@@ -153,8 +145,13 @@ def filter_bar(
     )
 
 
-def _short_date(day: date) -> str:
+def short_date(day: date) -> str:
     return f"{day.day:02d} {MONTH_SHORT[day.month - 1].upper()}"
+
+
+def due_text(day: date) -> str:
+    """``mon 07 dec``: lower-case weekday and short date (the Upcoming due-date wording)."""
+    return f"{WEEKDAYS[day.weekday()].lower()} {short_date(day).lower()}"
 
 
 def _numeric_date(day: date) -> str:
@@ -175,7 +172,7 @@ def no_matches_text(summary: FilterSummary) -> str:
         parts.append(f"until {_numeric_date(summary.date_to)}")
     if summary.search:
         parts.append(f"{_QUOTES[0]}{summary.search}{_QUOTES[1]}")
-    return _SEP.join(parts)
+    return SEP.join(parts)
 
 
 MenuItem = Mapping[str, str | bool]
@@ -209,17 +206,17 @@ class TxnDayView:
     rows: tuple[TxnRowView, ...]
 
 
-def _signed_text(amount: int, direction: Direction | None, currency: str) -> str:
+def signed_text(amount: int, direction: Direction | None, currency: str) -> str:
     """Signed figure in the account's currency (ADR-0008); a transit shows ``⇄ amount``."""
     if direction is Direction.TRANSIT:
-        return f"{_TRANSIT_GLYPH} {format_figure(amount, currency)}"
+        return f"{TRANSIT_GLYPH} {format_figure(amount, currency)}"
     if direction is None:
         return format_figure(amount, currency)
     return format_figure(signed_effect(amount, direction), currency, plus=True)
 
 
 def _amount_text(row: TxnRow) -> str:
-    return _signed_text(row.amount, row.category.direction if row.category else None, row.currency)
+    return signed_text(row.amount, row.category.direction if row.category else None, row.currency)
 
 
 def _txn_row_view(row: TxnRow) -> TxnRowView:
@@ -240,8 +237,8 @@ def _txn_row_view(row: TxnRow) -> TxnRowView:
         currency=row.currency,
         select_label=f"Select {title}, {amount} {row.currency}",
         menu_id=f"menu-txn-{row.id}",
-        menu_title=f"{title}{_SEP}{amount} {row.currency}",
-        menu_sub=f"{_short_date(row.operation_date)}{_SEP}{sub}",
+        menu_title=f"{title}{SEP}{amount} {row.currency}",
+        menu_sub=f"{short_date(row.operation_date)}{SEP}{sub}",
         menu_items=(
             {"label": "edit", "hx_get": f"{base}{EDIT_PATH}"},
             {
@@ -270,7 +267,7 @@ def actual_days(
         net = day_nets.get(day.isoformat())
         out.append(
             TxnDayView(
-                label=f"{_WEEKDAYS[day.weekday()]} {_short_date(day)}",
+                label=f"{WEEKDAYS[day.weekday()]} {short_date(day)}",
                 net_text=""
                 if net is None
                 else f"NET {format_figure(net, base_currency, plus=True)}",
@@ -310,407 +307,13 @@ def page_links(filters: LedgerFilters, *, has_next: bool) -> PageLinks:
     )
 
 
-# --- T-UR10a: the planned, recurring and recently-deleted views ---------------------------------
+# --- T-UR10a: the recently-deleted view ---------------------------------------------------------
 
 _RESTORE: Final = "restore"
-_DELETE: Final = "delete"
-_BULLET: Final = "\N{BLACK CIRCLE}"
-_UP_TRIANGLE: Final = "\N{BLACK UP-POINTING TRIANGLE}"
-_CHECK: Final = "\N{CHECK MARK}"
-_REPEAT: Final = "\N{CLOCKWISE OPEN CIRCLE ARROW}"
-_MINUS: Final = "\N{MINUS SIGN}"
-_FORMULA_SIGNS: Final[Mapping[str, str]] = MappingProxyType({"+": "+", "-": _MINUS})
-_MONTH_NAMES: Final = (
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-)
 
 
-def _days(count: int) -> str:
-    return f"{count} day" if count == 1 else f"{count} days"
-
-
-def _category(row: Mapping[str, object]) -> Category | None:
-    value = row.get("category")
-    return value if isinstance(value, Category) else None
-
-
-def _account_name(row: Mapping[str, object]) -> str:
-    value = row.get("account")
-    return value.name if isinstance(value, Account) else ""
-
-
-def _int(row: Mapping[str, object], key: str) -> int:
-    value = row.get(key)
-    return value if isinstance(value, int) else 0
-
-
-def _date(row: Mapping[str, object], key: str) -> date:
-    value = row.get(key)
-    if not isinstance(value, date):
-        raise TypeError(f"{key} is not a date")
-    return value
-
-
-def _str_of(row: Mapping[str, object], key: str) -> str:
-    value = row.get(key)
-    return value if isinstance(value, str) else ""
-
-
-def _hue(category: Category | None) -> str:
+def category_hue(category: Category | None) -> str:
     return category_colors.category_color(category.color if category else None).name or ""
-
-
-@dataclass(frozen=True, slots=True)
-class DetailRow:
-    """One line of the recurring detail panel: an override or a formula term."""
-
-    label: str
-    amount_text: str = ""
-    delta_text: str = ""
-    remove_url: str = ""
-    remove_label: str = ""
-    sign: str = ""
-    sources: tuple[tuple[str, str], ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class SchedRowView:
-    """One planned or recurring row (``rows/planned-row`` and ``rows/recurring-row``)."""
-
-    dom_id: str
-    due_text: str
-    title: str
-    sub: str
-    category_name: str
-    category_hue: str
-    amount_text: str
-    currency: str
-    menu_id: str
-    menu_title: str
-    menu_sub: str
-    menu_items: tuple[MenuItem, ...]
-    formula: bool = False
-    status_text: str = ""
-    status_kind: str = ""
-    overrides_badge: str = ""
-    promote_url: str = ""
-    expand_id: str = ""
-    expanded: bool = False
-    due_sub: str = ""
-    new_override_url: str = ""
-    override_rows: tuple[DetailRow, ...] = ()
-    formula_rows: tuple[DetailRow, ...] = ()
-    formula_next: str = ""
-
-
-def _menu_item(
-    label: str,
-    *,
-    get: str = "",
-    post: str = "",
-    swap: str = "",
-    target: str = "",
-    confirm: str = "",
-    danger: bool = False,
-    phone: bool = False,
-) -> MenuItem:
-    """A row-menu item with only the keys that are set (``fragments/menus/row-menu.html``)."""
-    keys = {
-        "hx_get": get,
-        "hx_post": post,
-        "hx_swap": swap,
-        "hx_target": target,
-        "hx_confirm": confirm,
-    }
-    flags = {"danger": danger, "phone": phone}
-    return {
-        "label": label,
-        **{k: v for k, v in keys.items() if v},
-        **{k: v for k, v in flags.items() if v},
-    }
-
-
-@dataclass(frozen=True, slots=True)
-class CadenceGroup:
-    """A cadence heading with its rule rows (MONTHLY, WEEKLY, ...)."""
-
-    label: str
-    rows: tuple[SchedRowView, ...]
-
-
-def _status_cell(row: Mapping[str, object]) -> tuple[str, str]:
-    """Status text and kind (promoted, overdue, today or later) of a planned row."""
-    if row.get("is_promoted"):
-        return f"{_CHECK} promoted", "promoted"
-    status = row.get("status")
-    if not isinstance(status, PlannedStatus):
-        return "", ""
-    if status.kind is PlannedStatusKind.OVERDUE:
-        return f"{_UP_TRIANGLE} overdue {_days(status.days)}", "overdue"
-    if status.kind is PlannedStatusKind.DUE_TODAY:
-        return f"{_BULLET} due today", "today"
-    return f"in {_days(status.days)}", "later"
-
-
-def _planned_row_view(row: Mapping[str, object]) -> SchedRowView:
-    category = _category(row)
-    direction = category.direction if category else None
-    currency = _str_of(row, "currency")
-    amount = _signed_text(_int(row, "amount_minor"), direction, currency)
-    title = _str_of(row, "description") or "\N{EM DASH}"
-    sub = _account_name(row)
-    due = _date(row, "operation_date")
-    key = _str_of(row, "key")
-    persisted = row.get("persisted_id")
-    status_text, status_kind = _status_cell(row)
-    promote = f"/planned/{persisted}{PROMOTE_PATH}"
-    promotable = isinstance(persisted, int) and not row.get("is_promoted")
-    return SchedRowView(
-        dom_id=f"planned-{key}",
-        due_text=_short_date(due),
-        title=title,
-        sub=sub,
-        category_name=category.name if category else "",
-        category_hue=_hue(category),
-        amount_text=amount,
-        currency=currency,
-        status_text=status_text,
-        status_kind=status_kind,
-        promote_url=promote if promotable else "",
-        menu_id=f"menu-planned-{key}",
-        menu_title=f"{title}{_SEP}{amount} {currency}",
-        menu_sub=f"due {_short_date(due)}{_SEP}{sub}",
-        menu_items=_planned_menu(persisted, key, promote if promotable else ""),
-    )
-
-
-def _planned_menu(persisted: object, key: str, promote_url: str) -> tuple[MenuItem, ...]:
-    """Menu of a persisted planned item (promote below md while pending, edit, delete)."""
-    if not isinstance(persisted, int):
-        return ()
-    base = f"/planned/{persisted}"
-    items = [_menu_item("promote", get=promote_url, phone=True)] if promote_url else []
-    items.append(_menu_item("edit", get=f"{base}/edit"))
-    items.append(
-        _menu_item(
-            "delete",
-            post=f"{base}/{_DELETE}",
-            target=f"#planned-{key}",
-            swap="outerHTML",
-            confirm="Delete this planned entry?",
-            danger=True,
-        )
-    )
-    return tuple(items)
-
-
-def planned_views(rows: Sequence[Mapping[str, object]]) -> tuple[SchedRowView, ...]:
-    """The Planned table rows in list order."""
-    return tuple(_planned_row_view(r) for r in rows)
-
-
-def _override_label(day: date) -> str:
-    return f"{_MONTH_NAMES[day.month - 1]} {day.year}"
-
-
-def _delta_text(delta: OverrideDelta, currency: str) -> str:
-    if delta.direction is DeltaDirection.UP:
-        return format_figure(delta.magnitude_minor, currency, plus=True)
-    if delta.direction is DeltaDirection.DOWN:
-        return format_figure(-delta.magnitude_minor, currency)
-    return format_figure(0, currency)
-
-
-def _percent(bps: int) -> str:
-    return format(bps_to_percent(bps).normalize(), "f")
-
-
-def _override_rows(row: Mapping[str, object], rule_id: int, currency: str) -> tuple[DetailRow, ...]:
-    deltas = row.get("override_deltas")
-    overrides = row.get("overrides")
-    if not isinstance(overrides, Sequence):
-        return ()
-    out: list[DetailRow] = []
-    # Entry order (oldest first), as the handoff lists them (derived.md, T-UR00b F2).
-    entered = sorted((o for o in overrides if isinstance(o, RecurringOverride)), key=lambda o: o.id)
-    for ov in entered:
-        delta = deltas.get(ov.occurrence_date) if isinstance(deltas, Mapping) else None
-        label = _override_label(ov.occurrence_date)
-        out.append(
-            DetailRow(
-                label=label,
-                amount_text=""
-                if ov.amount_override is None
-                else f"{format_figure(ov.amount_override, currency)} {currency}",
-                delta_text=_delta_text(delta, currency) if isinstance(delta, OverrideDelta) else "",
-                remove_url=f"/recurring/{rule_id}/overrides/new"
-                f"?occurrence_date={ov.occurrence_date.isoformat()}&remove=1",
-                remove_label=f"Remove override {label}",
-            )
-        )
-    return tuple(out)
-
-
-def _formula_rows(
-    row: Mapping[str, object], names: Mapping[int, Category]
-) -> tuple[DetailRow, ...]:
-    formula = row.get("amount_formula")
-    if not isinstance(formula, AmountFormula):
-        return ()
-    return tuple(
-        DetailRow(
-            label=f"{_percent(t.coefficient_bps)} %",
-            sign=_FORMULA_SIGNS[t.sign],
-            sources=tuple(
-                (names[cid].name, _hue(names[cid])) for cid in t.source_category_ids if cid in names
-            ),
-        )
-        for t in formula.terms
-    )
-
-
-def _due_with_year(due: date, today: date) -> str:
-    """Next-due label: ``01 NOV``; the year follows once it is not the current one."""
-    return _short_date(due) if due.year == today.year else f"{_short_date(due)} {due.year}"
-
-
-def _rule_account_text(row: Mapping[str, object]) -> str:
-    """Account of a rule; a transit rule names ``Account → Destination``."""
-    sub = _account_name(row)
-    dest = row.get("dest_account")
-    return f"{sub} {_ARROW} {dest.name}" if isinstance(dest, Account) else sub
-
-
-def _ends_text(end: object) -> str:
-    """``ends 15 MAY 2028`` for a rule with an end date, else empty."""
-    return f"ends {_short_date(end)} {end.year}" if isinstance(end, date) else ""
-
-
-def _recurring_row_view(
-    row: Mapping[str, object], names: Mapping[int, Category], today: date
-) -> SchedRowView:
-    rule_id = _int(row, "id")
-    category = _category(row)
-    direction = category.direction if category else None
-    currency = _str_of(row, "currency")
-    effective = _int(row, "effective_amount_minor")
-    amount = _signed_text(effective, direction, currency)
-    title = _str_of(row, "default_description") or "\N{EM DASH}"
-    if row.get("formula_cycle"):
-        title = cycle_label(_str_of(row, "default_description"))
-    sub = _rule_account_text(row)
-    due = _date(row, "next_due")
-    overrides = _override_rows(row, rule_id, currency)
-    formula = _formula_rows(row, names)
-    count = len(overrides)
-    return SchedRowView(
-        dom_id=f"recurring-{rule_id}",
-        due_text=_due_with_year(due, today),
-        due_sub=_ends_text(row.get("end_date")),
-        expanded=bool(overrides),
-        title=title,
-        formula=bool(row.get("is_formula")),
-        sub=sub,
-        category_name=category.name if category else "",
-        category_hue=_hue(category),
-        amount_text=amount,
-        currency=currency,
-        overrides_badge=f"{_REPEAT} {count} override{'' if count == 1 else 's'}" if count else "",
-        menu_id=f"menu-recurring-{rule_id}",
-        menu_title=f"{title}{_SEP}{amount} {currency}",
-        menu_sub=f"next {_short_date(due)}{_SEP}{sub}",
-        menu_items=_recurring_menu(rule_id, due),
-        expand_id=f"recurring-{rule_id}-expand" if overrides or formula else "",
-        new_override_url=f"/recurring/{rule_id}/overrides/new",
-        override_rows=overrides,
-        formula_rows=formula,
-        formula_next=f"{format_figure(effective, currency)} {currency}" if formula else "",
-    )
-
-
-def _recurring_menu(rule_id: int, due: date) -> tuple[MenuItem, ...]:
-    """Menu of a rule: promote and override open dialogs; skip next and delete post and refetch."""
-    base = f"/recurring/{rule_id}"
-    return (
-        _menu_item("promote", get=f"{base}{PROMOTE_PATH}"),
-        _menu_item("override", get=f"{base}/overrides/new"),
-        _menu_item(
-            "skip next", post=f"{base}/skip-next", swap="none", confirm=f"Skip {due.isoformat()}?"
-        ),
-        _menu_item("edit", get=f"{base}/edit"),
-        _menu_item(
-            "delete",
-            post=f"{base}/deactivate",
-            swap="none",
-            confirm="Delete this recurring rule? Past promotions are kept.",
-            danger=True,
-        ),
-    )
-
-
-def recurring_groups(
-    rows: Sequence[Mapping[str, object]], names: Mapping[int, Category], today: date
-) -> tuple[CadenceGroup, ...]:
-    """Rule rows grouped by cadence in first-seen order (the list is sorted by next due)."""
-    groups: dict[str, list[SchedRowView]] = {}
-    for row in rows:
-        cadence = row.get("cadence")
-        label = str(getattr(cadence, "value", cadence)).upper()
-        groups.setdefault(label, []).append(_recurring_row_view(row, names, today))
-    return tuple(CadenceGroup(label, tuple(views)) for label, views in groups.items())
-
-
-def schedule_hero(
-    view: ViewKind,
-    *,
-    planned: PlannedTotals | None,
-    recurring: RecurringTotals | None,
-    currency: str,
-) -> LedgerHero | None:
-    """Hero of the Planned (net, pending) and Recurring (monthly out) views."""
-    if view == "planned" and planned is not None:
-        parts = [
-            f"{planned.count} items",
-            f"{planned.overdue_count} overdue",
-            f"{planned.due_today_count} due today",
-        ]
-        return LedgerHero(
-            figure=format_figure(planned.net_minor, currency),
-            fit=hero_fit(planned.net_minor, currency),
-            currency=currency,
-            label="planned",
-            unit=f"{currency} net",
-            note=_SEP.join(parts),
-        )
-    if view == "recurring" and recurring is not None:
-        out = -recurring.monthly_out_minor
-        parts = [
-            f"in {format_figure(recurring.monthly_in_minor, currency, plus=True)}",
-            f"{recurring.rule_count} rules",
-        ]
-        if recurring.next_due is not None:
-            parts.append(f"next due {_short_date(recurring.next_due).lower()}")
-        return LedgerHero(
-            figure=format_figure(out, currency),
-            fit=hero_fit(out, currency),
-            currency=currency,
-            label="recurring \N{MIDDLE DOT} per month",
-            unit=f"{currency} out",
-            note=_SEP.join(parts),
-            wide=True,
-        )
-    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -726,10 +329,12 @@ class DeletedRowView:
     direction_text: str
     amount_text: str
     restore_url: str
+    status: str = ""
+    when: str = ""
 
 
 _DIRECTION_ARROWS: Final[Mapping[str, str]] = MappingProxyType(
-    {"income": "\N{UPWARDS ARROW}", "expense": "\N{DOWNWARDS ARROW}", "transit": _TRANSIT_GLYPH}
+    {"income": "\N{UPWARDS ARROW}", "expense": "\N{DOWNWARDS ARROW}", "transit": TRANSIT_GLYPH}
 )
 
 
@@ -754,12 +359,12 @@ def deleted_money_row(
     return DeletedRowView(
         dom_id=f"deleted-{kind}-{entity_id}",
         deleted_at=deleted_at,
-        due_text=_short_date(day),
+        due_text=short_date(day),
         title=description or "\N{EM DASH}",
         category_name=category.name if category else "",
-        category_hue=_hue(category),
+        category_hue=category_hue(category),
         direction_text="",
-        amount_text=f"{_signed_text(amount, direction, currency)} {currency}".strip(),
+        amount_text=f"{signed_text(amount, direction, currency)} {currency}".strip(),
         restore_url=_restore_url("transactions" if kind == "txn" else "planned", entity_id),
     )
 
@@ -773,8 +378,53 @@ def deleted_category_row(category: Category, *, deleted_at: str) -> DeletedRowVi
         due_text="",
         title="",
         category_name=category.name,
-        category_hue=_hue(category),
+        category_hue=category_hue(category),
         direction_text=f"{_DIRECTION_ARROWS.get(value, '')} {_DIRECTION_LABELS.get(value, value)}",
         amount_text="",
         restore_url=_restore_url("categories", category.id),
     )
+
+
+def ended_rule_row(rule: RecurringRule, category: Category | None) -> DeletedRowView:
+    """A stopped rule (inactive, not deleted), read-only: ``31 DEC 2025`` or ``stopped``."""
+    ended = (
+        f"{short_date(rule.end_date)} {rule.end_date.year}"
+        if rule.end_date is not None
+        else "stopped"
+    )
+    return DeletedRowView(
+        dom_id=f"ended-rule-{rule.id}",
+        deleted_at="",
+        status="stopped" if rule.end_date is None else "ended",
+        when="" if rule.end_date is None else ended,
+        due_text="",
+        title=_rule_name(rule, category),
+        category_name=category.name if category else "",
+        category_hue=category_hue(category),
+        direction_text="",
+        amount_text="",
+        restore_url="",
+    )
+
+
+def deleted_rule_row(
+    rule: RecurringRule, category: Category | None, *, deleted_at: str
+) -> DeletedRowView:
+    """A soft-deleted rule: name, category chip, when, restore."""
+    return DeletedRowView(
+        dom_id=f"deleted-rule-{rule.id}",
+        deleted_at=deleted_at,
+        status="deleted",
+        when=deleted_at,
+        due_text="",
+        title=_rule_name(rule, category),
+        category_name=category.name if category else "",
+        category_hue=category_hue(category),
+        direction_text="",
+        amount_text="",
+        restore_url=_restore_url("recurring", rule.id),
+    )
+
+
+def _rule_name(rule: RecurringRule, category: Category | None) -> str:
+    return rule.default_description or (category.name if category else "\N{EM DASH}")

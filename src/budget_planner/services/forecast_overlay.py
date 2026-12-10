@@ -9,31 +9,19 @@ from dataclasses import dataclass
 
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import round_div
-from budget_planner.domain.periods import month_bounds
+from budget_planner.domain.periods import PeriodWindow, window_label_month
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.repositories import transactions as transactions_repo
 from budget_planner.services import (
+    budget as budget_svc,
     budget_batch,
     categories as categories_svc,
     fx as fx_svc,
+    pay_periods,
 )
 from budget_planner.services.forecast_events import CashEvent
 
 _MONTHS_IN_YEAR = 12
-
-
-def iter_months(start: dt.date, end: dt.date) -> list[tuple[int, int]]:
-    """Return ``(year, month)`` tuples whose month overlaps ``[start, end]``."""
-    out: list[tuple[int, int]] = []
-    year, month = start.year, start.month
-    end_year, end_month = end.year, end.month
-    while (year, month) <= (end_year, end_month):
-        out.append((year, month))
-        month += 1
-        if month > _MONTHS_IN_YEAR:
-            month = 1
-            year += 1
-    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +147,7 @@ def distribute_overlay(
 
 @dataclass(frozen=True, slots=True)
 class OverlayMonth:
-    """One calendar month the budget overlay touches, with its commit/spend span."""
+    """One pay period the budget overlay touches, labelled by its budget month (F5.5)."""
 
     year: int
     month: int
@@ -167,16 +155,36 @@ class OverlayMonth:
     window_end: dt.date
 
 
-def overlay_months(event_start: dt.date, end_date: dt.date) -> list[OverlayMonth]:
+def overlay_months(
+    event_start: dt.date, end_date: dt.date, windows: Sequence[PeriodWindow]
+) -> list[OverlayMonth]:
+    """Clip the pay-period ``windows`` to ``[event_start, end_date]`` (F5.2b).
+
+    The spend window starts at the period start; the commit window at the first event day.
+    """
     out: list[OverlayMonth] = []
-    for year, month in iter_months(event_start, end_date):
-        month_start, month_end = month_bounds(year, month)
-        window_start = max(event_start, month_start)
-        window_end = min(end_date, month_end)
+    for window in windows:
+        window_start = max(event_start, window.start)
+        window_end = min(end_date, window.last_day)
         if window_start <= window_end:
-            span = MonthSpan(month_start, window_start, month_end, window_start == event_start)
+            year, month = window_label_month(window)
+            span = MonthSpan(
+                window.start, window_start, window.last_day, window_start == event_start
+            )
             out.append(OverlayMonth(year, month, span, window_end))
     return out
+
+
+def _windows_to(
+    conn: sqlite3.Connection, user_id: int, today: dt.date, end_date: dt.date
+) -> tuple[PeriodWindow, ...]:
+    """Pay-period windows from today's period until one ends after ``end_date``."""
+    count = (end_date.year - today.year) * _MONTHS_IN_YEAR + end_date.month - today.month + 2
+    windows = pay_periods.pay_period_windows(conn, user_id, today, count)
+    while windows[-1].end <= end_date:  # short cadences (biweekly paydays) need more windows
+        count *= 2
+        windows = pay_periods.pay_period_windows(conn, user_id, today, count)
+    return windows
 
 
 def collect_budget_overlay(
@@ -189,7 +197,10 @@ def collect_budget_overlay(
     fx: fx_svc.FxConverter,
     display_timezone: str,
 ) -> list[CashEvent]:
-    """Return synthetic expense events for per-category per-month unaccounted budget.
+    """Return synthetic expense events for the per-pay-period netted unaccounted budget.
+
+    One total per pay period (``budget_svc.netted_remaining_minor``), the same rule as the rows;
+    calendar months when there is no anchor category (F5.2b).
 
     A category archived in or before a month adds nothing for it (ADR-0136, T-Q279).
     """
@@ -202,24 +213,24 @@ def collect_budget_overlay(
         return []
 
     resolve = budget_batch.budget_resolver(conn, user_id, display_timezone=display_timezone)
-    months = overlay_months(event_start, end_date)
+    months = overlay_months(event_start, end_date, _windows_to(conn, user_id, today, end_date))
     inputs = month_inputs(conn, user_id, [m.span for m in months], today=today, fx=fx)
 
     events: list[CashEvent] = []
     for month, (spent_by_cat, committed_by_cat) in zip(months, inputs, strict=True):
-        for cat_id in expense_cat_ids:
-            budget = resolve(cat_id, month.year, month.month)
-            if budget is None:
-                continue
-            unaccounted = budget - spent_by_cat.get(cat_id, 0) - committed_by_cat.get(cat_id, 0)
-            if unaccounted > 0:
-                events.extend(
-                    distribute_overlay(
-                        unaccounted_minor=unaccounted,
-                        window_start=month.span.window_start,
-                        window_end_inclusive=month.window_end,
-                        account_id=primary_account_id,
-                    )
+        unaccounted = budget_svc.netted_remaining_minor(
+            {cat_id: resolve(cat_id, month.year, month.month) for cat_id in expense_cat_ids},
+            spent_by_cat,
+            committed_by_cat,
+        )
+        if unaccounted > 0:
+            events.extend(
+                distribute_overlay(
+                    unaccounted_minor=unaccounted,
+                    window_start=month.span.window_start,
+                    window_end_inclusive=month.window_end,
+                    account_id=primary_account_id,
                 )
+            )
 
     return events

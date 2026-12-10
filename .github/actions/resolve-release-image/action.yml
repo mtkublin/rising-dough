@@ -1,0 +1,35 @@
+name: Resolve release image
+description: >-
+  The digest-pinned image ref of the newest GitHub release (prod's line), or `main`
+  before the first one (ADR-0111; T-CS32a: shared by restore-drill.yml and
+  replace-rehearsal.yml). Needs scripts/ci/host_release.py and this action checked out
+  (sparse) and `packages: read`.
+
+inputs:
+  github-token:
+    description: secrets.GITHUB_TOKEN
+    required: true
+  image:
+    description: Image name without a tag, e.g. ghcr.io/<owner>/budget-planner.
+    required: true
+
+outputs:
+  ref:
+    description: <tag>@sha256:<digest> printed by host_release.py resolve-ref.
+    value: ${{ steps.image.outputs.ref }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve app image
+      id: image
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        IMAGE: ${{ inputs.image }}
+      run: |
+        set -euo pipefail
+        TAG="$(gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // empty')"
+        TAG="${TAG:-main}"
+        echo "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin >/dev/null
+        python3 scripts/ci/host_release.py resolve-ref --image "${IMAGE}" --tag "${TAG}" | tee -a "$GITHUB_OUTPUT"

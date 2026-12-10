@@ -47,6 +47,8 @@ class UpcomingItem:
     rule_id: int | None
     override_present: bool
     is_formula: bool
+    # recurring only: the canonical schedule date (the rule's ``next_due``), not the shown date.
+    occurrence_date: dt.date | None = None
 
 
 def _item(item: recurring_svc.PendingItem, *, is_formula: bool) -> UpcomingItem:
@@ -65,6 +67,7 @@ def _item(item: recurring_svc.PendingItem, *, is_formula: bool) -> UpcomingItem:
         rule_id=item.rule_id,
         override_present=item.is_overridden,
         is_formula=is_formula,
+        occurrence_date=item.occurrence_date,
     )
 
 
@@ -81,8 +84,9 @@ def list_upcoming(
     - ``window_days=None`` -> unbounded forward horizon (used by "All").
     - ``window_days=N`` -> forward horizon of ``today + N`` days (effective date).
 
-    Built on :func:`recurring.pending_occurrences` (overrides, skips, linked-row
-    dedup); overdue planned rows stay (``is_overdue``), overdue recurring rows
+    Built on :func:`recurring.pending_occurrences`, which reads the range expander
+    (``occurrences.list_occurrences``: overrides, skips, linked-row dedup; skipped
+    occurrences never show); overdue planned rows stay (``is_overdue``), overdue recurring rows
     surface undecorated so they can be promoted.
     """
     forward_limit = today + dt.timedelta(days=window_days) if window_days is not None else None

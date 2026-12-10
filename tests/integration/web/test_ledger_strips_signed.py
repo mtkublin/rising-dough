@@ -1,10 +1,11 @@
-"""T-Q209 — Ledger planned and recurring strips net by direction (ADR-0008, Q-010)."""
+"""T-Q209, T-LU15 — the Upcoming hero nets by direction in base currency (ADR-0006, ADR-0008)."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -24,6 +25,8 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
 )
 from tests.ui_map import _html, ledger
+
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 
 USER_ID = 1
 
@@ -69,20 +72,28 @@ def _seed(settings: Settings) -> None:
         conn.close()
 
 
+_PLANNED_DAYS = "/ledger?view=upcoming&from=2026-11-22&to=2026-11-30"  # only the planned rows
+_RULE_DAY = "/ledger?view=upcoming&from=2026-12-01&to=2026-12-01"  # only the rule occurrences
+
+
 def test_planned_strip_is_signed_net(client: TestClient, _migrated: Settings) -> None:
     _seed(_migrated)
-    html = client.get("/ledger?view=planned").text
-    assert (
-        _html.text_of(html, ledger.schedule_hero)
-        == "planned 3,799.50 PLN net 2 items · 0 overdue · 0 due today"
+    html = client.get(_PLANNED_DAYS).text
+    assert _html.text_of(html, ledger.schedule_hero) == (
+        "upcoming \N{MIDDLE DOT} 22 nov \N{EN DASH} 30 nov +3,799.50 PLN net "
+        "in +5,000.00 \N{MIDDLE DOT} out \N{MINUS SIGN}1,200.50 \N{MIDDLE DOT} "
+        "still to come +3,799.50 \N{MIDDLE DOT} 2 items"
     )
 
 
 def test_recurring_strip_splits_in_and_out(client: TestClient, _migrated: Settings) -> None:
     _seed(_migrated)
-    html = client.get("/ledger?view=recurring").text
-    text = _html.text_of(html, ledger.schedule_hero)
-    assert "recurring · per month \N{MINUS SIGN}1,200.50 PLN out in +5,000.00 · 2 rules" in text
+    html = client.get(_RULE_DAY).text
+    assert _html.text_of(html, ledger.schedule_hero) == (
+        "upcoming \N{MIDDLE DOT} 01 dec \N{EN DASH} 01 dec +3,799.50 PLN net "
+        "in +5,000.00 \N{MIDDLE DOT} out \N{MINUS SIGN}1,200.50 \N{MIDDLE DOT} "
+        "still to come +3,799.50 \N{MIDDLE DOT} 2 items"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -133,17 +144,25 @@ def _seed_eur_rule(settings: Settings, *, rate: str | None) -> None:
 
 def test_recurring_strip_converts_eur_rule_to_pln(client: TestClient, _migrated: Settings) -> None:
     _seed_eur_rule(_migrated, rate="4.30")
-    text = _html.text_of(client.get("/ledger?view=recurring").text, ledger.schedule_hero)
-    assert "\N{MINUS SIGN}430.00 PLN out" in text
+    text = _html.text_of(client.get(_RULE_DAY).text, ledger.schedule_hero)
+    assert "out \N{MINUS SIGN}430.00" in text
 
 
 def test_planned_strip_converts_eur_row_to_pln(client: TestClient, _migrated: Settings) -> None:
     _seed_eur_rule(_migrated, rate="4.30")
-    text = _html.text_of(client.get("/ledger?view=planned").text, ledger.schedule_hero)
-    assert text.startswith("planned \N{MINUS SIGN}86.00 PLN net 1 items")
+    text = _html.text_of(client.get(_PLANNED_DAYS).text, ledger.schedule_hero)
+    assert "\N{MINUS SIGN}86.00 PLN net" in text
+    assert "out \N{MINUS SIGN}86.00" in text
 
 
-def test_strips_503_when_rate_missing(client: TestClient, _migrated: Settings) -> None:
+def test_strip_leaves_out_a_row_without_a_rate_and_says_so(
+    client: TestClient, _migrated: Settings
+) -> None:
+    """The page still renders (200); the totals skip the unconverted row and the note names it."""
     _seed_eur_rule(_migrated, rate=None)
-    assert client.get("/ledger?view=recurring").status_code == 503
-    assert client.get("/ledger?view=planned").status_code == 503
+    response = client.get(_PLANNED_DAYS)
+    assert response.status_code == 200
+    assert [r[0] for r in ledger.upcoming_rows(response.text)] == ["p"]
+    text = _html.text_of(response.text, ledger.schedule_hero)
+    assert text.endswith("1 item \N{MIDDLE DOT} some rates missing")
+    assert " 0.00 PLN net " in text

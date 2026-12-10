@@ -2,7 +2,7 @@
 
 A pure view-model helper: the live filter state in, the csv and parquet hrefs
 out, so templates render a link without building query strings themselves.
-Recurring has no export (ADR-0134 section 6).
+Upcoming exports its range (T-LU14); the page builds those links itself.
 """
 
 from __future__ import annotations
@@ -14,11 +14,12 @@ from typing import Final
 from urllib.parse import urlencode
 
 from budget_planner.web.ledger_types import LedgerFilters, ViewKind
+from budget_planner.web.paths import UPCOMING_EXPORT_PATH
 
-_EXPORT_PATHS: Final[Mapping[ViewKind, str]] = MappingProxyType(
+_EXPORT_PATHS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "actual": "/transactions/export",
-        "planned": "/planned/export",
+        "upcoming": UPCOMING_EXPORT_PATH,  # Upcoming replaces Planned (T-LU14)
     }
 )
 

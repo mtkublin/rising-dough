@@ -1,11 +1,12 @@
 """axe-core accessibility sweep over every crawled page route (T-Q300, ADR-0027 amendment
 2026-11-23).
 
-Advisory, opt-in: runs only when ``A11Y_SWEEP=1`` (set by ``.github/workflows/a11y-perf.yml``), so
-the required ``tests/e2e`` job skips it and is unaffected. Reuses the crawl route list
-(``test_crawl.PAGES`` / ``VIEWS``), the seeded scratch DB and the logged-in ``page`` fixture. axe-
-core is vendored (``tests/e2e/vendor/axe.min.js``, pinned, no CDN). The app's CSP forbids injected
-inline scripts, so the source is run through ``page.evaluate`` (CDP, not subject to page CSP).
+Opt-in: runs only when ``A11Y_SWEEP=1``, which ``.github/workflows/e2e.yml`` sets in the Chromium
+shards (ADR-0177: a11y is part of the PR gate); a local or other run skips it. Reuses the crawl
+route list (``test_crawl.PAGES`` / ``VIEWS``), the seeded scratch DB and the logged-in ``page``
+fixture. axe-core is vendored (``tests/e2e/vendor/axe.min.js``, pinned, no CDN). The app's CSP
+forbids injected inline scripts, so the source is run through ``page.evaluate`` (CDP, not subject
+to page CSP).
 
 Fails on serious and critical violations (colour contrast included) at 1440 and prints ``route |
 rule | impact | nodes`` for each. Moderate and minor are reported but do not fail.
@@ -30,7 +31,7 @@ pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(
         os.environ.get("A11Y_SWEEP") != "1",
-        reason="advisory axe sweep: set A11Y_SWEEP=1 (a11y-perf.yml)",
+        reason="advisory axe sweep: set A11Y_SWEEP=1 (the Chromium shards of e2e.yml do)",
     ),
 ]
 

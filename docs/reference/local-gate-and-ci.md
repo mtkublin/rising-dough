@@ -1,6 +1,6 @@
 # Local gate and CI
 
-Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md).
+Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-gate.md) (frozen), with [ADR-0097](../adr/0097-per-batch-ci-policy-and-fast-precommit-pytest.md) and [ADR-0108](../adr/0108-faster-ci-parallel-tests-and-change-based-inner-loop.md) (both amended by it, both frozen). Orchestrated runs: [orchestration.md](orchestration.md), decided in the [run-lifecycle ADR](../adr/0178-orchestrator-run-lifecycle.md) (`orchestrator-run-lifecycle`, draft).
 
 ## Local gate (single-agent work)
 
@@ -14,10 +14,10 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 ## CI gate
 
 - The full gate is GitHub CI on the PR to `main`: `ci.yml` runs `pre-commit run --all-files` with `SKIP=pytest-fast`, then the full suite with the 90% coverage gate (ADR-0120 §4; ADR-0130 §8). `tests/architecture/test_ci_precommit_parity.py` keeps both true (ADR-0130 §8).
-- `tests/e2e` runs in `e2e.yml` (pinned Playwright container) on every PR to `main` and on pushes to `wi/**`. The Chromium job `tests/e2e (Chromium, Playwright container)` is a required check; its name is the context and changes only together with `REQUIRED_CHECKS` in `scripts/check_github_settings.py` (ADR-0120 amendments 2026-11-22, T-Q297).
-- Firefox and WebKit e2e (`e2e-browsers` job) and `a11y-perf.yml` (axe, Lighthouse) are advisory. A browser becomes required after 3 consecutive green PR runs and an operator decision; failures are triaged, never skipped or xfailed (ADR-0120 amendments 2026-11-23).
+- `pr.yml` is the only PR workflow; it runs the CI jobs and `tests/e2e` (`e2e.yml`, pinned Playwright container, called by `pr.yml`). The one required check is `pr-gate`, which needs them all; it changes only together with `REQUIRED_CHECKS` in `scripts/check_github_settings.py` (ADR-0177). No `wi/**` push runs.
+- Firefox and WebKit e2e (`e2e-browsers` job, frontend PRs and weekly) are required: the job is in `pr-gate`'s `needs` and a skipped job (docs-only or non-frontend PR) passes. `a11y-perf.yml` (Lighthouse) stays advisory. Failures are triaged, never skipped or xfailed (ADR-0120 amendment 2026-11-23). Promotion evidence, 2026-12-09 (#127, T-UR40): Firefox had 11 consecutive green PR runs and WebKit 3 (13:32Z, 14:06Z, 14:37Z) after its last failure at 12:34Z, meeting the 3-run rule. Since ADR-0177 the ruleset requires only `pr-gate`, so promotion is `e2e-browsers` in `pr-gate`'s `needs` plus `fail_on_error: true` on the call; check contexts `tests/e2e (firefox|webkit, Playwright container)`.
 - A workflow with a `paths` filter is never a required check (ADR-0158 §1).
-- Local e2e is optional (`just test-e2e`); an agent that needs the full e2e pushes its `wi/**` branch and reads the `e2e.yml` run (ADR-0120 amendment 2026-11-22).
+- Local e2e is optional (`just test-e2e`); an agent's e2e evidence is the `pr.yml` run on the PR (or `workflow_dispatch` on its branch), never a push (ADR-0177).
 
 ## Inner loop and change-based checks
 
@@ -40,4 +40,5 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 
 ## Orchestrated item agents
 
-- Item agents commit with `SKIP=pytest-fast`; every other hook runs; they run only the test files their brief names, serially (ADR-0120 amendment 2026-11-24; ADR-0150 §5).
+- On a branch named `wi/*` the `pytest-fast` hook is a no-op (exits 0); every other hook runs, so item agents commit with no `SKIP` variable (T-OR03; until it merges: `SKIP=pytest-fast`). Other branches keep the hook as above. `--no-verify` stays banned. ADR-0120 is frozen: its status line points to the run-lifecycle ADR §3, which holds this rule.
+- Item agents run only the test files their brief names, serially, then push; they never wait on CI. Green is `pr-green` on the PR head (T-OR10, T-OR19; the ADR-0150 §5 wave tester is superseded).

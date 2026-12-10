@@ -1,0 +1,3 @@
+[[waiver]]
+check = "e2e / webkit"
+reason = "WebKit flake tracked in #999"

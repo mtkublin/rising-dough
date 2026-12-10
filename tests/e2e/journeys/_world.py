@@ -12,19 +12,20 @@ import sqlite3
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 from playwright.sync_api import Page
 
+from tests.e2e import server_clock
 from tests.ui_map.locator import Locator, to_playwright
 
 SqlParams = Sequence[Any]
 
 
 def today() -> date:
-    return datetime.now(tz=UTC).date()
+    return server_clock.today()
 
 
 def days_from_today(days: int) -> str:

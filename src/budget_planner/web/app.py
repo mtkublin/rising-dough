@@ -185,7 +185,11 @@ def _make_lifespan(
         # Missing credentials with no admin → exit non-zero (fail fast).
         try:
             users_service.bootstrap_admin_at_startup(
-                cfg, connect=get_connection, hasher=BcryptHasher(rounds=cfg.bcrypt_rounds)
+                cfg,
+                connect=get_connection,
+                hasher=BcryptHasher(rounds=cfg.bcrypt_rounds),
+                # ADR-0134 section 9: a drill with a setup token boots without an admin.
+                setup_pending=bool(cfg.planner_setup_token_hash),
             )
         except (
             users_service.BootstrapAdminMissingEnv,

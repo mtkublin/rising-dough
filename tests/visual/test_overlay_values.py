@@ -35,11 +35,12 @@ from budget_planner.services import (
     forecast as forecast_service,
     fortune as fortune_service,
     fx as fx_service,
+    pay_periods,
     recurring_formula,
     security_settings,
     today as today_service,
 )
-from budget_planner.web import ledger_data, ledger_view, view_models
+from budget_planner.web import ledger_data, view_models
 from budget_planner.web.ledger_types import LedgerFilters
 from tests.visual import handoff_seed as seed
 from tests.visual.frozen_server import HANDOFF_FIXTURE_DATE
@@ -88,8 +89,6 @@ class Vals:
     empty_afford_delta: int
     actual_count: int
     recurring_count: int
-    rec_figure: str
-    rec_note: str
     txns: dict[str, int]
     refs: dict[str, tuple[int, int, int]]  # transactions, planned, recurring per account
     checked: dict[str, dt.datetime]
@@ -116,7 +115,7 @@ def _collect(
     empty_afford: today_service.AffordResult,
 ) -> Vals:
     tz = settings.display_timezone
-    year, month = budget_service.fiscal_month_for(conn, USER, DAY)
+    year, month = pay_periods.fiscal_month_for(conn, USER, DAY)
     summary = budget_service.month_summary(
         conn, USER, year, month, today=DAY, base_currency="PLN", display_timezone=tz
     )
@@ -125,11 +124,9 @@ def _collect(
     small = today_service.afford(conn, USER, DAY, 25_000, base_currency="PLN", display_timezone=tz)
     over = today_service.afford(conn, USER, DAY, 180_000, base_currency="PLN", display_timezone=tz)
     ctx = ledger_data.index_context(
-        conn, USER, settings=settings, view="recurring", filters=LedgerFilters(), today=DAY
+        conn, USER, settings=settings, view="actual", filters=LedgerFilters(), today=DAY
     )
-    hero = ctx["hero"]
     counts = ctx["tab_counts"]
-    assert isinstance(hero, ledger_view.LedgerHero)
     assert isinstance(counts, dict)
     accounts = accounts_repo.list_all(conn, USER)
     stats = balance_service.account_stats_many(conn, USER, accounts)
@@ -178,9 +175,7 @@ def _collect(
         empty_afford_per_day=empty_afford.per_day_minor,
         empty_afford_delta=empty_afford.delta_minor,
         actual_count=counts["actual"],
-        recurring_count=counts["recurring"],
-        rec_figure=hero.figure,
-        rec_note=hero.note,
+        recurring_count=len(recurring_repo.list_rules(conn, USER, active_only=True)),
         txns={a.name: stats[a.id].txn_count for a in accounts},
         refs={
             a.name: (r.transactions, r.planned, r.recurring)
@@ -338,8 +333,8 @@ _FORECAST_MONTHS: Final = (
     "Aug 2027",
     "Sep 2027",
 )
-# (month, column) cells the seed already reproduces (Oct: income, net, end balance).
-_FORECAST_SAME: Final = frozenset({(0, 0), (0, 3), (0, 4)})
+# (month, column) cells the seed already reproduces (none since the pay-period rows, T-MT11b).
+_FORECAST_SAME: Final[frozenset[tuple[int, int]]] = frozenset()
 
 
 def _forecast_value(month: int, column: int) -> Callable[[Vals], str]:
@@ -404,8 +399,8 @@ _LISTED_CASES: tuple[Case, ...] = (
     Case(
         "pages/overlays/edit-category.html",
         'p:-soup-contains-own("locked by 41 entries")',
-        "\u2193 expense \u00b7 locked by 41 entries",
-        lambda v: f"\u2193 expense \u00b7 locked by {v.takeaway_entries} entries",
+        "\u2193 expense \u00b7 locked by 41 entries \u00b7 ",
+        lambda v: f"\u2193 expense \u00b7 locked by {v.takeaway_entries} entries \u00b7 ",
         _CATEGORY_USAGE,
         optional=False,
     ),
@@ -457,14 +452,6 @@ _LISTED_CASES: tuple[Case, ...] = (
         optional=False,
     ),
     Case(
-        "pages/today--empty.html",
-        ".rd-afford__result .rd-muted",
-        "(↓ 35.71)",
-        lambda v: f"(↓ {money(-v.empty_afford_delta)})",
-        f"{_SEED} today.afford(250.00) with an empty upcoming list: the delta is the whole amount",
-        optional=False,
-    ),
-    Case(
         "pages/today--afford-over.html",
         "#afford-result .rd-afford__result--over",
         f"{UP} per day becomes {MINUS}14.20 {DOT} 114.20 over",
@@ -512,13 +499,6 @@ _LISTED_CASES: tuple[Case, ...] = (
         "actual 616",
         lambda v: f"actual {v.actual_count}",
         f"{_SEED} ledger_data tab_counts (transactions.count_filtered)",
-    ),
-    Case(
-        ALL,
-        'a.rd-tabs__tab:-soup-contains-own("recurring 27")',
-        "recurring 27",
-        lambda v: f"recurring {v.recurring_count}",
-        f"{_SEED} ledger_data tab_counts (recurring.list_rules, active)",
     ),
     # The recurring hero, formula amounts and overrides live in the board-seed rows of
     # test_overlay_values_ledger.py (the board lists twelve of the base seed's 24 rules).
@@ -680,12 +660,15 @@ def test_overlay_values_pin(vals: Vals) -> None:
     assert (vals.committed, vals.left, vals.per_day) == (44_660, 98_793, 14_113)
     assert (vals.afford_small_per_day, vals.afford_small_delta) == (10_542, -3_571)
     assert (vals.afford_over_per_day, vals.afford_over_over) == (-11_601, 81_207)
-    assert (vals.empty_afford_per_day, vals.empty_afford_delta) == (118_453, -25_000)
+    assert (vals.empty_afford_per_day, vals.empty_afford_delta) == (
+        16_922,
+        -3_571,
+    )  # 7 days to 7 Nov (T-MT22, F4.6a)
     assert (vals.actual_count, vals.recurring_count) == (55, 24)
 
 
 def test_forecast_cells_left_out_of_the_overlay_match(vals: Vals) -> None:
-    """The Oct 2026 income, net and end balance equal the handoff's printed cells."""
+    """Cells the seed reproduces equal the handoff's printed cells (none now); labels hold."""
     for i, c in sorted(_FORECAST_SAME):
         assert _forecast_cell(vals.projection[i], c) == _FORECAST_BOARD[i][c], (i, c)
     assert [p.label for p in vals.projection] == list(_FORECAST_MONTHS)

@@ -24,6 +24,7 @@ Read the relevant ADR before changing an area it covers.
 | Guards, allowlists, zero-violation policy | `docs/reference/guards.md`, [ADR-0130](docs/adr/0130-prevention-regime-and-full-architectural-compliance.md), `docs/requirements.md` §3.3 |
 | Runbooks (deploy, restore, rollback, drill, keys) | `docs/reference/runbooks/` |
 | UI test harness | `docs/reference/ui-harness.md` |
+| Design workflow, design system, UI review | `docs/reference/design-workflow.md`, `docs/design/system/`, `/designer`, `/ui-review` |
 | Plan notes (rare) | `docs/plans/<plan>/` |
 
 ## Stack
@@ -64,7 +65,8 @@ just test-e2e     # optional locally; e2e runs on GitHub (e2e.yml) on every PR
 just issue-check <n> | issue-move <n> <state>   # issue DoR and lifecycle
 just adr-number   # number NNNN ADR drafts
 just check-item <ID> <globs>   # executable DoD for wi/<work>/<ID> (ADR-0150)
-just worktree-init | merge-item | mutate | demo-build | dev-demo | set-password   # see the justfile
+just check-ui [base] | check-handoff <dir> | design-system   # UI review, handoff DoD, tokens.json (ADR-0155, ADR-0175)
+just worktree-init | merge-item | mutate | dev-demo | set-password   # see the justfile
 just db-reset | migrate | seed   # destructive by default on prod: see Databases
 ```
 
@@ -73,6 +75,14 @@ The pre-commit hooks are the local gate (`docs/reference/local-gate-and-ci.md`);
 ## Multi-agent work
 
 For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<ID>`; conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits.
+
+## Design gate (MANDATORY)
+
+Every UI-facing change (anything a user sees or interacts with) gets a UI review; new design goes through `/designer` first ([ADR-0175](docs/adr/0175-ui-reviewer-layered-design-references.md), [ADR-0155](docs/adr/0155-designer-skill-handoff-builder-and-package-template.md); mechanics: `docs/reference/design-workflow.md`).
+
+- **New design** (screen, flow, dialog, component, pattern, token, visible redesign): agreed `/designer` spec or package page, named in the issue and the PR (or a `Design-Ref: <path>` trailer). Anything else uses existing components and tokens only.
+- **Comply** with the design system (`docs/design/system/`, tokens only, both themes), the app's design and the reference; departures under `## Design deviations` in the PR.
+- **Before merge**: `just check-ui` and the `ui-reviewer` (`/ui-review`) record `VERDICT: PASS` (G33). `ESCALATE` goes to the operator.
 
 ## Frontend validation (MANDATORY)
 
@@ -91,8 +101,8 @@ Toolchain: [frontend-toolchain](docs/reference/frontend-toolchain.md).
 
 Policy: `docs/reference/release-and-environments.md`.
 
-- Prod is released **only** by GitHub Actions from `main` (ci, build, terraform apply prod with approval, deploy prod, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
-- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=gate` (default; the PR merge gate, posts the `drill-gate` commit status, always torn down) or `mode=explore` (`ttl_minutes`, default 60). Every PR to `main` needs a passing `drill-gate` on its head SHA (ADR-0099, ADR-0121). Agent-driven local drill work only with explicit user go.
+- Prod is released **only** by GitHub Actions from `main` (ci, build, drill, terraform apply prod with approval, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
+- Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=explore` (`ttl_minutes`, default 60). The drill gate runs once per release inside `release.yml`, not per PR; the required PR check is `pr-gate` ([ADR-0177](docs/adr/0177-ci-shape-release-drill-and-single-pr-gate.md), ADR-0099). Agent-driven local drill work only with explicit user go.
 - All drill workflows share the `drill` concurrency group (queued, not cancelled).
 - Allowed non-GitHub exceptions: bootstrap stack (`terraform/bootstrap`, ADR-0096), logged break-glass runbook, one-time prod DB seed (explicit in-session user go).
 - Enforcement is by credentials: prod-write keys live only in the GitHub `prod` environment (ADR-0100); keep none in `terraform/.env`.
@@ -125,14 +135,13 @@ Policy: `docs/reference/release-and-environments.md`.
   The pytest suite already uses isolated temp DBs — do not bypass that by hard-coding `data/budget.sqlite` anywhere in test code, fixtures, or scripts.
 - Commands that default to the prod DB and are therefore **destructive-by-default**: `just db-reset`, `just migrate`, `just seed`, and the CSV import script. Never run them against the default path from inside a task unless the user has explicitly said "run it against prod" in the current session. When in doubt, pass `--db=<path>` to a scratch file.
 - The `--db=<path>` flag on `just dev` sets `BUDGET_DATABASE_URL=sqlite:///<path>`; app code is unchanged. Use it as the standard escape hatch for any DB experiment.
-- The demo anonymizer (`just demo-build`, script `build_demo_db.py` under data/scripts) only runs when the source basename ends with `budget.sqlite` as a tripwire against accidental swaps — do not weaken or remove that check.
 
 ### Files at a glance
 
 | File | Role | Policy | - |
 |------|------|--------|
 | `data/budget.sqlite` | **Prod** (local, canonical user data). Gitignored. | **Hands off.** See rule above. No writes without explicit user confirmation in the current session. | - |
-| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Rebuild with `just demo-build` (reads prod, writes demo; prod is untouched). Safe to nuke and regenerate. | - |
+| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Tracked in git. No recipe regenerates it (`build_demo_db.py` removed). Prod is untouched. | - |
 | `/tmp/*.sqlite` or any path via `--db=` | Scratch / testing. | Default target for any agent-driven DB experiment. Create, abuse, delete freely. | - |
 
 ## Handoff checklist (before marking a task done)
@@ -141,5 +150,5 @@ Policy: `docs/reference/release-and-environments.md`.
 2. **Reuse check** done and reported (see "Reuse the owner of a concept").
 3. Code and tests committed with the hooks green (ADR-0120); no writes to `data/budget.sqlite`.
 4. `just guards` green; allowlist counts only went down; no new suppression; fixes remove the cause, never satisfy a guard by syntax only.
-5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31).
+5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31); `just check-ui` passes and the `ui-reviewer` recorded `VERDICT: PASS` in that record (G33); new design names its `/designer` reference.
 6. Conventional commit referencing the task id (`feat(T-021): ...`); the PR body says `Closes #n`. No per-item CHANGELOG line and no `tasks.md` mark for issue-tracked work: the CHANGELOG gets one line per release, the issue closes with the PR.

@@ -22,6 +22,7 @@ from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
 from budget_planner.domain.fx import NewFxRate
+from budget_planner.domain.periods import PeriodWindow
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringOverride, NewRecurringRule
 from budget_planner.domain.transactions import NewTransaction
@@ -35,7 +36,13 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.repositories._unaudited import set_next_due
-from budget_planner.services import forecast as fc, forecast_events, forecast_overlay, fx as fx_svc
+from budget_planner.services import (
+    forecast as fc,
+    forecast_events,
+    forecast_overlay,
+    fx as fx_svc,
+    preferences as preferences_svc,
+)
 from tests.unit.services.conftest import (
     OTHER_ID,
     OWNER_ID,
@@ -219,12 +226,12 @@ def test_horizon_zero_projects_only_today_and_ignores_events(conn: sqlite3.Conne
     assert _native(s, env.a1) == [OPENING]
 
 
-def test_item_dated_today_is_not_in_the_event_stream(conn: sqlite3.Connection) -> None:
-    """ADR-0105 amendment: due-today items are neither overdue nor inside ``[today + 1, end)``."""
+def test_item_dated_today_is_counted_once_on_tomorrow(conn: sqlite3.Connection) -> None:
+    """F4.6e(7): day 0 holds landed transactions only, so a due-today item lands on D+1."""
     env = _env(conn)
     _plan(conn, OWNER_ID, TODAY, env.expense_cat, env.a1, amount=4_000)
     s = _run(conn, 2)
-    assert _native(s, env.a1) == [OPENING] * 3
+    assert _native(s, env.a1) == [OPENING] + [OPENING - 4_000] * 2
 
 
 def test_overdue_item_lands_on_tomorrow_not_today(conn: sqlite3.Connection) -> None:
@@ -502,33 +509,112 @@ def test_horizon_days_for_months(today: date, months: int, expected: int) -> Non
     assert fc.horizon_days_for_months(today, months) == expected
 
 
-def test_iter_months_spans_year_end() -> None:
-    assert forecast_overlay.iter_months(date(2026, 11, 5), date(2027, 2, 1)) == [
-        (2026, 11),
-        (2026, 12),
-        (2027, 1),
-        (2027, 2),
-    ]
-    assert forecast_overlay.iter_months(date(2026, 12, 31), date(2026, 12, 31)) == [(2026, 12)]
-    assert forecast_overlay.iter_months(date(2026, 12, 31), date(2027, 1, 1)) == [
-        (2026, 12),
-        (2027, 1),
-    ]
-
-
-def test_overlay_months_window_and_overdue_flag() -> None:
-    months = forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 11, 3))
+def test_overlay_months_clips_pay_period_windows_and_flags_overdue() -> None:
+    windows = (
+        PeriodWindow(date(2026, 10, 7), date(2026, 11, 7)),
+        PeriodWindow(date(2026, 11, 7), date(2026, 12, 7)),
+        PeriodWindow(date(2026, 12, 7), date(2027, 1, 7)),
+    )
+    months = forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 11, 20), windows)
     assert [(m.year, m.month, m.window_end) for m in months] == [
-        (2026, 10, date(2026, 10, 31)),
-        (2026, 11, date(2026, 11, 3)),
+        (2026, 10, date(2026, 11, 6)),  # 10-07..11-06 holds most of October
+        (2026, 11, date(2026, 11, 20)),
     ]
     assert [m.span for m in months] == [
-        forecast_overlay.MonthSpan(date(2026, 10, 1), date(2026, 10, 24), date(2026, 10, 31), True),
-        forecast_overlay.MonthSpan(date(2026, 11, 1), date(2026, 11, 1), date(2026, 11, 30), False),
+        forecast_overlay.MonthSpan(date(2026, 10, 7), date(2026, 10, 24), date(2026, 11, 6), True),
+        forecast_overlay.MonthSpan(date(2026, 11, 7), date(2026, 11, 7), date(2026, 12, 6), False),
     ]
-    assert forecast_overlay.overlay_months(date(2026, 10, 24), date(2026, 10, 24))[
-        0
-    ].window_end == date(2026, 10, 24)
+
+
+def test_overlay_without_anchor_falls_back_to_calendar_months(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 10, 30),
+        end_date=date(2026, 11, 30),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    oct_ev = [e for e in events if e.on_date.month == 10]
+    nov_ev = [e for e in events if e.on_date.month == 11]
+    assert [(e.on_date, e.amount_minor) for e in oct_ev] == [(date(2026, 10, 31), -3_100)]
+    assert len(nov_ev) == 30
+    assert sum(e.amount_minor for e in nov_ev) == -3_100
+
+
+def test_overlay_pay_period_across_month_boundary_counts_once(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    preferences_svc.set_income_anchor_category_id(conn, OWNER_ID, env.income_cat)
+    for due in (date(2026, 11, 7), date(2026, 12, 7)):
+        _plan(conn, OWNER_ID, due, env.income_cat, env.a1, amount=5_000)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 11, 10),
+        end_date=date(2026, 12, 6),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    # one pay period 11-07..12-06 (labelled November): 3100 over 11-11..12-06 once, not
+    # split into a November share and a December share.
+    assert [e.on_date for e in events] == [
+        date(2026, 11, 11) + timedelta(days=i) for i in range(26)
+    ]
+    assert [e.amount_minor for e in events] == [-119] * 25 + [
+        -125
+    ]  # 3100 / 26 -> 119; last 3100 - 25 * 119
+    assert sum(e.amount_minor for e in events) == -3_100
+
+
+def test_overlay_short_cadence_covers_the_horizon_tail(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    preferences_svc.set_income_anchor_category_id(conn, OWNER_ID, env.income_cat)
+    for due in (date(2026, 11, 5), date(2026, 11, 19), date(2026, 12, 3), date(2026, 12, 17)):
+        _plan(conn, OWNER_ID, due, env.income_cat, env.a1, amount=5_000)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 11, 20),
+        end_date=date(2026, 12, 31),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    assert max(e.on_date for e in events) == date(2026, 12, 31)
+    assert min(e.on_date for e in events) == date(2026, 11, 21)
+    by_period: dict[bool, int] = {}
+    for e in events:
+        by_period[e.on_date < date(2026, 12, 3)] = (
+            by_period.get(e.on_date < date(2026, 12, 3), 0) + e.amount_minor
+        )
+    assert by_period[True] == -3_100  # 11-21..12-02 is the rest of one period, counted once
+
+
+def test_overlay_year_end_horizon_exact_amounts(conn: sqlite3.Connection) -> None:
+    env = _env(conn)
+    _budget(conn, env, 3_100)
+    events = forecast_overlay.collect_budget_overlay(
+        conn,
+        OWNER_ID,
+        today=date(2026, 12, 29),
+        end_date=date(2027, 1, 3),
+        primary_account_id=env.a1,
+        fx=_conv(conn),
+        display_timezone=DEFAULT_DISPLAY_TIMEZONE,
+    )
+    assert [(e.on_date, e.amount_minor) for e in events] == [
+        (date(2026, 12, 30), -1_550),
+        (date(2026, 12, 31), -1_550),
+        (date(2027, 1, 1), -1_033),
+        (date(2027, 1, 2), -1_033),
+        (date(2027, 1, 3), -1_034),
+    ]
 
 
 def test_distribute_overlay_exact_events() -> None:
@@ -858,7 +944,9 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
     _plan(
         conn, OWNER_ID, date(2026, 9, 20), env.income_cat, env.a1, amount=5
     )  # overdue, earlier month
-    _plan(conn, OWNER_ID, TODAY, env.income_cat, env.a1, amount=33)  # due today: not in the stream
+    _plan(
+        conn, OWNER_ID, TODAY, env.income_cat, env.a1, amount=33
+    )  # due today: counted on tomorrow's month
     _plan(conn, OWNER_ID, TODAY + timedelta(days=1), env.expense_cat, env.a1, amount=7)
     flows = fc._month_flow_sums(
         conn,
@@ -868,13 +956,18 @@ def test_month_flow_window_start_and_overdue_placement(conn: sqlite3.Connection)
         accounts=accts,
         fx=_conv(conn),
     )
-    assert flows == {date(2026, 10, 1): (5, 7)}  # overdue lands on tomorrow's month
+    assert flows == {date(2026, 10, 1): (38, 7)}  # overdue + due today land on tomorrow's month
 
 
 def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     conn: sqlite3.Connection, world_with_tombstones: World
 ) -> None:
-    """Income landed 11-28, next anchor 12-01: on 12-01 the fiscal cycle is still November."""
+    """Income landed 11-28, anchor pending on 12-01: ADR-0176 rolls the period to December on 12-01.
+
+    The closed November row is gone (it was 0 income, 1_200 expense, 1_800 planned budget); the
+    December row is unchanged and the opening balance no longer carries November's -3_000 net
+    (end 121_466 + 3_000 = 124_466).
+    """
     w = world_with_tombstones
     transactions_repo.create(
         conn,
@@ -897,15 +990,15 @@ def test_forecast_monthly_fiscal_start_differs_from_calendar_month(
     )
     assert (s.base_currency, s.start_month, s.end_month) == (
         "PLN",
-        date(2026, 11, 1),
         date(2026, 12, 1),
+        date(2027, 1, 1),
     )
     assert [
         (m.month, m.income_base_minor, m.expense_base_minor, m.planned_budget_base_minor)
         for m in s.months
-    ] == [(date(2026, 11, 1), 0, 1_200, 1_800), (date(2026, 12, 1), 0, 1_900, 1_100)]
-    assert [m.net_base_minor for m in s.months] == [-3_000, -3_000]
-    assert [m.end_balance_base_minor for m in s.months] == [119_466, 116_466]
+    ] == [(date(2026, 12, 1), 5_000, 1_900, 1_100), (date(2027, 1, 1), 5_000, 700, 2_300)]
+    assert [m.net_base_minor for m in s.months] == [2_000, 2_000]
+    assert [m.end_balance_base_minor for m in s.months] == [124_466, 126_466]
 
 
 def test_forecast_monthly_without_accounts_reports_window_and_currency(

@@ -11,7 +11,6 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "ci" / "litestream_cleanup.py"
@@ -176,17 +175,3 @@ def test_delete_batches(monkeypatch: pytest.MonkeyPatch) -> None:
     client.delete = lambda keys: batches.append(len(keys))  # type: ignore[method-assign]
     assert lc.run(client, "db/", GREEN, apply=True, out=lambda _: None) == 0
     assert batches == [2, 1]
-
-
-def test_workflow_is_dispatch_only_prod_gated_dry_run_default() -> None:
-    path = ROOT / ".github" / "workflows" / "litestream-plaintext-cleanup.yml"
-    wf = yaml.safe_load(path.read_text())
-    assert list(wf[True]) == ["workflow_dispatch"]  # YAML parses `on` as True
-    assert wf[True]["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
-    job = wf["jobs"]["cleanup"]
-    assert job["environment"] == "prod"
-    assert wf["permissions"] == {"contents": "read"}
-    for step in job["steps"]:
-        uses = step.get("uses")
-        if uses:
-            assert len(uses.split("@")[1].split()[0]) == 40

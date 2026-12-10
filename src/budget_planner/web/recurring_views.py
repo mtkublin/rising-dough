@@ -14,6 +14,7 @@ from fastapi.responses import Response
 
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
+from budget_planner.domain.errors import ConflictError
 from budget_planner.domain.money import format_major, format_money
 from budget_planner.domain.periods import shift_month
 from budget_planner.domain.recurring import RecurringOverride, RecurringRule
@@ -27,30 +28,36 @@ from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import entry_forms
 from budget_planner.web.budget_forms import OVERRIDE_YEARS
 from budget_planner.web.deps import today_for
-from budget_planner.web.dialogs import dialog_response, invalid_dialog_response, saved_response
+from budget_planner.web.dialogs import (
+    FLASH_REGION,
+    dialog_response,
+    invalid_dialog_response,
+    saved_response,
+)
 from budget_planner.web.entry_forms import promote_context
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.form_responses import (
     PROMOTE_TEMPLATE,
     new_entry_errors,
 )
-from budget_planner.web.htmx import Event, refresh_unless_on
+from budget_planner.web.htmx import Event, refresh_unless_on, trigger
+from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_int
-from budget_planner.web.paths import LEDGER_PATH, PROMOTE_PATH
+from budget_planner.web.paths import LEDGER_PATH, PROMOTE_PATH, RECURRING_PATH
 from budget_planner.web.recurring_forms import (
     EMPTY_TERM_INPUT,
     OverrideError,
     RuleFields,
     parse_terms_from_form,
 )
-from budget_planner.web.rendering import render, render_context
-from budget_planner.web.view_models import month_name
+from budget_planner.web.rendering import is_hx_request, render, render_context
+from budget_planner.web.view_models import day_month_upper, month_name
 
 EDIT_TEMPLATE = "fragments/dialogs/edit-recurring.html"
 FORMULA_RESULT_TEMPLATE = "fragments/dialogs/formula-result.html"
 OCCURRENCE_TEMPLATE = "fragments/dialogs/override-occurrence.html"
 OCCURRENCE_REMOVE_TEMPLATE = "fragments/dialogs/override-remove-occurrence.html"
-CREATE_ACTION = "/recurring"
+CREATE_ACTION = RECURRING_PATH
 CYCLE_NOTE = "formula cycle: the amount shows 0.00 until the formula is edited to remove the cycle."
 
 
@@ -163,7 +170,7 @@ def render_promote_modal(
     context = promote_context(
         conn,
         user_id,
-        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}",
+        action=f"{CREATE_ACTION}/{rule.id}{PROMOTE_PATH}?occurrence_date={rule.next_due.isoformat()}",
         category_id=rule.category_id,
         account=account,
         amount_minor=prefill[1],
@@ -428,19 +435,6 @@ def render_formula_result(
     )
 
 
-def render_created(request: Request) -> Response:
-    """A saved rule: the dialog closes and flashes; refetch on the ledger, reload elsewhere."""
-    html = saved_response(
-        request,
-        None,
-        {},
-        message="Recurring rule saved",
-        events=(Event.FORECAST_STALE, Event.LEDGER_STALE),
-    )
-    refresh_unless_on(request, html, LEDGER_PATH)
-    return html
-
-
 def _month_link(rule_id: int, year: int, month: int, delta: int) -> str:
     """Dialog URL of the month ``delta`` months from ``(year, month)`` (the stepper's links)."""
     shifted_year, shifted_month = shift_month(year, month, delta)
@@ -616,3 +610,57 @@ def render_override_error(
     return invalid_dialog_response(
         request, OCCURRENCE_TEMPLATE, context, {error.field: error.message}
     )
+
+
+def promoted_response(request: Request) -> Response:
+    """The success response of a recurring promote: flash, stale events, refetch off the Ledger."""
+    response = saved_response(
+        request,
+        None,
+        {},
+        message="Recurring occurrence promoted",
+        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
+    )
+    refresh_unless_on(request, response, LEDGER_PATH)
+    return response
+
+
+_STALE_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
+
+
+def _stale_message(conn: sqlite3.Connection, user_id: int, rule_id: int, handled: date) -> str:
+    """The stale-occurrence refusal in the display date format of the Today rows (``09 DEC``)."""
+    rule = recurring_svc.find_rule(conn, user_id, rule_id)
+    following = ""
+    if rule:
+        following = f"; next occurrence is {day_month_upper(rule.next_due, padded=True)}"
+    return f"{day_month_upper(handled, padded=True)} is already handled{following}"
+
+
+def stale_skip_response(
+    request: Request, conn: sqlite3.Connection, user_id: int, rule_id: int, handled: date
+) -> Response:
+    """409 for a skip of an occurrence already handled: the flash says so, the lists refetch."""
+    message = _stale_message(conn, user_id, rule_id, handled)
+    if not is_hx_request(request):
+        raise ConflictError(message)
+    response = render(
+        request, "fragments/flash/error.html", 409, region=FLASH_REGION, message=message
+    )
+    response.headers[HX_RESWAP] = "none"
+    trigger(response, *_STALE_EVENTS)
+    return response
+
+
+def stale_promote_response(
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    rule_id: int,
+    fx: FormulaFx,
+    *,
+    handled: date,
+) -> Response:
+    """A promote of a handled occurrence: the dialog reloads for the next one, with the reason."""
+    message = _stale_message(conn, user_id, rule_id, handled)
+    return render_promote_modal(request, conn, user_id, rule_id, fx, errors={"promotion": message})

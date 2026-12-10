@@ -10,7 +10,9 @@ every SELECT / UPDATE / DELETE carries ``user_id = :user_id``; the
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
 
 from budget_planner.domain.transactions import (
     NewTransaction,
@@ -289,12 +291,17 @@ def _normalise_txn_patch(changes: dict[str, object]) -> dict[str, object]:
 
 
 def create(conn: sqlite3.Connection, user_id: int, data: NewTransaction) -> Transaction:
+    # A rule keeps firing after its category is archived (F1.6a): its occurrence resolves the
+    # category with archived rows included; accounts stay live-only.
+    from_rule = data.promoted_from_recurring_rule_id is not None
     require_owned(
         conn,
         user_id,
         account_ids=(data.account_id, data.dest_account_id),
-        category_ids=(data.category_id,),
+        category_ids=() if from_rule else (data.category_id,),
     )
+    if from_rule:
+        require_owned(conn, user_id, category_ids=(data.category_id,), include_deleted=True)
     return insert_owned(
         conn,
         _TRANSACTIONS,
@@ -360,6 +367,7 @@ def count_referencing_account(conn: sqlite3.Connection, user_id: int, account_id
 
 
 __all__ = [
+    "PromotedOccurrence",
     "account_last_used",
     "category_usage",
     "count_filtered",
@@ -367,7 +375,11 @@ __all__ = [
     "create",
     "find_by_id",
     "list_filtered",
+    "list_link_candidates",
+    "list_promoted_occurrences",
     "list_recently_deleted",
+    "operation_dates",
+    "set_occurrence_link",
     "soft_delete",
     "sum_legs_by_account",
     "sum_legs_by_day",
@@ -391,6 +403,149 @@ def latest_operation_date_by_account(
         (user_id, category_id),
     ).fetchall()
     return {row["account_id"]: date.fromisoformat(row["d"]) for row in rows if row["d"] is not None}
+
+
+@dataclass(frozen=True)
+class PromotedOccurrence:
+    """A live transaction promoted from a recurring rule occurrence (T-LU06)."""
+
+    rule_id: int
+    occurrence_date: date
+    txn_id: int
+
+
+def list_promoted_occurrences(
+    conn: sqlite3.Connection,
+    user_id: int,
+    start: date,
+    end: date,
+    *,
+    dated: tuple[date, date] | None = None,
+) -> list[PromotedOccurrence]:
+    """Live transactions promoted from a rule, recurring date in ``[start, end)``.
+
+    ``dated`` adds the ones whose own operation date is in that half-open range even when
+    the stamp is outside ``[start, end)`` (a transaction re-dated away from its stamp).
+    """
+    lo, hi = dated or (start, start)  # an empty range when no re-dated transactions are wanted
+    rows = conn.execute(
+        """
+        SELECT promoted_from_recurring_rule_id AS rule_id,
+               promoted_from_recurring_date AS occurrence_date,
+               id AS txn_id
+        FROM transactions
+        WHERE user_id = ? AND deleted_at IS NULL
+          AND promoted_from_recurring_rule_id IS NOT NULL
+          AND ((promoted_from_recurring_date >= ? AND promoted_from_recurring_date < ?)
+               OR (operation_date >= ? AND operation_date < ?))
+        ORDER BY promoted_from_recurring_date ASC, id ASC
+        """,
+        (
+            user_id,
+            start.isoformat(),
+            end.isoformat(),
+            lo.isoformat(),
+            hi.isoformat(),
+        ),
+    ).fetchall()
+    return [
+        PromotedOccurrence(
+            rule_id=r["rule_id"],
+            occurrence_date=date.fromisoformat(r["occurrence_date"]),
+            txn_id=r["txn_id"],
+        )
+        for r in rows
+    ]
+
+
+def operation_dates(
+    conn: sqlite3.Connection, user_id: int, txn_ids: Sequence[int]
+) -> dict[int, date]:
+    """``{txn_id: operation_date}`` of the caller's live transactions among ``txn_ids``."""
+    if not txn_ids:
+        return {}
+    marks = ", ".join("?" for _ in txn_ids)
+    rows = conn.execute(
+        f"SELECT id, operation_date FROM transactions "
+        f"WHERE user_id = ? AND deleted_at IS NULL AND id IN ({marks})",
+        (user_id, *txn_ids),
+    ).fetchall()
+    return {r["id"]: date.fromisoformat(r["operation_date"]) for r in rows}
+
+
+def list_link_candidates(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    account_id: int,
+    direction: str,
+    around: date,
+    amount: int,
+    days: int = 15,
+    search: str | None = None,
+    txn_id: int | None = None,
+) -> list[Transaction]:
+    """Live unlinked transactions a manual link may pick (F3.12k, D7).
+
+    Same account and category direction, ``operation_date`` within ``days`` of
+    ``around``, not stamped as promoted/linked (no ``promoted_from_*`` and no
+    planned row pointing at it), closest amount first then closest date.
+    ``txn_id`` narrows the read to one row (the link-time eligibility check).
+    """
+    cols = ", ".join(f"t.{c}" for c in _COLUMNS.split(", "))
+    sql = (
+        f"SELECT {cols} FROM transactions t "
+        "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.account_id = ? "
+        "AND c.direction = ? "
+        "AND t.promoted_from_planned_id IS NULL "
+        "AND t.promoted_from_recurring_rule_id IS NULL "
+        "AND t.id NOT IN (SELECT p.promoted_to_txn_id FROM planned_transactions p "
+        "WHERE p.user_id = t.user_id AND p.promoted_to_txn_id IS NOT NULL) "
+        "AND t.operation_date >= ? AND t.operation_date <= ?"
+    )
+    params: list[object] = [
+        user_id,
+        account_id,
+        direction,
+        (around - timedelta(days=days)).isoformat(),
+        (around + timedelta(days=days)).isoformat(),
+    ]
+    if txn_id is not None:
+        sql += " AND t.id = ?"
+        params.append(txn_id)
+    if search:
+        sql += " AND t.description LIKE ?"
+        params.append(f"%{search}%")
+    sql += (
+        " ORDER BY ABS(t.amount - ?) ASC, "
+        "ABS(julianday(t.operation_date) - julianday(?)) ASC, t.id ASC"
+    )
+    params.extend([amount, around.isoformat()])
+    return [_row_to_txn(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def set_occurrence_link(
+    conn: sqlite3.Connection,
+    user_id: int,
+    txn_id: int,
+    *,
+    planned_id: int | None = None,
+    rule_id: int | None = None,
+    rule_date: date | None = None,
+) -> Transaction:
+    """Stamp (or, with all ``None``, clear) the promotion columns of a transaction; audited."""
+    return update_owned(
+        conn,
+        _TRANSACTIONS,
+        user_id,
+        txn_id,
+        {
+            "promoted_from_planned_id": planned_id,
+            "promoted_from_recurring_rule_id": rule_id,
+            "promoted_from_recurring_date": rule_date.isoformat() if rule_date else None,
+        },
+    )
 
 
 def category_usage(

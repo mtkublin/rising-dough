@@ -5,7 +5,8 @@ Two modes, wired in ``.claude/settings.json``; the hook JSON arrives on stdin.
 ``pre-tool`` (PreToolUse, Bash): acts only when ``agent_type`` is one of the six role agents
 (``.claude/agents/``). Denies, with a reason the agent sees: out-of-scope test runs per role,
 ``-n auto``, foreground waits, local e2e runs past the implementer budget, and heavy work past the
-role's runtime budget. The main thread and other agents pass untouched.
+role's runtime budget. For every session, raw ``gh run cancel`` and drill dispatch are denied
+(T-OR12); otherwise the main thread and other agents pass untouched.
 
 ``stop`` (Stop): acts only in a session that loaded the ``orchestrator-mode`` skill. Refuses, once,
 a stop whose last message has no ``RUN-STATE:`` line.
@@ -14,11 +15,16 @@ The decisions are pure functions; ``main`` does the I/O. Any error allows the ca
 a broken guard must never stop every agent. Command matching is a guardrail, not a security
 boundary.
 
-Usage: agent_guard.py pre-tool|stop   (hook JSON on stdin)
+``subagent-stop`` (SubagentStop): checks a role agent's final report block against
+``REPORT_SCHEMA``; blocks once with the template, saves the parsed block when valid.
+
+Usage: agent_guard.py pre-tool|stop|subagent-stop   (hook JSON on stdin)
 """
 
 from __future__ import annotations
 
+import ast
+import importlib.util
 import json
 import os
 import re
@@ -29,8 +35,72 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 ROLES = frozenset({"implementer", "reviewer", "tester", "visual-auditor", "scribe", "explorer"})
+# Extra types the orchestrator may dispatch; they get no role budget or Bash rules (T-LU30).
+DISPATCH_EXTRA = frozenset({"ui-reviewer", "handoff-builder", "fork"})
+
+# Final-report schema per role (T-OR08). Keys and enums mirror the "Report" section of
+# .claude/agents/<role>.md; test_agent_guard_report.py fails when the two drift.
+REPORT_PROSE_MAX = 15
+REPORT_SCHEMA: dict[str, dict[str, Any]] = {
+    "implementer": {
+        "keys": [
+            "STATUS",
+            "BRANCH",
+            "SHA",
+            "STEPS",
+            "CHECKS",
+            "E2E",
+            "SEARCHED/REUSED/NEW_HELPER",
+            "ALLOWLISTS",
+            "LEFT",
+            "QUESTIONS",
+        ],
+        "enums": {"STATUS": ("DONE", "PARTIAL", "BLOCKED")},
+    },
+    "reviewer": {
+        "keys": [
+            "VERDICT",
+            "ITEM",
+            "BRANCH",
+            "SHA",
+            "CHECK_ITEM",
+            "E2E",
+            "AUDIT",
+            "FINDINGS",
+            "CHECKS",
+        ],
+        "enums": {"VERDICT": ("MERGE", "RETURN")},
+    },
+    "tester": {
+        "keys": ["STATUS", "WAVE", "BASE", "HEAD", "RUNS", "FAILURES", "LOCK"],
+        "enums": {"STATUS": ("GREEN", "RED", "BLOCKED")},
+    },
+    "visual-auditor": {
+        "keys": [
+            "STATUS",
+            "BRANCH",
+            "SHA",
+            "ROUTES",
+            "DIAGNOSTICS",
+            "STEP_3B",
+            "FINDINGS",
+            "RECORD",
+            "LOCK",
+        ],
+        "enums": {"STATUS": ("CLEAN", "FINDINGS", "BLOCKED")},
+    },
+    "scribe": {
+        "keys": ["STATUS", "BRANCH", "SHA", "STEPS", "CHECKS", "LEFT", "QUESTIONS"],
+        "enums": {"STATUS": ("DONE", "PARTIAL", "BLOCKED")},
+    },
+    "explorer": {
+        "keys": ["STATUS", "ANSWERS", "SEARCHED", "UNKNOWN"],
+        "enums": {"STATUS": ("DONE", "PARTIAL")},
+    },
+}
 BUDGET_MIN = {
     "implementer": 60,
     "tester": 60,
@@ -39,7 +109,9 @@ BUDGET_MIN = {
     "scribe": 20,
     "explorer": 20,
 }
-E2E_LOCAL_BUDGET = 4  # local e2e-file runs per implementer, then e2e.yml on the pushed branch
+E2E_LOCAL_BUDGET = (
+    4  # local e2e-file runs per implementer, then the pr.yml run on the pushed branch
+)
 IDLE_CAP_S = 15 * 60  # an idle gap counts at most this much active time
 MAX_FG_SLEEP_S = 30
 MAX_WORKERS = 2
@@ -62,14 +134,23 @@ _VALUE_OPTS = frozenset(
         "--tb", "--durations", "--cov", "--cov-report", "--numprocesses", "--dist",
     }
 )  # fmt: skip
+_NON_RUNNERS = frozenset(
+    {
+        "rg", "grep", "egrep", "fgrep", "git", "cat", "ls", "echo", "sed", "awk", "head", "tail",
+        "find", "printf", "gh", "wc", "less", "more", "diff", "cp", "mv", "rm", "mkdir", "touch",
+        "cd", "test", "which", "type", "stat", "file", "tee", "sort", "uniq", "cut", "tr", "jq",
+        "bat", "fd", "tree", "date", "pwd", "basename", "dirname", "realpath", "readlink",
+    }
+)  # fmt: skip
 _ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-_SPLIT = re.compile(r"\|\||&&|(?<![<>&])&(?![>&])|;|\||\n")
 _REDIR = re.compile(r"^(?:\d*|&)(?:>>?|<)(?P<target>.*)$")
 _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
+_MESSAGE_OPT = re.compile(r"^(?:--message|--body|--title|-[A-Za-z]*[mbt])$")
+_MESSAGE_EQ = re.compile(r"^(--message|--body|--title)=(.*)$", re.S)
 _LOCK = re.compile(r"\bmkdir\s+(-p\s+)?\S*\.lock\b")
 _AUDIT = re.compile(r"audit_frontend\.py|\bplaywright\b")
 _RETIRED = re.compile(
@@ -81,41 +162,133 @@ WRITE_TOOLS = frozenset({"Write", "Edit", "NotebookEdit"})
 RETIRED_REASON = (
     "{path} is a retired doc generator output (run logs, HANDOFF, operator-decisions, "
     "operator-options, operator-review). Put the content in the plan's parent issue Status "
-    "section or the PR description; decisions go to an ADR amendment. "
-    "See the docs-structure ADR (lean generators)."
+    "section or the PR description; decisions go to an ADR amendment "
+    "(docs-structure ADR, lean generators). Allowed: `gh pr edit <n> --body-file <file>`"
 )
-RUN_STATE = re.compile(r"^RUN-STATE: (waiting|question|blocked|paused|done)\b", re.M)
+RUN_STATE = re.compile(
+    r"^RUN-STATE: (?:waiting|question|blocked|paused|done)"
+    r" merged=\d+ in-flight=\d+ queued=\d+ blocked=\d+ questions=\d+(?!\d)",
+    re.M,
+)
 
 WAIT_REASON = (
-    "agent_guard: foreground waits are not allowed for role agents (ADR-0150 amendment "
-    "2026-11-25 §2). Run the wait or watch with run_in_background: true; you are re-invoked "
-    "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving."
+    "agent_guard: foreground waits are not allowed for role agents (ADR-0150 am. 2026-11-25 §2). "
+    "Run the wait or watch with run_in_background: true; you are re-invoked "
+    "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
+    "Allowed, with run_in_background: true: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
+CI_WATCH_REASON = (
+    "agent_guard: role agents never watch CI (ADR-0178 §2): report now, the orchestrator's "
+    "watcher tracks the run and dispatches the next step. DONE means pushed. To read a run "
+    "once, allowed: `gh run view <id> --json conclusion,headSha`"
+)
+CD_GIT_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06): the worktree check cannot see the target "
+    "directory. Use `git -C <abs path>` and absolute paths. Copy-ready rewrite: `{command}`"
+)
+CD_WORDS_MAX = 2  # `cd <path>`
+CD_GIT_GENERIC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and this `cd` target cannot be passed to "
+    "`-C`. Use an absolute path: `git -C <abs path> <args>`"
+)
+CD_GIT_HEREDOC_REASON = (
+    "agent_guard: never `cd X && git ...` (T-OR06), and a heredoc body cannot be carried into a "
+    "rewrite. Write the message to a file and run: `git -C {path} commit -F <file>`"
+)
+AGENT_REASON = (
+    "agent_guard: the orchestrator main thread dispatches only role agents or a fork "
+    "(T-OR09, ADR-0178). Use one of: "
+    "`subagent_type: implementer|reviewer|tester|visual-auditor|scribe|explorer|ui-reviewer|"
+    "handoff-builder|fork`"
+)
+SKILL_REASON = (
+    "agent_guard: load the orchestrator-mode skill before dispatching role agents "
+    "(T-OR09, ADR-0178): the run rules and guards depend on it. Load it with: "
+    "`Skill(orchestrator-mode)`"
+)
+WRITE_REASON = (
+    "agent_guard: the orchestrator main thread does not edit files in an item worktree "
+    "(T-OR09, ADR-0178); only trivial conflict hunks (file has conflict markers) are allowed. "
+    "Send the change to the item's agent: `SendMessage to: <implementer> message: <the change>`"
+)
+LOG_REASON = (
+    "agent_guard: the orchestrator main thread never reads full CI logs (T-OR09, ADR-0178): "
+    "they flood the context. Read the failing jobs only: "
+    "`gh run view <id> --json jobs --jq '.jobs[] | select(.conclusion == \"failure\") | .name'`"
+)
+WATCH_REASON = (
+    "agent_guard: a run watcher is already running (T-OR09, ADR-0178): one watcher per run, "
+    "and no sleep polling loops. Its events re-invoke you. Check it with: "
+    "`cat ~/.cache/budget-orch/<run>/watch.json`"
+)
+LOCK_REASON = (
+    "agent_guard: no mkdir lock files or lock wait loops (T-OR05, ADR-0178 heavy lock). One call "
+    "waits for the lock, runs the command while holding it and frees it when it exits; use it "
+    "in a background Bash call when it may wait. Allowed: "
+    "`uv run python scripts/ci/heavy.py run --plan <plan> -- <cmd>`"
 )
 WORKERS_REASON = (
     "agent_guard: pytest with more than 2 workers or -n auto is not allowed (ADR-0150 §6). "
-    "Use -p no:xdist for single files; the wave tester uses PYTEST_WORKERS=2."
+    "Use -p no:xdist for single files; full runs belong to the PR's pr.yml run (pr-gate). "
+    "Allowed: `uv run pytest <file> -q --no-cov -p no:xdist`"
 )
 E2E_BUDGET_REASON = (
-    "agent_guard: local e2e budget spent ({n} runs). Commit, push your wi/** branch and read "
-    "the e2e.yml run on it (gh run list --branch <branch>, then gh run watch in the "
-    "background). The wave tester runs the e2e suite after merge."
+    "agent_guard: local e2e budget spent ({n} runs). Commit and push your wi/** branch (a "
+    "push runs no CI; the orchestrator opens the PR or dispatches pr.yml), then read the "
+    "pr.yml run once; the wave verdict is pr-green. "
+    "Allowed: `gh run list --workflow pr.yml --branch <branch> --limit 1`"
 )
 BUDGET_REASON = (
     "agent_guard: the {role} runtime budget ({minutes} min of active time) is spent. No more "
-    "test runs, locks or audits: commit what is green and report now ({report})."
+    "test runs, locks or audits: commit what is green and report now ({report}). "
+    "Allowed: `git commit -F <msg file>`"
 )
 STOP_REASON = (
     "agent_guard: an orchestrator turn must end with one line "
-    "'RUN-STATE: waiting <what> | question <for the operator> | blocked <why> | paused | done' "
-    "(ADR-0150 amendment 2026-11-25 §4). If work is unblocked (finished reports to act on, "
-    "items to merge or dispatch), do it now instead of stopping. If you wait, keep the "
-    "background heartbeat running."
+    "'RUN-STATE: <waiting|question|blocked|paused|done> merged=<n> in-flight=<n> queued=<n> "
+    "blocked=<n> questions=<n> <free text>' (ADR-0178; the counts are "
+    "the `orch status --line` output). If work is unblocked (finished reports to act on, "
+    "items to merge or dispatch), do it now instead of stopping. If you wait, use the run "
+    "watcher (`just orch-watch --run <run> --branch <work branch>`); its events re-invoke "
+    "you. Get the counts with: "
+    "`just orch status --line --run <run>`"
 )
+CANCEL_REASON = (
+    "agent_guard: raw `gh run cancel` can kill a run mid terraform apply or teardown and "
+    "orphan drill resources (ADR-0099). The wrapper refuses those steps. "
+    "Allowed: `just run-cancel <run id>`"
+)
+DISPATCH_REASON = (
+    "agent_guard: raw drill dispatch skips the drill-group, head-sha and pr-green checks "
+    "(ADR-0099) and needs the operator's go. The wrapper checks them and prints the command. "
+    "Allowed: `just drill-gate <pr>`"
+)
+ALIAS_REASON = (
+    "agent_guard: `gh alias` can rename a denied gh command into one the guard cannot see "
+    "(run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+UNKNOWN_GH_REASON = (
+    "agent_guard: `gh {word}` is not a known gh command, so it may be an alias for a denied "
+    "one (run watch, run cancel, dispatch). Use the full command. Allowed: "
+    "`gh run view <id> --json conclusion,headSha`"
+)
+PY_SLEEP_REASON = (
+    "agent_guard: a python one-liner that sleeps 60 s or more is a foreground wait "
+    "(ADR-0150 am. 2026-11-25 §2). Run it with run_in_background: true. Allowed: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
+_ONE_FILE = "`uv run pytest <file> -q --no-cov -p no:xdist`"
 _SCOPE_REASON = {
-    FULL: "the full test suite is the wave tester's job",
-    E2E_SUITE: "the e2e/visual suite is the wave tester's job (or e2e.yml on a pushed branch)",
-    DIR: "directory runs are the wave tester's job; run the single test files your brief names",
-    E2E_FILE: "e2e evidence comes from the e2e.yml run on the pushed wi/** branch",
+    FULL: "the full test suite runs in the PR's pr.yml run (pr-gate); run one named file instead: "
+    + _ONE_FILE,
+    E2E_SUITE: "the e2e/visual suite runs in the PR's pr.yml run (pr-gate), not locally: "
+    "`git push -u origin <branch>`",
+    DIR: "directory runs belong to the PR's pr.yml run (pr-gate); run a single test file "
+    "your brief names: " + _ONE_FILE,
+    E2E_FILE: "e2e evidence comes from the pr.yml run on the pushed wi/** branch: "
+    "`gh run list --workflow pr.yml --branch <branch> --limit 1`",
 }
 _REPORT = {
     "implementer": "STATUS: PARTIAL with the rest under LEFT",
@@ -160,19 +333,73 @@ def strip_heredocs(command: str) -> str:
     return "\n".join(out)
 
 
-def segments(command: str) -> list[str]:
-    return [s.strip() for s in _SPLIT.split(command) if s.strip()]
+def segments(command: str, pipes: bool = True) -> list[str]:
+    """Split on shell operators outside quotes (a newline inside a quoted message is text)."""
+    parts: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        nxt = command[i + 1 : i + 2]
+        if quote:
+            if ch == "\\" and quote == '"':
+                buf.append(ch + nxt)
+                i += 2
+                continue
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "\\":
+            buf.append(ch + nxt)
+            i += 2
+            continue
+        elif ch in ";\n" or (pipes and ch == "|") or (ch == "&" and _splits_amp(command, i)):
+            parts.append("".join(buf))
+            buf = []
+            i += 2 if (ch in "&|" and nxt == ch) else 1
+            continue
+        buf.append(ch)
+        i += 1
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _splits_amp(command: str, i: int) -> bool:
+    """`&&` and a lone `&` split; `>&`, `&>`, `2>&1` are redirects."""
+    if command[i + 1 : i + 2] == "&":
+        return True
+    return command[i - 1 : i] not in ("<", ">") and command[i + 1 : i + 2] != ">"
 
 
 def _raw_words(segment: str) -> list[str]:
     """Words with their quotes kept, so a quoted `">x"` stays distinguishable from a redirect."""
-    lexer = shlex.shlex(segment, posix=False)
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    try:
-        return list(lexer)
-    except ValueError:
-        return segment.split()
+    words: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    i = 0
+    while i < len(segment):
+        ch = segment[i]
+        if ch == "\\" and quote != "'":  # an escaped quote does not end or start a string
+            buf.append(segment[i : i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch.isspace():
+            if buf:
+                words.append("".join(buf))
+                buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        words.append("".join(buf))
+    return words
 
 
 def _unquote(word: str) -> str:
@@ -207,11 +434,19 @@ def _drop_redirects(words: Sequence[str]) -> list[str]:
 
 
 def _pytest_args(tokens: Sequence[str]) -> list[str] | None:
-    for i, word in enumerate(tokens):
+    """Arguments of a pytest run: pytest as a command word, unless the command is a non-runner."""
+    words = list(tokens)
+    if words and words[0].startswith("("):
+        words[0] = words[0].lstrip("(")
+        words[-1] = words[-1].rstrip(")")
+        words = [w for w in words if w]
+    if not words or words[0] in _NON_RUNNERS:
+        return None  # rg, git, cat...: pytest is only an argument
+    for i, word in enumerate(words):
         if word == "pytest" or word.endswith("/pytest"):
-            return list(tokens[i + 1 :])
-        if word == "-m" and i + 1 < len(tokens) and tokens[i + 1] == "pytest":
-            return list(tokens[i + 2 :])
+            return words[i + 1 :]
+        if word == "-m" and i + 1 < len(words) and words[i + 1] == "pytest":
+            return words[i + 2 :]
     return None
 
 
@@ -228,8 +463,21 @@ def _paths(args: Sequence[str]) -> list[str]:
     return paths
 
 
-def _path_kind(path: str) -> str:
+def _is_non_test_file(target: str) -> bool:
+    """Clearly not a test: under docs/, or a file with a non-.py extension."""
+    if any(c in target for c in "$`("):
+        return False
+    if target == "docs" or target.startswith("docs/"):
+        return True
+    name = target.rsplit("/", maxsplit=1)[-1]
+    return "." in name.strip(".") and not name.endswith(".py")
+
+
+def _path_kind(path: str) -> str | None:
+    """Kind of one pytest path argument; None for a clearly non-test file (not a run)."""
     target = path.split("::", maxsplit=1)[0].rstrip("/")
+    if _is_non_test_file(target):
+        return None
     e2e = target == "tests/e2e" or target.startswith("tests/e2e/")
     if target.endswith(".py"):
         return E2E_FILE if e2e else FILE
@@ -259,7 +507,11 @@ def _just_kind(tokens: Sequence[str]) -> str | None:
 
 
 def run_kind(segment: str) -> str | None:
-    """The kind of test run one command segment starts, or None."""
+    """The worst kind of test run a command (one or more segments) starts, or None."""
+    return worst(k for k in (_segment_kind(p) for p in segments(segment)) if k is not None)
+
+
+def _segment_kind(segment: str) -> str | None:
     tokens = _tokens(segment)
     if tokens[:1] == ["just"]:
         return _just_kind(tokens)
@@ -269,7 +521,8 @@ def run_kind(segment: str) -> str | None:
     paths = _paths(args)
     if not paths:
         return FULL
-    return worst(_path_kind(p) for p in paths)
+    kinds = [k for k in (_path_kind(p) for p in paths) if k is not None]
+    return worst(kinds)
 
 
 def too_many_workers(segment: str) -> bool:
@@ -289,10 +542,156 @@ def too_many_workers(segment: str) -> bool:
     return False
 
 
+def _plain_text(word: str) -> bool:
+    """A fully quoted word that cannot run anything: single-quoted, or double-quoted with no
+    `$(` and no backtick (those execute inside double quotes)."""
+    if word[:1] not in ("'", '"') or word[-1:] != word[:1] or word == word[:1]:
+        return False
+    return word[0] == "'" or not ("$(" in word or "`" in word)
+
+
+def _strip_messages(segment: str) -> str:
+    """Empty the quoted value of a message option (`-m`, `--message`, `-b`, `--body`, `-t`,
+    `--title`) of a git or gh command: a commit or PR text that mentions `sleep 60` is data.
+    Every other quoted string stays in the scan (`bash -c '...'`, `git -c alias.x='!sleep 9'`)."""
+    words = _raw_words(segment)
+    if not words or _unquote(words[0]) not in ("git", "gh"):
+        return segment
+    out: list[str] = []
+    after_opt = False
+    for word in words:
+        eq = _MESSAGE_EQ.match(word)
+        if after_opt and _plain_text(word):
+            out.append('""')
+        elif eq is not None and _plain_text(eq.group(2)):
+            out.append(f'{eq.group(1)}=""')
+        else:
+            out.append(word)
+        after_opt = _MESSAGE_OPT.match(word) is not None
+    return " ".join(out)
+
+
+def unquoted(text: str) -> str:
+    """Wait-scan text: only quoted message-option values of git/gh are emptied."""
+    return "\n".join(_strip_messages(seg) for seg in segments(text))
+
+
+def watches_ci(text: str) -> bool:
+    """Whether an (unquoted, heredoc-free) command runs `gh run watch`."""
+    return bool(_GH_WATCH.search(unquoted(text)))
+
+
+GH_COMMANDS = frozenset(
+    {
+        "alias",
+        "api",
+        "attestation",
+        "auth",
+        "browse",
+        "cache",
+        "codespace",
+        "completion",
+        "config",
+        "extension",
+        "gist",
+        "gpg-key",
+        "help",
+        "issue",
+        "label",
+        "org",
+        "pr",
+        "project",
+        "release",
+        "repo",
+        "ruleset",
+        "run",
+        "search",
+        "secret",
+        "ssh-key",
+        "status",
+        "variable",
+        "workflow",
+    }
+)
+_PY_MIN_SLEEP_S = 60
+_PY_PROGRAM = re.compile(r"^python[\d.]*$")
+_PY_SHELL_SLEEP = re.compile(r"\bsleep\s+(\d+)")
+_PY_SPAWN = re.compile(r"\b(?:subprocess|os\.system|os\.popen)\b")
+
+
+def _py_number(node: ast.expr) -> float | None:
+    """Value of a numeric literal expression (`120`, `1e3`, `60 * 5`, `2 + 60`), else None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp):
+        left, right = _py_number(node.left), _py_number(node.right)
+        if left is not None and right is not None:
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+    return None
+
+
+def _py_code_sleeps(code: str) -> bool:
+    """`<anything>.sleep(N)` / `sleep(N)` with N >= 60 (time, `time as t`, `from time import
+    sleep`, asyncio), or a spawned `sleep N` of 60 s or more."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return _PY_SPAWN.search(code) is not None and any(
+            int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code)
+        )
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and node.args:
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            value = _py_number(node.args[0]) if name == "sleep" else None
+            if value is not None and value >= _PY_MIN_SLEEP_S:
+                return True
+    spawns = _PY_SPAWN.search(code) is not None
+    return spawns and any(int(n) >= _PY_MIN_SLEEP_S for n in _PY_SHELL_SLEEP.findall(code))
+
+
+def python_sleep(text: str) -> bool:
+    """Whether a `python -c` one-liner sleeps 60 s or more."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words[:2] == ["uv", "run"]:
+            words = words[2:]
+        if not words or _PY_PROGRAM.match(Path(words[0]).name) is None:
+            continue
+        for i, flag in enumerate(words[1:-1], 1):
+            if re.fullmatch(r"-[A-Za-z]*c", flag) and _py_code_sleeps(words[i + 1]):
+                return True
+    return False
+
+
+def gh_alias_reason(text: str, depth: int = 0) -> str | None:
+    """Deny reason for `gh alias set|import` or a `gh <word>` that is no gh command (alias)."""
+    for part in segments(text):
+        words = _tokens(part)
+        if words and Path(words[0]).name == "gh":
+            pos = _gh_positionals(words[1:])
+            if pos[:2] in (["alias", "set"], ["alias", "import"]):
+                return ALIAS_REASON
+            if pos and pos[0] not in GH_COMMANDS:
+                return UNKNOWN_GH_REASON.format(word=pos[0])
+        if depth < _MAX_UNWRAP:
+            for inner in _inner_strings(words):
+                reason = gh_alias_reason(inner, depth + 1)
+                if reason is not None:
+                    return reason
+    return None
+
+
 def foreground_wait(text: str) -> bool:
-    if _LOOP_WAIT.search(text) or _GH_WATCH.search(text):
+    plain = unquoted(text)
+    if _LOOP_WAIT.search(plain) or python_sleep(plain):
         return True
-    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(text))
+    return any(int(s) > MAX_FG_SLEEP_S for s in _SLEEP.findall(plain))
 
 
 def advance(state: AgentState, now: float) -> AgentState:
@@ -306,7 +705,10 @@ def advance(state: AgentState, now: float) -> AgentState:
 def _scope(role: str, kind: str, state: AgentState) -> Decision:
     allowed = _ALLOWED.get(role, _DEFAULT_ALLOWED)
     if kind not in allowed:
-        return Decision(f"agent_guard: {role} may not run this: {_SCOPE_REASON[kind]} (ADR-0150).")
+        return Decision(
+            f"agent_guard: {role} may not run this (ADR-0150 am. 2026-11-25 §1): "
+            f"{_SCOPE_REASON[kind]}"
+        )
     if role == "implementer" and kind == E2E_FILE:
         if state.e2e_runs >= E2E_LOCAL_BUDGET:
             return Decision(E2E_BUDGET_REASON.format(n=state.e2e_runs))
@@ -324,6 +726,11 @@ def retired_doc(path: str) -> str | None:
 
 
 _WORKTREES = "/.claude/worktrees/"
+_ITEM_WT = "/budget_planner-wt-"
+_CONFLICT = "<<<<<<<"
+_WATCH_START = re.compile(r"(?:\bjust\s+orch-watch\b|scripts/orch/watch\.py)")
+_HEARTBEAT = re.compile(r"\bsleep\s+\d+.*\becho\b.*heartbeat", re.I | re.S)
+_LOG_FLAGS = frozenset({"--log", "--log-failed"})
 
 
 def project_dir() -> str:
@@ -392,14 +799,128 @@ def bash_retired_write(command: str, cwd: str = "", project: str = "") -> str | 
     return None
 
 
+def lock_reason(text: str) -> str | None:
+    """Deny reason when the command creates a `*.lock` directory (the retired mkdir lock)."""
+    return LOCK_REASON if _LOCK.search(text) else None
+
+
+def cd_git_reason(text: str, heredoc: bool = False) -> str | None:
+    """Deny reason with the `git -C` rewrite for `cd <path> && git ...` (every segment git).
+
+    A pipeline counts as git when its first command is git; its tail is kept verbatim.
+    """
+    parts = segments(text, pipes=False)
+    if not parts[1:]:
+        return None
+    head = _tokens(parts[0])
+    if not head or head[0] != "cd" or len(head) > CD_WORDS_MAX:
+        return None
+    path = _raw_words(parts[0])[-1] if len(head) == CD_WORDS_MAX else ""
+    rewritten: list[str] = []
+    for part in parts[1:]:
+        words = _raw_words(part)
+        at = next((i for i, w in enumerate(words) if not _ENV.match(w)), len(words))
+        if at >= len(words) or _unquote(words[at]) != "git":
+            return None
+        rewritten.append(" ".join([*words[:at], "git", "-C", path, *words[at + 1 :]]))
+    if not path or path.startswith("-"):
+        return CD_GIT_GENERIC_REASON
+    if heredoc:
+        return CD_GIT_HEREDOC_REASON.format(path=path)
+    return CD_GIT_REASON.format(command=" && ".join(rewritten))
+
+
+def _watch_module() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "orch_watch", Path(__file__).resolve().parents[1] / "orch" / "watch.py"
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("scripts/orch/watch.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def watcher_running(base_dir: Path | None = None) -> bool:
+    """Whether a run's watcher pidfile (`watch.py` `pidfile_path`) names a live pid."""
+    watch = _watch_module()
+    root = watch.pidfile_path("x", base_dir).parent.parent
+    for pidfile in root.glob("*/watch.pid"):
+        try:
+            pid = int(pidfile.read_text().strip())
+        except (OSError, ValueError):
+            continue
+        if watch.pid_alive(pid):
+            return True
+    return False
+
+
+def agent_dispatch_reason(tool_input: Mapping[str, object]) -> str | None:
+    """Deny reason for an Agent call whose subagent_type is not dispatchable."""
+    kind = tool_input.get("subagent_type")
+    return None if kind in ROLES or kind in DISPATCH_EXTRA else AGENT_REASON
+
+
+def worktree_write_reason(tool_input: Mapping[str, object]) -> str | None:
+    """Deny reason for a main-thread edit inside a worktree, unless the file has conflict hunks."""
+    raw = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if not isinstance(raw, str) or not (_WORKTREES in raw or _ITEM_WT in raw):
+        return None
+    try:
+        if _CONFLICT in Path(raw).read_text(errors="replace"):
+            return None
+    except OSError:
+        pass
+    return WRITE_REASON
+
+
+def full_log_reason(text: str) -> str | None:
+    """Deny reason for `gh run view ... --log|--log-failed`."""
+    for part in segments(text):
+        tokens = _tokens(part)
+        if {"gh", "run", "view"} <= set(tokens) and _LOG_FLAGS & set(tokens):
+            return LOG_REASON
+    return None
+
+
+def second_watcher_reason(text: str, background: bool, base_dir: Path | None = None) -> str | None:
+    """Deny reason for a second background watcher or a heartbeat loop while one runs."""
+    starts = background and _WATCH_START.search(unquoted(text)) is not None
+    if (starts or _HEARTBEAT.search(text)) and watcher_running(base_dir):
+        return WATCH_REASON
+    return None
+
+
+def main_thread_reason(tool: str, tool_input: Mapping[str, object]) -> str | None:
+    """Orchestrator main-thread rules (T-OR09); the caller checks role and session."""
+    if tool == "Agent":
+        return agent_dispatch_reason(tool_input)
+    if tool in WRITE_TOOLS:
+        return worktree_write_reason(tool_input)
+    if tool == "Bash":
+        text = strip_heredocs(str(tool_input.get("command", "")))
+        return full_log_reason(text) or second_watcher_reason(
+            text, bool(tool_input.get("run_in_background"))
+        )
+    return None
+
+
 def decide_pre(role: str | None, command: str, background: bool, state: AgentState) -> Decision:
     """PreToolUse decision for one Bash call of a role agent."""
     if role not in ROLES:
         return Decision(None)
     text = strip_heredocs(command)
     parts = segments(text)
-    if any(too_many_workers(p) for p in parts):
-        return Decision(WORKERS_REASON)
+    early = (
+        CI_WATCH_REASON
+        if watches_ci(text)
+        else gh_alias_reason(text)
+        or lock_reason(text)
+        or cd_git_reason(text, text != command)
+        or (WORKERS_REASON if any(too_many_workers(p) for p in parts) else None)
+    )
+    if early:
+        return Decision(early)
     kind = worst(k for k in (run_kind(p) for p in parts) if k is not None)
     waits = not background and foreground_wait(text)
     heavy = kind is not None or bool(_LOCK.search(text) or _AUDIT.search(text))
@@ -411,6 +932,107 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     if kind is None:
         return Decision(None)
     return _scope(role, kind, state)
+
+
+_VALUE_FLAGS = frozenset(
+    {"-R", "--repo", "-r", "--ref", "-f", "--raw-field", "-F", "--field", "-X", "--method"}
+    | {"-H", "--header", "--jq", "-q", "--template", "-t", "--hostname", "--input"}
+)
+_API_CANCEL = re.compile(
+    r"actions/runs/[^/\s]+/(?:force-)?cancel|actions/workflows/[^/\s]+/dispatches"
+)
+_WORKFLOW_ARG = 2  # index of the workflow in `workflow run <x>`
+_MAX_UNWRAP = 3  # nested `bash -c` levels scanned
+_SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
+_WORKFLOWS_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+
+def _dispatch_allowed(name: str) -> bool:
+    """Whether `name` may be dispatched; an unreadable workflows dir denies (never fail open)."""
+    try:
+        return name.lower() in allowed_workflows()
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def allowed_workflows() -> frozenset[str]:
+    """Dispatchable ids: every workflow file (and its stem) outside the drill concurrency group."""
+    spec = importlib.util.spec_from_file_location(
+        "drill_gate_for_guard", Path(__file__).with_name("drill_gate.py")
+    )
+    if spec is None or spec.loader is None:
+        return frozenset()
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    drill = set(module.drill_workflows(_WORKFLOWS_DIR))
+    names = {p.name for p in _WORKFLOWS_DIR.glob("*.yml")} - drill
+    return frozenset(n.lower() for n in names | {n.removesuffix(".yml") for n in names})
+
+
+def _gh_positionals(words: Sequence[str]) -> list[str]:
+    """Non-flag words after a `gh` token; flag values are skipped."""
+    found: list[str] = []
+    skip = False
+    for word in words:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = word in _VALUE_FLAGS
+        else:
+            found.append(word)
+    return found
+
+
+def _inner_strings(words: Sequence[str]) -> list[str]:
+    """Command strings handed to `bash -c` / `eval`."""
+    inner: list[str] = []
+    for i, word in enumerate(words):
+        name = Path(word).name
+        if name == "eval":
+            inner.append(" ".join(words[i + 1 :]))
+        elif name in _SHELLS:
+            rest = words[i + 1 :]
+            for j, flag in enumerate(rest):
+                if re.fullmatch(r"-[a-z]*c[a-z]*", flag) and j + 1 < len(rest):
+                    inner.append(rest[j + 1])
+                    break
+    return inner
+
+
+def _gh_reason(words: Sequence[str]) -> str | None:
+    for i, word in enumerate(words):
+        if Path(word).name != "gh":
+            continue
+        rest = words[i + 1 :]
+        pos = _gh_positionals(rest)
+        if pos[:2] == ["run", "cancel"]:
+            return CANCEL_REASON
+        if pos[:2] == ["workflow", "run"] and (
+            len(pos) <= _WORKFLOW_ARG or not _dispatch_allowed(pos[_WORKFLOW_ARG])
+        ):
+            return DISPATCH_REASON
+        if pos[:1] == ["api"]:
+            hit = _API_CANCEL.search(" ".join(rest))
+            if hit:
+                return DISPATCH_REASON if "dispatches" in hit.group(0) else CANCEL_REASON
+    return None
+
+
+def raw_run_control(command: str, depth: int = 0) -> str | None:
+    """Deny reason for raw run cancel, drill/unknown workflow dispatch, or the same via gh api."""
+    text = re.sub(r"\$\(|[()`]", ";", strip_heredocs(command))
+    for part in segments(text):
+        words = _tokens(part)
+        reason = _gh_reason(words)
+        if reason is not None:
+            return reason
+        if depth < _MAX_UNWRAP:
+            for inner in _inner_strings(words):
+                reason = raw_run_control(inner, depth + 1)
+                if reason is not None:
+                    return reason
+    return None
 
 
 def _text_blocks(content: object) -> list[str]:
@@ -484,7 +1106,7 @@ def _save(path: Path, data: Mapping[str, object]) -> None:
 
 
 def _number(value: object, default: float = 0.0) -> float:
-    return float(value) if isinstance(value, int | float) else default
+    return float(value) if isinstance(value, (int, float)) else default
 
 
 def _deny(reason: str) -> dict[str, object]:
@@ -497,22 +1119,45 @@ def _deny(reason: str) -> dict[str, object]:
     }
 
 
+MAIN_TOOLS = frozenset({"Agent", "Bash", *WRITE_TOOLS})
+
+
+def _main_orchestrator(payload: Mapping[str, object]) -> bool:
+    transcript = Path(str(payload.get("transcript_path", "")))
+    session = str(payload.get("session_id", ""))
+    return transcript.is_file() and _scan_orchestrator(transcript, session)
+
+
+def _tool_reason(payload: Mapping[str, object], role: object) -> str | None:
+    """Deny reason from the rules that apply to every tool call, else None."""
+    tool_input = payload.get("tool_input")
+    tool = payload.get("tool_name")
+    if not (isinstance(tool_input, dict) and isinstance(tool, str)):
+        return None
+    cwd = str(payload.get("cwd") or "")
+    if not role and tool in MAIN_TOOLS:
+        if _main_orchestrator(payload):
+            reason = main_thread_reason(tool, tool_input)
+            if reason is not None:
+                return reason
+        elif tool == "Agent" and tool_input.get("subagent_type") in ROLES:
+            return SKILL_REASON
+    if tool in WRITE_TOOLS:
+        return decide_write(tool, tool_input, cwd, project_dir()).reason
+    if tool == "Bash":
+        command = str(tool_input.get("command", ""))
+        return bash_retired_write(command, cwd, project_dir()) or raw_run_control(command)
+    return None
+
+
 def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | None:
     role = payload.get("agent_type")
     tool_input = payload.get("tool_input")
-    tool = payload.get("tool_name")
-    if isinstance(tool_input, dict) and isinstance(tool, str):
-        if tool in WRITE_TOOLS:
-            reason = decide_write(
-                tool, tool_input, str(payload.get("cwd") or ""), project_dir()
-            ).reason
-            return None if reason is None else _deny(reason)
-        if tool == "Bash":
-            reason = bash_retired_write(
-                str(tool_input.get("command", "")), str(payload.get("cwd") or ""), project_dir()
-            )
-            if reason is not None:
-                return _deny(reason)
+    reason = _tool_reason(payload, role)
+    if reason is not None:
+        return _deny(reason)
+    if payload.get("tool_name") in WRITE_TOOLS:
+        return None
     if payload.get("tool_name") != "Bash" or role not in ROLES or not isinstance(tool_input, dict):
         return None
     path = _state_path(str(payload.get("session_id", "")), str(payload.get("agent_id") or role))
@@ -520,7 +1165,7 @@ def run_pre(payload: Mapping[str, object], now: float) -> dict[str, object] | No
     last = raw.get("last")
     state = AgentState(
         active_s=_number(raw.get("active_s")),
-        last=_number(last) if isinstance(last, int | float) else None,
+        last=_number(last) if isinstance(last, (int, float)) else None,
         e2e_runs=int(_number(raw.get("e2e_runs"))),
     )
     state = advance(state, now)
@@ -592,6 +1237,78 @@ def run_stop(payload: Mapping[str, object]) -> str | None:
     return decide_stop(orchestrator, bool(payload.get("stop_hook_active")), str(message or ""))
 
 
+def report_template(role: str) -> str:
+    schema = REPORT_SCHEMA[role]
+    lines = []
+    for key in schema["keys"]:
+        values = schema["enums"].get(key)
+        lines.append(f"{key}: " + (" | ".join(values) if values else "<...>"))
+    return "\n".join(lines)
+
+
+def _report_fields(text: str, keys: Sequence[str]) -> dict[str, str]:
+    """Last ``KEY: value`` per key; a key may sit mid-line after two spaces."""
+    fields: dict[str, str] = {}
+    for key in keys:
+        found = re.findall(rf"(?m)(?:^|  ){re.escape(key)}:[ ]*(.*)$", text)
+        if found:
+            fields[key] = re.split(r"\s{2,}[A-Z][A-Z_0-9/]*:", found[-1])[0].strip()
+    return fields
+
+
+def _report_prose(text: str, keys: Sequence[str]) -> int:
+    lines = text.splitlines()
+    starts = tuple(f"{k}:" for k in keys)
+    last = max(
+        (
+            i
+            for i, ln in enumerate(lines)
+            if ln.startswith(starts) or ln[:1].isspace() or ln.startswith("```")
+        ),
+        default=-1,
+    )
+    return sum(1 for ln in lines[last + 1 :] if ln.strip())
+
+
+def check_report(role: str, text: str) -> tuple[dict[str, str], list[str]]:
+    """Parsed report fields and the list of problems (empty = valid)."""
+    schema = REPORT_SCHEMA[role]
+    fields = _report_fields(text, schema["keys"])
+    problems = [f"missing {k}" for k in schema["keys"] if k not in fields]
+    for key, values in schema["enums"].items():
+        value = fields.get(key)
+        if value is not None and (value.split()[:1] not in [[v] for v in values] or "|" in value):
+            problems.append(f"bad {key} {value!r}: use exactly one of {' | '.join(values)}")
+    prose = _report_prose(text, schema["keys"])
+    if prose > REPORT_PROSE_MAX:
+        problems.append(f"{prose} prose lines after the block (max {REPORT_PROSE_MAX})")
+    return fields, problems
+
+
+def run_subagent_stop(payload: Mapping[str, object]) -> dict[str, object] | None:
+    role = payload.get("agent_type")
+    if not isinstance(role, str) or role not in ROLES:
+        return None
+    message = payload.get("last_assistant_message")
+    if not isinstance(message, str) or not message.strip():
+        transcript = Path(str(payload.get("agent_transcript_path", "")))
+        message = last_assistant_text(_tail_lines(transcript)) if transcript.is_file() else ""
+    fields, problems = check_report(role, message)
+    session = str(payload.get("session_id", ""))
+    agent = str(payload.get("agent_id") or role)
+    if not problems:
+        _save(_state_path(session, f"report-{agent}"), {"role": role, "fields": fields})
+        return None
+    if payload.get("stop_hook_active"):
+        print(f"agent_guard report ({role}): {'; '.join(problems)}", file=sys.stderr)
+        return None
+    reason = (
+        f"Your final report is invalid: {'; '.join(problems)}. End your message with exactly "
+        f"this block, then at most {REPORT_PROSE_MAX} lines of prose:\n{report_template(role)}"
+    )
+    return {"decision": "block", "reason": reason}
+
+
 def main(argv: Sequence[str]) -> int:
     mode = argv[1] if len(argv) > 1 else ""
     try:
@@ -602,6 +1319,10 @@ def main(argv: Sequence[str]) -> int:
             out = run_pre(payload, time.time())
             if out is not None:
                 print(json.dumps(out))
+        elif mode == "subagent-stop":
+            block = run_subagent_stop(payload)
+            if block is not None:
+                print(json.dumps(block))
         elif mode == "stop":
             reason = run_stop(payload)
             if reason is not None:

@@ -78,10 +78,10 @@ def _startup_exit_code(cfg: Settings) -> object:
     return excinfo.value.code
 
 
-def test_lifespan_calls_bootstrap_exactly_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    calls: list[Settings] = []
+def _spy_bootstrap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[tuple[Settings, bool]]:
+    calls: list[tuple[Settings, bool]] = []
     real = users_service.bootstrap_admin_at_startup
 
     def _spy(
@@ -89,17 +89,37 @@ def test_lifespan_calls_bootstrap_exactly_once(
         *,
         connect: Callable[[Settings], sqlite3.Connection],
         hasher: PasswordHasher,
+        setup_pending: bool = False,
     ) -> users_service.BootstrapOutcome:
-        calls.append(cfg)
-        return real(cfg, connect=connect, hasher=hasher)
+        calls.append((cfg, setup_pending))
+        return real(cfg, connect=connect, hasher=hasher, setup_pending=setup_pending)
 
     monkeypatch.setattr(users_service, "bootstrap_admin_at_startup", _spy)
+    return calls
+
+
+def test_lifespan_calls_bootstrap_exactly_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _spy_bootstrap(monkeypatch)
     cfg = _settings(_migrated_url(tmp_path), "test")
 
     with TestClient(create_app(settings=cfg)) as client:
         assert client.get("/health").status_code == 200
 
-    assert calls == [cfg]
+    assert calls == [(cfg, False)]
+
+
+def test_lifespan_passes_setup_pending_when_setup_token_hash_is_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _spy_bootstrap(monkeypatch)
+    cfg = _settings(_migrated_url(tmp_path), "test", planner_setup_token_hash="ab" * 32)
+
+    with TestClient(create_app(settings=cfg)) as client:
+        assert client.get("/health").status_code == 200
+
+    assert calls == [(cfg, True)]
 
 
 def test_lifespan_bootstraps_admin_from_env(tmp_path: Path) -> None:

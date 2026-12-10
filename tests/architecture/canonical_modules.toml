@@ -37,18 +37,19 @@ symbol = "month_bounds"
 status = "exists"
 finding = "Q-003"
 epic = "E01"
-search = ["month_bounds", "end_of_month", "month_range", "shift_month"]
+search = ["month_bounds", "end_of_month", "month_range", "shift_month", "slot_index", "cycle_slot"]
 banned = ["*month_bounds*", "end_of_month", "_month_range", "*month_range*", "_shift_month"]
 
 [[row]]
 concept = "Recurring occurrence expansion"
-module = "services/recurring.py"
-symbol = "pending_occurrences"
+module = "services/occurrences.py"
+symbol = "list_occurrences"
 status = "exists"
+# services/recurring.py pending_occurrences and Today's Upcoming read list_occurrences (T-LU13).
 finding = "Q-002"
 epic = "E01"
 search = ["pending_occurrences", "generate_occurrences", "next_due"]
-banned = ["*occurrences_between*", "_expand_occurrences*"]
+banned = ["*occurrences_between*", "_expand_occurrences*", "_rule_occurrences", "_rule_items", "_all_rule_items", "_planned_items"]
 
 [[row]]
 concept = "Direction to sign"
@@ -194,13 +195,23 @@ banned = ["*setup_token*", "*setup_open*"]
 
 [[row]]
 concept = "Outbound mail (send one message)"
-module = "adapters/mail/noop.py"
-symbol = "NoopMailSender"
+module = "adapters/mail/scaleway_tem.py"
+symbol = "ScalewayTemMailSender"
 status = "exists"
 finding = "T-UR31"
 epic = "UR"
 search = ["MailSender", "MailMessage", "send_mail", "smtp", "email_enabled"]
 banned = ["*send_mail*", "*smtplib*"]
+
+[[row]]
+concept = "Invite email rendering"
+module = "adapters/mail/render.py"
+symbol = "JinjaInviteRenderer"
+status = "exists"
+finding = "T-IE14"
+epic = "IE"
+search = ["InviteMailRenderer", "RenderedMail", "invite.txt", "invite.html"]
+banned = ["*render_invite_mail*", "*invite_email_body*"]
 
 [[row]]
 concept = "Due-date status (in N days, due today, overdue) and override delta"
@@ -281,3 +292,53 @@ finding = "T-UR04b"
 epic = "UR"
 search = ["dialog_response", "saved_response", "removed_response", "invalid_dialog_response", "HX-Retarget"]
 banned = ["_dialog_response*", "_saved_response*", "_removed_response*"]
+
+[[row]]
+concept = "Fiscal / paycheck period (which period is it, next payday)"
+module = "services/pay_periods.py"
+symbol = "current_period"
+status = "exists"
+finding = "T-MT11"
+epic = "MT"
+search = ["fiscal_month_for", "resolve_period_start", "_anchor_due_on", "next_anchor_date"]
+banned = ["_anchor_due_on*", "_resolve_period_start*", "*fiscal_period*"]
+
+[[row]]
+concept = "Pay-period windows (forecast rows: successive paydays, calendar fallback)"
+module = "services/pay_periods.py"
+symbol = "pay_period_windows"
+status = "exists"
+finding = "T-MT11b"
+epic = "MT"
+search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_windows"]
+banned = ["_calendar_windows*", "_pay_windows*"]
+
+[[row]]
+concept = "Picked-month pay-period window (Plan budget spent and analytics hero)"
+module = "services/pay_periods.py"
+symbol = "picked_month_window"
+status = "exists"
+finding = "T-MT39"
+epic = "MT"
+search = ["picked_month_window", "anchor_day_for_picker", "clamp_day(picked"]
+banned = ["_picked_window*", "_month_window*"]
+
+[[row]]
+concept = "Netted remaining budget (Today's remaining, forecast PLANNED BUDGET)"
+module = "services/budget.py"
+symbol = "net_remaining_minor"
+status = "exists"
+finding = "T-MT14"
+epic = "MT"
+search = ["net_remaining_minor", "netted_remaining", "planned_budget_minor", "residual_budget"]
+banned = ["_residual_budget*", "*_netted_remaining*"]
+
+[[row]]
+concept = "Archived category rejected for a new pick (F1.6a)"
+module = "services/transactions.py"
+symbol = "check_category_active"
+status = "exists"
+finding = "T-MT32"
+epic = "MT"
+search = ["check_category_active", "category is archived", "archived category"]
+banned = ["*category_active*", "_reject_archived*"]

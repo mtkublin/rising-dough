@@ -146,6 +146,18 @@ def _frozen_clock(request: pytest.FixtureRequest) -> Iterator[None]:
         yield
 
 
+@pytest.fixture
+def pinned_default_clock() -> Iterator[None]:
+    """Pin the app clock to ``DEFAULT_TEST_NOW`` for a test whose fixtures hard-code dates.
+
+    Use it as ``pytestmark = pytest.mark.usefixtures("pinned_default_clock")``: the dates are
+    relative to that day, so the shifted-clock CI matrix must not move them.
+    """
+    instant = datetime.fromisoformat(DEFAULT_TEST_NOW.replace("Z", "+00:00"))
+    with clock.frozen(instant):
+        yield
+
+
 @pytest.fixture(scope="session")
 def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One fully migrated DB per pytest process (T-CS02); copy, never open it."""
@@ -165,6 +177,40 @@ def _suite_bcrypt_floor(monkeypatch: pytest.MonkeyPatch) -> None:
     ``tests/unit/test_config.py`` restores the real floor to assert it.
     """
     monkeypatch.setattr(config_module, "PRODUCTION_MIN_BCRYPT_ROUNDS", FAST_ROUNDS)
+
+
+# #411: a git hook (pre-commit) runs the suite with git's repository-local variables exported,
+# GIT_INDEX_FILE among them in a worktree. A test's scratch `git init` repo inherited them and
+# wrote its paths into the real index. The union of `git rev-parse --local-env-vars` lists.
+GIT_LOCAL_ENV_VARS = (
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_GRAFT_FILE",
+    "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_PREFIX",
+    "GIT_INTERNAL_SUPER_PREFIX",
+    "GIT_SHALLOW_FILE",
+    "GIT_COMMON_DIR",
+)
+
+
+def clear_git_local_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drop git's repository-local variables, so every ``git`` finds its repo from its cwd."""
+    for name in GIT_LOCAL_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    clear_git_local_env(monkeypatch)
 
 
 # T-Q312 (ADR-0065 amendment 2026-11-23): unsafe requests must be same-origin. Starlette's

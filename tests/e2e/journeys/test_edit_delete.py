@@ -13,6 +13,7 @@ from tests.ui_map.locator import Locator
 pytestmark = pytest.mark.e2e
 
 LEDGER = "/ledger?view={view}&date_from=2000-01-01&date_to=2099-12-31"
+UPCOMING = "/ledger?view=upcoming&all=1"
 
 
 def _menu_action(world: World, trigger: Locator, action: str) -> None:
@@ -94,7 +95,7 @@ def test_delete_transaction_then_undo_from_recently_deleted(world: World) -> Non
 
 def test_delete_planned_entry_then_undo(world: World) -> None:
     planned = world.planned(world.account(), world.category(), "25.00", "planned-delete-me")
-    world.goto(LEDGER.format(view="planned"))
+    world.goto(UPCOMING)
     world.page.on("dialog", lambda d: d.accept())
     _menu_action(world, ledger.planned_menu(planned), "delete")
 
@@ -110,5 +111,5 @@ def test_delete_planned_entry_then_undo(world: World) -> None:
         "SELECT 1 FROM planned_transactions WHERE id = ? AND deleted_at IS NULL", (planned,)
     )
     assert world.audit_ops("planned_transaction", planned) == ["create", "delete", "undelete"]
-    world.goto(LEDGER.format(view="planned"))
+    world.goto(UPCOMING)
     expect(world.find(ledger.planned_row(planned))).to_contain_text("planned-delete-me")

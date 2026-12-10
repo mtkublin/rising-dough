@@ -1,10 +1,8 @@
 """E2E: add recurring rule → add one-off planned → promote the planned row.
 
-Post-T-119 (ADR-0038): the Planned tab no longer surfaces virtual
-occurrences; recurring rules get their own promote-and-advance affordance
-under /ledger?view=recurring. This test now exercises the persisted
-planned promotion path only (recurring promotion lives in a dedicated
-e2e once T-122 ships the Ledger row actions).
+Ledger > Upcoming (T-LU15) lists planned items and rule occurrences together. This
+test exercises the persisted planned promotion path from its row (rule occurrences
+carry the same promote button; their dialog is covered elsewhere).
 """
 
 from __future__ import annotations
@@ -43,7 +41,7 @@ def test_recurring_rule_and_planned_promote_cycle(
     category_id = db_probe.category_id(db_path, "Rent")
 
     # Create a monthly recurring rule starting 2026-01-15 for 50.00. The rule
-    # surfaces only in the Recurring tab now (T-119).
+    # surfaces as rule rows of Upcoming.
     assert page.request.post(
         f"{base_url}/recurring",
         form={
@@ -55,12 +53,13 @@ def test_recurring_rule_and_planned_promote_cycle(
             "default_description": "rent",
         },
     ).ok
+    rule_id = db_probe.rule_id(db_path, "rent")
 
-    # Planned tab excludes virtual rows post-T-119.
-    page.goto(
-        f"{base_url}/ledger?view=planned&date_from=2026-01-01&date_to=2026-03-31",
-    )
-    expect(to_playwright(page, ledger.any_virtual_planned_row)).to_have_count(0)
+    # Upcoming lists the rule's occurrences as rule rows, never as planned rows.
+    upcoming = f"{base_url}/ledger?view=upcoming&all=1"
+    page.goto(upcoming)
+    expect(to_playwright(page, ledger.recurring_row(rule_id)).first).to_be_visible()
+    expect(to_playwright(page, ledger.any_planned_row)).to_have_count(0)
 
     # Create a one-off planned so promotion is a real router call.
     planned_resp = page.request.post(
@@ -77,9 +76,7 @@ def test_recurring_rule_and_planned_promote_cycle(
 
     # The persisted row shows in the Planned tab.
     planned_id = db_probe.planned_id(db_path, "one-off")
-    page.goto(
-        f"{base_url}/ledger?view=planned&date_from=2026-01-01&date_to=2026-03-31",
-    )
+    page.goto(upcoming)
     expect(to_playwright(page, ledger.planned_row(planned_id))).to_be_visible()
 
     # Promote through the row's promote dialog (link opens #modal-root, T-UR24), edited amount.

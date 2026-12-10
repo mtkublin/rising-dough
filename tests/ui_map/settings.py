@@ -23,6 +23,13 @@ category_slot = by_id(
     "settings-categories"
 )  # the list region that refetches on settings-categories-stale
 category_form = role("dialog", "category")  # the new / edit category dialog
+
+
+def category_usage_link(text: str) -> Locator:
+    """The "N planned" / "N rules" link of the edit dialog's locked-direction line."""
+    return role("link", text, exact=True).inside(category_form)
+
+
 category_name = label("name", exact=True)
 category_default_colour = label("default colour")
 category_expense = label("\u2193 expense")
@@ -78,6 +85,8 @@ invite_submit = role("button", "[ send invite ]").inside(create_invite_dialog)
 invite_email_error = by_id("iu-email-error")
 invite_link_dialog = role("dialog", "invite link")
 invite_link_value = by_id("invite-link-value")
+invite_mail_result = by_id("invite-mail-result")
+invite_copy_button = role("button", "copy", exact=True).inside(by_id("invite-link-box"))
 revoke_invite_dialog = role("alertdialog", "revoke the invite")
 revoke_invite_confirm = role("button", "revoke", exact=True).inside(revoke_invite_dialog)
 any_invite_row = by_id("invite-row-", prefix=True)

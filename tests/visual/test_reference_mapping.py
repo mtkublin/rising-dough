@@ -75,9 +75,9 @@ NEWENTRY_PAGES = set(NEWENTRY_RECIPES)
 
 
 def test_recurring_reference_uses_board_modifier() -> None:
-    assert modifiers_for("pages/ledger/recurring.html") == ("recurring-board",)
-    assert route_for("pages/ledger/recurring.html") == "/ledger?view=recurring"
-    assert modifiers_for("pages/ledger/planned.html") == ()
+    assert modifiers_for("pages/overlays/edit-recurring--fixed.html") == ("recurring-board",)
+    assert route_for("pages/overlays/edit-recurring--fixed.html") == "/ledger?view=upcoming"
+    assert modifiers_for("pages/overlays/edit-planned.html") == ()
     assert all(set(m) <= set(handoff_seed.MODIFIER_NAMES) for m in PAGE_MODIFIERS.values())
 
 
@@ -151,11 +151,11 @@ _BASES = {
     "edit-category": ("/settings", ("settings-categories",)),
     "archive-category": ("/settings", ("settings-categories",)),
     "new-category": ("/settings", ("settings-categories",)),
-    "edit-planned": ("/ledger?view=planned", ()),
-    "promote--planned": ("/ledger?view=planned", ()),
-    "edit-recurring--fixed": ("/ledger?view=recurring", ("recurring-board",)),
-    "promote--recurring": ("/ledger?view=recurring", ("recurring-board",)),
-    "override--occurrence": ("/ledger?view=recurring", ("recurring-board",)),
+    "edit-planned": ("/ledger?view=upcoming", ()),
+    "promote--planned": ("/ledger?view=upcoming", ()),
+    "edit-recurring--fixed": ("/ledger?view=upcoming", ("recurring-board",)),
+    "promote--recurring": ("/ledger?view=upcoming", ("recurring-board",)),
+    "override--occurrence": ("/ledger?view=upcoming", ("recurring-board",)),
     "override--budget-default": ("/plan", ()),
     "override--budget-month": ("/plan", ()),
     "edit-transaction": (LEDGER_BOARD, ()),
@@ -351,7 +351,6 @@ def test_every_page_is_mapped_or_listed_unmapped() -> None:
         ("pages/auth/reauth--error.html", "/auth/reauth", ("form-error",)),
         ("pages/today.html", "/today?amount=250.00", ()),
         ("pages/today--empty.html", "/today?amount=250.00", ("empty",)),
-        ("pages/overlays/row-menu--upcoming.html", "/today?amount=250.00", ()),
         ("pages/overlays/shortcuts.html", "/today?amount=250.00", ()),
         ("pages/accounts--empty.html", "/accounts", ("empty-accounts",)),
         ("pages/ledger/actual--empty.html", "/ledger", ("empty-ledger",)),
@@ -362,8 +361,6 @@ def test_every_page_is_mapped_or_listed_unmapped() -> None:
             LEDGER_BOARD + "&q=pizza",
             ("no-matches",),
         ),
-        ("pages/ledger/planned--empty.html", "/ledger?view=planned", ("empty-planned",)),
-        ("pages/ledger/recurring--empty.html", "/ledger?view=recurring", ("empty-recurring",)),
         ("pages/settings/categories.html", "/settings", ("settings-categories",)),
         ("pages/settings/preferences.html", "/settings?tab=prefs", ()),
         ("pages/settings/currency-fx.html", "/settings?tab=fx", ()),
@@ -572,11 +569,11 @@ def test_state_overlays_are_mapped_with_their_base_pages() -> None:
     assert set(STATE_RECIPES) == set(STATE_SOURCE) - {"override--remove"}
     for stem in ("edit-recurring--empty", "edit-recurring--incomplete", "edit-recurring--picking"):
         page = f"pages/overlays/{stem}.html"
-        assert route_for(page) == "/ledger?view=recurring"
+        assert route_for(page) == "/ledger?view=upcoming"
         assert modifiers_for(page) == ("recurring-board",)
         assert dialog_state_recipe(page) is STATE_RECIPES[stem]
     assert route_for("pages/overlays/edit-transaction--error.html") == LEDGER_BOARD
-    assert route_for("pages/overlays/override--remove.html") == "/ledger?view=recurring"
+    assert route_for("pages/overlays/override--remove.html") == "/ledger?view=upcoming"
     assert dialog_state_recipe("pages/overlays/override--remove.html") is None
     assert dialog_state_recipe("pages/today.html") is None
 

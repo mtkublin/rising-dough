@@ -7,6 +7,7 @@ description length, transit shape) before its one repository mutation; failures 
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import sqlite3
 
@@ -22,7 +23,8 @@ from budget_planner.domain.recurring import (
 )
 from budget_planner.repositories import categories as categories_repo, recurring as recurring_repo
 from budget_planner.services._promotion import ValidationError
-from budget_planner.services.transactions import check_transit_shape
+from budget_planner.services.recurring_skip import recompute_next_due
+from budget_planner.services.transactions import check_category_active, check_transit_shape
 
 
 def _validate_rule(
@@ -37,6 +39,7 @@ def _validate_rule(
     default_amount: int,
     description: str,
     day_of_month: int | None,
+    current_category_id: int | None = None,
 ) -> None:
     """Domain rules of a recurring rule; raises :class:`ValidationError` with the exact message."""
     if (bad := end_date_error(start_date, end_date)) is not None:
@@ -49,6 +52,7 @@ def _validate_rule(
         raise ValidationError(f"description {bad}")
     category = categories_repo.find_by_id(conn, user_id, category_id, include_deleted=True)
     if category is not None:
+        check_category_active(category, current_category_id=current_category_id)
         check_transit_shape(
             conn,
             user_id,
@@ -109,10 +113,44 @@ def create_rule(conn: sqlite3.Connection, user_id: int, data: NewRecurringRule) 
     return recurring_repo.create_rule(conn, user_id, data)
 
 
+def _schedule(rule: RecurringRule) -> tuple[object, ...]:
+    return (rule.cadence, rule.start_date, rule.end_date, rule.day_of_month, rule.month_of_year)
+
+
+def _reanchored(
+    conn: sqlite3.Connection, user_id: int, rule: RecurringRule, data: PatchRecurringRule
+) -> PatchRecurringRule:
+    """``data`` plus the ``next_due`` of the patched schedule when the schedule changed.
+
+    ``next_due`` becomes the first occurrence of the new schedule, searched from the first of
+    the month it pointed at, that is neither promoted (its cycle slot counts), linked nor
+    skipped; a schedule with none left ends the rule (F3.2, F3.8, T-MT46). An explicit
+    ``next_due`` in the patch, or an inactive rule, is left alone.
+    """
+    patched = dataclasses.replace(
+        rule,
+        cadence=rule.cadence if data.cadence is None else data.cadence,
+        start_date=rule.start_date if data.start_date is None else data.start_date,
+        end_date=_patched_end(rule, data),
+        day_of_month=rule.day_of_month if data.day_of_month is None else data.day_of_month,
+        month_of_year=rule.month_of_year if data.month_of_year is None else data.month_of_year,
+    )
+    if not rule.active or "next_due" in data.as_dict() or _schedule(rule) == _schedule(patched):
+        return data
+    floor = max(rule.next_due.replace(day=1), patched.start_date)
+    due = recompute_next_due(conn, user_id, patched, floor=floor)
+    if due is None:
+        return dataclasses.replace(data, active=False)
+    return dataclasses.replace(data, next_due=due)
+
+
 def update_rule(
     conn: sqlite3.Connection, user_id: int, rule_id: int, data: PatchRecurringRule
 ) -> RecurringRule:
-    """Patch a rule; the merged result must satisfy the creation rules."""
+    """Patch a rule; the merged result must satisfy the creation rules.
+
+    A schedule change re-anchors ``next_due`` in the same single mutation (one audit row).
+    """
     rule = recurring_repo.find_rule(conn, user_id, rule_id, include_deleted=True)
     if rule is not None:
         start = rule.start_date if data.start_date is None else data.start_date
@@ -136,13 +174,46 @@ def update_rule(
                 else data.default_description
             ),
             day_of_month=rule.day_of_month if data.day_of_month is None else data.day_of_month,
+            current_category_id=rule.category_id,
         )
+        data = _reanchored(conn, user_id, rule, data)
     return recurring_repo.update_rule(conn, user_id, rule_id, data)
 
 
 def deactivate_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
     """Mark a rule inactive (one repository mutation)."""
     return recurring_repo.deactivate_rule(conn, user_id, rule_id)
+
+
+def delete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> None:
+    """Soft-delete a rule with its audit row (one repository mutation); promoted entries stay."""
+    recurring_repo.soft_delete_rule(conn, user_id, rule_id)
+
+
+def undelete_rule(conn: sqlite3.Connection, user_id: int, rule_id: int) -> RecurringRule:
+    """Restore a soft-deleted rule (audit row; ``next_due`` untouched).
+
+    Raises ``LookupError`` for a missing, foreign or not-deleted rule.
+    """
+    rule = recurring_repo.find_rule(conn, user_id, rule_id, include_deleted=True)
+    if rule is None or rule.deleted_at is None:
+        raise LookupError(f"recurring_rule {rule_id} not found")
+    return recurring_repo.undelete_rule(conn, user_id, rule_id)
+
+
+def list_recently_deleted(
+    conn: sqlite3.Connection, user_id: int, *, days: int = 90, limit: int = 500
+) -> list[RecurringRule]:
+    """Rules soft-deleted within ``days``, newest first."""
+    return recurring_repo.list_recently_deleted(conn, user_id, days=days, limit=limit)
+
+
+def list_ended(conn: sqlite3.Connection, user_id: int) -> list[RecurringRule]:
+    """Stopped rules (inactive, not deleted), by stop date then id; no age cutoff."""
+    rules = recurring_repo.list_rules(conn, user_id)
+    return sorted(
+        (r for r in rules if not r.active), key=lambda r: (r.end_date or dt.date.max, r.id)
+    )
 
 
 def upsert_override(

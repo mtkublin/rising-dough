@@ -36,18 +36,16 @@ def db(_migrated: Settings) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def test_planned_tab_export_follows_its_filters(client: TestClient) -> None:
-    r = client.get("/ledger", params={"view": "planned", "q": "rent", "date_from": "2026-11-01"})
-    query = "date_from=2026-11-01&q=rent"
+def test_upcoming_export_follows_its_range_and_filters(client: TestClient) -> None:
+    r = client.get(
+        "/ledger",
+        params={"view": "upcoming", "from": "2026-11-01", "to": "2026-11-30", "q": "rent"},
+    )
+    query = "from=2026-11-01&to=2026-11-30&q=rent"
     assert ledger.export_hrefs(r.text) == {
-        "export as csv": f"/planned/export?{query}&format=csv",
-        "export as parquet": f"/planned/export?{query}&format=parquet",
+        "export as csv": f"/upcoming/export?{query}&format=csv",
+        "export as parquet": f"/upcoming/export?{query}&format=parquet",
     }
-
-
-def test_recurring_tab_has_no_export_menu(client: TestClient) -> None:
-    r = client.get("/ledger", params={"view": "recurring"})
-    assert not _html.exists(r.text, ledger.export_menu)
 
 
 def test_edit_dialog_credit_line_is_the_service_value_and_alerts_over_limit(

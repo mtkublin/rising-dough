@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import io
 import json
 import re
 import sqlite3
 from collections.abc import Iterator
 from datetime import date
 
-import pyarrow.parquet as pq
 import pytest
 from bs4 import Tag
 from fastapi.testclient import TestClient
@@ -91,8 +89,8 @@ def ctx(_migrated: Settings) -> dict[str, int]:
 
 
 def test_table_fragment(client: TestClient, ctx: dict[str, int]) -> None:
-    r = client.get("/planned/table")
-    assert _html.exists(r.text, ledger.view_table("planned"))
+    r = client.get("/planned/table")  # the legacy alias answers with the Upcoming region
+    assert _html.exists(r.text, ledger.view_table("upcoming"))
     # no page chrome: the only heading is the hero that refreshes out of band with the rows
     assert _html.count(r.text, ledger.heading) == 1
     assert _html.exists(r.text, ledger.heading.inside(ledger.schedule_hero))
@@ -118,14 +116,17 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         },
     )
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {
+    events = json.loads(r.headers["HX-Trigger"])
+    toast = events.pop("toast")
+    assert events == {
         "forecast-stale": True,
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
     }
+    assert toast["message"] == "planned \u00b7 x saved for sun 01 nov"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Planned entry saved"
     row = db.execute(
         "SELECT amount, description FROM planned_transactions ORDER BY id DESC LIMIT 1"
     ).fetchone()
@@ -512,23 +513,6 @@ def test_promote_already_promoted(
     assert _txn_count(db) == txns
 
 
-def test_export_csv(client: TestClient, ctx: dict[str, int]) -> None:
-    r = client.get("/planned/export?format=csv")
-    assert r.status_code == 200
-    assert r.headers["content-type"].startswith("text/csv")
-
-
-def test_export_parquet(client: TestClient, ctx: dict[str, int]) -> None:
-    # Explicit date window — ctx creates a planned on 2026-10-15 and the
-    # default window is "current calendar month" (services.planned.
-    # _default_window), which drops the fixture row once today rolls past
-    # Oct 2026.
-    r = client.get("/planned/export?format=parquet&date_from=2026-10-01&date_to=2026-10-31")
-    assert r.status_code == 200
-    tbl = pq.read_table(io.BytesIO(r.content))
-    assert tbl.num_rows >= 1
-
-
 def _planned_data(ctx: dict[str, int]) -> dict[str, str | int]:
     return {
         "operation_date": "2026-11-01",
@@ -558,7 +542,7 @@ def test_create_on_ledger_does_not_refresh_page(client: TestClient, ctx: dict[st
     r = client.post(
         "/planned",
         data=_planned_data(ctx),
-        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=planned"},
+        headers={"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"},
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
@@ -574,7 +558,7 @@ def test_new_form_posts_into_the_modal_root_not_the_planned_table(client: TestCl
 
 
 _ON_TODAY = {"HX-Request": "true", "HX-Current-URL": "http://testserver/today"}
-_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=planned"}
+_ON_LEDGER = {"HX-Request": "true", "HX-Current-URL": "http://testserver/ledger?view=upcoming"}
 
 
 def test_update_closes_the_dialog_from_any_page(

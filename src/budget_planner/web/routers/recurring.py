@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.domain.enums import OverrideState
@@ -15,19 +15,27 @@ from budget_planner.services import (
     accounts as accounts_service,
     recurring as recurring_svc,
     recurring_formula as formula_svc,
+    recurring_rules,
 )
 from budget_planner.services._promotion import UnsupportedDirectionError, ValidationError
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import recurring_forms as forms, recurring_views as views
+from budget_planner.web import form_responses, recurring_forms as forms, recurring_views as views
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, today_for
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, refresh_unless_on
-from budget_planner.web.params import parse_date, parse_int, query_date
-from budget_planner.web.paths import LEDGER_PATH
-from budget_planner.web.view_models import month_name
+from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.http_headers import HTML_MEDIA_TYPE
+from budget_planner.web.params import (
+    ParamError,
+    parse_date,
+    parse_int,
+    query_date,
+    required_query_date,
+)
+from budget_planner.web.paths import RECURRING_PATH
+from budget_planner.web.view_models import day_month_upper, month_name
 
-router = APIRouter(prefix="/recurring", tags=["recurring"])
+router = APIRouter(prefix=RECURRING_PATH, tags=["recurring"])
 
 
 @router.post("")
@@ -58,8 +66,8 @@ async def create_rule(
             errors=draft.errors,
         )
     valid = draft.valid
-    recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
-    return views.render_created(request)
+    rule = recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
+    return form_responses.created_rule_response(request, conn, user_id, rule)
 
 
 # ADR-0056 §4 live formula preview. Registered BEFORE `/{rule_id}` so FastAPI's
@@ -95,6 +103,28 @@ async def formula_preview(
         posting_category_id=posting_category_id,
     )
     return views.render_formula_result(request, result, target_ccy)
+
+
+@router.post("/{rule_id:int}/restore")
+def restore_rule(
+    rule_id: int,
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Undo a rule's soft-delete from Recently deleted (ADR-0019); ``next_due`` is untouched."""
+    try:
+        recurring_rules.undelete_rule(conn, user_id, rule_id)
+    except LookupError:
+        return not_found_response(request, "recurring rule", rule_id)
+    resp = Response(content="", media_type=HTML_MEDIA_TYPE)
+    trigger(
+        resp,
+        Event.FORECAST_STALE,
+        Event.LEDGER_STALE,
+        toast=toast_payload("success", "Rule restored"),
+    )
+    return resp
 
 
 @router.get("/{rule_id:int}/edit", response_class=HTMLResponse)
@@ -286,6 +316,9 @@ def promote_form(
     return views.render_promote_modal(request, conn, user_id, rule_id, fx)
 
 
+_SKIP_EVENTS = (Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE)
+
+
 @router.post("/{rule_id:int}/promote")
 def promote_submit(
     rule_id: int,
@@ -294,6 +327,7 @@ def promote_submit(
     operation_date: str = Form(""),
     amount: str = Form(""),
     description: str = Form(""),
+    occurrence_date: str = Query(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
     fx: FormulaFx = Depends(get_formula_fx),
@@ -301,6 +335,7 @@ def promote_submit(
     rule = recurring_svc.find_rule(conn, user_id, rule_id)
     if rule is None:
         return not_found_response(request, "rule", rule_id)
+    expected_due = parse_date(occurrence_date) or rule.next_due
     account = accounts_service.find_by_id(conn, user_id, rule.account_id, include_deleted=True)
     parsed = forms.parse_promote_input(operation_date, amount, account)
     posted = {"amount": amount, "operation_date": operation_date, "description": description}
@@ -314,9 +349,16 @@ def promote_submit(
         description=description or None,
     )
     try:
-        recurring_svc.promote_recurring(conn, user_id, rule_id, edits, fx=fx)
+        recurring_svc.promote_recurring(
+            conn, user_id, rule_id, edits, fx=fx, expected_due=expected_due
+        )
     except recurring_svc.RecurringNotFoundError:
         return not_found_response(request, "rule", rule_id)
+    except recurring_svc.StaleOccurrenceError:
+        # The dialog reloads for the rule's next occurrence: its promote button binds to that date.
+        return views.stale_promote_response(
+            request, conn, user_id, rule_id, fx, handled=expected_due
+        )
     except (
         recurring_svc.InactiveRecurringError,
         recurring_svc.CannotPromoteSkippedError,
@@ -327,35 +369,97 @@ def promote_submit(
         return views.render_promote_modal(
             request, conn, user_id, rule_id, fx, errors=errors, posted=posted
         )
-    response = saved_response(
-        request,
-        None,
-        {},
-        message="Recurring occurrence promoted",
-        events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
-    )
-    refresh_unless_on(request, response, LEDGER_PATH)
-    return response
+    return views.promoted_response(request)
 
 
 @router.post("/{rule_id:int}/skip-next")
 def skip_next(
     rule_id: int,
     request: Request,
+    occurrence_date: str = Query(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
     rule = recurring_svc.find_rule(conn, user_id, rule_id)
     if rule is None:
         return not_found_response(request, "rule", rule_id)
+    expected_due = parse_date(occurrence_date)
+    if expected_due is None:
+        return Response(status_code=422, content="occurrence_date is required")
     try:
-        recurring_svc.skip_and_advance(conn, user_id, rule_id)
+        recurring_svc.skip_and_advance(conn, user_id, rule_id, expected_due=expected_due)
+    except recurring_svc.StaleOccurrenceError:
+        return views.stale_skip_response(request, conn, user_id, rule_id, expected_due)
     except recurring_svc.InactiveRecurringError:
         return Response(status_code=422, content="rule is inactive")
+    except ValidationError as exc:
+        return Response(status_code=422, content=str(exc))
     return saved_response(
         request,
         None,
         {},
-        message="Next occurrence skipped",
+        message=f"Skipped {day_month_upper(expected_due, padded=True)}",
         events=(Event.LEDGER_STALE, Event.FORECAST_STALE, Event.BUDGET_STALE),
     )
+
+
+@router.post("/{rule_id:int}/skip")
+def skip_occurrence(
+    rule_id: int,
+    request: Request,
+    occurrence_date: str = Query(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Skip any occurrence of the rule (F3.6); the list refetches and the toast offers undo."""
+    occurrence = required_query_date("occurrence_date", occurrence_date)
+    try:
+        recurring_svc.skip_occurrence(conn, user_id, rule_id, occurrence)
+    except recurring_svc.RecurringNotFoundError:
+        return not_found_response(request, "rule", rule_id)
+    except (recurring_svc.InactiveRecurringError, ValidationError) as exc:
+        failure = str(exc) or "rule is inactive"
+    else:
+        failure = ""
+    if failure:
+        raise ParamError({"occurrence_date": failure})
+    response = Response(status_code=204)
+    trigger(
+        response,
+        *_SKIP_EVENTS,
+        toast=toast_payload(
+            "success",
+            f"Skipped {day_month_upper(occurrence, padded=True)}",
+            undo_url=f"{RECURRING_PATH}/{rule_id}/undo-skip?occurrence_date={occurrence.isoformat()}",
+        ),
+    )
+    return response
+
+
+@router.post("/{rule_id:int}/undo-skip")
+def undo_skip(
+    rule_id: int,
+    request: Request,
+    occurrence_date: str = Query(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Undo a skip (F3.6): the override row goes, ``next_due`` rewinds."""
+    occurrence = required_query_date("occurrence_date", occurrence_date)
+    try:
+        recurring_svc.undo_skip(conn, user_id, rule_id, occurrence)
+    except recurring_svc.RecurringNotFoundError:
+        return not_found_response(request, "rule", rule_id)
+    except (recurring_svc.InactiveRecurringError, ValidationError) as exc:
+        failure = str(exc) or "rule is inactive"
+    else:
+        failure = ""
+    if failure:
+        raise ParamError({"occurrence_date": failure})
+    response = Response(status_code=204)
+    trigger(
+        response,
+        *_SKIP_EVENTS,
+        toast=toast_payload("success", "Skip undone"),
+    )
+    return response

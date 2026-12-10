@@ -10,7 +10,7 @@ How a new designer handoff page becomes a tested app page. Facts only; each has 
 - `tests/ui_map/` holds one module per surface with semantic names mapped to locators. Locator order: ARIA role and accessible name, `<label>`, documented `id`, `data-testid` only where those are ambiguous; CSS class selectors are not allowed. Playwright and the server-side HTML adapter (`tests/ui_map/_html.py`) share it (ADR-0106 §2).
 - Migrating a surface means changing its UI-map module to the new markup first (red), then the templates (green); no test body changes (ADR-0106 §2).
 - `tests/e2e/test_crawl.py` visits every page route on a seeded scratch DB, activates every link, button, `hx-get`, `hx-post`, menu item and dialog trigger (destructive ones only on a per-test fresh DB copy), and asserts: no 4xx/5xx, no console errors, no failed requests, no duplicate ids, no horizontal scroll at 375 and 1440, and that the control did something. The discovered inventory is committed as `tests/e2e/crawl_inventory.json`; a diff there is reviewed as a UI change (ADR-0106 §3).
-- Journeys use only UI-map names and run on Chromium in CI; Firefox and WebKit run in `just test-e2e-browsers` and the advisory `e2e-browsers` job. The harness never touches `data/budget.sqlite` (ADR-0106 §4, consequences).
+- Journeys use only UI-map names and run on Chromium in CI; Firefox and WebKit run in `just test-e2e-browsers` and the required `e2e-browsers` job (in `pr-gate`'s `needs`, frontend PRs). The harness never touches `data/budget.sqlite` (ADR-0106 §4, consequences).
 - A handoff feature with no app counterpart, and an app feature with no handoff page, are open decisions listed in the parity inventory, each needing a requirement first (ADR-0106 §5).
 - An unknown route answers 404 with the HTML error page when `Accept` contains `text/html` and the request is not HTMX; every other caller, and every explicit `detail`, gets the JSON `{"detail": "Not Found"}` (`handle_http_exception` in `web/errors.py`; ADR-0106 amendment 2026-11-25, Q12).
 - Visual parity (amendment 2026-11-22) is superseded: the regression reference is the accepted app UI (below, ADR-0154); the handoff data parity, strict tolerance and same-renderer rules live on in "Handoff comparison rules".
@@ -39,19 +39,19 @@ Locators come from `tests/ui_map/locator.py` (`role`, `label`, `by_id`, `testid`
 - Journeys call `journey.ui("today")` (or `tests.ui_map.target.surface(name, target)`), so `today.<name>` resolves on either target.
 - Run: `uv run pytest --target=mockup tests/e2e/test_today_journey.py` against the handoff, the same file without the flag against the app. Handoff-only flows (for example the promote overlay) skip on `--target=app` with a reason.
 - When the redesign lands, the app module takes the mockup definitions and the variant under `tests/ui_map/mockup/` is deleted.
-- E2e runs on GitHub (`.github/workflows/e2e.yml`, pinned Playwright container) on every PR and branch push; local runs are optional (CLAUDE.md).
+- E2e runs on GitHub (`.github/workflows/e2e.yml`, pinned Playwright container) inside `pr.yml` on every PR (item branches get no runs); local runs are optional (CLAUDE.md).
 
 ## Visual baselines
 
 - Since ADR-0154 (done in T-UR65) the regression reference is the accepted app UI, not the handoff: `tests/visual/__snapshots__/<case>.<width>.<theme>.png`, 30 cases (`tests/visual/snapshot_routes.py`) x 1440/1024/375 x light/dark.
 - Data: the handoff base seed (`tests/visual/handoff_seed.py`) on the frozen-clock server (`tests/visual/frozen_server.py`, 2026-10-31).
-- Baselines are made only by `visual.yml` `workflow_dispatch` with `update_baselines=true`, in the pinned container, Linux only (ADR-0027). The run uploads the `visual-baselines` artifact and never commits; an agent downloads it and commits the PNGs in a normal PR. No local-host baselines. `just visual` compares in docker; `just visual-update` regenerates.
+- Baselines are made only by `visual.yml` `workflow_dispatch` with `update_baselines=true` on a work branch (an agent or the orchestrator may dispatch it, [ADR-0179](../adr/0179-fewer-operator-stops-handoffs-baselines-releases.md) §3), in the pinned container, Linux only (ADR-0027). The run uploads the `visual-baselines` artifact and never commits; an agent downloads it and commits the PNGs in a normal PR. No local-host baselines. `just visual` compares in docker; `just visual-update` regenerates.
 - The per-PR `visual` job compares each case (tolerance `MAX_DIFF_PIXEL_RATIO = 0.001` in `tests/visual/test_snapshots.py`); `visual-gate` is the required check. Run locally with `-m visual` (default addopts deselect it).
 - The handoff-vs-app comparison is retired. Kept as a manual tool for a new designer delivery: `just visual-reference [surface]` renders the overlaid handoff (`tests/visual/handoff.py`, `handoff_overlay.toml`, `overlay.py`) for side-by-side review.
 - Baselines become the app's own screenshots only on operator acceptance of the UI, recorded in the operator decisions; before that ADR-0147 stands (ADR-0154 §1, done).
 - One per-PR visual job: `visual` (path-filtered by `changes`); no second required visual check is added (ADR-0154 §3, §6). The six-shard `reference` job and the `xfail` table of intended differences are gone (ADR-0154 §4).
 - The accepted baselines root `tests/visual/__snapshots__/` is an allowed new root for the old-frontend removal guard (`tests/architecture/test_old_frontend_removed.py`); the `deleted` ledger rows still fail if an old file reappears (ADR-0154 amendment 2026-11-28).
-- A deliberate visual change needs an operator-dispatched baseline update and the baseline commit in the same PR, so reviewers see the image diff (ADR-0154 consequences).
+- A deliberate visual change needs a baseline update and the baseline commit in the same PR, so reviewers see the image diff (ADR-0154 consequences).
 - Details and history: `tests/visual/README.md`.
 
 ## Handoff comparison rules (ADR-0147, frozen; current rules)
@@ -75,8 +75,8 @@ Any change to templates, CSS, breakpoints or HTMX swap targets is checked with t
 
 ## New handoff, in order
 
-1. Drop the handoff under `docs/design/<name>/` with a `.sha256` (PR #59 brings more).
+1. Drop the handoff under `docs/design/<name>/` with a `.sha256` (new packages follow `docs/design/handoff-template.md`, ADR-0155).
 2. Write the requirement and any ADR (CLAUDE.md change policy).
 3. Mockup variant, mockup route map, journey on `--target=mockup`.
 4. Build the app page; run the same journey on `--target=app`.
-5. Visual audit; operator dispatches `visual.yml` with `update_baselines=true`; commit the artifact.
+5. Visual audit; dispatch `visual.yml` with `update_baselines=true` on the work branch; commit the artifact.

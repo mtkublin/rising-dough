@@ -34,23 +34,18 @@ from budget_planner.domain.enums import Direction
 from budget_planner.domain.money import round_div
 from budget_planner.domain.periods import (
     MONTHS_IN_YEAR,
-    PeriodWindow,
-    clamp_day,
     month_bounds,
     next_month_start,
     shift_month,
-    window_label_month,
 )
 from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.repositories import (
     budgets as budgets_repo,
-    recurring as recurring_repo,
     transactions as transactions_repo,
 )
 from budget_planner.services import (
     categories as categories_svc,
     fx as fx_svc,
-    income as income_svc,
     preferences as preferences_svc,
     recurring as recurring_svc,
 )
@@ -59,6 +54,12 @@ from budget_planner.services.budget_lines import (
     CategoryBudgetLine,
     CategorySums,
     build_budget_lines,
+)
+from budget_planner.services.pay_periods import (
+    PickerMonth,
+    picked_month_window,
+    resolve_anchor,
+    resolve_period_start,
 )
 from budget_planner.services.recurring_formula import formula_fx_for
 
@@ -318,117 +319,6 @@ def committed_split_in_window(
     return budgeted, unbudgeted
 
 
-def _resolve_anchor(
-    conn: sqlite3.Connection,
-    user_id: int,
-    today: date,
-    budgeted_total: int,
-    fallback_end: date,
-) -> tuple[str | None, date]:
-    """Return (anchor_name, next_income_date) for the daily-spend math.
-
-    ``next_income_date`` is the exclusive end of the period (ADR-0138).
-    Zero-budget months and missing/stale anchors fall back to
-    ``fallback_end``, the first day of the next month (half-open window).
-    Pulled out of ``month_summary`` to keep its statement count under PLR0915.
-    """
-    if budgeted_total == 0:
-        return None, fallback_end
-    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    if anchor is None:
-        return None, fallback_end
-    hit = income_svc.next_anchor_date(conn, user_id, anchor.id, after=today)
-    if hit is None:
-        return None, fallback_end
-    return anchor.name, hit
-
-
-def fiscal_month_for(conn: sqlite3.Connection, user_id: int, today: date) -> tuple[int, int]:
-    """Return the ``(year, month)`` label of the cycle containing ``today``.
-
-    ADR-0138: the period starts at the most recent landed anchor income and is
-    labelled by the calendar month holding most of its days (tie: later month).
-    """
-    anchor_category = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    if anchor_category is None:
-        return today.year, today.month
-    rows = transactions_repo.list_filtered(
-        conn,
-        user_id,
-        TransactionFilter(
-            live_accounts_only=True,
-            date_to=today,
-            category_ids=(anchor_category.id,),
-            directions=(Direction.INCOME,),
-        ),
-    )
-    if not rows:
-        return today.year, today.month
-    start = max(row.operation_date for row in rows)
-    end = income_svc.next_anchor_date(conn, user_id, anchor_category.id, after=start)
-    if end is None:
-        end = clamp_day(*shift_month(start.year, start.month, 1), start.day)
-    return window_label_month(PeriodWindow(start=start, end=end))
-
-
-def _anchor_due_on(conn: sqlite3.Connection, user_id: int, anchor: Category, day: date) -> bool:
-    """Return True when the anchor income is scheduled for ``day`` (payday)."""
-    hit = income_svc.next_anchor_date(conn, user_id, anchor.id, after=day - dt.timedelta(days=1))
-    return hit == day
-
-
-def _resolve_period_start(
-    conn: sqlite3.Connection,
-    user_id: int,
-    *,
-    today: date,
-    year: int,
-    month: int,
-    anchor_category: Category | None,
-) -> date:
-    """Return the start of the paycheck window for per-category ``spent_minor``.
-
-    ADR-0041: the budget "period" is ``[last_anchor_date, today]`` where
-    ``last_anchor_date`` is the operation date of the most recent **promoted**
-    (actual) transaction in the anchor category with ``operation_date <= today``.
-    Falls back to ``date(year, month, 1)`` when the anchor is unset or has no
-    prior landed row. Planned/virtual recurring rows deliberately do not count —
-    only money that has actually landed resets the window.
-    """
-    month_start = date(year, month, 1)
-    if anchor_category is None:
-        return month_start
-    if _anchor_due_on(conn, user_id, anchor_category, today):
-        return today  # payday opens the new period (ADR-0138, OQ-14)
-    rows = transactions_repo.list_filtered(
-        conn,
-        user_id,
-        TransactionFilter(
-            live_accounts_only=True,
-            date_to=today,
-            category_ids=(anchor_category.id,),
-            directions=(Direction.INCOME,),
-        ),
-    )
-    if not rows:
-        return month_start
-    # Repo defaults to ASC on operation_date; take max() for clarity rather
-    # than relying on the sort direction.
-    return max(row.operation_date for row in rows)
-
-
-def resolve_period_start(conn: sqlite3.Connection, user_id: int, today: date) -> date:
-    """Public period-start resolution for ``today`` (ADR-0041, ADR-0089).
-
-    Last landed income-anchor transaction ``<= today``; else the 1st of
-    ``today``'s month. Same logic as the budget's private resolver.
-    """
-    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    return _resolve_period_start(
-        conn, user_id, today=today, year=today.year, month=today.month, anchor_category=anchor
-    )
-
-
 def month_summary(
     conn: sqlite3.Connection,
     user_id: int,
@@ -458,7 +348,7 @@ def month_summary(
     budgeted_total = sum(amount or 0 for amount in budgets_by_cat.values())
     period = _summary_period(ctx, budgeted_total, period_window)
     lines = build_budget_lines(cats, budgets_by_cat, _category_sums(ctx, period))
-    anchor_category_name, next_income_date = _resolve_anchor(
+    anchor_category_name, next_income_date = resolve_anchor(
         conn, user_id, today, budgeted_total, next_month_start(year, month)
     )
     days_until_next_income = max((next_income_date - today).days, 1)
@@ -501,15 +391,9 @@ def _summary_period(
         return period_window
     if budgeted_total == 0:
         return date(ctx.year, ctx.month, 1), ctx.today
-    anchor_category = preferences_svc.resolve_income_anchor_category(ctx.conn, ctx.user_id)
-    start = _resolve_period_start(
-        ctx.conn,
-        ctx.user_id,
-        today=ctx.today,
-        year=ctx.year,
-        month=ctx.month,
-        anchor_category=anchor_category,
-    )
+    if preferences_svc.resolve_income_anchor_category(ctx.conn, ctx.user_id) is None:
+        return date(ctx.year, ctx.month, 1), ctx.today
+    start = resolve_period_start(ctx.conn, ctx.user_id, ctx.today)
     return start, ctx.today
 
 
@@ -576,79 +460,36 @@ def _month_totals(
         budgeted_minor=budgeted_total,
         spent_minor=sum(line.spent_minor for line in lines if line.budgeted_minor is not None),
         committed_minor=committed,
-        remaining_minor=sum(line.remaining_minor or 0 for line in lines) - committed,
+        remaining_minor=net_remaining_minor(
+            sum(line.remaining_minor or 0 for line in lines), committed
+        ),
         unbudgeted_committed_minor=unbudgeted_committed,
     )
 
 
-@dataclass(frozen=True, slots=True)
-class PickerMonth:
-    """The month selected on the Plan page plus its neighbours (ADR-0064)."""
-
-    year: int
-    month: int
-    fiscal_year: int
-    fiscal_month: int
-    prev_year: int
-    prev_month: int
-    next_year: int
-    next_month: int
-
-    @property
-    def is_fiscal(self) -> bool:
-        """Return True when the selection is the current fiscal cycle."""
-        return (self.year, self.month) == (self.fiscal_year, self.fiscal_month)
+def net_remaining_minor(unspent_minor: int, committed_minor: int) -> int:
+    """Netted rule core (may be < 0): Today's ``remaining_minor``; forecast rows floor it (#405)."""
+    return unspent_minor - committed_minor
 
 
-def _parse_picker_month(
-    year_raw: str | None, month_raw: str | None, fallback: tuple[int, int]
-) -> tuple[int, int]:
-    if not year_raw and not month_raw:
-        return fallback
-    try:
-        year = int(year_raw) if year_raw else fallback[0]
-        month = int(month_raw) if month_raw else fallback[1]
-    except ValueError:
-        return fallback
-    if not 1 <= month <= MONTHS_IN_YEAR or not date.min.year <= year <= date.max.year:
-        return fallback
-    return year, month
+def planned_budget_minor(remaining_minor: int) -> int:
+    """A forecast row's PLANNED BUDGET: the netted remaining, floored at zero (total only)."""
+    return max(remaining_minor, 0)
 
 
-def resolve_picker_month(
-    conn: sqlite3.Connection,
-    user_id: int,
-    today: date,
-    *,
-    year_raw: str | None = None,
-    month_raw: str | None = None,
-) -> PickerMonth:
-    """Resolve the Plan page month: raw ``?year=&month=`` override, else the fiscal cycle."""
-    fiscal = fiscal_month_for(conn, user_id, today)
-    year, month = _parse_picker_month(year_raw, month_raw, fiscal)
-    prev_year, prev_month = shift_month(year, month, -1)
-    next_year, next_month = shift_month(year, month, 1)
-    return PickerMonth(
-        year=year,
-        month=month,
-        fiscal_year=fiscal[0],
-        fiscal_month=fiscal[1],
-        prev_year=prev_year,
-        prev_month=prev_month,
-        next_year=next_year,
-        next_month=next_month,
+def netted_remaining_minor(
+    budget_by_cat: Mapping[int, int | None],
+    spent_by_cat: Mapping[int, int],
+    committed_by_cat: Mapping[int, int],
+) -> int:
+    """One window's PLANNED BUDGET: ``max(sum(budget - spent - committed), 0)``, budgeted cats."""
+    budgeted = [(cat_id, amount) for cat_id, amount in budget_by_cat.items() if amount is not None]
+    return planned_budget_minor(
+        net_remaining_minor(
+            sum(amount - spent_by_cat.get(cat_id, 0) for cat_id, amount in budgeted),
+            sum(committed_by_cat.get(cat_id, 0) for cat_id, _ in budgeted),
+        )
     )
-
-
-def _anchor_day_for_picker(conn: sqlite3.Connection, user_id: int) -> int:
-    """Return the day of month the anchor income recurs on (1 when no monthly rule)."""
-    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
-    if anchor is None:
-        return 1
-    for rule in recurring_repo.list_rules(conn, user_id, active_only=True):
-        if rule.category_id == anchor.id and rule.day_of_month:
-            return max(1, rule.day_of_month)
-    return 1
 
 
 def month_summary_for_picker(
@@ -665,7 +506,7 @@ def month_summary_for_picker(
     The fiscal cycle uses the live anchor-window math. Any other month is
     shown over ``[anchor_day(month), anchor_day(month+1))`` with the day
     clamped per month (never capped at 28), committed zeroed (future: nothing
-    scheduled; past: already actuals) and spent clamped to that calendar month.
+    scheduled; past: already actuals) and spent summed over that same window (F4.6a).
     """
     year, month = picked.year, picked.month
     summarise = functools.partial(
@@ -679,14 +520,10 @@ def month_summary_for_picker(
     )
     if picked.is_fiscal:
         return summarise(today=today)
-    month_first, month_last = month_bounds(year, month)
+    month_last = month_bounds(year, month)[1]
     ref = today.replace(year=year, month=month, day=min(today.day, month_last.day))
-    summary = summarise(today=ref, period_window=(month_first, month_last))
-    anchor_day = _anchor_day_for_picker(conn, user_id)
-    window = PeriodWindow(
-        start=clamp_day(year, month, anchor_day),
-        end=clamp_day(picked.next_year, picked.next_month, anchor_day),
-    )
+    window = picked_month_window(conn, user_id, picked)
+    summary = summarise(today=ref, period_window=(window.start, window.last_day))
     days_left = window.length_days if window.end > today else 0
     totals = dataclasses.replace(
         summary.totals,
@@ -782,18 +619,14 @@ __all__ = [
     "CategoryBudgetLine",
     "MonthSummary",
     "MonthTotals",
-    "PickerMonth",
     "YearlyCell",
     "YearlyRow",
     "committed_in_window",
     "committed_split_in_window",
-    "fiscal_month_for",
     "month_summary",
     "month_summary_for_picker",
     "pick_tier",
     "resolve_budget",
-    "resolve_period_start",
-    "resolve_picker_month",
     "yearly_grid",
     "yearly_grid_totals",
 ]

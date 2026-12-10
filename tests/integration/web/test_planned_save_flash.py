@@ -55,9 +55,10 @@ def test_planned_save_answers_with_the_flash_and_no_reload(
     )
     assert r.status_code == 200
     assert "HX-Refresh" not in r.headers
-    flash = _html.resolve_one(r.text, rd_shell.flash_saved)
-    assert "Planned entry saved" in flash.get_text()
+    assert not _html.exists(r.text, rd_shell.flash_saved)
     events = json.loads(r.headers["HX-Trigger"])
+    assert events["toast"]["message"] == "planned \u00b7 flash-check saved for tue 01 dec"
+    assert events["toast"]["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
     assert events["forecast-stale"] is True
     assert events["ledger-stale"] is True
     row = db.execute(

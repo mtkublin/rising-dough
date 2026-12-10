@@ -19,7 +19,7 @@ def _cases() -> list[tuple[str, str, Locator]]:
     planned = d.planned_dialog("Car")
     fixed = d.recurring_dialog("Fixed Costs")
     formula = d.recurring_dialog("Taxes")
-    occurrence = d.occurrence_dialog("Fixed Costs")
+    occurrence = d.occurrence_dialog("Taxes")
     removal = d.remove_dialog()
     return [
         ("edit-planned", "planned_dialog", planned),

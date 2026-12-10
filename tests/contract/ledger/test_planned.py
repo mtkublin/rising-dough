@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import io
 import re
 from datetime import timedelta
 
-import pyarrow.parquet as pq
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -16,8 +15,10 @@ from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.repositories import planned as planned_repo
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import USER_ID, audit_ops, hx_events, query, scalar
-from tests.ui_map import _html, errors, ledger, rd_shell as shell
+from tests.ui_map import _html, ledger, rd_shell as shell
 from tests.ui_map.locator import by_id, role
+
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 
 Ids = dict[str, int]
 HTMX = {"HX-Request": "true"}
@@ -68,11 +69,14 @@ def test_create_persists_audits_and_signals(
 ) -> None:
     r = client.post("/planned", data=_form(seeded))
     assert r.status_code == 200
-    assert hx_events(r) == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    events = hx_events(r)
+    toast = events.pop("toast")
+    assert events == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    assert toast["message"] == "planned \u00b7 contract planned saved for sun 01 nov"
+    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
     assert "HX-Reswap" not in r.headers
     assert "HX-Refresh" not in r.headers
     assert _html.text_of(r.text, shell.modal_root) == ""
-    assert _html.all_text(r.text, errors.status) == "● Planned entry saved"
     new_id = scalar(_migrated, "SELECT MAX(id) FROM planned_transactions")
     assert new_id != seeded["pl"]
     assert (
@@ -279,15 +283,3 @@ def test_batch_promote_due_with_nothing_due_is_a_noop_toast(
         "promoted_txn_ids": [],
         "promoted_planned_ids": [],
     }
-
-
-@covers("GET /planned/export")
-def test_export_csv_and_parquet(client: TestClient, seeded: Ids) -> None:
-    csv = client.get("/planned/export", params={"date_from": "2000-01-01", "date_to": "2100-01-01"})
-    assert csv.status_code == 200
-    assert csv.headers["content-type"].startswith("text/csv")
-    assert csv.headers["content-disposition"].startswith('attachment; filename="planned_')
-    assert "seed planned" in csv.text
-    resp = client.get("/planned/export", params={"format": "parquet", "scope": "unpromoted"})
-    assert resp.headers["content-type"] == "application/vnd.apache.parquet"
-    assert isinstance(pq.read_table(io.BytesIO(resp.content)).num_rows, int)

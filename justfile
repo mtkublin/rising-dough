@@ -50,15 +50,9 @@ dev *args:
     uv run uvicorn budget_planner.web.app:app \
       --reload --host 127.0.0.1 --port 8000
 
-# Shortcut for the demo DB. Run `just demo-build` first to materialize it.
+# Shortcut for the anonymized, tracked demo DB (data/demo.sqlite).
 dev-demo:
     just dev --db=data/demo.sqlite
-
-# (Re)build the anonymized demo DB from the prod DB. Non-destructive to
-# prod — reads data/budget.sqlite, writes data/demo.sqlite.
-demo-build:
-    uv run python data/scripts/build_demo_db.py \
-      --from data/budget.sqlite --to data/demo.sqlite --force
 
 # ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
@@ -139,6 +133,13 @@ typecheck:
 test:
     uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup
 
+# One shard (K of N, 1-based) of the non-e2e suite as CI runs it (T-CS29): pytest-split
+# over .test_durations, xdist inside, coverage data only (COVERAGE_FILE names it; the CI
+# `coverage` job combines the shards and enforces fail_under). Refresh the durations with
+# `gh workflow run ci.yml -f store_durations=true`.
+test-shard N K:
+    uv run pytest -n "${PYTEST_WORKERS:-auto}" --dist loadgroup --splits {{N}} --group {{K}} --splitting-algorithm least_duration --override-ini="addopts=-ra --strict-config --strict-markers --cov=src/budget_planner" --cov-report= --cov-fail-under=0 -m "not visual and not smoke"
+
 # --- mutation testing + guards (ADR-0131, ADR-0130) --------------------------
 
 # Mutation run over domain + services (advisory, never a gate). 20-35 min: run
@@ -165,9 +166,53 @@ merge-item ID MSG:
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
+# The only definition of green for a sha (T-OR10): all checks concluded, required ones succeeded, advisory ones succeeded or waived with a reason.
+# just pr-green <sha> [--pr N] [--base <sha>] [--waivers waivers.toml] [--required NAME]
+pr-green SHA *FLAGS:
+    uv run python scripts/ci/pr_green.py {{SHA}} {{FLAGS}}
+
+# Refuses unsafe drill dispatches (T-OR11): drill group busy, PR head != branch tip, pr-green not PASS. Prints the dispatch command; --yes dispatches (operator go, ADR-0099).
+# just drill-gate <pr> [--mode explore] [--yes]
+drill-gate PR *FLAGS:
+    uv run python scripts/ci/drill_gate.py {{PR}} {{FLAGS}}
+
+# Cancels a run unless an apply/teardown step is in progress (T-OR12, ADR-0099); the only way to cancel from an agent session.
+# just run-cancel <run id>
+run-cancel RUN:
+    uv run python scripts/ci/run_cancel.py {{RUN}}
+
+# Executable Definition of Done for a handoff package (ADR-0155 §4, T-DW04).
+# just check-handoff docs/design/<name> [--render] [--parity <refs> [--canvas <dir>]] [--write-manifest]
+check-handoff DIR *FLAGS:
+    uv run python scripts/ci/check_handoff.py "{{DIR}}" {{FLAGS}}
+
+# Invite email preview (T-IE18): writes invite.txt/.html/.eml to OUT (default build/mail-preview); --check compares with the design package.
+mail-preview *ARGS:
+    uv run python scripts/mail_preview.py {{ARGS}}
+
+# Mechanical half of the UI review on the branch diff (ADR-0175 §3, T-DW11): colours, lengths, tokens, hints, layers.
+check-ui BASE="":
+    uv run python scripts/ci/check_ui.py {{ if BASE == "" { "" } else { "--base " + BASE } }}
+
+# Regenerate docs/design/system/project/tokens.json from the base tokens.css (ADR-0155 §1, T-DW02); --check fails when stale.
+design-system *FLAGS:
+    uv run python scripts/design_system.py {{FLAGS}}
+
 # Issue definition of ready (ADR-0156 docs-diet draft, T-DD10).
 issue-check N:
     uv run python scripts/issues/check_issue.py {{N}}
+
+# Orchestrator run ledger: item/question/decision/status (T-OR14).
+orch *ARGS:
+    uv run python scripts/orch/ledger.py {{ARGS}}
+
+# Run header for an item brief; fails when the issue fails the DoR (T-OR17).
+orch-brief *ARGS:
+    uv run python scripts/orch/brief.py {{ARGS}}
+
+# Orchestrator run watcher, the one heartbeat: exits on a CI change or after 30 min (T-OR15).
+orch-watch *ARGS:
+    uv run python scripts/orch/watch.py {{ARGS}}
 
 # Issue lifecycle move with gate and evidence comment (ADR-0156 docs-diet draft, T-DD10).
 issue-move N STATE *ARGS:
@@ -296,6 +341,20 @@ set-password *args:
     esac
     uv run python -m budget_planner.cli.set_password {{args}}
 
+# Copy a source DB user's data (passed via --source, e.g. data/demo.sqlite) to an EXISTING, EMPTY user
+# (T-MT04, ADR-0099 amendment; runbook docs/reference/runbooks/demo-user-seed.md).
+# `--db=<path>` is REQUIRED: there is no default DB, so this never hits prod by accident.
+# Add `--dry-run` first. Example:
+#   just seed-demo-user --db=/tmp/scratch.sqlite --source=data/demo.sqlite --email=demo@example.com --dry-run
+seed-demo-user *args:
+    #!/usr/bin/env bash
+    set -eu
+    case " {{args}} " in
+      *" --db="*|*" --db "*) ;;
+      *) echo "[seed-demo-user] --db=<path> is required (no default DB)" >&2; exit 2 ;;
+    esac
+    uv run python -m budget_planner.db.demo_seed {{args}}
+
 # --- container -------------------------------------------------------------
 
 # Build the production OCI image locally (multi-stage, non-root). See T-D10
@@ -395,3 +454,7 @@ tf-plan-safe env:
 # Assign ADR numbers at merge: rename docs/adr/NNNN-*.md to the next free number. Pass --dry-run to plan.
 adr-number *ARGS:
     uv run python scripts/adr_number.py {{ARGS}}
+
+# Regenerate .test_durations (ci.yml artifact) and tests/e2e/shard_weights.json (shard logs) of a run (T-CR08).
+shard-data RUN_ID *ARGS:
+    uv run python scripts/ci/sharding_data.py {{RUN_ID}} {{ARGS}}

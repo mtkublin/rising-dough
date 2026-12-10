@@ -14,6 +14,7 @@ from __future__ import annotations
 import sqlite3
 
 from budget_planner.domain.accounts import Account
+from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.limits import DESCRIPTION_MAX_LENGTH, length_error
 from budget_planner.domain.planned import PatchPlannedTransaction, PlannedTransaction
@@ -102,6 +103,12 @@ def transit_shape_error(
     return None
 
 
+def check_category_active(category: Category, *, current_category_id: int | None = None) -> None:
+    """Reject an archived category for a new pick (F1.6a); the row's own current one stays valid."""
+    if category.deleted_at is not None and category.id != current_category_id:
+        raise ValidationError("category_id: category is archived")
+
+
 def validate_entry(
     conn: sqlite3.Connection,
     user_id: int,
@@ -111,10 +118,12 @@ def validate_entry(
     dest_account_id: int | None,
     amount: int,
     description: str,
+    current_category_id: int | None = None,
 ) -> None:
     """Domain rules shared by transaction and planned writes (raises :class:`ValidationError`).
 
-    Description length, a positive amount (adjustments are stored signed), and the transit shape.
+    Description length, a positive amount (adjustments are stored signed), the transit shape,
+    and no archived category unless it is the row's ``current_category_id`` (F1.6a).
     A category that is not the caller's is left to the repository's ownership check.
     """
     if (too_long := length_error(description, maximum=DESCRIPTION_MAX_LENGTH)) is not None:
@@ -122,6 +131,7 @@ def validate_entry(
     category = categories_repo.find_by_id(conn, user_id, category_id, include_deleted=True)
     if category is None:
         return
+    check_category_active(category, current_category_id=current_category_id)
     if category.direction is not Direction.ADJUSTMENT and amount <= 0:
         raise ValidationError("amount must be positive")
     check_transit_shape(
@@ -155,6 +165,7 @@ def validate_patched_entry(
         ),
         amount=existing.amount if patch.amount is None else patch.amount,
         description=existing.description if patch.description is None else patch.description,
+        current_category_id=existing.category_id,
     )
 
 
@@ -230,6 +241,7 @@ def undelete(conn: sqlite3.Connection, user_id: int, txn_id: int) -> Transaction
 __all__ = [
     "UnsupportedDirectionError",
     "ValidationError",
+    "check_category_active",
     "check_transit_shape",
     "count_filtered",
     "create",

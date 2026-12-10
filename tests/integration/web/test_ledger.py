@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 import pytest
@@ -28,9 +27,11 @@ from tests.auth_support import seed_login_user
 from tests.ui_map import _html, ledger
 from tests.ui_map.locator import by_id
 
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
 USER_ID = 1
 
-_VIEW_TABS = ("actual", "planned", "recurring")
+_VIEW_TABS = ("actual", "upcoming")
 _MINUS = "\N{MINUS SIGN}"
 
 
@@ -94,13 +95,9 @@ def test_ledger_index_renders(client: TestClient, seeded: dict[str, int]) -> Non
     r = client.get("/ledger")
     assert r.status_code == 200
     items = [_html.resolve_one(r.text, ledger.view_tab(n)) for n in _VIEW_TABS]
-    assert [a.get_text(strip=True) for a in items] == ["actual 1", "planned 1", "recurring 1"]
-    assert [a.get("href") for a in items] == [
-        "/ledger",
-        "/ledger?view=planned",
-        "/ledger?view=recurring",
-    ]
-    assert [a.get("aria-current") for a in items] == ["page", None, None]
+    assert [a.get_text(strip=True) for a in items] == ["actual 1", "upcoming 0"]
+    assert [a.get("href") for a in items] == ["/ledger", "/ledger?view=upcoming"]
+    assert [a.get("aria-current") for a in items] == ["page", None]
 
 
 def test_ledger_view_actual(client: TestClient, seeded: dict[str, int]) -> None:
@@ -110,76 +107,20 @@ def test_ledger_view_actual(client: TestClient, seeded: dict[str, int]) -> None:
     assert _html.exists(r.text, ledger.row(seeded["txn"]))
 
 
-def test_ledger_view_planned(client: TestClient, seeded: dict[str, int]) -> None:
-    r = client.get("/ledger?view=planned")
+def test_ledger_view_upcoming(client: TestClient, seeded: dict[str, int]) -> None:
+    # the planned row (due in 10 days) is in the next pay period
+    r = client.get("/ledger?view=upcoming&step=1")
     assert r.status_code == 200
-    assert _html.resolve_one(r.text, ledger.view_table("planned")).get("data-view") == "planned"
-    # Status column header present (manual-audit #25 renamed Promoted? → Status).
+    assert _html.resolve_one(r.text, ledger.view_table("upcoming")).get("data-view") == "upcoming"
     assert _html.exists(r.text, ledger.column_header("STATUS"))
     # Promote button targets the modal root.
-    btn = _html.resolve_one(r.text, ledger.planned_promote(seeded["pl"]))
-    assert btn.get("hx-target") == "#modal-root"
-
-
-def test_ledger_view_recurring(client: TestClient, seeded: dict[str, int]) -> None:
-    r = client.get("/ledger?view=recurring")
-    assert r.status_code == 200
-    assert _html.resolve_one(r.text, ledger.view_table("recurring")).get("data-view") == "recurring"
-    # Manual-audit #25 — Cadence folded into group header, Next due stays.
-    assert _html.exists(r.text, ledger.column_header("NEXT DUE"))
-    # V.33 — the Overrides column still surfaces the per-rule override count.
-    assert _html.exists(r.text, ledger.column_header("OVERRIDES"))
-
-
-def test_ledger_recurring_lists_each_override_with_remove_button(
-    _migrated: Settings,
-    client: TestClient,
-    seeded: dict[str, int],
-) -> None:
-    """Every live override on a rule gets a Remove button targeting its own
-    canonical ``occurrence_date`` delete endpoint. Covers the multi-future-
-    override case where only the override on ``next_due`` was previously
-    reachable via UI."""
-    client.post(
-        f"/recurring/{seeded['rule']}/overrides",
-        data={"year": 2026, "month": 2, "amount": "100.00"},
+    day = clock.today_local(Settings()) + timedelta(days=10)
+    link = _html.resolve_one(r.text, ledger.upcoming_row(f"p-{seeded['pl']}-{day}")).find(
+        "a", href=True
     )
-    client.post(
-        f"/recurring/{seeded['rule']}/overrides",
-        data={"year": 2026, "month": 3, "amount": "200.00"},
-    )
-    r = client.get("/ledger?view=recurring")
-    assert r.status_code == 200
-    # V.33 — the expand reveal is a (collapsed) sibling row holding the Remove
-    # buttons; it is hidden until toggled, so navigate from its mapped row.
-    expand = _html.resolve_one(r.text, ledger.recurring_expand(seeded["rule"]))
-    remove_btns = expand.find_all("a", attrs={"aria-label": re.compile("^Remove override")})
-    assert [(b.get("aria-label"), b.get("hx-get")) for b in remove_btns] == [
-        (
-            "Remove override Feb 2026",
-            f"/recurring/{seeded['rule']}/overrides/new?occurrence_date=2026-02-01&remove=1",
-        ),
-        (
-            "Remove override Mar 2026",
-            f"/recurring/{seeded['rule']}/overrides/new?occurrence_date=2026-03-01&remove=1",
-        ),
-    ]
-    # Each row of the panel shows the override amount and its delta against the rule amount.
-    amounts = [li.get_text(" ", strip=True) for li in expand.find_all("li")]
-    assert amounts[0].startswith("Feb 2026 100.00 PLN") and amounts[1].startswith(
-        "Mar 2026 200.00 PLN"
-    )
-
-    # Clicking Remove on the second override calls the delete endpoint and
-    # the row re-rendered via the ledger-stale trigger drops that override.
-    resp = client.post(f"/recurring/{seeded['rule']}/overrides/2026-03-01/delete")
-    assert resp.status_code == 200
-    conn = get_connection(_migrated)
-    try:
-        remaining = recurring_repo.list_overrides(conn, USER_ID, seeded["rule"])
-    finally:
-        conn.close()
-    assert [ov.occurrence_date for ov in remaining] == [date(2026, 2, 1)]
+    assert link is not None
+    assert link.get("hx-target") == "#modal-root"
+    assert link.get("href") == f"/planned/{seeded['pl']}/promote"
 
 
 def test_ledger_invalid_view_is_422_and_empty_view_is_actual(
@@ -221,12 +162,12 @@ def test_ledger_fragment_alias_transactions(client: TestClient, seeded: dict[str
 
 
 def test_ledger_fragment_alias_planned(client: TestClient, seeded: dict[str, int]) -> None:
-    """Legacy /planned/table alias delegates to view=planned."""
+    """Legacy /planned/table alias delegates to view=upcoming."""
     r_legacy = client.get("/planned/table")
-    r_new = client.get("/ledger/table?view=planned")
+    r_new = client.get("/ledger/table?view=upcoming")
     assert r_legacy.status_code == 200
     assert r_new.status_code == 200
-    _assert_same_fragment(r_legacy.text, r_new.text, "planned")
+    _assert_same_fragment(r_legacy.text, r_new.text, "upcoming")
 
 
 def test_ledger_filter_by_category(
@@ -257,21 +198,6 @@ def test_ledger_filter_by_category(
     assert not any("Payday" in t for t in texts)
 
 
-def test_ledger_planned_excludes_virtual_rows(client: TestClient, seeded: dict[str, int]) -> None:
-    """T-119 regression pin: Planned tab must NOT surface virtual
-    occurrences expanded from the active recurring rule. The seeded fixture
-    already includes an active monthly rule — none of its occurrences
-    should appear in the Planned view."""
-    r = client.get("/ledger?view=planned")
-    assert r.status_code == 200
-    # Only the one persisted planned row should render.
-    rows = [t for t in _html.resolve(r.text, ledger.any_planned_row) if t.name == "tr"]
-    assert [row.get("id") for row in rows] == [f"planned-p-{seeded['pl']}"]
-    # "Monthly rent" is the recurring rule's default_description — it must not
-    # leak into the Planned view (it belongs under /ledger?view=recurring).
-    assert not any("Monthly rent" in t for t in _row_texts(r.text, "planned"))
-
-
 def test_ledger_table_wrapper_exposes_segmented_swap_target(
     client: TestClient, seeded: dict[str, int]
 ) -> None:
@@ -281,8 +207,7 @@ def test_ledger_table_wrapper_exposes_segmented_swap_target(
     """
     for view, inner_id in (
         ("actual", "txn-table"),
-        ("planned", "planned-table"),
-        ("recurring", "recurring-table"),
+        ("upcoming", "upcoming-table"),
     ):
         r = client.get(f"/ledger/table?view={view}")
         assert r.status_code == 200, view

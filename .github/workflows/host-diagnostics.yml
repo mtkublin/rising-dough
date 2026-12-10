@@ -1,0 +1,64 @@
+# T-MT36 / ADR-0111 (amended): read-only prod host diagnostics. Never connects to the
+# host and touches no tailnet. The host agent (bp-converge) uploads a small bundle to
+# `host-diagnostics/latest.txt` in the replica bucket after each successful converge;
+# this workflow only downloads and prints it, then uploads it as an artifact.
+#
+# Environment `prod-plan` secrets used: SCW_ACCESS_KEY, SCW_SECRET_KEY (read key).
+# Operator step: the key must be able to read objects in the prod bucket (see the PR).
+
+name: Host diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      object:
+        description: "Bundle to fetch: latest, or a weekday (Mon..Sun) for an older one"
+        required: false
+        default: "latest"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: host-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: Fetch the latest host bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # prod-plan is not main-only: refuse any other ref so a branch cannot read the bundle.
+    if: github.ref == 'refs/heads/main'
+    environment: prod-plan
+    env:
+      SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      BUCKET: budget-planner-prod-pl-waw
+      REGION: pl-waw
+      ENDPOINT: https://s3.pl-waw.scw.cloud
+      OBJECT: ${{ inputs.object || 'latest' }}
+    steps:
+      - name: Mask secrets
+        run: |
+          echo "::add-mask::$SCW_ACCESS_KEY"
+          echo "::add-mask::$SCW_SECRET_KEY"
+
+      - name: Download the bundle
+        run: |
+          case "$OBJECT" in
+            latest|Mon|Tue|Wed|Thu|Fri|Sat|Sun) ;;
+            *) echo "object must be latest or a weekday" >&2; exit 2 ;;
+          esac
+          curl -sS --fail -m 60 --aws-sigv4 "aws:amz:$REGION:s3" \
+            --user "$SCW_ACCESS_KEY:$SCW_SECRET_KEY" \
+            -o host-diagnostics.txt \
+            "$ENDPOINT/$BUCKET/host-diagnostics/$OBJECT.txt"
+          cat host-diagnostics.txt
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+        with:
+          name: host-diagnostics
+          path: host-diagnostics.txt
+          retention-days: 7

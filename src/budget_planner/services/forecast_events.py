@@ -98,6 +98,7 @@ def collect_events(
         today=today,
         include_overdue=True,
         overdue_on=event_start,
+        due_today_overdue=True,
     ):
         for ev in events_for_item(item):
             events.setdefault(ev.on_date, []).append(ev)

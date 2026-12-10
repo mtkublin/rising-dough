@@ -10,7 +10,15 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = ROOT / ".github" / "workflows"
-DRILL_FILES = ("drill.yml", "drill-sweeper.yml", "drill-destroy.yml", "replace-rehearsal.yml")
+DRILL_FILES = ("drill.yml", "drill-sweeper.yml", "replace-rehearsal.yml")
+
+# T-CS31: a plain sweeper dispatch scans; teardown_now or a lock id destroys now.
+MANUAL_TEARDOWN = "(inputs.teardown_now || inputs.force_unlock_lock_id != '')"
+
+
+def _needs(job: dict[str, Any]) -> set[str]:
+    needs = job.get("needs") or []
+    return {needs} if isinstance(needs, str) else set(needs)
 
 
 def _load(name: str) -> dict[str, Any]:
@@ -28,14 +36,77 @@ def _triggers(name: str) -> dict[str, Any]:
 def test_drill_triggers() -> None:
     triggers = _triggers("drill.yml")
 
-    # T-D98: manual only; no push and no pull_request trigger.
-    assert set(triggers) == {"workflow_dispatch"}
+    # ADR-0177: dispatch (explore only) and workflow_call (the release drill); no push,
+    # no pull_request trigger, and no gate mode.
+    assert set(triggers) == {"workflow_dispatch", "workflow_call"}
     inputs = triggers["workflow_dispatch"]["inputs"]
-    assert inputs["mode"]["default"] == "gate"
-    assert inputs["mode"]["options"] == ["gate", "explore"]
+    assert inputs["mode"]["default"] == "explore"
+    assert inputs["mode"]["options"] == ["explore", "upgrade"]
+    assert inputs["force_replace"]["default"] is False
+    assert inputs["force_replace"]["type"] == "boolean"
     assert inputs["ttl_minutes"]["default"] == 60
     assert inputs["keep"]["default"] is True
     assert inputs["boot_logs"]["default"] is False
+
+
+def test_drill_workflow_call_interface() -> None:
+    call = _triggers("drill.yml")["workflow_call"]["inputs"]
+
+    assert set(call) == {"image_ref", "mode", "boot_logs", "force"}
+    assert call["image_ref"]["required"] is True
+    assert call["image_ref"]["type"] == "string"
+    assert call["mode"]["default"] == "upgrade"
+    assert call["force"]["default"] is False
+
+
+def test_release_drill_skips_ci_and_build_and_deploys_the_given_image() -> None:
+    jobs = _load("drill.yml")["jobs"]
+
+    # A call with image_ref runs no ci.yml and builds no image; explore (no ref) does.
+    assert jobs["ci"]["if"] == "${{ inputs.image_ref == '' }}"
+    assert jobs["build"]["if"] == "${{ inputs.image_ref == '' }}"
+    image = jobs["image"]
+    assert set(image["needs"]) == {"drill-lock", "build"}
+    assert image["outputs"] == {"ref": "${{ steps.ref.outputs.ref }}"}
+    ref = jobs["image"]["steps"][0]["env"]["INPUT_REF"]
+    assert ref == "${{ inputs.image_ref }}"
+    # Every consumer of the image takes it from the `image` job, never from `build`.
+    for name in ("apply", "detect", "apply-upgrade", "apply-baseline"):
+        assert "image" in _needs(jobs[name]), name
+        assert "build" not in _needs(jobs[name]), name
+    # T-CS28: the expiry is computed beside `image`, not behind it; explore waits for its build.
+    assert set(jobs["ttl"]["needs"]) == {"drill-lock", "build"}
+    for name in ("apply", "apply-upgrade"):
+        assert jobs[name]["with"]["image_ref"] == "${{ needs.image.outputs.ref }}"
+    assert jobs["detect"]["env"]["NEW_IMAGE_REF"] == "${{ needs.image.outputs.ref }}"
+
+
+def test_drill_never_posts_a_commit_status() -> None:
+    wf = _load("drill.yml")
+    jobs = wf["jobs"]
+    text = (WORKFLOWS / "drill.yml").read_text()
+
+    assert wf["permissions"] == {"contents": "read"}
+    assert "gate-start" not in jobs and "gate-result" not in jobs
+    assert not any("statuses" in (j.get("permissions") or {}) for j in jobs.values())
+    assert "context=drill-gate" not in text
+    assert not (WORKFLOWS / "drill-gate-skip.yml").exists()
+
+
+def test_release_runs_the_drill_before_the_prod_apply() -> None:
+    jobs = _load("release.yml")["jobs"]
+    drill = jobs["drill"]
+
+    assert drill["uses"] == "./.github/workflows/drill.yml"
+    assert set(drill["needs"]) == {"guard", "build"}
+    assert drill["with"] == {
+        "image_ref": "${{ needs.guard.outputs.tag }}@${{ needs.build.outputs.image-digest }}"
+    }
+    # The drill deploys the exact ref prod gets.
+    assert drill["with"]["image_ref"] == jobs["tf-apply-prod"]["with"]["image_ref"]
+    assert set(jobs["tf-apply-prod"]["needs"]) == {"guard", "ci", "build", "drill"}
+    assert jobs["build"]["needs"] == "guard"
+    assert jobs["tailnet-cleanup-prod"]["needs"] == "tf-apply-prod"
 
 
 @pytest.mark.parametrize("name", [*DRILL_FILES, "restore-drill.yml"])
@@ -51,7 +122,7 @@ def test_drill_workflows_never_reference_prod(name: str) -> None:
     text = (WORKFLOWS / name).read_text()
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
 
-    # T-Q306d: the gate resolves its baseline with scripts/ci/prod_baseline.py (read-only).
+    # T-Q306d: the drill resolves its baseline with scripts/ci/prod_baseline.py (read-only).
     assert "prod" not in code.replace("production", "").replace("prod_baseline.py", "")
     assert "env: drill" in code or name == "drill-sweeper.yml"
 
@@ -59,10 +130,9 @@ def test_drill_workflows_never_reference_prod(name: str) -> None:
 def test_drill_pipeline_chain_and_replace() -> None:
     jobs = _load("drill.yml")["jobs"]
 
-    assert "if" not in jobs["ci"]
     assert jobs["build"]["needs"] == "ci"
     assert jobs["apply"]["uses"] == "./.github/workflows/terraform.yml"
-    assert "build" in jobs["apply"]["needs"]
+    assert "image" in jobs["apply"]["needs"]
     with_ = jobs["apply"]["with"]
     assert with_["env"] == "drill"
     assert "module.compute.scaleway_instance_server.app" in with_["replace"]
@@ -71,7 +141,7 @@ def test_drill_pipeline_chain_and_replace() -> None:
     assert jobs["smoke"]["needs"] == "apply"
 
 
-def test_gate_mode_has_always_teardown_with_destroy() -> None:
+def test_upgrade_mode_has_always_teardown_with_destroy() -> None:
     teardown = _load("drill.yml")["jobs"]["teardown"]
     condition = " ".join(str(teardown["if"]).split())
 
@@ -79,10 +149,10 @@ def test_gate_mode_has_always_teardown_with_destroy() -> None:
     assert teardown["with"]["env"] == "drill"
     assert teardown["with"]["destroy"] is True
     assert "always()" in condition
-    # Gate mode is torn down regardless of `keep`.
-    assert "inputs.mode == 'gate' || !inputs.keep" in condition
+    # The release drill is torn down regardless of `keep`.
+    assert "inputs.mode == 'upgrade' || !inputs.keep" in condition
     # Runs after a failed phase, but only when an apply was attempted (T-Q306d: explore's
-    # `apply` or the gate's `apply-baseline`).
+    # `apply` or the drill's `apply-baseline`).
     assert "needs.apply.result != 'skipped'" in condition
     assert "needs.apply-baseline.result != 'skipped'" in condition
     assert {"apply", "smoke", "apply-baseline", "apply-upgrade", "verify-rollback"} <= set(
@@ -97,62 +167,34 @@ def test_sweeper_runs_every_15_minutes_and_destroys_conditionally() -> None:
     assert triggers["schedule"] == [{"cron": "*/15 * * * *"}]
     assert "workflow_dispatch" in triggers
     assert jobs["check"]["environment"] == "drill-teardown"
-    assert jobs["destroy"]["needs"] == "check"
-    assert jobs["destroy"]["if"] == "needs.check.outputs.expired == 'true'"
+    assert set(jobs["destroy"]["needs"]) == {"drill-lock", "check"}
+    condition = " ".join(str(jobs["destroy"]["if"]).split())
+    assert "needs.check.outputs.expired == 'true'" in condition
+    assert f"github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN}" in condition
+    assert (
+        jobs["check"]["if"] == f"${{{{ github.event_name == 'schedule' || !{MANUAL_TEARDOWN} }}}}"
+    )
     assert jobs["destroy"]["with"]["destroy"] is True
     assert jobs["destroy"]["with"]["env"] == "drill"
 
 
-def test_gate_status_jobs_post_drill_gate_on_built_sha() -> None:
-    wf = _load("drill.yml")
-    jobs = wf["jobs"]
+def test_sweeper_manual_dispatch_is_the_targeted_teardown() -> None:
+    """T-CS31: the former drill-destroy.yml, as inputs of the sweeper."""
+    inputs = _triggers("drill-sweeper.yml")["workflow_dispatch"]["inputs"]
+    job = _load("drill-sweeper.yml")["jobs"]["destroy"]
 
-    # Only the two status jobs may write statuses; the workflow default stays read-only.
-    assert wf["permissions"] == {"contents": "read"}
-    for name in ("gate-start", "gate-result"):
-        assert jobs[name]["permissions"] == {"statuses": "write"}
-        assert "inputs.mode == 'gate'" in str(jobs[name]["if"])
-        env = jobs[name]["env"]
-        assert env["SHA"] == "${{ github.sha }}"
-        run = "\n".join(str(s.get("run", "")) for s in jobs[name]["steps"])
-        assert "repos/${REPO}/statuses/${SHA}" in run
-        assert "context=drill-gate" in run
-        assert "GITHUB_STEP_SUMMARY" in run
-    assert sum("statuses" in (j.get("permissions") or {}) for j in jobs.values()) == 2
-
-
-def test_gate_result_reflects_the_phase_jobs_only() -> None:
-    # T-Q306e: the verdict covers every phase job, never teardown (ADR-0149 section 7).
-    result = _load("drill.yml")["jobs"]["gate-result"]
-    run = "\n".join(str(s.get("run", "")) for s in result["steps"])
-
-    assert "teardown" not in result["needs"]
-    assert {"apply-baseline", "seed", "apply-upgrade", "verify", "verify-rollback"} <= set(
-        result["needs"]
-    )
-    assert "always()" in str(result["if"])
-    assert "state=failure" in run
-
-
-def test_gate_start_has_no_dependencies_and_explore_posts_nothing() -> None:
-    jobs = _load("drill.yml")["jobs"]
-
-    assert jobs["gate-start"]["needs"] == "drill-lock"
-    assert str(jobs["gate-start"]["if"]) == "${{ inputs.mode == 'gate' }}"
-    assert "inputs.mode == 'gate'" in str(jobs["gate-result"]["if"])
-
-
-def test_destroy_is_dispatch_only() -> None:
-    triggers = _triggers("drill-destroy.yml")
-    job = _load("drill-destroy.yml")["jobs"]["destroy"]
-
-    assert set(triggers) == {"workflow_dispatch"}
+    assert inputs["teardown_now"]["default"] is False
+    assert inputs["force_unlock_lock_id"]["default"] == ""
     assert job["with"] == {
+        "lint": False,
         "env": "drill",
         "destroy": True,
-        "sweep_orphans": True,
+        "sweep_orphans": (
+            f"${{{{ github.event_name == 'workflow_dispatch' && {MANUAL_TEARDOWN} }}}}"
+        ),
         "force_unlock_lock_id": "${{ inputs.force_unlock_lock_id }}",
     }
+    assert not (WORKFLOWS / "drill-destroy.yml").exists()
 
 
 def test_terraform_workflow_drill_only_inputs_are_gated() -> None:
@@ -176,17 +218,18 @@ def test_drill_apply_is_gated_and_teardown_paths_are_not() -> None:
     # Drill destroy never waits for approval.
     assert "inputs.destroy && inputs.env == 'drill'" in apply_env
     assert "'drill-teardown'" in apply_env
-    assert "'drill-plan'" in tf["plan"]["environment"]
-    assert "'prod-plan'" in tf["plan"]["environment"]
+    plan = _load("terraform-pr.yml")["jobs"]["plan"]
+    assert "'drill-plan'" in plan["environment"]
+    assert "'prod-plan'" in plan["environment"]
 
     drill = _load("drill.yml")["jobs"]
     assert drill["smoke"]["environment"]["name"] == "drill-teardown"
     assert drill["teardown"]["with"]["destroy"] is True  # -> drill-teardown via terraform.yml
-    assert "environment" not in drill["apply"]  # gate lives in terraform.yml's apply job
+    assert "environment" not in drill["apply"]  # approval lives in terraform.yml's apply job
 
 
 def test_no_drill_workflow_uses_gated_drill_environment_for_teardown() -> None:
-    for name in ("drill-sweeper.yml", "drill-destroy.yml"):
+    for name in ("drill-sweeper.yml",):
         text = (WORKFLOWS / name).read_text()
         code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
         assert "environment: drill\n" not in code
@@ -202,7 +245,7 @@ def test_restore_drill_uses_the_shared_terraform_jobs() -> None:
     assert "destroy" not in jobs["apply"]["with"]
     assert set(jobs["apply"]["needs"]) == {"drill-lock", "image"}
     assert jobs["destroy"]["uses"] == "./.github/workflows/terraform.yml"
-    assert jobs["destroy"]["with"] == {"env": "drill", "destroy": True}
+    assert jobs["destroy"]["with"] == {"lint": False, "env": "drill", "destroy": True}
     # Destroy always runs once apply was attempted, even after a failed restore.
     assert "always()" in jobs["destroy"]["if"]
     assert "needs.apply.result != 'skipped'" in jobs["destroy"]["if"]

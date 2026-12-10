@@ -1,0 +1,49 @@
+{# fragment: dialogs/paid-by-results (T-LU19, F3.12k; package overlays/paid-by*, paid-by--empty, paid-by--search)
+   Inputs: picker (upcoming_link_view.PickerView). The part the search field refreshes: the context line and either the
+   radio list of candidates (closest amount first; none is picked) or the empty state with "promote instead".
+   The radios are one required group named txn_id: the form posts the picked transaction. #}
+<div id="paid-by-results" class="rd-up-results">
+  <p class="rd-up-ctx" id="paid-by-ctx">{{ picker.ctx }}</p>
+  {% if picker.candidates %}
+    <ul class="rd-up-cands"
+        id="paid-by-list"
+        role="radiogroup"
+        aria-label="Transactions">
+      {% for c in picker.candidates %}
+        <li>
+          <label class="rd-up-cand">
+            <input type="radio"
+                   name="txn_id"
+                   value="{{ c.value }}"
+                   aria-label="{{ c.label }}"
+                   {% if c.picked %}checked{% endif %}
+                   required>
+            <span class="rd-up-cand__date">{{ c.date_text }}</span>
+            <span class="rd-up-cand__desc">
+              <span class="rd-up-cand__name">{{ c.desc }}</span>
+              <span class="rd-up-cand__sub"><span class="rd-up-cand__phone-date">{{ c.date_text }} · </span>{{ c.sub }}</span>
+            </span>
+            <span class="rd-up-cand__amt">
+              <span class="rd-amount">{{ c.amount_text }} <span class="rd-amount__cur">{{ c.currency }}</span></span>
+              <span class="rd-up-cand__diff">{{ c.diff_text }}</span>
+            </span>
+          </label>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="rd-empty" id="paid-by-empty">
+      <p class="rd-empty__msg">{{ picker.empty_msg }}</p>
+      <p class="rd-empty__sub">{{ picker.empty_sub }}</p>
+      {% if picker.promote_url %}
+        <div class="rd-empty__actions">
+          <a class="rd-btn"
+             href="{{ picker.promote_url }}"
+             hx-get="{{ picker.promote_url }}"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">promote instead</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

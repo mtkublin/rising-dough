@@ -188,3 +188,7 @@ def invite_row(invite_id: int) -> Locator:
 
 def invite_menu_item(label_text: str, invite_id: int) -> Locator:
     return _app.invite_menu_item(label_text, invite_id)
+
+
+def category_usage_link(text: str) -> Locator:
+    return _app.category_usage_link(text)

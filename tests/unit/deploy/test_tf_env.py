@@ -166,8 +166,9 @@ def test_main_rejects_bad_json(tmp_path: Path, capsys: pytest.CaptureFixture[str
 
 
 def test_terraform_jobs_export_inputs_through_the_action_before_use() -> None:
-    wf = yaml.safe_load((ROOT / ".github/workflows/terraform.yml").read_text())
-    for job_id in ("plan", "apply"):
+    apply_wf = yaml.safe_load((ROOT / ".github/workflows/terraform.yml").read_text())
+    pr_wf = yaml.safe_load((ROOT / ".github/workflows/terraform-pr.yml").read_text())
+    for job_id, wf in (("plan", pr_wf), ("apply", apply_wf)):
         steps = wf["jobs"][job_id]["steps"]
         names = [s.get("uses", "") for s in steps]
         action = names.index("./.github/actions/terraform-env")
@@ -212,7 +213,8 @@ def test_plan_only_never_replaces_a_real_credential_outside_a_prod_plan() -> Non
 
 def test_only_the_prod_plan_passes_plan_only_and_skips_refresh() -> None:
     wf = yaml.safe_load((ROOT / ".github/workflows/terraform.yml").read_text())
-    plan_steps = wf["jobs"]["plan"]["steps"]
+    pr = yaml.safe_load((ROOT / ".github/workflows/terraform-pr.yml").read_text())
+    plan_steps = pr["jobs"]["plan"]["steps"]
     env_step = next(s for s in plan_steps if s.get("uses") == "./.github/actions/terraform-env")
     plan_run = next(s for s in plan_steps if s.get("id") == "plan")["run"]
     apply_steps = wf["jobs"]["apply"]["steps"]
@@ -222,6 +224,17 @@ def test_only_the_prod_plan_passes_plan_only_and_skips_refresh() -> None:
     assert "plan-only" not in apply_env["with"]
     assert '-refresh="${refresh}"' in plan_run
     assert "refresh=false" in plan_run
+
+
+def test_mail_secret_key_is_prod_only_and_empty_in_a_prod_plan_without_it() -> None:
+    """T-IE03 / ADR-0171: MAIL_SCW_SECRET_KEY reaches prod only; absent it stays empty."""
+    tem = "tem-key"  # pragma: allowlist secret
+    given = {**SECRETS, "MAIL_SCW_SECRET_KEY": tem}
+    key = "TF_VAR_mail_secret_key"
+
+    assert _build_prod(plan_only=False, secrets=given)[key] == tem
+    assert _build_prod(plan_only=True)[key] == ""
+    assert tf_env.build_env("drill", given, VARS, owner="o", run_id="1")[key] == ""
 
 
 HASH = (
