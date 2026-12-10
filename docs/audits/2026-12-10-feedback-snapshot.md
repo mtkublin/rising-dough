@@ -57,3 +57,15 @@ None blocking. Polish (not blocking):
    left of the wrapped hint text. `feedback-report.css` already has `.rd-fb-hint--error` (same inset as the hint,
    `--color-over`); using it for the line would align it. Screenshot: shots/toobig_light_375.png.
 2. Title placeholder still cut at 375 ("... doesn't move af"), carried over from the T-FB21 audit.
+
+## UI review
+LAYERS design-system=on base-ui=on handoff=none (Design-Ref: docs/design/feedback/, docs/design/specs/feedback.md line 164)
+CHECK-UI: PASS
+ROUTES: /today[dialog open, attach ticked, too-big line forced] x 1440/375 x light/dark (inset and colour measured); closed/open dialog on /today, /ledger, /settings x 1440/1024/375 x light/dark taken from the visual-auditor record (36 captures, diagnostics 0)
+FINDINGS:
+  - none. Too-big line at 72a7584a: left edge equals the hint (496px at 1440, 48px at 375, both themes), 12px like the hint, colour is the over token (light rgb(163,21,77), dark rgb(255,79,139)), no horizontal scroll, no console errors, aria-describedby lists the hint and the line.
+SUGGESTIONS:
+  - The error line sits flush under the two-line hint at 375 (both carry margin-top -space-1); a small gap would read easier (feedback-report.css:236).
+  - Title placeholder cut at 375: T-FB21 carry-over, as the auditor noted.
+  Shots: scratchpad/uir/shots/toobig_{light,dark}_{1440,375}.png
+VERDICT: PASS
