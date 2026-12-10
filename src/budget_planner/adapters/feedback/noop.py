@@ -30,6 +30,9 @@ class NoopFeedbackSink:
         )
         return ""
 
+    def note_snapshot_failed(self, ref: IssueRef) -> None:
+        logger.info("feedback.noop: no edit for issue %d (sink disabled)", ref.number)
+
     def find_reports(self, marker: str) -> list[IssueSummary]:
         logger.info("feedback.noop: no lookup for %s (sink disabled)", type(marker).__name__)
         return []

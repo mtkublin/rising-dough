@@ -13,6 +13,7 @@ class RecordingFeedbackSink:
 
     filed: list[FeedbackIssue] = field(default_factory=list)
     snapshots: dict[str, str] = field(default_factory=dict)
+    failed_snapshots: list[IssueRef] = field(default_factory=list)
 
     def file_report(self, issue: FeedbackIssue) -> IssueRef:
         self.filed.append(issue)
@@ -22,6 +23,9 @@ class RecordingFeedbackSink:
     def store_snapshot(self, report_id: str, html: str) -> str:
         self.snapshots[report_id] = html
         return f"https://example.invalid/snapshots/{report_id}"
+
+    def note_snapshot_failed(self, ref: IssueRef) -> None:
+        self.failed_snapshots.append(ref)
 
     def find_reports(self, marker: str) -> list[IssueSummary]:
         return [
