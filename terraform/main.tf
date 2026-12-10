@@ -116,6 +116,16 @@ module "mail" {
   record_ttl_secs = 300
 }
 
+# T-MT57 (#557): adopt the console-made MX blackhole record of the prod zone
+# (comment "TEM automatic configuration"). Import id is "<dns_zone>/<record_id>".
+# Only prod has module.mail, so the for_each keeps drills and dev import-free.
+# Remove this block after the first prod apply that adopts the record (#557).
+import {
+  for_each = var.env == "prod" ? toset(["rising-dough.eu/79e47471-38a4-47f1-accb-6866257e0791"]) : toset([])
+  to       = module.mail[0].scaleway_domain_record.mx_blackhole
+  id       = each.value
+}
+
 # The module became conditional (T-D97); keep the existing prod records.
 moved {
   from = module.dns
