@@ -47,6 +47,7 @@ from budget_planner.web.routers import (
     categories,
     debug,
     dev_components,
+    feedback,
     forecast,
     health,
     ledger,
@@ -327,6 +328,7 @@ def _register_routers(app: FastAPI, *, include_dev: bool) -> None:
     app.include_router(ledger.router)
     app.include_router(today.router)
     app.include_router(plan.router)
+    app.include_router(feedback.router)
     if include_dev:  # ADR-0053, OQ-20: dev surfaces never ship in production
         app.include_router(dev_components.router)
 
