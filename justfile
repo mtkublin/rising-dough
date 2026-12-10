@@ -458,3 +458,8 @@ adr-number *ARGS:
 # Regenerate .test_durations (ci.yml artifact) and tests/e2e/shard_weights.json (shard logs) of a run (T-CR08).
 shard-data RUN_ID *ARGS:
     uv run python scripts/ci/sharding_data.py {{RUN_ID}} {{ARGS}}
+
+# Open a feedback report's page snapshot on 127.0.0.1 with that app version's CSS (read-only, ADR-0182).
+# Usage: just feedback-view <report-id>
+feedback-view report_id:
+    uv run python scripts/feedback/view.py {{report_id}}
