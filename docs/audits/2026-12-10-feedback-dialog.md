@@ -48,3 +48,16 @@ both themes, 560 px dialog and bottom sheet. Differences:
 ## Findings
 
 None blocking. Items 1 to 4 are polish for the wiring item or a CSS follow-up.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/feedback/
+CHECK-UI: PASS (colours, lengths, tokens; HINTs new-component x14 in feedback-report.css and new-template feedback.html are covered by the Design-Ref handoff, no ESCALATE)
+ROUTES: /today, /ledger, /settings [dialog closed and opened by showModal()] x 1440/1024/375 x light/dark (visual-auditor captures in /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb21a/shots, viewed: dark 1440 today open, light 375 today open; compared with package pages bug-empty/bug-filled and package feedback.css)
+FINDINGS:
+  - RETURN handoff /today[dialog open] @ 1440 dark (all widths, both themes): details textarea differs from the package: resize grip shown, padding 12/16 instead of 14/20 (the "4px smaller inset"), radius --radius-menu instead of --radius-period. One root cause: main.css:18-19 imports components/feedback-report.css BEFORE components/field.css in the same layer, so field.css:182 `.rd-textarea` (padding, border-radius, resize: vertical) beats `.rd-fb-textarea` (feedback-report.css:101-110) at equal specificity. Fix: import feedback-report.css after field.css in rd/css/main.css (then run `just css`), or raise the selector to `.rd-fb-dialog .rd-fb-textarea`. Same check for `.rd-fb-dialog .rd-input__control`. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb21a/shots/dark_1440_today_open_dialog.png, src/budget_planner/web/static/rd/css/main.css:18)
+SUGGESTIONS:
+  - Initial focus on the close button (double ring) is the wiring items' job (T-FB22/23: focus title on open). Not blocking here.
+  - Title placeholder is cut at 375 ("... doesn't move af"); package is drawn at 390 and the phone 320/390 pages are the reference. Consider a shorter placeholder or let it be.
+  - Deviations judged acceptable: no name on the where combobox (hidden location field), details field name, :has()/aria-invalid state classes instead of .is-*, literal lengths replaced by tokens, phone where-sheet deferred to T-FB23. None changes intent (focal point, primary action, flow).
+  - States errors, sending, send-failed, discard, where-open need wiring and are not reachable in this item; re-review them in T-FB22/23.
+VERDICT: RETURN
