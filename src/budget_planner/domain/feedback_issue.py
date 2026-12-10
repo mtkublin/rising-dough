@@ -147,10 +147,17 @@ _PAGE_ROW = "\n| page | [page snapshot]("
 
 
 def parse_report_body(body: str) -> tuple[str, bool]:
-    """The reporter's details and whether a page snapshot is attached, from a filed issue body."""
-    details = body.split(_TABLE_START, 1)[0] if _TABLE_START in body else body
+    """The reporter's details and whether a page snapshot is attached, from a filed issue body.
+
+    The field table is the last one in the body, so details text that imitates a table or a
+    ``page`` row sits before it and is never read as metadata.
+    """
+    details, sep, rest = body.rpartition(_TABLE_START)
+    if not sep:
+        return body.strip().replace("&lt;", "<").replace("&gt;", ">"), False
+    table = rest.split("\n\n", 1)[0]
     shown = details.strip().replace("&lt;", "<").replace("&gt;", ">")  # undo ``_safe``
-    return shown, _PAGE_ROW in body
+    return shown, _PAGE_ROW in f"\n{table}"
 
 
 def user_status(issue: IssueState) -> FeedbackStatus:

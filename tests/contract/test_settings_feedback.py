@@ -52,8 +52,8 @@ def _issue(user_id: int, title: str) -> FeedbackIssue:
 @pytest.fixture
 def sink(client: TestClient) -> RecordingFeedbackSink:
     recording = RecordingFeedbackSink()
-    client.app.state.feedback_sink = recording  # type: ignore[attr-defined]
-    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]
+    client.app.state.feedback_sink = recording  # type: ignore[attr-defined]  # app.state is untyped
+    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]  # app.state is untyped
     return recording
 
 
@@ -76,7 +76,7 @@ def test_three_reports_newest_first_for_a_only(
     sink.file_report(_issue(1, "third"))
     r = client.get("/settings/feedback")
     assert r.status_code == 200
-    assert BeautifulSoup(r.text, "html.parser").html["data-view"] == "settings.feedback"  # type: ignore[index]
+    assert BeautifulSoup(r.text, "html.parser").html["data-view"] == "settings.feedback"  # type: ignore[index]  # bs4 Tag lookup is untyped
     assert _titles(r.text) == ["third", "second", "first"]
     assert "3 · newest first" in _html.page_text(r.text)
     assert "other user" not in r.text
@@ -86,7 +86,7 @@ def test_three_reports_newest_first_for_a_only(
     seed_login_user(db, user_id=2, email="b@example.test")
     token = issue_session(db, user_id=2)
     other = TestClient(client.app, base_url="https://testserver")
-    other.cookies.set(session_cookie_name(client.app.state.settings), token)  # type: ignore[attr-defined]
+    other.cookies.set(session_cookie_name(client.app.state.settings), token)  # type: ignore[attr-defined]  # app.state is untyped
     b = other.get("/settings/feedback")
     assert _titles(b.text) == ["other user"]
     assert "1 · newest first" in _html.page_text(b.text)
@@ -106,8 +106,8 @@ def test_unavailable_state_is_still_200(client: TestClient) -> None:
         def find_reports(self, marker: str):  # type: ignore[no-untyped-def]  # fake
             raise SinkUnavailableError
 
-    client.app.state.feedback_sink = Down()  # type: ignore[attr-defined]
-    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]
+    client.app.state.feedback_sink = Down()  # type: ignore[attr-defined]  # app.state is untyped
+    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]  # app.state is untyped
     r = client.get("/settings/feedback")
     assert r.status_code == 200
     assert (
@@ -170,8 +170,8 @@ class _Filed(RecordingFeedbackSink):
 
 @pytest.fixture
 def filed(client: TestClient) -> None:
-    client.app.state.feedback_sink = _Filed()  # type: ignore[attr-defined]
-    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]
+    client.app.state.feedback_sink = _Filed()  # type: ignore[attr-defined]  # app.state is untyped
+    client.app.state.feedback_cache = FeedbackCache()  # type: ignore[attr-defined]  # app.state is untyped
 
 
 @covers("GET /settings/feedback")
@@ -230,5 +230,5 @@ def test_detail_of_another_users_or_unknown_report_is_404(
     seed_login_user(db, user_id=2, email="b@example.test")
     token = issue_session(db, user_id=2)
     other = TestClient(client.app, base_url="https://testserver")
-    other.cookies.set(session_cookie_name(client.app.state.settings), token)  # type: ignore[attr-defined]
+    other.cookies.set(session_cookie_name(client.app.state.settings), token)  # type: ignore[attr-defined]  # app.state is untyped
     assert other.get("/settings/feedback/7").status_code == 404

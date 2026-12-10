@@ -265,3 +265,9 @@ def test_find_reports_timeout_maps_to_unavailable() -> None:
 
     with pytest.raises(SinkUnavailableError):
         _sink(httpx.MockTransport(handler)).find_reports(MARKER)
+
+
+def test_find_reports_fills_body_from_the_graphql_node() -> None:
+    body = f"the details\n\n| field | value |\n\n{MARKER}\n"
+    (only,) = _sink(_search([_node(7, body=body)], [])).find_reports(MARKER)
+    assert only.body == body
