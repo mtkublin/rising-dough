@@ -58,3 +58,12 @@ secrets = ["ADMIN_EMAIL", "APP_APPLICATION_ID", "APP_DOMAIN", "APP_SCW_ACCESS_KE
 gated = false
 prod_grade = false
 secrets = ["SCW_ACCESS_KEY", "SCW_DEFAULT_PROJECT_ID", "SCW_SECRET_KEY", "TS_CLEANUP_CLIENT_ID", "TS_CLEANUP_SECRET", "TS_OAUTH_CLIENT_ID", "TS_OAUTH_SECRET"]
+
+[environment.notify]
+# T-MT61 (ADR-0181): due-date reminder mail. Send-only TEM key `budget-planner-notify` (no read,
+# no domain or storage access), the prod project id and the operator's address. No reviewers (a
+# daily schedule must not wait); deployment branches `main` only.
+gated = false
+main_only = true
+only_workflows = ["due-dates.yml"]
+secrets = ["NOTIFY_SCW_PROJECT_ID", "NOTIFY_SCW_SECRET_KEY", "NOTIFY_TO"]

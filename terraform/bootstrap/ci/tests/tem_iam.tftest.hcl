@@ -97,3 +97,24 @@ run "drill_identities_hold_no_tem" {
     error_message = "ci_drill must hold no TEM permission set (drills keep the no-op mail adapter)."
   }
 }
+
+run "notify_identity_is_tem_send_only_on_prod" {
+  command = plan
+
+  assert {
+    condition = (
+      scaleway_iam_application.notify.name == "budget-planner-notify"
+      && length(scaleway_iam_policy.notify.rule) == 1
+      && toset(flatten([for r in scaleway_iam_policy.notify.rule : tolist(r.permission_set_names)])) == toset([local.tem_send])
+    )
+    error_message = "The notify identity must hold exactly one rule with only the TEM send permission set."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in scaleway_iam_policy.notify.rule :
+      toset(r.project_ids) == toset([var.prod_project_id]) && r.organization_id == null
+    ])
+    error_message = "The notify rule must be scoped to the prod project only (no organization scope)."
+  }
+}
