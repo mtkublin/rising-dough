@@ -54,6 +54,7 @@ PAGES: tuple[str, ...] = (
     "/plan",
     "/plan/rules",
     "/settings",
+    "/settings/feedback",
     "/settings/password",
     "/settings/security",
     "/settings/users",
