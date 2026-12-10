@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Index · Rising Dough</title>
+<link rel="icon" href="../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../rising-dough-frontend/static/css/main.css">
+<link rel="stylesheet" href="static/css/feedback.css">
+<script src="../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../rising-dough-frontend/static/js/shortcuts.js"></script>
+<script defer src="../rising-dough-frontend/static/js/toast.js"></script>
+<script defer src="../rising-dough-frontend/static/js/theme-switch.js"></script>
+<script defer src="../rising-dough-frontend/static/js/stand-in.js"></script>
+<script defer src="static/js/feedback.js"></script>
+</head>
+<body class="rd-app rd-app--bare">
+<svg class="rd-sprite" aria-hidden="true" focusable="false">
+  
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<a class="rd-skip" href="#main">skip to content</a>
+<div class="rd-frame">
+<div id="flash-region" class="rd-flash-region"></div>
+<main id="main" class="rd-main rd-main--gap">
+<section class="rd-hero rd-hero--band" aria-labelledby="ix-title"><div class="rd-hero__body"><h1 class="rd-hero__title" id="ix-title">Rising Dough · Feedback</h1>
+<p class="rd-hero__note rd-hero__note--band">Extension of the frontend handoff: the help menu, the feedback dialog and its states (13 pages). Your reports (Settings › feedback) follow in the next delivery. Open any file from disk; no build step.</p></div></section>
+<div class="rd-panel rd-panel--stack">
+<div class="rd-index__themes"><span class="rd-caption">THEME FOR ALL PAGES (saved in this browser)</span><a class="rd-btn rd-btn--sm" href="?theme=system">system</a><a class="rd-btn rd-btn--sm" href="?theme=light">light</a><a class="rd-btn rd-btn--sm" href="?theme=dark">dark</a></div>
+<p class="rd-body"><a class="rd-link" href="components.html">components.html</a> · README.md</p>
+<div class="rd-index__groups"><section class="rd-card rd-card--outline" aria-labelledby="ix-0"><h2 class="rd-card__title" id="ix-0">Entry <span class="rd-deleted__count">· 3</span></h2><ul class="rd-index__list"><li><a href="pages/feedback/entry.html">Help menu open under ? (desktop)</a></li><li><a href="pages/feedback/entry-phone.html">Phone header: the ? opens the help sheet</a></li><li><a href="pages/feedback/help-sheet-phone.html">Help sheet (phone)</a></li></ul></section><section class="rd-card rd-card--outline" aria-labelledby="ix-1"><h2 class="rd-card__title" id="ix-1">Feedback dialog (a dialog from 768 px, a sheet below) <span class="rd-deleted__count">· 10</span></h2><ul class="rd-index__list"><li><a href="pages/feedback/bug-empty.html">Bug report, empty</a></li><li><a href="pages/feedback/bug-filled.html">Bug report, filled, attach ticked</a></li><li><a href="pages/feedback/feature.html">Feature request, opened from Today</a></li><li><a href="pages/feedback/where-open.html">Where combobox open and filtering</a></li><li><a href="pages/feedback/errors.html">Missing title and details</a></li><li><a href="pages/feedback/sending.html">[ sending ··· ]</a></li><li><a href="pages/feedback/sent.html">Sent: toast on the page the user came from</a></li><li><a href="pages/feedback/send-failed.html">Could not send, retry</a></li><li><a href="pages/feedback/discard.html">Discard this report?</a></li><li><a href="pages/feedback/snapshot.html">Attach this page, ticked</a></li></ul></section></div>
+</div>
+</main>
+</div>
+<div id="modal-root"></div>
+<div id="drawer-root"></div>
+<div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
+</body>
+</html>

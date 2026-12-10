@@ -1,0 +1,729 @@
+/* Feedback (T-FB05a): help menu, help sheet, feedback dialog and sheet, toast with view.
+   The pieces the base package does not have. Tokens only; both themes come from the base tokens.css.
+   Canvas names are mapped to shipped tokens (spec "Tokens"): --rule-strong -> --color-annotation, --backdrop -> --color-scrim. */
+
+/* ── board: the page behind an open dialog is one screen high, like the canvas artboard ── */
+.fb-board.rd-app {
+  padding-bottom: 0;
+}
+
+.fb-board .rd-frame {
+  height: calc(100vh - var(--space-4));
+  height: calc(100dvh - var(--space-4));
+  overflow: hidden;
+}
+
+.fb-board:has(dialog:modal:not(.rd-help-sheet)) .rd-frame,
+.fb-board:has(dialog:modal:not(.rd-help-sheet)) .rd-tabbar {
+  opacity: 0.35;
+}
+
+.fb-board .rd-app-pad {
+  padding: 0;
+}
+
+/* ── ? button and help menu ── */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-help .rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+  font-size: var(--font-size-heading);
+}
+
+.rd-help .rd-topbar__help.is-open {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+.rd-help__menu {
+  position: absolute;
+  inset: 52px 0 auto auto;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-menu);
+}
+
+.rd-help__menu[hidden] {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  font-size: var(--font-size-body);
+}
+
+.rd-help__menu .rd-menu__item:focus-visible {
+  background: var(--color-rule);
+}
+
+/* the phone ? opens the sheet, not the menu */
+@media (width < 48rem) {
+  .rd-help__menu {
+    display: none;
+  }
+}
+
+/* ── phone header with the ? (the base hides it below 768 px) ── */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions .rd-topbar__link {
+    padding: 0 var(--space-1-5);
+  }
+
+  .rd-brand {
+    font-size: 18px;
+  }
+}
+
+@media (width < 21rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+}
+
+/* ── help sheet (phone) ── */
+.rd-help-sheet {
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
+
+.rd-help-sheet__head .rd-caption {
+  margin: 0;
+}
+
+.rd-help-sheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-menu--sheet {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.rd-menu--sheet .rd-menu__item {
+  height: 56px;
+  padding: 0 var(--space-3);
+  border-top: 0;
+  font-size: var(--font-size-heading);
+}
+
+.rd-help-sheet__later {
+  align-self: center;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) dashed var(--color-annotation);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  text-transform: uppercase;
+}
+
+/* ── feedback dialog (a dialog from 768 px, a sheet below) ── */
+.rd-fb-dialog .rd-dialog__band {
+  padding-block-end: var(--space-9);
+}
+
+.rd-fb-dialog .rd-dialog__close {
+  font-size: var(--font-size-heading);
+}
+
+@media (width >= 48rem) {
+  .rd-fb-dialog {
+    width: var(--size-dialog);
+  }
+}
+
+.rd-sheet-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rd-sheet-form__foot .rd-dialog__actions {
+  padding-top: var(--space-1);
+}
+
+.rd-fb-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* type: a radio group drawn as two pills; one tab stop, arrows switch */
+.rd-fb-type {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rd-fb-type__opt {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: var(--size-control);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rd-fb-type__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rd-fb-type__opt.is-on,
+.rd-fb-type__opt:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-fb-type__opt:focus-within {
+  outline: var(--border-width-focus) solid var(--color-ink);
+  outline-offset: var(--focus-offset);
+}
+
+/* title, where, details */
+.rd-fb-dialog .rd-field {
+  flex: none;
+}
+
+.rd-fb-dialog .rd-field__label {
+  line-height: var(--line-height-heading);
+}
+
+.rd-fb-dialog .rd-field__error {
+  line-height: var(--line-height-data);
+}
+
+.rd-fb-dialog .rd-input.is-focus {
+  border-color: var(--color-ink);
+}
+
+.rd-fb-dialog .rd-field.is-invalid .rd-input,
+.rd-fb-dialog .rd-field.is-invalid .rd-fb-textarea {
+  border: var(--border-width-strong) solid var(--color-over);
+}
+
+.rd-fb-dialog .rd-field.is-disabled .rd-input,
+.rd-fb-dialog .rd-field.is-disabled .rd-fb-textarea {
+  opacity: 0.6;
+}
+
+.rd-fb-dialog .rd-input__control {
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-relaxed);
+}
+
+.rd-fb-textarea {
+  display: block;
+  width: 100%;
+  height: 140px;
+  padding: var(--space-3-5) var(--space-5);
+  border-radius: var(--radius-period);
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-relaxed);
+  resize: none;
+}
+
+.rd-fb-textarea:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+}
+
+.rd-fb-where__caret {
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-where__tag {
+  padding: var(--space-half) var(--space-2);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  white-space: nowrap;
+}
+
+/* where list (the Allocate combobox look) */
+.rd-listbox {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-period);
+  background: var(--color-raised);
+  list-style: none;
+}
+
+.rd-listbox[hidden] {
+  display: none;
+}
+
+.rd-listbox__group {
+  padding: var(--space-2-5) var(--space-4) var(--space-1);
+}
+
+.rd-listbox__empty {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-body);
+  color: var(--color-ink-muted);
+}
+
+.rd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-heading);
+  cursor: pointer;
+}
+
+.rd-option:hover,
+.rd-option[aria-selected="true"] {
+  background: var(--color-rule);
+}
+
+.rd-option[aria-selected="true"] {
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-option mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+/* phone: the list opens as a sheet over the form */
+.rd-fb-wheresheet {
+  background: var(--color-panel);
+}
+
+.rd-fb-wheresheet__body {
+  display: flex;
+  flex-direction: column;
+  max-height: 620px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.rd-fb-wheresheet .rd-listbox {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+}
+
+.rd-fb-wheresheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-fb-wheresheet__cancel {
+  margin-top: var(--space-3);
+}
+
+/* public notice and attach this page */
+.rd-fb-public {
+  margin: 0;
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.rd-fb-attach__opt {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control);
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.rd-fb-attach .rd-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 13px var(--space-3) 13px 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+.rd-fb-attach.is-disabled .rd-fb-attach__opt {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+.rd-fb-hint {
+  margin: calc(var(--space-1) * -1) 0 0 30px;
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-hint--error {
+  color: var(--color-over);
+}
+
+.rd-fb-attached {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body);
+}
+
+/* send: the one button; [ sending ··· ] */
+.rd-fb-sending {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.rd-fb-dots {
+  letter-spacing: 0.1em;
+}
+
+.rd-fb-alert {
+  margin: 0;
+}
+
+.rd-fb-alert[hidden] {
+  display: none;
+}
+
+.rd-fb-alert {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-menu);
+  line-height: var(--line-height-body);
+}
+
+.rd-fb-alert > span {
+  flex: 0 1 auto;
+}
+
+.rd-fb-alert .rd-flash__action {
+  height: var(--size-control);
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto;
+  padding: 0 var(--space-4);
+}
+
+/* discard confirm */
+.rd-fb-confirm {
+  width: var(--size-dialog-sm);
+}
+
+.rd-fb-confirm .rd-dialog__confirm {
+  gap: var(--space-3);
+  padding: 28px var(--space-6) var(--space-6);
+}
+
+.rd-fb-confirm .rd-dialog__actions {
+  padding-top: var(--space-3);
+}
+
+.rd-fb-confirm .rd-btn--danger {
+  border-color: transparent;
+}
+
+@media (width >= 48rem) {
+  .rd-fb-confirm--desk {
+    margin-block-start: 200px;
+  }
+}
+
+/* sent toast: the existing toast with a link action, on the page the user came from */
+.fb-board .rd-toast-root {
+  inset-inline: 0;
+  inset-block-end: var(--space-8);
+  align-items: center;
+}
+
+@media (width < 48rem) {
+  .fb-board .rd-toast-root {
+    inset-block-end: 96px;
+  }
+}
+
+.rd-toast--action {
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
+}
+
+.rd-toast--action .rd-toast__action {
+  height: var(--size-control);
+  padding: 0 var(--space-4-5);
+  border: var(--border-width-strong) solid var(--color-ground);
+  background: none;
+  color: var(--color-ground);
+  font-weight: var(--font-weight-regular);
+}
+
+/* components.html */
+.fb-spec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.fb-spec > * {
+  min-width: 0;
+}
+
+.fb-spec__box {
+  width: var(--size-dialog);
+  max-width: 100%;
+  padding: var(--space-6);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+}
+
+.fb-spec__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fb-spec__static {
+  position: relative;
+  display: inline-block;
+  min-height: 190px;
+  min-width: 260px;
+}
+
+.fb-spec__static .rd-help__menu {
+  inset-block-start: 0;
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+
+/* ── phone sheet layout of the dialog: scrolling fields, one button in the foot ── */
+.rd-fb-dialog {
+  margin-block: var(--space-10) auto;
+}
+
+@media (width < 48rem) {
+  .rd-fb-dialog {
+    margin: auto 0 0;
+  }
+
+  .rd-fb-textarea {
+    height: 132px;
+  }
+
+  .rd-fb-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--space-6));
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-dialog__band {
+    flex: none;
+  }
+
+  .rd-fb-dialog .rd-sheet-form {
+    flex: 1 1 auto;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__fields {
+    flex: 1 1 auto;
+    gap: var(--space-4-5);
+    min-height: 0;
+    padding: var(--space-5) var(--space-4);
+    overflow-y: auto;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot .rd-dialog__actions {
+    padding-top: 0;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot {
+    flex: none;
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    border-top: var(--border-width) solid var(--color-rule);
+    background: var(--color-panel);
+  }
+
+  .rd-fb-confirm .rd-dialog__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rd-fb-confirm [data-fb-default] {
+    order: -1;
+  }
+}
+
+.rd-fb-dialog .rd-input:has(:focus-visible),
+.rd-fb-wheresheet .rd-input:has(:focus-visible) {
+  outline: none;
+}
+
+.rd-btn--primary[aria-disabled="true"] {
+  border-color: var(--color-now-fill);
+  background: var(--color-now-fill);
+  box-shadow: var(--ring-now);
+  color: var(--color-ink-deep);
+  font-weight: var(--font-weight-medium);
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.fb-more {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+/* the page behind the dialog: phone rows of the ledger (the base table becomes cards; the canvas draws two-line rows) */
+.fb-day {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  padding: var(--space-2-5) 0;
+  border-top: var(--border-width) solid var(--color-ink);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+}
+
+.fb-prow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-3-5) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.fb-prow__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fb-prow__name {
+  min-width: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+.fb-prow__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-2-5);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+.fb-phone-rows {
+  margin-top: var(--space-5);
+}
+
+.fb-board .rd-hero__body {
+  gap: var(--space-3);
+}
+
+.fb-board .rd-panel {
+  padding-block-start: var(--space-6);
+}
+
+.fb-board .rd-tabs__tab {
+  padding: 0 var(--space-4-5);
+}
+
+@media (width < 21rem) {
+  .fb-board.rd-app {
+    padding-inline: var(--space-3);
+  }
+
+  .fb-board .rd-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
