@@ -516,3 +516,9 @@ variable "mail_domain" {
   type        = string
   default     = "rising-dough.eu"
 }
+
+variable "mx_blackhole_record_id" {
+  description = "T-MT57: id of the console-made MX blackhole record to adopt (scw dns record list rising-dough.eu name= type=MX). Empty = no import (drills, or once adopted)."
+  type        = string
+  default     = ""
+}

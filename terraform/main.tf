@@ -116,6 +116,16 @@ module "mail" {
   record_ttl_secs = 300
 }
 
+# T-MT57: adopt the console-made MX blackhole record (rising-dough.eu, prod
+# zone). Import id is "<dns_zone>/<record_id>"; the record id comes from
+# `scw dns record list rising-dough.eu name= type=MX`. Empty id (drills, or
+# after the adoption is in state) means no import instance.
+import {
+  for_each = var.mx_blackhole_record_id == "" || var.env != "prod" ? toset([]) : toset([var.mx_blackhole_record_id])
+  to       = module.mail[0].scaleway_domain_record.mx_blackhole
+  id       = "${var.mail_domain}/${import.value}"
+}
+
 # The module became conditional (T-D97); keep the existing prod records.
 moved {
   from = module.dns
