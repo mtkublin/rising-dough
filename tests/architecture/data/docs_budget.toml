@@ -72,4 +72,5 @@ claude_md_words = 2131
 # 2026-12-10 v3.5.0 release bookkeeping: +105 changelog line, -15172 deleted audit records (wc -w; net 57057 measured)
 # 2026-12-10 T-MT59: +119 words (measured 57176), invite-email runbook first-prod-apply section and #555 result (ADR-0171 amendment is outside the searchable set)
 # 2026-12-10 T-MT59 review: +16 words (measured 57192), runbook sentence on attempt 1 converging the host
-searchable_docs_words = 57192
+# 2026-12-10 T-FB07: +158 words (measured 57350), feedback token and marker key rotation in runbooks/key-rotation.md
+searchable_docs_words = 57350
