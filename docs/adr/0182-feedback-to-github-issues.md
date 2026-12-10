@@ -22,7 +22,7 @@ Users send a bug report or feature request from any page and see its status in S
    - a keep list (`header`, `nav`, `button`, `label`, `th`, `h1`-`h3`, `.rd-caption`, `.rd-tab`, `.rd-unit`, `.rd-bake__label`, `[data-snapshot-keep]`) keeps words readable but still masks digits;
    - scripts, CSRF tokens, nonces and password or hidden values are dropped.
    Size: raw cap 2 MB before gzip (the largest page today is 1.05 MB raw, 41 KB gzip). `POST /feedback` body limit is 600 KiB. Rate limit 5/min and 30/day per user.
-8. **Snapshot storage.** Gzipped snapshots are committed to the orphan branch `feedback-snapshots`; no workflow runs on that branch (no CI trigger). The issue is filed first, then the snapshot commit; if the commit fails the issue gets a "page could not be attached" line. Purge on request is a history rewrite of that branch (runbook).
+8. **Snapshot storage.** Snapshots are sent gzipped (base64 in the form), decoded with a 2 MB raw cap, sanitized and masked on the server, and committed as plain HTML to `snapshots/<report-id>.html` on the orphan branch `feedback-snapshots`; no workflow runs on that branch (no CI trigger). The snapshot is committed first so the issue body can link it; if the commit fails the issue is filed without the link and gets a "page could not be attached" line. Purge on request is a history rewrite of that branch (runbook).
 9. **Public-data notice.** `FEEDBACK_REPO_PUBLIC` (default true) drives a muted hint (not a warning banner) under the description saying the text is public, with the snapshot masking described next to the checkbox.
 10. **Build info.** The app version is passed as a build arg and recorded in the issue; `just feedback-view` shows a snapshot locally.
 
