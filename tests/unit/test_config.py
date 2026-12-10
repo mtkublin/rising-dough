@@ -6,6 +6,7 @@ import pytest
 
 from budget_planner import config as config_module
 from budget_planner.config import Settings, get_settings
+from budget_planner.web.templating import build_jinja_env
 
 
 @pytest.fixture(autouse=True)
@@ -281,3 +282,14 @@ def test_invite_email_enabled_requires_every_mail_setting(missing: str) -> None:
     values = {**_MAIL_FULL, missing: ""}
     with pytest.raises(ValueError, match="is not set"):
         Settings(_env_file=None, **values)  # type: ignore[arg-type]  # test: dict into typed kwargs
+
+
+def test_app_version_defaults_to_dev_and_reads_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BUDGET_APP_VERSION", raising=False)
+    tpl = '<meta name="app-version" content="{{ app_version }}">'
+    assert Settings(_env_file=None).app_version == "dev"
+    env = build_jinja_env(Settings(_env_file=None))
+    assert env.from_string(tpl).render() == '<meta name="app-version" content="dev">'
+    monkeypatch.setenv("BUDGET_APP_VERSION", "v9.9.9")
+    env = build_jinja_env(Settings(_env_file=None))
+    assert env.from_string(tpl).render() == '<meta name="app-version" content="v9.9.9">'
