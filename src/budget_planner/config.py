@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     database_url: str = Field(default=_DEFAULT_DATABASE_URL)
     base_currency: str = Field(default=DEFAULT_BASE_CURRENCY, min_length=3, max_length=3)
     display_timezone: str = Field(default=DEFAULT_DISPLAY_TIMEZONE)
+    # Release tag (``v3.4.0``) or ``sha-<short>``, baked in by the image build
+    # (env ``BUDGET_APP_VERSION``); ``dev`` outside an image (T-FB17b).
+    app_version: str = Field(default="dev", min_length=1, max_length=64)
     # Renamed from ``host`` / ``port`` in T-D03 — v3 config surface. The
     # loopback guard carries over from ADR-0005; v3 binds the container
     # loopback and Caddy terminates TLS in front of it (ADR-0036).
