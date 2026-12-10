@@ -2,6 +2,7 @@
    The shell hosts the dialog in #modal-root, so the page asks the dialog route for it on load.
    Context: tab (happened | planned | repeats). #}
 {% extends "layouts/base.html" %}
+{% block data_view %}dialog.entry{% endblock %}
 {% block title %}New entry · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-panel-section"

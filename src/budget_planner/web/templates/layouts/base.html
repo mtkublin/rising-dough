@@ -7,7 +7,7 @@
   Pages that are not yet migrated keep extending the old base.html.
 #}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="{% block data_view %}app.other{% endblock %}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport"
