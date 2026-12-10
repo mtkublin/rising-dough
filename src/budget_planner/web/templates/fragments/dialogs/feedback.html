@@ -1,0 +1,151 @@
+{# fragment: dialogs/feedback (T-FB21, ADR-0182, requirements 17). Global dialog, rendered once by layouts/base.html.
+   Markup from the handoff package docs/design/feedback/pages/feedback/ (bug-empty, where-open, discard):
+   a dialog from 768 px, a bottom sheet with [ send ] pinned in the foot below. Context: fb (view_models.FeedbackDialogView).
+   Wiring (open, validate, send, discard) is T-FB22 / T-FB23; field names are those of web/feedback_flow.FeedbackForm. #}
+<dialog class="rd-dialog rd-fb-dialog"
+        id="feedback"
+        aria-labelledby="fb-h"
+        data-js="fb-modal">
+  <header class="rd-dialog__band rd-dialog__band--slim">
+    <div class="rd-dialog__band-head">
+      <h2 class="rd-dialog__title" id="fb-h">send feedback</h2>
+      <button type="button"
+              class="rd-dialog__close"
+              aria-label="Close"
+              data-js="fb-close">✕</button>
+    </div>
+  </header>
+  <form class="rd-dialog__body rd-sheet-form"
+        method="post"
+        action="/feedback"
+        novalidate>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="view" value="{{ fb.where_key }}">
+    <input type="hidden" name="path" value="">
+    <input type="hidden" name="theme" value="">
+    <input type="hidden" name="viewport" value="">
+    <input type="hidden" name="browser" value="">
+    <input type="hidden" name="locale" value="">
+    <input type="hidden" name="time_zone" value="">
+    <input type="hidden" name="snapshot" value="">
+    <div class="rd-sheet-form__fields">
+      <fieldset class="rd-field">
+        <legend class="u-visually-hidden">type</legend>
+        <div class="rd-fb-type">
+          <label class="rd-fb-type__opt">
+            <input type="radio" name="type" value="bug" checked>
+            bug report
+          </label>
+          <label class="rd-fb-type__opt">
+            <input type="radio" name="type" value="feature">
+            feature request
+          </label>
+        </div>
+      </fieldset>
+      <div class="rd-field">
+        <label class="rd-field__label" for="fb-title">title</label>
+        <span class="rd-input">
+          <input class="rd-input__control"
+                 id="fb-title"
+                 name="title"
+                 maxlength="{{ fb.title_max }}"
+                 required
+                 placeholder="e.g. Budget bar doesn’t move after an edit"
+                 autocomplete="off"
+                 aria-describedby="fb-title-err">
+        </span>
+        <p class="rd-field__error" id="fb-title-err" hidden></p>
+      </div>
+      <div class="rd-field">
+        <label class="rd-field__label" for="fb-where">where</label>
+        <span class="rd-input">
+          <input class="rd-input__control"
+                 id="fb-where"
+                 role="combobox"
+                 aria-autocomplete="list"
+                 aria-expanded="false"
+                 aria-controls="fb-where-lb"
+                 value="{{ fb.where_label }}"
+                 autocomplete="off"
+                 aria-describedby="fb-where-err">
+          <span class="rd-fb-where__caret" aria-hidden="true">▾</span>
+        </span>
+        <input type="hidden" name="location" value="{{ fb.where_key }}">
+        <ul id="fb-where-lb"
+            class="rd-listbox"
+            role="listbox"
+            aria-label="Places in the app"
+            hidden>
+          {% for group in fb.groups %}
+            <li class="rd-listbox__group rd-caption" role="presentation">{{ group.title | upper }}</li>
+            {% for opt in group.options %}
+              <li class="rd-option"
+                  id="fb-opt-{{ opt.key }}"
+                  role="option"
+                  aria-selected="{{ 'true' if opt.selected else 'false' }}"
+                  data-value="{{ opt.key }}"
+                  data-label="{{ opt.label }}">
+                <span>{{ opt.label }}</span>
+              </li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+        <p class="rd-field__error" id="fb-where-err" hidden></p>
+      </div>
+      <div class="rd-field">
+        <label class="rd-field__label" for="fb-desc">details</label>
+        <textarea class="rd-textarea rd-fb-textarea"
+                  id="fb-desc"
+                  name="details"
+                  rows="5"
+                  maxlength="{{ fb.details_max }}"
+                  required
+                  aria-describedby="fb-public fb-desc-err"
+                  placeholder="What you did, what you expected, and what happened instead."></textarea>
+        <p class="rd-field__error" id="fb-desc-err" hidden></p>
+      </div>
+      <p class="rd-fb-public" id="fb-public">{{ fb.public_notice }}</p>
+      <div class="rd-fb-attach">
+        <label class="rd-fb-attach__opt" for="fb-attach">
+          <input class="rd-check"
+                 id="fb-attach"
+                 type="checkbox"
+                 aria-describedby="fb-attach-hint">
+          attach this page
+        </label>
+        <p class="rd-fb-hint" id="fb-attach-hint">{{ fb.attach_hint }}</p>
+      </div>
+      <div class="rd-flash rd-flash--error rd-fb-alert" role="alert" hidden>
+        <span>▲ Couldn’t send. Your report is still here.</span>
+        <button type="button" class="rd-flash__action" data-js="fb-retry">retry</button>
+      </div>
+    </div>
+    <div class="rd-sheet-form__foot">
+      <div class="rd-dialog__actions">
+        <button type="submit"
+                class="rd-btn rd-btn--primary rd-btn--lg"
+                data-js="fb-send">[ send ]</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<dialog class="rd-dialog rd-dialog--confirm rd-fb-confirm"
+        id="fb-discard"
+        role="alertdialog"
+        aria-labelledby="fb-dc-h"
+        aria-describedby="fb-dc-d"
+        data-js="fb-confirm">
+  <div class="rd-dialog__confirm">
+    <h2 class="rd-dialog__confirm-title" id="fb-dc-h">Discard this report?</h2>
+    <p class="rd-dialog__text" id="fb-dc-d">What you wrote will be lost.</p>
+    <div class="rd-dialog__actions">
+      <button type="button"
+              class="rd-btn rd-btn--lg rd-btn--danger"
+              data-js="fb-discard">discard</button>
+      <button type="button"
+              class="rd-btn rd-btn--lg"
+              data-js="fb-keep"
+              data-fb-default>keep writing</button>
+    </div>
+  </div>
+</dialog>

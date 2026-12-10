@@ -139,6 +139,9 @@
     </template>
     {% include "layouts/_palette.html" %}
     {% include "layouts/_shortcuts.html" %}
+    {% with fb = feedback_dialog(self.data_view() | trim) %}
+      {% include "fragments/dialogs/feedback.html" %}
+    {% endwith %}
     <script type="module" src="{{ url_for('static', path='rd/js/reveal.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/expand.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/filters.js') }}"></script>
