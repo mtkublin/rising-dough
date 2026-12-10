@@ -1,7 +1,8 @@
 {# fragment: dialogs/feedback (T-FB21, ADR-0182, requirements 17). Global dialog, rendered once by layouts/base.html.
    Markup from the handoff package docs/design/feedback/pages/feedback/ (bug-empty, where-open, discard):
    a dialog from 768 px, a bottom sheet with [ send ] pinned in the foot below. Context: fb (view_models.FeedbackDialogView).
-   Wiring (open, validate, send, discard) is T-FB22 / T-FB23; field names are those of web/feedback_flow.FeedbackForm. #}
+   Snapshot capture and the context fields: rd/js/feedback-snapshot.js (T-FB22). Wiring (open, validate, send,
+   discard) is T-FB23; field names are those of web/feedback_flow.FeedbackForm. #}
 <dialog class="rd-dialog rd-fb-dialog"
         id="feedback"
         aria-labelledby="fb-h"
@@ -149,3 +150,5 @@
     </div>
   </div>
 </dialog>
+<script type="module"
+        src="{{ url_for('static', path='rd/js/feedback-snapshot.js') }}"></script>
