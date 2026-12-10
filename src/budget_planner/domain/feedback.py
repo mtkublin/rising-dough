@@ -43,24 +43,51 @@ class FeedbackLocation:
     shipped: bool
 
 
-def _loc(key: str, group: str, *, shipped: bool = True) -> FeedbackLocation:
-    return FeedbackLocation(key, key.replace(".", " · "), group, shipped)
-
-
 LOCATIONS: tuple[FeedbackLocation, ...] = (
-    _loc("today", "today"),
-    _loc("ledger.actual", "ledger"),
-    _loc("ledger.upcoming", "ledger"),
-    _loc("ledger.recurring", "ledger"),
-    _loc("plan.budget", "plan"),
-    _loc("plan.year", "plan"),
-    _loc("plan.forecast", "plan"),
-    _loc("plan.analytics", "plan"),
-    _loc("accounts", "accounts"),
-    _loc("settings.categories", "settings"),
-    _loc("settings.fx", "settings"),
-    _loc("settings.prefs", "settings"),
-    _loc("settings.feedback", "settings"),
+    FeedbackLocation("today", "today · whole page", "today", shipped=True),
+    FeedbackLocation("today.hero", "today · left to spend", "today", shipped=True),
+    FeedbackLocation("today.period", "today · period bar", "today", shipped=True),
+    FeedbackLocation("today.afford", "today · can i afford it?", "today", shipped=True),
+    FeedbackLocation("today.net_worth", "today · net worth", "today", shipped=True),
+    FeedbackLocation("today.upcoming", "today · upcoming", "today", shipped=True),
+    FeedbackLocation("today.goals", "today · goals card", "today", shipped=False),
+    FeedbackLocation("today.starter", "today · levi", "today", shipped=False),
+    FeedbackLocation("ledger.actual", "ledger · actual", "ledger", shipped=True),
+    FeedbackLocation("ledger.planned", "ledger · planned", "ledger", shipped=True),
+    FeedbackLocation("ledger.recurring", "ledger · recurring", "ledger", shipped=True),
+    FeedbackLocation("ledger.filters", "ledger · filters and search", "ledger", shipped=True),
+    FeedbackLocation(
+        "ledger.recently_deleted", "ledger · recently deleted", "ledger", shipped=True
+    ),
+    FeedbackLocation("plan.budget", "plan · budget", "plan", shipped=True),
+    FeedbackLocation("plan.year", "plan · year", "plan", shipped=True),
+    FeedbackLocation("plan.forecast", "plan · forecast", "plan", shipped=True),
+    FeedbackLocation("plan.analytics", "plan · analytics", "plan", shipped=True),
+    FeedbackLocation("plan.goals", "plan · goals", "plan", shipped=False),
+    FeedbackLocation("plan.goal_detail", "plan · goal detail", "plan", shipped=False),
+    FeedbackLocation("accounts.list", "accounts · list", "accounts", shipped=True),
+    FeedbackLocation("accounts.reconcile", "accounts · reconcile", "accounts", shipped=True),
+    FeedbackLocation("settings.categories", "settings · categories", "settings", shipped=True),
+    FeedbackLocation(
+        "settings.currency_fx", "settings · currency and fx", "settings", shipped=True
+    ),
+    FeedbackLocation("settings.preferences", "settings · preferences", "settings", shipped=True),
+    FeedbackLocation("settings.security", "settings · security", "settings", shipped=True),
+    FeedbackLocation("settings.users", "settings · users", "settings", shipped=True),
+    FeedbackLocation("settings.feedback", "settings · feedback", "settings", shipped=True),
+    FeedbackLocation("dialog.entry", "new or edit entry", "dialogs and menus", shipped=True),
+    FeedbackLocation("dialog.recurring_rule", "recurring rule", "dialogs and menus", shipped=True),
+    FeedbackLocation(
+        "dialog.category_picker", "category picker", "dialogs and menus", shipped=True
+    ),
+    FeedbackLocation("dialog.account", "new or edit account", "dialogs and menus", shipped=True),
+    FeedbackLocation("dialog.goal", "goal dialogs", "dialogs and menus", shipped=False),
+    FeedbackLocation("dialog.shortcuts", "keyboard shortcuts", "dialogs and menus", shipped=True),
+    FeedbackLocation("menu.row", "row menu", "dialogs and menus", shipped=True),
+    FeedbackLocation("app.header", "header and navigation", "everywhere", shipped=True),
+    FeedbackLocation("app.auth", "sign-in and invites", "everywhere", shipped=True),
+    FeedbackLocation("app.starter_drawer", "levi drawer", "everywhere", shipped=False),
+    FeedbackLocation("app.other", "not sure · somewhere else", "everywhere", shipped=True),
 )
 
 LOCATION_KEYS: frozenset[str] = frozenset(loc.key for loc in LOCATIONS)

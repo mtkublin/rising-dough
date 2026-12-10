@@ -14,12 +14,23 @@ GOOD = {"type_": "bug", "title": "Broken save", "location": "today", "details": 
 
 
 def test_locations_pinned() -> None:
-    assert len(LOCATIONS) == 13
+    assert len(LOCATIONS) == 38
     by_key = {loc.key: loc for loc in LOCATIONS}
     assert len(by_key) == len(LOCATIONS)
     assert by_key["ledger.actual"].label == "ledger · actual"
     assert by_key["ledger.actual"].group == "ledger"
     assert by_key["settings.feedback"].shipped is True
+    assert by_key["today.afford"].label == "today · can i afford it?"
+    assert by_key["settings.currency_fx"].label == "settings · currency and fx"
+    assert by_key["app.other"].group == "everywhere"
+    assert sorted(k for k, loc in by_key.items() if not loc.shipped) == [
+        "app.starter_drawer",
+        "dialog.goal",
+        "plan.goal_detail",
+        "plan.goals",
+        "today.goals",
+        "today.starter",
+    ]
 
 
 def test_statuses() -> None:
