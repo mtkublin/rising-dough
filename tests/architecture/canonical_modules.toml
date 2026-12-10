@@ -352,3 +352,13 @@ finding = "T-FB11"
 epic = "FB"
 search = ["validate_report", "LOCATIONS", "FeedbackStatus", "feedback_location"]
 banned = ["validate_report*", "*feedback_location*"]
+
+[[row]]
+concept = "Feedback issue body, reporter marker and issue status mapping (T-FB12)"
+module = "domain/feedback_issue.py"
+symbol = "render_issue"
+status = "exists"
+finding = "T-FB12"
+epic = "FB"
+search = ["render_issue", "reporter_marker", "user_status", "user_note", "rd-reporter"]
+banned = ["render_issue*", "reporter_marker*", "user_status*"]
