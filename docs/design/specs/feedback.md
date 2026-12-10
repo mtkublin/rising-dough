@@ -226,7 +226,7 @@ Added to every report. Not shown in the dialog.
 | reporter marker | server: HMAC of the user id with `FEEDBACK_MARKER_KEY`. The issue never holds the e-mail or the user id. | `rd-reporter:9f2c…` |
 | submitted_at | server clock, UTC | 2026-11-20T14:03:12Z |
 | view | hidden field from `<html data-view>`: the page's key | ledger.actual |
-| path | hidden field: path and query when the dialog opened | /ledger?tab=actual&from=2026-10-07 |
+| path | hidden field: path (no query or hash) when the dialog opened | /ledger |
 | location_changed | server: location ≠ view | false |
 | app_version | server, rendered into the page | 2.14.0 |
 | theme | hidden field: the theme in use, after "system" is resolved | dark |
