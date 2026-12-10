@@ -352,3 +352,13 @@ finding = "T-FB11"
 epic = "FB"
 search = ["validate_report", "LOCATIONS", "FeedbackStatus", "feedback_location"]
 banned = ["validate_report*", "*feedback_location*"]
+
+[[row]]
+concept = "Feedback page snapshot decode, sanitize and masking (T-FB13)"
+module = "domain/snapshot.py"
+symbol = "sanitize"
+status = "exists"
+finding = "T-FB13"
+epic = "FB"
+search = ["sanitize", "decode_snapshot", "mask_snapshot", "FEEDBACK_SNAPSHOT_MAX_RAW"]
+banned = ["*sanitize_snapshot*", "*mask_snapshot*", "*decode_snapshot*"]
