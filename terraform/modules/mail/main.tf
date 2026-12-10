@@ -40,6 +40,19 @@ resource "scaleway_domain_record" "dmarc" {
   ttl        = var.record_ttl_secs
 }
 
+# Null-route MX created in the console: TEM publishes no inbound mail. Declared
+# so Terraform owns it (adopted by the import block in the root, T-MT57). TTL
+# 3600 matches the live record, so the adoption shows no change.
+resource "scaleway_domain_record" "mx_blackhole" {
+  dns_zone   = var.domain
+  project_id = var.project_id
+  name       = ""
+  type       = "MX"
+  data       = "blackhole.tem.scaleway.com."
+  priority   = 0
+  ttl        = 3600
+}
+
 # TEM checks the records above; the apply fails when they are missing.
 # Timeout 900 s: the v3.5.0 first prod apply (run 48502661656, attempt 3) hit
 # the old 300 s limit while DNS was still propagating (#556).
