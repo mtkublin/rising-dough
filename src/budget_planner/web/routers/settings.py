@@ -16,8 +16,11 @@ from typing import get_args
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 
-from budget_planner.services import settings_drawer
-from budget_planner.web.deps import current_user_id, get_db
+from budget_planner import clock
+from budget_planner.config import Settings
+from budget_planner.services import feedback as feedback_service, settings_drawer
+from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
+from budget_planner.web.feedback_views import your_reports_view
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import render_context
@@ -51,3 +54,21 @@ def drawer(
 def close() -> HTMLResponse:
     """Return an empty fragment so HTMX can swap away the drawer contents."""
     return HTMLResponse("")
+
+
+@router.get("/feedback", response_class=HTMLResponse)
+def feedback_page(
+    request: Request,
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+) -> HTMLResponse:
+    """Settings, feedback tab: the signed-in user's own reports, newest first (T-FB24a)."""
+    mine = feedback_service.list_mine(
+        request.app.state.feedback_sink,
+        request.app.state.feedback_cache,
+        user_id=user_id,
+        marker_key=settings.feedback_marker_key.get_secret_value(),
+        now=clock.utc_now(),
+    )
+    context = {"active_tab": "feedback", "reports": your_reports_view(mine)}
+    return render_context(request, "pages/settings/feedback.html", context)

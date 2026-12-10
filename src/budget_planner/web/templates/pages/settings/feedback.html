@@ -1,0 +1,75 @@
+{# Settings · feedback, "Your reports" (T-FB24a, ADR-0182). Handoff: docs/design/feedback/pages/feedback/ reports, reports--empty, reports--unreachable.
+   Context: active_tab, reports (feedback_views.YourReportsView). The detail dialog is T-FB24b; a row links to its issue until then. #}
+{% extends "layouts/base.html" %}
+{% block data_view %}settings.feedback{% endblock %}
+{% block title %}Your reports · Rising Dough{% endblock %}
+{% block main %}
+  <section class="rd-hero rd-hero--band rd-hero--title"
+           aria-labelledby="page-title">
+    <div class="rd-hero__body">
+      <h1 class="rd-hero__title" id="page-title">Feedback</h1>
+    </div>
+  </section>
+  <section class="rd-panel rd-panel--reports" aria-label="Feedback">
+    <div class="rd-settings">
+      <div class="rd-settings__head">{% include "fragments/nav/settings-tabs.html" %}</div>
+      {% if reports.unavailable %}
+        <section class="rd-box rd-reports rd-reports--empty" aria-labelledby="rep-h">
+          <h2 class="rd-reports__title" id="rep-h">Your reports</h2>
+          <div class="rd-flash rd-flash--error rd-fb-alert" role="alert">
+            <span>▲ Can’t reach GitHub right now, so your reports can’t be shown.</span>
+            <a class="rd-flash__action" href="/settings/feedback">try again</a>
+          </div>
+          <a class="rd-btn rd-btn--primary"
+             href="#feedback"
+             data-js="feedback-open">[ send feedback ]</a>
+        </section>
+      {% elif not reports.rows %}
+        <section class="rd-box rd-reports rd-reports--empty" aria-labelledby="rep-h">
+          <h2 class="rd-reports__title" id="rep-h">Your reports</h2>
+          <p class="rd-body">Nothing reported yet.</p>
+          <a class="rd-btn rd-btn--primary"
+             href="#feedback"
+             data-js="feedback-open">[ send feedback ]</a>
+        </section>
+      {% else %}
+        <section class="rd-box rd-reports" aria-labelledby="rep-h">
+          <div class="rd-reports__head">
+            <h2 class="rd-reports__title" id="rep-h">Your reports</h2>
+            <span class="rd-reports__count">{{ reports.count_line }}</span>
+          </div>
+          <div>
+            <div class="rd-reports__cols" aria-hidden="true">
+              <span>TYPE</span>
+              <span>TITLE · WHERE</span>
+              <span>SENT</span>
+              <span>STATUS</span>
+              <span></span>
+            </div>
+            <ul class="rd-reports__list">
+              {% for r in reports.rows %}
+                <li>
+                  <a class="rd-report" href="{{ r.href }}">
+                    <span class="rd-report__type">{{ r.type_label }}</span>
+                    <span class="rd-report__title">
+                      <span class="rd-report__name">{{ r.title }}</span>
+                      <span class="rd-report__where">{{ r.where }}</span>
+                    </span>
+                    <span class="rd-report__meta"
+                          aria-hidden="true">{{ r.type_label }}{% if r.where %} · {{ r.where }}{% endif %}</span>
+                    <span class="rd-report__date">{{ r.sent }}</span>
+                    <span class="rd-report__status">
+                      <span class="rd-rep-status{% if r.status_key == 'done' %} rd-rep-status--done{% elif r.status_key == 'wont_do' %} rd-rep-status--closed{% endif %}">{{ r.status_glyph }} {{ r.status_label }}</span>
+                      {% if r.note %}<span class="rd-report__note">{{ r.note }}</span>{% endif %}
+                    </span>
+                    <span class="rd-report__go" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

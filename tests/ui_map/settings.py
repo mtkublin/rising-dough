@@ -190,3 +190,10 @@ def settings_tab(label: str) -> Locator:
 
 # --- landmarks (A11YHERO: axe landmark-unique) ---
 any_region = role("region")
+
+# --- Settings feedback tab, Your reports (T-FB24a) ---
+reports_box = role("region", "Your reports", exact=True)
+report_row = role("link").inside(reports_box)  # one link per report
+reports_alert = role("alert").inside(reports_box)
+send_feedback = role("link", "[ send feedback ]", exact=True)
+try_again = role("link", "try again", exact=True)
