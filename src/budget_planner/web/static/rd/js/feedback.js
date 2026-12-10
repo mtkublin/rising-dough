@@ -54,6 +54,9 @@ function focusTitle() {
   form?.querySelector('#fb-title')?.focus({ preventScroll: true });
 }
 
+window.RD = window.RD || {};
+window.RD.feedback = { open: openFeedback }; // help-menu.js and the `f` key call this
+
 if (dlg && form) wire(dlg, form);
 
 function wire(dialog, f) {

@@ -41,8 +41,10 @@
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();
       if (event.target.closest('[data-js="feedback-open"]')) {
+        // feedback.js opens it with the focus on the title; a bare showModal() is the fallback
         const feedback = document.getElementById('feedback');
-        if (feedback && !feedback.open) feedback.showModal();
+        if (window.RD && window.RD.feedback) window.RD.feedback.open();
+        else if (feedback && !feedback.open) feedback.showModal();
       }
       return;
     }
