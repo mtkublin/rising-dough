@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 
@@ -122,6 +123,9 @@ def build_jinja_env(settings: Settings) -> Environment:
     env.globals["base_ccy"] = settings.base_currency
     env.globals["app_version"] = settings.app_version
     # T-110 / ADR-0030 — shared primitives: default-date-today + ISO 4217 list.
+    env.globals["feedback_dialog"] = partial(
+        view_models.feedback_dialog, repo_public=settings.feedback_repo_public
+    )
     env.globals["today_local"] = _display_today_global(settings)
     env.globals["iso_4217_currencies"] = ISO_4217_CURRENCIES
     return env

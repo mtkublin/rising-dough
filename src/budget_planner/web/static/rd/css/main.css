@@ -15,6 +15,7 @@
 @import url("components/chip.css") layer(components);
 @import url("components/dialog.css") layer(components);
 @import url("components/feedback.css") layer(components);
+@import url("components/feedback-report.css") layer(components);
 @import url("components/field.css") layer(components);
 @import url("components/hero.css") layer(components);
 @import url("components/icon.css") layer(components);
