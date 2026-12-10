@@ -15,6 +15,7 @@ unterminated tag turns the rest of the input into escaped text. Pure, stdlib onl
 from __future__ import annotations
 
 import re
+import unicodedata
 import zlib
 from collections import Counter
 from collections.abc import Iterator
@@ -68,9 +69,14 @@ DROPPED_TAGS = RAWTEXT_TAGS | frozenset(
     | {"animatetransform", "set", "base", "frame", "frameset", "plaintext", "applet", "portal"}
     | {"fencedframe", "handler", "listener"}
 )
-KEEP_TAGS = frozenset({"header", "nav", "button", "label", "th", "h1", "h2", "h3"})
-KEEP_CLASSES = frozenset({"rd-caption", "rd-tab", "rd-unit", "rd-bake__label"})
+# Default deny: only nav and controls (fixed copy) stay readable. Headings, ``p``, ``header``,
+# ``th`` and ``.rd-caption`` are masked unless they carry ``data-snapshot-keep`` themselves.
+KEEP_TAGS = frozenset({"nav", "button", "label"})
+NO_INHERIT_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "p"})
+NO_INHERIT_SUFFIXES = ("__title", "__note")
+KEEP_CLASSES = frozenset({"rd-tab", "rd-unit", "rd-bake__label"})
 KEEP_ATTR = "data-snapshot-keep"
+MASK_ATTR = "data-snapshot-mask"  # opts a keep-list element out (it renders user data)
 DIALOG_ID = "feedback"
 BOOLEAN_ATTRS = frozenset({"hidden", "disabled", "checked", "selected", "open"})
 # Data-carrying attributes: kept by sanitize, masked by mask. Every other attribute not in
@@ -354,10 +360,17 @@ def _tokens(html: str) -> Iterator[Token]:
 # --- attributes ------------------------------------------------------------------------------
 
 
+def _is_letterlike(ch: str) -> bool:
+    """A letter, or a symbol drawn as one (circled and squared letters are not ``isalpha``)."""
+    return ch.isalpha() or (
+        unicodedata.category(ch) == "So" and "LETTER" in unicodedata.name(ch, "")
+    )
+
+
 def _mask_char(ch: str, keep: bool) -> str:
     if ch.isnumeric():
         return "0"
-    return "x" if ch.isalpha() and not keep else ch
+    return "x" if _is_letterlike(ch) and not keep else ch
 
 
 def _mask_text(text: str, *, keep: bool) -> str:
@@ -375,6 +388,13 @@ def _relative_path(url: str) -> str | None:
     return path if _SAME_ORIGIN_PATH.fullmatch(path) else None
 
 
+def _mask_path(path: str, *, masking: bool) -> str:
+    """Digits in a path are ids (``/accounts/5014``); only ``/static/`` asset paths stay intact."""
+    if not masking or (path.startswith("/static/") and ".." not in path.split("/")):
+        return path
+    return "".join(["0" if ch.isnumeric() else ch for ch in path])
+
+
 def _use_href(url: str) -> str | None:
     """An SVG ``<use>`` reference: ``#id`` or a ``/static/`` sprite with its ``#id``."""
     path, _, fragment = url.partition("#")
@@ -385,19 +405,21 @@ def _use_href(url: str) -> str | None:
     return f"{path}#{fragment}"
 
 
-def _url_value(tag: str, key: str, value: str) -> str | None:
+def _url_value(tag: str, key: str, value: str, *, masking: bool) -> str | None:
     if tag == "use" and key == "href":
         return _use_href(value)
     path = _relative_path(value)
+    if path is None:
+        return None
     if tag == "img" and key == "src":
-        return path if path is not None and path.startswith("/static/") else None
-    return path if tag == "a" and key == "href" else None
+        return path if path.startswith("/static/") else None
+    return _mask_path(path, masking=masking) if tag == "a" and key == "href" else None
 
 
 def _attr_value(tag: str, key: str, value: str, *, masking: bool, keep: bool) -> str | None:
     """The value to emit for one attribute, or None to drop it (default deny)."""
     if key in {"href", "src"}:
-        return _url_value(tag, key, value)
+        return _url_value(tag, key, value, masking=masking)
     rule = VERBATIM_ATTRS.get(key)
     if rule is not None:
         return value if rule.fullmatch(value) else None
@@ -413,20 +435,21 @@ def _attr_html(tag: str, key: str, value: str | None, *, masking: bool, keep: bo
     return "" if out is None else f'{key}="{escape(out, quote=True)}"'
 
 
-def _head_tag(tag: str, attrs: Attrs) -> str:
+def _head_tag(tag: str, attrs: Attrs, *, masking: bool) -> str:
     """``<meta charset>`` and ``<link rel=stylesheet>`` with a same-origin href, else nothing."""
     if tag == "meta":
         charset = _first(attrs, "charset")
         ok = charset is not None and _CHARSET.fullmatch(charset)
         return f'<meta charset="{charset}">' if ok else ""
-    href = _relative_path(_first(attrs, "href") or "")
+    raw_href = _relative_path(_first(attrs, "href") or "")
+    href = None if raw_href is None else _mask_path(raw_href, masking=masking)
     stylesheet = (_first(attrs, "rel") or "").strip().lower() == "stylesheet"
     return f'<link rel="stylesheet" href="{escape(href)}">' if stylesheet and href else ""
 
 
 def _open_tag(tag: str, attrs: Attrs, *, masking: bool, keep: bool) -> str:
     if tag in {"meta", "link"}:
-        return _head_tag(tag, attrs)
+        return _head_tag(tag, attrs, masking=masking)
     kind = (_first(attrs, "type") or "").strip().lower()
     secret = tag == "input" and kind in SECRET_INPUT_TYPES
     parts = [
@@ -442,11 +465,27 @@ def _open_tag(tag: str, attrs: Attrs, *, masking: bool, keep: bool) -> str:
 
 def _is_keep(tag: str, attrs: Attrs) -> bool:
     classes = (_first(attrs, "class") or "").split()
+    if _first(attrs, MASK_ATTR) is not None:
+        return False
     return (
         tag in KEEP_TAGS
         or bool(KEEP_CLASSES.intersection(classes))
         or _first(attrs, KEEP_ATTR) is not None
     )
+
+
+def _own_keep_only(token: Token) -> bool:
+    """Headings, paragraphs and ``__title`` / ``__note`` elements never inherit keep."""
+    classes = (_first(token.attrs, "class") or "").split()
+    return token.name in NO_INHERIT_TAGS or any(c.endswith(NO_INHERIT_SUFFIXES) for c in classes)
+
+
+def _keeps(token: Token, open_frames: list[Frame]) -> bool:
+    """Whether text under this element keeps its letters: own mark, or inherited from the parent."""
+    if _first(token.attrs, MASK_ATTR) is not None:
+        return False
+    inherited = bool(open_frames) and open_frames[-1].keep and not _own_keep_only(token)
+    return inherited or _is_keep(token.name, token.attrs)
 
 
 def _drops(token: Token) -> bool:
@@ -486,7 +525,7 @@ def _open_step(token: Token, stack: list[Frame], *, masking: bool) -> Step:
     if token.name not in ALLOWED_TAGS:
         return Step()  # unwrapped: the children are still emitted
     pops = _implied_pops(stack, token.name)
-    keep = (len(stack) > pops and stack[-1 - pops].keep) or _is_keep(token.name, token.attrs)
+    keep = _keeps(token, stack[: len(stack) - pops])
     emit = _open_tag(token.name, token.attrs, masking=masking, keep=keep)
     if token.name in VOID_TAGS:
         return Step(pops, emit)

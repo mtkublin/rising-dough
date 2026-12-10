@@ -5,7 +5,7 @@
 {% block main %}
   <section class="rd-error" aria-labelledby="err-title">
     <p class="rd-caption">ERROR 409</p>
-    <h1 class="rd-error__title" id="err-title">Changed elsewhere</h1>
+    <h1 data-snapshot-keep class="rd-error__title" id="err-title">Changed elsewhere</h1>
     <p class="rd-error__msg">{{ message }}</p>
     <div class="rd-error__actions">
       <a class="rd-btn rd-btn--primary" href="/ledger">[ reload ]</a>

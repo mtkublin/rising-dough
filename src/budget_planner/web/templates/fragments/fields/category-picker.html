@@ -15,11 +15,13 @@
     {% include "fragments/color-rules.html" %}
   {% endwith %}
   <div class="rd-catfield__recent"><span class="rd-catfield__hint">recent</span>{% for c in picker.recent %}<label class="rd-chip-option"
+       data-snapshot-mask
        {% if (c.color|category_color).name %} data-color="{{ (c.color|category_color).name }}"{% endif %}><input type="radio"
        name="{{ name|default('category') }}"
        value="{{ c.id }}"
        {% if c.id == selected_id|default(none) %} checked{% endif %}>{{ c.name }}</label>{% endfor %}</div>
   <button type="button"
+          data-snapshot-mask
           class="rd-catfield__search"
           aria-haspopup="listbox"
           aria-expanded="{{ 'true' if open|default(none) else 'false' }}"

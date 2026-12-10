@@ -9,7 +9,7 @@
 {% block main %}
   <section class="rd-hero rd-hero--band" aria-labelledby="page-title">
     <div class="rd-hero__body">
-      <h1 class="rd-hero__title" id="page-title">Security</h1>
+      <h1 data-snapshot-keep class="rd-hero__title" id="page-title">Security</h1>
       <p class="rd-hero__note rd-hero__note--band">{{ current_user.email or current_user.name }}</p>
     </div>
   </section>
@@ -19,13 +19,13 @@
       <section class="rd-card rd-card--outline"
                id="password"
                aria-labelledby="pw-title">
-        <h2 class="rd-card__title" id="pw-title">Password</h2>
+        <h2 data-snapshot-keep class="rd-card__title" id="pw-title">Password</h2>
         <div class="rd-card__body">{% include "fragments/forms/password-form.html" %}</div>
       </section>
       <section class="rd-card rd-card--outline"
                id="passkeys"
                aria-labelledby="pk-title">
-        <h2 class="rd-card__title" id="pk-title">Passkeys</h2>
+        <h2 data-snapshot-keep class="rd-card__title" id="pk-title">Passkeys</h2>
         <div class="rd-card__body">
           {% if passkeys %}
             <div class="rd-table-scroll rd-table-scroll--flush"
@@ -81,7 +81,7 @@
       <section class="rd-card rd-card--outline"
                id="sessions"
                aria-labelledby="sess-title">
-        <h2 class="rd-card__title" id="sess-title">Active sessions</h2>
+        <h2 data-snapshot-keep class="rd-card__title" id="sess-title">Active sessions</h2>
         <div class="rd-card__body">
           <div class="rd-table-scroll rd-table-scroll--flush"
                tabindex="0"

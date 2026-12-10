@@ -30,6 +30,7 @@
            {% if pct_err %}aria-invalid="true" aria-describedby="{{ list_id }}-pct-err"{% endif %}><span class="rd-input__suffix">%</span></span>
   <span class="rd-comp__of">of</span>
   <button type="button"
+          data-snapshot-mask
           class="rd-msel__trigger"
           aria-haspopup="listbox"
           aria-expanded="false"
@@ -71,7 +72,7 @@
              data-js="multiselect-filter">
     </div>
     {% for c in options %}
-      <label class="rd-msel__opt"><input type="checkbox"
+      <label class="rd-msel__opt" data-snapshot-mask><input type="checkbox"
        name="components[{{ index }}][categories]"
        value="{{ c.id }}"
        {% if c.id in comp.category_ids %} checked{% endif %}><span class="rd-msel__box" aria-hidden="true"></span><span class="rd-chip"
