@@ -68,4 +68,5 @@ claude_md_words = 2131
 # 2026-12-10 T-IE04: +140 words (measured), Scaleway TEM rows U16 and S18 in runbooks/data-inventory.md
 # 2026-12-10 T-IE05: +741 words (measured 70928), invite email limit audit record
 # 2026-12-10 T-IE05: +584 words (measured 71512), UI review section in the invite email limit audit record
-searchable_docs_words = 71652
+# 2026-12-10 T-IE05: +472 words (measured 72124), UI re-review paragraph in the invite email limit audit record
+searchable_docs_words = 72124
