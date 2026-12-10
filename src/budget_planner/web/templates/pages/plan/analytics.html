@@ -2,6 +2,7 @@
    Context: analytics (view_models.AnalyticsPageView), tab, base_ccy. Rendered by
    GET /plan?tab=analytics. The range buttons reload #main (hx-select) and push the URL. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.analytics{% endblock %}
 {% block title %}Plan · analytics · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-hero" aria-labelledby="hero-label">

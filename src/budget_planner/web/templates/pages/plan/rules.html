@@ -2,6 +2,7 @@
    Hero: recurring per month (out, in, net). Panel: tabs + new rule, filters, rules by cadence, link to the ended-rules list.
    The filters refetch #rules-results and the hero (hx-select-oob) and push the URL. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}ledger.recurring{% endblock %}
 {% block title %}Plan · rules · Rising Dough{% endblock %}
 {% block scripts %}
   <script type="module"

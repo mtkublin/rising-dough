@@ -5,6 +5,7 @@
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
+{% block data_view %}today{% endblock %}
 {% block title %}Today · Rising Dough{% endblock %}
 {% block main %}
   <div hidden
