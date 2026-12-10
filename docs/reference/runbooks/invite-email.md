@@ -33,7 +33,7 @@ The real-inbox checks of T-IE06 ran on #555 (closed): mail-tester.com 10/10 with
 
 ## First prod apply
 
-The first release that carries `module.mail` (v3.5.0) failed three times before it went green. Each failed attempt still converged the host. Recovery, then "Re-run failed jobs" and approve:
+The first release that carries `module.mail` (v3.5.0) failed three times before it went green. Attempt 1 already converged the host to v3.5.0 (the instance metadata change applied before the mail error); later attempts changed only mail resources. Recovery, then "Re-run failed jobs" and approve:
 
 - **403 "No active offer subscription"**: subscribe the Transactional Email offer (Essential) in the prod project in the console. Do not add a domain there.
 - **409 "Domain already exists"**: the console created the domain. Delete the console-created domain, then re-run.
