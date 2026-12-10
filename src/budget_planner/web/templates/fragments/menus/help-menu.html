@@ -1,0 +1,18 @@
+{# fragment: menus/help-menu (T-FB20, requirements 17). The rows of the header ? menu (desktop) and the help sheet
+   (phone); layouts/base.html renders them through the named block help_menu_rows, which the guide extends with its
+   own rows (T-UG17). Actions are buttons (help-menu.js and shortcuts.js wire them); "your reports" is a link.
+   "send feedback" carries aria-keyshortcuts="f", which shortcuts.js reads. #}
+<button type="button"
+        class="rd-menu__item"
+        role="menuitem"
+        data-js="shortcuts-open">
+  <span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd>
+</button>
+<button type="button"
+        class="rd-menu__item"
+        role="menuitem"
+        aria-keyshortcuts="f"
+        data-js="feedback-open">
+  <span>send feedback</span><kbd class="rd-kbd">f</kbd>
+</button>
+<a class="rd-menu__item" role="menuitem" href="/settings/feedback"><span>your reports</span></a>

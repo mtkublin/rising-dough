@@ -262,7 +262,7 @@ function tooBigLine(form, attach, show) {
   let line = form.querySelector('#fb-attach-err');
   if (!line && show) {
     line = document.createElement('p');
-    line.className = 'rd-field__error';
+    line.className = 'rd-fb-hint rd-fb-hint--error';
     line.id = 'fb-attach-err';
     line.textContent = TOO_BIG;
     attach.closest('.rd-fb-attach')?.append(line);
