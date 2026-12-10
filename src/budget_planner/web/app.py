@@ -252,11 +252,21 @@ def _install_middleware(app: FastAPI, cfg: Settings) -> None:
 
 
 def feedback_sink_for(cfg: Settings) -> FeedbackSink:
-    """GitHub sink when feedback is enabled and a token is set, else the no-op sink (ADR-0182)."""
+    """GitHub sink only when enabled with a token and a marker key, else the no-op sink (ADR-0182).
+
+    An empty marker key would make the public reporter marker an unkeyed, enumerable hash.
+    """
+    if not cfg.feedback_enabled:
+        return NoopFeedbackSink()
     token = cfg.feedback_github_token
-    if cfg.feedback_enabled and token.get_secret_value():
-        return GitHubFeedbackSink(token=token)
-    return NoopFeedbackSink()
+    if not token.get_secret_value():
+        return NoopFeedbackSink()
+    if not cfg.feedback_marker_key.get_secret_value():
+        get_logger("budget_planner.feedback").warning(
+            "feedback: enabled but BUDGET_FEEDBACK_MARKER_KEY is empty; sink disabled"
+        )
+        return NoopFeedbackSink()
+    return GitHubFeedbackSink(token=token)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

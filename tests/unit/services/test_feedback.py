@@ -258,16 +258,46 @@ def test_user_b_never_sees_user_a_reports(conn: sqlite3.Connection) -> None:
 
 
 @pytest.mark.parametrize(
-    ("enabled", "token", "expected"),
+    ("enabled", "token", "key", "expected"),
     [
-        (False, "", "NoopFeedbackSink"),
-        (False, "ghp_x", "NoopFeedbackSink"),
-        (True, "", "NoopFeedbackSink"),
-        (True, "ghp_x", "GitHubFeedbackSink"),
+        (False, "", "", "NoopFeedbackSink"),
+        (False, "ghp_x", "k", "NoopFeedbackSink"),
+        (True, "", "k", "NoopFeedbackSink"),
+        (True, "ghp_x", "", "NoopFeedbackSink"),
+        (True, "ghp_x", "k", "GitHubFeedbackSink"),
     ],
 )
-def test_app_picks_sink_by_switch_and_token(enabled: bool, token: str, expected: str) -> None:
-    cfg = Settings(_env_file=None, feedback_enabled=enabled, feedback_github_token=SecretStr(token))
+def test_app_picks_sink_by_switch_token_and_key(
+    enabled: bool, token: str, key: str, expected: str
+) -> None:
+    cfg = Settings(
+        _env_file=None,
+        feedback_enabled=enabled,
+        feedback_github_token=SecretStr(token),
+        feedback_marker_key=SecretStr(key),
+    )
     app = create_app(settings=cfg)
     assert type(app.state.feedback_sink).__name__ == expected
     assert app.state.feedback_cache == svc.FeedbackCache()
+
+
+def test_empty_marker_key_is_refused(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink()
+    cache = svc.FeedbackCache()
+    result = svc.submit(
+        conn,
+        sink,
+        cache,
+        user_id=1,
+        marker_key="",
+        type_="bug",
+        report=REPORT,
+        meta=_meta(),
+        snapshot_gz=None,
+        now=T0,
+    )
+    assert result.status == "unavailable"
+    assert sink.filed == []
+    assert _limit_rows(conn) == 0
+    mine = svc.list_mine(sink, cache, user_id=1, marker_key="", now=T0)
+    assert mine == svc.MineResult(rows=(), unavailable=True)

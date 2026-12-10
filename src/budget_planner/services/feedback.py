@@ -152,6 +152,8 @@ def submit(  # one submit = the reporter's fields, the ports and the clock
     now: datetime,
 ) -> SubmitResult:
     """Validate, rate limit, file the issue; nothing is stored on the host."""
+    if not marker_key:  # an unkeyed marker would be an enumerable hash of the user id
+        return SubmitResult("unavailable")
     errors = validate_report(
         type_=type_, title=report.title, location=report.location, details=report.details
     )
@@ -234,6 +236,8 @@ def list_mine(
     now: datetime,
 ) -> MineResult:
     """The reporter's reports, cached 3 minutes per marker; just-sent ones are prepended."""
+    if not marker_key:
+        return MineResult((), unavailable=True)
     marker = reporter_marker(user_id, marker_key)
     hit = cache.fetched.get(marker)
     sent = cache.sent.get(marker, ())
