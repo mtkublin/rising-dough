@@ -137,6 +137,19 @@ def test_unticked_sends_no_snapshot_and_fills_the_context(world: World) -> None:
     assert form["browser"][0] != ""
 
 
+def test_path_is_sent_without_the_search_query(world: World) -> None:
+    # The issue is public and a ledger search can name a payee: path only, no query or hash.
+    world.goto("/ledger?q=Takeaway#txn")
+    _open_dialog(world)
+    form = _sent_form(world, attach=True)
+
+    assert form["path"] == ["/ledger"]
+    sent = [part for key, values in form.items() for part in (key, *values)]
+    assert [part for part in sent if "Takeaway" in part] == []
+    received, _ = _stored(form)
+    assert "Takeaway" not in received  # the search box value is masked in the snapshot too
+
+
 def test_ledger_snapshot_hides_seed_data_and_keeps_tab_captions(world: World) -> None:
     account = world.account("Visa Platinum Card")
     category = world.category("Restaurants")

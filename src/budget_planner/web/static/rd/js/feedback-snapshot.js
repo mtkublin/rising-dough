@@ -251,7 +251,7 @@ function setField(form, name, value) {
 
 /** Fill the hidden context fields (spec "What a report holds"). */
 export function fillContext(form) {
-  setField(form, 'path', `${window.location.pathname}${window.location.search}`);
+  setField(form, 'path', window.location.pathname); // never the query or hash: a search can name a payee
   setField(form, 'theme', resolvedTheme());
   setField(form, 'viewport', `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`);
   setField(form, 'browser', navigator.userAgent);
