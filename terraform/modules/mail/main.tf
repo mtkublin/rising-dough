@@ -41,10 +41,12 @@ resource "scaleway_domain_record" "dmarc" {
 }
 
 # TEM checks the records above; the apply fails when they are missing.
+# Timeout 900 s: the v3.5.0 first prod apply (run 48502661656, attempt 3) hit
+# the old 300 s limit while DNS was still propagating (#556).
 resource "scaleway_tem_domain_validation" "this" {
   domain_id = scaleway_tem_domain.this.id
   region    = var.region
-  timeout   = 300
+  timeout   = 900
 
   depends_on = [
     scaleway_domain_record.spf,
