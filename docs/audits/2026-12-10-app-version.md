@@ -30,3 +30,15 @@ Totals: horizontalScroll=0 overflowingElements=0 duplicateIds=0 consoleErrors=0 
 ## Findings
 
 None.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS (`just check-ui feat/feedback`: colours, lengths, tokens all PASS; no HINT lines)
+ROUTES: /today, /ledger, /settings x 1440/1024/375 x light/dark (18 captures by the reviewer on a migrated scratch copy of `data/demo.sqlite`, port 8743, one login reused; all HTTP 200; hScroll 0, overflowing 0, dupIds 0, consoleErrors 0, requestFailures 0; exactly one `meta[name=app-version]` = `dev` per page, in `<head>`, none in `<body>`, no visible text)
+Screenshots viewed: 1440 light /today, 375 dark /today, 1024 dark /settings, 1440 dark /ledger, 375 light /settings: chrome, hero, lists and nav render as on the base; nothing new, shifted or clipped.
+The only template diff is one `<meta>` line in `layouts/base.html` `<head>`: no rendered element, token, component or copy changes, so the design-system, base-UI and UX rubric have nothing new to judge. No new design (no new-template/new-component/token HINT), so no /designer reference is needed.
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - none
+VERDICT: PASS
