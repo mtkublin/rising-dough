@@ -17,7 +17,7 @@
     {% if invited_by %}
       <p class="rd-caption rd-caption--upper" id="invite-caption">invited by {{ invited_by }}</p>
     {% endif %}
-    <h1 class="rd-auth__title">Create your account</h1>
+    <h1 data-snapshot-keep class="rd-auth__title">Create your account</h1>
     {% if alert %}<div class="rd-alert" role="alert" id="form-alert">▲ {{ alert }}</div>{% endif %}
     <form class="rd-form" method="post" action="/invite/{{ token }}">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
@@ -87,7 +87,7 @@
       <button type="submit" class="rd-btn rd-btn--primary rd-btn--block">[ create account ]</button>
     </form>
   {% else %}
-    <h1 class="rd-auth__title">Create your account</h1>
+    <h1 data-snapshot-keep class="rd-auth__title">Create your account</h1>
     <div class="rd-alert" role="alert" id="form-alert">▲ {{ alert }}</div>
     <a class="rd-auth__link rd-auth__link--ink" href="/auth/login">back to sign in</a>
   {% endif %}
