@@ -19,3 +19,13 @@ attribute-only, with no `float`, `/100`, `*100` or arithmetic; no number, form o
 
 Screenshots (scratch, viewed: 404 at 375, settings/security at 1440; no visual change): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fe-audit/.
 Findings: none.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today, /ledger/recently-deleted, /plan?tab=forecast|year|analytics, /settings?tab=categories|fx|prefs, /settings/security, /settings/users, /auth/login, 404 x 1440/1024/375 x light/dark (visual-auditor screenshots reviewed; template diff is attribute-only, so themes are identical by construction)
+FINDINGS:
+  - none. Template changes (`feat/feedback...HEAD`) add only `data-snapshot-keep`; no CSS or JS references the attribute (grep over static/ is empty). The one non-template source change is `domain/snapshot` (KEEP_TAGS, `_is_letterlike`), which has no rendering effect. No new screen, component or token, so no designer handoff needed.
+SUGGESTIONS:
+  - none
+VERDICT: PASS
