@@ -34,6 +34,7 @@ class RecordingFeedbackSink:
                 url=f"https://example.invalid/issues/{i}",
                 title=issue.title,
                 state="open",
+                body=issue.body,
             )
             for i, issue in enumerate(self.filed, start=1)
             if issue.marker == marker

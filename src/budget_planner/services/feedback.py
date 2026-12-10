@@ -20,6 +20,7 @@ from budget_planner.domain.feedback_issue import (
     IssueState,
     ReportInput,
     ReportMeta,
+    parse_report_body,
     render_issue,
     reporter_marker,
     user_note,
@@ -65,6 +66,8 @@ class ReportRow:
     created_at: str
     issue_type: str | None
     location: str | None
+    details: str = ""
+    page_attached: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +107,7 @@ class MineResult:
 
 def _summary_row(summary: IssueSummary) -> ReportRow:
     state = IssueState(summary.state, summary.state_reason, summary.project_status)
+    details, page_attached = parse_report_body(summary.body)
     return ReportRow(
         number=summary.number,
         url=summary.url,
@@ -113,6 +117,8 @@ def _summary_row(summary: IssueSummary) -> ReportRow:
         created_at=summary.created_at,
         issue_type=summary.issue_type,
         location=summary.location,
+        details=details,
+        page_attached=page_attached,
     )
 
 
@@ -223,6 +229,7 @@ def _sent_row(ref: IssueRef, type_: str, report: ReportInput, meta: ReportMeta) 
             created_at=meta.submitted_at_utc,
             issue_type=ISSUE_TYPES[type_],
             location=report.location,
+            body=report.details,
         )
     )
 

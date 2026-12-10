@@ -1,5 +1,5 @@
 {# Settings · feedback, "Your reports" (T-FB24a, ADR-0182). Handoff: docs/design/feedback/pages/feedback/ reports, reports--empty, reports--unreachable.
-   Context: active_tab, reports (feedback_views.YourReportsView). The detail dialog is T-FB24b; a row links to its issue until then. #}
+   Context: active_tab, reports (feedback_views.YourReportsView). A row opens the read-only report dialog (T-FB24b). #}
 {% extends "layouts/base.html" %}
 {% block data_view %}settings.feedback{% endblock %}
 {% block title %}Your reports · Rising Dough{% endblock %}
@@ -49,7 +49,11 @@
             <ul class="rd-reports__list">
               {% for r in reports.rows %}
                 <li>
-                  <a class="rd-report" href="{{ r.href }}">
+                  <a class="rd-report"
+                     href="{{ r.href }}"
+                     hx-get="{{ r.href }}"
+                     hx-target="#modal-root"
+                     hx-swap="innerHTML">
                     <span class="rd-report__type">{{ r.type_label }}</span>
                     <span class="rd-report__title">
                       <span class="rd-report__name">{{ r.title }}</span>

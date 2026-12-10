@@ -214,6 +214,7 @@ def _summary(node: dict[str, object]) -> IssueSummary:
         location=location,
         state_reason=str(reason).lower() if reason else None,
         project_status=_board_column(node.get("projectItems")),
+        body=str(node.get("body") or ""),
         comments=tuple(
             IssueComment(created_at=str(c["createdAt"]), body=str(c["body"]))
             for c in (comments["nodes"] if isinstance(comments, dict) else [])

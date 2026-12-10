@@ -13,14 +13,19 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import get_args
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
-from budget_planner import clock
 from budget_planner.config import Settings
-from budget_planner.services import feedback as feedback_service, settings_drawer
+from budget_planner.services import settings_drawer
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
-from budget_planner.web.feedback_views import your_reports_view
+from budget_planner.web.dialogs import dialog_response
+from budget_planner.web.feedback_views import (
+    find_report,
+    mine_reports,
+    report_detail_view,
+    your_reports_view,
+)
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import render_context
@@ -63,12 +68,23 @@ def feedback_page(
     user_id: int = Depends(current_user_id),
 ) -> HTMLResponse:
     """Settings, feedback tab: the signed-in user's own reports, newest first (T-FB24a)."""
-    mine = feedback_service.list_mine(
-        request.app.state.feedback_sink,
-        request.app.state.feedback_cache,
-        user_id=user_id,
-        marker_key=settings.feedback_marker_key.get_secret_value(),
-        now=clock.utc_now(),
+    mine = mine_reports(request, settings, user_id)
+    reports = your_reports_view(mine, settings.display_timezone)
+    return render_context(
+        request, "pages/settings/feedback.html", {"active_tab": "feedback", "reports": reports}
     )
-    context = {"active_tab": "feedback", "reports": your_reports_view(mine)}
-    return render_context(request, "pages/settings/feedback.html", context)
+
+
+@router.get("/feedback/{issue}", response_class=HTMLResponse)
+def report_form(
+    request: Request,
+    issue: int,
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+) -> HTMLResponse:
+    """One of the user's own reports, read-only, in the dialog (T-FB24b); 404 otherwise."""
+    row = find_report(mine_reports(request, settings, user_id), issue)
+    if row is None:
+        raise HTTPException(status_code=404)
+    detail = report_detail_view(row, settings.display_timezone)
+    return dialog_response(request, "fragments/dialogs/feedback-report.html", {"report": detail})

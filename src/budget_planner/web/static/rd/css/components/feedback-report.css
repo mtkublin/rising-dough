@@ -582,3 +582,65 @@
     overflow-x: auto;
   }
 }
+
+/* ── report detail (T-FB24b): the read-only dialog, status first ── */
+.rd-rep-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rd-rep-detail__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3-5) var(--space-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.rd-rep-detail__title {
+  margin: 0;
+  font-size: var(--font-size-bar-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-relaxed);
+}
+
+.rd-rep-detail__dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rd-rep-detail__dl dt,
+.rd-rep-detail__dl dd {
+  margin: 0;
+  padding: var(--space-2-5) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-rep-detail__dl dt {
+  color: var(--color-ink-muted);
+}
+
+.rd-rep-detail__text {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-relaxed);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.rd-rep-dialog .rd-field__label {
+  padding-inline-start: 0;
+}
+
+@media (width < 48rem) {
+  .rd-rep-dialog .rd-dialog__body {
+    gap: var(--space-4-5);
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
