@@ -134,6 +134,7 @@ class FeedbackIssue:
     body: str
     labels: tuple[str, ...] = ()
     marker: str = ""
+    issue_type: str = ""  # native GitHub issue type ("Bug" / "Feature"); empty = untyped
 
     def __repr__(self) -> str:
         return "FeedbackIssue(<redacted>)"
@@ -155,6 +156,10 @@ class IssueSummary:
     url: str
     title: str
     state: str
+
+
+class SinkUnavailableError(Exception):
+    """The feedback tracker is unreachable, timed out or refused the call (ADR-0182)."""
 
 
 class FeedbackSink(Protocol):
