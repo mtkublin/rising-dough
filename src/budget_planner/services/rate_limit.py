@@ -39,6 +39,11 @@ SCOPE_PASSKEY_LOGIN: Final = "passkey_login"
 SCOPE_REGISTER: Final = "passkey_register"
 SCOPE_PASSWORD_CHANGE: Final = "password_change"  # noqa: S105  # scope name, not a secret
 SCOPE_REAUTH: Final = "reauth"
+SCOPE_INVITE_EMAIL: Final = "invite_email"
+DAY: Final = 86400
+# Invite-email abuse and cost guard per admin (ADR-0171 section 8): create and resend both count.
+INVITE_EMAIL_PER_HOUR: Final = 10
+INVITE_EMAIL_PER_DAY: Final = 30
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,6 +279,17 @@ def reauth_rules(settings: RateLimitSettings) -> tuple[RateRule, ...]:
         settings,
         (settings.rate_limit_reauth_per_minute, MINUTE),
         (settings.rate_limit_reauth_per_hour, HOUR),
+    )
+
+
+def invite_email_rules() -> tuple[RateRule, ...]:
+    """Per admin: invite emails sent (10 / hour and 30 / day; ADR-0171 section 8).
+
+    Not behind the auth kill switch: the cap bounds mail cost, not login abuse.
+    """
+    return (
+        RateRule(limit=INVITE_EMAIL_PER_HOUR, window_seconds=HOUR),
+        RateRule(limit=INVITE_EMAIL_PER_DAY, window_seconds=DAY),
     )
 
 

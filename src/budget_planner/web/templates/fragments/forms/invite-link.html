@@ -1,11 +1,15 @@
-{# fragment: forms/invite-link (T-UR20a). Input: invite (InviteRowView), invite_link, resent.
+{# fragment: forms/invite-link (T-UR20a). Input: invite (InviteRowView), invite_link, resent, mail_message (admin-facing mail result, empty when invite email is off).
    Body of the invite link dialog and of its no-script inline card; the secret is a read-only output like forms/one-time-password. #}
 <p class="rd-dialog__lede" id="invite-link-note">
   {% if resent %}New link, the old one no longer works.{% else %}Invite created.{% endif %}
-  Shown once. Hand it to {{ invite.email_text }} yourself (no email is sent). Status: {{ invite.status_text }}.
+  Shown once.{% if not mail_message %} Hand it to {{ invite.email_text }} yourself (no email is sent).{% endif %} Status: {{ invite.status_text }}.
 </p>
-<div class="rd-secret">
+{% if mail_message %}
+  <p class="rd-dialog__lede" id="invite-mail-result" role="status">{{ mail_message }}</p>
+{% endif %}
+<div class="rd-secret" id="invite-link-box">
   <output class="rd-secret__value"
           id="invite-link-value"
           aria-label="Invite link">{{ invite_link }}</output>
+  <button type="button" class="rd-btn rd-btn--quiet" data-js="copy-secret">copy</button>
 </div>

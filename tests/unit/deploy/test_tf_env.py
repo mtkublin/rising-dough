@@ -226,6 +226,17 @@ def test_only_the_prod_plan_passes_plan_only_and_skips_refresh() -> None:
     assert "refresh=false" in plan_run
 
 
+def test_mail_secret_key_is_prod_only_and_empty_in_a_prod_plan_without_it() -> None:
+    """T-IE03 / ADR-0171: MAIL_SCW_SECRET_KEY reaches prod only; absent it stays empty."""
+    tem = "tem-key"  # pragma: allowlist secret
+    given = {**SECRETS, "MAIL_SCW_SECRET_KEY": tem}
+    key = "TF_VAR_mail_secret_key"
+
+    assert _build_prod(plan_only=False, secrets=given)[key] == tem
+    assert _build_prod(plan_only=True)[key] == ""
+    assert tf_env.build_env("drill", given, VARS, owner="o", run_id="1")[key] == ""
+
+
 HASH = (
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # pragma: allowlist secret
 )

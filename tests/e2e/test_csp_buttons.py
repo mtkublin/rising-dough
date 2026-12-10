@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import closing
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -20,7 +20,7 @@ from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.domain.fx import NewFxRate
 from budget_planner.repositories import fx as fx_repo
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import (
     choose_account,
     choose_category,
@@ -135,7 +135,7 @@ def test_edit_saved_from_today_keeps_the_flash(live_server: tuple[str, Path], pa
     assert page.request.post(
         f"{base_url}/transactions",
         form={
-            "operation_date": datetime.now(tz=UTC).date().isoformat(),
+            "operation_date": server_clock.today().isoformat(),
             "category_id": category_id,
             "account_id": account_id,
             "amount": "12.34",
@@ -171,7 +171,7 @@ def test_edit_dialog_saves_under_csp(live_server: tuple[str, Path], page: Page) 
     assert page.request.post(
         f"{base_url}/transactions",
         form={
-            "operation_date": datetime.now(tz=UTC).date().isoformat(),
+            "operation_date": server_clock.today().isoformat(),
             "category_id": category_id,
             "account_id": account_id,
             "amount": "12.34",
@@ -234,7 +234,7 @@ def test_planned_saved_from_today_keeps_the_flash(
 def test_promote_on_today_under_csp(live_server: tuple[str, Path], page: Page) -> None:
     base_url, db_path = live_server
     account_id, category_id = _seed(base_url, db_path, page)
-    soon = datetime.now(tz=UTC).date() + timedelta(days=2)
+    soon = server_clock.today() + timedelta(days=2)
     assert page.request.post(
         f"{base_url}/planned",
         form={
@@ -308,7 +308,7 @@ def test_add_planned_from_today_submits_under_csp(
     _open_today_tab(page, base_url, entries.tab_planned)
     choose_category(page, "Groceries")
     choose_account(page, "Checking")
-    soon = datetime.now(tz=UTC).date() + timedelta(days=2)
+    soon = server_clock.today() + timedelta(days=2)
     fill_stable(to_playwright(page, entries.field_due), soon.isoformat())
     fill_stable(to_playwright(page, entries.hero_amount), "25.00")
     fill_stable(to_playwright(page, entries.field_note), "today-planned")

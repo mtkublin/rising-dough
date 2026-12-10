@@ -186,6 +186,10 @@ run-cancel RUN:
 check-handoff DIR *FLAGS:
     uv run python scripts/ci/check_handoff.py "{{DIR}}" {{FLAGS}}
 
+# Invite email preview (T-IE18): writes invite.txt/.html/.eml to OUT (default build/mail-preview); --check compares with the design package.
+mail-preview *ARGS:
+    uv run python scripts/mail_preview.py {{ARGS}}
+
 # Mechanical half of the UI review on the branch diff (ADR-0175 §3, T-DW11): colours, lengths, tokens, hints, layers.
 check-ui BASE="":
     uv run python scripts/ci/check_ui.py {{ if BASE == "" { "" } else { "--base " + BASE } }}

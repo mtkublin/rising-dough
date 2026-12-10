@@ -27,29 +27,29 @@ claude_md_words = 2131
 # 2026-12-08 T-CR05: +16 words (measured on the merged tree), v3.3.3 changelog line notes the app fix
 # 2026-12-08 T-CR01: +22 words (measured on the merged tree), v3.3.3 changelog line covers the full release
 # 2026-12-09 T-LU17: +657 words (measured on the merged tree), upcoming-actions audit record
-# 2026-12-09 T-LU18: +878 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-formula.md and 2026-12-08-plan-rules.md (G31 records, deleted at release)
-# 2026-12-09 T-LU21: +955 words (measured on the merged tree), docs/audits/2026-12-09-plan-rules-expanded.md (G31 record, deleted at release)
-# 2026-12-09 T-LU16: +1308 words, docs/audits/2026-12-09-upcoming-filters.md (G31 record, deleted at release); 55680 + 1308, not re-measured
+# 2026-12-09 T-LU18: +878 words (measured on the merged tree), the upcoming-formula 2026-12-09 audit record (git history) and 2026-12-08-plan-rules.md (G31 records, deleted at release)
+# 2026-12-09 T-LU21: +955 words (measured on the merged tree), the plan-rules-expanded 2026-12-09 audit record (git history) (G31 record, deleted at release)
+# 2026-12-09 T-LU16: +1308 words, the upcoming-filters 2026-12-09 audit record (git history) (G31 record, deleted at release); 55680 + 1308, not re-measured
 # 2026-12-09 T-LU21: merged T-LU16, T-LU17 and T-LU18; re-measured on the merged tree, incl. the design-deviation entry in the audit record
-# 2026-12-09 T-LU23: +944 words (measured on the merged tree), docs/audits/2026-12-09-new-entry-origin.md and docs/design/requests/2026-12-09-toast-link-action.md (G31 record + design request; the audit record is deleted at release)
-# 2026-12-09 T-LU19: +1735 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-paid-by.md (G31 record, deleted at release)
+# 2026-12-09 T-LU23: +944 words (measured on the merged tree), the new-entry-origin 2026-12-09 audit record (git history) and docs/design/requests/2026-12-09-toast-link-action.md (G31 record + design request; the audit record is deleted at release)
+# 2026-12-09 T-LU19: +1735 words (measured on the merged tree), the upcoming-paid-by 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-LU04: merged base; re-measured on the merged tree
-# 2026-12-09 T-LU22: +1009 words (measured on the merged tree), docs/audits/2026-12-09-ledger-links.md (G31 record, deleted at release)
+# 2026-12-09 T-LU22: +1009 words (measured on the merged tree), the ledger-links 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-LU04: merged T-LU22; re-measured on the merged tree
 # 2026-12-09 merge main (PR #518, #519) into ledger-upcoming-ui: re-measured on the merged tree
-# 2026-12-09 T-MT45: +452 words (measured on the merged tree), docs/audits/2026-12-09-upcoming-no-formula-expand.md (G31 record, deleted at release) and the F3.12e amendment
-# 2026-12-09 T-MT43: +220 words, docs/audits/2026-12-09-rules-category-colors.md (G31 record, deleted at release)
+# 2026-12-09 T-MT45: +452 words (measured on the merged tree), the upcoming-no-formula-expand 2026-12-09 audit record (git history) (G31 record, deleted at release) and the F3.12e amendment
+# 2026-12-09 T-MT43: +220 words, the rules-category-colors 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-MT43: +181 words, ui-reviewer section of the rules-category-colors audit record
 # 2026-12-09 T-MT45: merged T-MT43; re-measured on the merged tree
-# 2026-12-09 T-MT44: +188 words, docs/audits/2026-12-09-rules-tab-count.md (G31 record, deleted at release)
+# 2026-12-09 T-MT44: +188 words, the rules-tab-count 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-MT44 UI review: +108 words, ## UI review section in the same audit record
 # 2026-12-09 post-340 (T-MT47 scribe, v3.4.1): +58 words, v3.4.1 changelog line; measured on the branch, 63971 -> 64029
 # 2026-12-09 T-MT04: +526 words (measured on the merged tree), reference/runbooks/demo-user-seed.md (510) and its runbook index row
-# 2026-12-09 T-MT19: +1099 words (measured on the merged tree), docs/audits/2026-12-09-dialog-focus.md (G31 record, deleted at release)
-# 2026-12-09 T-MT25: +821 words (measured on the merged tree), docs/audits/2026-12-09-today-skip-polish.md (G31 record, deleted at release)
+# 2026-12-09 T-MT19: +1099 words (measured on the merged tree), the dialog-focus 2026-12-09 audit record (git history) (G31 record, deleted at release)
+# 2026-12-09 T-MT25: +821 words (measured on the merged tree), the today-skip-polish 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-UR40: +60 words, browser e2e promotion evidence in reference/local-gate-and-ci.md (#127)
 # 2026-12-09 T-MT36: +0 words (re-measured on the merged tree; ADR-0111 amendment is outside the searchable set)
-# 2026-12-09 T-MT41: +451 words (measured on the merged tree), docs/audits/2026-12-09-skip-promote-feedback.md (G31 record, deleted at release)
+# 2026-12-09 T-MT41: +451 words (measured on the merged tree), the skip-promote-feedback 2026-12-09 audit record (git history) (G31 record, deleted at release)
 # 2026-12-09 T-MT41 UI review: +139 words, the ## UI review section of the same record
 # 2026-12-09 T-MT40: +223 words (measured on the merged tree), docs/audits record for the focus-ring UI review
 # 2026-12-09 T-MT40 UI review: +110 words, the ## UI review section of the same record (deleted at release)
@@ -58,4 +58,16 @@ claude_md_words = 2131
 # 2026-12-09 T-MT51 UI review round 3: +74 words, the ## UI review section of the same record (deleted at release)
 # 2026-12-09 T-MT51 round 3 fixes: +56 words, the ## Review round 3 fixes note in the same record
 # 2026-12-09 post-341 scribe: +39 words, the v3.4.2 CHANGELOG line (PRs #531 and #550)
-searchable_docs_words = 68283
+# 2026-12-09 T-IE19: +239 words (measured on the branch), prod mail key rotation steps in reference/runbooks/key-rotation.md
+# 2026-12-09 T-IE20: +39 words (measured on the merged tree), upgrade dispatch commands in runbooks/drill.md
+# 2026-12-09 T-IE09: +46 words (measured on the branch), invite email copy deck in requirements §6.2 and runbook config note
+# 2026-12-09 T-IE12: +602 words (measured on the merged tree), the invite-email-handoff 2026-12-09 audit record (git history) (G31-style acceptance record)
+# 2026-12-10 T-IE18: +233 words (measured), runbook Preview section and the T-IE18 preview audit record (git history, PR #552)
+# 2026-12-10 T-IE18 merge: 69987 measured on the merged tree (feat/invite-email moved: T-IE12 audit record etc.)
+# 2026-12-10 T-IE21: +200 words (measured 70187), audit update, deviation 7 row and runbook preview tweaks
+# 2026-12-10 T-IE04: +140 words (measured), Scaleway TEM rows U16 and S18 in runbooks/data-inventory.md
+# 2026-12-10 T-IE05: +741 words (measured 70928), invite email limit audit record
+# 2026-12-10 T-IE05: +584 words (measured 71512), UI review section in the invite email limit audit record
+# 2026-12-10 T-IE05: +472 words (measured 72124), UI re-review paragraph in the invite email limit audit record
+# 2026-12-10 v3.5.0 release bookkeeping: +105 changelog line, -15172 deleted audit records (wc -w; net 57057 measured)
+searchable_docs_words = 57057

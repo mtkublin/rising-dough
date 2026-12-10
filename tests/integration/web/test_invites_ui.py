@@ -7,18 +7,22 @@ to the admin once and only ``sha256(token)`` is stored.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator
-from datetime import datetime, timedelta
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
+from typing import cast
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
 from budget_planner.adapters.entropy import SecretsTokenSource
+from budget_planner.adapters.mail.render import JinjaInviteRenderer
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.services import invites as invites_service
@@ -27,7 +31,8 @@ from budget_planner.services.password_change import MSG_TOO_SHORT
 from budget_planner.services.setup import MSG_CONFIRM_MISMATCH
 from budget_planner.services.users import INVALID_EMAIL_MESSAGE
 from budget_planner.web.auth_cookies import SESSION_COOKIE_NAME
-from tests.auth_support import FAST_HASHER, TEST_EMAIL
+from budget_planner.web.deps import get_mail_sender
+from tests.auth_support import FAST_HASHER, TEST_EMAIL, FakeMailSender
 from tests.ui_map import _html, auth, settings as ui
 
 HX = {"HX-Request": "true"}
@@ -234,7 +239,8 @@ def test_resend_rotates_the_link_and_the_old_one_stops_working(
     resp = admin_client.post(f"/settings/users/invites/{row['id']}/resend", headers=HX)
     assert resp.status_code == 200
     assert resp.headers["cache-control"] == "no-store"
-    new = _html.text_of(resp.text, ui.invite_link_value).strip().rsplit("/invite/", 1)[1]
+    new_link = _shown_link(resp.text)
+    new = new_link.rsplit("/invite/", 1)[1]
     assert new != old
     after = _invite_row(db)
     assert after["token_hash"] == _sha(new)
@@ -484,3 +490,207 @@ def test_post_is_rate_limited_per_ip_and_audited(
         "SELECT new_json FROM audit_log WHERE entity_type = 'auth_event'"
     ).fetchall()
     assert [json.loads(a["new_json"])["event"] for a in audits] == ["rate_limited"]
+
+
+# --- T-IE16: the routes send the rendered mail behind the switch --------------------------
+
+
+def _shown_link(resp_text: str) -> str:
+    return _html.text_of(resp_text, ui.invite_link_value).strip()
+
+
+def _wire_mail(client: TestClient, *, enabled: bool) -> FakeMailSender:
+    fake = FakeMailSender()
+    app = cast("FastAPI", client.app)
+    app.state.settings = app.state.settings.model_copy(update={"invite_email_enabled": enabled})
+    app.dependency_overrides[get_mail_sender] = lambda: fake
+    return fake
+
+
+def test_switch_on_sends_one_message_whose_link_is_the_one_shown(
+    admin_client: TestClient,
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+
+    resp = admin_client.post(
+        "/settings/users/invites", data={"email": NEW_EMAIL, "role": "member"}, headers=HX
+    )
+
+    link = _shown_link(resp.text)
+    assert "/invite/" in link
+    assert len(fake.sent) == 1
+    sent = fake.sent[0]
+    assert sent.to == NEW_EMAIL
+    assert link in sent.body
+    assert link in (sent.html or "")
+
+
+def test_switch_on_resend_mails_the_new_link_only(admin_client: TestClient) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    first = admin_client.post(
+        "/settings/users/invites", data={"email": NEW_EMAIL, "role": "member"}, headers=HX
+    )
+    old = _shown_link(first.text).rsplit("/invite/", 1)[1]
+    invite_id = 1
+
+    resp = admin_client.post(f"/settings/users/invites/{invite_id}/resend", headers=HX)
+    assert resp.status_code == 200
+    new_link = _shown_link(resp.text)
+    new = new_link.rsplit("/invite/", 1)[1]
+
+    assert len(fake.sent) == 2
+    assert new != old
+    assert new_link in fake.sent[1].body
+    assert old not in fake.sent[1].body
+    assert old not in (fake.sent[1].html or "")
+
+
+def test_switch_off_sends_nothing_and_still_shows_the_link(admin_client: TestClient) -> None:
+    fake = _wire_mail(admin_client, enabled=False)
+
+    token = _create(admin_client)
+
+    assert fake.sent == []
+    assert token
+
+
+# --- T-IE05: result message and the per-admin limit ------------------------------------------
+
+MSG_SENT = f"Email sent to {NEW_EMAIL}. Ask them to check spam if it does not arrive."
+MSG_FAILED = (
+    "Could not send the email. The invite is still valid: copy the link and send it yourself."
+)
+MSG_LIMIT = (
+    "You have reached the invite email limit. "
+    "The invite is still valid: copy the link and send it yourself."
+)
+
+
+def _frozen_mid_hour(test: Callable[..., None]) -> Callable[..., None]:
+    """Run ``test`` at a fixed mid-hour instant so hour buckets never roll over mid-test."""
+
+    @functools.wraps(test)
+    def wrapper(*args: object, **kwargs: object) -> None:
+        with clock.frozen(datetime(2026, 6, 1, 12, 30, tzinfo=UTC)):
+            test(*args, **kwargs)
+
+    return wrapper
+
+
+def _post_invite(client: TestClient, email: str) -> str:
+    resp = client.post(
+        "/settings/users/invites", data={"email": email, "role": "member"}, headers=HX
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.text
+
+
+def test_sent_message_is_shown_verbatim(admin_client: TestClient) -> None:
+    _wire_mail(admin_client, enabled=True)
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_SENT
+
+
+def test_failed_send_shows_message_and_keeps_the_link(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    fake.fail = True
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_FAILED
+    assert "/invite/" in _shown_link(text)
+    assert _invite_row(db)["token_hash"]
+
+
+def test_switch_off_shows_no_mail_message(admin_client: TestClient) -> None:
+    _wire_mail(admin_client, enabled=False)
+    assert not _html.exists(_post_invite(admin_client, NEW_EMAIL), ui.invite_mail_result)
+
+
+@pytest.mark.parametrize("state", ["off", "sent", "failed"])
+def test_copy_control_sits_in_the_link_box_in_every_state(
+    admin_client: TestClient, state: str
+) -> None:
+    fake = _wire_mail(admin_client, enabled=state != "off")
+    fake.fail = state == "failed"
+    text = _post_invite(admin_client, NEW_EMAIL)
+    assert _html.count(text, ui.invite_copy_button) == 1
+    assert _html.exists(text, ui.invite_link_value)
+
+
+@_frozen_mid_hour
+def test_11th_invite_email_in_an_hour_is_skipped_but_the_invite_is_written(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    for n in range(10):
+        _post_invite(admin_client, f"p{n}@example.test")
+    assert len(fake.sent) == 10
+
+    text = _post_invite(admin_client, "p10@example.test")
+
+    assert len(fake.sent) == 10
+    assert _html.text_of(text, ui.invite_mail_result).strip() == MSG_LIMIT
+    token = _shown_link(text).rsplit("/invite/", 1)[1]
+    row = _invite_row(db, "p10@example.test")
+    assert row["token_hash"] == _sha(token)
+    assert datetime.fromisoformat(row["expires_at"]) - datetime.fromisoformat(
+        row["created_at"]
+    ) == timedelta(days=7)
+    assert row["created_at"].startswith("2026-06-01T12:30")
+
+
+@_frozen_mid_hour
+def test_resend_over_the_limit_is_skipped_but_rotates_the_link(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    for n in range(10):
+        _post_invite(admin_client, f"p{n}@example.test")
+    old_hash = _invite_row(db, "p0@example.test")["token_hash"]
+
+    resp = admin_client.post("/settings/users/invites/1/resend", headers=HX)
+
+    assert len(fake.sent) == 10
+    assert _html.text_of(resp.text, ui.invite_mail_result).strip() == MSG_LIMIT
+    assert _invite_row(db, "p0@example.test")["token_hash"] != old_hash
+
+
+def test_another_admins_count_is_independent(
+    admin_client: TestClient, db: sqlite3.Connection
+) -> None:
+    fake = _wire_mail(admin_client, enabled=True)
+    now = clock.utc_now()
+    tokens = SecretsTokenSource()
+    for n in range(10):
+        invites_service.create_invite(
+            db,
+            1,
+            email=f"a{n}@example.test",
+            is_admin=False,
+            tokens=tokens,
+            now=now,
+            mail=fake,
+            renderer=JinjaInviteRenderer(),
+            email_enabled=True,
+        )
+    assert len(fake.sent) == 10
+    db.execute(
+        "INSERT INTO users (id, email, name, is_admin, password_hash, created_at, updated_at) "
+        "SELECT 2, 'admin2@example.test', 'B', 1, password_hash, created_at, updated_at "
+        "FROM users WHERE id = 1"
+    )
+    db.commit()
+    for n in range(10):
+        invites_service.create_invite(
+            db,
+            2,
+            email=f"b{n}@example.test",
+            is_admin=False,
+            tokens=tokens,
+            now=now,
+            mail=fake,
+            renderer=JinjaInviteRenderer(),
+            email_enabled=True,
+        )
+    assert len(fake.sent) == 20

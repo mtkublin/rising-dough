@@ -6,13 +6,13 @@ left the slide-over open after a save, and let a 422 replace the ledger row.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map import edit_dialogs, entries, ledger, shell, today
 from tests.ui_map.locator import Locator as UiLocator, to_playwright
 
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.e2e
 
 
 def _today() -> datetime:
-    return datetime.now(tz=UTC)
+    return datetime.combine(server_clock.today(), datetime.min.time())
 
 
 def _seed(base_url: str, db_path: Path, page: Page) -> tuple[str, str]:

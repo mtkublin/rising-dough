@@ -195,13 +195,23 @@ banned = ["*setup_token*", "*setup_open*"]
 
 [[row]]
 concept = "Outbound mail (send one message)"
-module = "adapters/mail/noop.py"
-symbol = "NoopMailSender"
+module = "adapters/mail/scaleway_tem.py"
+symbol = "ScalewayTemMailSender"
 status = "exists"
 finding = "T-UR31"
 epic = "UR"
 search = ["MailSender", "MailMessage", "send_mail", "smtp", "email_enabled"]
 banned = ["*send_mail*", "*smtplib*"]
+
+[[row]]
+concept = "Invite email rendering"
+module = "adapters/mail/render.py"
+symbol = "JinjaInviteRenderer"
+status = "exists"
+finding = "T-IE14"
+epic = "IE"
+search = ["InviteMailRenderer", "RenderedMail", "invite.txt", "invite.html"]
+banned = ["*render_invite_mail*", "*invite_email_body*"]
 
 [[row]]
 concept = "Due-date status (in N days, due today, overdue) and override delta"
