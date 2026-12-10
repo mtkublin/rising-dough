@@ -195,3 +195,224 @@ def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world:
     assert [r.url for r in posts if r.url.endswith("/feedback")] == []
     world.find(feedback.attach).uncheck()
     expect(world.page.get_by_text(TOO_BIG, exact=True)).to_be_hidden()
+
+
+OK_BODY = '{"report_id": "r", "issue": 7, "type": "bug"}'
+GONE = "JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])"
+
+
+def _answer(
+    world: World, status: int, body: str, *, headers: dict[str, str] | None = None
+) -> list[Request]:
+    """Route POST /feedback to a fixed answer; the returned list collects the requests."""
+    sent: list[Request] = []
+
+    def handle(route: Route) -> None:
+        sent.append(route.request)
+        route.fulfill(
+            status=status, content_type="application/json", body=body, headers=headers or {}
+        )
+
+    world.page.route("**/feedback", handle)
+    return sent
+
+
+def _show(world: World) -> None:
+    world.page.evaluate("document.getElementById('feedback').showModal()")
+
+
+def test_send_201_closes_and_shows_the_sent_toast(world: World) -> None:
+    world.goto("/ledger")
+    _open_dialog(world)
+    sent = _answer(world, 201, OK_BODY)
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    expect(world.find(feedback.toast)).to_contain_text("● Sent. Thanks for the report.")
+    expect(world.find(feedback.toast_view)).to_have_attribute("href", "/settings/feedback")
+    assert len(sent) == 1
+    form = parse_qs(sent[0].post_data or "", keep_blank_values=True)
+    assert form["title"] == ["Bar does not move"]
+    assert form["location"] == ["ledger.actual"]
+    assert form["type"] == ["bug"]
+    assert "Bar does not move" not in world.page.evaluate(GONE)
+    _show(world)  # reopened: the draft is gone
+    expect(world.find(feedback.title)).to_have_value("")
+    expect(world.find(feedback.title)).to_be_focused()
+
+
+def test_feature_sent_toast_says_idea(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    world.find(feedback.type_feature).check()
+    expect(world.find(feedback.title)).to_have_attribute(
+        "placeholder", "e.g. Split one payment across two categories"
+    )
+    _answer(world, 201, '{"report_id": "r", "issue": 8, "type": "feature"}')
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.toast)).to_contain_text("● Sent. Thanks for the idea.")
+
+
+def test_ctrl_enter_sends_from_a_field(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    sent = _answer(world, 201, OK_BODY)
+    world.find(feedback.details).press("Control+Enter")
+
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    assert len(sent) == 1
+
+
+def test_422_messages_sit_under_their_fields_and_focus_the_first(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    body = (
+        '{"errors": {"title": "Title needs at least 3 characters.",'
+        ' "details": "A few more words, please."}}'
+    )
+    _answer(world, 422, body)
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.title_error)).to_have_text("▲ Title needs at least 3 characters.")
+    expect(world.find(feedback.details_error)).to_have_text("▲ A few more words, please.")
+    expect(world.find(feedback.title)).to_be_focused()
+    expect(world.find(feedback.dialog)).to_be_visible()
+    expect(world.find(feedback.send)).to_have_text("[ send ]")
+
+
+def test_empty_form_shows_the_messages_without_posting(world: World) -> None:
+    world.goto("/today")
+    _show(world)
+    sent = _answer(world, 201, OK_BODY)
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.title_error)).to_have_text("▲ Add a short title.")
+    expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what happened.")
+    expect(world.find(feedback.title)).to_be_focused()
+    world.find(feedback.type_feature).check()
+    expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what would help.")
+    assert sent == []
+
+
+def test_429_shows_the_too_many_line(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    _answer(
+        world,
+        429,
+        '{"errors": {"form": "Too many reports at once. Try again in a minute."}}',
+        headers={"Retry-After": "60"},
+    )
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.alert)).to_contain_text(
+        "▲ Too many reports at once. Try again in a minute."
+    )
+    expect(world.find(feedback.title)).to_have_value("Bar does not move")
+
+
+def test_503_keeps_the_text_and_retry_resends(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    calls: list[Request] = []
+
+    def handle(route: Route) -> None:
+        calls.append(route.request)
+        status, body = (503, '{"errors": {"form": "x"}}') if len(calls) == 1 else (201, OK_BODY)
+        route.fulfill(status=status, content_type="application/json", body=body)
+
+    world.page.route("**/feedback", handle)
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.alert)).to_contain_text(
+        "▲ Couldn\u2019t send. Your report is still here."
+    )
+    expect(world.find(feedback.details)).to_have_value("It stays put after an edit.")
+    world.find(feedback.retry).click()
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    assert len(calls) == 2
+
+
+def test_offline_shows_the_offline_line(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    world.page.context.set_offline(True)
+    try:
+        world.find(feedback.send).click()
+        expect(world.find(feedback.alert)).to_contain_text(
+            "▲ You\u2019re offline. Your report is still here."
+        )
+    finally:
+        world.page.context.set_offline(False)
+    expect(world.find(feedback.details)).to_have_value("It stays put after an edit.")
+
+
+def test_escape_with_text_asks_before_discarding(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    world.page.keyboard.press("Escape")
+    expect(world.find(feedback.discard_dialog)).to_be_visible()
+    expect(world.find(feedback.keep_writing)).to_be_focused()
+
+    world.find(feedback.keep_writing).click()
+    expect(world.find(feedback.discard_dialog)).to_be_hidden()
+    expect(world.find(feedback.dialog)).to_be_visible()
+    expect(world.find(feedback.details)).to_have_value("It stays put after an edit.")
+
+    world.find(feedback.close).click()
+    world.find(feedback.discard_confirm).click()
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    _show(world)
+    expect(world.find(feedback.title)).to_have_value("")
+    assert "Bar does not move" not in world.page.evaluate(GONE)
+
+
+def test_escape_with_nothing_typed_closes(world: World) -> None:
+    world.goto("/today")
+    _show(world)
+    expect(world.find(feedback.title)).to_be_focused()
+    world.page.keyboard.press("Escape")
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    expect(world.find(feedback.discard_dialog)).to_be_hidden()
+
+
+def test_where_combobox_filters_moves_and_writes_the_key(world: World) -> None:
+    world.goto("/today")
+    _show(world)
+    expect(world.find(feedback.location)).to_have_value("today")
+    world.find(feedback.where).click()
+    world.find(feedback.where).fill("recurring")
+    expect(world.find(feedback.where_options)).to_have_count(2)
+    world.page.keyboard.press("ArrowDown")
+    world.page.keyboard.press("Enter")
+
+    expect(world.find(feedback.location)).to_have_value("dialog.recurring_rule")
+    expect(world.find(feedback.where)).to_have_value("recurring rule")
+    expect(world.find(feedback.dialog)).to_be_visible()
+
+
+def test_where_escape_closes_only_the_list(world: World) -> None:
+    world.goto("/today")
+    _show(world)
+    world.find(feedback.where).click()
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "true")
+    world.page.keyboard.press("Escape")
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "false")
+    expect(world.find(feedback.dialog)).to_be_visible()
+
+
+def test_phone_where_sheet_picks_a_key(world: World) -> None:
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/today")
+    _show(world)
+    world.find(feedback.where).click()
+    expect(world.find(feedback.where_sheet)).to_be_visible()
+    expect(world.find(feedback.where_search)).to_be_focused()
+    world.find(feedback.where_search).fill("forecast")
+    expect(world.find(feedback.where_sheet_options)).to_have_count(1)
+    world.page.keyboard.press("Enter")
+
+    expect(world.find(feedback.where_sheet)).to_be_hidden()
+    expect(world.find(feedback.location)).to_have_value("plan.forecast")
+    expect(world.find(feedback.where)).to_have_value("plan · forecast")

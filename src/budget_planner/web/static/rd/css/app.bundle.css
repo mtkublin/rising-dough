@@ -2738,7 +2738,8 @@ form.htmx-request .rd-btn[type="submit"]::after {
   line-height: var(--line-height-data);
 }
 
-.rd-fb-dialog .rd-input:has(:focus-visible) {
+.rd-fb-dialog .rd-input:has(:focus-visible),
+.rd-fb-wheresheet .rd-input:has(:focus-visible) {
   outline: none;
 }
 
@@ -3012,6 +3013,46 @@ form.htmx-request .rd-btn[type="submit"]::after {
 @media (width < 48rem) {
   .rd-fb-dialog .rd-sheet-form__foot .rd-dialog__actions {
     padding-top: 0;
+  }
+}
+
+/* ── phone: where in the app search sheet (T-FB23) ── */
+.rd-fb-wheresheet {
+  background: var(--color-panel);
+}
+
+.rd-fb-wheresheet__body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.rd-fb-wheresheet .rd-listbox {
+  position: static;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.rd-fb-wheresheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-fb-wheresheet__cancel {
+  margin-top: var(--space-3);
+}
+
+@media (width >= 48rem) {
+  .rd-fb-wheresheet {
+    display: none;
   }
 }
 }
