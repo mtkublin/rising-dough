@@ -342,3 +342,13 @@ finding = "T-MT32"
 epic = "MT"
 search = ["check_category_active", "category is archived", "archived category"]
 banned = ["*category_active*", "_reject_archived*"]
+
+[[row]]
+concept = "Feedback types, statuses, locations and field validation (T-FB11)"
+module = "domain/feedback.py"
+symbol = "validate_report"
+status = "exists"
+finding = "T-FB11"
+epic = "FB"
+search = ["validate_report", "LOCATIONS", "FeedbackStatus", "feedback_location"]
+banned = ["validate_report*", "*feedback_location*"]
