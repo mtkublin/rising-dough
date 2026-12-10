@@ -9,6 +9,7 @@ from budget_planner.domain.feedback_issue import (
     IssueState,
     ReportInput,
     ReportMeta,
+    path_without_query,
     render_issue,
     reporter_marker,
     user_note,
@@ -54,7 +55,7 @@ def test_render_exact_body_with_snapshot() -> None:
         "| --- | --- |\n"
         "| where | ledger · planned (`ledger.planned`) |\n"
         "| view | `ledger.actual` |\n"
-        "| path | `/ledger?tab=actual` |\n"
+        "| path | `/ledger` |\n"
         "| location changed | yes |\n"
         "| app version | 2.14.0 |\n"
         "| theme | dark |\n"
@@ -110,3 +111,17 @@ def test_user_note_newest_wins() -> None:
     assert user_note(comments) == "newest one"
     assert user_note([IssueComment("2026-12-04T10:00:00Z", "nope")]) is None
     assert user_note([]) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "cut"),
+    [
+        ("/ledger?q=Takeaway", "/ledger"),
+        ("/ledger#txn", "/ledger"),
+        ("/ledger?q=Takeaway#txn", "/ledger"),
+        ("/ledger#txn?x=1", "/ledger"),
+        ("/ledger", "/ledger"),
+    ],
+)
+def test_path_without_query(raw: str, cut: str) -> None:
+    assert path_without_query(raw) == cut
