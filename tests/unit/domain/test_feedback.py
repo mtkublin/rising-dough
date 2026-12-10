@@ -5,6 +5,7 @@ import pytest
 from budget_planner.domain import limits
 from budget_planner.domain.feedback import (
     FEEDBACK_STATUSES,
+    LOCATION_KEYS,
     LOCATIONS,
     is_known_location,
     validate_report,
@@ -72,3 +73,10 @@ def test_valid() -> None:
 )
 def test_invalid(override: dict[str, str], expected: dict[str, str]) -> None:
     assert validate_report(**{**GOOD, **override}) == expected
+
+
+def test_location_keys_match_registry() -> None:
+    assert tuple(loc.key for loc in LOCATIONS) == LOCATION_KEYS
+    assert len(LOCATION_KEYS) == 38
+    assert LOCATION_KEYS[0] == "today"
+    assert LOCATION_KEYS[-1] == "app.other"

@@ -90,7 +90,7 @@ LOCATIONS: tuple[FeedbackLocation, ...] = (
     FeedbackLocation("app.other", "not sure · somewhere else", "everywhere", shipped=True),
 )
 
-LOCATION_KEYS: frozenset[str] = frozenset(loc.key for loc in LOCATIONS)
+LOCATION_KEYS: tuple[str, ...] = tuple(loc.key for loc in LOCATIONS)
 
 
 def is_known_location(key: str) -> bool:
