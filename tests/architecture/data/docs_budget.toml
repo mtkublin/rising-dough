@@ -84,5 +84,7 @@ claude_md_words = 2131
 # 2026-12-10 T-FB21: +502 words (measured 60050), the feedback-dialog 2026-12-10 audit record (G31 record, deleted at release)
 # 2026-12-10 T-FB21: UI re-review section, measured 60385
 # 2026-12-10 T-FB13b: merge with feat/feedback, measured 60687
+# 2026-12-10 T-FB22: merge with feat/feedback, measured 61305
 # 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured N
-searchable_docs_words = 61412
+# 2026-12-11 T-FB22: merge with feat/feedback (after T-FB20), measured 62165
+searchable_docs_words = 62165
