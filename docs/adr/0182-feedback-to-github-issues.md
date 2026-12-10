@@ -1,4 +1,4 @@
-# ADR-NNNN: User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host
+# ADR-0182: User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host
 
 - **Status**: Proposed
 - **Date**: 2026-12-10
