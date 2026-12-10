@@ -115,6 +115,11 @@
   outline: none;
 }
 
+.rd-fb-dialog [aria-busy="true"] .rd-input,
+.rd-fb-dialog [aria-busy="true"] .rd-fb-textarea {
+  opacity: 0.6;
+}
+
 .rd-fb-dialog .rd-field:has(:disabled) .rd-input,
 .rd-fb-dialog .rd-field:has(:disabled) .rd-fb-textarea {
   opacity: 0.6;
@@ -151,6 +156,20 @@
 
 .rd-listbox[hidden] {
   display: none;
+}
+
+/* the desktop list floats over the fields below it, so opening or closing it never moves [ send ] */
+.rd-fb-dialog .rd-field:has(> .rd-listbox) {
+  position: relative;
+}
+
+.rd-fb-dialog .rd-listbox {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: var(--z-sticky);
+  max-height: 40dvh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-menu);
 }
 
 .rd-listbox__group {

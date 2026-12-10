@@ -115,12 +115,20 @@ function wire(dialog, f) {
     if (listOpen()) closeList();
     else requestClose();
   });
+  const outside = (e) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let downOnBackdrop = false;
+  dialog.addEventListener('mousedown', (e) => {
+    downOnBackdrop = e.target === dialog && outside(e);
+  });
   dialog.addEventListener('click', (e) => {
     if (e.target !== dialog) return;
+    const started = downOnBackdrop;
+    downOnBackdrop = false;
     e.stopPropagation(); // dialog.js would close it without the discard question
-    const r = dialog.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) requestClose();
+    if (outside(e) && started) requestClose();
   });
   if (discard) {
     discard.querySelector('[data-js="fb-keep"]')?.addEventListener('click', (e) => {
@@ -368,6 +376,7 @@ function wire(dialog, f) {
     alertEl.hidden = !message;
     if (alertText) alertText.textContent = message ? `▲ ${message}` : '';
     if (retryBtn) retryBtn.hidden = !retry;
+    if (message) alertEl.scrollIntoView({ block: 'nearest' });
   }
 
   /** Client check of the required fields; shows the messages and focuses the first. */
@@ -436,8 +445,13 @@ function wire(dialog, f) {
       fieldError(id, message);
       first ??= id;
     }
-    if (first) q(`#${first}`).focus();
-    else setAlert(LINES.failed, { retry: true });
+    if (first) {
+      q(`#${first}`).focus();
+      return;
+    }
+    // snapshot, type or form: the server's own words; a retry would resend the same thing
+    const text = errors.snapshot || errors.type || errors.form;
+    setAlert(text || LINES.failed, { retry: !text });
   }
 
   async function post(body) {
@@ -463,7 +477,7 @@ function wire(dialog, f) {
         reset();
         dialog.close();
         sentToast(type);
-      } else if (response.status === 422) {
+      } else if (response.status === 422 || response.status === 413) {
         const data = await response.json().catch(() => ({}));
         showErrors(data.errors || {});
       } else if (response.status === 429) {

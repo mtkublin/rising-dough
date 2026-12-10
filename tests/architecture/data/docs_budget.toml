@@ -88,4 +88,7 @@ claude_md_words = 2131
 # 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured N
 # 2026-12-11 T-FB22: merge with feat/feedback (after T-FB20), measured 62165
 # 2026-12-11 T-FB23: +1060 words (measured 63225), the feedback-send audit record (G31 record, deleted at release)
+# 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured 61412
+# 2026-12-11 T-FB06: acceptance record in docs/design/README.md (not searchable docs), measured 61412, unchanged
+# 2026-12-11 T-FB06: merge with feat/feedback, measured 62165
 searchable_docs_words = 63225
