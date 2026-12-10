@@ -118,7 +118,10 @@ NOT_PAGES: dict[str, str] = {
 # route -> (task id, substring identifying the problem, reason). The page test
 # ignores matching problems; ``test_known_bug`` re-crawls and xfails strictly,
 # so the day the bug is fixed the xfail turns into a failure and the entry must go.
-KNOWN_BUGS: dict[str, tuple[str, str, str]] = {}
+KNOWN_BUGS: dict[str, tuple[str, str, str]] = {
+    # The shell's help menu links "your reports" before its page exists; delete when T-FB24a lands.
+    "/accounts": ("T-FB24a", "/settings/feedback", "your reports page is not built yet (T-FB20)"),
+}
 
 # Shell controls (header / nav / aside / footer) are identical on every page;
 # activate each once per run and only list them per page. Serial-run state.
