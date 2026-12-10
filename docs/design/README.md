@@ -43,3 +43,20 @@ A standalone site, not an overlay on `rising-dough-frontend/` (ADR-0129): its `c
 Check at vendoring: Playwright Chromium opened all 70 HTML files from `file://` with 0 console errors and 0 failed requests; the only requests outside the folder are to `fonts.googleapis.com` / `fonts.gstatic.com`.
 
 **Operator:** after this is merged, delete the untracked copy `data/rising-dough-goals-starter/` from the main checkout.
+
+## `feedback/`
+
+| Field | Value |
+|---|---|
+| What | Feedback extension of `rising-dough-frontend/`: feedback dialog (bug, feature, where combobox, attach, send states), help menu and phone help sheet, "your reports" list, detail, empty and unreachable states. 19 pages, 74 boards, light and dark |
+| Spec | [`specs/feedback.md`](specs/feedback.md) |
+| Delivered | 2026-12-10 (T-FB05a, T-FB05b) |
+| Checksums | [`feedback.sha256`](feedback.sha256), verify with `cd docs/design/feedback && shasum -a 256 -c ../feedback.sha256` (23 files OK) |
+| Status | **Accepted 2026-12-10** (T-FB06), with the findings below |
+| Consumed by | feedback dialog and "your reports" (`/settings/feedback`); UI-map mockup names `tests/ui_map/mockup/feedback.py`, checked by `tests/ui_map/test_mockup_feedback.py`; route map `tests/ui_map/mockup_routes.py` |
+
+Acceptance checks, 2026-12-10:
+
+- `just check-handoff docs/design/feedback --render`: 14 of 14 checks PASS (manifest, layout, theme-copies, readme, colours, base-tokens, outside-urls, links, reachable 19 pages, coverage 74 boards, checksums, render, themes, wiring). This is the HTML validator.
+- axe-core 4.10.3 (`tests/e2e/vendor/axe.min.js`, Playwright Chromium, reduced motion, 1.2 s settle), all 19 HTML files, light and dark, 1440 and 390 px (76 page runs), WCAG tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa: 0 violations on the other 18 files (index and 17 pages). `components.html` has 3 `aria-required-parent` nodes (`li[role=option]` specimens in a `role=presentation` list, inert specimen sheet, not shipped markup), the same in both themes. Default rule set adds `landmark-unique` (moderate, best-practice) on `reports.html`, `reports--empty.html`, `reports--unreachable.html`: the `aria-label="Feedback"` panel repeats the hero's landmark name. Both go to the consuming issues; the package is not edited.
+- Without waiting out the dialog open animation, axe reports `color-contrast` on the dialog labels mid-fade; with it settled there are none.
