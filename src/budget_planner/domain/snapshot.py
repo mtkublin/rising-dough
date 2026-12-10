@@ -69,9 +69,14 @@ DROPPED_TAGS = RAWTEXT_TAGS | frozenset(
     | {"animatetransform", "set", "base", "frame", "frameset", "plaintext", "applet", "portal"}
     | {"fencedframe", "handler", "listener"}
 )
-KEEP_TAGS = frozenset({"header", "nav", "button", "label", "th"})
-KEEP_CLASSES = frozenset({"rd-caption", "rd-tab", "rd-unit", "rd-bake__label"})
+# Default deny: only nav and controls (fixed copy) stay readable. Headings, ``p``, ``header``,
+# ``th`` and ``.rd-caption`` are masked unless they carry ``data-snapshot-keep`` themselves.
+KEEP_TAGS = frozenset({"nav", "button", "label"})
+NO_INHERIT_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "p"})
+NO_INHERIT_SUFFIXES = ("__title", "__note")
+KEEP_CLASSES = frozenset({"rd-tab", "rd-unit", "rd-bake__label"})
 KEEP_ATTR = "data-snapshot-keep"
+MASK_ATTR = "data-snapshot-mask"  # opts a keep-list element out (it renders user data)
 DIALOG_ID = "feedback"
 BOOLEAN_ATTRS = frozenset({"hidden", "disabled", "checked", "selected", "open"})
 # Data-carrying attributes: kept by sanitize, masked by mask. Every other attribute not in
@@ -385,7 +390,7 @@ def _relative_path(url: str) -> str | None:
 
 def _mask_path(path: str, *, masking: bool) -> str:
     """Digits in a path are ids (``/accounts/5014``); only ``/static/`` asset paths stay intact."""
-    if not masking or path.startswith("/static/"):
+    if not masking or (path.startswith("/static/") and ".." not in path.split("/")):
         return path
     return "".join(["0" if ch.isnumeric() else ch for ch in path])
 
@@ -460,11 +465,27 @@ def _open_tag(tag: str, attrs: Attrs, *, masking: bool, keep: bool) -> str:
 
 def _is_keep(tag: str, attrs: Attrs) -> bool:
     classes = (_first(attrs, "class") or "").split()
+    if _first(attrs, MASK_ATTR) is not None:
+        return False
     return (
         tag in KEEP_TAGS
         or bool(KEEP_CLASSES.intersection(classes))
         or _first(attrs, KEEP_ATTR) is not None
     )
+
+
+def _own_keep_only(token: Token) -> bool:
+    """Headings, paragraphs and ``__title`` / ``__note`` elements never inherit keep."""
+    classes = (_first(token.attrs, "class") or "").split()
+    return token.name in NO_INHERIT_TAGS or any(c.endswith(NO_INHERIT_SUFFIXES) for c in classes)
+
+
+def _keeps(token: Token, open_frames: list[Frame]) -> bool:
+    """Whether text under this element keeps its letters: own mark, or inherited from the parent."""
+    if _first(token.attrs, MASK_ATTR) is not None:
+        return False
+    inherited = bool(open_frames) and open_frames[-1].keep and not _own_keep_only(token)
+    return inherited or _is_keep(token.name, token.attrs)
 
 
 def _drops(token: Token) -> bool:
@@ -504,7 +525,7 @@ def _open_step(token: Token, stack: list[Frame], *, masking: bool) -> Step:
     if token.name not in ALLOWED_TAGS:
         return Step()  # unwrapped: the children are still emitted
     pops = _implied_pops(stack, token.name)
-    keep = (len(stack) > pops and stack[-1 - pops].keep) or _is_keep(token.name, token.attrs)
+    keep = _keeps(token, stack[: len(stack) - pops])
     emit = _open_tag(token.name, token.attrs, masking=masking, keep=keep)
     if token.name in VOID_TAGS:
         return Step(pops, emit)

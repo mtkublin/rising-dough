@@ -80,4 +80,5 @@ claude_md_words = 2131
 # 2026-12-10 T-FB25: +25 words (measured 59548), the feedback-view pointer in the purge runbook
 # 2026-12-10 T-FB13b: +74 words (measured 59622), the snapshot-keep 2026-12-10 audit record (G31 record, deleted at release)
 # 2026-12-10 T-FB13b: +109 words (measured 59731), the audit result in the snapshot-keep record (G31 record, deleted at release)
-searchable_docs_words = 59731
+# 2026-12-10 T-FB13b: +86 words (measured 59817), masking wording in the feedback spec and FB1.4
+searchable_docs_words = 59817
