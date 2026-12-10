@@ -116,8 +116,18 @@ jobs:
       image_ref: ${{ needs.guard.outputs.tag }}@${{ needs.build.outputs.image-digest }}
     secrets: inherit  # pragma: allowlist secret
 
+  # T-MT58 (#558): read-only mail preflight (mail-preflight.yml, environment prod-plan) BEFORE the
+  # approval-gated apply: a mail problem stops the release before anyone approves.
+  mail-preflight:
+    name: prod mail preflight (read-only)
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mail-preflight.yml
+    secrets: inherit  # pragma: allowlist secret
+
   tf-apply-prod:
-    needs: [guard, ci, build, drill]
+    needs: [guard, ci, build, drill, mail-preflight]
     uses: ./.github/workflows/terraform.yml
     with:
       lint: false  # T-CS16: this run lints once, in its first terraform.yml call
