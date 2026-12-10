@@ -173,6 +173,10 @@ class FeedbackSink(Protocol):
         """Store the page snapshot for ``report_id`` and return its URL."""
         ...
 
+    def note_snapshot_failed(self, ref: IssueRef) -> None:
+        """Edit the filed issue to say the page could not be attached."""
+        ...
+
     def find_reports(self, marker: str) -> list[IssueSummary]:
         """Return the filed reports carrying ``marker``."""
         ...
