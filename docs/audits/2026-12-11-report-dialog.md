@@ -41,3 +41,14 @@ Observations (not blocking, no finding raised):
 
 Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/T-FB24b/shots/ and /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/T-FB24b/shots2/ (e.g. light_1440_dlg4.png, light_375_dlg1.png, dark_1440_dlg4.png, light_1024_404.png in shots; dark_375_dlg2.png in shots2; pkg_detail_1440.png, pkg_detail_375.png in shots).
 Findings: none blocking.
+
+## UI review
+LAYERS design-system=on base-ui=on handoff=docs/design/feedback/
+CHECK-UI: PASS (colours, lengths, tokens). HINTs new-component/new-template are covered by the handoff layer (reports--detail.html + 390 sheet, specs/feedback.md).
+ROUTES: /settings/feedback/{issue} dialog [done+note, won't do+note, no note, 404] x 1440/1024/375 x light/dark (judged from the visual-auditor shots, shots and shots2; package pkg_detail_1440/375 compared)
+FINDINGS:
+  - none. Deviations judged: (1) no "updated 1 dec" suffix: accepted, data not in the sink, no intent change (status, note and fields all present). (2) title line-height 22px vs 24px: accepted, no token, imperceptible. (3) straight apostrophe in "won't do": accepted, matches the domain label already used in the list rows and chips; consistent within the app. (4) "where" prints the location label only ("ledger"): accepted, matches the list row sub-line. Dark sheet band is solid orange, same as the page's own Feedback hero in dark: consistent with the base UI.
+SUGGESTIONS:
+  - Add the three deviations plus the where label to the PR "## Design deviations" list if not already there.
+  - Optionally add the updated date later when the sink stores it.
+VERDICT: PASS
