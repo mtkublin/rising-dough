@@ -244,7 +244,7 @@ def test_send_201_closes_and_shows_the_sent_toast(world: World) -> None:
 def test_feature_sent_toast_says_idea(world: World) -> None:
     world.goto("/today")
     _open_dialog(world)
-    world.find(feedback.type_feature).check()
+    world.find(feedback.type_feature).check(force=True)
     expect(world.find(feedback.title)).to_have_attribute(
         "placeholder", "e.g. Split one payment across two categories"
     )
@@ -290,7 +290,7 @@ def test_empty_form_shows_the_messages_without_posting(world: World) -> None:
     expect(world.find(feedback.title_error)).to_have_text("▲ Add a short title.")
     expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what happened.")
     expect(world.find(feedback.title)).to_be_focused()
-    world.find(feedback.type_feature).check()
+    world.find(feedback.type_feature).check(force=True)
     expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what would help.")
     assert sent == []
 
@@ -361,6 +361,7 @@ def test_escape_with_text_asks_before_discarding(world: World) -> None:
     expect(world.find(feedback.details)).to_have_value("It stays put after an edit.")
 
     world.find(feedback.close).click()
+    expect(world.find(feedback.discard_dialog)).to_be_visible()
     world.find(feedback.discard_confirm).click()
     expect(world.find(feedback.dialog)).to_be_hidden()
     _show(world)

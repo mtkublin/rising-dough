@@ -106,7 +106,7 @@ function wire(dialog, f) {
     discard.querySelector('[data-fb-default]')?.focus();
   }
 
-  q('[data-js="fb-close"]')?.addEventListener('click', (e) => {
+  dialog.querySelector('[data-js="fb-close"]')?.addEventListener('click', (e) => {
     e.preventDefault();
     requestClose();
   });
