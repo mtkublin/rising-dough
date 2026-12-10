@@ -1,6 +1,6 @@
 # ADR-0171: Invite Email Through Scaleway TEM (Essential Plan, HTTPS API)
 
-- **Status**: Accepted (operator decision 2026-12-09: sender `noreply@`, no Reply-To; T-IE01b #521). Amended 2026-12-09 (T-IE02b #514): §5 permission sets narrowed to TEM domain access (`TransactionalEmailDomainFullAccess` for `ci_prod`, `TransactionalEmailDomainReadOnly` for `ci_plan`) and API send only (`TransactionalEmailEmailApiCreate`) for the mail identity. Amended 2026-12-09 (T-IE08 #226): email rendering decisions (templates in `adapters/mail/`, renderer port, email-safe HTML, system font stacks)
+- **Status**: Accepted (operator decision 2026-12-09: sender `noreply@`, no Reply-To; T-IE01b #521). Amended 2026-12-09 (T-IE02b #514): §5 permission sets narrowed to TEM domain access (`TransactionalEmailDomainFullAccess` for `ci_prod`, `TransactionalEmailDomainReadOnly` for `ci_plan`) and API send only (`TransactionalEmailEmailApiCreate`) for the mail identity. Amended 2026-12-09 (T-IE08 #226): email rendering decisions (templates in `adapters/mail/`, renderer port, email-safe HTML, system font stacks). Amended 2026-12-10 (T-MT59 #559): first prod apply prerequisites and DNS ownership (operator subscribes TEM in the prod project before the first release carrying `module.mail`; Terraform owns every mail record)
 - **Date**: 2026-11-26
 - **Amends**: [ADR-0134](historical/0134-redesign-scope-decisions-from-the-designer-change-request.md) section 1 (the switch may be turned on in prod once this plan lands; the 2026-11-25 NO-GO on `ui/sourdough` is superseded)
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md) (port and adapter), [ADR-0035](0035-v3-infrastructure-as-code-terraform.md), [ADR-0088](0088-dns-zone-not-owned-by-env-state.md) (zone ownership), [ADR-0096](0096-terraform-state-bootstrap-stack.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0100](0100-least-privilege-ci-credentials.md), [ADR-0101](0101-drill-environment-is-tailnet-only.md), [ADR-0104](0104-iam-in-local-bootstrap-no-iammanager-for-ci.md), [ADR-0111](0111-terraform-declared-host-state.md), [ADR-0148](historical/0148-redesign-backend-preconditions-released-first.md)
@@ -62,3 +62,14 @@ The ADR said "plain text plus a simple HTML part, no images". The designer canva
 7. **Handoff exception.** The email package (`docs/design/invite-email/`) is a web-style rendition under the normal template (vendored fonts, tokens). The Jinja email is the converted form, compared with the package by the preview check (T-IE18) with the package's fonts overridden to the email's system stacks. Rejected: requiring the package itself to be email HTML (it would break the template's "tokens only" rule).
 
 **Canonical modules.** A new row "Invite email rendering", owned by `adapters/mail/render.py`, is registered in `tests/architecture/canonical_modules.toml` by T-IE14.
+
+## Amendment 2026-12-10 (T-MT59, first prod apply)
+
+The first release carrying `module.mail` (v3.5.0, release run 48502661656) failed three times before it went green. The causes are operator prerequisites and DNS ownership, not design changes. The decisions above stand.
+
+1. **TEM subscription is an operator prerequisite.** The prod project must have a Scaleway Transactional Email offer subscription (Essential plan, subscribed in the console) before a release carrying `module.mail` runs. Terraform still never creates a plan subscription (§1). Do not add a domain in the console during the subscription.
+2. **Terraform owns every mail record in the zone.** SPF, DKIM, DMARC and the MX blackhole record are written by `module.mail` (#557). The console domain auto-config is not used: it wrote a second `<project_id>._domainkey` TXT and an MX record that Terraform does not manage.
+3. **Validation timeout.** The wait for TEM domain validation is 900 seconds (#556), not 300.
+4. **Release preflight.** A read-only preflight checks the TEM prerequisites before the apply (#558).
+
+The recovery steps for each failure are in [`reference/runbooks/invite-email.md`](../reference/runbooks/invite-email.md) ("First prod apply").
