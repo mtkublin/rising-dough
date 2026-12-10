@@ -35,3 +35,18 @@ Observations (not blocking, no finding raised):
 
 Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fe-audit/ (e.g. dark_1440_settings_feedback_list.png, light_375_settings_feedback_list.png, light_375_settings_feedback_down.png, pkg_reports_1440.png).
 Findings: none blocking.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/feedback/
+CHECK-UI: PASS (colours, lengths, tokens); HINTs only: new-component .rd-box/.rd-report/.rd-rep-status, new-template pages/settings/feedback.html (covered by the handoff layer, no escalation)
+ROUTES: /settings/feedback[list, empty, unreachable], /settings/security, /settings?tab=fx x 1440/375/320 (1440 list/empty/unreachable only for feedback) x light/dark; 1024 and the rest of the 64-capture matrix from the visual-auditor run above
+FINDINGS:
+  - Verified fix: active tab scrolls into view on phone. 375: feedback tab at x 251-343 (scrollLeft 338), security at 251-344; 320: feedback 196-288, security 196-289; currency & fx (already visible) stays at scrollLeft 0. Light and dark. No horizontal scroll, overflow, duplicate ids, console or request errors in any row (scratchpad fe-review/ and fe-review2/ rows.json).
+  - Verified fix: header "?" present at 375 and 320 and 1440 (help menu merged).
+  - List, empty and unreachable states match the package (reports.html, reports--empty, reports--unreachable at 1440 and 375): columns, count line, status glyphs, row stacking on phone, alert with "try again" plus [ send feedback ]. Only colour difference is the CTA (package orange, app lime in dark / system primary), the app's existing button component.
+SUGGESTIONS:
+  - At 320 the header wraps: "?" and settings / sign out drop below the logo (also on /settings/security, light_320_settings_security_.png); a header-wide matter from the help menu, not this change.
+  - Header "settings" link is not marked current on settings pages (package marks it); existing behaviour of the settings router.
+  - Rows with a note and a "won't do" status not rendered (fixture has none); worth a unit/e2e check, not a UI blocker.
+  Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fe-review/ (e.g. light_375_settings_feedback_list.png, dark_375_settings_feedback_down.png, dark_375_settings_feedback_empty.png, dark_1440_settings_feedback_list.png, light_320_settings_feedback_list.png) and fe-review2/dark_320_settings_feedback_list.png
+VERDICT: PASS
