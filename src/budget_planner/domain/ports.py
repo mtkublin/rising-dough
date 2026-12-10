@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final, Protocol
 
+from budget_planner.domain.feedback_issue import IssueComment
 from budget_planner.domain.fx import RateTable
 
 #: bcrypt ignores everything past 72 bytes; hashers reject longer passwords instead of truncating.
@@ -155,7 +156,13 @@ class IssueSummary:
     number: int
     url: str
     title: str
-    state: str
+    state: str  # "open" | "closed"
+    created_at: str = ""  # ISO 8601
+    issue_type: str | None = None
+    location: str | None = None  # the ``area:<key>`` label, key only
+    state_reason: str | None = None  # "completed" | "not_planned" | "reopened" | None
+    project_status: str | None = None  # the board column name
+    comments: tuple[IssueComment, ...] = ()  # newest 20, for ``user_note``
 
 
 class SinkUnavailableError(Exception):
