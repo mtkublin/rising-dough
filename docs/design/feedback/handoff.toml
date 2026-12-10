@@ -341,6 +341,114 @@ page = "pages/feedback/snapshot.html"
 viewport = 390
 theme = "light"
 
+[[board]]
+artboard = "settings-feedback.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback.p390.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.p390.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback.p320.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.p320.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-detail.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-detail.light.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-detail.p390.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-detail.p390.light.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-empty.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-empty.light.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-empty.p390.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-empty.p390.light.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-unreachable.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-unreachable.light.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-unreachable.p390.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-unreachable.p390.light.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 390
+theme = "light"
+
 [[deviation]]
 id = 1
 page = "pages/feedback/bug-empty.html"
@@ -390,21 +498,11 @@ ratio = 0.138
 cluster = 7000
 
 [[deviation]]
-id = 5
-page = "pages/feedback/entry-phone.html"
-reason = "Your reports (Settings › feedback) is T-FB05b: the help menu row, the help sheet row and the toast view action are inert here (data-handoff-inert) and are wired when that page exists."
-
-[[deviation]]
 id = 2
 page = "pages/feedback/entry.html"
 reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
 ratio = 0.088
 cluster = 40890
-
-[[deviation]]
-id = 5
-page = "pages/feedback/entry.html"
-reason = "Your reports (Settings › feedback) is T-FB05b: the help menu row, the help sheet row and the toast view action are inert here (data-handoff-inert) and are wired when that page exists."
 
 [[deviation]]
 id = 1
@@ -448,11 +546,6 @@ page = "pages/feedback/help-sheet-phone.html"
 reason = "The canvas dashed annotation border uses --rule-strong (light #d9cfc3); the package maps it to --color-annotation (light #d9d2c8), spec open question 1."
 
 [[deviation]]
-id = 5
-page = "pages/feedback/help-sheet-phone.html"
-reason = "Your reports (Settings › feedback) is T-FB05b: the help menu row, the help sheet row and the toast view action are inert here (data-handoff-inert) and are wired when that page exists."
-
-[[deviation]]
 id = 1
 page = "pages/feedback/send-failed.html"
 reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
@@ -484,11 +577,6 @@ ratio = 0.186
 cluster = 33100
 
 [[deviation]]
-id = 5
-page = "pages/feedback/sent.html"
-reason = "Your reports (Settings › feedback) is T-FB05b: the help menu row, the help sheet row and the toast view action are inert here (data-handoff-inert) and are wired when that page exists."
-
-[[deviation]]
 id = 1
 page = "pages/feedback/snapshot.html"
 reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
@@ -511,3 +599,41 @@ cluster = 1612160
 id = 2
 page = "pages/feedback/where-open.html"
 reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/reports--detail.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.817
+cluster = 1174800
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--detail.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--empty.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.012
+cluster = 1290
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--unreachable.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.012
+cluster = 1290
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.011
+cluster = 1290
+
+[[deviation]]
+id = 6
+page = "pages/feedback/reports.html"
+reason = "The reference boards Ref-copy, Ref-contract, Ref-components and Ref-masking are documents (copy deck, backend contract, component and masking tables), not screens, so no page draws them: their content is in docs/design/specs/feedback.md and the new classes are on components.html. No [[board]] row maps them."
