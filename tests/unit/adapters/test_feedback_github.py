@@ -119,5 +119,126 @@ def test_repr_hides_token() -> None:
     assert PAT_VALUE not in repr(_sink())
 
 
-def test_find_reports_is_deferred_to_t_fb15b() -> None:
-    assert _sink().find_reports("m") == []
+HEX = "ab" * 32
+MARKER = f"<!-- rd-reporter:{HEX} -->"
+
+
+def _node(number: int, **over: object) -> dict[str, object]:
+    node: dict[str, object] = {
+        "number": number,
+        "url": f"https://github.com/mtkublin/rising-dough/issues/{number}",
+        "title": f"T{number}",
+        "body": f"details\n\n{MARKER}\n",
+        "state": "OPEN",
+        "stateReason": None,
+        "createdAt": "2026-12-01T10:00:00Z",
+        "issueType": {"name": "Bug"},
+        "labels": {"nodes": [{"name": "user-report"}, {"name": "area:dashboard"}]},
+        "comments": {"nodes": []},
+        "projectItems": {"nodes": [{"fieldValueByName": {"name": "In progress"}}]},
+    }
+    node.update(over)
+    return node
+
+
+def _search(nodes: list[dict[str, object]], seen: list[httpx.Request]) -> httpx.MockTransport:
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(200, json={"data": {"search": {"nodes": nodes}}})
+
+    return httpx.MockTransport(handler)
+
+
+def test_find_reports_query_and_mapping() -> None:
+    seen: list[httpx.Request] = []
+    closed = _node(
+        9,
+        state="CLOSED",
+        stateReason="NOT_PLANNED",
+        issueType=None,
+        labels={"nodes": [{"name": "user-report"}]},
+        projectItems={"nodes": []},
+        comments={
+            "nodes": [
+                {"body": "user-note: later", "createdAt": "2026-12-03T00:00:00Z"},
+                {"body": "internal", "createdAt": "2026-12-04T00:00:00Z"},
+            ]
+        },
+    )
+    foreign = _node(11, body="someone else")
+    out = _sink(_search([_node(7), closed, foreign], seen)).find_reports(MARKER)
+    (req,) = seen
+    assert req.method == "POST"
+    assert str(req.url) == "https://api.github.com/graphql"
+    assert req.headers["authorization"] == f"Bearer {PAT_VALUE}"
+    sent = json.loads(req.content)
+    assert sent["variables"] == {
+        "q": f"repo:mtkublin/rising-dough is:issue label:user-report in:body {HEX}",
+        "n": 100,
+        "c": 20,
+    }
+    assert [i.number for i in out] == [7, 9]
+    first, second = out
+    assert (first.url, first.title, first.state, first.created_at) == (
+        "https://github.com/mtkublin/rising-dough/issues/7",
+        "T7",
+        "open",
+        "2026-12-01T10:00:00Z",
+    )
+    assert (first.issue_type, first.location, first.state_reason) == ("Bug", "dashboard", None)
+    assert first.project_status == "In progress"
+    assert first.comments == ()
+    assert (second.state, second.state_reason, second.issue_type, second.location) == (
+        "closed",
+        "not_planned",
+        None,
+        None,
+    )
+    assert second.project_status is None
+    assert [(c.created_at, c.body) for c in second.comments] == [
+        ("2026-12-03T00:00:00Z", "user-note: later"),
+        ("2026-12-04T00:00:00Z", "internal"),
+    ]
+
+
+def test_find_reports_empty() -> None:
+    assert _sink(_search([], [])).find_reports(MARKER) == []
+
+
+def test_find_reports_rejects_malformed_marker_without_a_call() -> None:
+    seen: list[httpx.Request] = []
+    with pytest.raises(SinkUnavailableError):
+        _sink(_search([], seen)).find_reports("not a marker")
+    assert seen == []
+
+
+@pytest.mark.parametrize("status", [403, 429, 422, 500])
+def test_find_reports_refusals_map_to_unavailable(
+    status: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, headers={"x-ratelimit-reset": "1"}, text=PAT_VALUE)
+
+    with pytest.raises(SinkUnavailableError) as exc:
+        _sink(httpx.MockTransport(handler)).find_reports(MARKER)
+    assert PAT_VALUE not in str(exc.value)
+    assert PAT_VALUE not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "payload", [{"errors": [{"message": "x"}]}, {"data": None}, {"data": {"search": {}}}]
+)
+def test_find_reports_graphql_errors_and_bad_shape(payload: dict[str, object]) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    with pytest.raises(SinkUnavailableError):
+        _sink(httpx.MockTransport(handler)).find_reports(MARKER)
+
+
+def test_find_reports_timeout_maps_to_unavailable() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=req)
+
+    with pytest.raises(SinkUnavailableError):
+        _sink(httpx.MockTransport(handler)).find_reports(MARKER)

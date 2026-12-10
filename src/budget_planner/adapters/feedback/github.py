@@ -5,7 +5,9 @@ REST calls only, through an injectable ``httpx`` transport. Timeouts are 5 s con
 becomes ``SinkUnavailableError`` with a fixed message: the token, the report text and the
 response body never reach a log line or an exception. There is no retry and no queue.
 
-``find_reports`` is T-FB15b and returns ``[]`` until then.
+``find_reports`` (T-FB15b) is one GraphQL search over the repo (the same index as REST
+``search/issues``, but one call also returns the board column and the newest comments). It asks
+for at most 100 issues and keeps only those whose body holds the exact marker.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from typing import Final
 import httpx
 from pydantic import SecretStr
 
+from budget_planner.domain.feedback_issue import MARKER_PREFIX, IssueComment
 from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary, SinkUnavailableError
 
 logger = logging.getLogger(__name__)
@@ -32,6 +35,29 @@ TIMEOUT: Final = httpx.Timeout(10.0, connect=5.0)
 SNAPSHOT_FAILED_NOTE: Final = "page could not be attached"
 _REPORT_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _UNEXPECTED: Final = "feedback tracker answered unexpectedly"
+GRAPHQL_URL: Final = f"{API_ROOT}/graphql"
+MAX_RESULTS: Final = 100
+COMMENTS_PER_ISSUE: Final = 20
+_MARKER_HEX: Final = re.compile(rf"<!-- {re.escape(MARKER_PREFIX)}([0-9a-f]{{64}}) -->")
+_AREA_PREFIX: Final = "area:"
+_SEARCH_QUERY: Final = """
+query($q: String!, $n: Int!, $c: Int!) {
+  search(query: $q, type: ISSUE, first: $n) {
+    nodes {
+      ... on Issue {
+        number url title body state stateReason createdAt
+        issueType { name }
+        labels(first: 20) { nodes { name } }
+        comments(last: $c) { nodes { body createdAt } }
+        projectItems(first: 1) {
+          nodes { fieldValueByName(name: "Status") {
+            ... on ProjectV2ItemFieldSingleSelectValue { name } } }
+        }
+      }
+    }
+  }
+}
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +74,11 @@ class GitHubFeedbackSink:
     def _call(
         self, method: HTTPMethod, path: str, payload: dict[str, object] | None = None
     ) -> dict[str, object]:
+        return self._request(method, f"{API_ROOT}/repos/{self.repo}{path}", payload)
+
+    def _request(
+        self, method: HTTPMethod, url: str, payload: dict[str, object] | None
+    ) -> dict[str, object]:
         headers = {
             "Authorization": f"Bearer {self.token.get_secret_value()}",
             "Accept": "application/vnd.github+json",
@@ -57,9 +88,7 @@ class GitHubFeedbackSink:
             with httpx.Client(
                 timeout=TIMEOUT, follow_redirects=False, transport=self.transport
             ) as client:
-                response = client.request(
-                    method, f"{API_ROOT}/repos/{self.repo}{path}", json=payload, headers=headers
-                )
+                response = client.request(method, url, json=payload, headers=headers)
         except httpx.HTTPError as exc:
             # Exception text can embed the request; log the type only.
             logger.warning("feedback.github: transport failure %s", type(exc).__name__)
@@ -117,6 +146,59 @@ class GitHubFeedbackSink:
         )
 
     def find_reports(self, marker: str) -> list[IssueSummary]:
-        # T-FB15b implements the marker search; nothing is looked up before then.
-        logger.info("feedback.github: find_reports not implemented (%d)", len(marker))
-        return []
+        match = _MARKER_HEX.fullmatch(marker)
+        if match is None:
+            raise SinkUnavailableError("invalid reporter marker")
+        search = f"repo:{self.repo} is:issue label:user-report in:body {match.group(1)}"
+        data = self._request(
+            HTTPMethod.POST,
+            GRAPHQL_URL,
+            {
+                "query": _SEARCH_QUERY,
+                "variables": {"q": search, "n": MAX_RESULTS, "c": COMMENTS_PER_ISSUE},
+            },
+        )
+        if data.get("errors"):
+            logger.warning("feedback.github: search answered with errors")
+            raise SinkUnavailableError(_UNEXPECTED)
+        try:
+            nodes = data["data"]["search"]["nodes"]  # type: ignore[index]  # shape errors caught below
+            return [_summary(n) for n in nodes if marker in str(n.get("body") or "")]
+        except (KeyError, TypeError, ValueError, AttributeError):
+            raise SinkUnavailableError(_UNEXPECTED) from None
+
+
+def _names(container: object) -> list[str]:
+    nodes = container["nodes"] if isinstance(container, dict) else []
+    return [str(n["name"]) for n in nodes if isinstance(n, dict) and "name" in n]
+
+
+def _board_column(items: object) -> str | None:
+    for item in items["nodes"] if isinstance(items, dict) else []:
+        value = item.get("fieldValueByName") if isinstance(item, dict) else None
+        if isinstance(value, dict) and value.get("name"):
+            return str(value["name"])
+    return None
+
+
+def _summary(node: dict[str, object]) -> IssueSummary:
+    labels = _names(node.get("labels"))
+    location = next((x[len(_AREA_PREFIX) :] for x in labels if x.startswith(_AREA_PREFIX)), None)
+    issue_type = node.get("issueType")
+    reason = node.get("stateReason")
+    comments = node.get("comments")
+    return IssueSummary(
+        number=int(str(node["number"])),
+        url=str(node["url"]),
+        title=str(node["title"]),
+        state=str(node["state"]).lower(),
+        created_at=str(node["createdAt"]),
+        issue_type=str(issue_type["name"]) if isinstance(issue_type, dict) else None,
+        location=location,
+        state_reason=str(reason).lower() if reason else None,
+        project_status=_board_column(node.get("projectItems")),
+        comments=tuple(
+            IssueComment(created_at=str(c["createdAt"]), body=str(c["body"]))
+            for c in (comments["nodes"] if isinstance(comments, dict) else [])
+        ),
+    )
