@@ -260,7 +260,7 @@ Local setup runs both `uv sync` (Python) and `npm ci` (Node dev toolchain) throu
 - **Recurring override dialog (ADR-0062, historical; the `rd-override` card and period picker were replaced by `fragments/dialogs/override-occurrence.html`).** The server contract is unchanged: `GET /recurring/{id}/overrides/new` pre-fills `occurrence_date = rule.next_due`, `POST /recurring/{id}/overrides` takes year + month and the amount.
 - **Settings drawer.** (Retired, see the five-surface bullet above; kept as the v1 record.) `/settings?tab=categories|fx|prefs` returns the drawer HTML; drawer is injected into a persistent `#drawer-root`. Opens via gear icon or `g s`. The Preferences tab (`?tab=prefs`) owns the income-anchor selector (F4.7, [ADR-0031](adr/historical/0031-budget-page-composition-v2.md)) and is the home for all future per-user preferences ([ADR-0025](adr/historical/0025-user-preferences-and-income-anchor.md)).
 - **Form primitives.** All create / edit forms share a small primitive set (ADR-0030, historical: kept here because the rules still hold; its `data-reset-on-submit` listener and combobox scripts are gone): `<input type="date">` on create defaults to today; `amount` inputs restrict to digits + decimal separator client-side; id-reference `<select>`s become filterable comboboxes (case-insensitive substring match on label); every modal / slide-over carries a visible close button; create forms clear their inputs after a successful 2xx submit; conditional fields (today only: liability credit-limit) hide at both the markup and the a11y layer when their trigger toggle is off.
-- **Command palette.** `⌘K` / `Ctrl K` opens an Alfred-style popover for navigation and quick actions. Vanilla JS (no framework), ~60 lines total.
+- **Command palette.** `⌘K` / `Ctrl K` opens an Alfred-style popover for navigation and quick actions. Vanilla JS (no framework), ~60 lines total. **Kept** when the feedback help menu arrives (§17): `?` opens the help menu, which coexists with the palette.
 - **Keyboard shortcuts.** (Real nav, 2026-11-21: `g o` Today; the redesign changes Today to `g t`, operator 2026-11-22, ADR-0147 §5; `g l` Ledger, `g p` Plan, `g a` Accounts, `g s` Settings; see `partials/_nav.html`, ADR-0051. The legacy list follows as the v1 record.) `g o / g l / g a / g b / g s` navigate. `n` opens the context-aware Quick-add form. `/` focuses the active page's search/filter. `[` / `]` cycle Ledger segmented control. `?` opens the cheatsheet. `⎋` closes the topmost overlay. All guards against capturing keys inside `<input>` / `<textarea>` / `[contenteditable]`.
 - **Quick-add FAB.** (Removed in the Rising Dough redesign: + Add lives in the top bar and the mobile centre tab, ADR-0051; kept below as the v1 record.) Fixed bottom-right. Click or `n`. Form shape is derived from the active Ledger tab (or defaults to actual transaction on Overview / Accounts).
 - **Design direction.** Editorial / Swiss, per [ADR-0023](adr/historical/0023-ux-redesign-information-architecture.md) continuing [T-053](https://github.com/mtkublin/rising-dough/blob/fcc04698/docs/plans/v1/phase-5/T-053-visual-polish.md): oklch palette, hairline elevation, tabular numerals, one display + one text + one mono face, single accent colour. No dark mode, no mobile adaptive nav, no icon system in v1.
@@ -270,7 +270,7 @@ Local setup runs both `uv sync` (Python) and `npm ci` (Node dev toolchain) throu
 
 ### 3.10 Per-request bounds (T-Q235, Q-035)
 
-Named maximums live in `domain/limits.py`: ledger `page_size` is clamped to 500 (`PAGE_SIZE_MAX`); a request body above 256 KiB (`MAX_BODY_BYTES`) answers `413` before any handler runs; account and category names are at most 120 characters and transaction descriptions at most 500, otherwise `422` with "must be at most N characters" and nothing stored. Counts and balances use repository `COUNT(*)` / `SUM` queries (`transactions.count_filtered`, `sum_legs_by_direction`), never all-row loads. `GET /ready` (unauthenticated) opens the DB and runs a trivial read; it never runs `integrity_check` per probe and never echoes exception text (logged server-side).
+Named maximums live in `domain/limits.py`: ledger `page_size` is clamped to 500 (`PAGE_SIZE_MAX`); a request body above 256 KiB (`MAX_BODY_BYTES`) answers `413` before any handler runs; account and category names are at most 120 characters and transaction descriptions at most 500, otherwise `422` with "must be at most N characters" and nothing stored. Counts and balances use repository `COUNT(*)` / `SUM` queries (`transactions.count_filtered`, `sum_legs_by_direction`), never all-row loads. `GET /ready` (unauthenticated) opens the DB and runs a trivial read; it never runs `integrity_check` per probe and never echoes exception text (logged server-side). **Exception (§17):** `POST /feedback` accepts a body of up to 600 KiB (a gzip-compressed page snapshot of at most 2 MB raw, base64 in the form); above that it answers `413`. The 256 KiB limit still applies to every other route.
 
 ### 3.8 Out of Scope for v1
 
@@ -281,6 +281,7 @@ Named maximums live in `domain/limits.py`: ledger `page_size` is clamped to 500 
 - Rollover budgets.
 - Hierarchical categories.
 - Background scheduling / cron jobs.
+- User feedback scope-outs (§17): screenshots, an admin inbox in the app, storing reports, snapshots or a retry queue on the host, editing, deleting or commenting on a sent report from the app, severity, a contact e-mail, a link to Levi.
 
 ---
 
@@ -808,3 +809,29 @@ Design work (proposals, canvases, handoff packages) runs from Claude Code in thi
 - `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` stay as delivered; a base re-delivery goes through the `handoff-builder`.
 - Existing claude.ai artifacts (design systems, canvases) are never changed or deleted unless the operator asks in the session (operator lock).
 - A design proposal that changes scope is a designer change request; an accepted one becomes a GitHub issue whose docs-impact field names the requirements or ADR change (ADR-0156 §6).
+
+## 17. User feedback (added 2026-12-10)
+
+> Plan: `plan:feedback` ([#224](https://github.com/mtkublin/rising-dough/issues/224)). Design: the feedback canvas and design doc named in #224. ADR: GitHub feedback integration (T-FB02, draft).
+
+A signed-in user sends a bug report or a feature request from any page and sees what they sent, with its status, in Settings › feedback. Each report becomes one GitHub issue in this repository; nothing about a report is stored on the host.
+
+### Scope
+
+- **FB1.1 Ways in.** On desktop `?` opens a help menu ("keyboard shortcuts · send feedback · your reports") that coexists with the command palette (§3.9). On a phone `?` opens the same help menu as a sheet (send feedback, keyboard shortcuts, and later guide rows). The `f` key opens the feedback dialog; it is ignored inside inputs and while a dialog is open. The `?` key still opens the shortcut sheet from the menu.
+- **FB1.2 Fields and limits.** Type `bug` or `feature` (default `bug`). Title: 3 to 120 characters after trim. Location: one of the registered location keys (all keys are registered, only shipped ones are shown, and `settings.feedback` is added). Description: 10 to 4,000 characters. Optional "attach this page" snapshot: unticked by default for every type, at most 2 MB raw before gzip, sent gzip-compressed. Violations answer `422` with a visible error and the draft stays.
+- **FB1.3 Destination.** Each report becomes one issue in this repository with native type Bug or Feature and labels `user-report`, `area:<location key>` and `needs-triage`. The issue is filed first; the snapshot is then committed to the orphan branch `feedback-snapshots` as `snapshots/<report-id>.html` and linked from the issue; if the commit fails the issue says "page could not be attached". Nothing about the report is stored on the host (no report table, snapshot store, queue or outbox). If GitHub is down or the token is bad the dialog shows "could not send" and the draft stays in the browser.
+- **FB1.4 Privacy.** While `FEEDBACK_REPO_PUBLIC` is true (default true) the dialog says the report text is public. A muted hint under the "attach this page" tick, always shown, reads "Amounts, names and notes are masked. The page layout goes public with your report." The snapshot is masked default-deny: every text node and the `value`, `placeholder`, `title`, `aria-label`, `alt` and `data-*` attributes have letters replaced by `x` and digits by `0` (spaces, punctuation and signs kept), except inside the keep list (header, nav, `button`, `label`, `th`, `h1` to `h3`, `.rd-caption`, `.rd-tab`, `.rd-unit`, `.rd-bake__label`, `[data-snapshot-keep]`) where only digits are masked. The browser masks before sending and the server masks again. The snapshot never contains scripts, CSRF tokens, nonces or password/hidden values. The reporter is identified only by a keyed hash (HMAC marker) in the issue, never by e-mail or user id; the key is never rotated except on compromise.
+- **FB1.5 Your reports.** Settings › feedback lists the signed-in user's own reports, found by the hash marker, newest first, read-only. Status comes from the issue: Backlog = received, Todo = planned, In progress or In review = in progress, closed as completed = done, closed as not planned = won't do. A note is shown from an issue comment that starts with `user-note:`. The list may lag by a few minutes (cache of 3 minutes per reporter; a just-sent report is added to it). If GitHub is unreachable the page says so and shows no stale data beyond the cache.
+- **FB1.6 Rate limit.** At most 5 reports per minute and 30 per day per user; above that the request answers `429` and the draft stays.
+- **FB1.7 Body limit.** `POST /feedback` accepts a body of up to 600 KiB, the named exception in §3.10.
+
+### Non-functional
+
+- The GitHub side sits behind a `FeedbackSink` port with a GitHub adapter; the default is a no-op sink, so the feature is off without configuration. The token is a fine-grained PAT owned by the operator (issues and contents write on this repository only), held in the prod environment.
+- The app version is shown in the issue (build arg).
+- New design goes through the design gate (§16).
+
+### Non-goals
+
+- Screenshots; an admin inbox in the app; storing reports, snapshots or a retry queue on the host; editing, deleting or commenting on a sent report from the app; severity; a contact e-mail; a link to Levi; GitHub Projects or parent containers for reports; data-protection encryption work (nothing to encrypt).
