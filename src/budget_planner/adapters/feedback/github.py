@@ -159,13 +159,30 @@ class GitHubFeedbackSink:
             },
         )
         if data.get("errors"):
-            logger.warning("feedback.github: search answered with errors")
-            raise SinkUnavailableError(_UNEXPECTED)
+            if not _only_board_errors(data):
+                logger.warning("feedback.github: search answered with errors")
+                raise SinkUnavailableError(_UNEXPECTED)
+            # The token has no Projects permission: statuses fall back to the issue state.
+            logger.info("feedback.github: board column unavailable")
         try:
             nodes = data["data"]["search"]["nodes"]  # type: ignore[index]  # shape errors caught below
             return [_summary(n) for n in nodes if marker in str(n.get("body") or "")]
         except (KeyError, TypeError, ValueError, AttributeError):
             raise SinkUnavailableError(_UNEXPECTED) from None
+
+
+def _only_board_errors(data: dict[str, object]) -> bool:
+    """True when every GraphQL error sits on a ``projectItems`` path and search data is present."""
+    errors = data.get("errors")
+    payload = data.get("data")
+    if not isinstance(errors, list) or not isinstance(payload, dict):
+        return False
+    if not isinstance(payload.get("search"), dict):
+        return False
+    return all(
+        isinstance(e, dict) and isinstance(e.get("path"), list) and "projectItems" in e["path"]
+        for e in errors
+    )
 
 
 def _names(container: object) -> list[str]:

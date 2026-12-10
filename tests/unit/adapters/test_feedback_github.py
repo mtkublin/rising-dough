@@ -236,6 +236,29 @@ def test_find_reports_graphql_errors_and_bad_shape(payload: dict[str, object]) -
         _sink(httpx.MockTransport(handler)).find_reports(MARKER)
 
 
+def _answer(payload: dict[str, object]) -> httpx.MockTransport:
+    return httpx.MockTransport(lambda _: httpx.Response(200, json=payload))
+
+
+def test_find_reports_degrades_when_board_is_forbidden() -> None:
+    node = _node(7, projectItems=None)
+    forbidden = {
+        "type": "FORBIDDEN",
+        "path": ["search", "nodes", 0, "projectItems"],
+        "message": "Resource not accessible by personal access token",
+    }
+    out = _sink(
+        _answer({"data": {"search": {"nodes": [node]}}, "errors": [forbidden]})
+    ).find_reports(MARKER)
+    assert [(i.number, i.state, i.project_status) for i in out] == [(7, "open", None)]
+
+
+def test_find_reports_search_path_error_is_unavailable() -> None:
+    err = {"type": "FORBIDDEN", "path": ["search"], "message": "no"}
+    with pytest.raises(SinkUnavailableError):
+        _sink(_answer({"data": {"search": {"nodes": []}}, "errors": [err]})).find_reports(MARKER)
+
+
 def test_find_reports_timeout_maps_to_unavailable() -> None:
     def handler(req: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=req)
