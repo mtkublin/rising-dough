@@ -226,7 +226,7 @@ Added to every report. Not shown in the dialog.
 | reporter marker | server: HMAC of the user id with `FEEDBACK_MARKER_KEY`. The issue never holds the e-mail or the user id. | `rd-reporter:9f2c…` |
 | submitted_at | server clock, UTC | 2026-11-20T14:03:12Z |
 | view | hidden field from `<html data-view>`: the page's key | ledger.actual |
-| path | hidden field: path and query when the dialog opened | /ledger?tab=actual&from=2026-10-07 |
+| path | hidden field: path (no query or hash) when the dialog opened | /ledger |
 | location_changed | server: location ≠ view | false |
 | app_version | server, rendered into the page | 2.14.0 |
 | theme | hidden field: the theme in use, after "system" is resolved | dark |
@@ -321,7 +321,7 @@ The ticketing integration owns the status; the app only shows it.
 |---|---|
 | text | every text node: letters → x, digits → 0; spaces, punctuation, signs and line breaks kept, so the layout keeps its shape |
 | attributes | value, placeholder, title, aria-label, alt and every data-*, by the same rule |
-| kept readable | inside header, nav, button, label, th, h1–h3, `.rd-caption`, `.rd-tab`, `.rd-unit`, `.rd-bake__label`, and any element with `data-snapshot-keep`; digits are masked there too (tab counts, dates) |
+| kept readable | inside nav, button, label, `.rd-tab`, `.rd-unit`, `.rd-bake__label`, and any element with `data-snapshot-keep` (fixed copy only); digits are masked there too (tab counts, dates). Headings, paragraphs and `__title` / `__note` elements never inherit it, so headings are masked unless they carry `data-snapshot-keep`; `data-snapshot-mask` opts a keep-list element out when it renders user data. Digits in link paths are masked except `/static/` asset paths (no `..`); letter-like symbols (circled letters) are masked like letters |
 | default | deny: a new element is masked unless it is on the keep list, so a forgotten mark never leaks |
 | kept as is | classes and layout; never data. Inline styles and `<style>` are dropped (no template uses them) |
 | who masks | the browser before send, then the server again with the same rule; the server's copy is what is committed |

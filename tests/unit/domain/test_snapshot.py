@@ -11,7 +11,9 @@ import time
 from pathlib import Path
 
 import pytest
+from jinja2 import Environment, FileSystemLoader
 
+from budget_planner import web
 from budget_planner.domain.snapshot import decode, mask, sanitize
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "snapshots"
@@ -75,8 +77,8 @@ def test_mask_ledger_fragment() -> None:
     assert "<td>xxxxxxxx</td>" in out
     assert '<td title="xxxx x0">xxxxxx xxxx</td>' in out
     assert '<div class="rd-tab">actual 000</div>' in out
-    assert "<th>Amount</th>" in out
-    assert "<h1>Ledger 0000</h1>" in out
+    assert "<th>xxxxxx</th>" in out
+    assert '<h1 data-snapshot-keep="">Ledger 0000</h1>' in out
     assert 'data-view="xxxxxx.xxxxxx"' in out
     assert "<p>xxxxx</p>" in out
     assert 'rel="stylesheet"' in out
@@ -202,10 +204,51 @@ def test_sanitize_drops_active_and_navigating_markup(payload: str, expected: str
             'content="Takeaway">x</a>',
             '<a href="/ledger/export.csv" id="xx-xxxxxxxx" name="xxxxxxxx">x</a>',
         ),
+        (
+            "<h2>one-time password · ann@example.com</h2>",
+            "<h2>xxx-xxxx xxxxxxxx · xxx@xxxxxxx.xxx</h2>",
+        ),
+        ("<h1>Takeaway</h1>", "<h1>xxxxxxxx</h1>"),
+        ("<h1 data-snapshot-keep>Ledger</h1>", '<h1 data-snapshot-keep="">Ledger</h1>'),
+        ('<a href="/accounts/5014/x">a</a>', '<a href="/accounts/0000/x">x</a>'),
+        (
+            '<link rel=stylesheet href="/static/app-123.css">',
+            '<link rel="stylesheet" href="/static/app-123.css">',
+        ),
+        (
+            '<svg><use href="/static/icons-2.svg#i-5"/></svg>',
+            '<svg><use href="/static/icons-2.svg#i-5"></use></svg>',
+        ),
+        ("<p>Ⓐ</p>", "<p>x</p>"),
+        (
+            '<header class="rd-dialog__band"><h2 class="rd-dialog__title">'
+            "one-time password · ann@example.com</h2></header>",
+            '<header class="rd-dialog__band"><h2 class="rd-dialog__title">'
+            "xxx-xxxx xxxxxxxx · xxx@xxxxxxx.xxx</h2></header>",
+        ),
+        (
+            '<header><p class="rd-dialog__hero-note">Groceries at Lidl</p></header>',
+            '<header><p class="rd-dialog__hero-note">xxxxxxxxx xx xxxx</p></header>',
+        ),
+        ("<th>Groceries</th>", "<th>xxxxxxxxx</th>"),
+        (
+            '<p class="rd-caption">signed in as ann@example.com</p>',
+            '<p class="rd-caption">xxxxxx xx xx xxx@xxxxxxx.xxx</p>',
+        ),
+        ("<nav><a>ledger</a></nav>", "<nav><a>ledger</a></nav>"),
+        (
+            '<nav><p>Ann</p><h2 class="x__title">Ann</h2></nav>',
+            '<nav><p>xxx</p><h2 class="x__title">xxx</h2></nav>',
+        ),
+        (
+            "<label data-snapshot-mask>Groceries</label>",
+            '<label data-snapshot-mask="">xxxxxxxxx</label>',
+        ),
+        ('<a href="/static/../accounts/5014">a</a>', '<a href="/static/../accounts/0000">x</a>'),
         ("<p style=\"--note:'Takeaway 5014'\">a</p>", "<p>x</p>"),
         ('<meta name="description" content="Takeaway 5014">', ""),
         ("<p>¼ ½ ① Ⅻ \u0665 ² ą</p>", "<p>0 0 0 0 0 0 x</p>"),  # \u0665: Arabic-Indic five
-        ("<th>¼ Ⅻ Total</th>", "<th>0 0 Total</th>"),
+        ("<th>¼ Ⅻ Total</th>", "<th>0 0 xxxxx</th>"),
         ("<p>&#53;&#48;14 T&#97;keaway &lt;b&gt;</p>", "<p>0000 xxxxxxxx &lt;x&gt;</p>"),
         (
             '<input value="5014" placeholder="Takeaway" data-amount="-12.50">',
@@ -252,5 +295,42 @@ def test_sanitize_removes_secrets(payload: str, expected: str) -> None:
 
 
 def test_unclosed_cells_do_not_inherit_keep() -> None:
-    """``<th>`` keeps letters; its implied end tag must not leak them into the next cell."""
-    assert mask("<tr><th>Amount<td>Takeaway</tr>") == "<tr><th>Amount</th><td>xxxxxxxx</td></tr>"
+    """A kept ``<th>`` ends at the next cell; its letters must not leak into that cell."""
+    assert mask("<tr><th data-snapshot-keep>Amount<td>Takeaway</tr>") == (
+        '<tr><th data-snapshot-keep="">Amount</th><td>xxxxxxxx</td></tr>'
+    )
+
+
+def test_real_dialog_title_and_hero_note_are_masked() -> None:
+    """The real dialog macro, rendered with sample user values: none survives the mask."""
+
+    templates = Path(web.__file__).parent / "templates"
+    env = Environment(loader=FileSystemLoader(templates), autoescape=True)
+    src = (
+        '{% from "fragments/dialogs/dialog.html" import dialog %}'
+        '{% call dialog("dlg-otp", "one-time password · " ~ email, size="md", actions=[]) %}'
+        "<p>x</p>{% endcall %}"
+        '{% call dialog("acc", "edit account · " ~ acc, hero={"currency": "PLN", '
+        '"amount_value": "12.00", "note": "Groceries at Lidl"}, actions=[]) %}<p>x</p>{% endcall %}'
+    )
+    out = mask(env.from_string(src).render(email="ann@example.com", acc="mBank Savings"))
+    for leaked in ("ann", "example", "mBank", "Savings", "Groceries", "Lidl"):
+        assert leaked not in out
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        (
+            '<button data-snapshot-mask aria-label="Remove passkey Ann phone">remove</button>',
+            '<button data-snapshot-mask="" aria-label="xxxxxx xxxxxxx xxx xxxxx">xxxxxx</button>',
+        ),
+        (
+            "<button data-snapshot-mask>+ new category “<span>Rent</span>”</button>",
+            '<button data-snapshot-mask="">+ xxx xxxxxxxx “<span>xxxx</span>”</button>',
+        ),
+        ("<button>save <span>Rent</span></button>", "<button>save <span>Rent</span></button>"),
+    ],
+)
+def test_user_value_buttons_opt_out_of_keep(payload: str, expected: str) -> None:
+    assert mask(payload) == expected

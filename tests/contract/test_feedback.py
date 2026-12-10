@@ -86,6 +86,16 @@ def test_valid_post_files_one_issue(client: TestClient, sink: RecordingFeedbackS
 
 
 @covers("POST /feedback")
+def test_report_path_is_cut_at_query_and_hash(
+    client: TestClient, sink: RecordingFeedbackSink
+) -> None:
+    client.post("/feedback", data=_form(path="/ledger?q=Takeaway#txn"))
+    body = sink.filed[0].body
+    assert "| path | `/ledger` |" in body
+    assert "Takeaway" not in body
+
+
+@covers("POST /feedback")
 def test_app_version_is_the_servers(client: TestClient, sink: RecordingFeedbackSink) -> None:
     client.post("/feedback", data=_form())
     assert "9.8.7" in sink.filed[0].body
