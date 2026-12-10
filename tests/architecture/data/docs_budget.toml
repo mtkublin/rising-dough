@@ -78,4 +78,5 @@ claude_md_words = 2131
 # 2026-12-10 T-FB17a: +495 words (measured 58272), the data-view 2026-12-10 audit record (G31 record, deleted at release)
 # 2026-12-10 T-FB17a: merge with feat/feedback, measured 59523
 # 2026-12-10 T-FB25: +25 words (measured 59548), the feedback-view pointer in the purge runbook
-searchable_docs_words = 59548
+# 2026-12-10 T-FB21: +502 words (measured 60050), the feedback-dialog 2026-12-10 audit record (G31 record, deleted at release)
+searchable_docs_words = 60050
