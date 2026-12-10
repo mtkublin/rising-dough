@@ -2,7 +2,7 @@
 
 - **Status**: Proposed
 - **Date**: 2026-12-10
-- **Relates to**: [ADR-0021](0021-pure-domain-and-io-at-the-edges.md), [ADR-0072](0072-secrets-via-environment.md), [ADR-0099](0099-ci-and-release-pipeline.md), [ADR-0156](0156-docs-structure-lean-generators-and-issue-harness.md) (§4-§7)
+- **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0072](0072-auth-rate-limit-sqlite-fixed-window.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0156](0156-docs-structure-lean-generators-and-issue-harness.md) (§4-§7)
 - **Tasks**: T-FB02 ([#239](https://github.com/mtkublin/rising-dough/issues/239)), plan [#224](https://github.com/mtkublin/rising-dough/issues/224)
 
 ## Context
