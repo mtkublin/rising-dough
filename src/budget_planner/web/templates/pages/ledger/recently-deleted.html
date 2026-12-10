@@ -2,6 +2,7 @@
    Context: txn_rows, planned_rows, category_rows (ledger_view.DeletedRowView tuples), color_rules.
    Restore posts to the entity's restore route; fragments/ledger/deleted-panel.html refetches itself on the route's events. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}ledger.recently_deleted{% endblock %}
 {% block title %}Recently deleted · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-hero rd-hero--band" aria-labelledby="page-title">

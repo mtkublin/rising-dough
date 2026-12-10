@@ -134,6 +134,7 @@ class FeedbackIssue:
     body: str
     labels: tuple[str, ...] = ()
     marker: str = ""
+    issue_type: str = ""  # native GitHub issue type ("Bug" / "Feature"); empty = untyped
 
     def __repr__(self) -> str:
         return "FeedbackIssue(<redacted>)"
@@ -157,6 +158,10 @@ class IssueSummary:
     state: str
 
 
+class SinkUnavailableError(Exception):
+    """The feedback tracker is unreachable, timed out or refused the call (ADR-0182)."""
+
+
 class FeedbackSink(Protocol):
     """Files user feedback outside the host (T-FB14). The default adapter sends nothing."""
 
@@ -166,6 +171,10 @@ class FeedbackSink(Protocol):
 
     def store_snapshot(self, report_id: str, html: str) -> str:
         """Store the page snapshot for ``report_id`` and return its URL."""
+        ...
+
+    def note_snapshot_failed(self, ref: IssueRef) -> None:
+        """Edit the filed issue to say the page could not be attached."""
         ...
 
     def find_reports(self, marker: str) -> list[IssueSummary]:

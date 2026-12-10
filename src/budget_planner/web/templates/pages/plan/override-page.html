@@ -3,6 +3,7 @@
    app-override-page.js opens it as a modal when scripts run; without scripts the plan page CSS shows it as a card.
    Context: dialog_html (rendered dialog, markup-safe), nav_current. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.budget{% endblock %}
 {% block title %}Budget · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-override-page" aria-label="Budget override">

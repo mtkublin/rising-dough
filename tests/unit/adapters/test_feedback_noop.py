@@ -26,6 +26,8 @@ def test_recording_sink_keeps_calls() -> None:
         IssueSummary(number=1, url="https://example.invalid/issues/1", title="t", state="open")
     ]
     assert sink.find_reports("other") == []
+    sink.note_snapshot_failed(ref)
+    assert sink.failed_snapshots == [IssueRef(number=1, url="https://example.invalid/issues/1")]
 
 
 def test_settings_defaults_off_and_secret() -> None:

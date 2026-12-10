@@ -4,6 +4,7 @@
    days, links) or upcoming-table.html (range_bar, day_groups, footer). hero carries label unit and note.
    The "+ new entry" action is the shell's top bar button. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}{{ "ledger.planned" if view == "upcoming" else "ledger.actual" }}{% endblock %}
 {% block title %}Ledger · Rising Dough{% endblock %}
 {% block header_actions %}
   {# the shell's [ new entry ] asks the dialog route in place, so a save lands back on the ledger #}

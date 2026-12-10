@@ -362,3 +362,13 @@ finding = "T-FB13"
 epic = "FB"
 search = ["sanitize", "decode_snapshot", "mask_snapshot", "FEEDBACK_SNAPSHOT_MAX_RAW"]
 banned = ["*sanitize_snapshot*", "*mask_snapshot*", "*decode_snapshot*"]
+
+[[row]]
+concept = "Feedback issue body, reporter marker and issue status mapping (T-FB12)"
+module = "domain/feedback_issue.py"
+symbol = "render_issue"
+status = "exists"
+finding = "T-FB12"
+epic = "FB"
+search = ["render_issue", "reporter_marker", "user_status", "user_note", "rd-reporter"]
+banned = ["render_issue*", "reporter_marker*", "user_status*"]

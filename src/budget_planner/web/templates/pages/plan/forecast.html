@@ -3,6 +3,7 @@
    The horizon buttons reload #main (hx-select) and push the URL, so the hero, chart and table stay
    in step with the horizon; the hero refetches the page on forecast-stale (ADR-0143). #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.forecast{% endblock %}
 {% block title %}Plan · forecast · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-hero"
