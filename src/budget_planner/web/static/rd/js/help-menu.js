@@ -1,0 +1,80 @@
+/*
+ * Header ? help menu (T-FB20, requirements 17).
+ * >= 768 px: menu button pattern. Click opens the menu under the ?, focus goes to the first row, arrows wrap,
+ * Home/End jump, Esc or an outside click closes and returns focus to the ?.
+ * < 768 px: the ? opens the help sheet (a bottom dialog with the same rows).
+ * "send feedback" [data-js="feedback-open"] closes the menu or sheet and opens #feedback; "keyboard shortcuts"
+ * is opened by shortcuts.js. The f key reaches the same row through aria-keyshortcuts (shortcuts.js).
+ */
+(() => {
+  const phone = window.matchMedia('(max-width: 47.99rem)');
+  const button = () => document.querySelector('[data-js="help-menu"]');
+  const menu = () => document.getElementById('help-menu');
+  const sheet = () => document.getElementById('help-sheet');
+  const rows = () => [...menu().querySelectorAll('[role="menuitem"]')];
+
+  function setMenu(open, focus = true) {
+    const btn = button();
+    const pop = menu();
+    if (!btn || !pop) return;
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.classList.toggle('is-open', open);
+    if (open && focus && rows()[0]) rows()[0].focus();
+    if (!open && focus) btn.focus();
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = button();
+    const pop = menu();
+    if (btn && btn.contains(event.target)) {
+      if (phone.matches && sheet()) {
+        sheet().showModal();
+        btn.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+      } else if (pop) {
+        setMenu(pop.hidden);
+      }
+      return;
+    }
+    if (event.target.closest('[data-js="shortcuts-open"], [data-js="feedback-open"]')) {
+      if (pop && !pop.hidden) setMenu(false, false);
+      if (sheet() && sheet().open) sheet().close();
+      if (event.target.closest('[data-js="feedback-open"]')) {
+        const feedback = document.getElementById('feedback');
+        if (feedback && !feedback.open) feedback.showModal();
+      }
+      return;
+    }
+    if (pop && !pop.hidden && !event.target.closest('.rd-help')) setMenu(false, false);
+  });
+
+  document.addEventListener('close', (event) => {
+    if (event.target.id !== 'help-sheet') return;
+    const btn = button();
+    if (!btn) return;
+    btn.classList.remove('is-open');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }, true);
+
+  document.addEventListener('keydown', (event) => {
+    const pop = menu();
+    if (!pop || pop.hidden || !pop.contains(event.target)) return;
+    const list = rows();
+    const i = list.indexOf(document.activeElement);
+    let next = null;
+    if (event.key === 'ArrowDown') next = list[(i + 1) % list.length];
+    if (event.key === 'ArrowUp') next = list[(i - 1 + list.length) % list.length];
+    if (event.key === 'Home') next = list[0];
+    if (event.key === 'End') next = list[list.length - 1];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setMenu(false);
+    }
+  });
+})();

@@ -256,12 +256,92 @@ def test_slash_without_search_field_does_nothing(journey: Journey) -> None:
     assert journey.page.evaluate("document.activeElement === document.body")
 
 
-def test_shortcuts_button_and_close_button(journey: Journey) -> None:
+def test_help_menu_opens_shortcuts_and_close_button(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the help menu is the feedback feature (T-FB20)")
     journey.goto("/dev/shell")
-    _loc(journey, shell.shortcuts_button).click()
+    _loc(journey, shell.help_button).click()
+    _loc(journey, shell.help_menu_shortcuts).click()
     assert _loc(journey, shell.shortcuts_dialog).is_visible()
     _loc(journey, shell.shortcuts_close).click()
     assert _loc(journey, shell.shortcuts_dialog).is_visible() is False
+
+
+def test_help_menu_rows_arrows_and_escape_returns_focus(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the help menu is the feedback feature (T-FB20)")
+    journey.goto("/dev/shell")
+    page: Any = journey.page
+    button = _loc(journey, shell.help_button)
+    button.click()
+    texts = [" ".join(t.split()) for t in _loc(journey, shell.help_menu_rows).all_inner_texts()]
+    assert texts == ["keyboard shortcuts ?", "send feedback f", "your reports"]
+    assert button.get_attribute("aria-expanded") == "true"
+    assert _loc(journey, shell.help_menu_shortcuts).evaluate("el => el === document.activeElement")
+    page.keyboard.press("ArrowDown")
+    assert _loc(journey, shell.help_menu_feedback).evaluate("el => el === document.activeElement")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    assert _loc(journey, shell.help_menu_reports).evaluate("el => el === document.activeElement")
+    assert _loc(journey, shell.help_menu_reports).get_attribute("href") == "/settings/feedback"
+    page.keyboard.press("Escape")
+    assert _loc(journey, shell.help_menu).is_visible() is False
+    assert button.evaluate("el => el === document.activeElement")
+    assert button.get_attribute("aria-expanded") == "false"
+
+
+def test_help_menu_send_feedback_opens_dialog(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the help menu is the feedback feature (T-FB20)")
+    journey.goto("/dev/shell")
+    _loc(journey, shell.help_button).click()
+    _loc(journey, shell.help_menu_feedback).click()
+    assert _loc(journey, shell.feedback_dialog).is_visible()
+    assert _loc(journey, shell.help_menu).is_visible() is False
+
+
+def test_f_opens_feedback_but_not_in_search_or_over_a_dialog(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the f shortcut is the feedback feature (T-FB20)")
+    page: Any = journey.page
+    journey.goto("/ledger")
+    page.keyboard.press("/")
+    page.keyboard.type("fff")
+    assert _loc(journey, ledger_map.filter_search).input_value() == "fff"
+    assert _loc(journey, shell.feedback_dialog).is_visible() is False
+    journey.goto("/dev/shell")
+    page.keyboard.press("?")
+    assert _loc(journey, shell.shortcuts_dialog).is_visible()
+    page.keyboard.press("f")
+    assert _loc(journey, shell.feedback_dialog).is_visible() is False
+    page.keyboard.press("Escape")
+    page.keyboard.press("f")
+    assert _loc(journey, shell.feedback_dialog).is_visible()
+
+
+def test_phone_help_sheet_swaps_to_feedback_and_closes_with_focus_return(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the help sheet is the feedback feature (T-FB20)")
+    page: Any = journey.page
+    page.set_viewport_size({"width": 375, "height": 800})
+    journey.goto("/dev/shell")
+    assert page.evaluate(
+        "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+    )
+    button = _loc(journey, shell.help_button)
+    button.click()
+    assert _loc(journey, shell.help_sheet).is_visible()
+    assert _loc(journey, shell.help_sheet_rows).count() == 3
+    _loc(journey, shell.help_sheet_close).click()
+    assert _loc(journey, shell.help_sheet).is_visible() is False
+    assert button.evaluate("el => el === document.activeElement")
+    button.click()
+    page.keyboard.press("Escape")
+    assert _loc(journey, shell.help_sheet).is_visible() is False
+    button.click()
+    _loc(journey, shell.help_sheet_feedback).click()
+    assert _loc(journey, shell.help_sheet).is_visible() is False
+    assert _loc(journey, shell.feedback_dialog).is_visible()
 
 
 def test_theme_switch_sets_and_persists_theme(journey: Journey) -> None:
