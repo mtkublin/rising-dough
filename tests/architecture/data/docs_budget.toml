@@ -74,5 +74,7 @@ claude_md_words = 2131
 # 2026-12-10 T-MT59 review: +16 words (measured 57192), runbook sentence on attempt 1 converging the host
 # 2026-12-10 T-FB17b: +427 words (measured 57619), the app-version 2026-12-10 audit record incl. UI review (G31 record, deleted at release)
 # 2026-12-10 T-FB07: +158 words (measured 57777 on the merged tree), feedback token and marker key rotation in runbooks/key-rotation.md
+# 2026-12-10 T-FB10: +1169 words (measured 58946), reference/runbooks/feedback-snapshot-purge.md and its runbook index row
 # 2026-12-10 T-FB17a: +495 words (measured 58272), the data-view 2026-12-10 audit record (G31 record, deleted at release)
-searchable_docs_words = 58272
+# 2026-12-10 T-FB17a: merge with feat/feedback, measured 59523
+searchable_docs_words = 59523

@@ -1,7 +1,8 @@
 """Reject oversized request bodies with 413 (T-Q235, Q-035).
 
 Pure ASGI: checks ``Content-Length`` up front and counts streamed bytes for
-chunked uploads, so nothing past ``MAX_BODY_BYTES`` reaches a handler.
+chunked uploads, so nothing past the cap reaches a handler: ``MAX_BODY_BYTES``, or
+``FEEDBACK_MAX_BODY_BYTES`` for ``POST /feedback`` only (T-FB18).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from starlette.responses import JSONResponse
 
-from budget_planner.domain.limits import MAX_BODY_BYTES
+from budget_planner.domain.limits import FEEDBACK_MAX_BODY_BYTES, MAX_BODY_BYTES
 from budget_planner.web.middleware.asgi import RESPONSE_START
 
 if TYPE_CHECKING:
@@ -22,10 +23,21 @@ class _BodyTooLargeError(Exception):
     """Raised from the wrapped ``receive`` once the streamed body passes the limit."""
 
 
-async def _send_too_large(scope: Scope, receive: Receive, send: Send) -> None:
+#: The one route that takes a snapshot-sized body (T-FB18); every other path keeps the default.
+_FEEDBACK_PATH = "/feedback"
+
+
+def _body_cap(scope: Scope) -> int:
+    """Body cap for this request: larger only for ``POST /feedback``."""
+    if scope["method"] == "POST" and scope["path"] == _FEEDBACK_PATH:
+        return FEEDBACK_MAX_BODY_BYTES
+    return MAX_BODY_BYTES
+
+
+async def _send_too_large(scope: Scope, receive: Receive, send: Send, limit: int) -> None:
     response = JSONResponse(
         status_code=HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
-        content={"detail": f"request body exceeds {MAX_BODY_BYTES} bytes"},
+        content={"detail": f"request body exceeds {limit} bytes"},
     )
     await response(scope, receive, send)
 
@@ -37,9 +49,10 @@ def body_limit_middleware(app: ASGIApp) -> ASGIApp:
         if scope["type"] != "http":
             await app(scope, receive, send)
             return
+        limit = _body_cap(scope)
         declared = dict(scope["headers"]).get(b"content-length")
-        if declared is not None and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
-            await _send_too_large(scope, receive, send)
+        if declared is not None and declared.isdigit() and int(declared) > limit:
+            await _send_too_large(scope, receive, send, limit)
             return
 
         seen = 0
@@ -50,7 +63,7 @@ def body_limit_middleware(app: ASGIApp) -> ASGIApp:
             message = await receive()
             if message["type"] == "http.request":
                 seen += len(message.get("body", b""))
-                if seen > MAX_BODY_BYTES:
+                if seen > limit:
                     raise _BodyTooLargeError
             return message
 
@@ -65,6 +78,6 @@ def body_limit_middleware(app: ASGIApp) -> ASGIApp:
         except _BodyTooLargeError:
             if started:
                 raise
-            await _send_too_large(scope, receive, send)
+            await _send_too_large(scope, receive, send, limit)
 
     return middleware
