@@ -202,6 +202,22 @@ def test_sanitize_drops_active_and_navigating_markup(payload: str, expected: str
             'content="Takeaway">x</a>',
             '<a href="/ledger/export.csv" id="xx-xxxxxxxx" name="xxxxxxxx">x</a>',
         ),
+        (
+            "<h2>one-time password · ann@example.com</h2>",
+            "<h2>xxx-xxxx xxxxxxxx · xxx@xxxxxxx.xxx</h2>",
+        ),
+        ("<h1>Takeaway</h1>", "<h1>xxxxxxxx</h1>"),
+        ("<h1 data-snapshot-keep>Ledger</h1>", '<h1 data-snapshot-keep="">Ledger</h1>'),
+        ('<a href="/accounts/5014/x">a</a>', '<a href="/accounts/0000/x">x</a>'),
+        (
+            '<link rel=stylesheet href="/static/app-123.css">',
+            '<link rel="stylesheet" href="/static/app-123.css">',
+        ),
+        (
+            '<svg><use href="/static/icons-2.svg#i-5"/></svg>',
+            '<svg><use href="/static/icons-2.svg#i-5"></use></svg>',
+        ),
+        ("<p>Ⓐ</p>", "<p>x</p>"),
         ("<p style=\"--note:'Takeaway 5014'\">a</p>", "<p>x</p>"),
         ('<meta name="description" content="Takeaway 5014">', ""),
         ("<p>¼ ½ ① Ⅻ \u0665 ² ą</p>", "<p>0 0 0 0 0 0 x</p>"),  # \u0665: Arabic-Indic five

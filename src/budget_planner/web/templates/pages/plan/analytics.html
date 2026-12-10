@@ -7,7 +7,7 @@
 {% block main %}
   <section class="rd-hero" aria-labelledby="hero-label">
     <div class="rd-hero__body">
-      <h1 class="rd-hero__label" id="hero-label">where it went</h1>
+      <h1 data-snapshot-keep class="rd-hero__label" id="hero-label">where it went</h1>
       <p class="rd-hero__figure-row">
         <span class="rd-hero__figure rd-hero__figure--wide"
               data-digits="{{ (analytics.hero_total_minor|hero_fit(base_ccy)).digits }}"
@@ -44,7 +44,7 @@
     <div class="rd-analytics">
       <section class="rd-chart-card rd-analytics__card"
                aria-labelledby="spend-title">
-        <h2 class="rd-fc__title" id="spend-title">Spend by category</h2>
+        <h2 data-snapshot-keep class="rd-fc__title" id="spend-title">Spend by category</h2>
         {% if analytics.rows %}
           <div class="rd-table-scroll rd-analytics__scroll"
                tabindex="0"
@@ -76,7 +76,7 @@
         {% endwith %}
         <section class="rd-chart-card rd-analytics__card"
                  aria-labelledby="largest-title">
-          <h2 class="rd-fc__title" id="largest-title">Largest single items</h2>
+          <h2 data-snapshot-keep class="rd-fc__title" id="largest-title">Largest single items</h2>
           {% if analytics.largest %}
             <ul class="rd-largest">
               {% for item in analytics.largest %}
