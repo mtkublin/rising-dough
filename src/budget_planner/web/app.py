@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from budget_planner.adapters.bcrypt_hasher import BcryptHasher
+from budget_planner.adapters.feedback.noop import NoopFeedbackSink
 from budget_planner.config import Settings, get_settings
 from budget_planner.logging import configure as _configure_logging, get_logger
 from budget_planner.services import users as users_service
@@ -264,6 +265,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.crashed_tasks = crashed_tasks
     app.state.jinja_env = build_jinja_env(cfg)
+    # T-FB14: only the no-op sink exists; the GitHub adapter lands with T-FB16 and
+    # is chosen here when ``cfg.feedback_enabled`` is true.
+    app.state.feedback_sink = NoopFeedbackSink()
 
     _install_middleware(app, cfg)
 

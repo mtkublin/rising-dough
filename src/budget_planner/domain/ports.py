@@ -124,3 +124,50 @@ class MailSender(Protocol):
         Raises :class:`MailSendError` when delivery fails.
         """
         ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FeedbackIssue:
+    """One report to file as a tracker issue (T-FB14). T-FB16 aligns it with ``domain.feedback``."""
+
+    title: str
+    body: str
+    labels: tuple[str, ...] = ()
+    marker: str = ""
+
+    def __repr__(self) -> str:
+        return "FeedbackIssue(<redacted>)"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IssueRef:
+    """Where a filed report landed."""
+
+    number: int
+    url: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IssueSummary:
+    """A filed report found by its marker."""
+
+    number: int
+    url: str
+    title: str
+    state: str
+
+
+class FeedbackSink(Protocol):
+    """Files user feedback outside the host (T-FB14). The default adapter sends nothing."""
+
+    def file_report(self, issue: FeedbackIssue) -> IssueRef:
+        """Create the issue and return its reference."""
+        ...
+
+    def store_snapshot(self, report_id: str, html: str) -> str:
+        """Store the page snapshot for ``report_id`` and return its URL."""
+        ...
+
+    def find_reports(self, marker: str) -> list[IssueSummary]:
+        """Return the filed reports carrying ``marker``."""
+        ...
