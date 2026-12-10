@@ -84,7 +84,8 @@
         hx-post="{{ new_category_url }}"
         hx-params="none"
         hx-target="next [data-js='combobox-create-slot']"
-        hx-swap="innerHTML">+ new category “<span data-js="combobox-query">{{ query|default("") }}</span>”</button>
+        hx-swap="innerHTML"
+        data-snapshot-mask>+ new category “<span data-js="combobox-query">{{ query|default("") }}</span>”</button>
     <div data-js="combobox-create-slot">
       <p class="rd-field__error" aria-hidden="true">&nbsp;</p>
     </div>

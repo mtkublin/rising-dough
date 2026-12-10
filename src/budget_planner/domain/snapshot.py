@@ -480,11 +480,11 @@ def _own_keep_only(token: Token) -> bool:
     return token.name in NO_INHERIT_TAGS or any(c.endswith(NO_INHERIT_SUFFIXES) for c in classes)
 
 
-def _keeps(token: Token, open_frames: list[Frame]) -> bool:
+def _keeps(token: Token, parent: Frame | None) -> bool:
     """Whether text under this element keeps its letters: own mark, or inherited from the parent."""
     if _first(token.attrs, MASK_ATTR) is not None:
         return False
-    inherited = bool(open_frames) and open_frames[-1].keep and not _own_keep_only(token)
+    inherited = parent is not None and parent.keep and not _own_keep_only(token)
     return inherited or _is_keep(token.name, token.attrs)
 
 
@@ -525,7 +525,7 @@ def _open_step(token: Token, stack: list[Frame], *, masking: bool) -> Step:
     if token.name not in ALLOWED_TAGS:
         return Step()  # unwrapped: the children are still emitted
     pops = _implied_pops(stack, token.name)
-    keep = _keeps(token, stack[: len(stack) - pops])
+    keep = _keeps(token, stack[-1 - pops] if len(stack) > pops else None)
     emit = _open_tag(token.name, token.attrs, masking=masking, keep=keep)
     if token.name in VOID_TAGS:
         return Step(pops, emit)
