@@ -57,9 +57,57 @@
   margin-inline-start: auto;
 }
 
-.rd-topbar__new,
-.rd-topbar__help {
+.rd-topbar__new {
   display: none;
+}
+
+/* the ? is shown on every viewport (T-FB20): a menu from md, a sheet below */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+}
+
+.rd-topbar__help[aria-expanded="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+/* < md: one header line at 375; at 320 the brand takes its own line */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions .rd-topbar__link {
+    padding: 0 var(--space-1-5);
+  }
+}
+
+@media (width < 21rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
 }
 
 .rd-topbar__link {
@@ -190,8 +238,6 @@
   }
 
   .rd-topbar__help {
-    display: inline-flex;
-    border-color: var(--color-rule);
     font-size: var(--font-size-heading);
   }
 

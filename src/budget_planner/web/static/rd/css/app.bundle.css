@@ -4087,6 +4087,103 @@ form.htmx-request .rd-btn[type="submit"]::after {
 [data-js="row-menu"]:focus-visible {
   outline-offset: calc(var(--focus-offset) * -1);
 }
+
+/* Header ? help menu (T-FB20): a menu under the ? from md, the same rows in a bottom sheet below. */
+.rd-help__menu {
+  position: absolute;
+  inset: var(--space-13) 0 auto auto;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--size-menu) + var(--space-10));
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-menu);
+}
+
+.rd-help__menu[hidden] {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  font-size: var(--font-size-body);
+}
+
+.rd-help-sheet {
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
+
+.rd-help-sheet__head .rd-caption {
+  margin: 0;
+}
+
+.rd-help-sheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-menu--sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-menu--sheet .rd-menu__item {
+  height: var(--space-14);
+  padding: 0 var(--space-3);
+  border-top: 0;
+  font-size: var(--font-size-heading);
+}
+
+/* the sheet shows no key hints */
+.rd-menu--sheet .rd-kbd {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item:focus-visible {
+  background: var(--color-rule);
+}
+
+/* < md: the ? opens the sheet, never the menu */
+@media (width < 48rem) {
+  .rd-help__menu {
+    display: none;
+  }
+}
+
+/* ≥ md: the sheet is a phone-only surface */
+@media (width >= 48rem) {
+  .rd-help-sheet {
+    display: none;
+  }
+}
 }
 
 /* components/palette.css */
@@ -4608,9 +4705,57 @@ form.htmx-request .rd-btn[type="submit"]::after {
   margin-inline-start: auto;
 }
 
-.rd-topbar__new,
-.rd-topbar__help {
+.rd-topbar__new {
   display: none;
+}
+
+/* the ? is shown on every viewport (T-FB20): a menu from md, a sheet below */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+}
+
+.rd-topbar__help[aria-expanded="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+/* < md: one header line at 375; at 320 the brand takes its own line */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions .rd-topbar__link {
+    padding: 0 var(--space-1-5);
+  }
+}
+
+@media (width < 21rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
 }
 
 .rd-topbar__link {
@@ -4741,8 +4886,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   }
 
   .rd-topbar__help {
-    display: inline-flex;
-    border-color: var(--color-rule);
     font-size: var(--font-size-heading);
   }
 
