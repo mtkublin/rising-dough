@@ -178,6 +178,16 @@
   }
   openModals();
 
+  /* Your reports: the settings tabs scroll so the last (active) tab shows; Esc or a click on the scrim closes the
+     read-only report and goes back to the list (data-fb-home). */
+  document.querySelectorAll('.rd-panel--reports .rd-tabs').forEach((t) => { t.scrollLeft = t.scrollWidth; });
+  const report = document.getElementById('report');
+  if (report) {
+    const back = () => window.location.assign(report.dataset.fbHome);
+    report.addEventListener('cancel', (e) => { e.preventDefault(); back(); });
+    report.addEventListener('click', (e) => { if (e.target === report) back(); });
+  }
+
   if (!dlg || !form) {
     if (discard) {
       discard.addEventListener('cancel', (e) => e.preventDefault());
