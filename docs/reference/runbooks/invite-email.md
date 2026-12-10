@@ -29,4 +29,12 @@ A local preview renders the real invite email (the production renderer, a fixed 
 - `just mail-preview --check` also screenshots `invite.html` at 680 px in light and emulated dark and compares each with `pages/email/invite.html` of the package at the same width and theme (pixel ratio and largest cluster, as in `just check-handoff --parity`; the package's `[[deviation]]` ratio applies when set). The package page is rendered with a preview-only style that swaps its vendored fonts for the email's system stacks, hides the canvas annotation chip, sets `html, body` background to the panel colour and `min-height` to 0 (four preview-only tweaks); nothing is injected into the email. It fails on any network request, console error, horizontal scroll at 375 and 600 px, and when the variant without `<style>` blocks (Gmail-like clients) hides the CTA text or the raw link. Exit 1 on any failure; screenshots land in `OUT`.
 - Run it on every change to `adapters/mail/templates/` or to the package. It needs Chromium; take the heavy lock in an orchestrated run.
 
-Not covered by the preview, and still operator steps after the release: the real-inbox checks (Gmail, Outlook.com, WP.pl, Onet.pl, Interia.pl, dark mode in each client, mail-tester.com score) of T-IE06, tracked on #91.
+The real-inbox checks of T-IE06 ran on #555 (closed): mail-tester.com 10/10 with no deductions, Gmail and WP.pl inbox, Gmail light and dark fine, accept link works (Outlook.com, Onet.pl and Interia.pl waived by the operator).
+
+## First prod apply
+
+The first release that carries `module.mail` (v3.5.0) failed three times before it went green. Attempt 1 already converged the host to v3.5.0 (the instance metadata change applied before the mail error); later attempts changed only mail resources. Recovery, then "Re-run failed jobs" and approve:
+
+- **403 "No active offer subscription"**: subscribe the Transactional Email offer (Essential) in the prod project in the console. Do not add a domain there.
+- **409 "Domain already exists"**: the console created the domain. Delete the console-created domain, then re-run.
+- **"domain validation did not complete in 300 seconds"**: the console auto-config wrote a second `<project_id>._domainkey` TXT. Delete the TXT that does not match the TEM domain's DKIM key. Terraform owns every mail record (ADR-0171 amendment 2026-12-10). The validation wait is 900 seconds (#556).

@@ -47,6 +47,7 @@ Columns: capability, workflow, entry point (trigger, inputs), used by, verdict.
 | Drill lock (shared, T-CS32a) | `drill-lock.yml` | `workflow_call` (input `force`) | `drill.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `scripts/ci/drill_lock.py`; `tests/unit/deploy/test_drill_lock.py` | keep (ADR-0115) |
 | VM-replacement rehearsal | `replace-rehearsal.yml` | dispatch only (T-D156, ADR-0127 section 7) | operator before a host change; `docs/reference/runbooks/deploy.md`, `drill.md`; `scripts/ci/rehearsal_marker.sh`; `tests/unit/deploy/test_replace_rehearsal.py` | keep |
 | Tailnet node cleanup (drill, prod) | `tailnet-cleanup.yml` | `workflow_call` (`env`: drill default, prod) | `drill.yml`, `drill-sweeper.yml`, `restore-drill.yml`, `replace-rehearsal.yml`; `release.yml` job `tailnet-cleanup-prod` (after a VM replacement); `tests/unit/deploy/test_tailnet_drill_cleanup.py` | keep (ADR-0117) |
+| Prod mail preflight (read-only, T-MT58) | `mail-preflight.yml` | `workflow_call` | `release.yml` job `mail-preflight` (before the prod apply); `tests/unit/deploy/test_mail_preflight.py` | keep |
 | Image retention (GHCR) | `image-retention.yml` | weekly cron; dispatch (`dry_run`, default true); deletes on schedule only when var `IMAGE_RETENTION_ENABLED` is true | schedule; `docs/reference/runbooks/image-retention.md`; `scripts/ghcr_retention.py` | keep |
 | Due-date reminders (`waiting` issues) | `due-dates.yml` | daily cron (Monday digest); dispatch (`digest`, `dry_run`); removes `waiting`, comments, mails the operator | schedule; `docs/reference/issue-taxonomy.md`, ADR-0181 | keep |
 | Key-expiry alert (Scaleway IAM) | `key-expiry.yml` | weekly cron; dispatch (`warn_days`); opens or updates one issue | schedule; `docs/reference/runbooks/key-rotation.md`, `deploy.md` | keep |
@@ -71,7 +72,7 @@ Uptime monitoring is not a workflow (no scheduled prod probe exists).
 
 ## Verdicts
 
-- keep: `release.yml`, `build.yml`, `terraform.yml`, `rollback.yml`, `restore-drill.yml`, `replace-rehearsal.yml`, `tailnet-cleanup.yml`, `image-retention.yml`, `key-expiry.yml`, `due-dates.yml`, `host-diagnostics.yml`, `mutation.yml`, `issues.yml`, `drill-sweeper.yml`; `drill.yml` (explore stays; the upgrade drill is called by `release.yml`, ADR-0177).
+- keep: `release.yml`, `build.yml`, `mail-preflight.yml`, `terraform.yml`, `rollback.yml`, `restore-drill.yml`, `replace-rehearsal.yml`, `tailnet-cleanup.yml`, `image-retention.yml`, `key-expiry.yml`, `due-dates.yml`, `host-diagnostics.yml`, `mutation.yml`, `issues.yml`, `drill-sweeper.yml`; `drill.yml` (explore stays; the upgrade drill is called by `release.yml`, ADR-0177).
 - called by `pr.yml` (T-CS25, ADR-0177): `ci.yml`, `e2e.yml`, `a11y-perf.yml`, `visual.yml`, `security.yml`; their `pull_request` and `wi/**` push triggers are gone.
 - removed: litestream-plaintext-cleanup (one-off T-D56 ran green 2026-11-18, T-CS31); the script `scripts/ci/litestream_cleanup.py` stays, run by an operator (`restore.md` "Cut-over" step 3). `lock-check.yml` is gone (T-CS25): `uv sync --locked` in `ci.yml`. `drill-gate-skip.yml` is gone (T-CS19, ADR-0177).
 - merged into `drill-sweeper.yml`: `drill-destroy.yml` (T-CS31): `gh workflow run drill-sweeper.yml -f teardown_now=true` replaces `drill-destroy.yml`.

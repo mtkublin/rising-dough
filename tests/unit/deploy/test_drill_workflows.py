@@ -104,7 +104,13 @@ def test_release_runs_the_drill_before_the_prod_apply() -> None:
     }
     # The drill deploys the exact ref prod gets.
     assert drill["with"]["image_ref"] == jobs["tf-apply-prod"]["with"]["image_ref"]
-    assert set(jobs["tf-apply-prod"]["needs"]) == {"guard", "ci", "build", "drill"}
+    assert set(jobs["tf-apply-prod"]["needs"]) == {
+        "guard",
+        "ci",
+        "build",
+        "drill",
+        "mail-preflight",
+    }
     assert jobs["build"]["needs"] == "guard"
     assert jobs["tailnet-cleanup-prod"]["needs"] == "tf-apply-prod"
 
