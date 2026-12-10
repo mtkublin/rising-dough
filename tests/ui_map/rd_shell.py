@@ -23,7 +23,18 @@ nav_links = role("link").inside(nav_desktop)  # the four primary destinations
 
 new_entry = role("link", "[ new entry ]").inside(header)
 tabbar_new_entry = role("link", "New entry", exact=True).inside(nav_phone)
-shortcuts_button = role("button", "Keyboard shortcuts")
+help_button = role("button", "Help", exact=True).inside(header)  # the header ? (T-FB20)
+help_menu = by_id("help-menu")  # desktop menu under the ?, hidden until opened
+help_menu_rows = role("menuitem").inside(help_menu)
+help_menu_shortcuts = role("menuitem", "keyboard shortcuts").inside(help_menu)
+help_menu_feedback = role("menuitem", "send feedback").inside(help_menu)
+help_menu_reports = role("menuitem", "your reports").inside(help_menu)
+help_sheet = by_id("help-sheet")  # phone bottom sheet with the same rows
+help_sheet_rows = role("menuitem").inside(help_sheet)
+help_sheet_feedback = role("menuitem", "send feedback").inside(help_sheet)
+help_sheet_close = role("button", "Close").inside(help_sheet)
+feedback_dialog = by_id("feedback")
+shortcuts_button = help_button  # re-exported by ui_map.mockup.shell; the ? now opens the help menu
 settings_link = role("link", "settings").inside(header)
 sign_out = role("button", "sign out")
 
