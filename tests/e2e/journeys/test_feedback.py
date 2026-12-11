@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -110,7 +111,11 @@ def _send(world: World, *, attach: bool) -> Sent:
     response = posted.value
     assert response.status == 201, errors
     form = parse_qs(response.request.post_data or "", keep_blank_values=True)
-    return Sent(form, response.json()["report_id"], _sink_state(world))
+    sink = _sink_state(world)
+    # The response body is gone once the dialog closes; the filed issue carries the report id.
+    found = re.search(r"\| report id \| (\S+) \|", sink["filed"][-1]["body"])
+    assert found, "the filed issue names its report id"
+    return Sent(form, found.group(1), sink)
 
 
 @pytest.fixture
