@@ -341,3 +341,33 @@ def test_real_dialog_title_and_hero_note_are_masked() -> None:
 )
 def test_user_value_buttons_opt_out_of_keep(payload: str, expected: str) -> None:
     assert mask(payload) == expected
+
+
+def test_kept_button_aria_label_is_masked_only_on_the_button_itself() -> None:
+    """A kept button keeps its letters; ``data-snapshot-mask`` must sit on the button (a wrapper
+    does not reach it), then its aria-label and text are masked."""
+    kept = '<button aria-label="Sign out Ann iPhone">sign out</button>'
+    assert mask(kept) == kept
+    masked = '<button data-snapshot-mask aria-label="Sign out Ann iPhone">sign out</button>'
+    assert mask(masked) == (
+        '<button data-snapshot-mask="" aria-label="xxxx xxx xxx xxxxxx">xxxx xxx</button>'
+    )
+
+
+def test_real_session_row_masks_device_label() -> None:
+    templates = Path(web.__file__).parent / "templates"
+    env = Environment(loader=FileSystemLoader(templates), autoescape=True)
+    row = {
+        "title": "t",
+        "device": "d",
+        "ip_text": "ip",
+        "is_current": False,
+        "signed_in": "a",
+        "last_seen": "b",
+        "expires": "c",
+        "handle": "h1",
+        "button_label": "Sign out Ann iPhone",
+    }
+    out = mask(env.get_template("fragments/rows/session-row.html").render(row=row))
+    assert "Ann" not in out
+    assert "iPhone" not in out

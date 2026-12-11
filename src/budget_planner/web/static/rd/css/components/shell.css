@@ -78,10 +78,15 @@
   color: var(--color-ground);
 }
 
-/* < md: one header line at 375; at 320 the brand takes its own line */
+/* < md: one header line at 375 (the brand never wraps; below 24rem it drops to the 16px step so
+   it fits beside help and settings); at 320 the brand takes its own line */
 @media (width < 48rem) {
   .rd-topbar {
     gap: var(--space-1);
+  }
+
+  .rd-brand {
+    white-space: nowrap;
   }
 
   .rd-topbar__actions {
@@ -90,6 +95,12 @@
 
   .rd-topbar__actions .rd-topbar__link {
     padding: 0 var(--space-1-5);
+  }
+}
+
+@media (width < 24rem) {
+  .rd-brand {
+    font-size: var(--font-size-bar-xs);
   }
 }
 
