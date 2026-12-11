@@ -25,12 +25,12 @@ How a new designer handoff page becomes a tested app page. Facts only; each has 
 ## Map a handoff page to a route
 
 1. Add `tests/ui_map/mockup/<surface>.py` exposing the same names as `tests/ui_map/<surface>.py`, resolved against the handoff markup. The handoff has fixed sample rows and no row ids, so id-parameterised builders return the sample row (`tests/ui_map/README.md`, "Mockup variants").
-2. Add a unit test like `tests/ui_map/test_mockup_today.py`: every name resolves over the static page via `tests/ui_map/_html.py`.
-3. Map each app route to its primary handoff page in `tests/ui_map/mockup_routes.py` (`handoff_page`). Paths are relative to `docs/design/rising-dough-frontend/`; `{param}` placeholders stay, parameter values are ignored; state-selecting query strings (`?tab=`, `?view=`) are part of the key.
+2. Add a unit test like `tests/ui_map/test_mockup_today.py`: each name resolves over the static page.
+3. Map each app route to its primary handoff page in `tests/ui_map/mockup_routes.py` (`handoff_page`). Paths are relative to `docs/design/rising-dough-frontend/`; extension packages (`../goals-starter/`, `../feedback/`) are the second root, split by `handoff_target`; `{param}` placeholders stay, values are ignored; state-selecting query strings (`?tab=`, `?view=`) are part of the key.
 4. Page-to-route mapping used by the visual tests lives in `tests/visual/reference_map.py` (single source; `tests/visual/snapshot_routes.py` imports it).
-5. A feature the handoff draws but the app lacks needs a requirement first (ADR-0134); a feature the handoff does not draw goes back to the designer as a change request, not to the operator (ADR-0134, ADR-0106 section 5).
+5. A feature the handoff draws but the app lacks needs a requirement first; one the handoff does not draw goes back to the designer as a change request, not to the operator (ADR-0134, ADR-0106 section 5).
 
-Locators come from `tests/ui_map/locator.py` (`role`, `label`, `by_id`, `testid`; no CSS classes). New assertions use the UI map, never raw markup substrings (`tests/architecture/test_no_markup_assertions.py`, allowlist only shrinks).
+Locators come from `tests/ui_map/locator.py` (no CSS classes). New assertions use the UI map, never raw markup substrings (`tests/architecture/test_no_markup_assertions.py`, allowlist only shrinks).
 
 ## E2e journeys: `--target=mockup` vs `--target=app`
 
