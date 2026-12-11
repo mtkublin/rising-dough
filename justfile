@@ -202,6 +202,10 @@ design-system *FLAGS:
 issue-check N:
     uv run python scripts/issues/check_issue.py {{N}}
 
+# Milestone pre-work sweep before an unattended feature run (T-MT64, feature-prework skill).
+prework MILESTONE:
+    uv run python scripts/issues/prework_sweep.py "{{MILESTONE}}"
+
 # Orchestrator run ledger: item/question/decision/status (T-OR14).
 orch *ARGS:
     uv run python scripts/orch/ledger.py {{ARGS}}
