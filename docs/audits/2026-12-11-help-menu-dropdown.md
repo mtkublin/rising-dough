@@ -56,3 +56,10 @@ SUGGESTIONS:
   - sprite.svg and the fonts load without `?v=` (referenced from `<use>` and CSS); fine while their content never changes under the same name.
   - 375 has no board (boards are 390 and 320); the package wraps the brand to two lines there, the app keeps one line. At 390 app and package match.
 VERDICT: RETURN
+
+## Brand size parity (UI review RETURN, 2026-12-11)
+The `@media (width < 24rem)` rule in `shell.css` (T-FB28) that dropped the brand to the 16px step is removed. Brand box [x, y, w, h], font size, app vs package `help-sheet-phone.html`:
+- 390: app [16, 28, 140.3, 20] 18px; package [16, 28, 140.3, 20] 18px. Identical.
+- 320: app [16, 16, 140.3, 20] 18px, header 84 high; package [12, 16, 140.3, 20] 18px, header 84 high. Same size and row layout; the 4px x offset is the board's own 12px page padding (board artefact, decided by the orchestrator).
+- 375: app one line 140.3 x 20 at 18px, horizontalScroll=0 overflowingElements=0 (the package board at 375 is not a drawn size).
+Resize while the menu is open: `help-menu.js` re-evaluates the anchor (open at 1000 -> menu x 183 left-aligned; resized to 1200 -> x 718 right-aligned; back to 900 -> x 183).

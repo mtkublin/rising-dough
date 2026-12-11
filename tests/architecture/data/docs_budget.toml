@@ -107,4 +107,5 @@ claude_md_words = 2131
 # 2026-12-11 release v3.6.0: pre-release audit records dropped (nine 2026-12-10 records deleted, G31 records of the released cycle); measured 58837
 # 2026-12-11 T-FB30: +709 words (measured 59546), help-menu-dropdown audit record (G31, deleted at release)
 # 2026-12-11 T-FB30 UI review: +414 words (measured 59960), the ## UI review section of the same record (deleted at release)
-searchable_docs_words = 59960
+# 2026-12-11 T-FB30 brand parity: +149 words (measured 60109), brand-size section of the same record
+searchable_docs_words = 60109
