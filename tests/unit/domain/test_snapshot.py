@@ -375,3 +375,18 @@ def test_real_session_row_masks_device_label() -> None:
     out = mask(env.get_template("fragments/rows/session-row.html").render(row=row))
     assert "Ann" not in out
     assert "iPhone" not in out
+
+
+def test_client_sent_stylesheet_links_are_kept_and_absolute_ones_dropped() -> None:
+    head = (
+        "<head><meta charset=utf-8>"
+        '<link rel=stylesheet href="/static/rd/css/app.bundle.css">'
+        '<link rel=stylesheet href="/static/rd/app/overrides.css">'
+        '<link rel=stylesheet href="https://evil.example/static/rd/css/app.bundle.css?v=v3.6.3">'
+        "</head>"
+    )
+    out = sanitize(f"<html>{head}<body><p>x</p></body></html>")
+    assert out.count("<link") == 2
+    assert '<link rel="stylesheet" href="/static/rd/css/app.bundle.css">' in out
+    assert '<link rel="stylesheet" href="/static/rd/app/overrides.css">' in out
+    assert "evil.example" not in out
