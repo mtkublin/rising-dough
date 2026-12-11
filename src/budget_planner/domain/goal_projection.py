@@ -2,7 +2,8 @@
 
 No clock, no I/O: ``today`` is an argument (ADR-0140). Amounts are minor units; ratios round
 half-even via ``domain.money.round_div``. Month arithmetic is ``domain.periods`` only.
-Months left = calendar-month difference between today's month and the deadline month, min 1.
+Required pace uses day-based months (days left / (365.25 / 12), min 1); ``months_left`` stays
+the whole calendar-month count used to index the net-worth forecast series.
 """
 
 from __future__ import annotations
@@ -19,6 +20,9 @@ from budget_planner.domain.periods import clamp_day, shift_month, slot_index
 
 DEFAULT_PACE_DAYS: Final = 90
 _DAYS_PER_MONTH: Final = 30
+# Day-based month = 365.25 / 12 days = 1461 / 48 days (exact integer ratio, no float).
+_MONTH_DAYS_NUM: Final = 1461
+_MONTH_DAYS_DEN: Final = 48
 
 
 class ProjectionStatus(StrEnum):
@@ -47,12 +51,17 @@ def months_left(today: date, deadline: date) -> int:
 def required_per_month(remaining: int, today: date, deadline: date) -> int:
     """Amount to save per month to reach the deadline.
 
-    ``remaining / months_left`` rounded half-even; with 0 months left (deadline this month or
-    past) the whole remainder is due now. Non-positive ``remaining`` gives 0.
+    Months left = ``days_left / (365.25 / 12)``, at least 1, so
+    ``required = remaining * 1461 / (48 * days_left)`` rounded half-even
+    (``round_div``). With 30 days or fewer left (or a past deadline) the whole remainder is
+    due now. Non-positive ``remaining`` gives 0.
     """
     if remaining <= 0:
         return 0
-    return round_div(remaining, max(months_left(today, deadline), 1))
+    days_left = (deadline - today).days
+    if days_left * _MONTH_DAYS_DEN <= _MONTH_DAYS_NUM:
+        return remaining
+    return round_div(remaining * _MONTH_DAYS_NUM, _MONTH_DAYS_DEN * days_left)
 
 
 def trailing_pace(

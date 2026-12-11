@@ -126,7 +126,8 @@ def test_envelope_projection_with_deadline(conn: sqlite3.Connection) -> None:
     _allocate(conn, trip, acct.id, 300_000, date(2026, 11, 15))
     view = goal_views.goals_overview(conn, USER, TODAY, SETTINGS).live[0]
     assert view.remaining == 300_000
-    assert view.required_per_month == 100_000  # 3 calendar months left
+    # 110 days left: 300000 * 1461 / (48 * 110) = 83011.36
+    assert view.required_per_month == 83_011
     assert view.pace == 100_000  # 300 000 over the last 90 days, per 30 days
     assert view.status is ProjectionStatus.ON_TRACK
 
