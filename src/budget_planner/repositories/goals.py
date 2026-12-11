@@ -127,5 +127,12 @@ def stamp_first_reached(conn: sqlite3.Connection, user_id: int, goal_id: int) ->
     return update_owned(conn, _GOAL, user_id, goal_id, {"first_reached_at": clock.utc_now_iso()})
 
 
+def unarchive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int, sort_order: int) -> Goal:
+    """Clear ``archived_at`` and set ``sort_order``; ``first_reached_at`` is kept (G1.8)."""
+    return update_owned(
+        conn, _GOAL, user_id, goal_id, {"archived_at": None, "sort_order": sort_order}
+    )
+
+
 def soft_delete_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> None:
     soft_delete_owned(conn, _GOAL, user_id, goal_id)

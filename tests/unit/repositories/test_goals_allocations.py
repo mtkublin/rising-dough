@@ -240,3 +240,20 @@ def test_allocation_isolation(conn: sqlite3.Connection, two_users: None, acct_a:
             )
     after = conn.execute("SELECT COUNT(*) AS n FROM goal_allocations").fetchone()["n"]
     assert after == before
+
+
+def test_unarchive_goal_clears_archive_keeps_first_reached(conn: sqlite3.Connection) -> None:
+    goal = goals.insert_goal(conn, USER_A, _new_goal("Holiday"))
+    goals.stamp_first_reached(conn, USER_A, goal.id)
+    goals.archive_goal(conn, USER_A, goal.id)
+    back = goals.unarchive_goal(conn, USER_A, goal.id, 4)
+    assert (back.archived_at, back.sort_order) == (None, 4)
+    assert back.first_reached_at is not None
+    assert _audit(conn, "goal", goal.id) == [
+        ("create", USER_A, USER_A),
+        ("update", USER_A, USER_A),
+        ("update", USER_A, USER_A),
+        ("update", USER_A, USER_A),
+    ]
+    with pytest.raises(LookupError):
+        goals.unarchive_goal(conn, USER_B, goal.id, 0)
