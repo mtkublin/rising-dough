@@ -106,4 +106,5 @@ claude_md_words = 2131
 # 2026-12-11 v3.6.0 release bookkeeping: +139 words (measured 66764), v3.6.0 changelog line; audit records not deleted here (test_audit_records_current)
 # 2026-12-11 release v3.6.0: pre-release audit records dropped (nine 2026-12-10 records deleted, G31 records of the released cycle); measured 58837
 # 2026-12-11 T-FB31: +1006 words (measured 59843), docs/audits/2026-12-11-feedback-dialog-parity.md (G31 record, deleted at release)
-searchable_docs_words = 59843
+# 2026-12-11 T-FB31 UI review: +478 words (measured 60321), ## UI review section in the same G31 record (deleted at release)
+searchable_docs_words = 60321

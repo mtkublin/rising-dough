@@ -79,3 +79,36 @@ equals clientWidth in every capture. Screenshots:
 - Behaviour (T-FB23) kept: `tests/e2e/journeys/test_feedback.py` 29 passed (one POST, no retry on 422/413, focus on title,
   Esc and discard, where sheet on click, ArrowDown, Enter, Space).
 - Scratch data only.
+
+## UI review
+
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/feedback.md
+CHECK-UI: PASS
+ROUTES: /ledger and /today with the feedback dialog [bug-empty, bug-filled, feature, where-open, errors, sending, sent, send-failed, discard, snapshot] x 1440/1024/390/375/320 x light/dark (100 pairs), plus /ledger[tab order, long content, where list unfiltered, no match, Esc] x 1440/1024/375/320 x light/dark
+
+Reviewer's own harness (not the implementer's): each package page and the app state at the same viewport, `color_scheme` only (the app's
+system theme, no `data-theme` override), full-viewport shots of both, the root element cropped from them, grey threshold 10/255, form
+values read from the package page and typed or picked in the app. Pairs (package, app, diff) and full viewports:
+`/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/uir31/out/<state>-<width>-<theme>-{pair,pkgvp,appvp}.png`
+(`out-reset/` for the 1024 and 320 reruns with the fields scrolled to the top; the first run's 12-20 % there was Playwright scrolling to
+the clicked control). Result: box position and size equal on all 100; the dialog, sheet, confirm and toast differ only in the rounded
+corner pixels (page behind). Checked element by element: box, band, close, type pills, labels, fields and placeholders, where combobox,
+list, marks and sheet, notice, attach row, hint, alert, foot, button states, toast, confirm, error lines.
+
+FINDINGS:
+  - RETURN handoff /ledger[where-open @ 390 light, dark]: the board draws the form sheet behind the where sheet at full height (band at
+    y 24, where field showing `rec` with its focus border above the sheet); the app leaves it at its own height (band at y 99, where
+    field hidden), so the band, pills and title row sit 75 px lower. Not in the deviations. Match it or list it for the operator.
+    (`uir31/out/where-open-390-light-vp-pair.png`, `where-open-390-dark-vp-pair.png`; 320 matches because the form is already full height)
+  - RETURN UX /ledger[where sheet as it opens, unfiltered @ 390, 375, 320 light, dark]: the sheet body is capped at 620px and the
+    list no longer shrinks, so `cancel` is squeezed to 22 px tall (48 px when filtered), under the 44 px touch target. No board draws
+    this state, so `flex: none` on the cancel changes no board. The package stand-in does the same.
+    (`uir31/ux/app-wheresheet-all-375x812.png`, `pkg-wheresheet-all-375x812.png`; `feedback-report.css:412-438`)
+  - Closed by the operator 2026-12-11 (brief): phone fields at 14px, the send-failed alert at 390 squeezed, the where-sheet list
+    overflow hidden. Closed by the package: the confirm over the form (README deviation 4); the page behind dimmed by the shipped
+    scrim, not the board's 35 % fade (deviation 1, spec open question 2).
+SUGGESTIONS:
+  - Desktop where list: unfiltered it is 1636 px in the flow (dialog scrolls to 2412 px). The package does the same; a cap is a designer question.
+  - `max-height: 620px` on the where sheet body is a raw length (the package's); a token or a comment naming the board would help.
+  - 1024x768: the dialog (720 px) scrolls and `[ send ]` sits on its bottom edge, as the package does at that size.
+VERDICT: RETURN
