@@ -58,10 +58,15 @@ def required_per_month(remaining: int, today: date, deadline: date) -> int:
     """
     if remaining <= 0:
         return 0
+    return _per_day_month(remaining, today, deadline)
+
+
+def _per_day_month(amount: int, today: date, deadline: date) -> int:
+    """``amount`` spread over the day-based months left (min 1), half-even."""
     days_left = (deadline - today).days
     if days_left * _MONTH_DAYS_DEN <= _MONTH_DAYS_NUM:
-        return remaining
-    return round_div(remaining * _MONTH_DAYS_NUM, _MONTH_DAYS_DEN * days_left)
+        return amount
+    return round_div(amount * _MONTH_DAYS_NUM, _MONTH_DAYS_DEN * days_left)
 
 
 def trailing_pace(
@@ -110,10 +115,10 @@ def envelope_status(
     return ProjectionStatus.BEHIND
 
 
-def net_worth_verdict(projected: int, target: int, months_left_: int) -> NetWorthVerdict:
-    """Projected vs target at the deadline month: status and monthly gap (0 when on track)."""
+def net_worth_verdict(projected: int, target: int, today: date, deadline: date) -> NetWorthVerdict:
+    """Projected vs target at the deadline: status and monthly gap over day-based months."""
     if projected >= target:
         return NetWorthVerdict(ProjectionStatus.ON_TRACK, 0)
     return NetWorthVerdict(
-        ProjectionStatus.BEHIND, round_div(target - projected, max(months_left_, 1))
+        ProjectionStatus.BEHIND, _per_day_month(target - projected, today, deadline)
     )

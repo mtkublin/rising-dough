@@ -99,12 +99,17 @@ def test_trailing_pace_window_and_signs() -> None:
 
 
 def test_net_worth_verdict() -> None:
-    assert net_worth_verdict(9_000_000, 10_000_000, 4) == NetWorthVerdict(
-        ProjectionStatus.BEHIND, 250_000
+    # 2027-01-02 is 45 days after TODAY: 1_000_000 * 1461 / (48 * 45) = 676388.89 -> 676389
+    assert net_worth_verdict(9_000_000, 10_000_000, TODAY, date(2027, 1, 2)) == NetWorthVerdict(
+        ProjectionStatus.BEHIND, 676_389
     )
-    assert net_worth_verdict(10_000_000, 10_000_000, 4) == NetWorthVerdict(
+    assert net_worth_verdict(10_000_000, 10_000_000, TODAY, date(2027, 1, 2)) == NetWorthVerdict(
         ProjectionStatus.ON_TRACK, 0
     )
-    assert net_worth_verdict(9_999_999, 10_000_000, 0) == NetWorthVerdict(
+    # 30 days or fewer, or a past deadline: the whole gap is due
+    assert net_worth_verdict(9_999_999, 10_000_000, TODAY, date(2026, 12, 18)) == NetWorthVerdict(
         ProjectionStatus.BEHIND, 1
+    )
+    assert net_worth_verdict(9_000_000, 10_000_000, TODAY, date(2026, 11, 1)) == NetWorthVerdict(
+        ProjectionStatus.BEHIND, 1_000_000
     )

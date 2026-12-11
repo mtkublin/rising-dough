@@ -214,9 +214,7 @@ def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
             projected, culprit = _restate(ctx, projected_base, base, goal.currency)
             if culprit is not None:
                 missing.add(culprit)
-            verdict = net_worth_verdict(
-                projected, goal.target_amount, months_left(ctx.today, goal.deadline)
-            )
+            verdict = net_worth_verdict(projected, goal.target_amount, ctx.today, goal.deadline)
             gap = verdict.monthly_gap
             if not is_reached:
                 status = verdict.status

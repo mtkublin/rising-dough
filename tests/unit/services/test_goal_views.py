@@ -89,7 +89,8 @@ def test_overview_values(conn: sqlite3.Connection, sample: dict[str, Goal]) -> N
     assert (networth.progress, networth.percent) == (7_140_000, 71)
     assert networth.projected == 7_140_000
     assert networth.status is ProjectionStatus.BEHIND
-    assert networth.monthly_gap == 238_333  # (10_000_000 - 7_140_000) / 12 months, half-even
+    # 365 days left: 2_860_000 * 1461 / (48 * 365) = 238496.58 -> 238497
+    assert networth.monthly_gap == 238_497
     assert out.set_aside_base == 2_500_000
     assert out.base_currency == "PLN"
     assert out.archived == ()
