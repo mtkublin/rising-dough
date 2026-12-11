@@ -106,8 +106,20 @@ export function maskText(text, keep) {
   return text.replace(MASK_CHARS, (_, numeric) => (numeric ? '0' : 'x'));
 }
 
+/** A same-origin absolute URL as path + query + fragment; anything else unchanged. */
+function sameOriginRelative(url) {
+  if (!/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(url)) return url;
+  try {
+    const parsed = new URL(url, location.href);
+    return parsed.origin === location.origin ? parsed.pathname + parsed.search + parsed.hash : url;
+  } catch {
+    return url;
+  }
+}
+
 /** The path of a relative same-origin URL (query and fragment dropped); null otherwise. */
-function relativePath(url) {
+function relativePath(rawUrl) {
+  const url = sameOriginRelative(rawUrl);
   const path = url.split(/[?#]/, 1)[0];
   return SAME_ORIGIN_PATH.test(path) ? path : null;
 }
@@ -118,7 +130,8 @@ function maskPath(path) {
   return path.replace(/[0-9]/g, '0');
 }
 
-function useHref(url) {
+function useHref(rawUrl) {
+  const url = sameOriginRelative(rawUrl);
   const hash = url.indexOf('#');
   const path = hash === -1 ? url : url.slice(0, hash);
   const fragment = hash === -1 ? '' : url.slice(hash + 1);

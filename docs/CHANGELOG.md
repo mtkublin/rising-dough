@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2026-12-11 v3.6.4: page snapshots keep the app's stylesheets (#585).
 - 2026-12-11 v3.6.3: page snapshots attach to the issue as comments, not a branch (#581).
 - 2026-12-11 v3.6.2: #573, #574 (v3.6.1) and signing retries (#576).
 - 2026-12-11 v3.6.1: feedback UI fixes: the header `?` help menu opens as a drop-down without moving the header (#573 cache-busted static assets, so browsers load the new CSS and JS); the feedback dialog matches the design package exactly (#574); no migrations.

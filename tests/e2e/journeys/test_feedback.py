@@ -228,6 +228,20 @@ def test_ledger_snapshot_hides_seed_data_and_keeps_tab_captions(world: World) ->
     assert _server(received) == stored
 
 
+def test_snapshot_keeps_the_apps_stylesheets_from_absolute_hrefs(world: World) -> None:
+    world.goto("/today")
+    hrefs = world.page.evaluate(
+        "[...document.querySelectorAll('link[rel=stylesheet]')].map(e => e.href)"
+    )
+    assert any(h.startswith("http") and "app.bundle.css" in h for h in hrefs)
+    _open_dialog(world)
+    _, stored = _stored(_send(world, attach=True))
+    links = re.findall(r'<link rel="stylesheet" href="([^"]*)"', stored)
+    assert "/static/rd/css/app.bundle.css" in links
+    assert "/static/rd/app/overrides.css" in links
+    assert [h for h in links if not h.startswith("/static/")] == []
+
+
 def test_csrf_token_and_password_never_leave_the_browser(world: World) -> None:
     world.goto("/settings/security")
     world.find(settings.current_password).fill("Hunter2-Typed-Secret")

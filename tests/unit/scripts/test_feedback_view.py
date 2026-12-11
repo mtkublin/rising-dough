@@ -143,6 +143,21 @@ def test_prepare_runs_read_only_commands_and_writes_files(tmp_path: Path) -> Non
     assert all(c[0] in ("gh", "git") and "POST" not in c and "PATCH" not in c for c in calls)
 
 
+def test_with_stylesheets_injects_into_the_head_when_none() -> None:
+    out = M.with_stylesheets("<html><head><meta charset=utf-8></head><body>x</body></html>")
+    assert out == (
+        "<html><head><meta charset=utf-8>"
+        '<link rel="stylesheet" href="/static/rd/css/app.bundle.css">'
+        '<link rel="stylesheet" href="/static/rd/app/overrides.css">'
+        "</head><body>x</body></html>"
+    )
+
+
+def test_with_stylesheets_keeps_a_snapshot_that_has_them() -> None:
+    html = '<head><link rel="stylesheet" href="/static/a.css"></head><body></body>'
+    assert M.with_stylesheets(html) == html
+
+
 def test_served_snapshot_has_script_blocking_csp(tmp_path: Path) -> None:
     (tmp_path / "snapshot.html").write_text("<p>hi</p><script>x()</script>")
     (tmp_path / "static").mkdir()

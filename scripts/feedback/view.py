@@ -36,6 +36,12 @@ CSP = (
     "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors 'none'; sandbox"
 )
+APP_STYLESHEETS = (
+    '<link rel="stylesheet" href="/static/rd/css/app.bundle.css">'
+    '<link rel="stylesheet" href="/static/rd/app/overrides.css">'
+)
+_STYLESHEET_LINK = re.compile(r"<link\s[^>]*rel=[\"']?stylesheet", re.IGNORECASE)
+_HEAD_END = re.compile(r"</head\s*>", re.IGNORECASE)
 _REPORT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _VERSION_ROW = re.compile(r"^\| app version \| (?P<v>[^|]+?) \|\s*$", re.MULTILINE)
 _TAG = re.compile(r"v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?")
@@ -145,6 +151,13 @@ def join_parts(report_id: str, bodies: Sequence[str]) -> str:
         raise ViewError("snapshot is not valid gzip text") from None
 
 
+def with_stylesheets(html: str) -> str:
+    """Snapshots filed before T-FB34 carry no stylesheet link: add the app's, once, in the head."""
+    if _STYLESHEET_LINK.search(html):
+        return html
+    return _HEAD_END.sub(lambda m: APP_STYLESHEETS + m.group(0), html, count=1)
+
+
 def fetch_snapshot(report_id: str, number: int, run: Run = run_cmd) -> str:
     raw = run(["gh", "issue", "view", str(number), "--json", "comments"])
     comments = json.loads(raw or b"{}").get("comments", [])
@@ -202,7 +215,9 @@ def prepare(report_id: str, root: Path, run: Run = run_cmd) -> str:
     """Fetch the snapshot and its CSS into ``root``; return the git ref used."""
     number, body = find_issue(report_id, run)
     ref = version_to_ref(parse_version(body, report_id))
-    (root / "snapshot.html").write_text(fetch_snapshot(report_id, number, run), encoding="utf-8")
+    (root / "snapshot.html").write_text(
+        with_stylesheets(fetch_snapshot(report_id, number, run)), encoding="utf-8"
+    )
     extract_static(ref, root, run)
     return ref
 
