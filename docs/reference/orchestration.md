@@ -75,7 +75,8 @@ The skill holds the loop; the detail is here.
 
 ### Start of a run
 
-- `git status --short` must be clean (untracked lock files aside); dirty with changes that are not yours: ask. On `main`: `git switch -c <slug>`; on a work branch: reuse it. Every item branches from `MAIN` and merges back. Before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refuses on either).
+- Before it: `feature-prework` skill (`just prework`).
+- `git status --short` clean (untracked lock files aside); others' changes: ask. On `main`: `git switch -c <slug>`; on a work branch: reuse it. Every item branches from `MAIN` and merges back. Before each merge check `MERGE_HEAD` and the branch tip (`just merge-item` refuses on either).
 - Draft PR (D2, #200): opened after the first merge (see Testing in a run) with one `Closes #n` per item issue; ready and merge stay with the operator (or a goal that says so).
 - Charter (D6, see Run state): declared before any dispatch with `just orch --run <name> charter set <class>...`, classes from `scripts/ci/risk_classes.toml` (`csp-headers`, `infra-drill-workflows`, `migrations`, `auth`); `check-item --run <name>` (or `ORCH_RUN`) FAILs a changed path in a class the charter lacks and WARNs without a charter. A mid-run ask becomes an issue; it joins only with the same theme, no new risk class and the last wave open. At most one handover per item. Otherwise open a new PR: on a new risk class, or 24 h after the last planned merge.
 
