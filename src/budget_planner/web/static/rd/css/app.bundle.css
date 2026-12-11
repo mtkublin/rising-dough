@@ -4267,6 +4267,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   box-shadow: var(--shadow-menu);
 }
 
+/* the wrapped header (768-1023) leaves no room to the left of the ?: align to its left edge (help-menu.js) */
+.rd-help__menu--start {
+  inset: var(--space-13) auto auto 0;
+}
+
 .rd-help__menu[hidden] {
   display: none;
 }

@@ -342,6 +342,48 @@ def test_help_menu_and_f_open_the_dialog_at_1440(world: World) -> None:
     expect(world.find(feedback.dialog)).to_be_visible()
 
 
+def _layout(world: World) -> tuple[Any, float]:
+    """The header box and the top of <main>: what a drop-down must not move (T-FB30)."""
+    header = world.find(rd_shell.header).bounding_box()
+    main_top = world.find(rd_shell.main).bounding_box()["y"]
+    return header, main_top
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (800, 600)])
+def test_help_menu_floats_without_moving_the_header_or_content(
+    world: World, width: int, height: int
+) -> None:
+    world.page.set_viewport_size({"width": width, "height": height})
+    world.goto("/today")
+    before = _layout(world)
+    world.find(rd_shell.help_button).click()
+    menu = world.find(rd_shell.help_menu)
+    expect(menu).to_be_visible()
+
+    assert _layout(world) == before
+    box = menu.bounding_box()
+    button = world.find(rd_shell.help_button).bounding_box()
+    assert box["y"] >= button["y"] + button["height"]  # under the ?
+    assert box["x"] >= 0
+    assert box["x"] + box["width"] <= width  # inside the viewport
+    assert (
+        world.page.evaluate("getComputedStyle(document.getElementById('help-menu')).position")
+        == "absolute"
+    )
+    if width >= 1024:  # right-aligned to the ? (the wrapped header aligns to its left edge)
+        assert abs(box["x"] + box["width"] - (button["x"] + button["width"])) < 1
+
+    world.page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(world.find(rd_shell.help_button)).to_be_focused()
+    assert _layout(world) == before
+
+    world.find(rd_shell.help_button).click()
+    expect(menu).to_be_visible()
+    world.page.mouse.click(width // 2, height - 20)  # outside click closes
+    expect(menu).to_be_hidden()
+
+
 def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world: World) -> None:
     world.goto("/today")
     posts: list[Request] = []
