@@ -124,6 +124,10 @@ def test_set_sort_orders(conn: sqlite3.Connection) -> None:
     assert [g.id for g in goals.list_goals(conn, USER_A)] == [b.id, a.id]
     assert _stored(conn, "goals", b.id)["sort_order"] == 0
     assert _stored(conn, "goals", a.id)["sort_order"] == 1
+    # One update audit row per reordered goal, including b whose value stayed 0.
+    expected = [("create", USER_A, USER_A), ("update", USER_A, USER_A)]
+    assert _audit(conn, "goal", a.id) == expected
+    assert _audit(conn, "goal", b.id) == expected
 
 
 def test_allocation_sums_and_audit(conn: sqlite3.Connection, acct_a: int) -> None:
@@ -155,6 +159,10 @@ def test_allocation_sums_and_audit(conn: sqlite3.Connection, acct_a: int) -> Non
 
     changed = goal_allocations.update(conn, USER_A, minus.id, amount=-100_000)
     assert changed.amount == -100_000
+    assert _audit(conn, "goal_allocation", minus.id) == [
+        ("create", USER_A, USER_A),
+        ("update", USER_A, USER_A),
+    ]
     assert goal_allocations.sums_by_goal_account(conn, USER_A) == {(goal.id, acct_a): 400_000}
 
     goal_allocations.soft_delete(conn, USER_A, plus.id)
