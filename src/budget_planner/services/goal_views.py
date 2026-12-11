@@ -26,7 +26,12 @@ from budget_planner.domain.goal_projection import (
 from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
 from budget_planner.domain.money import percent_of
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
-from budget_planner.services import forecast as forecast_svc, fortune as fortune_svc, fx as fx_svc
+from budget_planner.services import (
+    accounts as accounts_svc,
+    forecast as forecast_svc,
+    fortune as fortune_svc,
+    fx as fx_svc,
+)
 
 TODAY_GOAL_LIMIT = 3
 
@@ -51,6 +56,7 @@ class GoalProgressView:
     projected: int | None
     monthly_gap: int | None
     unconverted_ccys: tuple[str, ...]
+    unbacked: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -101,6 +107,7 @@ class _Ctx:
     fx: fx_svc.FxConverter
     account_ccy: dict[int, str]
     net_base: int
+    over_allocated: frozenset[int]
     fortune_unconverted: tuple[str, ...]
 
 
@@ -117,6 +124,11 @@ def _context(
         fx=fx,
         account_ccy=fx_svc.currency_by_account(conn, user_id, include_deleted=True),
         net_base=totals.net_base,
+        over_allocated=frozenset(
+            account_id
+            for account_id, fig in accounts_svc.goal_figures(conn, user_id).items()
+            if fig.over_allocated_by_minor > 0
+        ),
         fortune_unconverted=totals.unconverted_ccys,
     )
 
@@ -127,6 +139,14 @@ def _restate(ctx: _Ctx, amount: int, src: str, dst: str) -> tuple[int, str | Non
         if not ctx.fx.has_rate(ccy):
             return 0, ccy
     return ctx.fx.to_currency(amount, src, dst), None
+
+
+def _unbacked(ctx: _Ctx, allocations: list[GoalAllocation]) -> bool:
+    """Whether the goal holds money on an over-allocated account (G1.5)."""
+    net: dict[int, int] = {}
+    for a in allocations:
+        net[a.account_id] = net.get(a.account_id, 0) + a.amount
+    return any(amount > 0 and acc in ctx.over_allocated for acc, amount in net.items())
 
 
 def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> GoalProgressView:
@@ -158,6 +178,7 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
         projected=None,
         monthly_gap=None,
         unconverted_ccys=tuple(sorted(missing)),
+        unbacked=_unbacked(ctx, allocations),
     )
 
 

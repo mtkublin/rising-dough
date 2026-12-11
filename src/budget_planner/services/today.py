@@ -14,7 +14,12 @@ from datetime import date
 from typing import Literal
 
 from budget_planner.domain.money import round_div
-from budget_planner.services import budget as budget_service, pay_periods
+from budget_planner.services import (
+    accounts as accounts_service,
+    budget as budget_service,
+    fx as fx_service,
+    pay_periods,
+)
 
 PaceTag = Literal["on_track", "tight", "over_limit"]
 
@@ -34,7 +39,10 @@ class AffordResult:
     figure without the zero floor (negative when the entry exceeds what is
     left; the value the handoff "per day becomes -x" line shows).
     ``over_minor`` is how much the entry exceeds what is left, in positive
-    minor units (0 when it fits).
+    minor units (0 when it fits). ``exceeds_free_balance`` warns when the amount is above the
+    total free balance of asset accounts in base currency (G1.10); ``from_goals_minor`` is the
+    part that would have to come from goal allocations (amount minus that free total, 0 when
+    it fits). Left-per-day is unaffected.
     """
 
     per_day_minor: int
@@ -43,6 +51,8 @@ class AffordResult:
     days_left: int
     unclamped_per_day_minor: int = 0
     over_minor: int = 0
+    exceeds_free_balance: bool = False
+    from_goals_minor: int = 0
 
 
 # Boundary at which the recomputed per-day drops below a "tight" threshold.
@@ -86,6 +96,37 @@ def daily_share_minor(remaining_minor: int, days_left: int) -> int:
     return _div_round_half_even(remaining_minor, max(days_left, 1))
 
 
+def _from_goals_minor(
+    conn: sqlite3.Connection, user_id: int, today: date, amount_minor: int, base_currency: str
+) -> int:
+    """Part of ``amount_minor`` above the total free asset balance in base (G1.10); 0 if it fits."""
+    converter = fx_service.converter_for(
+        conn, fx_service.BaseCurrency(base_currency), today, base_currency=base_currency
+    )
+    free_total = accounts_service.free_total_base(conn, user_id, converter)
+    return 0 if free_total is None else max(amount_minor - free_total, 0)
+
+
+def _fiscal_summary(
+    conn: sqlite3.Connection, user_id: int, today: date, base_currency: str, display_timezone: str
+) -> budget_service.MonthSummary:
+    """Budget summary of the fiscal month holding ``today``."""
+    # ADR-0064: resolve fiscal month so the baseline matches the Today hero's
+    # left-per-day. Using today.year/today.month pulls the wrong cycle when
+    # today falls before the current calendar month's anchor paycheck.
+    year, month = pay_periods.fiscal_month_for(conn, user_id, today)
+    return budget_service.month_summary(
+        conn,
+        user_id,
+        year,
+        month,
+        today=today,
+        base_currency=base_currency,
+        display_timezone=display_timezone,
+        skip_unconvertible=True,
+    )
+
+
 def afford(
     conn: sqlite3.Connection,
     user_id: int,
@@ -103,20 +144,7 @@ def afford(
     if amount_minor < 0:
         raise ValueError("amount_minor must be non-negative")
 
-    # ADR-0064: resolve fiscal month so the baseline matches the Today hero's
-    # left-per-day. Using today.year/today.month pulls the wrong cycle when
-    # today falls before the current calendar month's anchor paycheck.
-    year, month = pay_periods.fiscal_month_for(conn, user_id, today)
-    summary = budget_service.month_summary(
-        conn,
-        user_id,
-        year,
-        month,
-        today=today,
-        base_currency=base_currency,
-        display_timezone=display_timezone,
-        skip_unconvertible=True,
-    )
+    summary = _fiscal_summary(conn, user_id, today, base_currency, display_timezone)
     days_left = max(summary.days_until_next_income, 1)
     raw_remaining_minor = summary.totals.remaining_minor
     remaining_minor = max(raw_remaining_minor, 0)
@@ -127,6 +155,7 @@ def afford(
     per_day = _div_round_half_even(new_remaining, days_left)
     delta = per_day - baseline_per_day
     tag = _pace_tag_for(per_day, baseline_per_day)
+    from_goals = _from_goals_minor(conn, user_id, today, amount_minor, base_currency)
     return AffordResult(
         per_day_minor=per_day,
         delta_minor=delta,
@@ -134,6 +163,8 @@ def afford(
         days_left=days_left,
         unclamped_per_day_minor=daily_share_minor(raw_remaining_minor - amount_minor, days_left),
         over_minor=max(amount_minor - remaining_minor, 0),
+        exceeds_free_balance=from_goals > 0,
+        from_goals_minor=from_goals,
     )
 
 

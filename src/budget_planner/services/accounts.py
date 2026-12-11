@@ -24,18 +24,21 @@ from budget_planner.domain.accounts import (
     patch_account_errors,
 )
 from budget_planner.domain.errors import AccountInUseError, ValidationError
+from budget_planner.domain.goal_progress import free_balance, over_allocation
 from budget_planner.domain.snapshots import AccountSnapshot, NewAccountSnapshot
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
+    goal_allocations as goal_allocations_repo,
+    goals as goals_repo,
     planned as planned_repo,
     recurring as recurring_repo,
     snapshots as snapshots_repo,
     transactions as transactions_repo,
 )
 from budget_planner.repositories._shared import transaction as db_transaction
-from budget_planner.services import balance as balance_service
+from budget_planner.services import balance as balance_service, fx as fx_service
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +108,71 @@ def last_checked(conn: sqlite3.Connection, user_id: int) -> tuple[LastCheckedRow
         )
     rows.sort(key=lambda r: r.account_name.casefold())
     return tuple(rows)
+
+
+@dataclass(frozen=True, slots=True)
+class AccountGoalFigures:
+    """Goal earmarking of one asset account, native minor units (G1.5).
+
+    ``free_minor`` is balance minus live allocations (negative when over-allocated);
+    ``over_allocated_by_minor`` is 0 when not over. ``goal_names`` lists the goals holding a
+    non-zero net allocation here, by name. Liability accounts have no entry.
+    """
+
+    account_id: int
+    allocated_minor: int
+    free_minor: int
+    over_allocated_by_minor: int
+    goal_names: tuple[str, ...]
+
+
+def goal_figures(conn: sqlite3.Connection, user_id: int) -> dict[int, AccountGoalFigures]:
+    """Allocated / free / over-allocated and goal names per live asset account (G1.5).
+
+    The one owner of ``free = balance - live allocations``; liabilities are absent.
+    """
+    accounts = [a for a in accounts_repo.list_all(conn, user_id) if not a.is_liability]
+    balances = balance_service.derive_balances(conn, user_id, accounts)
+    names = {g.id: g.name for g in goals_repo.list_goals(conn, user_id, include_archived=True)}
+    allocated: dict[int, int] = {}
+    held: dict[int, list[tuple[int, str]]] = {}
+    for (goal_id, account_id), amount in goal_allocations_repo.sums_by_goal_account(
+        conn, user_id
+    ).items():
+        allocated[account_id] = allocated.get(account_id, 0) + amount
+        if amount != 0 and goal_id in names:
+            held.setdefault(account_id, []).append((goal_id, names[goal_id]))
+    return {
+        a.id: AccountGoalFigures(
+            account_id=a.id,
+            allocated_minor=allocated.get(a.id, 0),
+            free_minor=free_balance(balances[a.id], allocated.get(a.id, 0)),
+            over_allocated_by_minor=over_allocation(balances[a.id], allocated.get(a.id, 0)),
+            goal_names=tuple(n for _, n in sorted(held.get(a.id, []))),
+        )
+        for a in accounts
+    }
+
+
+def free_total_base(
+    conn: sqlite3.Connection, user_id: int, converter: fx_service.FxConverter
+) -> int | None:
+    """Total free balance of live asset accounts in base minor units (G1.10).
+
+    None when no asset account has a cached rate (nothing to compare against). An
+    over-allocated account counts 0 (nothing free); a currency without a cached rate is left
+    out (ADR-0139).
+    """
+    figures = goal_figures(conn, user_id)
+    total = 0
+    counted = False
+    for account in accounts_repo.list_all(conn, user_id):
+        fig = figures.get(account.id)
+        if fig is None or not converter.has_rate(account.currency):
+            continue
+        counted = True
+        total += converter.to_base(max(fig.free_minor, 0), account.currency)
+    return total if counted else None
 
 
 def _plural(count: int, singular: str, plural: str) -> str:
@@ -265,12 +333,15 @@ def create_snapshot(
 
 
 __all__ = [
+    "AccountGoalFigures",
     "LastCheckedRow",
     "archive_account",
     "create",
     "create_snapshot",
     "find_by_id",
     "find_by_name",
+    "free_total_base",
+    "goal_figures",
     "last_checked",
     "list_all",
     "list_by_last_use",
