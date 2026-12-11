@@ -67,3 +67,11 @@ SUGGESTIONS:
   - Viewer fidelity (operator tool, pre-existing, now visible because styles load): `domain/snapshot.py:81` BOOLEAN_ATTRS lacks `popover`, so every row menu (`upcoming-row.html:48`) renders inline and covers the amount column and promote buttons (viewer_1_light_1440.png); `aria-pressed`/`aria-checked` are not in VERBATIM_ATTRS (`snapshot.py:101`), so the active segmented option is lost ("30 days" not filled); `data-color` is masked like other `data-*`, so category chips lose their colour. Candidate follow-up item.
   - Viewer CSP `sandbox` (`scripts/feedback/view.py:34`) blocks the self-hosted fonts and the icon sprite; adding `allow-same-origin` to the sandbox (scripts stay blocked by `script-src 'none'`) or an `Access-Control-Allow-Origin` header would restore them.
 VERDICT: PASS
+
+## T-FB35 addendum
+
+Snapshot-only change (sanitizer + viewer CSP); no full UI audit per the operator. The two SUGGESTIONS above are fixed: `popover`, `aria-pressed`, `aria-checked` and allow-listed `data-color` survive `sanitize`/`mask` (mirrored in `feedback-snapshot.js`), and the viewer CSP ends `sandbox allow-same-origin` (scripts stay off: no `allow-scripts`, `script-src 'none'`).
+
+- Real snapshot `KOPuiuqIIJnnb5wq` (#584, v3.6.3, captured before the fix) through `view.prepare` + `view.make_server`, Playwright at 1440: app fonts `Unbounded` and `Geist Mono` load, 12 `<use>` icons, 0 failed requests, 0 console errors. Menus are still open there because the attributes were stripped at capture: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/T-FB35/old-584.png`.
+- Fresh markup through `mask()`: popover closed (0 open of 1), selected segmented option filled, `coral`/`teal` chips coloured, an off-list `c-ff00ff` colour dropped, 0 failed requests: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/T-FB35/fresh-1440.png`.
+- Tests: `tests/unit/domain/test_snapshot.py`, `tests/unit/scripts/test_feedback_view.py` (exact CSP string): 122 passed.
