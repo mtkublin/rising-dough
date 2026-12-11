@@ -34,7 +34,7 @@ help_row_reports = role("menuitem", "your reports").inside(help_menu)
 # --- "your reports" (pages reports, reports--detail, reports--empty, reports--unreachable) ---
 reports_page_heading = role("heading", "Feedback", level=1)
 reports_heading = by_id("rep-h")
-reports_list = role("list").inside(role("region", "Feedback"))
+reports_list = role("list").inside(role("region", "Feedback reports"))
 report_rows = role("link").inside(reports_list)
 report_dialog = by_id("report")  # detail page only
 report_dialog_heading = by_id("rep-d-h")
