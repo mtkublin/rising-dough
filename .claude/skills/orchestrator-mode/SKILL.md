@@ -39,9 +39,13 @@ file; if the auto-mode check blocks it, do not work around it); scope creep
 (requirements §3.8); an item that failed on Opus; a decision no document settles. Not stops:
 accepting a parity-passing handoff, `visual.yml` `update_baselines=true` on the work branch;
 plans hold no release item (ADR-0179). Everything else goes into a deferred-questions list
-(`just orch question add`), asked at the end. Goal says run to completion: never end a turn on a
-question; a denied call or open decision -> question add, choose the most defensible option, record
-it in ledger and PR, keep independent items moving. Derive each reported count from a command.
+(`just orch question add`), asked at the end.
+
+**No-interruption lock.** During a run (any item not merged) never call `AskUserQuestion` and
+never end a turn waiting on the operator, even when all remaining work hangs on one open decision:
+take the option you would recommend, record it (`just orch decision add` and the PR's "Decisions
+and questions"), and dispatch. Only the GitHub `prod` approval (notify, then wait)
+and uncharted human-contract items wait. Ask at the finish. `agent_guard` refuses both. Derive each reported count from a command.
 
 ## The loop
 
@@ -77,7 +81,7 @@ it in ledger and PR, keep independent items moving. Derive each reported count f
 End every turn of a run with one line: the state word, the counts exactly as
 `just orch status --line --run <r>` prints them, then free text:
 `RUN-STATE: waiting merged=3 in-flight=2 queued=5 blocked=0 questions=1 <agents and jobs>`.
-Words: `waiting`, `question <for the operator>`, `blocked <why>`, `paused`, `done`. Keep two or more
+Words: `waiting`, `blocked <why>`, `paused`, `done`; `question <for the operator>` only at the finish (the stop hook refuses it while an item is not merged). Keep two or more
 agents in flight when load allows and work exists; never end a turn with only one agent waiting
 on its own background job. The stop hook refuses a turn without the counts.
 

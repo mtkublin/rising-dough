@@ -37,6 +37,7 @@ from budget_planner.services import (
     categories as categories_service,
     fortune as fortune_service,
     fx as fx_service,
+    goal_views,
     invites as invites_service,
     pay_periods,
     recurring_formula,
@@ -469,3 +470,32 @@ def test_account_with_rules_modifier(tmp_path: Path) -> None:
     refs = accounts_service.account_references(conn, USER, _account(conn, "Investments D"))
     assert (refs.transactions, refs.planned, refs.recurring) == (0, 0, 2)
     assert _net(conn) == (3_443_969, 3_689_543, 245_574)
+
+
+def test_goals_in_base_seed(base: Built) -> None:
+    """4 live + 2 archived goals; the set-aside total is the service's, not typed here."""
+    conn, _ = base
+    overview = goal_views.goals_overview(conn, USER, DAY, Settings(_env_file=None))
+    assert [g.goal.name for g in overview.live] == [
+        "Emergency fund",
+        "Vacation",
+        "100k net worth",
+        "New laptop",
+    ]
+    assert sorted(g.goal.name for g in overview.archived) == ["Road bike", "Wedding gift"]
+    assert conn.execute("SELECT count(*) FROM goals").fetchone()[0] == 6
+    assert overview.set_aside_base == 1_000_000 + 450_000 + 930_000 + 120_000
+
+
+def test_goals_empty_modifier(tmp_path: Path) -> None:
+    conn = _built(tmp_path, "goals-empty")
+    assert conn.execute("SELECT count(*) FROM goals").fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM goal_allocations").fetchone()[0] == 0
+
+
+def test_over_allocated_modifier(tmp_path: Path) -> None:
+    conn = _built(tmp_path, "over-allocated")
+    savings = _account(conn, "Savings")
+    figures = accounts_service.goal_figures(conn, USER, savings)[savings]
+    assert figures.over_allocated_by_minor == 50_000
+    assert figures.free_minor == -50_000

@@ -28,6 +28,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
+from scripts.demo.seed_demo_goals import seed_goals
+
 from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
@@ -63,6 +65,7 @@ from budget_planner.repositories import (
     users as users_repo,
 )
 from budget_planner.services import (
+    accounts as accounts_service,
     balance as balance_service,
     categories as categories_service,
     invites as invites_service,
@@ -183,6 +186,8 @@ class SeedData:
     invite_link: str  # fixed path segment of the invite URL in the scratch DB
     owner_must_change: bool = False  # the signed-in owner's password was reset by an admin
     archive_after: tuple[str, ...] = ()  # live categories archived once everything is written
+    goals: bool = True  # the sample goals (T-GS05c); `goals-empty` drops them
+    goals_over_allocated: bool = False  # a spend leaves Savings below what goals hold
 
 
 # value-inventory 2.2 (balances in PLN as the handoff prints them; the two EUR-named
@@ -569,6 +574,14 @@ LONG_DESCRIPTION: Final = (
 )
 
 
+def _goals_empty(d: SeedData) -> SeedData:
+    return replace(d, goals=False)
+
+
+def _goals_over_allocated(d: SeedData) -> SeedData:
+    return replace(d, goals_over_allocated=True)
+
+
 def _empty_ledger(d: SeedData) -> SeedData:
     return replace(d, transactions=())
 
@@ -602,7 +615,7 @@ def _recurring_board(d: SeedData) -> SeedData:
 
 
 def _empty_accounts(d: SeedData) -> SeedData:
-    return replace(_empty_ledger(_empty_recurring(d)), planned=(), accounts=())
+    return replace(_empty_ledger(_empty_recurring(d)), planned=(), accounts=(), goals=False)
 
 
 def _empty(d: SeedData) -> SeedData:
@@ -704,6 +717,12 @@ _MODIFIERS: Final = (
         "Ledger recurring: the board's 12 rules (the 3 Today-only rules dropped)",
     ),
     ("long", _long, "Ledger actual --long: 1,234,567.89 amounts, long descriptions"),
+    ("goals-empty", _goals_empty, "Plan goals --empty: no goals at all"),
+    (
+        "over-allocated",
+        _goals_over_allocated,
+        "Accounts over-allocated: a Savings spend leaves goals holding more than the balance",
+    ),
     ("no-matches", _no_data_change, "query state: filters matching nothing, data unchanged"),
     (
         "over-limit",
@@ -933,6 +952,33 @@ PHONE_SESSION_START: Final = dt.datetime(2026, 10, 26, 17, 40, tzinfo=dt.UTC)  #
 PHONE_SESSION_LAST_SEEN: Final = dt.datetime(2026, 10, 30, 21, 3, tzinfo=dt.UTC)  # 22:03 CET
 
 
+def _write_goals(
+    conn: sqlite3.Connection,
+    data: SeedData,
+    acc: dict[str, int],
+    cat: dict[str, int],
+    settings: Settings,
+) -> None:
+    """Sample goals via the goal services; `over-allocated` then spends Savings below them."""
+    if not data.goals:
+        return
+    seed_goals(conn, OWNER_ID, acc, settings, FROZEN_DAY)
+    if data.goals_over_allocated:
+        held = accounts_service.goal_figures(conn, OWNER_ID, acc["Savings"])[acc["Savings"]]
+        transactions_repo.create(
+            conn,
+            OWNER_ID,
+            NewTransaction(
+                operation_date=FROZEN_DAY,
+                category_id=cat["Big Purchases"],
+                account_id=acc["Savings"],
+                amount=held.free_minor + 50_000,
+                description="Big purchase",
+            ),
+        )
+    conn.commit()
+
+
 def _write_phone_session(conn: sqlite3.Connection) -> None:
     """The board's second owner session (Safari on iPhone, 83.24.117.21).
 
@@ -1022,6 +1068,7 @@ def build_seed(db_path: Path, *, modifiers: Iterable[str] = ()) -> SeedResult:
             _write_entries(conn, data, acc, cat)
             _write_rules(conn, data, acc, cat)
             _fit_balances(conn, data, acc)
+            _write_goals(conn, data, acc, cat, settings)
             for name in data.archive_after:
                 categories_service.archive(conn, OWNER_ID, cat[name])
             preferences_service.set_income_anchor_category_id(

@@ -255,6 +255,8 @@ _OWNED_TABLES = frozenset(
         "budget_defaults",
         "budget_recurring_overrides",
         "budget_one_off_overrides",
+        "goals",
+        "goal_allocations",
     }
 )
 
