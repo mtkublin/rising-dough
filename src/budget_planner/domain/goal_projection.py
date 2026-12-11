@@ -15,7 +15,7 @@ from typing import Final
 
 from budget_planner.domain.goals import GoalAllocation
 from budget_planner.domain.money import round_div
-from budget_planner.domain.periods import MONTHS_IN_YEAR, clamp_day, shift_month
+from budget_planner.domain.periods import clamp_day, shift_month, slot_index
 
 DEFAULT_PACE_DAYS: Final = 90
 _DAYS_PER_MONTH: Final = 30
@@ -41,8 +41,7 @@ class NetWorthVerdict:
 
 def months_left(today: date, deadline: date) -> int:
     """Whole calendar months from ``today``'s month to the deadline month; 0 if past or same."""
-    diff = (deadline.year - today.year) * MONTHS_IN_YEAR + (deadline.month - today.month)
-    return max(diff, 0)
+    return max(slot_index(today, deadline, 1), 0)
 
 
 def required_per_month(remaining: int, today: date, deadline: date) -> int:
