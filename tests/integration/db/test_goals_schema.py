@@ -169,6 +169,7 @@ def test_startup_migration_applies_on_demo_copy(tmp_path: Path) -> None:
         assert _names(conn, "index") >= GOAL_INDEXES
         row = conn.execute("SELECT filename FROM schema_migrations WHERE version = 21").fetchone()
         assert row["filename"] == "0021_goals.sql"
-        assert conn.execute("SELECT COUNT(*) AS n FROM goals").fetchone()["n"] == 0
+        # the tracked demo DB carries the 6 sample goals since T-GS05c (4 live, 2 archived)
+        assert conn.execute("SELECT COUNT(*) AS n FROM goals").fetchone()["n"] == 6
     finally:
         conn.close()

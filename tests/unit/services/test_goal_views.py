@@ -89,7 +89,8 @@ def test_overview_values(conn: sqlite3.Connection, sample: dict[str, Goal]) -> N
     assert (networth.progress, networth.percent) == (7_140_000, 71)
     assert networth.projected == 7_140_000
     assert networth.status is ProjectionStatus.BEHIND
-    assert networth.monthly_gap == 238_333  # (10_000_000 - 7_140_000) / 12 months, half-even
+    # 365 days left: 2_860_000 * 1461 / (48 * 365) = 238496.58 -> 238497
+    assert networth.monthly_gap == 238_497
     assert out.set_aside_base == 2_500_000
     assert out.base_currency == "PLN"
     assert out.archived == ()
@@ -126,7 +127,8 @@ def test_envelope_projection_with_deadline(conn: sqlite3.Connection) -> None:
     _allocate(conn, trip, acct.id, 300_000, date(2026, 11, 15))
     view = goal_views.goals_overview(conn, USER, TODAY, SETTINGS).live[0]
     assert view.remaining == 300_000
-    assert view.required_per_month == 100_000  # 3 calendar months left
+    # 110 days left: 300000 * 1461 / (48 * 110) = 83011.36
+    assert view.required_per_month == 83_011
     assert view.pace == 100_000  # 300 000 over the last 90 days, per 30 days
     assert view.status is ProjectionStatus.ON_TRACK
 
