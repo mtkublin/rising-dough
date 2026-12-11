@@ -106,4 +106,5 @@ claude_md_words = 2131
 # 2026-12-11 v3.6.0 release bookkeeping: +139 words (measured 66764), v3.6.0 changelog line; audit records not deleted here (test_audit_records_current)
 # 2026-12-11 release v3.6.0: pre-release audit records dropped (nine 2026-12-10 records deleted, G31 records of the released cycle); measured 58837
 # 2026-12-11 T-FB30: +709 words (measured 59546), help-menu-dropdown audit record (G31, deleted at release)
-searchable_docs_words = 59546
+# 2026-12-11 T-FB30 UI review: +414 words (measured 59960), the ## UI review section of the same record (deleted at release)
+searchable_docs_words = 59960

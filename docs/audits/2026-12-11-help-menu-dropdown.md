@@ -42,3 +42,17 @@ Design deviations: none at 1440/1024. At 768-1023 the package has no board; the 
 
 Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb30/ (before-*, after-*, pkg-1440-*, pkg-375-*, x-chromium-800.png).
 Findings: none blocking. The 1440/1024 expansion in the report is not reproducible on this source; see Cause.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none (check-ui finds no handoff trailer; the brief names `feedback/pages/feedback/entry.html`, `help-sheet-phone.html` and `specs/feedback.md`, judged strictly with no deviation allowance)
+CHECK-UI: PASS (base fix/feedback-ui and base main)
+ROUTES: /today[help menu open] x 1920/1440/1024/800, /ledger[menu open] x 768/900/1000/1023/1280, /today[help sheet open] x 375/320, /today[feedback 500] @ 1440 x light/dark; asset spot-check /auth/login /today /ledger /plan /plan/rules /settings/security /settings/feedback /accounts
+EVIDENCE: shots in the scratchpad `uir30/shots/` (app-*, pkg-*, pair-*). Desktop menu, app vs package at 1920/1440/1024 light and dark: box, `?` box, radius 18px, padding 6px, border, background, shadow, rows (226x44, 13px Geist Mono, padding 0 12 0 16, kbd 21x26) identical; pixel diff of the menu region 0 px over 8 levels (1024 diffs are page content behind). Header box and `<main>` top equal closed/open at every width (60/76; 118/134 at 768-1000; 84/100 at 320); no horizontal scroll. 768-1000: menu x 183..423 under the `?`, inside the viewport, package look (the package itself starts at x=-13 at 800). Phone sheet at 375 and 320: box, radius 28 28 0 0, shadow, `HELP` caption, grip 40x4, rows 56 px, 14px identical; the package's "guide rows go here later" is an annotation the app must not render (spec line 98). Focus goes to the first row on open; Escape closes and returns focus to `?`. Every first-party CSS/JS URL carries `?v=`, 0 responses >= 400, 0 console errors; `feedback-snapshot.js?v=` loads on submit and a forced 500 shows "Couldn't send. Your report is still here. retry".
+FINDINGS:
+  - RETURN handoff /today[help sheet open] @ 320 light and dark: the brand is 16px in the app, 18px on the package `help-sheet-phone.html` 320 board (brand width 125 vs 140; T-FB28 rule, a file T-FB30 owns) (uir30/shots/pair-hdr-320-light.png, pair-320-dark.png; src/budget_planner/web/static/rd/css/components/shell.css:102-106)
+  - ESCALATE handoff /today[help sheet open] @ 320: the package board pads the page 12px (`.fb-board.rd-app` at < 21rem, feedback.css:720-723), the app and the base package 16px, so header and `?` sit 4px further in. Is the board padding part of the design or a board artefact? (uir30/shots/pair-hdr-320-light.png)
+SUGGESTIONS:
+  - `help-menu.js` picks the left/right anchor only on open; resizing across 1024 with the menu open keeps the old anchor until it reopens.
+  - sprite.svg and the fonts load without `?v=` (referenced from `<use>` and CSS); fine while their content never changes under the same name.
+  - 375 has no board (boards are 390 and 320); the package wraps the brand to two lines there, the app keeps one line. At 390 app and package match.
+VERDICT: RETURN
