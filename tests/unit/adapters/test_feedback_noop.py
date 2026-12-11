@@ -23,7 +23,9 @@ def test_recording_sink_keeps_calls() -> None:
     assert sink.store_snapshot("r1", "<p>x</p>") == "https://example.invalid/snapshots/r1"
     assert sink.snapshots == {"r1": "<p>x</p>"}
     assert sink.find_reports("m1") == [
-        IssueSummary(number=1, url="https://example.invalid/issues/1", title="t", state="open")
+        IssueSummary(
+            number=1, url="https://example.invalid/issues/1", title="t", state="open", body="b"
+        )
     ]
     assert sink.find_reports("other") == []
     sink.note_snapshot_failed(ref)
