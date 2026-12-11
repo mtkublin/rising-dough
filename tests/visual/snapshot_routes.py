@@ -11,7 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from tests.visual.feedback_states import (
+    attach_ticked_dialog,
+    help_menu_open,
+    help_sheet_open,
+)
 from tests.visual.handoff import THEMES, VIEWPORTS
+from tests.visual.handoff_clicks import Recipe
 from tests.visual.reference_map import (
     ANONYMOUS_PAGES,
     EXTENSION_ROUTES,
@@ -30,6 +36,11 @@ class SnapshotCase:
     route: str
     anonymous: bool = False
     dialog_page: str | None = None  # handoff overlay page whose opener/recipe is applied
+    # Feedback states (T-FB27) have no handoff overlay page: their own opener, sink and viewports.
+    dialog_url: str | None = None  # a dialog route fetched into #modal-root
+    recipe: Recipe | None = None  # the clicks a user makes on the loaded page
+    reports: bool | None = None  # the recording sink holds the seeded reports (True) or none
+    viewports: tuple[str, ...] | None = None  # None = every viewport
 
 
 _PREFIX: Final = "pages/overlays/"
@@ -78,11 +89,28 @@ DIALOGS: Final = (
     _dialog("new-category", "new-category", "/settings?tab=categories"),
     _dialog("palette", "command-palette", "/today"),
 )
-CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS)}
+_REPORTS: Final = "/settings/feedback"
+FEEDBACK: Final = (
+    SnapshotCase("feedback-dialog", "/today", recipe=attach_ticked_dialog),
+    SnapshotCase("help-menu", "/today", recipe=help_menu_open, viewports=("1440",)),
+    SnapshotCase("help-sheet", "/today", recipe=help_sheet_open, viewports=("375",)),
+    SnapshotCase("settings-feedback", _REPORTS, reports=True),
+    SnapshotCase("settings-feedback-empty", _REPORTS, reports=False),
+    # Report 3 of ``seeded_reports``: in progress, with a note from the team.
+    SnapshotCase("feedback-report", _REPORTS, dialog_url=f"{_REPORTS}/3", reports=True),
+)
+CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK)}
 THEME_NAMES: Final = THEMES
 VIEWPORT_NAMES: Final = tuple(VIEWPORTS)
+CASE_VIEWPORTS: Final = tuple(
+    (case.name, viewport)
+    for case in CASES.values()
+    for viewport in (case.viewports or VIEWPORT_NAMES)
+)
 
 
 def dialog_route(case: SnapshotCase) -> str | None:
     """Static dialog route (new-entry tabs); id-bound ones come from ``handoff_openers``."""
+    if case.dialog_url is not None:
+        return case.dialog_url
     return OVERLAY_DIALOGS.get(case.dialog_page or "")

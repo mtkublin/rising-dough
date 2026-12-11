@@ -61,6 +61,12 @@ def main() -> None:
     deps = importlib.import_module("budget_planner.web.deps")
     web_app.dependency_overrides[deps.get_token_source] = _HandoffTokens
 
+    sink_path = os.environ.get("BUDGET_VISUAL_FEEDBACK_SINK")
+    if sink_path:  # T-FB27: the recording sink the e2e server uses, so the reports page has rows
+        web_app.state.feedback_sink = importlib.import_module("tests.feedback_sink").FileSink(
+            sink_path
+        )
+
     port = int(sys.argv[1])
     with clock.frozen(frozen_instant(dt.date.fromisoformat(raw))) if raw else nullcontext():
         uvicorn.run("budget_planner.web.app:app", host="127.0.0.1", port=port, log_level="warning")

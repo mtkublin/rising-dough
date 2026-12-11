@@ -58,18 +58,10 @@ def _report(number: int, user_id: int, title: str, **over: object) -> dict[str, 
     return row
 
 
-def seed_feedback(db_path: Path) -> None:
-    """User A: reports in all five statuses (one with a note); user B (id 2): one report.
-
-    The reports sit in the recording sink's state file, as a tracker would already hold them.
-    """
-    conn = sqlite3.connect(db_path.as_posix(), timeout=10)
-    try:
-        seed_login_user(conn, user_id=2, email=USER_B_EMAIL, password=USER_B_PASSWORD)
-    finally:
-        conn.close()
+def seeded_reports() -> list[dict[str, object]]:
+    """User A's reports in all five statuses (one with a note) and user B's (id 2) one report."""
     note = [["2026-11-20T10:00:00+00:00", "user-note: Fixed in the next release."]]
-    seeded = [
+    return [
         _report(1, 1, "Received report"),
         _report(2, 1, "Planned report", project_status="Todo"),
         _report(3, 1, "In progress report", project_status="In progress", comments=note),
@@ -77,9 +69,23 @@ def seed_feedback(db_path: Path) -> None:
         _report(5, 1, "Wont do report", state="closed", state_reason="not_planned"),
         _report(USER_B_REPORT, 2, "Second user report"),
     ]
+
+
+def write_sink(db_path: Path, seeded: list[dict[str, object]]) -> None:
+    """Put ``seeded`` reports in the recording sink's state file, as a tracker would hold them."""
     sink_file(db_path).write_text(
         json.dumps({"seeded": seeded, "filed": [], "snapshots": {}, "failed": []})
     )
+
+
+def seed_feedback(db_path: Path) -> None:
+    """Seed user B's login and the sink with ``seeded_reports()``."""
+    conn = sqlite3.connect(db_path.as_posix(), timeout=10)
+    try:
+        seed_login_user(conn, user_id=2, email=USER_B_EMAIL, password=USER_B_PASSWORD)
+    finally:
+        conn.close()
+    write_sink(db_path, seeded_reports())
 
 
 def _post(request: APIRequestContext, url: str, form: dict[str, str | float | bool]) -> None:

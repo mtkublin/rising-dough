@@ -192,6 +192,9 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
     # double-submit flow. ``env=dev`` suppresses the ``Secure`` flag.
     # (Also silences the dev cookie_secret warning in the child process.)
     env["BUDGET_ENV"] = "dev"
+    env["PYTHONPATH"] = str(
+        Path(__file__).resolve().parents[2]
+    )  # the child imports tests.feedback_sink
     env["BUDGET_FEEDBACK_ENABLED"] = "1"
     env["BUDGET_FEEDBACK_MARKER_KEY"] = FEEDBACK_MARKER_KEY
     # Well-known dev value used only by the e2e subprocess.
@@ -219,59 +222,10 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 # keeps its state in a JSON file, so the test process can read what was filed and seed the reports
 # a tracker would already hold. Same ``IssueSummary`` rows the GitHub sink would answer.
 _SERVER_WITH_SINK = """
-import json, sys
-from pathlib import Path
+import sys
 import uvicorn
-from budget_planner.domain.feedback_issue import IssueComment
-from budget_planner.domain.ports import IssueRef, IssueSummary
 from budget_planner.web.app import app
-
-class FileSink:
-    def __init__(self, path):
-        self.path = Path(path)
-
-    def _read(self):
-        if self.path.exists():
-            return json.loads(self.path.read_text())
-        return {"seeded": [], "filed": [], "snapshots": {}, "failed": []}
-
-    def _write(self, state):
-        self.path.write_text(json.dumps(state))
-
-    def file_report(self, issue):
-        state = self._read()
-        state["filed"].append({"title": issue.title, "body": issue.body,
-            "labels": list(issue.labels), "marker": issue.marker, "issue_type": issue.issue_type})
-        number = len(state["seeded"]) + len(state["filed"])
-        self._write(state)
-        return IssueRef(number=number, url=f"https://example.invalid/issues/{number}")
-
-    def store_snapshot(self, report_id, html):
-        state = self._read()
-        state["snapshots"][report_id] = html
-        self._write(state)
-        return f"https://example.invalid/snapshots/{report_id}"
-
-    def note_snapshot_failed(self, ref):
-        state = self._read()
-        state["failed"].append(ref.number)
-        self._write(state)
-
-    def find_reports(self, marker):
-        state = self._read()
-        rows = [dict(r) for r in state["seeded"] if r["marker"] == marker]
-        for i, f in enumerate(state["filed"], start=len(state["seeded"]) + 1):
-            if f["marker"] == marker:
-                rows.append({"number": i, "title": f["title"], "state": "open", "body": f["body"],
-                    "issue_type": f["issue_type"] or None,
-                    "location": next((l[5:] for l in f["labels"] if l.startswith("area:")), None)})
-        return [IssueSummary(
-            number=r["number"], url=f"https://example.invalid/issues/{r['number']}",
-            title=r["title"], state=r["state"], created_at=r.get("created_at", ""),
-            issue_type=r.get("issue_type"), location=r.get("location"),
-            state_reason=r.get("state_reason"), project_status=r.get("project_status"),
-            comments=tuple(IssueComment(created_at=c[0], body=c[1]) for c in r.get("comments", [])),
-            body=r.get("body", "")) for r in rows]
+from tests.feedback_sink import FileSink
 
 app.state.feedback_sink = FileSink(sys.argv[1])
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[2]), log_level="warning")
