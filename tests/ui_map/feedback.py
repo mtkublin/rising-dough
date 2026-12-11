@@ -21,3 +21,16 @@ send = role("button", "[ send ]").inside(dialog)
 retry = role("button", "retry").inside(dialog)
 
 discard_dialog = by_id("fb-discard")
+discard_confirm = role("button", "discard").inside(discard_dialog)
+keep_writing = role("button", "keep writing").inside(discard_dialog)
+
+location = by_id("fb-location")  # the hidden field the where combobox writes
+title_error = by_id("fb-title-err")
+details_error = by_id("fb-desc-err")
+where_error = by_id("fb-where-err")
+alert = role("alert").inside(dialog)
+where_sheet = by_id("fb-where-sheet")
+where_search = role("combobox", "where in the app").inside(where_sheet)
+where_sheet_options = by_id("fb-wopt-", prefix=True)
+toast = by_id("toast-root")
+toast_view = role("link", "view").inside(toast)

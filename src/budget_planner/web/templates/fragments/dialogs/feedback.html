@@ -2,7 +2,7 @@
    Markup from the handoff package docs/design/feedback/pages/feedback/ (bug-empty, where-open, discard):
    a dialog from 768 px, a bottom sheet with [ send ] pinned in the foot below. Context: fb (view_models.FeedbackDialogView).
    Snapshot capture and the context fields: rd/js/feedback-snapshot.js (T-FB22). Wiring (open, validate, send,
-   discard) is T-FB23; field names are those of web/feedback_flow.FeedbackForm. #}
+   discard): rd/js/feedback.js (T-FB23); field names are those of web/feedback_flow.FeedbackForm. #}
 <dialog class="rd-dialog rd-fb-dialog"
         id="feedback"
         aria-labelledby="fb-h"
@@ -51,6 +51,7 @@
                  name="title"
                  maxlength="{{ fb.title_max }}"
                  required
+                 autofocus
                  placeholder="e.g. Budget bar doesn’t move after an edit"
                  autocomplete="off"
                  aria-describedby="fb-title-err">
@@ -71,8 +72,12 @@
                  aria-describedby="fb-where-err">
           <span class="rd-fb-where__caret" aria-hidden="true">▾</span>
         </span>
-        <input type="hidden" name="location" value="{{ fb.where_key }}">
+        <input type="hidden"
+               id="fb-location"
+               name="location"
+               value="{{ fb.where_key }}">
         <ul id="fb-where-lb"
+            tabindex="-1"
             class="rd-listbox"
             role="listbox"
             aria-label="Places in the app"
@@ -117,7 +122,7 @@
         <p class="rd-fb-hint" id="fb-attach-hint">{{ fb.attach_hint }}</p>
       </div>
       <div class="rd-flash rd-flash--error rd-fb-alert" role="alert" hidden>
-        <span>▲ Couldn’t send. Your report is still here.</span>
+        <span data-js="fb-alert-text">▲ Couldn’t send. Your report is still here.</span>
         <button type="button" class="rd-flash__action" data-js="fb-retry">retry</button>
       </div>
     </div>
@@ -150,5 +155,35 @@
     </div>
   </div>
 </dialog>
+<dialog class="rd-dialog rd-fb-wheresheet"
+        id="fb-where-sheet"
+        aria-label="Where in the app"
+        data-js="fb-where-sheet">
+  <div class="rd-fb-wheresheet__body">
+    <div class="rd-fb-wheresheet__grip" aria-hidden="true"></div>
+    <div class="rd-field">
+      <label class="rd-field__label" for="fb-where-q">where in the app</label>
+      <span class="rd-input">
+        <span class="rd-muted" aria-hidden="true">⌕</span>
+        <input class="rd-input__control"
+               id="fb-where-q"
+               role="combobox"
+               aria-expanded="true"
+               aria-controls="fb-where-lb-sheet"
+               autocomplete="off">
+      </span>
+    </div>
+    <ul id="fb-where-lb-sheet"
+        tabindex="-1"
+        class="rd-listbox"
+        role="listbox"
+        aria-label="Places in the app">
+    </ul>
+    <button type="button"
+            class="rd-btn rd-btn--quiet rd-btn--block rd-btn--lg rd-fb-wheresheet__cancel"
+            data-js="fb-where-cancel">cancel</button>
+  </div>
+</dialog>
 <script type="module"
         src="{{ url_for('static', path='rd/js/feedback-snapshot.js') }}"></script>
+<script type="module" src="{{ url_for('static', path='rd/js/feedback.js') }}"></script>

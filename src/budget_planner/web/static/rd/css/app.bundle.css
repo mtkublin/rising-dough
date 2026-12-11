@@ -2738,7 +2738,8 @@ form.htmx-request .rd-btn[type="submit"]::after {
   line-height: var(--line-height-data);
 }
 
-.rd-fb-dialog .rd-input:has(:focus-visible) {
+.rd-fb-dialog .rd-input:has(:focus-visible),
+.rd-fb-wheresheet .rd-input:has(:focus-visible) {
   outline: none;
 }
 
@@ -2761,6 +2762,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-fb-textarea:focus-visible {
   border-color: var(--color-ink);
   outline: none;
+}
+
+.rd-fb-dialog [aria-busy="true"] .rd-input,
+.rd-fb-dialog [aria-busy="true"] .rd-fb-textarea {
+  opacity: 0.6;
 }
 
 .rd-fb-dialog .rd-field:has(:disabled) .rd-input,
@@ -2799,6 +2805,20 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-listbox[hidden] {
   display: none;
+}
+
+/* the desktop list floats over the fields below it, so opening or closing it never moves [ send ] */
+.rd-fb-dialog .rd-field:has(> .rd-listbox) {
+  position: relative;
+}
+
+.rd-fb-dialog .rd-listbox {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: var(--z-sticky);
+  max-height: 40dvh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-menu);
 }
 
 .rd-listbox__group {
@@ -2905,6 +2925,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-fb-alert {
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   margin: 0;
@@ -2953,6 +2974,36 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-fb-confirm .rd-btn--danger {
   border-color: transparent;
+}
+
+@media (width >= 48rem) {
+  /* dialog taller than the viewport: head and foot stay, the fields scroll (as the phone sheet) */
+  .rd-fb-dialog[open]:has(.rd-sheet-form) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--space-10) - var(--space-6));
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog:has(.rd-sheet-form) .rd-dialog__band {
+    flex: none;
+  }
+
+  .rd-fb-dialog .rd-sheet-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__fields {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot {
+    flex: none;
+  }
 }
 
 /* ── phone sheet: scrolling fields, one button pinned in the foot ── */
@@ -3012,6 +3063,46 @@ form.htmx-request .rd-btn[type="submit"]::after {
 @media (width < 48rem) {
   .rd-fb-dialog .rd-sheet-form__foot .rd-dialog__actions {
     padding-top: 0;
+  }
+}
+
+/* ── phone: where in the app search sheet (T-FB23) ── */
+.rd-fb-wheresheet {
+  background: var(--color-panel);
+}
+
+.rd-fb-wheresheet__body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.rd-fb-wheresheet .rd-listbox {
+  position: static;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.rd-fb-wheresheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-fb-wheresheet__cancel {
+  margin-top: var(--space-3);
+}
+
+@media (width >= 48rem) {
+  .rd-fb-wheresheet {
+    display: none;
   }
 }
 

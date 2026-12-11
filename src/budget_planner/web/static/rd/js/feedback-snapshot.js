@@ -17,8 +17,7 @@
  *     numerics are masked everywhere, ids/for/name in full.
  *
  * Exports `maskDocument` (a Document -> masked HTML string) and `prepare` (fill the context fields and
- * the snapshot of a feedback form; false when the page is too big). A native submit of the feedback
- * form runs `prepare` first.
+ * the snapshot of a feedback form; false when the page is too big). feedback.js calls `prepare` on send.
  */
 
 export const MAX_RAW = 2 * 1024 * 1024; // domain.limits.FEEDBACK_SNAPSHOT_MAX_RAW
@@ -302,17 +301,6 @@ function wire(form) {
   const attach = form.querySelector('#fb-attach');
   attach?.addEventListener('change', () => {
     if (!attach.checked) tooBigLine(form, attach, false);
-  });
-  form.addEventListener('submit', async (event) => {
-    if (form.dataset.fbPrepared === '1') {
-      delete form.dataset.fbPrepared;
-      return;
-    }
-    event.preventDefault();
-    if (!(await prepare(form))) return;
-    form.dataset.fbPrepared = '1';
-    // A task later: a requestSubmit while the first submit event is still firing is ignored.
-    setTimeout(() => form.requestSubmit(event.submitter ?? undefined), 0);
   });
 }
 
