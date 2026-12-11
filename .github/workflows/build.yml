@@ -152,7 +152,7 @@ jobs:
     name: Cosign keyless sign
     needs: build-and-push
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45  # worst case ~10 min per tag (8 tries, 15s*i back-off) for a degraded Rekor
     permissions:
       contents: read
       packages: write
@@ -182,5 +182,18 @@ jobs:
           while IFS= read -r tag; do
             [ -z "${tag}" ] && continue
             echo "signing ${tag}@${DIGEST}"
-            cosign sign --yes "${tag}@${DIGEST}"
+            # Rekor can be degraded (server errors); cosign's own retries are short.
+            signed=0
+            for i in 1 2 3 4 5 6 7 8; do
+              if cosign sign --yes "${tag}@${DIGEST}"; then
+                signed=1
+                break
+              fi
+              echo "::warning::cosign sign failed for ${tag} (attempt ${i}/8)"
+              [ "${i}" -lt 8 ] && sleep $((i*15))
+            done
+            if [ "${signed}" -ne 1 ]; then
+              echo "::error::cosign sign failed for ${tag} after 8 attempts"
+              exit 1
+            fi
           done <<< "${TAGS}"
