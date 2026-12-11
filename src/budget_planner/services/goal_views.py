@@ -1,0 +1,297 @@
+"""Goal view models: one call per surface (Goals tab, goal detail, Today card; G1.6, G1.7, G1.9).
+
+Composes the pure ``domain.goal_progress`` / ``domain.goal_projection`` functions with the
+repositories and the owners of FX (``services.fx``) and net worth (``services.fortune``);
+it defines no second net-worth or conversion rule (G1.11, ADR-0139). Money is converted at
+the latest cached rate; a missing rate leaves that amount out of the figure and lists its
+currency in ``unconverted_ccys`` instead of failing the page (ADR-0139, T-UR69).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass, replace
+from datetime import date
+
+from budget_planner.domain.goal_progress import envelope_progress, reached
+from budget_planner.domain.goal_projection import (
+    ProjectionStatus,
+    envelope_status,
+    eta,
+    months_left,
+    net_worth_verdict,
+    required_per_month,
+    trailing_pace,
+)
+from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
+from budget_planner.domain.money import percent_of
+from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
+from budget_planner.services import forecast as forecast_svc, fortune as fortune_svc, fx as fx_svc
+
+TODAY_GOAL_LIMIT = 3
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GoalProgressView:
+    """One goal's progress and projection, amounts in the goal currency (minor units).
+
+    ``projected`` is the net-worth forecast at the deadline month (None for envelopes or when
+    it cannot be computed); ``monthly_gap`` is the net-worth shortfall per month left.
+    """
+
+    goal: Goal
+    progress: int
+    percent: int
+    remaining: int
+    is_reached: bool
+    status: ProjectionStatus
+    required_per_month: int | None
+    pace: int | None
+    eta: date | None
+    projected: int | None
+    monthly_gap: int | None
+    unconverted_ccys: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AccountShare:
+    """Net allocation of one goal on one account: native and in the goal currency."""
+
+    account_id: int
+    currency: str
+    amount: int
+    amount_goal_ccy: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GoalsOverview:
+    """Goals tab: live goals in ``sort_order``, archived goals, total set aside in base."""
+
+    live: tuple[GoalProgressView, ...]
+    archived: tuple[GoalProgressView, ...]
+    set_aside_base: int
+    base_currency: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GoalDetail:
+    """Goal detail: progress view, per-account breakdown, history newest first."""
+
+    view: GoalProgressView
+    breakdown: tuple[AccountShare, ...]
+    history: tuple[GoalAllocation, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TodayGoals:
+    """Today card: first goals by order and the total set aside in base currency."""
+
+    goals: tuple[GoalProgressView, ...]
+    total_live: int
+    set_aside_base: int
+    base_currency: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Ctx:
+    conn: sqlite3.Connection
+    user_id: int
+    today: date
+    settings: forecast_svc.SettingsSlice
+    fx: fx_svc.FxConverter
+    account_ccy: dict[int, str]
+    net_base: int
+    fortune_unconverted: tuple[str, ...]
+
+
+def _context(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: forecast_svc.SettingsSlice
+) -> _Ctx:
+    fx = fx_svc.converter_for(conn, settings, today)
+    totals = fortune_svc.compute_fortune(conn, user_id, fx, skip_unconvertible=True)
+    return _Ctx(
+        conn=conn,
+        user_id=user_id,
+        today=today,
+        settings=settings,
+        fx=fx,
+        account_ccy=fx_svc.currency_by_account(conn, user_id, include_deleted=True),
+        net_base=totals.net_base,
+        fortune_unconverted=totals.unconverted_ccys,
+    )
+
+
+def _restate(ctx: _Ctx, amount: int, src: str, dst: str) -> tuple[int, str | None]:
+    """``amount`` of ``src`` in ``dst``, or ``(0, culprit)`` when a rate is missing (ADR-0139)."""
+    for ccy in (src, dst):
+        if not ctx.fx.has_rate(ccy):
+            return 0, ccy
+    return ctx.fx.to_currency(amount, src, dst), None
+
+
+def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> GoalProgressView:
+    missing: set[str] = set()
+
+    def to_goal(a: GoalAllocation) -> int:
+        src = ctx.account_ccy.get(a.account_id, goal.currency)
+        value, culprit = _restate(ctx, a.amount, src, goal.currency)
+        if culprit is not None:
+            missing.add(culprit)
+        return value
+
+    progress = envelope_progress(allocations, to_goal)
+    remaining = max(goal.target_amount - progress, 0)
+    pace = trailing_pace([replace(a, amount=to_goal(a)) for a in allocations], ctx.today)
+    deadline = goal.deadline
+    return GoalProgressView(
+        goal=goal,
+        progress=progress,
+        percent=max(0, percent_of(progress, goal.target_amount)),
+        remaining=remaining,
+        is_reached=reached(progress, goal.target_amount),
+        status=envelope_status(remaining, pace, ctx.today, deadline),
+        required_per_month=(
+            required_per_month(remaining, ctx.today, deadline) if deadline is not None else None
+        ),
+        pace=pace,
+        eta=eta(remaining, pace, ctx.today) if deadline is None else None,
+        projected=None,
+        monthly_gap=None,
+        unconverted_ccys=tuple(sorted(missing)),
+    )
+
+
+def _deadline_balance(ctx: _Ctx, deadline: date) -> int | None:
+    """Forecast net worth at the deadline month in base minor units.
+
+    None when an account has no cached rate (the forecast would raise; ADR-0139 skips it).
+    """
+    if ctx.fortune_unconverted:
+        return None
+    left = months_left(ctx.today, deadline)
+    series = forecast_svc.monthly_for_settings(
+        ctx.conn, ctx.user_id, ctx.settings, ctx.today, left + 1
+    )
+    if not series.months:
+        return None
+    return series.months[min(left, len(series.months) - 1)].end_balance_base_minor
+
+
+def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
+    missing = set(ctx.fortune_unconverted)
+    base = ctx.fx.base_currency
+    progress, culprit = _restate(ctx, ctx.net_base, base, goal.currency)
+    if culprit is not None:
+        missing.add(culprit)
+    is_reached = reached(progress, goal.target_amount)
+    status = ProjectionStatus.REACHED if is_reached else ProjectionStatus.ESTIMATE
+    projected: int | None = None
+    gap: int | None = None
+    if goal.deadline is not None:
+        projected_base = _deadline_balance(ctx, goal.deadline)
+        if projected_base is not None:
+            projected, culprit = _restate(ctx, projected_base, base, goal.currency)
+            if culprit is not None:
+                missing.add(culprit)
+            verdict = net_worth_verdict(
+                projected, goal.target_amount, months_left(ctx.today, goal.deadline)
+            )
+            gap = verdict.monthly_gap
+            if not is_reached:
+                status = verdict.status
+    return GoalProgressView(
+        goal=goal,
+        progress=progress,
+        percent=max(0, percent_of(progress, goal.target_amount)),
+        remaining=max(goal.target_amount - progress, 0),
+        is_reached=is_reached,
+        status=status,
+        required_per_month=None,
+        pace=None,
+        eta=None,
+        projected=projected,
+        monthly_gap=gap,
+        unconverted_ccys=tuple(sorted(missing)),
+    )
+
+
+def _view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
+    if goal.kind is GoalKind.NET_WORTH:
+        return _balance_view(ctx, goal)
+    return _envelope_view(ctx, goal, allocations_repo.list_for_goal(ctx.conn, ctx.user_id, goal.id))
+
+
+def _set_aside_base(ctx: _Ctx) -> int:
+    """Sum of live allocations of live goals in base currency (rate-less ones left out)."""
+    live_ids = {g.id for g in goals_repo.list_goals(ctx.conn, ctx.user_id)}
+    sums = allocations_repo.sums_by_goal_account(ctx.conn, ctx.user_id)
+    base = ctx.fx.base_currency
+    return sum(
+        _restate(ctx, amount, ctx.account_ccy.get(account_id, base), base)[0]
+        for (goal_id, account_id), amount in sums.items()
+        if goal_id in live_ids
+    )
+
+
+def goals_overview(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: forecast_svc.SettingsSlice
+) -> GoalsOverview:
+    """Goals tab: live goals by order, archived goals and the total set aside (G1.9)."""
+    ctx = _context(conn, user_id, today, settings)
+    everything = goals_repo.list_goals(conn, user_id, include_archived=True)
+    return GoalsOverview(
+        live=tuple(_view(ctx, g) for g in everything if g.archived_at is None),
+        archived=tuple(_view(ctx, g) for g in everything if g.archived_at is not None),
+        set_aside_base=_set_aside_base(ctx),
+        base_currency=ctx.fx.base_currency,
+    )
+
+
+def goal_detail(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    today: date,
+    settings: forecast_svc.SettingsSlice,
+) -> GoalDetail | None:
+    """One goal with its per-account breakdown and history newest first; None if not owned."""
+    goal = goals_repo.get_goal(conn, user_id, goal_id)
+    if goal is None:
+        return None
+    ctx = _context(conn, user_id, today, settings)
+    history = allocations_repo.list_for_goal(conn, user_id, goal_id)
+    net: dict[int, int] = {}
+    for a in history:
+        net[a.account_id] = net.get(a.account_id, 0) + a.amount
+    shares: list[AccountShare] = []
+    for account_id, amount in sorted(net.items()):
+        if amount == 0:
+            continue
+        ccy = ctx.account_ccy.get(account_id, goal.currency)
+        shares.append(
+            AccountShare(
+                account_id=account_id,
+                currency=ccy,
+                amount=amount,
+                amount_goal_ccy=_restate(ctx, amount, ccy, goal.currency)[0],
+            )
+        )
+    return GoalDetail(
+        view=_view(ctx, goal),
+        breakdown=tuple(shares),
+        history=tuple(sorted(history, key=lambda a: (a.op_date, a.id), reverse=True)),
+    )
+
+
+def today_goals(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: forecast_svc.SettingsSlice
+) -> TodayGoals:
+    """Today card: the first three live goals by order and the total set aside (G1.9)."""
+    ctx = _context(conn, user_id, today, settings)
+    live = goals_repo.list_goals(conn, user_id)
+    return TodayGoals(
+        goals=tuple(_view(ctx, g) for g in live[:TODAY_GOAL_LIMIT]),
+        total_live=len(live),
+        set_aside_base=_set_aside_base(ctx),
+        base_currency=ctx.fx.base_currency,
+    )
