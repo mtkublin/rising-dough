@@ -1,4 +1,4 @@
-# ADR-NNNN: Feedback Page Snapshots Are Issue Comments, Not a Branch
+# ADR-0183: Feedback Page Snapshots Are Issue Comments, Not a Branch
 
 - **Status**: Accepted 2026-12-11, operator choice (option 2) in session
 - **Date**: 2026-12-11
@@ -25,6 +25,7 @@ Replaces ADR-0182 §8. Masking, the caps, the rate limits and the opt-in box sta
 - A snapshot is visible to whoever can read the issue, as the issue text already is.
 - Capped at about 450 KB of gzip per report (10 parts); a larger page is not attached.
 - Deleting a comment removes it from the issue; GitHub may keep edit history for the issue body only (the body holds no snapshot data).
+- If the body edit fails after the parts are posted, the parts are deleted too, so an issue never holds a page while saying "no page attached".
 - Costs 2 to 11 extra API calls per attached page, inside the existing rate limits.
 
 ## Alternatives considered

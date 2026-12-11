@@ -1,6 +1,6 @@
 # Runbook — Purge a feedback page snapshot
 
-Remove one attached page snapshot after a reporter asks for it to be removed. Operator-run only (snapshot-comments ADR superseding ADR-0182 §8, requirements §17 FB1.3-FB1.4).
+Remove one attached page snapshot after a reporter asks for it to be removed. Operator-run only (ADR-0183 superseding ADR-0182 §8, requirements §17 FB1.3-FB1.4).
 
 ## Context
 

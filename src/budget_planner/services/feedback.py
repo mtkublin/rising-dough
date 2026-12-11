@@ -202,7 +202,7 @@ def _file(  # the report, its context and the port
 ) -> tuple[IssueRef, SnapshotOutcome] | None:
     """File the issue, then attach the snapshot; ``None`` when the tracker is unavailable.
 
-    Order (the snapshot-comments ADR): the issue first, then the comment parts, then the body's
+    Order (ADR-0183): the issue first, then the comment parts, then the body's
     page row. A failed part leaves the issue with a "page could not be attached" note.
     """
     parts, outcome = _snapshot_parts(meta.report_id, snapshot_gz)
@@ -238,11 +238,17 @@ def _attach(  # the filed issue, the report it was rendered from and the comment
     parts: tuple[str, ...],
 ) -> SnapshotOutcome:
     try:
-        url = sink.post_snapshot_parts(ref, parts)
-        attached = render_issue(report, meta, marker, url, len(parts))
-        sink.update_issue_body(ref, attached.body)
+        posted = sink.post_snapshot_parts(ref, parts)
     except SinkUnavailableError:
         logger.warning("feedback: snapshot not attached to issue %d", ref.number)
+        return "failed"
+    attached = render_issue(report, meta, marker, posted.url, len(parts))
+    try:
+        sink.update_issue_body(ref, attached.body)
+    except SinkUnavailableError:
+        # Never leave a public page on an issue that says "no page attached".
+        logger.warning("feedback: body edit failed on issue %d, removing the parts", ref.number)
+        sink.delete_snapshot_parts(posted.comment_ids)
         return "failed"
     return "attached"
 

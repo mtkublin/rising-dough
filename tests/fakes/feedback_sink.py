@@ -6,7 +6,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from budget_planner.domain.feedback_issue import SNAPSHOT_FAILED_NOTE
-from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary, SinkUnavailableError
+from budget_planner.domain.ports import (
+    FeedbackIssue,
+    IssueRef,
+    IssueSummary,
+    PostedParts,
+    SinkUnavailableError,
+)
 
 
 @dataclass
@@ -22,21 +28,33 @@ class RecordingFeedbackSink:
     failed_snapshots: list[IssueRef] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     fail_part: int | None = None
+    fail_body: bool = False
+    deleted: list[str] = field(default_factory=list)
 
     def file_report(self, issue: FeedbackIssue) -> IssueRef:
         self.filed.append(issue)
         number = len(self.filed)
         return IssueRef(number=number, url=f"https://example.invalid/issues/{number}")
 
-    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> PostedParts:
         for i, part in enumerate(parts, start=1):
             if self.fail_part == i:
                 self.comments.pop(ref.number, None)
                 raise SinkUnavailableError("feedback tracker refused the call (422)")
             self.comments.setdefault(ref.number, []).append(part)
-        return f"https://example.invalid/issues/{ref.number}#issuecomment-1"
+        return PostedParts(
+            url=f"https://example.invalid/issues/{ref.number}#issuecomment-1",
+            comment_ids=tuple(f"{ref.number}-{i}" for i in range(1, len(parts) + 1)),
+        )
+
+    def delete_snapshot_parts(self, comment_ids: Sequence[str]) -> None:
+        self.deleted.extend(comment_ids)
+        for comment_id in comment_ids:
+            self.comments.pop(int(comment_id.split("-")[0]), None)
 
     def update_issue_body(self, ref: IssueRef, body: str) -> None:
+        if self.fail_body:
+            raise SinkUnavailableError("feedback tracker refused the call (500)")
         self.filed[ref.number - 1] = replace(self.filed[ref.number - 1], body=body)
 
     def note_snapshot_failed(self, ref: IssueRef, note: str = SNAPSHOT_FAILED_NOTE) -> None:

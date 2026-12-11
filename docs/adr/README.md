@@ -107,7 +107,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0180 | [Upgrade Drill Dispatch on a Work Branch](0180-upgrade-drill-dispatch-on-a-work-branch.md) (amends ADR-0177 §1; relates to ADR-0099, ADR-0115, ADR-0149) |
 | 0181 | [Waiting Flag and Due-Date Email Reminders](0181-waiting-flag-and-due-date-reminders.md) (Proposed; amends ADR-0156; relates to ADR-0100, ADR-0104, ADR-0132, ADR-0171) |
 | 0182 | [User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host](0182-feedback-to-github-issues.md) (Accepted; relates to ADR-0021, ADR-0072, ADR-0099, ADR-0156) |
-| NNNN | [Feedback Page Snapshots Are Issue Comments, Not a Branch](NNNN-feedback-snapshots-as-issue-comments.md) (Accepted; supersedes ADR-0182 §8) |
+| 0183 | [Feedback Page Snapshots Are Issue Comments, Not a Branch](0183-feedback-snapshots-as-issue-comments.md) (Accepted; supersedes ADR-0182 §8) |
 
 ## Historical
 

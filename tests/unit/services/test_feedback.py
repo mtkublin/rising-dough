@@ -174,11 +174,17 @@ def test_sink_unavailable_returns_unavailable(conn: sqlite3.Connection) -> None:
     assert cache.sent == {}
 
 
+def _group(pattern: str, text: str) -> str:
+    found = re.search(pattern, text)
+    assert found is not None
+    return found.group(1)
+
+
 def _joined(parts: list[str]) -> tuple[str, str]:
     """(html, sha256 in the markers) from the posted comment bodies, as the viewer joins them."""
-    digests = {re.search(r"sha256:([0-9a-f]{64})", p).group(1) for p in parts}  # type: ignore[union-attr]  # test data
+    digests = {_group(r"sha256:([0-9a-f]{64})", p) for p in parts}
     assert len(digests) == 1
-    text = "".join(re.search(r"```\n(\S+)\n```", p).group(1) for p in parts)  # type: ignore[union-attr]  # test data
+    text = "".join(_group(r"```\n(\S+)\n```", p) for p in parts)
     gz = base64.b64decode(text)
     assert hashlib.sha256(gz).hexdigest() == digests.pop()
     return gzip.decompress(gz).decode(), hashlib.sha256(gz).hexdigest()
@@ -246,6 +252,33 @@ def test_oversized_snapshot_is_rejected(conn: sqlite3.Connection) -> None:
     big = gzip.compress(b"a" * (2 * 1024 * 1024 + 1))
     assert _submit(conn, sink, svc.FeedbackCache(), gz=big).snapshot == "rejected"
     assert sink.comments == {}
+
+
+def test_a_failing_body_edit_deletes_the_posted_parts(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink(fail_body=True)
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(b"<p>x</p>"))
+    assert result.status == "sent"
+    assert result.snapshot == "failed"
+    assert sink.deleted == ["1-1"]
+    assert sink.comments == {}
+    assert sink.notes == ["page could not be attached"]
+    assert sink.failed_snapshots == [IssueRef(number=1, url="https://example.invalid/issues/1")]
+    assert "| page | no page attached |" in sink.filed[0].body
+
+
+def test_a_real_oversized_page_is_not_attached(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink()
+    # 1.84 MB raw (under the 2 MB decode cap), about 570 KB gzipped: more than 10 parts.
+    items = (
+        f'<p class="c{os.urandom(16).hex()}" data-x="{os.urandom(16).hex()}">a</p>'
+        for _ in range(20000)
+    )
+    html = "<main>" + "".join(items) + "</main>"
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(html.encode()))
+    assert result.status == "sent"
+    assert result.snapshot == "too_large"
+    assert sink.comments == {}
+    assert sink.notes == ["page could not be attached: the page was too large"]
 
 
 def test_a_failing_part_leaves_no_parts_and_notes_the_issue(conn: sqlite3.Connection) -> None:

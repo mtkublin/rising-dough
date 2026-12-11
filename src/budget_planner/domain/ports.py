@@ -167,6 +167,14 @@ class IssueSummary:
     body: str = ""  # the issue body: details, field table, marker
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PostedParts:
+    """Snapshot comments posted on an issue: the first one's URL and every comment id."""
+
+    url: str
+    comment_ids: tuple[str, ...]
+
+
 class SinkUnavailableError(Exception):
     """The feedback tracker is unreachable, timed out or refused the call (ADR-0182)."""
 
@@ -178,11 +186,15 @@ class FeedbackSink(Protocol):
         """Create the issue and return its reference."""
         ...
 
-    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
-        """Post each part as a comment on ``ref`` and return the first comment's URL.
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> PostedParts:
+        """Post each part as a comment on ``ref``; return the first URL and the comment ids.
 
         On any failure the parts already posted are deleted and ``SinkUnavailableError`` is raised.
         """
+        ...
+
+    def delete_snapshot_parts(self, comment_ids: Sequence[str]) -> None:
+        """Delete snapshot comments by id (best effort, never raises)."""
         ...
 
     def update_issue_body(self, ref: IssueRef, body: str) -> None:

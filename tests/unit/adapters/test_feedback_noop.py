@@ -12,7 +12,8 @@ def test_noop_returns_fixed_ref_and_records_nothing() -> None:
     issue = FeedbackIssue(title="t", body="b", marker="m1")
     assert sink.file_report(issue) == IssueRef(number=0, url="")
     assert sink.file_report(issue) is NOOP_ISSUE_REF
-    assert sink.post_snapshot_parts(NOOP_ISSUE_REF, ["part"]) == ""
+    posted = sink.post_snapshot_parts(NOOP_ISSUE_REF, ["part"])
+    assert (posted.url, posted.comment_ids) == ("", ())
     sink.update_issue_body(NOOP_ISSUE_REF, "body")
     assert sink.find_reports("m1") == []
 
@@ -21,8 +22,9 @@ def test_recording_sink_keeps_calls() -> None:
     sink = RecordingFeedbackSink()
     ref = sink.file_report(FeedbackIssue(title="t", body="b", marker="m1"))
     assert ref == IssueRef(number=1, url="https://example.invalid/issues/1")
-    url = sink.post_snapshot_parts(ref, ["p1", "p2"])
-    assert url == "https://example.invalid/issues/1#issuecomment-1"
+    posted = sink.post_snapshot_parts(ref, ["p1", "p2"])
+    assert posted.url == "https://example.invalid/issues/1#issuecomment-1"
+    assert posted.comment_ids == ("1-1", "1-2")
     assert sink.comments == {1: ["p1", "p2"]}
     assert sink.find_reports("m1") == [
         IssueSummary(

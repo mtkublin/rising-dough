@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from budget_planner.domain.feedback_issue import SNAPSHOT_FAILED_NOTE
-from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary
+from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary, PostedParts
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +26,16 @@ class NoopFeedbackSink:
         logger.info("feedback.noop: dropped %s (sink disabled)", type(issue).__name__)
         return NOOP_ISSUE_REF
 
-    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> PostedParts:
         logger.info(
             "feedback.noop: dropped %d snapshot part(s) for issue %d (sink disabled)",
             len(parts),
             ref.number,
         )
-        return ""
+        return PostedParts(url="", comment_ids=())
+
+    def delete_snapshot_parts(self, comment_ids: Sequence[str]) -> None:
+        logger.info("feedback.noop: no delete of %d comment(s) (sink disabled)", len(comment_ids))
 
     def update_issue_body(self, ref: IssueRef, body: str) -> None:
         logger.info(

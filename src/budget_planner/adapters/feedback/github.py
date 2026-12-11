@@ -1,6 +1,6 @@
 """GitHub ``FeedbackSink``: files the issue, then posts the page snapshot as comments.
 
-ADR-0182 §1; the snapshot storage is the comment form of the snapshot-comments ADR (T-FB33).
+ADR-0182 §1; the snapshot storage is the comment form of ADR-0183 (T-FB33).
 
 REST calls only, through an injectable ``httpx`` transport. Timeouts are 5 s connect and
 10 s total. Every transport failure, timeout and non-2xx answer (401/403/429/5xx included)
@@ -25,7 +25,13 @@ import httpx
 from pydantic import SecretStr
 
 from budget_planner.domain.feedback_issue import MARKER_PREFIX, SNAPSHOT_FAILED_NOTE, IssueComment
-from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary, SinkUnavailableError
+from budget_planner.domain.ports import (
+    FeedbackIssue,
+    IssueRef,
+    IssueSummary,
+    PostedParts,
+    SinkUnavailableError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +127,7 @@ class GitHubFeedbackSink:
         except (KeyError, ValueError):
             raise SinkUnavailableError(_UNEXPECTED) from None
 
-    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> PostedParts:
         """Post the parts as comments in order; on a failure delete those already posted."""
         posted: list[str] = []
         urls: list[str] = []
@@ -131,15 +137,15 @@ class GitHubFeedbackSink:
                 posted.append(str(data["id"]))
                 urls.append(str(data["html_url"]))
         except (SinkUnavailableError, KeyError) as exc:
-            self._delete_comments(posted)
+            self.delete_snapshot_parts(posted)
             if isinstance(exc, SinkUnavailableError):
                 raise
             raise SinkUnavailableError(_UNEXPECTED) from None
         if not urls:
             raise SinkUnavailableError("no snapshot parts to post")
-        return urls[0]
+        return PostedParts(url=urls[0], comment_ids=tuple(posted))
 
-    def _delete_comments(self, comment_ids: Sequence[str]) -> None:
+    def delete_snapshot_parts(self, comment_ids: Sequence[str]) -> None:
         for comment_id in comment_ids:
             try:
                 self._call(HTTPMethod.DELETE, f"/issues/comments/{comment_id}")

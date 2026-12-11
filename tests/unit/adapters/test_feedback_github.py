@@ -59,8 +59,9 @@ def test_post_snapshot_parts_posts_each_part_in_order_and_returns_first_url() ->
             json={"id": 100 + n, "html_url": f"https://github.com/o/r/issues/7#issuecomment-{n}"},
         )
 
-    url = _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["part one", "part two"])
-    assert url == "https://github.com/o/r/issues/7#issuecomment-1"
+    posted = _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["part one", "part two"])
+    assert posted.url == "https://github.com/o/r/issues/7#issuecomment-1"
+    assert posted.comment_ids == ("101", "102")
     assert [(r.method, r.url.path) for r in seen] == [("POST", COMMENTS)] * 2
     assert [json.loads(r.content) for r in seen] == [{"body": "part one"}, {"body": "part two"}]
     assert all(r.headers["authorization"] == f"Bearer {PAT_VALUE}" for r in seen)

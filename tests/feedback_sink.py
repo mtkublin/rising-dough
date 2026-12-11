@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from budget_planner.domain.feedback_issue import SNAPSHOT_FAILED_NOTE, IssueComment
-from budget_planner.domain.ports import IssueRef, IssueSummary, SinkUnavailableError
+from budget_planner.domain.ports import IssueRef, IssueSummary, PostedParts, SinkUnavailableError
 
 
 class FileSink:
@@ -52,7 +52,7 @@ class FileSink:
         self._write(state)
         return IssueRef(number=number, url=f"https://example.invalid/issues/{number}")
 
-    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> PostedParts:
         state = self._read()
         fail_part = state.get("fail_part")
         posted: list[str] = []
@@ -63,7 +63,16 @@ class FileSink:
             posted.append(part)
             state["comments"][str(ref.number)] = list(posted)
         self._write(state)
-        return f"https://example.invalid/issues/{ref.number}#issuecomment-1"
+        return PostedParts(
+            url=f"https://example.invalid/issues/{ref.number}#issuecomment-1",
+            comment_ids=tuple(f"{ref.number}-{i}" for i in range(1, len(parts) + 1)),
+        )
+
+    def delete_snapshot_parts(self, comment_ids: Sequence[str]) -> None:
+        state = self._read()
+        for comment_id in comment_ids:
+            state["comments"].pop(comment_id.split("-")[0], None)
+        self._write(state)
 
     def update_issue_body(self, ref: IssueRef, body: str) -> None:
         state = self._read()
