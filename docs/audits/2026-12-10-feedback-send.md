@@ -85,3 +85,25 @@ dark), the dialog at 560 px and the phone sheet. Differences:
 4. Not verifiable here: the offline line and the timeout line (see Step 3b).
 
 Findings 1 and 2 are the blocking ones for a visual sign-off; 3 and the polish are for the implementer to triage.
+
+## Re-check 2026-12-11 (tip 07e2d666, after the audit fixes)
+
+Same method (skill run, scratch copy of the demo DB, scratch admin, `POST /feedback` routed). Routes /today (full
+flow: where list, sending, 422, 422 snapshot-only, 413, 429, 503, 500, 404, abort, offline, discard, Ctrl+Enter),
+/ledger and /settings (open, client errors, 422); 1440, 1024, 375 x light and dark; 126 diagnosed captures, 234 PNGs
+(`<scratchpad>/fb23b/shots`, `summary2.json`).
+
+Diagnostics over all 126 captures: horizontalScroll 0, overflowingElements 0, duplicateIds 0, hx-target mismatches 0,
+one `#feedback` per page. consoleErrors and requestFailures 0 apart from the routed answers (422, 429, 503, 500, 404,
+413, `ERR_FAILED`), each a deliberate `POST /feedback` reply. Step 3b unchanged: no template change, every failure
+shows a visible message, dialog stays open, form not left looking saved.
+
+| # | Earlier finding | Result |
+|---|-----------------|--------|
+| 1 | Send with the where list open discards | Fixed at 1440 and 1024, light and dark: [ send ] stays at 734 px while the list is open, no discard dialog, the two field errors show. |
+| 2 | Alert hidden at 375 | NOT fixed. The alert is in the viewport (bottom 734, foot 748) but its box is 44 px high while its text wraps to two lines: "here." and the retry link are clipped at the foot (light and dark 375, 503/500/404/abort). The box looks flex-shrunk; add `flex-shrink: 0` to `.rd-fb-alert` (feedback-report.css:278). light_375_today_err-503.png, dark_375_today_err-503.png. |
+| 3 | Snapshot-only 422/413 | Fixed: the server's sentence shows in the alert, no retry (retryVisible false), 3 widths x 2 themes. |
+| 4 | Fields grey while sending | Fixed: the input wrappers and the textarea are at opacity 0.6 (aria-busy), button 0.6. light_375_today_sending-fields.png. |
+
+Still carried: the offline and timeout lines cannot be seen with `page.route` (it answers while offline).
+The e2e journey (`tests/e2e/journeys/test_feedback.py`) is not run by the visual-auditor (guard): the pr.yml run on the pushed branch is the evidence.
