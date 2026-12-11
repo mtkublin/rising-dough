@@ -419,6 +419,49 @@ def test_delete_of_another_users_allocation_is_404(
     assert len(_rows(db)) == 1
 
 
+@covers("POST /goals/allocations/{allocation_id}/restore")
+def test_undo_restores_the_row_and_audits_undelete(
+    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    gid, acct = _goal(db), _account(db)
+    stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "400.00"), headers=HX)
+    stubbed.post("/goals/allocations/1/delete", headers=HX)
+    r = stubbed.post("/goals/allocations/1/restore", headers=HX)
+    assert r.status_code == 204
+    assert _triggers(r)["today-stale"] is True
+    assert _rows(db) == [(gid, acct, 40_000, "2026-12-01")]
+    assert audit_ops(_migrated, "goal_allocation") == [
+        ("create", 1),
+        ("delete", 1),
+        ("undelete", 1),
+    ]
+
+
+@covers("POST /goals/allocations/{allocation_id}/restore")
+def test_undo_that_no_longer_fits_is_422_and_stays_deleted(
+    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    gid, acct = _goal(db), _account(db, "Revolut", 140_000)
+    stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "1000.00"), headers=HX)
+    stubbed.post("/goals/allocations/1/delete", headers=HX)
+    stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "1000.00"), headers=HX)
+    r = stubbed.post("/goals/allocations/1/restore", headers=HX)
+    assert r.status_code == 422
+    assert [row[2] for row in _rows(db)] == [100_000]
+    assert audit_ops(_migrated, "goal_allocation")[-1] == ("create", 2)
+
+
+@covers("POST /goals/allocations/{allocation_id}/restore")
+def test_undo_of_another_users_allocation_is_404(
+    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    _seed_foreign_allocation(db, _migrated)
+    db.execute("UPDATE goal_allocations SET deleted_at = '2026-12-01 00:00:00' WHERE id = 1")
+    db.commit()
+    assert stubbed.post("/goals/allocations/1/restore", headers=HX).status_code == 404
+    assert db.execute("SELECT deleted_at FROM goal_allocations WHERE id = 1").fetchone()[0]
+
+
 # --- unarchive toast ---------------------------------------------------------------------------
 
 
@@ -443,6 +486,7 @@ _POSTS = (
     "/goals/1/release",
     "/goals/allocations/1/edit",
     "/goals/allocations/1/delete",
+    "/goals/allocations/1/restore",
 )
 
 
@@ -463,6 +507,7 @@ def test_anonymous_get_goes_to_login(anon_client: TestClient, path: str) -> None
     "POST /goals/{goal_id}/release",
     "POST /goals/allocations/{allocation_id}/edit",
     "POST /goals/allocations/{allocation_id}/delete",
+    "POST /goals/allocations/{allocation_id}/restore",
 )
 @pytest.mark.parametrize("path", _POSTS)
 def test_anonymous_post_goes_to_login(anon_client: TestClient, path: str) -> None:
@@ -476,6 +521,7 @@ def test_anonymous_post_goes_to_login(anon_client: TestClient, path: str) -> Non
     "POST /goals/{goal_id}/release",
     "POST /goals/allocations/{allocation_id}/edit",
     "POST /goals/allocations/{allocation_id}/delete",
+    "POST /goals/allocations/{allocation_id}/restore",
 )
 @pytest.mark.parametrize("path", _POSTS)
 def test_post_without_csrf_token_is_403_and_changes_nothing(

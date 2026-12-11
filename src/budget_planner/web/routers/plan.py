@@ -59,6 +59,7 @@ from budget_planner.web.goal_forms import (
     parse_goal_form,
     parse_order,
     preview_response,
+    restore_allocation_response,
     saved_goal_response,
     unarchive_toast,
 )
@@ -631,6 +632,24 @@ def delete_allocation(
     try:
         return delete_allocation_response(
             request, conn, user_id, allocation_id, today=today, settings=settings
+        )
+    except NotFoundError:
+        return not_found_response(request, "allocation", allocation_id)
+
+
+@router.post("/goals/allocations/{allocation_id:int}/restore")
+def restore_allocation(
+    allocation_id: int,
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return restore_allocation_response(
+            conn, user_id, allocation_id, today=today, settings=settings
         )
     except NotFoundError:
         return not_found_response(request, "allocation", allocation_id)

@@ -27,9 +27,10 @@ from budget_planner.services import (
     goals as goals_service,
 )
 from budget_planner.web.dialogs import dialog_response, invalid_dialog_response, saved_response
-from budget_planner.web.htmx import Event, toast_payload
+from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
+from budget_planner.web.paths import RESTORE_SEGMENT
 from budget_planner.web.rendering import render_context
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
@@ -347,6 +348,12 @@ def allocation_message(*, release: bool, amount: int, account: Account, goal_nam
     return f"Allocated {money} to {goal_name} from {account.name}"
 
 
+def _success_toast(message: str, **extra: str) -> dict[str, object]:
+    payload = toast_payload("success", message)
+    payload.update(extra)
+    return payload
+
+
 def deleted_allocation_toast(
     conn: sqlite3.Connection, user_id: int, allocation: GoalAllocation
 ) -> tuple[str, dict[str, object]]:
@@ -358,14 +365,14 @@ def deleted_allocation_toast(
     sign = "+" if allocation.amount > 0 else "\u2212"
     money = format_money(abs(allocation.amount), ccy) if account else ""
     message = f"{kind} deleted \u00b7 {sign}{money}, {name}."
-    return message, toast_payload("success", message)
+    return message, _success_toast(
+        message, undo_url=f"/goals/allocations/{allocation.id}/{RESTORE_SEGMENT}"
+    )
 
 
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
-    return toast_payload(
-        "success", message, action_url=f"/goals/{goal_id}/allocate", action_label="allocate"
-    )
+    return _success_toast(message, action_url=f"/goals/{goal_id}/allocate", action_label="allocate")
 
 
 def _goal_context(
@@ -555,3 +562,21 @@ def preview_response(
     else:
         goals_service.owned_goal(conn, user_id, goal_id)
     return render_context(request, ALLOCATION_RESULT, {"preview": preview})
+
+
+def restore_allocation_response(
+    conn: sqlite3.Connection, user_id: int, allocation_id: int, *, today: date, settings: Settings
+) -> Response:
+    """Undo of an allocation delete: 204 and a toast, or 422 with the reason as an error toast."""
+    response = Response(status_code=204)
+    try:
+        allocations_service.restore_allocation(
+            conn, user_id, allocation_id, settings=settings, today=today
+        )
+    except ValidationError as exc:
+        response = Response(status_code=422, content="; ".join(exc.fields.values()))
+        response.headers[HX_RESWAP] = "none"
+        trigger(response, toast=toast_payload("error", "; ".join(exc.fields.values())))
+        return response
+    trigger(response, *SAVED_EVENTS, toast=_success_toast("Allocation restored"))
+    return response

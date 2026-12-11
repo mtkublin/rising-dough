@@ -378,3 +378,39 @@ def test_edit_limit_counts_the_row_back_for_allocate_and_release(conn: sqlite3.C
         conn, USER, goal.id, acct.id, 100_000, op_date=TODAY, settings=_FX, today=_NOW
     )
     assert svc.edit_limit(conn, USER, freed) == 300_000
+
+
+def test_restore_allocation_brings_the_row_back_and_audits_undelete(
+    conn: sqlite3.Connection,
+) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    row = svc.allocate(
+        conn, USER, goal.id, acct.id, 300_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
+    svc.delete_allocation(conn, USER, goal.id, row.id, settings=_FX, today=_NOW)
+    restored = svc.restore_allocation(conn, USER, row.id, settings=_FX, today=_NOW)
+    assert (restored.id, restored.amount, restored.deleted_at) == (row.id, 300_000, None)
+    assert _audit(conn, "goal_allocation", row.id) == ["create", "delete", "undelete"]
+
+
+def test_restore_allocation_rejects_when_free_balance_no_longer_covers_it(
+    conn: sqlite3.Connection,
+) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    first = svc.allocate(
+        conn, USER, goal.id, acct.id, 400_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
+    svc.delete_allocation(conn, USER, goal.id, first.id, settings=_FX, today=_NOW)
+    svc.allocate(conn, USER, goal.id, acct.id, 400_000, op_date=TODAY, settings=_FX, today=_NOW)
+    fields = _rejected(
+        conn, lambda: svc.restore_allocation(conn, USER, first.id, settings=_FX, today=_NOW)
+    )
+    assert fields == {"amount": "Only 1,000.00 PLN is free in mBank Savings"}
+    assert _audit(conn, "goal_allocation", first.id) == ["create", "delete"]
+
+
+def test_restore_allocation_of_a_live_row_is_not_found(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    row = svc.allocate(conn, USER, goal.id, acct.id, 100, op_date=EARLIER, settings=_FX, today=_NOW)
+    with pytest.raises(NotFoundError):
+        svc.restore_allocation(conn, USER, row.id, settings=_FX, today=_NOW)

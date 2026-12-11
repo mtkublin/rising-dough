@@ -205,3 +205,19 @@ def _case_edit_limit(conn: sqlite3.Connection, world: World) -> None:
     theirs = _seed_other(conn, other_goal, world, 200)
     assert goal_allocations.edit_limit(conn, OTHER_ID, theirs) == 0
     assert goal_allocations.edit_limit(conn, OWNER_ID, mine) >= 300
+
+
+@covers("goal_allocations.restore_allocation")
+def _case_restore_allocation(conn: sqlite3.Connection, world: World) -> None:
+    own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
+    mine = goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
+    )
+    theirs = _seed_other(conn, other, world, 200)
+    goal_allocations.delete_allocation(conn, OWNER_ID, own, mine.id, settings=_FX, today=_NOW)
+    allocations_repo.soft_delete(conn, OTHER_ID, theirs.id)
+    with pytest.raises(NotFoundError):
+        goal_allocations.restore_allocation(conn, OWNER_ID, theirs.id, settings=_FX, today=_NOW)
+    assert _sums(conn, OTHER_ID) == {}
+    goal_allocations.restore_allocation(conn, OWNER_ID, mine.id, settings=_FX, today=_NOW)
+    assert _sums(conn, OWNER_ID) == {(own, world.owner.account_id): 300}

@@ -254,6 +254,40 @@ def delete_allocation(
         _stamp_after_write(conn, user_id, goal, settings, today)
 
 
+def restore_allocation(
+    conn: sqlite3.Connection,
+    user_id: int,
+    allocation_id: int,
+    *,
+    settings: fx.HasBaseCurrency,
+    today: date,
+) -> GoalAllocation:
+    """Undo a delete: bring the event back if the account still has room, then re-stamp.
+
+    An allocate row must fit the account's free balance again; a release row must still be
+    covered by what the goal holds (same messages as a new write).
+    """
+    deleted = allocations_repo.find_deleted(conn, user_id, allocation_id)
+    if deleted is None:
+        raise NotFoundError("goal_allocation", allocation_id)
+    goal = owned_goal(conn, user_id, deleted.goal_id)
+    account = _owned_account(conn, user_id, deleted.account_id)
+
+    def check() -> None:
+        if deleted.amount > 0:
+            _check_free(conn, user_id, account, deleted.amount, counted_back=0)
+        else:
+            held = _held(conn, user_id, deleted.goal_id, deleted.account_id)
+            _check_held(goal, account, -deleted.amount, held)
+
+    def write() -> GoalAllocation:
+        row = allocations_repo.restore(conn, user_id, allocation_id)
+        _stamp_after_write(conn, user_id, goal, settings, today)
+        return row
+
+    return _checked_write(conn, check, write)
+
+
 def owned_allocation(conn: sqlite3.Connection, user_id: int, allocation_id: int) -> GoalAllocation:
     """The caller's live allocation event by id; :class:`NotFoundError` otherwise."""
     for goal in goals_repo.list_goals(conn, user_id, include_archived=True):
