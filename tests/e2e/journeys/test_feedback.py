@@ -336,6 +336,8 @@ def test_help_menu_and_f_open_the_dialog_at_1440(world: World) -> None:
 
     world.page.keyboard.press("Escape")  # nothing typed: closes at once
     expect(world.find(feedback.dialog)).to_be_hidden()
+    # Focus returns to the help button on close; `f` is a page shortcut, so leave the control.
+    world.page.evaluate("document.activeElement.blur()")
     world.page.keyboard.press("f")
     expect(world.find(feedback.dialog)).to_be_visible()
 
