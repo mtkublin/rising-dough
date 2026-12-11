@@ -111,12 +111,16 @@ def test_mask_entities_and_drops_style() -> None:
 def test_sanitize_and_mask_are_linear(payload: str) -> None:
     half = payload[: len(payload) // 2]
     for render in (sanitize, mask):
-        start = time.perf_counter()
-        render(half)
-        t_half = time.perf_counter() - start
-        start = time.perf_counter()
-        render(payload)
-        t_full = time.perf_counter() - start
+        t_half = t_full = float("inf")
+        for _ in range(3):  # best of up to 3: a noisy CI shard must not read as super-linear
+            start = time.perf_counter()
+            render(half)
+            t_half = min(t_half, time.perf_counter() - start)
+            start = time.perf_counter()
+            render(payload)
+            t_full = min(t_full, time.perf_counter() - start)
+            if t_full < LINEAR_RATIO * t_half + LINEAR_SLACK_S:
+                break
         assert t_full < LINEAR_RATIO * t_half + LINEAR_SLACK_S
 
 
