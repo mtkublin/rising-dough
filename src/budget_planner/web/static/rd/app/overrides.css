@@ -106,6 +106,15 @@ inside a 2px frame), so the row does not grow and nothing below shifts. */
     font-size: max(1rem, 16px);
   }
 
+  /* T-FB31: the feedback dialog and its where sheet keep the 14px fields the design package draws
+     (bug-empty.p390, p320). Operator decision 2026-12-11: match the design exactly and accept the
+     iOS focus zoom for these fields only; every other form stays at 16px. */
+  .rd-fb-dialog .rd-input__control,
+  .rd-fb-dialog .rd-fb-textarea,
+  .rd-fb-wheresheet .rd-input__control {
+    font-size: var(--font-size-heading);
+  }
+
   /* T-UR81 (R21): the dialog hero amount is 56px, far over the minimum, and keeps its size; the
      year cell editor and picker search fields were 11px to 14px and zoomed the page on focus. */
 

@@ -109,4 +109,9 @@ claude_md_words = 2131
 # 2026-12-11 T-FB30 UI review: +414 words (measured 59960), the ## UI review section of the same record (deleted at release)
 # 2026-12-11 T-FB30 brand parity: +149 words (measured 60109), brand-size section of the same record
 # 2026-12-11 T-FB30 wrap breakpoint: +118 words (measured 60227), header-wrap section and second review of the same record
-searchable_docs_words = 60227
+# 2026-12-11 T-FB31: +1006 words (measured 59843), docs/audits/2026-12-11-feedback-dialog-parity.md (G31 record, deleted at release)
+# 2026-12-11 T-FB31 UI review: +478 words (measured 60321), ## UI review section in the same G31 record (deleted at release)
+# 2026-12-11 T-FB31 review round 1: +130 words (measured 60451), fixes section of the G31 record
+# 2026-12-11 T-FB31 UI review round 2: -71 words (measured 60380), ## UI review section replaced (PASS)
+# 2026-12-11 merge T-FB30 + T-FB31: both G31 records on the work branch (sum of both deltas)
+searchable_docs_words = 61770
