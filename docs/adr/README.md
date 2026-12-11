@@ -106,7 +106,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0179 | [Fewer Operator Stops: Agents Accept Parity-Passing Handoffs and Update Baselines; a Release Is Not a Task](0179-fewer-operator-stops-handoffs-baselines-releases.md) (amends ADR-0154 §2, ADR-0155 §4, ADR-0175 §2; relates to ADR-0096, ADR-0099, ADR-0104, ADR-0111, ADR-0147, ADR-0150, ADR-0156, ADR-0177) |
 | 0180 | [Upgrade Drill Dispatch on a Work Branch](0180-upgrade-drill-dispatch-on-a-work-branch.md) (amends ADR-0177 §1; relates to ADR-0099, ADR-0115, ADR-0149) |
 | 0181 | [Waiting Flag and Due-Date Email Reminders](0181-waiting-flag-and-due-date-reminders.md) (Proposed; amends ADR-0156; relates to ADR-0100, ADR-0104, ADR-0132, ADR-0171) |
-| 0182 | [User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host](0182-feedback-to-github-issues.md) (Proposed; relates to ADR-0021, ADR-0072, ADR-0099, ADR-0156) |
+| 0182 | [User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host](0182-feedback-to-github-issues.md) (Accepted; relates to ADR-0021, ADR-0072, ADR-0099, ADR-0156) |
 
 ## Historical
 
