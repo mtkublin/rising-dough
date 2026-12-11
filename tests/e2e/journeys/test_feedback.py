@@ -1,24 +1,36 @@
-"""Feedback journeys: the page snapshot captured and masked in the browser (T-FB22, #262).
+"""Feedback journeys: the page snapshot, the send and Your reports (T-FB22, T-FB26, #262, #267).
 
-The send POST is caught at the network edge (``page.route``) and stands in for the recording sink:
-its ``snapshot`` field goes through the server pass the sink would store
-(``snapshot.mask(snapshot.sanitize(decode))``, services.feedback). The live server runs with
-feedback off; the recording-sink journeys over a real ``POST /feedback`` are T-FB26.
+The e2e server runs with a recording feedback sink (``tests/e2e/conftest.py``): a real
+``POST /feedback`` files into it and the journeys read back what it stored. The dialog-outcome
+journeys for statuses the sink never answers (422, 429, 503, 413) and for a lost network stay on
+a ``page.route`` answer: they test what the client does with that status, not the server.
 """
 
 from __future__ import annotations
 
 import base64
+import json
+import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
 import pytest
-from playwright.sync_api import Page, Request, Route, expect
+from playwright.sync_api import Browser, Page, Request, Route, expect
 
 from budget_planner.domain import snapshot
+from budget_planner.domain.feedback_issue import LABEL_NEEDS_TRIAGE, LABEL_USER_REPORT
+from budget_planner.web.middleware.csrf import CSRF_DEV_COOKIE_NAME, CSRF_FORM_FIELD
+from tests.e2e.crawl.seed import (
+    USER_B_EMAIL,
+    USER_B_PASSWORD,
+    USER_B_REPORT,
+    seed_feedback,
+    sink_file,
+)
 from tests.e2e.journeys._world import World
-from tests.ui_map import _html, feedback, ledger, settings
+from tests.ui_map import _html, feedback, ledger, rd_shell, settings
 
 pytestmark = pytest.mark.e2e
 
@@ -71,34 +83,55 @@ def _open_dialog(world: World) -> None:
     world.find(feedback.details).fill("It stays put after an edit.")
 
 
-def _sent_form(world: World, *, attach: bool) -> dict[str, list[str]]:
-    """Tick (or not), press send and return the POST /feedback form fields as sent."""
-    sent: list[Request] = []
+@dataclass(frozen=True)
+class Sent:
+    """One real send: the form as the browser posted it, and the recording sink's state after."""
+
+    form: dict[str, list[str]]
+    report_id: str
+    sink: dict[str, Any]
+
+
+def _sink_state(world: World) -> dict[str, Any]:
+    state: dict[str, Any] = json.loads(sink_file(world.db_path).read_text())
+    return state
+
+
+def _send(world: World, *, attach: bool) -> Sent:
+    """Tick (or not), press send, wait for the 201 and read what the sink now holds."""
     errors: list[str] = []
     world.page.on("pageerror", lambda e: errors.append(str(e)))
     world.page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-
-    def record(route: Route) -> None:
-        sent.append(route.request)
-        route.fulfill(status=201, content_type="application/json", body='{"report_id": "r"}')
-
-    world.page.route("**/feedback", record)
     if attach:
         world.find(feedback.attach).check()
-    world.find(feedback.send).click()
-    for _ in range(100):
-        if sent:
-            break
-        world.page.wait_for_timeout(100)
-    assert len(sent) == 1, errors
-    return parse_qs(sent[0].post_data or "", keep_blank_values=True)
+    with world.page.expect_response(
+        lambda r: r.url.endswith("/feedback") and r.request.method == "POST"
+    ) as posted:
+        world.find(feedback.send).click()
+    response = posted.value
+    assert response.status == 201, errors
+    form = parse_qs(response.request.post_data or "", keep_blank_values=True)
+    sink = _sink_state(world)
+    # The response body is gone once the dialog closes; the filed issue carries the report id.
+    found = re.search(r"\| report id \| (\S+) \|", sink["filed"][-1]["body"])
+    assert found, "the filed issue names its report id"
+    return Sent(form, found.group(1), sink)
 
 
-def _stored(form: dict[str, Any]) -> tuple[str, str]:
-    """(browser-masked page as received, what the sink stores after the server pass)."""
-    decoded = snapshot.decode(base64.b64decode(form["snapshot"][0], validate=True))
+@pytest.fixture
+def reports(world: World) -> World:
+    """``world`` with user A's five reports and user B's one in the recording sink."""
+    seed_feedback(world.db_path)
+    return world
+
+
+def _stored(sent: Sent) -> tuple[str, str]:
+    """(browser-masked page as received, what the sink holds after the server pass)."""
+    decoded = snapshot.decode(base64.b64decode(sent.form["snapshot"][0], validate=True))
     assert decoded.status == "ok"
-    return decoded.text, _server(decoded.text)
+    stored = sent.sink["snapshots"][sent.report_id]
+    assert stored == _server(decoded.text)
+    return decoded.text, stored
 
 
 def test_browser_and_server_masks_agree_on_the_shared_fixture(
@@ -124,9 +157,12 @@ def test_browser_and_server_masks_agree_on_the_shared_fixture(
 def test_unticked_sends_no_snapshot_and_fills_the_context(world: World) -> None:
     world.goto("/ledger")
     _open_dialog(world)
-    form = _sent_form(world, attach=False)
+    sent = _send(world, attach=False)
 
+    form = sent.form
     assert "snapshot" not in form
+    assert sent.sink["snapshots"] == {}
+    assert len(sent.sink["filed"]) == 1
     assert form["path"] == ["/ledger"]
     assert form["theme"][0] in {"light", "dark"}
     size = world.page.viewport_size
@@ -141,13 +177,15 @@ def test_path_is_sent_without_the_search_query(world: World) -> None:
     # The issue is public and a ledger search can name a payee: path only, no query or hash.
     world.goto("/ledger?q=Takeaway#txn")
     _open_dialog(world)
-    form = _sent_form(world, attach=True)
+    sent = _send(world, attach=True)
 
-    assert form["path"] == ["/ledger"]
-    sent = [part for key, values in form.items() for part in (key, *values)]
-    assert [part for part in sent if "Takeaway" in part] == []
-    received, _ = _stored(form)
+    assert sent.form["path"] == ["/ledger"]
+    parts = [part for key, values in sent.form.items() for part in (key, *values)]
+    assert [part for part in parts if "Takeaway" in part] == []
+    received, stored = _stored(sent)
     assert "Takeaway" not in received  # the search box value is masked in the snapshot too
+    assert "Takeaway" not in stored
+    assert "Takeaway" not in sent.sink["filed"][0]["body"]
 
 
 def test_ledger_snapshot_hides_seed_data_and_keeps_tab_captions(world: World) -> None:
@@ -157,7 +195,7 @@ def test_ledger_snapshot_hides_seed_data_and_keeps_tab_captions(world: World) ->
     world.goto("/ledger")
     expect(world.find(ledger.table_rows("actual")).first).to_be_visible()
     _open_dialog(world)
-    received, stored = _stored(_sent_form(world, attach=True))
+    received, stored = _stored(_send(world, attach=True))
 
     for value in ("5,014.55", "5014", "Takeaway", "Sushi", "Visa Platinum", "Restaurants"):
         assert value not in received, value
@@ -171,14 +209,137 @@ def test_csrf_token_and_password_never_leave_the_browser(world: World) -> None:
     world.goto("/settings/security")
     world.find(settings.current_password).fill("Hunter2-Typed-Secret")
     _open_dialog(world)
-    form = _sent_form(world, attach=True)
-    token = form["_csrf_token"][0]
-    received, stored = _stored(form)
+    sent = _send(world, attach=True)
+    token = sent.form["_csrf_token"][0]
+    received, stored = _stored(sent)
 
     assert len(token) >= 16
     for value in (token, "Hunter2-Typed-Secret"):
         assert value not in received
         assert value not in stored
+
+
+def test_bug_from_ledger_files_one_issue_with_the_snapshot_and_heads_your_reports(
+    reports: World,
+) -> None:
+    reports.goto("/ledger")
+    _open_dialog(reports)
+    sent = _send(reports, attach=True)
+
+    assert len(sent.sink["filed"]) == 1
+    issue = sent.sink["filed"][0]
+    assert issue["title"] == "Bar does not move"
+    assert issue["issue_type"] == "Bug"
+    assert issue["labels"] == [LABEL_USER_REPORT, LABEL_NEEDS_TRIAGE, "area:ledger.actual"]
+    assert f"https://example.invalid/snapshots/{sent.report_id}" in issue["body"]
+    _, stored = _stored(sent)
+    assert _html.exists(stored, ledger.view_tab("actual"))
+
+    reports.goto("/settings/feedback")
+    rows = reports.find(settings.report_row)
+    expect(rows).to_have_count(6)
+    expect(rows.first).to_contain_text("Bar does not move")
+    expect(rows.first).to_contain_text("○ received")
+    expect(rows.first).to_have_attribute("href", "/settings/feedback/7")
+
+
+def test_your_reports_lists_all_five_statuses_and_the_note(reports: World) -> None:
+    reports.goto("/settings/feedback")
+    rows = reports.find(settings.report_row)
+    expect(rows).to_have_count(5)
+    expected = (
+        ("Wont do report", "✕ won't do"),
+        ("Done report", "● done"),
+        ("In progress report", "◐ in progress"),
+        ("Planned report", "◇ planned"),
+        ("Received report", "○ received"),
+    )
+    for index, (title, status) in enumerate(expected):
+        expect(rows.nth(index)).to_contain_text(title)
+        expect(rows.nth(index)).to_contain_text(status)
+    expect(rows.nth(2)).to_contain_text("Fixed in the next release.")
+    expect(rows.filter(has_text="Second user report")).to_have_count(0)
+
+
+def test_a_report_opens_read_only_for_its_owner(reports: World) -> None:
+    reports.goto("/settings/feedback")
+    reports.find(settings.report_row).filter(has_text="Planned report").click()
+
+    dialog = reports.find(settings.report_dialog_any)
+    expect(dialog).to_be_visible()
+    expect(dialog).to_contain_text("Planned report")
+    expect(dialog).to_contain_text("◇ planned")
+    expect(dialog).to_contain_text("Details of report 2.")
+
+
+def _login_as_b(browser: Browser, base_url: str) -> Page:
+    context = browser.new_context()
+    context.request.get(f"{base_url}/healthz")
+    token = next(c["value"] for c in context.cookies() if c["name"] == CSRF_DEV_COOKIE_NAME)
+    login = context.request.post(
+        f"{base_url}/auth/login",
+        form={
+            "email": USER_B_EMAIL,
+            "password": USER_B_PASSWORD,
+            "next": "/today",
+            CSRF_FORM_FIELD: token,
+        },
+        headers={"Origin": base_url},
+        max_redirects=0,
+    )
+    assert login.status == 303
+    return context.new_page()
+
+
+def test_user_b_gets_404_for_user_as_reports_and_sees_only_their_own(
+    reports: World, _browser: Browser
+) -> None:
+    page_b = _login_as_b(_browser, reports.base_url)
+    try:
+        request = page_b.context.request
+        for number in range(1, USER_B_REPORT):
+            assert request.get(f"{reports.base_url}/settings/feedback/{number}").status == 404
+        own = request.get(f"{reports.base_url}/settings/feedback/{USER_B_REPORT}")
+        assert own.status == 200
+        assert "Second user report" in _html.page_text(own.text())
+        listing = request.get(f"{reports.base_url}/settings/feedback")
+        rows = _html.texts(listing.text(), settings.report_row)
+        assert len(rows) == 1
+        assert "Second user report" in rows[0]
+    finally:
+        page_b.context.close()
+    # and the other way: A cannot open B's report
+    others = reports.page.request.get(f"{reports.base_url}/settings/feedback/{USER_B_REPORT}")
+    assert others.status == 404
+
+
+def test_help_menu_sheet_at_375_opens_the_feedback_sheet(world: World) -> None:
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/today")
+    world.find(rd_shell.help_button).click()
+    expect(world.find(rd_shell.help_sheet)).to_be_visible()
+    world.find(rd_shell.help_sheet_feedback).click()
+
+    expect(world.find(feedback.dialog)).to_be_visible()
+    expect(world.find(rd_shell.help_sheet)).to_be_hidden()
+    expect(world.find(feedback.title)).to_be_focused()
+
+
+def test_help_menu_and_f_open_the_dialog_at_1440(world: World) -> None:
+    world.page.set_viewport_size({"width": 1440, "height": 900})
+    world.goto("/today")
+    world.find(rd_shell.help_button).click()
+    expect(world.find(rd_shell.help_menu)).to_be_visible()
+    world.find(rd_shell.help_menu_feedback).click()
+    expect(world.find(feedback.dialog)).to_be_visible()
+    expect(world.find(rd_shell.help_menu)).to_be_hidden()
+
+    world.page.keyboard.press("Escape")  # nothing typed: closes at once
+    expect(world.find(feedback.dialog)).to_be_hidden()
+    # Focus returns to the help button on close; `f` is a page shortcut, so leave the control.
+    world.page.evaluate("document.activeElement.blur()")
+    world.page.keyboard.press("f")
+    expect(world.find(feedback.dialog)).to_be_visible()
 
 
 def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world: World) -> None:
@@ -224,17 +385,17 @@ def _show(world: World) -> None:
 def test_send_201_closes_and_shows_the_sent_toast(world: World) -> None:
     world.goto("/ledger")
     _open_dialog(world)
-    sent = _answer(world, 201, OK_BODY)
-    world.find(feedback.send).click()
+    sent = _send(world, attach=False)
 
     expect(world.find(feedback.dialog)).to_be_hidden()
     expect(world.find(feedback.toast)).to_contain_text("● Sent. Thanks for the report.")
     expect(world.find(feedback.toast_view)).to_have_attribute("href", "/settings/feedback")
-    assert len(sent) == 1
-    form = parse_qs(sent[0].post_data or "", keep_blank_values=True)
+    assert len(sent.sink["filed"]) == 1
+    form = sent.form
     assert form["title"] == ["Bar does not move"]
     assert form["location"] == ["ledger.actual"]
     assert form["type"] == ["bug"]
+    assert sent.sink["filed"][0]["labels"][-1] == "area:ledger.actual"
     assert "Bar does not move" not in world.page.evaluate(GONE)
     _show(world)  # reopened: the draft is gone
     expect(world.find(feedback.title)).to_have_value("")
@@ -248,20 +409,23 @@ def test_feature_sent_toast_says_idea(world: World) -> None:
     expect(world.find(feedback.title)).to_have_attribute(
         "placeholder", "e.g. Split one payment across two categories"
     )
-    _answer(world, 201, '{"report_id": "r", "issue": 8, "type": "feature"}')
-    world.find(feedback.send).click()
+    sent = _send(world, attach=False)
 
     expect(world.find(feedback.toast)).to_contain_text("● Sent. Thanks for the idea.")
+    assert sent.sink["filed"][0]["issue_type"] == "Feature"
 
 
 def test_ctrl_enter_sends_from_a_field(world: World) -> None:
     world.goto("/today")
     _open_dialog(world)
-    sent = _answer(world, 201, OK_BODY)
-    world.find(feedback.details).press("Control+Enter")
+    with world.page.expect_response(
+        lambda r: r.url.endswith("/feedback") and r.request.method == "POST"
+    ) as posted:
+        world.find(feedback.details).press("Control+Enter")
 
+    assert posted.value.status == 201
     expect(world.find(feedback.dialog)).to_be_hidden()
-    assert len(sent) == 1
+    assert len(_sink_state(world)["filed"]) == 1
 
 
 def test_422_messages_sit_under_their_fields_and_focus_the_first(world: World) -> None:

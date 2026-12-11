@@ -1520,6 +1520,31 @@
       "target": "/add?when=happened&dialog={n}"
     },
     {
+      "kind": "hx-get",
+      "name": "bug report Done report ledger \u00b7 actual bug report \u00b7 ledger \u00b7...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report In progress report ledger \u00b7 actual bug report \u00b7 l...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Planned report ledger \u00b7 actual bug report \u00b7 ledge...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Received report ledger \u00b7 actual bug report \u00b7 ledg...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Wont do report ledger \u00b7 actual bug report \u00b7 ledge...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
       "kind": "link",
       "name": "Categories",
       "target": "/settings?tab=categories"
@@ -1556,11 +1581,6 @@
     },
     {
       "kind": "link",
-      "name": "[ send feedback ]",
-      "target": "#feedback"
-    },
-    {
-      "kind": "link",
       "name": "accounts",
       "target": "/accounts"
     },
@@ -1591,16 +1611,41 @@
       "target": "/today"
     },
     {
-      "kind": "link",
-      "name": "try again",
-      "target": "/settings/feedback"
-    },
-    {
       "destructive": true,
       "kind": "submit",
       "name": "sign out",
       "skipped": "ends the crawler's own session",
       "target": "/auth/logout"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Done report ledger \u00b7 actual bug report \u00b7 ledger \u00b7..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report In progress report ledger \u00b7 actual bug report \u00b7 l..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Planned report ledger \u00b7 actual bug report \u00b7 ledge..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Received report ledger \u00b7 actual bug report \u00b7 ledg..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Wont do report ledger \u00b7 actual bug report \u00b7 ledge..."
     }
   ],
   "/settings/password": [
