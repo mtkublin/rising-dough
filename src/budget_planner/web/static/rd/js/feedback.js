@@ -20,14 +20,12 @@ const SENT_VIEW = '/settings/feedback';
 const COPY = {
   bug: {
     title: 'e.g. Budget bar doesn’t move after an edit',
-    titlePhone: 'e.g. Budget bar is stuck',
     details: 'What you did, what you expected, and what happened instead.',
     noDetails: 'Tell us what happened.',
     sent: '● Sent. Thanks for the report.',
   },
   feature: {
     title: 'e.g. Split one payment across two categories',
-    titlePhone: 'e.g. Split one payment',
     details: 'What you are trying to do, and what gets in the way today.',
     noDetails: 'Tell us what would help.',
     sent: '● Sent. Thanks for the idea.',
@@ -151,14 +149,13 @@ function wire(dialog, f) {
   /* ── type ── */
   function applyType() {
     const copy = COPY[typeOf()];
-    titleEl.placeholder = phone.matches ? copy.titlePhone : copy.title;
+    titleEl.placeholder = copy.title;
     descEl.placeholder = copy.details;
     const err = q('#fb-desc-err');
     const other = Object.values(COPY).some((c) => err && !err.hidden && err.textContent === `▲ ${c.noDetails}`);
     if (other) err.textContent = `▲ ${copy.noDetails}`;
   }
   f.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', applyType));
-  phone.addEventListener('change', applyType);
 
   /* ── where combobox ── */
   const list = q('#fb-where-lb');
@@ -432,7 +429,7 @@ function wire(dialog, f) {
     const root = document.getElementById('toast-root');
     if (!root) return;
     const toast = document.createElement('div');
-    toast.className = 'rd-toast';
+    toast.className = 'rd-toast rd-toast--action';
     toast.setAttribute('role', 'status');
     toast.dataset.js = 'toast';
     const text = document.createElement('span');

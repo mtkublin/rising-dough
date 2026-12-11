@@ -594,3 +594,41 @@ def test_phone_where_sheet_picks_a_key(world: World) -> None:
     expect(world.find(feedback.where_sheet)).to_be_hidden()
     expect(world.find(feedback.location)).to_have_value("plan.forecast")
     expect(world.find(feedback.where)).to_have_value("plan · forecast")
+
+
+def test_phone_placeholders_are_the_package_copy(world: World) -> None:
+    """T-FB31: the phone sheet shows the same placeholders as the dialog (bug-empty.p390)."""
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/ledger")
+    _show(world)
+    expect(world.find(feedback.title)).to_have_attribute(
+        "placeholder", "e.g. Budget bar doesn\u2019t move after an edit"
+    )
+    world.find(feedback.type_feature).check(force=True)
+    expect(world.find(feedback.title)).to_have_attribute(
+        "placeholder", "e.g. Split one payment across two categories"
+    )
+
+
+def test_desktop_where_list_sits_in_the_form_flow(world: World) -> None:
+    """T-FB31: where-open.html draws the list in the flow, pushing details and [ send ] down."""
+    world.page.set_viewport_size({"width": 1440, "height": 900})
+    world.goto("/ledger")
+    _show(world)
+    world.find(feedback.where).click()
+    world.find(feedback.where).fill("rec")
+    expect(world.find(feedback.where_options)).to_have_count(5)
+    box = world.find(feedback.where_list).bounding_box()
+    details = world.find(feedback.details).bounding_box()
+    assert box is not None and details is not None
+    assert details["y"] > box["y"] + box["height"]
+    position = world.find(feedback.where_list).evaluate("el => getComputedStyle(el).position")
+    assert position == "static"
+
+
+def test_sent_toast_is_the_action_toast(world: World) -> None:
+    """T-FB31: sent.html draws the toast with the outlined `view` action (rd-toast--action)."""
+    world.goto("/ledger")
+    _open_dialog(world)
+    _send(world, attach=False)
+    expect(world.find(feedback.sent_toast)).to_have_class(re.compile(r"\brd-toast--action\b"))

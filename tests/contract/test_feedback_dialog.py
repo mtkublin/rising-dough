@@ -66,3 +66,16 @@ def test_dialog_fields_and_defaults(client: TestClient) -> None:
     assert "today.goals" not in keys  # unshipped locations are not offered
     assert "app.other" in keys
     assert _html.text_of(html, feedback.send) == "[ send ]"
+
+
+@covers("GET /ledger")
+def test_discard_confirm_sits_where_the_package_draws_it(client: TestClient) -> None:
+    """The confirm carries the package's desktop modifier (discard.html: 200 px from the top)."""
+    html = client.get("/ledger?view=actual").text
+    confirm = _html.resolve_one(html, feedback.discard_dialog)
+    assert confirm["class"] == [
+        "rd-dialog",
+        "rd-dialog--confirm",
+        "rd-fb-confirm",
+        "rd-fb-confirm--desk",
+    ]

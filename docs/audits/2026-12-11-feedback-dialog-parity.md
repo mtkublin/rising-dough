@@ -1,0 +1,75 @@
+# Frontend audit 2026-12-11: T-FB31 feedback dialog parity with the design package
+
+Item T-FB31 (#574), branch `wi/fix/feedback-ui/T-FB31`. Design-Ref: `docs/design/feedback/pages/feedback/*.html`,
+`docs/design/specs/feedback.md`.
+
+## Parity method
+
+A Playwright harness (Chromium, device scale 1) opens each package page from `docs/design/feedback/pages/feedback/` (`?theme=`)
+and the matching app state on a migrated scratch copy of `data/demo.sqlite` (`BUDGET_FEEDBACK_ENABLED=true`, one stored login),
+same viewport and colour scheme: 1440x900, 390x844, 320x640, light and dark. Boards: bug-empty, bug-filled, feature,
+where-open, errors, sending, sent, send-failed, discard, snapshot at 1440 and 390; bug-empty, bug-filled, where-open at 320
+(the handoff board list). 46 pairs. App states are driven by the user's clicks: `f`, typing, tick, send against a held,
+500 or 201 response, Esc. The page behind the dialog is demo data, so the comparison is the dialog element (`#feedback`,
+`#fb-where-sheet` on phone where-open, `#fb-discard`, the sent toast). The fields area is scrolled to the top before the shot
+(the boards are drawn unscrolled).
+
+For each pair: an element screenshot of each side, a pixel diff (a pixel counts when the grey difference is above 24 of 255),
+and a computed-style diff of 60 elements (box, head, close, type pills, labels, inputs, caret, list, group, option, mark,
+textarea, notice, attach row, tick, hint, alert, foot, button, where sheet parts, confirm parts, toast parts): position and
+size relative to the dialog (tolerance 1 px) and 40 properties (type, colours, borders, radius, padding, margin, gap, opacity,
+shadow, overflow, max-height, placeholder, text).
+
+## Deviations before (148 unique rows; the causes)
+
+| Element | Property | App | Package | Boards |
+|---|---|---|---|---|
+| textarea | height | 132px | 140px | all 1440 boards (moved the notice, attach, hint, foot and button 8 px up) |
+| dialog (>= 768) | layout | flex column, head and foot pinned, fields scroll, max-height 836px | block, the whole dialog scrolls, max-height 852px | all 1440 boards |
+| fields | background | scroll-cue gradients | none | all boards |
+| where list (desktop) | position, shadow, max-height | absolute over the fields, menu shadow, 360px with its own scroll | in the flow, no shadow, no cap | where-open@1440 (dialog 758 vs 852 high, details hidden under the list) |
+| title | placeholder (phone) | e.g. Budget bar is stuck / e.g. Split one payment | e.g. Budget bar doesn’t move after an edit / e.g. Split one payment across two categories | all 390 and 320 boards |
+| attach tick | margin | 0 12px 0 0 | 13px 12px 13px 0 | all boards |
+| hint | margin-left | 32px | 30px | all boards (hint 2 px right) |
+| sending dots | letter-spacing | 0.06em | 0.1em | sending@1440, @390 |
+| where sheet body | max-height | none | 620px | where-open@390, @320 |
+| where sheet list | max-height | 50dvh (320px at 320) | none | where-open@320 (last option cut, sheet 502 vs 522 high) |
+| discard confirm (>= 768) | margin-top | centred (357px) | 200px (`rd-fb-confirm--desk`) | discard@1440 |
+| sent toast | class, place, action | `rd-toast`, bottom-left, filled `view` pill 36px | `rd-toast rd-toast--action`, centred 32 px above the foot (96 px on phone), outlined `view` 44px | sent@1440, @390 |
+| title, where, details, where search | font-size (phone) | 16px | 14px | all 390 and 320 boards |
+| alert | height (390) | 98px | 57px | send-failed@390 |
+
+## Deviations after (6 rows, 3 causes)
+
+| Element | Property | App | Package | Reason |
+|---|---|---|---|---|
+| title, where, details, where search | font-size below 768 px | 16px | 14px | Not in the owned files: `rd/app/overrides.css` (T-UR61, R10) sets every text field to at least 16px on touch widths so iOS does not zoom the page on focus. Kept; raised to the operator. |
+| alert | height at 390 | 98px | 57px | Package defect: the package alert shrinks as a flex item of the scrolling fields, so `retry` spills below its border onto the foot. The app keeps `flex-shrink: 0`; text, border, colours and padding match. |
+| where sheet list | overflow-y | auto | hidden | Same pixels when the list fits (the board); with the full 38-place list `hidden` would leave the lower places unreachable by touch. |
+
+Pixels after: every 1440 pair (20) differs only in the 32 px corner squares, where the rounded box shows the different page
+behind (0 differing pixels outside the corners; 0.009 to 0.065 % of the box). Discard and sent at 390: 0 to 0.005 %. Phone form
+pairs: 1.8 to 4.9 %, all in the field text rows (y 202 to 467, the 16px text) and, for send-failed, the alert. Where sheet at 390
+and 320: 0.08 to 0.10 % (the 16px search text). 1024 has no board: the dialog follows the 1440 board (same rules from 768 px).
+
+Screenshot pairs (package left, app right; `-diff.png` marks differing pixels red): before
+`/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/before/<state>-<width>-<theme>-pair.png`,
+after `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/after2/<state>-<width>-<theme>-pair.png`;
+reports `report.json` next to them.
+
+## Audit result (frontend-visual-audit skill diagnostics)
+
+`scripts/audit_frontend.DIAGNOSTIC_JS` on /ledger and /today x 1440/1024/375/320 x light/dark x 6 states (dialog open, where list
+or where sheet, filled with long details and attach ticked, send failed 503, discard confirm, sent toast): 96 captures.
+horizontalScroll=0 overflowingElements=0 duplicateIds=0 requestFailures=0 brokenImages=0. consoleErrors=16: exactly the browser's
+"Failed to load resource: 503" line of the 16 forced-503 captures (the stubbed response itself); none elsewhere. Dialog scrollWidth
+equals clientWidth in every capture. Screenshots:
+`/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/audit/<theme>_<width>_<route>_<state>.png`.
+
+## Step 3b
+
+- Template logic: the only template change is the confirm's `rd-fb-confirm--desk` class; no arithmetic, no `float`.
+- Failing save: the 503 state shows "▲ Couldn’t send. Your report is still here." with retry at every width; the text stays.
+- Behaviour (T-FB23) kept: `tests/e2e/journeys/test_feedback.py` 29 passed (one POST, no retry on 422/413, focus on title,
+  Esc and discard, where sheet on click, ArrowDown, Enter, Space).
+- Scratch data only.
