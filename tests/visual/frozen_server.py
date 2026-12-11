@@ -22,6 +22,7 @@ import importlib
 import os
 import sys
 from contextlib import nullcontext
+from typing import Any
 
 from budget_planner import clock
 
@@ -54,10 +55,10 @@ class _HandoffTokens:
         return HANDOFF_ONE_TIME_PASSWORD if nbytes == 16 else str(tokens.new_token(nbytes))
 
 
-class _NoStore(dict):  # type: ignore[type-arg]  # untyped on purpose: no src import at module load
+class _NoStore(dict[str, Any]):
     """A ``FeedbackCache.fetched`` that remembers nothing."""
 
-    def __setitem__(self, key: object, value: object) -> None:
+    def __setitem__(self, key: str, value: Any) -> None:
         return None
 
 
