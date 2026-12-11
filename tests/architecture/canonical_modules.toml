@@ -390,3 +390,13 @@ finding = "T-FB30"
 epic = "E09"
 search = ["url_for('static'", "asset", "cache-bust"]
 banned = ["versioned_asset*", "*asset_version*"]
+
+[[row]]
+concept = "Goal projection (required pace, trailing 90-day pace, ETA, status; T-GS02b)"
+module = "domain/goal_projection.py"
+symbol = "envelope_status"
+status = "exists"
+finding = "T-GS02b"
+epic = "GS"
+search = ["required_per_month", "trailing_pace", "envelope_status", "net_worth_verdict"]
+banned = ["required_per_month*", "trailing_pace*", "net_worth_verdict*"]
