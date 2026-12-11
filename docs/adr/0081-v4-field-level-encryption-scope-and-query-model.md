@@ -114,3 +114,23 @@ Follows the ADR-0071 N-1 rule.
 - About 18 aggregate sites and 1 search site are rewritten, each covered by existing behaviour tests that must pass unchanged. That's the regression net for R2.
 - The metadata leaks are explicit and published rather than implicit.
 - A second release (contract) is needed after every user has been backfilled. Until then, plaintext columns exist but are `NULL` for migrated users.
+
+## Amendment 2026-12-11 (T-GS03): goal and starter columns
+
+Goals and the starter ship before data protection (decision GS1), so their tables are created in plaintext through the current repositories. This amendment records which of their columns data protection encrypts, per [requirements](../requirements.md) G1.12 and §12.3. It changes no schema and no code.
+
+**Encrypted** (ciphertext under the §1 envelope, joining the T-E08, T-E09 and T-E12 encryption tasks):
+
+- `goals.name`, `goals.target_amount`, `goals.note`
+- `goal_allocations.amount` (signed, per the migration 0021 note)
+- `budget_period_baselines.amount` (starter; §12.3 names it, the starter tables are created by their starter tasks)
+
+**Blind index** (§1 rule for accounts and categories):
+
+- `goals.name_bidx` (nullable; enforces the per-user unique live goal name once the columns are encrypted)
+
+**Plaintext** (metadata, not in the encrypted set): ids and `user_id` foreign keys, `goals.kind`, `goals.currency`, `goals.color`, `goals.deadline`, `goal_allocations.op_date`, `goals.first_reached_at`, `goals.archived_at`, `goals.sort_order`, `created_at`, `updated_at`, `deleted_at`, and `budget_period_baselines` `year`, `month`, `category_id`, `created_at`. The starter's other tables stay plaintext metadata, except the preference values that §12.3 names alongside `budget_period_baselines.amount`.
+
+**Current state.** `goals` and `goal_allocations` exist in plaintext since migration `0021_goals` (`name_bidx` is present and unused). `budget_period_baselines` and the other starter tables are created in plaintext by the starter tasks. Until data protection encrypts them, these tables hold the plaintext values above; the backfill in §5 then moves each listed column into `_ct` and sets the plaintext column to `NULL`. Repositories keep taking and returning plain domain values either way.
+
+**Issues.** Data protection tasks #144 (T-E08), #145 (T-E09) and #148 (T-E12) each carry an acceptance line naming these columns.
