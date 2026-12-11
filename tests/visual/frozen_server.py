@@ -54,6 +54,13 @@ class _HandoffTokens:
         return HANDOFF_ONE_TIME_PASSWORD if nbytes == 16 else str(tokens.new_token(nbytes))
 
 
+class _NoStore(dict):  # type: ignore[type-arg]  # untyped on purpose: no src import at module load
+    """A ``FeedbackCache.fetched`` that remembers nothing."""
+
+    def __setitem__(self, key: object, value: object) -> None:
+        return None
+
+
 def main() -> None:
     raw = os.environ.get("BUDGET_VISUAL_FROZEN_DATE")
     uvicorn = importlib.import_module("uvicorn")  # not in the pre-commit mypy env
@@ -66,6 +73,10 @@ def main() -> None:
         web_app.state.feedback_sink = importlib.import_module("tests.feedback_sink").FileSink(
             sink_path
         )
+        # The clock is frozen, so the 3-minute list cache would never expire: a case that rewrites
+        # the sink (list, then empty) would keep seeing the first answer. Cache nothing.
+        services = importlib.import_module("budget_planner.services.feedback")
+        web_app.state.feedback_cache = services.FeedbackCache(fetched=_NoStore())
 
     port = int(sys.argv[1])
     with clock.frozen(frozen_instant(dt.date.fromisoformat(raw))) if raw else nullcontext():
