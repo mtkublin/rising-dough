@@ -1,0 +1,20 @@
+/* Starter (Levi), the part T-GS32 needs: the header badge. The card, drawer, welcome and motion are T-GS34.
+   The SVG cells take their colour from tokens (no fill attribute), so both themes work. */
+.rd-starter { display: inline-block; line-height: 0; flex: none; }
+.rd-starter__badge-art { display: block; width: 100%; height: auto; overflow: visible; shape-rendering: crispEdges; }
+.rd-starter--badge { width: 30px; }      /* 32 px slot, 3 px cells */
+.rd-starter .c-dough { fill: var(--starter-dough); }
+.rd-starter .c-light { fill: var(--starter-light); }
+.rd-starter .c-crust { fill: var(--starter-crust); }
+.rd-starter .c-caramel { fill: var(--starter-caramel); }
+.rd-starter .c-crumb { fill: var(--starter-crumb); }
+.rd-starter .c-ink { fill: var(--color-ink-deep); }
+.rd-starter .c-bake { fill: var(--starter-accent); }
+.rd-starter .c-glass { fill: var(--starter-glass); }
+.rd-starter .c-glass-hi { fill: var(--starter-glass-hi); }
+.rd-starter .c-wall { fill: var(--starter-wall); }
+.rd-starter .c-wall-strong { fill: var(--starter-wall-strong); }
+
+/* Badge button in the header, left of [ new entry ] (phone: left of settings) */
+.rd-badge-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
+.rd-badge-btn:hover { background: var(--color-rule); }
