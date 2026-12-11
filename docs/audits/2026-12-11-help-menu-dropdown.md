@@ -43,19 +43,6 @@ Design deviations: none at 1440/1024. At 768-1023 the package has no board; the 
 Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb30/ (before-*, after-*, pkg-1440-*, pkg-375-*, x-chromium-800.png).
 Findings: none blocking. The 1440/1024 expansion in the report is not reproducible on this source; see Cause.
 
-## UI review
-LAYERS design-system=on: base-ui=on handoff=none (no trailer; the brief names `feedback/pages/feedback/entry.html` and `help-sheet-phone.html`, judged strictly with no deviation allowance)
-CHECK-UI: PASS (base fix/feedback-ui, tip a6c18edf)
-ROUTES: /today[help menu open] x 1440/1024/800, /today[help sheet open] x 390/375/320, /today[header] x 360/375/380/384/390, resize with the menu open 1000-1200-900-800-1440 x light/dark
-EVIDENCE: shots in the scratchpad `uir30b/shots/` (app-*, pkg-*, pair-*). Desktop menu app vs package at 1440 and 1024: box [902, 68, 240, 146] and [542, 68, 240, 146], pixel diff 0 px at 1440 (1024: corner pixels only). Header box and `<main>` top equal closed and open at every width. 800: menu x 183..423 inside the viewport (the package itself is at x=-13). Resize with the menu open re-anchors (x 183, 718, 183, 183, 902). Brand at 390 [16, 28, 140.3, 20] 18px, package identical; at 320 [16, 16, 140.3, 20] 18px, header 84 high, package [12, 16, ...] (12px board padding is a board artefact, orchestrator decision, closed). Help sheet at 390 and 320 matches the board apart from the `guide rows go here later` annotation, which the spec says the app does not render. 0 console errors, 0 failed requests, 0 duplicate ids, no horizontal scroll at every width.
-FINDINGS:
-  - ESCALATE (closed) handoff /today @ 320: 12px board page padding against the app's 16px. The orchestrator answered: a board artefact, the app keeps 16px.
-  - RETURN base-ui/UX /today[header] @ 375 light and dark (and every width from 336 to 383): with the `< 24rem` rule gone the 18px brand (140.3 px wide, `white-space: nowrap`) no longer fits its `.rd-topbar__start` slot (`min-width: 0`, shrinks to 134.2 at 375, 119.2 at 360), so the brand runs under the `?` button: the brand ends at x=156.3 while the `?` starts at 154.2 at 375 (2 px), 139.2 at 360 (17 px, the `?` circle covers the "h"). No board at 375, but the header looks broken there. (uir30b/shots/app-375-light-brand-overlap.png, app-375-dark-brand-overlap.png, app-360-light-brand-overlap.png; src/budget_planner/web/static/rd/css/components/shell.css:11-16, 81-98)
-SUGGESTIONS:
-  - A fix that keeps the 18px brand at 390 and 320: let the topbar wrap (brand on its own line, as at 320) whenever the one-line header does not fit, i.e. move the `< 21rem` wrap breakpoint up to where brand + actions fit (about 24rem), or give `.rd-topbar__start` `flex-shrink: 0` so the actions wrap instead. Re-check 360, 375 and 383.
-  - The shell.css comment at line 81 says "one header line at 375 ... keeps its package size"; that is not true today.
-VERDICT: RETURN
-
 ## Brand size parity (UI review RETURN, 2026-12-11)
 The `@media (width < 24rem)` rule in `shell.css` (T-FB28) that dropped the brand to the 16px step is removed. Brand box [x, y, w, h], font size, app vs package `help-sheet-phone.html`:
 - 390: app [16, 28, 140.3, 20] 18px; package [16, 28, 140.3, 20] 18px. Identical.
@@ -67,3 +54,15 @@ Resize while the menu is open: `help-menu.js` re-evaluates the anchor (open at 1
 With the 18px brand, widths 336-383 left the brand under the `?` (2px at 375, 17px at 360). The wrapped header (brand on its own line, as the 320 board draws it) now starts below 24rem (was 21rem) in `shell.css`.
 Measured, light and dark identical (brand [x, y, w, h], 18px, no horizontalScroll): 320, 336, 360, 375, 383 wrapped, brand [16, 16, 140.3, 20], header 84 high; 384 one line, brand [16, 28, 140.3, 20], 6.9px clear of the `?`; 390 one line, same box, 12.9px clear, identical to the 390 board; 320 identical to the 320 board (x 16 vs the board's 12px padding artefact).
 E2E `test_phone_header_brand_never_runs_under_the_help_button` covers 320, 336, 375, 383, 384, 390.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none (no trailer; the brief names `feedback/pages/feedback/entry.html` and `help-sheet-phone.html`, judged strictly)
+CHECK-UI: PASS (base fix/feedback-ui, tip 2c5d98fd)
+ROUTES: /today[header closed, help sheet open] x 320/336/360/375/383/384/390, /today[help menu open] x 800/1024/1440 x light/dark
+EVIDENCE: shots in the scratchpad `uir30c/shots/` (app-*, pkg-*, strip-headers-*, pairsheet-*, pairmenu-*). Brand 18px at every phone width. 320-383: wrapped, brand [16, 16, 140.3, 20] alone on row 1, `?` on row 2 (y 40), header 84 high, no box overlaps. 384: one line, 6.9px between brand and `?`; 390: 12.9px. 390 header equals the board (brand, `?` and header boxes identical). 320 equals the board apart from the closed 12px padding. Sheet rows equal both boards; only the `guide rows go here later` annotation is missing, which spec line 98 says the app does not render. Desktop menu boxes equal `entry.html` at 1024 and 1440, pixel-equal apart from page content; 800 menu at x 183..423. Header box and `<main>` top do not move when the menu or sheet opens, at any width. Esc closes and focus returns to the `?`. 0 horizontal scroll, 0 overflowing elements, 0 duplicate ids, 0 console errors, 0 failed requests in all 20 captures.
+FINDINGS:
+  - ESCALATE (closed) handoff /today @ 320: 12px board page padding against the app's 16px. The orchestrator answered: a board artefact, the app keeps 16px.
+  - Previous RETURN (brand under the `?` at 336-383) is fixed: no overlap at 320, 336, 360, 375, 383, 384, 390 in either theme.
+SUGGESTIONS:
+  - At 384-389 the brand-to-`?` gap is 7-12px against the 13px drawn at 390. It is clear but tight; a 25rem breakpoint would keep the drawn gap. No board covers these widths.
+VERDICT: PASS
