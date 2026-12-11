@@ -1,10 +1,10 @@
 # Goals and starter — handoff spec
 
-- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg ("Rising Dough · Goals & Starter", version `1797010353-58b0`; R1 = goals, R2 = starter; every board has a light twin, dark is the default). Boards are named by the vendored page stems below; the 32 T-GS30 boards are named in `docs/design/specs/goal-allocation-edit.md`.
+- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg ("Rising Dough · Goals & Starter", live version reviewed `1797017673-084f` (180 boards, 43 stems = 148 + the 32 T-GS30 boards; `1797010353-58b0` is the version named in the run charter and in `goal-allocation-edit.md`, same 180-board set); R1 = goals, R2 = starter; every board has a light twin, dark is the default). Boards are named by the vendored page stems below; the 32 T-GS30 boards are named in `docs/design/specs/goal-allocation-edit.md`.
 - Design system: Rising Dough — Sourdough (`docs/design/system/`)
 - Brief: `docs/design/gamification-brief.md` · text inputs: `docs/design/rising-dough-goals-starter/COPY-DECK.md`, `MOTION-SPEC.md` (vendored 2026-11-19, ADR-0129, historical: the HTML there is NOT the build input, see Builder rules)
 - Package: `docs/design/goals-starter/` (kind: extension, base: `rising-dough-frontend`)
-- Issue: #313 (T-GS31, plan #163) · Requirements: `docs/requirements.md` §12 (§12.1 goals G1.1-G1.12, the bakery shelf rule G1.13 (S1.7 in the text until the requirements task renumbers it), §12.2 starter S1.x)
+- Issue: #313 (T-GS31, plan #163) · Requirements: `docs/requirements.md` §12 (§12.1 goals G1.1-G1.13 (G1.13 bakery shelf), §12.2 starter S1.x)
 - Agreed with the operator: canvas R1 and R2 agreed 2026-11-19 (ADR-0129); T-GS30 boards 2026-12-11. Approval of this spec: the reviewer agent against the agreed canvas (T-MT32 #513, R1). A board the canvas does not draw goes to the designer as a change request, not to the builder.
 
 Where this spec and the canvas disagree, the canvas wins and the builder records a deviation ([ADR-0155](../../adr/0155-designer-skill-handoff-builder-and-package-template.md) §2). The spec author worked from the vendored folder (text-identical copy of the canvas boards), so the builder reads the canvas itself for geometry.
@@ -29,11 +29,11 @@ Where this spec and the canvas disagree, the canvas wins and the builder records
 - **Every control wired or inert.** Controls link to the page named in Behaviour; a control the canvas draws as a sample or disabled carries `data-handoff-inert="<reason>"`.
 - **Reference pages are samples**: specimen groups carry `data-handoff-inert="specimen"`.
 - Idle loops are opacity-only cell blinking (MOTION-SPEC); `prefers-reduced-motion` shows the stills as drawn.
-- Pages are 1440 and 390 (and 320 where the canvas draws it); no horizontal scroll at 320. Breakpoint 768 px (menus and dialogs become sheets below).
+- Pages are 1440 and 390 (and 320 for stems `plan-goals`, `goal-laptop`, `goal-new`, `goal-allocate`, `accounts`, `today`, `starter-drawer`, `settings-preferences` (each `.p320.dc.html` and `.p320.light.dc.html`, 16 boards), each held by its package page at 1440, 390 and 320); no horizontal scroll at 320. Breakpoint 768 px (menus and dialogs become sheets below).
 
 ## Screens and states
 
-Package path `pages/<area>/<screen>[--<state>].html`. "Canvas stem" is the vendored page name (dark `<stem>.html`, light `<stem>.light.html`). Canvas boards are 1440 and 390, plus 320 where drawn. 31 screens.
+Package path `pages/<area>/<screen>[--<state>].html`. "Canvas stem" is the vendored page name (dark `<stem>.html`, light `<stem>.light.html`). Canvas boards are 1440 and 390, plus 320 for the 8 stems listed in Builder rules. 31 screens.
 
 ### Slice T-GS32 — goals list and detail (#314)
 
@@ -64,7 +64,7 @@ Package path `pages/<area>/<screen>[--<state>].html`. "Canvas stem" is the vendo
 | `pages/accounts/allocated.html` | `accounts` | allocated / free columns once anything is allocated |
 | `pages/accounts/over-allocated.html` | `accounts-over-allocated` | `over-allocated by X`, goals flagged unbacked |
 
-T-GS30 boards (canvas version `1797010353-58b0`; spec `docs/design/specs/goal-allocation-edit.md`; all slice T-GS33; 8 stems x 4 files = 32 boards: `<stem>.dc.html`, `.light.dc.html`, `.p390.dc.html`, `.p390.light.dc.html`; each package page holds dark and light, 1440 and 390):
+T-GS30 boards (canvas versions `1797017673-084f` live, `1797010353-58b0` in the charter; spec `docs/design/specs/goal-allocation-edit.md`; all slice T-GS33; 8 stems x 4 files = 32 boards: `<stem>.dc.html`, `.light.dc.html`, `.p390.dc.html`, `.p390.light.dc.html`; each package page holds dark and light, 1440 and 390):
 
 | Page | Artboard stem |
 |---|---|
@@ -182,5 +182,4 @@ No deviation widens the 0.1 % parity tolerance.
 
 ## Open questions
 
-- 320 px boards: which states the canvas draws at 320 is read from the canvas by the builder; a state without a 320 board uses the 390 board and must not scroll at 320.
-- G1.13 numbering in `requirements.md` (currently S1.7) is for the requirements task, not this package.
+- 320 px boards: drawn for stems `plan-goals`, `goal-laptop`, `goal-new`, `goal-allocate`, `accounts`, `today`, `starter-drawer`, `settings-preferences` (each `.p320.dc.html` and `.p320.light.dc.html`, 16 boards). Every other stem uses its 390 board at 320 and must not scroll horizontally.
