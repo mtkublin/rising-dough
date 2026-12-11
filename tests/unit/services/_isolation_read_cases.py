@@ -713,6 +713,8 @@ def _case_afford(conn: sqlite3.Connection, world: World) -> None:
         days_left=19,
         unclamped_per_day_minor=32,
         over_minor=0,
+        exceeds_free_balance=True,  # the other user's only account is overdrawn: nothing free
+        from_goals_minor=1_000,
     )
 
 

@@ -8,7 +8,7 @@ from datetime import date
 from budget_planner.config import Settings
 from budget_planner.domain.goals import GoalKind, NewGoalAllocation
 from budget_planner.repositories import goal_allocations as allocations_repo
-from budget_planner.services import goal_views, goals
+from budget_planner.services import accounts, balance, fx, goal_views, goals
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
@@ -74,3 +74,26 @@ def _case_today_goals(conn: sqlite3.Connection, world: World) -> None:
     own = goal_views.today_goals(conn, OWNER_ID, _TODAY, _SETTINGS)
     assert [v.progress for v in own.goals] == [_OWN_ALLOC]
     assert (own.total_live, own.set_aside_base) == (1, _OWN_ALLOC)
+
+
+@covers("accounts.goal_figures")
+def _case_goal_figures(conn: sqlite3.Connection, world: World) -> None:
+    _seed(conn, world)
+    own = accounts.goal_figures(conn, OWNER_ID)
+    other = accounts.goal_figures(conn, OTHER_ID)
+    assert {a: f.allocated_minor for a, f in own.items()} == {world.owner.account_id: _OWN_ALLOC}
+    assert {a: f.allocated_minor for a, f in other.items()} == {
+        world.other.account_id: _OTHER_ALLOC
+    }
+
+
+@covers("accounts.free_total_base")
+def _case_free_total_base(conn: sqlite3.Connection, world: World) -> None:
+    _seed(conn, world)
+    fx_conv = fx.converter_for(conn, _SETTINGS, _TODAY)
+    own = accounts.free_total_base(conn, OWNER_ID, fx_conv)
+    other = accounts.free_total_base(conn, OTHER_ID, fx_conv)
+    assert own == balance.derive_balance(conn, OWNER_ID, world.owner.account_id) - _OWN_ALLOC
+    # the other user's account is over-allocated: it counts 0, never a negative free
+    assert balance.derive_balance(conn, OTHER_ID, world.other.account_id) < _OTHER_ALLOC
+    assert other == 0

@@ -14,7 +14,7 @@ from datetime import date
 
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goal_progress import envelope_progress, free_balance, reached
+from budget_planner.domain.goal_progress import envelope_progress, reached
 from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind, NewGoalAllocation
 from budget_planner.domain.money import format_money
 from budget_planner.repositories import (
@@ -23,8 +23,7 @@ from budget_planner.repositories import (
     goals as goals_repo,
 )
 from budget_planner.repositories._shared import transaction as db_transaction
-from budget_planner.services import fx
-from budget_planner.services.balance import derive_balance
+from budget_planner.services import accounts as accounts_svc, fx
 from budget_planner.services.goals import owned_goal
 
 
@@ -48,10 +47,6 @@ def _check_target(goal: Goal, account: Account) -> None:
         raise _reject("account", "Only asset accounts can be allocated from")
 
 
-def _allocated_on(conn: sqlite3.Connection, user_id: int, account_id: int) -> int:
-    return sum(a.amount for a in allocations_repo.list_for_account(conn, user_id, account_id))
-
-
 def _held(conn: sqlite3.Connection, user_id: int, goal_id: int, account_id: int) -> int:
     return allocations_repo.sums_by_goal_account(conn, user_id).get((goal_id, account_id), 0)
 
@@ -60,8 +55,9 @@ def _check_free(
     conn: sqlite3.Connection, user_id: int, account: Account, amount: int, *, counted_back: int
 ) -> None:
     """Reject ``amount`` above the account's free balance (``counted_back`` re-added)."""
-    balance = derive_balance(conn, user_id, account.id)
-    free = free_balance(balance, _allocated_on(conn, user_id, account.id) - counted_back)
+    free = (
+        accounts_svc.goal_figures(conn, user_id, account.id)[account.id].free_minor + counted_back
+    )
     if amount > free:
         raise _reject(
             "amount",
