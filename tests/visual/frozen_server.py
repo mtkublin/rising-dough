@@ -22,6 +22,7 @@ import importlib
 import os
 import sys
 from contextlib import nullcontext
+from typing import Any
 
 from budget_planner import clock
 
@@ -54,12 +55,29 @@ class _HandoffTokens:
         return HANDOFF_ONE_TIME_PASSWORD if nbytes == 16 else str(tokens.new_token(nbytes))
 
 
+class _NoStore(dict[str, Any]):
+    """A ``FeedbackCache.fetched`` that remembers nothing."""
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        return None
+
+
 def main() -> None:
     raw = os.environ.get("BUDGET_VISUAL_FROZEN_DATE")
     uvicorn = importlib.import_module("uvicorn")  # not in the pre-commit mypy env
     web_app = importlib.import_module("budget_planner.web.app").app
     deps = importlib.import_module("budget_planner.web.deps")
     web_app.dependency_overrides[deps.get_token_source] = _HandoffTokens
+
+    sink_path = os.environ.get("BUDGET_VISUAL_FEEDBACK_SINK")
+    if sink_path:  # T-FB27: the recording sink the e2e server uses, so the reports page has rows
+        web_app.state.feedback_sink = importlib.import_module("tests.feedback_sink").FileSink(
+            sink_path
+        )
+        # The clock is frozen, so the 3-minute list cache would never expire: a case that rewrites
+        # the sink (list, then empty) would keep seeing the first answer. Cache nothing.
+        services = importlib.import_module("budget_planner.services.feedback")
+        web_app.state.feedback_cache = services.FeedbackCache(fetched=_NoStore())
 
     port = int(sys.argv[1])
     with clock.frozen(frozen_instant(dt.date.fromisoformat(raw))) if raw else nullcontext():

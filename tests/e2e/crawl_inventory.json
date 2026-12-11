@@ -2,8 +2,8 @@
   "/accounts": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -170,9 +170,9 @@
   "/auth/sessions": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
+      "name": "Help",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": ""
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -198,6 +198,12 @@
       "name": "Currency & FX",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -290,8 +296,8 @@
   "/ledger": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -417,8 +423,8 @@
   "/ledger/recently-deleted": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -478,8 +484,8 @@
   "/ledger?view=upcoming": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -788,8 +794,8 @@
   "/plan": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "disclosure",
@@ -978,8 +984,8 @@
   "/plan/rules": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "button",
@@ -1165,8 +1171,8 @@
   "/plan?tab=year": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "disclosure",
@@ -1289,8 +1295,8 @@
   "/settings": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -1334,6 +1340,11 @@
       "kind": "link",
       "name": "Currency & FX",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -1497,12 +1508,152 @@
       "via": "edit"
     }
   ],
+  "/settings/feedback": [
+    {
+      "kind": "button",
+      "name": "Help",
+      "target": "#help-menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Done report ledger \u00b7 actual bug report \u00b7 ledger \u00b7...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report In progress report ledger \u00b7 actual bug report \u00b7 l...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Planned report ledger \u00b7 actual bug report \u00b7 ledge...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Received report ledger \u00b7 actual bug report \u00b7 ledg...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "bug report Wont do report ledger \u00b7 actual bug report \u00b7 ledge...",
+      "target": "/settings/feedback/{id}"
+    },
+    {
+      "kind": "link",
+      "name": "Categories",
+      "target": "/settings?tab=categories"
+    },
+    {
+      "kind": "link",
+      "name": "Currency & FX",
+      "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
+    },
+    {
+      "kind": "link",
+      "name": "Preferences",
+      "target": "/settings?tab=prefs"
+    },
+    {
+      "kind": "link",
+      "name": "Rising Dough",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "Security",
+      "target": "/settings/security"
+    },
+    {
+      "kind": "link",
+      "name": "Users",
+      "target": "/settings/users"
+    },
+    {
+      "kind": "link",
+      "name": "accounts",
+      "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "ledger",
+      "target": "/ledger"
+    },
+    {
+      "kind": "link",
+      "name": "plan",
+      "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "settings",
+      "target": "/settings"
+    },
+    {
+      "kind": "link",
+      "name": "skip to content",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "#main"
+    },
+    {
+      "kind": "link",
+      "name": "today",
+      "target": "/today"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "sign out",
+      "skipped": "ends the crawler's own session",
+      "target": "/auth/logout"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Done report ledger \u00b7 actual bug report \u00b7 ledger \u00b7..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report In progress report ledger \u00b7 actual bug report \u00b7 l..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Planned report ledger \u00b7 actual bug report \u00b7 ledge..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Received report ledger \u00b7 actual bug report \u00b7 ledg..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "bug report Wont do report ledger \u00b7 actual bug report \u00b7 ledge..."
+    }
+  ],
   "/settings/password": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
+      "name": "Help",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": ""
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -1528,6 +1679,12 @@
       "name": "Currency & FX",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -1620,8 +1777,8 @@
   "/settings/security": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -1644,6 +1801,11 @@
       "kind": "link",
       "name": "Currency & FX",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -1727,8 +1889,8 @@
   "/settings/users": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",
@@ -1754,6 +1916,11 @@
       "kind": "link",
       "name": "Currency & FX",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -1894,8 +2061,8 @@
   "/today": [
     {
       "kind": "button",
-      "name": "Keyboard shortcuts",
-      "target": ""
+      "name": "Help",
+      "target": "#help-menu"
     },
     {
       "kind": "hx-get",

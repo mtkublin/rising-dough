@@ -2,6 +2,7 @@
    The shell hosts the dialog in #modal-root, so the page asks the edit route for it on load.
    Context: txn_id. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}dialog.entry{% endblock %}
 {% block title %}Edit transaction · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-panel-section"

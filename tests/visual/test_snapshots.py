@@ -23,14 +23,15 @@ from playwright.sync_api import Browser
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
+from tests.e2e.crawl.seed import seeded_reports, write_sink
 from tests.visual.conftest import FROZEN_DATE
 from tests.visual.handoff import diff_ratio
 from tests.visual.handoff_clicks import click_recipe
 from tests.visual.handoff_openers import opener_url
 from tests.visual.snapshot_routes import (
+    CASE_VIEWPORTS,
     CASES,
     THEME_NAMES,
-    VIEWPORT_NAMES,
     SnapshotCase,
     dialog_route,
 )
@@ -69,7 +70,7 @@ UPDATE_HINT: Final = (
 def _dialog_url(case: SnapshotCase, db_path: Path) -> str | None:
     """Dialog route of the case, ids resolved from the seeded scratch DB (read-only)."""
     if case.dialog_page is None:
-        return None
+        return dialog_route(case)
     if (static := dialog_route(case)) is not None:
         return static
     conn = get_connection(Settings(_env_file=None, database_url=f"sqlite:///{db_path.as_posix()}"))
@@ -112,6 +113,8 @@ def _shoot(
             page.wait_for_selector("#modal-root dialog[open]", timeout=15000)
         elif case.dialog_page and (recipe := click_recipe(case.dialog_page)) is not None:
             recipe(page)  # the key press a user makes (command palette)
+        elif case.recipe is not None:
+            case.recipe(page)  # the clicks of a feedback state (T-FB27)
         # Constructed stylesheet: style-src does not govern the CSSOM, so the page keeps the
         # production nonce-only CSP (add_style_tag injects an inline <style> and is blocked).
         page.evaluate(
@@ -143,8 +146,7 @@ def _shoot(
 
 @pytest.mark.visual
 @pytest.mark.parametrize("theme", THEME_NAMES)
-@pytest.mark.parametrize("viewport_name", VIEWPORT_NAMES)
-@pytest.mark.parametrize("route_name", CASES)
+@pytest.mark.parametrize(("route_name", "viewport_name"), CASE_VIEWPORTS)
 def test_route_snapshot(
     *,
     route_name: str,
@@ -158,6 +160,8 @@ def test_route_snapshot(
     update_baseline: bool,
 ) -> None:
     case = CASES[route_name]
+    if case.reports is not None:  # the recording sink answers the reports pages (T-FB27)
+        write_sink(scratch_db[0], seeded_reports() if case.reports else [])
     baseline = baselines_dir / f"{route_name}.{viewport_name}.{theme}.png"
     missing = not update_baseline and not baseline.exists()
     if missing and not os.environ.get("CI"):

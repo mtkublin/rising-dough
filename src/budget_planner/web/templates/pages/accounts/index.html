@@ -3,6 +3,7 @@
    The dialogs (dialog-account, dialog-delete, dialog-reconcile) open in #modal-root (T-UR08b);
    the panel refetches itself on balance-stale so a deleted account's row drops out. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}accounts.list{% endblock %}
 {% block title %}Accounts · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-hero"

@@ -15,7 +15,7 @@
   <span class="rd-auth__spacer"></span>
 {% endblock %}
 {% block form %}
-  <h1 class="rd-auth__title">Create the first account</h1>
+  <h1 data-snapshot-keep class="rd-auth__title">Create the first account</h1>
   <p class="rd-auth__lede">Only shown while the app has no users. You’ll be its admin.</p>
   {% if alert %}<div class="rd-alert" role="alert" id="form-alert">▲ {{ alert }}</div>{% endif %}
   <form class="rd-form" method="post" action="/setup">

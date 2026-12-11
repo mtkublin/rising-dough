@@ -4,6 +4,8 @@
 # via the IAM API. Fails the run, and opens/updates one issue, when any key
 # expires in fewer than 30 days. Rotation: docs/reference/runbooks/key-rotation.md.
 #
+# T-FB07: also checks the feedback PAT through the repo variable FEEDBACK_TOKEN_EXPIRES_AT (fails when unset).
+#
 # Environment `prod-plan` secrets used: SCW_SECRET_KEY, SCW_DEFAULT_ORG_ID.
 
 name: Key expiry
@@ -35,6 +37,8 @@ jobs:
     env:
       SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
       SCW_ORG_ID: ${{ secrets.SCW_DEFAULT_ORG_ID }}
+      # T-FB07: expiry date (ISO 8601) of the feedback GitHub PAT; the token itself never reaches this workflow.
+      FEEDBACK_TOKEN_EXPIRES_AT: ${{ vars.FEEDBACK_TOKEN_EXPIRES_AT }}
       WARN_DAYS: ${{ inputs.warn_days || '30' }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -73,19 +77,37 @@ jobs:
               expiry = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
               days = (expiry - now).days
               rows.append((days, key["access_key"], key.get("description", ""), raw))
+
+          bad = []
+          pat_raw = os.environ.get("FEEDBACK_TOKEN_EXPIRES_AT", "").strip()
+          try:
+              pat_expiry = dt.datetime.fromisoformat(pat_raw.replace("Z", "+00:00"))
+              if pat_expiry.tzinfo is None:
+                  pat_expiry = pat_expiry.replace(tzinfo=dt.timezone.utc)
+              rows.append(
+                  ((pat_expiry - now).days, "FEEDBACK_GITHUB_TOKEN", "feedback GitHub PAT", pat_raw)
+              )
+          except ValueError:
+              bad.append(
+                  "repo variable `FEEDBACK_TOKEN_EXPIRES_AT` is unset or not an ISO 8601 date: "
+                  f"{pat_raw!r}"
+              )
           rows.sort()
 
           for days, access_key, desc, raw in rows:
               print(f"{days:5d} d  {access_key}  {raw}  {desc}")
 
           expiring = [r for r in rows if r[0] < warn_days]
-          if not expiring:
+          for problem in bad:
+              print(f"FAIL: {problem}")
+          if not expiring and not bad:
               print(f"OK: no key expires within {warn_days} days ({len(rows)} keys with expiry)")
               sys.exit(0)
 
           lines = [f"- `{a}` expires {raw} ({d} d): {desc}" for d, a, desc, raw in expiring]
+          lines += [f"- {problem}" for problem in bad]
           body = (
-              f"Scaleway IAM API keys expiring in fewer than {warn_days} days:\n\n"
+              f"Keys expiring in fewer than {warn_days} days (Scaleway IAM API keys, feedback PAT) or missing expiry data:\n\n"
               + "\n".join(lines)
               + "\n\nRotate per `docs/reference/runbooks/key-rotation.md` "
               "(section: expiry alert). Auto-opened by the Key expiry workflow."
@@ -100,6 +122,6 @@ jobs:
               subprocess.run(["gh", "issue", "comment", found, "--body", body], check=True)
           else:
               subprocess.run(["gh", "issue", "create", "--title", title, "--body", body], check=True)
-          print("FAIL: keys expiring soon:", ", ".join(r[1] for r in expiring))
+          print("FAIL: keys expiring soon or unchecked:", ", ".join([r[1] for r in expiring] + bad))
           sys.exit(1)
           PY

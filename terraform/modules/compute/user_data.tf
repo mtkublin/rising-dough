@@ -33,6 +33,8 @@ locals {
     admin_email            = var.admin_email
     setup_token_hash       = var.setup_token_hash
     mail_secret_key        = var.mail_secret_key
+    feedback_github_token  = var.feedback_github_token
+    feedback_marker_key    = var.feedback_marker_key
     mail_project_id        = var.mail_project_id
     mail_from              = var.mail_from
     admin_initial_password = var.admin_password

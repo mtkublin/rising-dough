@@ -16,7 +16,10 @@
             hx-target="closest tr"
             hx-swap="outerHTML">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-        <button type="submit" class="rd-btn" aria-label="{{ row.button_label }}">sign out</button>
+        <button type="submit"
+                class="rd-btn"
+                data-snapshot-mask
+                aria-label="{{ row.button_label }}">sign out</button>
       </form>
     {% endif %}
   </td>

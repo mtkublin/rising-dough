@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-view="ledger.actual">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Feedback · bug report · Rising Dough</title>
+<link rel="icon" href="../../../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../rising-dough-frontend/static/css/main.css">
+<link rel="stylesheet" href="../../static/css/feedback.css">
+<script src="../../../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/shortcuts.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/toast.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/theme-switch.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/stand-in.js"></script>
+<script defer src="../../static/js/feedback.js"></script>
+</head>
+<body class="rd-app fb-board">
+<!-- icon sprite: inline copy of static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false">
+  
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<a class="rd-skip" href="#main">skip to content</a>
+<div class="rd-frame" data-handoff-inert="page behind the open dialog">
+<header class="rd-topbar">
+<div class="rd-topbar__start">
+<a class="rd-brand" href="../../../rising-dough-frontend/pages/today.html">Rising Dough</a>
+<nav class="rd-mainnav" aria-label="Main"><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/today.html" aria-keyshortcuts="g o">today</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/ledger/actual.html" aria-keyshortcuts="g l" aria-current="page">ledger</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/plan/budget.html" aria-keyshortcuts="g p">plan</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/accounts.html" aria-keyshortcuts="g a">accounts</a></nav>
+</div>
+<div class="rd-topbar__actions">
+<a class="rd-btn rd-btn--primary rd-topbar__new" href="../../../rising-dough-frontend/pages/overlays/new-entry--happened.html" data-js="new-entry" aria-keyshortcuts="n">[ new entry ]</a>
+<span class="rd-help"><button type="button" class="rd-btn rd-btn--icon rd-topbar__help" aria-label="Help" aria-haspopup="menu" aria-expanded="false" aria-controls="help-menu" aria-keyshortcuts="?" data-js="help-menu">?</button>
+<div class="rd-help__menu" id="help-menu" role="menu" aria-label="Help" hidden><a class="rd-menu__item" role="menuitem" href="#shortcuts" data-js="shortcuts-open"><span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd></a><a class="rd-menu__item" role="menuitem" href="bug-empty.html" data-js="feedback-open" aria-keyshortcuts="f"><span>send feedback</span><kbd class="rd-kbd">f</kbd></a><a class="rd-menu__item" role="menuitem" href="reports.html"><span>your reports</span></a></div></span>
+<a class="rd-topbar__link rd-topbar__link--muted" href="../../../rising-dough-frontend/pages/settings/categories.html" aria-keyshortcuts="g s">settings</a>
+<form class="rd-topbar__form" method="post" action="#" data-demo-next="../../../rising-dough-frontend/pages/auth/login.html"><button type="submit" class="rd-topbar__link rd-topbar__link--outline" name="sign_out" value="1">sign out</button></form>
+</div>
+</header><div id="flash-region" class="rd-flash-region"></div>
+<main id="main" class="rd-main">
+<section class="rd-hero" aria-labelledby="hero-label">
+<div class="rd-hero__body">
+<h1 class="rd-hero__label" id="hero-label">spent this period</h1>
+<p class="rd-hero__figure-row"><span class="rd-hero__figure" data-digits="6" data-marks="2" data-signs="0">5,014.55</span><span class="rd-hero__unit">PLN</span></p>
+</div>
+</section>
+<section class="rd-panel rd-ledger-panel" aria-label="Transactions">
+<div class="rd-ledger-head"><nav class="rd-tabs" aria-label="Ledger view"><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/ledger/actual.html" aria-current="page">actual<span class="u-hide-below-md">&nbsp;616</span></a><a class="rd-tabs__tab" href="#planned">planned<span class="u-hide-below-md">&nbsp;3</span></a><a class="rd-tabs__tab" href="#recurring">recurring<span class="u-hide-below-md">&nbsp;27</span></a></nav></div>
+<div class="fb-phone-rows u-hide-from-md"><div class="fb-day"><span>SAT 31 OCT</span><span>NET −35.50</span></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Takeaway</span><span class="rd-amount">−35.50 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="orange">Takeaway</span></div></div><div class="fb-day"><span>FRI 30 OCT</span><span>NET −248.27</span></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Nights Out</span><span class="rd-amount">−63.12 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="aqua">Nights Out</span></div></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Big Purchases</span><span class="rd-amount">−48.96 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="cyan">Big Purchases</span></div></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Takeaway</span><span class="rd-amount">−105.09 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="orange">Takeaway</span></div></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Zakupy spożywcze · Żabka</span><span class="rd-amount">−7.41 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="lime">Groceries</span></div></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Entertainment</span><span class="rd-amount">−23.69 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Checking</span><span class="rd-chip" data-color="silver">Entertainment</span></div></div><div class="fb-day"><span>THU 29 OCT</span><span>NET −140.11</span></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Reconciliation</span><span class="rd-amount">−14.72 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Cash Wallet</span><span class="rd-chip" data-color="grey">Reconciliation</span></div></div><div class="fb-prow"><div class="fb-prow__top"><span class="fb-prow__name">Health &amp; Beauty</span><span class="rd-amount">−134.96 <span class="rd-amount__cur">PLN</span></span></div><div class="fb-prow__meta"><span>Credit Card</span><span class="rd-chip" data-color="pink">Health &amp; Beauty</span></div></div></div>
+<div class="rd-table-scroll u-hide-below-md"><table class="rd-ledger rd-ledger--actual" style="--ledger-cols:minmax(220px,2fr) minmax(160px,1.2fr) 170px 44px">
+<caption class="u-visually-hidden">Transactions, 29 to 31 October 2026</caption>
+<thead><tr class="rd-row rd-row--head"><th scope="col">DESCRIPTION · ACCOUNT</th><th scope="col">CATEGORY</th><th scope="col" class="rd-row__amount">AMOUNT</th><th scope="col"><span class="u-visually-hidden">Actions</span></th></tr></thead>
+<tbody>
+<tr class="rd-row rd-row--day"><th scope="rowgroup" colspan="3" class="rd-row__day">SAT 31 OCT</th><td class="rd-row__net">NET −35.50</td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Takeaway</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="orange">Takeaway</span></td><td class="rd-row__amount"><span class="rd-amount">−35.50 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--day"><th scope="rowgroup" colspan="3" class="rd-row__day">FRI 30 OCT</th><td class="rd-row__net">NET −248.27</td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Nights Out</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="aqua">Nights Out</span></td><td class="rd-row__amount"><span class="rd-amount">−63.12 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Big Purchases</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="cyan">Big Purchases</span></td><td class="rd-row__amount"><span class="rd-amount">−48.96 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Takeaway</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="orange">Takeaway</span></td><td class="rd-row__amount"><span class="rd-amount">−105.09 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Zakupy spożywcze · Żabka</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="lime">Groceries</span></td><td class="rd-row__amount"><span class="rd-amount">−7.41 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Entertainment</span><span class="rd-row__sub">Checking</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="silver">Entertainment</span></td><td class="rd-row__amount"><span class="rd-amount">−23.69 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--day"><th scope="rowgroup" colspan="3" class="rd-row__day">THU 29 OCT</th><td class="rd-row__net">NET −140.11</td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Reconciliation</span><span class="rd-row__sub">Cash Wallet</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="grey">Reconciliation</span></td><td class="rd-row__amount"><span class="rd-amount">−14.72 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+<tr class="rd-row rd-row--tx"><td class="rd-row__desc"><span class="rd-row__title">Health &amp; Beauty</span><span class="rd-row__sub">Credit Card</span></td><td class="rd-row__cat"><span class="rd-chip" data-color="pink">Health &amp; Beauty</span></td><td class="rd-row__amount"><span class="rd-amount">−134.96 <span class="rd-amount__cur">PLN</span></span></td><td class="rd-row__actions"><span class="rd-btn rd-btn--icon" aria-hidden="true"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-more"></use></svg></span></td></tr>
+</tbody></table></div>
+<p class="rd-caption fb-more">page 1 · <a class="rd-link" href="../../../rising-dough-frontend/pages/ledger/recently-deleted.html">recently deleted →</a></p>
+</section>
+</main>
+</div>
+<nav class="rd-tabbar" aria-label="Main, phone"><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/today.html">today</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/ledger/actual.html" aria-current="page">ledger</a><a class="rd-tabbar__new" href="../../../rising-dough-frontend/pages/overlays/new-entry--phone-sheet.html" aria-label="New entry">+</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/plan/budget.html">plan</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/accounts.html">accounts</a></nav>
+<dialog class="rd-dialog rd-help-sheet" id="help-sheet" aria-labelledby="help-h">
+<div class="rd-help-sheet__body"><div class="rd-help-sheet__grip" aria-hidden="true"></div>
+<div class="rd-help-sheet__head"><h2 id="help-h" class="rd-caption">HELP</h2><button type="button" class="rd-btn rd-btn--icon rd-btn--icon-outline" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+<div class="rd-menu--sheet" role="menu" aria-labelledby="help-h"><a class="rd-menu__item" role="menuitem" href="#shortcuts" data-js="shortcuts-open"><span>keyboard shortcuts</span></a><a class="rd-menu__item" role="menuitem" href="bug-empty.html" data-js="feedback-open"><span>send feedback</span></a><a class="rd-menu__item" role="menuitem" href="reports.html"><span>your reports</span></a></div>
+<span class="rd-help-sheet__later" aria-hidden="true">guide rows go here later</span></div>
+</dialog>
+<div id="modal-root">
+<dialog class="rd-dialog rd-fb-dialog" id="feedback" aria-labelledby="fb-h" data-js="fb-modal" data-fb-focus="title" data-fb-home="entry.html" data-fb-sent="sent.html" data-fb-where="ledger · actual">
+<header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="fb-h">send feedback</h2><button type="button" class="rd-dialog__close" aria-label="Close" data-js="fb-close">✕</button></div></header>
+<form class="rd-dialog__body rd-sheet-form" method="post" action="#" data-fb-post="POST /feedback (urlencoded, CSRF token)" novalidate>
+<input type="hidden" name="view" value="ledger.actual"><input type="hidden" name="path" value="/ledger"><input type="hidden" name="theme" value=""><input type="hidden" name="viewport" value=""><input type="hidden" name="locale" value="en-GB"><input type="hidden" name="time_zone" value="Europe/Warsaw">
+<div class="rd-sheet-form__fields">
+<fieldset class="rd-field"><legend class="u-visually-hidden">type</legend><div class="rd-fb-type"><label class="rd-fb-type__opt is-on"><input type="radio" name="type" value="bug" checked>bug report</label><label class="rd-fb-type__opt"><input type="radio" name="type" value="feature">feature request</label></div></fieldset>
+<div class="rd-field"><label class="rd-field__label" for="fb-title">title</label><span class="rd-input is-focus"><input class="rd-input__control" id="fb-title" name="title" maxlength="120" required value="" placeholder="e.g. Budget bar doesn’t move after an edit" autocomplete="off" aria-describedby="fb-title-err"></span><p class="rd-field__error" id="fb-title-err" hidden></p></div>
+<div class="rd-field"><label class="rd-field__label" for="fb-where">where</label><span class="rd-input"><input class="rd-input__control" id="fb-where" name="location" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fb-where-lb" value="ledger · actual" autocomplete="off"><span class="rd-fb-where__caret" aria-hidden="true">▾</span></span><ul id="fb-where-lb" class="rd-listbox" role="listbox" aria-label="Places in the app" hidden></ul><p class="rd-field__error" id="fb-where-err" hidden></p></div>
+<div class="rd-field"><label class="rd-field__label" for="fb-desc">details</label><textarea class="rd-textarea rd-fb-textarea" id="fb-desc" name="description" rows="5" maxlength="4000" required aria-describedby="fb-public fb-desc-err" placeholder="What you did, what you expected, and what happened instead."></textarea><p class="rd-field__error" id="fb-desc-err" hidden></p></div>
+<p class="rd-fb-public" id="fb-public">Title and details are posted as a public GitHub issue. Your e-mail and name are not.</p>
+<div class="rd-fb-attach"><label class="rd-fb-attach__opt" for="fb-attach"><input class="rd-check" id="fb-attach" type="checkbox" name="attach_page" value="1" aria-describedby="fb-attach-hint">attach this page</label><p class="rd-fb-hint" id="fb-attach-hint">Amounts, names and notes are masked. The page layout goes public with your report.</p></div>
+<div class="rd-flash rd-flash--error rd-fb-alert" role="alert" hidden><span>▲ Couldn’t send. Your report is still here.</span><button type="button" class="rd-flash__action" data-js="fb-retry">retry</button></div>
+</div>
+<div class="rd-sheet-form__foot"><div class="rd-dialog__actions"><button type="submit" class="rd-btn rd-btn--primary rd-btn--lg" data-js="fb-send">[ send ]</button></div></div>
+</form>
+</dialog>
+<dialog class="rd-dialog rd-dialog--confirm rd-fb-confirm" id="fb-discard" role="alertdialog" aria-labelledby="fb-dc-h" aria-describedby="fb-dc-d" data-js="fb-confirm">
+<div class="rd-dialog__confirm"><h2 class="rd-dialog__confirm-title" id="fb-dc-h">Discard this report?</h2><p class="rd-dialog__text" id="fb-dc-d">What you wrote will be lost.</p>
+<div class="rd-dialog__actions"><a class="rd-btn rd-btn--lg rd-btn--danger" href="entry.html">discard</a><button type="button" class="rd-btn rd-btn--lg" data-js="fb-keep" data-fb-default>keep writing</button></div></div>
+</dialog>
+<dialog class="rd-dialog rd-fb-wheresheet" id="fb-where-sheet" aria-label="Where in the app">
+<div class="rd-fb-wheresheet__body"><div class="rd-fb-wheresheet__grip" aria-hidden="true"></div>
+<div class="rd-field"><label class="rd-field__label" for="fb-where-q">where in the app</label><span class="rd-input is-focus"><span class="rd-muted" aria-hidden="true">⌕</span><input class="rd-input__control" id="fb-where-q" role="combobox" aria-expanded="true" aria-controls="fb-where-lb-sheet" autocomplete="off" value=""></span></div>
+<ul id="fb-where-lb-sheet" class="rd-listbox" role="listbox" aria-label="Places in the app"></ul>
+<button type="button" class="rd-btn rd-btn--quiet rd-btn--block rd-btn--lg rd-fb-wheresheet__cancel" data-js="fb-where-cancel">cancel</button></div>
+</dialog>
+</div>
+<div id="drawer-root"></div>
+<div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
+<dialog class="rd-dialog" id="shortcuts" aria-labelledby="shortcuts-title" data-js="shortcuts">
+<header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="shortcuts-title">keyboard shortcuts</h2><button type="button" class="rd-dialog__close" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div></header>
+<div class="rd-dialog__body"><dl class="rd-keys"><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">o</kbd></dt><dd>Go to Today</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">l</kbd></dt><dd>Go to Ledger</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">p</kbd></dt><dd>Go to Plan</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">a</kbd></dt><dd>Go to Accounts</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">s</kbd></dt><dd>Open Settings</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">n</kbd></dt><dd>New entry</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">f</kbd></dt><dd>Send feedback</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">/</kbd></dt><dd>Focus the page’s search or filter</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">[</kbd><kbd class="rd-key">]</kbd></dt><dd>Cycle ledger tabs</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">?</kbd></dt><dd>Open this cheatsheet</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">⌘ K / Ctrl K</kbd></dt><dd>Open command palette</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">Esc</kbd></dt><dd>Close the topmost overlay</dd></div></dl></div>
+</dialog>
+</body>
+</html>

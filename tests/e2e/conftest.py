@@ -32,6 +32,7 @@ from budget_planner.web.middleware.csrf import (
 )
 from tests.auth_support import TEST_EMAIL, TEST_PASSWORD, seed_login_user
 from tests.e2e import ui_actions
+from tests.e2e.crawl.seed import FEEDBACK_MARKER_KEY, sink_file
 from tests.e2e.mockup_target import journey, mockup_base_url, target  # noqa: F401
 from tests.e2e.sharding import assign_nodes_to_shards, parse_shard_env
 
@@ -191,22 +192,16 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
     # double-submit flow. ``env=dev`` suppresses the ``Secure`` flag.
     # (Also silences the dev cookie_secret warning in the child process.)
     env["BUDGET_ENV"] = "dev"
+    env["PYTHONPATH"] = str(
+        Path(__file__).resolve().parents[2]
+    )  # the child imports tests.feedback_sink
+    env["BUDGET_FEEDBACK_ENABLED"] = "1"
+    env["BUDGET_FEEDBACK_MARKER_KEY"] = FEEDBACK_MARKER_KEY
     # Well-known dev value used only by the e2e subprocess.
     env["BUDGET_COOKIE_SECRET"] = "e2e-dev-cookie-secret-not-a-real-secret"  # noqa: S105  # pragma: allowlist secret
 
     proc = subprocess.Popen(  # noqa: S603
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "budget_planner.web.app:app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--log-level",
-            "warning",
-        ],
+        [sys.executable, "-c", _SERVER_WITH_SINK, str(sink_file(db_path)), str(port)],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -222,6 +217,19 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
         except subprocess.TimeoutExpired:
             proc.kill()
 
+
+# The server child (T-FB26): the real app with the feedback sink swapped for a recording one that
+# keeps its state in a JSON file, so the test process can read what was filed and seed the reports
+# a tracker would already hold. Same ``IssueSummary`` rows the GitHub sink would answer.
+_SERVER_WITH_SINK = """
+import sys
+import uvicorn
+from budget_planner.web.app import app
+from tests.feedback_sink import FileSink
+
+app.state.feedback_sink = FileSink(sys.argv[1])
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[2]), log_level="warning")
+"""
 
 _CSP_CONSOLE = re.compile(r"Content Security Policy")
 

@@ -505,6 +505,20 @@ variable "mail_secret_key" {
   sensitive   = true
 }
 
+variable "feedback_github_token" {
+  description = "Fine-grained GitHub PAT the app files feedback issues with (T-FB07). Prod only (GitHub prod env FEEDBACK_GITHUB_TOKEN). Empty = no feedback env rendered, the feature stays off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "feedback_marker_key" {
+  description = "HMAC key of the feedback reporter marker (T-FB07). Prod only (GitHub prod env FEEDBACK_MARKER_KEY). Rendered only together with the token; rotating it hides older reports."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "mail_from" {
   description = "Sender address of invite email (ADR-0171: noreply@<domain>)."
   type        = string

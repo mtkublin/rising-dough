@@ -27,6 +27,7 @@ from budget_planner.db.connection import get_connection
 from budget_planner.db.migrate import apply_migrations
 from budget_planner.web.auth_cookies import SESSION_DEV_COOKIE_NAME
 from tests.auth_support import issue_session, seed_login_user
+from tests.e2e.crawl.seed import FEEDBACK_MARKER_KEY, sink_file as feedback_sink_file
 from tests.visual.frozen_server import HANDOFF_FIXTURE_DATE
 from tests.visual.handoff_seed import build_seed
 
@@ -149,7 +150,16 @@ def serve_db(db_path: Path, extra_env: Mapping[str, str] | None = None) -> Itera
 @pytest.fixture(scope="module")
 def live_server(scratch_db: tuple[Path, str]) -> Iterator[str]:
     """The module's server: handoff seed for test_snapshots.py, demo copy otherwise."""
-    with serve_db(scratch_db[0]) as base:
+    db_path = scratch_db[0]
+    # Feedback on, with the recording sink beside the DB (T-FB27): ``test_snapshots`` writes its
+    # reports before each settings/feedback case. Other modules never open those pages.
+    feedback_env = {
+        "BUDGET_FEEDBACK_ENABLED": "1",
+        "BUDGET_FEEDBACK_MARKER_KEY": FEEDBACK_MARKER_KEY,
+        "BUDGET_VISUAL_FEEDBACK_SINK": feedback_sink_file(db_path).as_posix(),
+        "PYTHONPATH": str(REPO_ROOT),
+    }
+    with serve_db(db_path, feedback_env) as base:
         yield base
 
 

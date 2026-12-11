@@ -15,7 +15,7 @@ from datetime import date
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal
 
-from budget_planner.domain import category_colors
+from budget_planner.domain import category_colors, feedback as feedback_domain, limits
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
@@ -606,3 +606,75 @@ def category_usage_text(usage: CategoryUsage) -> str | None:
         f"{rules} {'rule' if rules == 1 else 'rules'}" if rules else "",
     ]
     return " · ".join(p for p in parts if p) or None
+
+
+# --- T-FB21: the global feedback dialog (requirements 17, ADR-0182) ---------------------------
+
+_NOTICE_PUBLIC: Final = (
+    "Title and details are posted as a public GitHub issue. Your e-mail and name are not."
+)
+_NOTICE_PRIVATE: Final = (
+    "Title and details go to the developers as a GitHub issue. Your e-mail and name are not sent."
+)
+_HINT_PUBLIC: Final = (
+    "Amounts, names and notes are masked. The page layout goes public with your report."
+)
+_HINT_PRIVATE: Final = (
+    "Amounts, names and notes are masked. The page layout goes to the developers with your report."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackWhereOption:
+    """One shipped location in the where list."""
+
+    key: str
+    label: str
+    selected: bool
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackWhereGroup:
+    """A group heading and its options, in registry order."""
+
+    title: str
+    options: tuple[FeedbackWhereOption, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackDialogView:
+    """What ``fragments/dialogs/feedback.html`` prints; no logic left in the template."""
+
+    where_key: str
+    where_label: str
+    groups: tuple[FeedbackWhereGroup, ...]
+    public_notice: str
+    attach_hint: str
+    title_max: int
+    details_max: int
+
+
+def feedback_dialog(selected: str, *, repo_public: bool) -> FeedbackDialogView:
+    """Dialog values: shipped locations grouped, ``selected`` (the page's data-view) preselected.
+
+    An unknown or unshipped ``selected`` falls back to ``app.other``.
+    """
+    shipped = tuple(loc for loc in feedback_domain.LOCATIONS if loc.shipped)
+    key = selected if any(loc.key == selected for loc in shipped) else "app.other"
+    groups: dict[str, list[FeedbackWhereOption]] = {}
+    label = ""
+    for loc in shipped:
+        groups.setdefault(loc.group, []).append(
+            FeedbackWhereOption(loc.key, loc.label, selected=loc.key == key)
+        )
+        if loc.key == key:
+            label = loc.label
+    return FeedbackDialogView(
+        where_key=key,
+        where_label=label,
+        groups=tuple(FeedbackWhereGroup(g, tuple(opts)) for g, opts in groups.items()),
+        public_notice=_NOTICE_PUBLIC if repo_public else _NOTICE_PRIVATE,
+        attach_hint=_HINT_PUBLIC if repo_public else _HINT_PRIVATE,
+        title_max=limits.FEEDBACK_TITLE_MAX,
+        details_max=limits.FEEDBACK_DETAILS_MAX,
+    )

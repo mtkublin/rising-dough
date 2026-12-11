@@ -2,6 +2,7 @@
    Context: budget (view_models.BudgetView), period (view_models.BudgetPeriod), header
    (PlanHeader, for the table caption), year, month, base_ccy. Rendered by GET /plan?tab=budget. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.budget{% endblock %}
 {% block title %}Plan · budget · Rising Dough{% endblock %}
 {% block main %}
   {# A saved or removed override (budget row menu, override dialog) sends budget-stale: reload #main. #}

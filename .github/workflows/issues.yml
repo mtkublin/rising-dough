@@ -19,7 +19,9 @@ jobs:
   dor:
     # A status change only matters for Todo (category `planned`, id 3), never matched by name.
     # Unlabeled only matters for needs-triage (re-check once it is removed, T-FB09).
+    # A needs-triage report (T-FB09) starts no runner at all; the in-step check stays as a fallback.
     if: >-
+      !contains(github.event.issue.labels.*.name, 'needs-triage') &&
       (github.event.action != 'status_changed' || github.event.status.category == 'planned') &&
       (github.event.action != 'unlabeled' || github.event.label.name == 'needs-triage')
     runs-on: ubuntu-latest

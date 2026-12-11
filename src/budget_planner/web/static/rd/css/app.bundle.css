@@ -2645,6 +2645,758 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 }
 
+/* components/feedback-report.css */
+@layer components {
+/* Feedback report dialog and phone sheet (T-FB21, ADR-0182, spec docs/design/specs/feedback.md).
+   Dialog from 768 px, bottom sheet below. Tokens only; the flash and toast live in feedback.css.
+   State is carried by attributes (aria-invalid, :disabled, :checked), not by is-* classes. */
+
+/* ── dialog frame ── */
+.rd-fb-dialog {
+  margin-block: var(--space-10) auto;
+}
+
+.rd-fb-dialog .rd-dialog__band {
+  padding-block-end: var(--space-9);
+}
+
+.rd-fb-dialog .rd-dialog__close {
+  font-size: var(--font-size-heading);
+}
+
+@media (width >= 48rem) {
+  .rd-fb-dialog {
+    width: var(--size-dialog);
+  }
+}
+
+.rd-sheet-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rd-sheet-form__foot .rd-dialog__actions {
+  padding-top: var(--space-1);
+}
+
+.rd-fb-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ── type: a radio group drawn as two pills; one tab stop, arrows switch ── */
+.rd-fb-type {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rd-fb-type__opt {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: var(--size-control);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rd-fb-type__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rd-fb-type__opt:focus-within {
+  outline: var(--border-width-focus) solid var(--color-ink);
+  outline-offset: var(--focus-offset);
+}
+
+.rd-fb-type__opt:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ── title, where, details ── */
+.rd-fb-dialog .rd-field {
+  flex: none;
+}
+
+.rd-fb-dialog .rd-field__label {
+  line-height: var(--line-height-heading);
+}
+
+.rd-fb-dialog .rd-field__error {
+  line-height: var(--line-height-data);
+}
+
+.rd-fb-dialog .rd-input:has(:focus-visible),
+.rd-fb-wheresheet .rd-input:has(:focus-visible) {
+  outline: none;
+}
+
+.rd-fb-dialog .rd-input__control {
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-relaxed);
+}
+
+.rd-fb-textarea {
+  display: block;
+  width: 100%;
+  height: 132px;
+  padding: var(--space-3-5) var(--space-5);
+  border-radius: var(--radius-period);
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-relaxed);
+  resize: none;
+}
+
+.rd-fb-textarea:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+}
+
+.rd-fb-dialog [aria-busy="true"] .rd-input,
+.rd-fb-dialog [aria-busy="true"] .rd-fb-textarea {
+  opacity: 0.6;
+}
+
+.rd-fb-dialog .rd-field:has(:disabled) .rd-input,
+.rd-fb-dialog .rd-field:has(:disabled) .rd-fb-textarea {
+  opacity: 0.6;
+}
+
+.rd-fb-dialog .rd-field:has([aria-invalid="true"]) .rd-input,
+.rd-fb-dialog .rd-field:has([aria-invalid="true"]) .rd-fb-textarea {
+  border: var(--border-width-strong) solid var(--color-over);
+}
+
+.rd-fb-where__caret {
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-where__tag {
+  padding: var(--space-half) var(--space-2);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  white-space: nowrap;
+}
+
+/* ── where list (the Allocate combobox look) ── */
+.rd-listbox {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-period);
+  background: var(--color-raised);
+  list-style: none;
+}
+
+.rd-listbox[hidden] {
+  display: none;
+}
+
+/* the desktop list floats over the fields below it, so opening or closing it never moves [ send ] */
+.rd-fb-dialog .rd-field:has(> .rd-listbox) {
+  position: relative;
+}
+
+.rd-fb-dialog .rd-listbox {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: var(--z-sticky);
+  max-height: 40dvh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-menu);
+}
+
+.rd-listbox__group {
+  padding: var(--space-2-5) var(--space-4) var(--space-1);
+}
+
+.rd-listbox__empty {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-body);
+  color: var(--color-ink-muted);
+}
+
+.rd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-heading);
+  cursor: pointer;
+}
+
+.rd-option:hover,
+.rd-option[aria-selected="true"] {
+  background: var(--color-rule);
+}
+
+.rd-option[aria-selected="true"] {
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-option mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+/* ── public notice and attach this page ── */
+.rd-fb-public {
+  margin: 0;
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.rd-fb-attach__opt {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control);
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.rd-fb-attach .rd-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 var(--space-3) 0 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+.rd-fb-attach:has(:disabled) .rd-fb-attach__opt {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+.rd-fb-hint {
+  margin: calc(var(--space-1) * -1) 0 0 var(--space-8);
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-fb-hint--error {
+  color: var(--color-over);
+}
+
+.rd-fb-attached {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body);
+}
+
+/* ── send: the one button; [ sending ··· ] ── */
+.rd-fb-sending {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.rd-fb-dots {
+  letter-spacing: var(--letter-spacing-secret);
+}
+
+.rd-fb-alert {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-menu);
+  line-height: var(--line-height-body);
+}
+
+.rd-fb-alert[hidden] {
+  display: none;
+}
+
+.rd-fb-alert > span {
+  flex: 0 1 auto;
+}
+
+.rd-fb-alert .rd-flash__action {
+  height: var(--size-control);
+  margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto;
+  padding: 0 var(--space-4);
+}
+
+.rd-btn--primary[aria-disabled="true"] {
+  border-color: var(--color-now-fill);
+  background: var(--color-now-fill);
+  box-shadow: var(--ring-now);
+  color: var(--color-ink-deep);
+  font-weight: var(--font-weight-medium);
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ── discard confirm ── */
+.rd-fb-confirm {
+  width: var(--size-dialog-sm);
+}
+
+.rd-fb-confirm .rd-dialog__confirm {
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-6) var(--space-6);
+}
+
+.rd-fb-confirm .rd-dialog__actions {
+  padding-top: var(--space-3);
+}
+
+.rd-fb-confirm .rd-btn--danger {
+  border-color: transparent;
+}
+
+@media (width >= 48rem) {
+  /* dialog taller than the viewport: head and foot stay, the fields scroll (as the phone sheet) */
+  .rd-fb-dialog[open]:has(.rd-sheet-form) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--space-10) - var(--space-6));
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog:has(.rd-sheet-form) .rd-dialog__band {
+    flex: none;
+  }
+
+  .rd-fb-dialog .rd-sheet-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__fields {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot {
+    flex: none;
+  }
+}
+
+/* scroll cue: a tall shade (ink over the panel, so it reads in both themes) at the edge that
+   still has more behind it; the local panel layers cover it once that edge is reached, so
+   "attach this page" below the fold is visible */
+.rd-fb-dialog .rd-sheet-form__fields {
+  background:
+    linear-gradient(var(--color-panel), var(--color-panel)) top / 100% var(--space-6) no-repeat local,
+    linear-gradient(var(--color-panel), var(--color-panel)) bottom / 100% var(--space-6) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--color-ink) 16%, var(--color-panel)), var(--color-panel)) top / 100% var(--space-6) no-repeat scroll,
+    linear-gradient(var(--color-panel), color-mix(in srgb, var(--color-ink) 16%, var(--color-panel))) bottom / 100% var(--space-6) no-repeat scroll;
+}
+
+/* ── phone sheet: scrolling fields, one button pinned in the foot ── */
+@media (width < 48rem) {
+  .rd-fb-dialog {
+    margin: auto 0 0;
+  }
+
+  .rd-fb-textarea {
+    height: 132px;
+  }
+
+  .rd-fb-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--space-6));
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-dialog__band {
+    flex: none;
+  }
+
+  .rd-fb-dialog .rd-sheet-form {
+    flex: 1 1 auto;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__fields {
+    flex: 1 1 auto;
+    gap: var(--space-4-5);
+    min-height: 0;
+    padding: var(--space-5) var(--space-4);
+    overflow-y: auto;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot {
+    flex: none;
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    border-top: var(--border-width) solid var(--color-rule);
+    background: var(--color-panel);
+  }
+
+  .rd-fb-confirm .rd-dialog__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rd-fb-confirm [data-fb-default] {
+    order: -1;
+  }
+}
+
+@media (width < 48rem) {
+  .rd-fb-dialog .rd-sheet-form__foot .rd-dialog__actions {
+    padding-top: 0;
+  }
+}
+
+/* ── phone: where in the app search sheet (T-FB23) ── */
+.rd-fb-wheresheet {
+  background: var(--color-panel);
+}
+
+.rd-fb-wheresheet__body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.rd-fb-wheresheet .rd-listbox {
+  position: static;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.rd-fb-wheresheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-fb-wheresheet__cancel {
+  margin-top: var(--space-3);
+}
+
+@media (width >= 48rem) {
+  .rd-fb-wheresheet {
+    display: none;
+  }
+}
+
+/* ── Your reports (T-FB05b): Settings › feedback ── */
+.rd-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.rd-reports__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.rd-reports__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-title);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+.rd-reports__count {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-reports__cols,
+.rd-report {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 96px 260px 24px;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.rd-reports__cols {
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-reports__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-report {
+  min-height: 64px;
+  padding: var(--space-2-5) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rd-report:hover {
+  background: var(--color-raised);
+}
+
+.rd-report__type {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.rd-report__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-width: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-report__where {
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.rd-report__meta {
+  display: none;
+}
+
+.rd-report__date {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.rd-report__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  font-size: var(--font-size-body);
+}
+
+.rd-report__note {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-report__go {
+  text-align: end;
+  color: var(--color-ink-muted);
+}
+
+.rd-rep-status {
+  white-space: nowrap;
+}
+
+.rd-rep-status--done {
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-rep-status--closed {
+  color: var(--color-ink-muted);
+}
+
+.rd-reports--empty {
+  align-items: flex-start;
+  padding: var(--space-8) var(--space-6);
+}
+
+/* phone: a report is a card of three lines (title and arrow, type and where, status and date) */
+@media (width < 48rem) {
+  .rd-hero--title.rd-hero--band {
+    padding-bottom: var(--space-14);
+  }
+
+  .rd-reports__cols,
+  .rd-report__type,
+  .rd-report__where {
+    display: none;
+  }
+
+  .rd-report {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name name go"
+      "meta meta meta"
+      "status date date";
+    gap: var(--space-1-5) var(--space-3);
+    align-items: baseline;
+    padding: var(--space-3-5) 0;
+  }
+
+  .rd-report__title {
+    display: contents;
+  }
+
+  .rd-report__name {
+    grid-area: name;
+    font-size: var(--font-size-heading);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .rd-report__meta {
+    display: block;
+    grid-area: meta;
+    font-size: var(--font-size-caption);
+    letter-spacing: var(--letter-spacing-caption);
+    color: var(--color-ink-muted);
+  }
+
+  .rd-report__go {
+    grid-area: go;
+  }
+
+  .rd-report__status {
+    grid-area: status;
+  }
+
+  .rd-report__date {
+    grid-area: date;
+  }
+}
+
+.rd-hero--title .rd-hero__title {
+  font-size: var(--font-size-error-title);
+}
+
+@media (width >= 48rem) {
+  .rd-hero--title .rd-hero__title {
+    font-size: var(--font-size-hero-sm);
+  }
+}
+
+@media (width >= 48rem) {
+  .rd-panel.rd-panel--reports {
+    margin-top: calc(var(--space-8) * -1);
+    padding: var(--space-8) var(--space-6) var(--space-10);
+  }
+}
+
+.rd-panel--reports .rd-settings {
+  gap: var(--space-5);
+}
+
+.rd-reports--empty .rd-btn--primary {
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (width < 21rem) {
+  .rd-panel--reports .rd-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+
+/* ── report detail (T-FB24b): the read-only dialog, status first ── */
+.rd-rep-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rd-rep-detail__status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3-5) var(--space-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.rd-rep-detail__title {
+  margin: 0;
+  font-size: var(--font-size-bar-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-relaxed);
+}
+
+.rd-rep-detail__dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rd-rep-detail__dl dt,
+.rd-rep-detail__dl dd {
+  margin: 0;
+  padding: var(--space-2-5) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-rep-detail__dl dt {
+  color: var(--color-ink-muted);
+}
+
+.rd-rep-detail__text {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-relaxed);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.rd-rep-dialog .rd-field__label {
+  padding-inline-start: 0;
+}
+
+@media (width < 48rem) {
+  .rd-rep-dialog .rd-dialog__body {
+    gap: var(--space-4-5);
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+}
+
 /* components/hero.css */
 @layer components {
 /* The bake field: full-bleed hero, one per screen. Slim variant = title band. */
@@ -3499,6 +4251,103 @@ form.htmx-request .rd-btn[type="submit"]::after {
 [data-js="row-menu"]:focus-visible {
   outline-offset: calc(var(--focus-offset) * -1);
 }
+
+/* Header ? help menu (T-FB20): a menu under the ? from md, the same rows in a bottom sheet below. */
+.rd-help__menu {
+  position: absolute;
+  inset: var(--space-13) 0 auto auto;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--size-menu) + var(--space-10));
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-menu);
+}
+
+.rd-help__menu[hidden] {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  font-size: var(--font-size-body);
+}
+
+.rd-help-sheet {
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
+
+.rd-help-sheet__head .rd-caption {
+  margin: 0;
+}
+
+.rd-help-sheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-menu--sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-menu--sheet .rd-menu__item {
+  height: var(--space-14);
+  padding: 0 var(--space-3);
+  border-top: 0;
+  font-size: var(--font-size-heading);
+}
+
+/* the sheet shows no key hints */
+.rd-menu--sheet .rd-kbd {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item:focus-visible {
+  background: var(--color-rule);
+}
+
+/* < md: the ? opens the sheet, never the menu */
+@media (width < 48rem) {
+  .rd-help__menu {
+    display: none;
+  }
+}
+
+/* ≥ md: the sheet is a phone-only surface */
+@media (width >= 48rem) {
+  .rd-help-sheet {
+    display: none;
+  }
+}
 }
 
 /* components/palette.css */
@@ -4020,9 +4869,68 @@ form.htmx-request .rd-btn[type="submit"]::after {
   margin-inline-start: auto;
 }
 
-.rd-topbar__new,
-.rd-topbar__help {
+.rd-topbar__new {
   display: none;
+}
+
+/* the ? is shown on every viewport (T-FB20): a menu from md, a sheet below */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+}
+
+.rd-topbar__help[aria-expanded="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+/* < md: one header line at 375 (the brand never wraps; below 24rem it drops to the 16px step so
+   it fits beside help and settings); at 320 the brand takes its own line */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-brand {
+    white-space: nowrap;
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+
+  .rd-topbar__actions .rd-topbar__link {
+    padding: 0 var(--space-1-5);
+  }
+}
+
+@media (width < 24rem) {
+  .rd-brand {
+    font-size: var(--font-size-bar-xs);
+  }
+}
+
+@media (width < 21rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
 }
 
 .rd-topbar__link {
@@ -4153,8 +5061,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   }
 
   .rd-topbar__help {
-    display: inline-flex;
-    border-color: var(--color-rule);
     font-size: var(--font-size-heading);
   }
 

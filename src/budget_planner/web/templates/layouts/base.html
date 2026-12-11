@@ -7,7 +7,7 @@
   Pages that are not yet migrated keep extending the old base.html.
 #}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="{% block data_view %}app.other{% endblock %}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport"
@@ -17,6 +17,7 @@
           content='{"includeIndicatorStyles": false, "allowEval": false, "attributesToSettle": ["class", "width", "height"]}'>
     <meta name="csrf-token"
           content="{{ csrf_token if csrf_token is string else '' }}">
+    <meta name="app-version" content="{{ app_version }}">
     <title>{% block title %}Rising Dough{% endblock %}</title>
     <link rel="icon"
           type="image/svg+xml"
@@ -78,11 +79,26 @@
                data-js="new-entry"
                aria-keyshortcuts="n">[ new entry ]</a>
           {% endblock %}
-          <button type="button"
-                  class="rd-btn rd-btn--icon rd-topbar__help"
-                  aria-label="Keyboard shortcuts"
-                  aria-keyshortcuts="?"
-                  data-js="shortcuts-open">?</button>
+          <span class="rd-help">
+            <button type="button"
+                    class="rd-btn rd-btn--icon rd-topbar__help"
+                    aria-label="Help"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    aria-controls="help-menu"
+                    aria-keyshortcuts="?"
+                    data-js="help-menu">?</button>
+            <div class="rd-help__menu"
+                 id="help-menu"
+                 role="menu"
+                 aria-label="Help"
+                 hidden>
+              {# One named block for the rows: shared by the desktop menu and the phone sheet; the guide extends it (T-UG17). #}
+              {% block help_menu_rows %}
+                {% include "fragments/menus/help-menu.html" %}
+              {% endblock %}
+            </div>
+          </span>
           <a class="rd-topbar__link rd-topbar__link--muted"
              href="/settings"
              aria-keyshortcuts="g s"
@@ -138,12 +154,37 @@
     </template>
     {% include "layouts/_palette.html" %}
     {% include "layouts/_shortcuts.html" %}
+    <dialog class="rd-dialog rd-help-sheet"
+            id="help-sheet"
+            aria-labelledby="help-h"
+            data-js="help-sheet">
+      <div class="rd-help-sheet__body">
+        <div class="rd-help-sheet__grip" aria-hidden="true"></div>
+        <div class="rd-help-sheet__head">
+          <h2 id="help-h" class="rd-caption">HELP</h2>
+          <button type="button"
+                  class="rd-btn rd-btn--icon rd-btn--icon-outline"
+                  aria-label="Close"
+                  data-js="dialog-close">
+            <svg class="rd-icon" aria-hidden="true" focusable="false">
+              <use href="/static/rd/icons/sprite.svg#icon-close"></use>
+            </svg>
+          </button>
+        </div>
+        <div class="rd-menu--sheet" role="menu" aria-labelledby="help-h">{{ self.help_menu_rows() }}</div>
+      </div>
+    </dialog>
+    {% with fb = feedback_dialog(self.data_view() | trim) %}
+      {% include "fragments/dialogs/feedback.html" %}
+    {% endwith %}
     <script type="module" src="{{ url_for('static', path='rd/js/reveal.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/expand.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/filters.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/formula.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/dialog.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/row-menu.js') }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/help-menu.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='rd/js/palette.js') }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/shortcuts.js') }}"></script>

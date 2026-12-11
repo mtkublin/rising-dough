@@ -3,6 +3,7 @@
    The horizon buttons reload #main (hx-select) and push the URL, so the hero, chart and table stay
    in step with the horizon; the hero refetches the page on forecast-stale (ADR-0143). #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.forecast{% endblock %}
 {% block title %}Plan · forecast · Rising Dough{% endblock %}
 {% block main %}
   <section class="rd-hero"
@@ -53,7 +54,7 @@
       {% include "fragments/charts/forecast.html" %}
     {% endwith %}
     <section class="rd-fc" aria-labelledby="fc-table-title">
-      <h2 class="rd-fc__title" id="fc-table-title">Projected balance by month</h2>
+      <h2 data-snapshot-keep class="rd-fc__title" id="fc-table-title">Projected balance by month</h2>
       <div class="rd-table-scroll rd-fc__scroll"
            tabindex="0"
            role="region"
