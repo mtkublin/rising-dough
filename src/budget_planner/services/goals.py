@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goals import Goal, GoalKind, NewGoal
+from budget_planner.domain.goals import Goal, GoalKind, NewGoal, NewGoalAllocation
 from budget_planner.domain.periods import clamp_day, shift_month
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.repositories._shared import transaction as db_transaction
@@ -65,7 +65,8 @@ def _goal_errors(
     return errors
 
 
-def _owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
+def owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
+    """The caller's live goal; :class:`NotFoundError` otherwise."""
     goal = goals_repo.get_goal(conn, user_id, goal_id)
     if goal is None:
         raise NotFoundError("goal", goal_id)
@@ -136,7 +137,7 @@ def edit_goal(
     currency: str | None = None,
 ) -> Goal:
     """Edit name, target, deadline, colour and note; ``kind`` / ``currency`` are immutable."""
-    goal = _owned_goal(conn, user_id, goal_id)
+    goal = owned_goal(conn, user_id, goal_id)
     name = name.strip()
     errors = _goal_errors(
         conn,
@@ -179,7 +180,7 @@ def reorder_goals(conn: sqlite3.Connection, user_id: int, ordered_ids: Sequence[
 
 def delete_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> None:
     """Soft-delete the goal and its live allocations in one transaction (G1.8)."""
-    _owned_goal(conn, user_id, goal_id)
+    owned_goal(conn, user_id, goal_id)
     with db_transaction(conn):
         for allocation in allocations_repo.list_for_goal(conn, user_id, goal_id):
             allocations_repo.soft_delete(conn, user_id, allocation.id)
@@ -188,10 +189,32 @@ def delete_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> None:
 
 def unarchive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
     """Bring an archived goal back at the end of the live order; no allocation is written."""
-    goal = _owned_goal(conn, user_id, goal_id)
+    goal = owned_goal(conn, user_id, goal_id)
     if goal.archived_at is None:
         return goal
     with db_transaction(conn):
         return goals_repo.unarchive_goal(
             conn, user_id, goal_id, _next_sort_order(conn, user_id, skip_id=goal_id)
         )
+
+
+def archive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int, today: date) -> Goal:
+    """Archive; release what the goal still holds, one dated row per account (G1.8).
+
+    Rows and ``archived_at`` land in one transaction, so an archived goal never earmarks money.
+    """
+    goal = owned_goal(conn, user_id, goal_id)
+    if goal.archived_at is not None:
+        return goal
+    with db_transaction(conn):
+        held = allocations_repo.sums_by_goal_account(conn, user_id)
+        for (held_goal, account_id), total in sorted(held.items()):
+            if held_goal == goal_id and total > 0:
+                allocations_repo.insert(
+                    conn,
+                    user_id,
+                    NewGoalAllocation(
+                        goal_id=goal_id, account_id=account_id, op_date=today, amount=-total
+                    ),
+                )
+        return goals_repo.archive_goal(conn, user_id, goal_id)
