@@ -390,3 +390,13 @@ finding = "T-FB30"
 epic = "E09"
 search = ["url_for('static'", "asset", "cache-bust"]
 banned = ["versioned_asset*", "*asset_version*"]
+
+[[row]]
+concept = "Goal progress and free balance"
+module = "domain/goal_progress.py"
+symbol = "envelope_progress"
+status = "exists"
+finding = "T-GS02"
+epic = "GS"
+search = ["envelope_progress", "free_balance", "over_allocation", "goal_reached"]
+banned = ["envelope_progress*", "free_balance*", "over_allocation*", "goal_reached*"]
