@@ -39,22 +39,28 @@ shadow, overflow, max-height, placeholder, text).
 | title, where, details, where search | font-size (phone) | 16px | 14px | all 390 and 320 boards |
 | alert | height (390) | 98px | 57px | send-failed@390 |
 
-## Deviations after (6 rows, 3 causes)
+## Deviations after (0 rows)
 
-| Element | Property | App | Package | Reason |
-|---|---|---|---|---|
-| title, where, details, where search | font-size below 768 px | 16px | 14px | Not in the owned files: `rd/app/overrides.css` (T-UR61, R10) sets every text field to at least 16px on touch widths so iOS does not zoom the page on focus. Kept; raised to the operator. |
-| alert | height at 390 | 98px | 57px | Package defect: the package alert shrinks as a flex item of the scrolling fields, so `retry` spills below its border onto the foot. The app keeps `flex-shrink: 0`; text, border, colours and padding match. |
-| where sheet list | overflow-y | auto | hidden | Same pixels when the list fits (the board); with the full 38-place list `hidden` would leave the lower places unreachable by touch. |
+The first pass left 6 rows (3 causes: phone fields at 16px from the T-UR61 rule in `rd/app/overrides.css`, the send-failed
+alert kept unshrunk at 390, the where-sheet list scrolling). Operator decision 2026-12-11: "match the design exactly, in all
+three cases"; the iOS focus zoom is accepted for the feedback fields only. So:
 
-Pixels after: every 1440 pair (20) differs only in the 32 px corner squares, where the rounded box shows the different page
-behind (0 differing pixels outside the corners; 0.009 to 0.065 % of the box). Discard and sent at 390: 0 to 0.005 %. Phone form
-pairs: 1.8 to 4.9 %, all in the field text rows (y 202 to 467, the 16px text) and, for send-failed, the alert. Where sheet at 390
-and 320: 0.08 to 0.10 % (the 16px search text). 1024 has no board: the dialog follows the 1440 board (same rules from 768 px).
+| Element | Was | Now (package) |
+|---|---|---|
+| title, where, details, where search below 768 px | 16px (T-UR61) | 14px: scoped exception `.rd-fb-dialog .rd-input__control, .rd-fb-dialog .rd-fb-textarea, .rd-fb-wheresheet .rd-input__control` in `overrides.css`; other forms stay 16px |
+| send-failed alert at 390 | `flex-shrink: 0`, 98px | shrinks in the scrolling fields as drawn, 57px |
+| where sheet list | `overflow-y: auto` | `overflow: hidden` |
+
+Pixels after (grey threshold 24/255, geometry tolerance 1px), per phone board, light / dark: bug-empty 390 0.0 / 0.003 %,
+bug-filled 390 0.0 / 0.003 %, feature 390 0.0 / 0.003 %, where-open 390 0.003 / 0.003 %, errors 390 0.0 / 0.0 %, sending 390
+0.0 / 0.003 %, sent 390 0.0 / 0.005 %, send-failed 390 0.0 / 0.0 %, discard 390 0.0 / 0.0 %, snapshot 390 0.0 / 0.003 %;
+bug-empty 320 0.010 / 0.009 %, bug-filled 320 0.010 / 0.009 %, where-open 320 0.0 / 0.0 %. Every 1440 pair (20) differs only in
+the 32 px corner squares, where the rounded box shows the different page behind (0.009 to 0.065 % of the box). 0 computed-style
+deviations on all 46 pairs. 1024 has no board: the dialog follows the 1440 board (same rules from 768 px).
 
 Screenshot pairs (package left, app right; `-diff.png` marks differing pixels red): before
 `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/before/<state>-<width>-<theme>-pair.png`,
-after `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/after2/<state>-<width>-<theme>-pair.png`;
+after `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/after3/<state>-<width>-<theme>-pair.png`;
 reports `report.json` next to them.
 
 ## Audit result (frontend-visual-audit skill diagnostics)
