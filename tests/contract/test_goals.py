@@ -434,7 +434,12 @@ def test_archive_then_bring_back(
     r = stubbed.post(f"/goals/{gid}/unarchive", headers=HX)
     assert r.status_code == 200
     toast = _triggers(r)["toast"]
-    assert toast == {"variant": "success", "message": "Vacation is back. Nothing is allocated yet."}
+    assert toast == {
+        "variant": "success",
+        "message": "Vacation is back. Nothing is allocated yet.",
+        "action_url": f"/goals/{gid}/allocate",
+        "action_label": "allocate",
+    }
     row = _row(db, gid)
     assert (row["archived_at"], row["sort_order"]) == (None, 4)
     ops = [op for op, entity in audit_ops(_migrated, "goal") if entity == gid]

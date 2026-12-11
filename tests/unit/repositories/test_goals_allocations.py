@@ -257,3 +257,42 @@ def test_unarchive_goal_clears_archive_keeps_first_reached(conn: sqlite3.Connect
     ]
     with pytest.raises(LookupError):
         goals.unarchive_goal(conn, USER_B, goal.id, 0)
+
+
+def test_restore_brings_back_a_deleted_row_with_an_undelete_audit(
+    conn: sqlite3.Connection, acct_a: int
+) -> None:
+    goal = goals.insert_goal(conn, USER_A, _new_goal("Fund"))
+    row = goal_allocations.insert(
+        conn,
+        USER_A,
+        NewGoalAllocation(
+            goal_id=goal.id, account_id=acct_a, op_date=date(2026, 1, 1), amount=500_000
+        ),
+    )
+    with pytest.raises(LookupError):
+        goal_allocations.restore(conn, USER_A, row.id)  # still live
+    goal_allocations.soft_delete(conn, USER_A, row.id)
+    restored = goal_allocations.restore(conn, USER_A, row.id)
+    assert (restored.id, restored.deleted_at) == (row.id, None)
+    assert [op for op, _, _ in _audit(conn, "goal_allocation", row.id)] == [
+        "create",
+        "delete",
+        "undelete",
+    ]
+    assert goal_allocations.sums_by_goal_account(conn, USER_A) == {(goal.id, acct_a): 500_000}
+
+
+def test_restore_of_another_users_row_is_a_lookup_error(
+    conn: sqlite3.Connection, two_users: None, acct_a: int
+) -> None:
+    goal = goals.insert_goal(conn, USER_A, _new_goal("Fund"))
+    row = goal_allocations.insert(
+        conn,
+        USER_A,
+        NewGoalAllocation(goal_id=goal.id, account_id=acct_a, op_date=date(2026, 1, 1), amount=500),
+    )
+    goal_allocations.soft_delete(conn, USER_A, row.id)
+    with pytest.raises(LookupError):
+        goal_allocations.restore(conn, USER_B, row.id)
+    assert goal_allocations.sums_by_goal_account(conn, USER_A) == {}

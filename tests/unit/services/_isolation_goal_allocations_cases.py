@@ -163,3 +163,61 @@ def _case_stamp_reached(conn: sqlite3.Connection, world: World) -> None:
     assert untouched.first_reached_at is None
     stamped = goal_allocations.stamp_reached_if_needed(conn, OWNER_ID, mine, 2_000_000)
     assert stamped.first_reached_at is not None
+
+
+@covers("goal_allocations.owned_allocation")
+def _case_owned_allocation(conn: sqlite3.Connection, world: World) -> None:
+    own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
+    mine = goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
+    )
+    theirs = _seed_other(conn, other, world, 200)
+    with pytest.raises(NotFoundError):
+        goal_allocations.owned_allocation(conn, OWNER_ID, theirs.id)
+    assert goal_allocations.owned_allocation(conn, OWNER_ID, mine.id).id == mine.id
+
+
+@covers("goal_allocations.preview_allocation")
+def _case_preview_allocation(conn: sqlite3.Connection, world: World) -> None:
+    own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
+    with pytest.raises(NotFoundError):
+        goal_allocations.preview_allocation(
+            conn, OWNER_ID, other, world.owner.account_id, 100, settings=_FX, today=_NOW
+        )
+    with pytest.raises(NotFoundError):
+        goal_allocations.preview_allocation(
+            conn, OWNER_ID, own, world.other.account_id, 100, settings=_FX, today=_NOW
+        )
+    preview = goal_allocations.preview_allocation(
+        conn, OWNER_ID, own, world.owner.account_id, 100, settings=_FX, today=_NOW
+    )
+    assert preview.goal_name == "Mine"
+    assert _sums(conn, OWNER_ID) == {}
+
+
+@covers("goal_allocations.edit_limit")
+def _case_edit_limit(conn: sqlite3.Connection, world: World) -> None:
+    own = _goal(conn, OWNER_ID, "Mine")
+    mine = goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
+    )
+    other_goal = _goal(conn, OTHER_ID, "Theirs")
+    theirs = _seed_other(conn, other_goal, world, 200)
+    assert goal_allocations.edit_limit(conn, OTHER_ID, theirs) == 0
+    assert goal_allocations.edit_limit(conn, OWNER_ID, mine) >= 300
+
+
+@covers("goal_allocations.restore_allocation")
+def _case_restore_allocation(conn: sqlite3.Connection, world: World) -> None:
+    own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
+    mine = goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
+    )
+    theirs = _seed_other(conn, other, world, 200)
+    goal_allocations.delete_allocation(conn, OWNER_ID, own, mine.id, settings=_FX, today=_NOW)
+    allocations_repo.soft_delete(conn, OTHER_ID, theirs.id)
+    with pytest.raises(NotFoundError):
+        goal_allocations.restore_allocation(conn, OWNER_ID, theirs.id, settings=_FX, today=_NOW)
+    assert _sums(conn, OTHER_ID) == {}
+    goal_allocations.restore_allocation(conn, OWNER_ID, mine.id, settings=_FX, today=_NOW)
+    assert _sums(conn, OWNER_ID) == {(own, world.owner.account_id): 300}

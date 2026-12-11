@@ -12,12 +12,14 @@ from datetime import date
 from budget_planner.domain.goals import GoalAllocation, NewGoalAllocation
 from budget_planner.repositories._shared import (
     OwnedTable,
+    find_owned,
     insert_owned,
     list_owned,
     parse_dt,
     parse_dt_required,
     require_owned,
     soft_delete_owned,
+    undelete_owned,
     update_owned,
 )
 
@@ -112,3 +114,18 @@ def update(
 
 def soft_delete(conn: sqlite3.Connection, user_id: int, allocation_id: int) -> None:
     soft_delete_owned(conn, _ALLOCATION, user_id, allocation_id)
+
+
+def find_deleted(
+    conn: sqlite3.Connection, user_id: int, allocation_id: int
+) -> GoalAllocation | None:
+    """The caller's soft-deleted allocation, or ``None`` (live, missing or foreign)."""
+    row = find_owned(conn, _ALLOCATION, user_id, {"id": allocation_id}, include_deleted=True)
+    return row if row is not None and row.deleted_at is not None else None
+
+
+def restore(conn: sqlite3.Connection, user_id: int, allocation_id: int) -> GoalAllocation:
+    """Bring back a soft-deleted allocation; ``LookupError`` unless it is yours."""
+    if find_deleted(conn, user_id, allocation_id) is None:
+        raise LookupError(f"goal_allocation {allocation_id} not found")
+    return undelete_owned(conn, _ALLOCATION, user_id, allocation_id)

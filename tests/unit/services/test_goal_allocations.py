@@ -325,3 +325,92 @@ def test_cross_user_goal_not_found(conn: sqlite3.Connection) -> None:
     with pytest.raises(NotFoundError):
         goals.archive_goal(conn, USER, theirs.id, TODAY)
     assert _count(conn, "goal_allocations") == 0
+
+
+def test_preview_allocation_returns_the_result_line_values_and_writes_nothing(
+    conn: sqlite3.Connection,
+) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    svc.allocate(conn, USER, goal.id, acct.id, 100_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    before = (_count(conn, "goal_allocations"), _count(conn, "audit_log"))
+    preview = svc.preview_allocation(
+        conn, USER, goal.id, acct.id, 200_000, settings=_FX, today=_NOW
+    )
+    assert (
+        preview.goal_name,
+        preview.target,
+        preview.account_name,
+        preview.amount_goal_ccy,
+        preview.progress_after,
+        preview.reached_after,
+        preview.free_after,
+    ) == ("Vacation", 800_000, "mBank Savings", 200_000, 300_000, False, 200_000)
+    assert (_count(conn, "goal_allocations"), _count(conn, "audit_log")) == before
+
+
+def test_preview_allocation_flags_a_reaching_amount(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "mBank Savings", 900_000), _goal(conn)
+    preview = svc.preview_allocation(
+        conn, USER, goal.id, acct.id, 800_000, settings=_FX, today=_NOW
+    )
+    assert (preview.progress_after, preview.reached_after, preview.free_after) == (
+        800_000,
+        True,
+        100_000,
+    )
+
+
+def test_owned_allocation_finds_the_row_and_hides_other_users(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    row = svc.allocate(conn, USER, goal.id, acct.id, 100, op_date=EARLIER, settings=_FX, today=_NOW)
+    assert svc.owned_allocation(conn, USER, row.id).amount == 100
+    with pytest.raises(NotFoundError):
+        svc.owned_allocation(conn, OTHER, row.id)
+
+
+def test_edit_limit_counts_the_row_back_for_allocate_and_release(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    given = svc.allocate(
+        conn, USER, goal.id, acct.id, 300_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
+    assert svc.edit_limit(conn, USER, given) == 500_000
+    freed = svc.release(
+        conn, USER, goal.id, acct.id, 100_000, op_date=TODAY, settings=_FX, today=_NOW
+    )
+    assert svc.edit_limit(conn, USER, freed) == 300_000
+
+
+def test_restore_allocation_brings_the_row_back_and_audits_undelete(
+    conn: sqlite3.Connection,
+) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    row = svc.allocate(
+        conn, USER, goal.id, acct.id, 300_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
+    svc.delete_allocation(conn, USER, goal.id, row.id, settings=_FX, today=_NOW)
+    restored = svc.restore_allocation(conn, USER, row.id, settings=_FX, today=_NOW)
+    assert (restored.id, restored.amount, restored.deleted_at) == (row.id, 300_000, None)
+    assert _audit(conn, "goal_allocation", row.id) == ["create", "delete", "undelete"]
+
+
+def test_restore_allocation_rejects_when_free_balance_no_longer_covers_it(
+    conn: sqlite3.Connection,
+) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    first = svc.allocate(
+        conn, USER, goal.id, acct.id, 400_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
+    svc.delete_allocation(conn, USER, goal.id, first.id, settings=_FX, today=_NOW)
+    svc.allocate(conn, USER, goal.id, acct.id, 400_000, op_date=TODAY, settings=_FX, today=_NOW)
+    fields = _rejected(
+        conn, lambda: svc.restore_allocation(conn, USER, first.id, settings=_FX, today=_NOW)
+    )
+    assert fields == {"amount": "Only 1,000.00 PLN is free in mBank Savings"}
+    assert _audit(conn, "goal_allocation", first.id) == ["create", "delete"]
+
+
+def test_restore_allocation_of_a_live_row_is_not_found(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
+    row = svc.allocate(conn, USER, goal.id, acct.id, 100, op_date=EARLIER, settings=_FX, today=_NOW)
+    with pytest.raises(NotFoundError):
+        svc.restore_allocation(conn, USER, row.id, settings=_FX, today=_NOW)
