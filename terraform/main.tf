@@ -199,12 +199,15 @@ module "compute" {
   setup_token_hash    = var.setup_token_hash
 
   # T-IE03 / ADR-0171: invite email via TEM. Prod only; empty key = no mail env.
-  mail_secret_key   = var.env == "prod" ? var.mail_secret_key : ""
-  mail_project_id   = var.env == "prod" ? var.dns_zone_project_id : ""
-  mail_from         = var.mail_from
-  admin_password    = random_password.admin_initial_password.result
-  cookie_secret     = random_password.cookie_secret.result
-  trusted_hosts_csv = local.fqdn
+  mail_secret_key = var.env == "prod" ? var.mail_secret_key : ""
+  # T-FB07: feedback issues via a GitHub PAT. Prod only; an empty token = no feedback env.
+  feedback_github_token = var.env == "prod" ? var.feedback_github_token : ""
+  feedback_marker_key   = var.env == "prod" ? var.feedback_marker_key : ""
+  mail_project_id       = var.env == "prod" ? var.dns_zone_project_id : ""
+  mail_from             = var.mail_from
+  admin_password        = random_password.admin_initial_password.result
+  cookie_secret         = random_password.cookie_secret.result
+  trusted_hosts_csv     = local.fqdn
 
   # T-D97 / ADR-0101: drill = tailnet only (no public 80/443, Caddy cert from tailscaled).
   tailnet_only = local.tailnet_only

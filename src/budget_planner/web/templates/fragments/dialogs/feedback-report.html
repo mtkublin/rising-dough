@@ -1,0 +1,45 @@
+{# fragment: dialogs/feedback-report (T-FB24b, ADR-0182). Read-only report dialog, sheet on phone.
+   Handoff: docs/design/feedback/pages/feedback/reports--detail.html. Context: report (feedback_views.ReportDetailView). #}
+<dialog class="rd-dialog rd-fb-dialog rd-rep-dialog"
+        id="report"
+        aria-labelledby="rep-d-h"
+        data-js="modal">
+  <header class="rd-dialog__band rd-dialog__band--slim">
+    <div class="rd-dialog__band-head">
+      <h2 class="rd-dialog__title" id="rep-d-h">{{ report.heading }}</h2>
+      <button type="button"
+              class="rd-dialog__close"
+              aria-label="Close"
+              data-js="dialog-close">✕</button>
+    </div>
+  </header>
+  <div class="rd-dialog__body rd-rep-detail">
+    <div class="rd-rep-detail__status">
+      <span class="rd-report__status">
+        <span class="rd-rep-status{% if report.status_key == 'done' %} rd-rep-status--done{% elif report.status_key == 'wont_do' %} rd-rep-status--closed{% endif %}">{{ report.status_glyph }} {{ report.status_label }}</span>
+      </span>
+      {% if report.note %}<span class="rd-report__note">{{ report.note }}</span>{% endif %}
+    </div>
+    <p class="rd-rep-detail__title">{{ report.title }}</p>
+    <dl class="rd-rep-detail__dl">
+      <dt>where</dt>
+      <dd>
+        {{ report.where }}
+      </dd>
+      <dt>sent</dt>
+      <dd>
+        {{ report.sent }}
+      </dd>
+      {% if report.page_attached %}
+        <dt>page</dt>
+        <dd>
+          <span class="rd-fb-attached">▣ page attached</span>
+        </dd>
+      {% endif %}
+    </dl>
+    <div class="rd-field">
+      <span class="rd-field__label">details</span>
+      <p class="rd-rep-detail__text">{{ report.details }}</p>
+    </div>
+  </div>
+</dialog>

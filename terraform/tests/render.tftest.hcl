@@ -179,6 +179,52 @@ run "compose_with_mail_key_renders_tem_env" {
   }
 }
 
+# T-FB07: feedback env only with a GitHub token.
+run "compose_without_feedback_token_has_no_feedback_env" {
+  command = plan
+
+  module {
+    source = "./tests/render"
+  }
+
+  variables {
+    feedback_marker_key = "dummy-marker-key" # pragma: allowlist secret
+  }
+
+  assert {
+    condition     = !strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_FEEDBACK_")
+    error_message = "An empty feedback_github_token must render no BUDGET_FEEDBACK_* env."
+  }
+}
+
+run "compose_with_feedback_token_renders_feedback_env" {
+  command = plan
+
+  module {
+    source = "./tests/render"
+  }
+
+  variables {
+    feedback_github_token = "github_pat_dummy" # pragma: allowlist secret
+    feedback_marker_key   = "dummy-marker-key" # pragma: allowlist secret
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_FEEDBACK_ENABLED: \"true\"")
+    error_message = "A set feedback token must switch feedback on."
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_FEEDBACK_GITHUB_TOKEN: \"github_pat_dummy\"")
+    error_message = "The feedback token must reach the compose env."
+  }
+
+  assert {
+    condition     = strcontains(one([for f in jsondecode(nonsensitive(output.host_config)).files : f.content if endswith(f.path, "/docker-compose.yml")]), "BUDGET_FEEDBACK_MARKER_KEY: \"dummy-marker-key\"")
+    error_message = "The marker key must reach the compose env."
+  }
+}
+
 # T-UR22: empty admin_email is allowed for a drill only.
 run "empty_admin_email_rejected_on_prod" {
   command = plan

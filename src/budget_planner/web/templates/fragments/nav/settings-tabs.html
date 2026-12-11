@@ -1,8 +1,11 @@
 {# fragment: nav/settings-tabs (T-UR13, handoff pages/settings/*: nav.rd-tabs "Settings").
-   Inputs: active_tab ("categories" | "fx" | "prefs" | "security" | "users"), request (the Users tab is for admins, ADR-0061 section 4).
+   Inputs: active_tab ("categories" | "fx" | "prefs" | "security" | "users" | "feedback"), request (the Users tab is for admins, ADR-0061 section 4).
    The strip keeps tab semantics (role=tablist, aria-selected) because the contract tests read the selected tab;
    aria-label carries the capitalised name (it contains the visible text, WCAG 2.5.3). #}
-<div class="rd-tabs" role="tablist" aria-label="Settings">
+<div class="rd-tabs"
+     role="tablist"
+     aria-label="Settings"
+     data-scroll-current>
   <a class="rd-tabs__tab"
      role="tab"
      href="/settings?tab=categories"
@@ -35,4 +38,10 @@
        aria-selected="{{ 'true' if active_tab == 'users' else 'false' }}"
        {% if active_tab == "users" %}aria-current="page"{% endif %}>users</a>
   {% endif %}
+  <a class="rd-tabs__tab"
+     role="tab"
+     href="/settings/feedback"
+     aria-label="Feedback"
+     aria-selected="{{ 'true' if active_tab == 'feedback' else 'false' }}"
+     {% if active_tab == "feedback" %}aria-current="page"{% endif %}>feedback</a>
 </div>

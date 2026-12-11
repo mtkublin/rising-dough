@@ -11,7 +11,7 @@
         aria-label="Transactions">
       {% for c in picker.candidates %}
         <li>
-          <label class="rd-up-cand">
+          <label class="rd-up-cand" data-snapshot-mask>
             <input type="radio"
                    name="txn_id"
                    value="{{ c.value }}"

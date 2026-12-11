@@ -9,7 +9,7 @@
            aria-labelledby="err-title"
            {% if request_id %}data-request-id="{{ request_id }}"{% endif %}>
     <p class="rd-caption">ERROR {{ status_code }}</p>
-    <h1 class="rd-error__title" id="err-title">Something broke</h1>
+    <h1 data-snapshot-keep class="rd-error__title" id="err-title">Something broke</h1>
     <p class="rd-error__msg">{{ message }}</p>
     <div class="rd-error__actions">
       <a class="rd-btn rd-btn--primary" href="/today">[ try again ]</a>

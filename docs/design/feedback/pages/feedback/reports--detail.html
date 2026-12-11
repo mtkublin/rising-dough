@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-view="settings.feedback">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Your reports · one report · Rising Dough</title>
+<link rel="icon" href="../../../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../rising-dough-frontend/static/css/main.css">
+<link rel="stylesheet" href="../../static/css/feedback.css">
+<script src="../../../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/shortcuts.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/toast.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/theme-switch.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/stand-in.js"></script>
+<script defer src="../../static/js/feedback.js"></script>
+</head>
+<body class="rd-app fb-board">
+<!-- icon sprite: inline copy of static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false">
+  
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<a class="rd-skip" href="#main">skip to content</a>
+<div class="rd-frame" data-handoff-inert="page behind the open report">
+<header class="rd-topbar">
+<div class="rd-topbar__start">
+<a class="rd-brand" href="../../../rising-dough-frontend/pages/today.html">Rising Dough</a>
+<nav class="rd-mainnav" aria-label="Main"><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/today.html" aria-keyshortcuts="g o">today</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/ledger/actual.html" aria-keyshortcuts="g l">ledger</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/plan/budget.html" aria-keyshortcuts="g p">plan</a><a class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/accounts.html" aria-keyshortcuts="g a">accounts</a></nav>
+</div>
+<div class="rd-topbar__actions">
+<a class="rd-btn rd-btn--primary rd-topbar__new" href="../../../rising-dough-frontend/pages/overlays/new-entry--happened.html" data-js="new-entry" aria-keyshortcuts="n">[ new entry ]</a>
+<span class="rd-help"><button type="button" class="rd-btn rd-btn--icon rd-topbar__help" aria-label="Help" aria-haspopup="menu" aria-expanded="false" aria-controls="help-menu" aria-keyshortcuts="?" data-js="help-menu">?</button>
+<div class="rd-help__menu" id="help-menu" role="menu" aria-label="Help" hidden><a class="rd-menu__item" role="menuitem" href="#shortcuts" data-js="shortcuts-open"><span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd></a><a class="rd-menu__item" role="menuitem" href="bug-empty.html" data-js="feedback-open" aria-keyshortcuts="f"><span>send feedback</span><kbd class="rd-kbd">f</kbd></a><a class="rd-menu__item" role="menuitem" href="reports.html"><span>your reports</span></a></div></span>
+<a class="rd-topbar__link rd-topbar__link--muted" href="reports.html" aria-keyshortcuts="g s" aria-current="page">settings</a>
+<form class="rd-topbar__form" method="post" action="#" data-demo-next="../../../rising-dough-frontend/pages/auth/login.html"><button type="submit" class="rd-topbar__link rd-topbar__link--outline" name="sign_out" value="1">sign out</button></form>
+</div>
+</header><div id="flash-region" class="rd-flash-region"></div>
+<main id="main" class="rd-main">
+<section class="rd-hero rd-hero--band rd-hero--title" aria-labelledby="page-title">
+<div class="rd-hero__body"><h1 class="rd-hero__title" id="page-title">Feedback</h1></div>
+</section>
+<section class="rd-panel rd-panel--reports" aria-label="Feedback settings">
+<div class="rd-settings">
+<div class="rd-settings__head"><nav class="rd-tabs" aria-label="Settings"><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/settings/categories.html">categories</a><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/settings/currency-fx.html">currency &amp; fx</a><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/settings/preferences.html">preferences</a><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/settings/security.html">security</a><a class="rd-tabs__tab" href="../../../rising-dough-frontend/pages/settings/users.html">users</a><a class="rd-tabs__tab" href="reports.html" aria-current="page">feedback</a></nav></div>
+<section class="rd-box rd-reports" aria-labelledby="rep-h"><div class="rd-reports__head"><h2 class="rd-reports__title" id="rep-h">Your reports</h2><span class="rd-reports__count">6 · newest first</span></div><div><div class="rd-reports__cols" aria-hidden="true"><span>TYPE</span><span>TITLE · WHERE</span><span>SENT</span><span>STATUS</span><span></span></div><ul class="rd-reports__list"><li><a class="rd-report" href="#r6" data-handoff-inert="sample report: only the done report has a detail page"><span class="rd-report__type">bug report</span><span class="rd-report__title"><span class="rd-report__name">Reconcile still shows the old balance</span><span class="rd-report__where">accounts · reconcile</span></span><span class="rd-report__meta" aria-hidden="true">bug report · accounts · reconcile</span><span class="rd-report__date">02 DEC</span><span class="rd-report__status"><span class="rd-rep-status">○ received</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li><li><a class="rd-report" href="#r5" data-handoff-inert="sample report: only the done report has a detail page"><span class="rd-report__type">feature request</span><span class="rd-report__title"><span class="rd-report__name">Split one payment across two categories</span><span class="rd-report__where">new or edit entry</span></span><span class="rd-report__meta" aria-hidden="true">feature request · new or edit entry</span><span class="rd-report__date">28 NOV</span><span class="rd-report__status"><span class="rd-rep-status">○ received</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li><li><a class="rd-report" href="#r4" data-handoff-inert="sample report: only the done report has a detail page"><span class="rd-report__type">bug report</span><span class="rd-report__title"><span class="rd-report__name">Budget bar doesn’t move after an edit</span><span class="rd-report__where">plan · budget</span></span><span class="rd-report__meta" aria-hidden="true">bug report · plan · budget</span><span class="rd-report__date">26 NOV</span><span class="rd-report__status"><span class="rd-rep-status">◐ in progress</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li><li><a class="rd-report" href="reports--detail.html"><span class="rd-report__type">bug report</span><span class="rd-report__title"><span class="rd-report__name">Day total stays the same after a delete</span><span class="rd-report__where">ledger · actual</span></span><span class="rd-report__meta" aria-hidden="true">bug report · ledger · actual</span><span class="rd-report__date">20 NOV</span><span class="rd-report__status"><span class="rd-rep-status rd-rep-status--done">● done</span><span class="rd-report__note">Fixed in 2.15.0.</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li><li><a class="rd-report" href="#r2" data-handoff-inert="sample report: only the done report has a detail page"><span class="rd-report__type">feature request</span><span class="rd-report__title"><span class="rd-report__name">Let me pick a date in “can I afford it?”</span><span class="rd-report__where">today · can i afford it?</span></span><span class="rd-report__meta" aria-hidden="true">feature request · today · can i afford it?</span><span class="rd-report__date">20 NOV</span><span class="rd-report__status"><span class="rd-rep-status">◇ planned</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li><li><a class="rd-report" href="#r1" data-handoff-inert="sample report: only the done report has a detail page"><span class="rd-report__type">feature request</span><span class="rd-report__title"><span class="rd-report__name">A weekly e-mail summary</span><span class="rd-report__where">today · whole page</span></span><span class="rd-report__meta" aria-hidden="true">feature request · today · whole page</span><span class="rd-report__date">10 NOV</span><span class="rd-report__status"><span class="rd-rep-status rd-rep-status--closed">✕ won’t do</span><span class="rd-report__note">Rising Dough doesn’t send e-mail.</span></span><span class="rd-report__go" aria-hidden="true">→</span></a></li></ul></div></section>
+</div>
+</section>
+</main>
+</div>
+<nav class="rd-tabbar" aria-label="Main, phone"><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/today.html">today</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/ledger/actual.html">ledger</a><a class="rd-tabbar__new" href="../../../rising-dough-frontend/pages/overlays/new-entry--phone-sheet.html" aria-label="New entry">+</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/plan/budget.html">plan</a><a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/accounts.html">accounts</a></nav>
+<dialog class="rd-dialog rd-help-sheet" id="help-sheet" aria-labelledby="help-h">
+<div class="rd-help-sheet__body"><div class="rd-help-sheet__grip" aria-hidden="true"></div>
+<div class="rd-help-sheet__head"><h2 id="help-h" class="rd-caption">HELP</h2><button type="button" class="rd-btn rd-btn--icon rd-btn--icon-outline" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+<div class="rd-menu--sheet" role="menu" aria-labelledby="help-h"><a class="rd-menu__item" role="menuitem" href="#shortcuts" data-js="shortcuts-open"><span>keyboard shortcuts</span></a><a class="rd-menu__item" role="menuitem" href="bug-empty.html" data-js="feedback-open"><span>send feedback</span></a><a class="rd-menu__item" role="menuitem" href="reports.html"><span>your reports</span></a></div>
+<span class="rd-help-sheet__later" aria-hidden="true">guide rows go here later</span></div>
+</dialog>
+<div id="modal-root">
+<dialog class="rd-dialog rd-fb-dialog rd-rep-dialog" id="report" aria-labelledby="rep-d-h" data-js="fb-modal" data-fb-focus="none" data-fb-home="reports.html">
+<header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="rep-d-h">bug report · 20 nov</h2><a class="rd-dialog__close" href="reports.html" aria-label="Close">✕</a></div></header>
+<div class="rd-dialog__body rd-rep-detail">
+<div class="rd-rep-detail__status"><span class="rd-report__status"><span class="rd-rep-status rd-rep-status--done">● done</span></span><span class="rd-report__note">Fixed in 2.15.0. · updated 1 dec</span></div>
+<p class="rd-rep-detail__title">Day total stays the same after a delete</p>
+<dl class="rd-rep-detail__dl"><dt>where</dt><dd>ledger · actual</dd><dt>sent</dt><dd>20 nov 2026, 14:03</dd><dt>page</dt><dd><span class="rd-fb-attached">▣ page attached</span></dd></dl>
+<div class="rd-field"><span class="rd-field__label">details</span><p class="rd-rep-detail__text">I deleted the 35.50 takeaway on 31 Oct. The row went away, but SAT 31 OCT still says NET −35.50 until I reload the page.</p></div>
+</div>
+</dialog>
+</div>
+<div id="drawer-root"></div>
+<div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
+<dialog class="rd-dialog" id="shortcuts" aria-labelledby="shortcuts-title" data-js="shortcuts">
+<header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="shortcuts-title">keyboard shortcuts</h2><button type="button" class="rd-dialog__close" aria-label="Close" data-js="dialog-close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div></header>
+<div class="rd-dialog__body"><dl class="rd-keys"><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">o</kbd></dt><dd>Go to Today</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">l</kbd></dt><dd>Go to Ledger</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">p</kbd></dt><dd>Go to Plan</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">a</kbd></dt><dd>Go to Accounts</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">g</kbd><kbd class="rd-key">s</kbd></dt><dd>Open Settings</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">n</kbd></dt><dd>New entry</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">f</kbd></dt><dd>Send feedback</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">/</kbd></dt><dd>Focus the page’s search or filter</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">[</kbd><kbd class="rd-key">]</kbd></dt><dd>Cycle ledger tabs</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">?</kbd></dt><dd>Open this cheatsheet</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">⌘ K / Ctrl K</kbd></dt><dd>Open command palette</dd></div><div class="rd-keys__row"><dt><kbd class="rd-key">Esc</kbd></dt><dd>Close the topmost overlay</dd></div></dl></div>
+</dialog>
+</body>
+</html>

@@ -5,6 +5,7 @@
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
+{% block data_view %}today{% endblock %}
 {% block title %}Today · Rising Dough{% endblock %}
 {% block main %}
   <div hidden
@@ -63,7 +64,7 @@
            aria-labelledby="upcoming-title">
     <div class="rd-section-head">
       <div class="rd-section-head__start">
-        <h2 class="rd-section-title" id="upcoming-title">Upcoming</h2>
+        <h2 data-snapshot-keep class="rd-section-title" id="upcoming-title">Upcoming</h2>
         <div class="rd-segmented" role="group" aria-label="Upcoming range">
           <button type="button"
                   class="rd-segmented__option"

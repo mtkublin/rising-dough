@@ -1,0 +1,639 @@
+name = "feedback"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/8tmqVtvajvHbXGPYaqy4zR"
+spec = "docs/design/specs/feedback.md"
+delivered = "2026-12-10"
+
+[[board]]
+artboard = "Main.dc.html"
+page = "pages/feedback/entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Main.light.dc.html"
+page = "pages/feedback/entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Main.p390.dc.html"
+page = "pages/feedback/entry-phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Main.p390.light.dc.html"
+page = "pages/feedback/entry-phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Main.p320.dc.html"
+page = "pages/feedback/entry-phone.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "Main.p320.light.dc.html"
+page = "pages/feedback/entry-phone.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "help-menu.p390.dc.html"
+page = "pages/feedback/help-sheet-phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "help-menu.p390.light.dc.html"
+page = "pages/feedback/help-sheet-phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "help-menu.p320.dc.html"
+page = "pages/feedback/help-sheet-phone.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "help-menu.p320.light.dc.html"
+page = "pages/feedback/help-sheet-phone.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug.light.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug.p390.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug.p390.light.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug.p320.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug.p320.light.dc.html"
+page = "pages/feedback/bug-empty.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug-filled.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug-filled.light.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug-filled.p390.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug-filled.p390.light.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-bug-filled.p320.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "feedback-bug-filled.p320.light.dc.html"
+page = "pages/feedback/bug-filled.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "feedback-feature.dc.html"
+page = "pages/feedback/feature.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-feature.light.dc.html"
+page = "pages/feedback/feature.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-feature.p390.dc.html"
+page = "pages/feedback/feature.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-feature.p390.light.dc.html"
+page = "pages/feedback/feature.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-location-open.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-location-open.light.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-location-open.p390.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-location-open.p390.light.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-location-open.p320.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "feedback-location-open.p320.light.dc.html"
+page = "pages/feedback/where-open.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "feedback-errors.dc.html"
+page = "pages/feedback/errors.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-errors.light.dc.html"
+page = "pages/feedback/errors.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-errors.p390.dc.html"
+page = "pages/feedback/errors.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-errors.p390.light.dc.html"
+page = "pages/feedback/errors.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-sending.dc.html"
+page = "pages/feedback/sending.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-sending.light.dc.html"
+page = "pages/feedback/sending.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-sending.p390.dc.html"
+page = "pages/feedback/sending.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-sending.p390.light.dc.html"
+page = "pages/feedback/sending.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-sent.dc.html"
+page = "pages/feedback/sent.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-sent.light.dc.html"
+page = "pages/feedback/sent.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-sent.p390.dc.html"
+page = "pages/feedback/sent.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-sent.p390.light.dc.html"
+page = "pages/feedback/sent.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-send-failed.dc.html"
+page = "pages/feedback/send-failed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-send-failed.light.dc.html"
+page = "pages/feedback/send-failed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-send-failed.p390.dc.html"
+page = "pages/feedback/send-failed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-send-failed.p390.light.dc.html"
+page = "pages/feedback/send-failed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-discard.dc.html"
+page = "pages/feedback/discard.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-discard.light.dc.html"
+page = "pages/feedback/discard.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-discard.p390.dc.html"
+page = "pages/feedback/discard.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-discard.p390.light.dc.html"
+page = "pages/feedback/discard.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "feedback-snapshot.dc.html"
+page = "pages/feedback/snapshot.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "feedback-snapshot.light.dc.html"
+page = "pages/feedback/snapshot.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "feedback-snapshot.p390.dc.html"
+page = "pages/feedback/snapshot.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "feedback-snapshot.p390.light.dc.html"
+page = "pages/feedback/snapshot.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback.p390.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.p390.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback.p320.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback.p320.light.dc.html"
+page = "pages/feedback/reports.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-detail.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-detail.light.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-detail.p390.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-detail.p390.light.dc.html"
+page = "pages/feedback/reports--detail.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-empty.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-empty.light.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-empty.p390.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-empty.p390.light.dc.html"
+page = "pages/feedback/reports--empty.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-unreachable.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-unreachable.light.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-feedback-unreachable.p390.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-feedback-unreachable.p390.light.dc.html"
+page = "pages/feedback/reports--unreachable.html"
+viewport = 390
+theme = "light"
+
+[[deviation]]
+id = 1
+page = "pages/feedback/bug-empty.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.765
+cluster = 1371850
+
+[[deviation]]
+id = 2
+page = "pages/feedback/bug-empty.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/bug-filled.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.774
+cluster = 1443850
+
+[[deviation]]
+id = 2
+page = "pages/feedback/bug-filled.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/discard.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.96
+cluster = 1721440
+
+[[deviation]]
+id = 2
+page = "pages/feedback/discard.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 4
+page = "pages/feedback/discard.html"
+reason = "The canvas draws the discard confirm alone over the dimmed page; the live dialog opens it over the form (the feedback dialog stays under it), which the static page does not draw."
+
+[[deviation]]
+id = 2
+page = "pages/feedback/entry-phone.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+ratio = 0.138
+cluster = 7000
+
+[[deviation]]
+id = 2
+page = "pages/feedback/entry.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+ratio = 0.088
+cluster = 40890
+
+[[deviation]]
+id = 1
+page = "pages/feedback/errors.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.75
+cluster = 1344960
+
+[[deviation]]
+id = 2
+page = "pages/feedback/errors.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/feature.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.765
+cluster = 1371850
+
+[[deviation]]
+id = 2
+page = "pages/feedback/feature.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/help-sheet-phone.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.623
+cluster = 203970
+
+[[deviation]]
+id = 2
+page = "pages/feedback/help-sheet-phone.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 3
+page = "pages/feedback/help-sheet-phone.html"
+reason = "The canvas dashed annotation border uses --rule-strong (light #d9cfc3); the package maps it to --color-annotation (light #d9d2c8), spec open question 1."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/send-failed.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.763
+cluster = 1488800
+
+[[deviation]]
+id = 2
+page = "pages/feedback/send-failed.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/sending.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.776
+cluster = 1443850
+
+[[deviation]]
+id = 2
+page = "pages/feedback/sending.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 2
+page = "pages/feedback/sent.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+ratio = 0.186
+cluster = 33100
+
+[[deviation]]
+id = 1
+page = "pages/feedback/snapshot.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.778
+cluster = 1472650
+
+[[deviation]]
+id = 2
+page = "pages/feedback/snapshot.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/where-open.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.72
+cluster = 1612160
+
+[[deviation]]
+id = 2
+page = "pages/feedback/where-open.html"
+reason = "The page behind the dialog is drawn with the base ledger and Today classes (hero, panel, tabs, ledger table or phone rows); the canvas draws a simplified copy of them, so rows, column headers and chips sit 1 to 4 px apart."
+
+[[deviation]]
+id = 1
+page = "pages/feedback/reports--detail.html"
+reason = "The shipped dialog scrim (--color-scrim, spec open question 2) replaces the canvas overlay: the canvas dims the page with #050504 / #3a3530 at 80 % (desktop) and rgb(0 0 0 / .62) (phone), so every pixel under the scrim differs by a level or more."
+ratio = 0.817
+cluster = 1174800
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--detail.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--empty.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.012
+cluster = 1290
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports--unreachable.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.012
+cluster = 1290
+
+[[deviation]]
+id = 5
+page = "pages/feedback/reports.html"
+reason = "The header buttons are 2 to 4 px narrower than the canvas draws them: the canvas gives [ new entry ], settings and sign out 20 px side padding and 14 px text, the base header uses 18 px and 13 px; the phone header differs by 1 to 2 px. The base header is not changed by an extension."
+ratio = 0.011
+cluster = 1290
+
+[[deviation]]
+id = 6
+page = "pages/feedback/reports.html"
+reason = "The reference boards Ref-copy, Ref-contract, Ref-components and Ref-masking are documents (copy deck, backend contract, component and masking tables), not screens, so no page draws them: their content is in docs/design/specs/feedback.md and the new classes are on components.html. No [[board]] row maps them."

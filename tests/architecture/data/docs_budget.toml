@@ -72,4 +72,32 @@ claude_md_words = 2131
 # 2026-12-10 v3.5.0 release bookkeeping: +105 changelog line, -15172 deleted audit records (wc -w; net 57057 measured)
 # 2026-12-10 T-MT59: +119 words (measured 57176), invite-email runbook first-prod-apply section and #555 result (ADR-0171 amendment is outside the searchable set)
 # 2026-12-10 T-MT59 review: +16 words (measured 57192), runbook sentence on attempt 1 converging the host
-searchable_docs_words = 57192
+# 2026-12-10 T-FB17b: +427 words (measured 57619), the app-version 2026-12-10 audit record incl. UI review (G31 record, deleted at release)
+# 2026-12-10 T-FB07: +158 words (measured 57777 on the merged tree), feedback token and marker key rotation in runbooks/key-rotation.md
+# 2026-12-10 T-FB10: +1169 words (measured 58946), reference/runbooks/feedback-snapshot-purge.md and its runbook index row
+# 2026-12-10 T-FB17a: +495 words (measured 58272), the data-view 2026-12-10 audit record (G31 record, deleted at release)
+# 2026-12-10 T-FB17a: merge with feat/feedback, measured 59523
+# 2026-12-10 T-FB25: +25 words (measured 59548), the feedback-view pointer in the purge runbook
+# 2026-12-10 T-FB13b: +74 words (measured 59622), the snapshot-keep 2026-12-10 audit record (G31 record, deleted at release)
+# 2026-12-10 T-FB13b: +109 words (measured 59731), the audit result in the snapshot-keep record (G31 record, deleted at release)
+# 2026-12-10 T-FB13b: +86 words (measured 59817), masking wording in the feedback spec and FB1.4
+# 2026-12-10 T-FB21: +502 words (measured 60050), the feedback-dialog 2026-12-10 audit record (G31 record, deleted at release)
+# 2026-12-10 T-FB21: UI re-review section, measured 60385
+# 2026-12-10 T-FB13b: merge with feat/feedback, measured 60687
+# 2026-12-10 T-FB22: merge with feat/feedback, measured 61305
+# 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured N
+# 2026-12-11 T-FB22: merge with feat/feedback (after T-FB20), measured 62165
+# 2026-12-11 T-FB23: +1060 words (measured 63225), the feedback-send audit record (G31 record, deleted at release)
+# 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured 61412
+# 2026-12-11 T-FB06: acceptance record in docs/design/README.md (not searchable docs), measured 61412, unchanged
+# 2026-12-11 T-FB06: merge with feat/feedback, measured 62165
+# 2026-12-11 T-FB24a: merge with feat/feedback, your-reports audit record and UI review, measured 62898
+# 2026-12-11 T-FB24b: report-dialog audit record and UI review (G31 record, deleted at release), measured 63704
+# 2026-12-11 T-FB24b: UI review section, measured 63880
+# 2026-12-11 T-FB23: merge with feat/feedback, measured 64940
+# 2026-12-11 T-FB23: re-check section in the feedback-send audit record (G31 record, deleted at release), measured 65268
+# 2026-12-11 T-FB23: finding 2 fixed line in the feedback-send audit record (G31 record, deleted at release), measured 65316
+# 2026-12-11 T-FB23: UI review section in the feedback-send audit record (G31 record, deleted at release), measured 65673
+# 2026-12-11 T-FB23: +48 words, "Fixes after UI review" line in the same audit record, measured 65721
+# 2026-12-11 T-FB23: UI re-review section replaces the RETURN one, measured 65656
+searchable_docs_words = 65656

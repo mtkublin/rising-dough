@@ -31,6 +31,12 @@ services:
       # T-UR21a / ADR-0134 section 9: sha256 of the one-time setup token.
       BUDGET_PLANNER_SETUP_TOKEN_HASH: "${setup_token_hash}"
 %{~ endif }
+%{~ if feedback_github_token != "" }
+      # T-FB07: in-app feedback files GitHub issues (prod only; an empty token renders nothing).
+      BUDGET_FEEDBACK_ENABLED: "true"
+      BUDGET_FEEDBACK_GITHUB_TOKEN: "${feedback_github_token}"
+      BUDGET_FEEDBACK_MARKER_KEY: "${feedback_marker_key}"
+%{~ endif }
 %{~ if mail_secret_key != "" }
       # T-IE03 / ADR-0171: invite email through Scaleway TEM (prod only; an empty key renders nothing).
       BUDGET_INVITE_EMAIL_ENABLED: "true"

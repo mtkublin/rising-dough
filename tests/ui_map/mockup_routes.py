@@ -15,6 +15,8 @@ from pathlib import Path
 
 HANDOFF_ROOT = Path(__file__).resolve().parents[2] / "docs" / "design" / "rising-dough-frontend"
 
+FEEDBACK_ROOT = HANDOFF_ROOT.parent / "feedback"  # extension package (T-FB06), pages/feedback/*
+
 ROUTES: dict[str, str] = {
     "/": "pages/today.html",
     "/add": "pages/overlays/new-entry--happened.html",
@@ -74,6 +76,7 @@ ROUTES: dict[str, str] = {
     "/settings/password": "pages/settings/security.html",  # pragma: allowlist secret
     "/settings/security": "pages/settings/security.html",
     "/settings/users": "pages/settings/users.html",
+    "/settings/feedback": "../feedback/pages/feedback/reports.html",  # T-FB06: your reports
     "/settings/users/{user_id}/edit": "pages/overlays/edit-user.html",
 }
 

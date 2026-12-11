@@ -7,6 +7,7 @@
    click or no script opens the override dialog (fragments/dialogs/override-budget.html). A saved
    or removed override sends budget-stale and the hidden listener reloads #main. #}
 {% extends "layouts/base.html" %}
+{% block data_view %}plan.year{% endblock %}
 {% block title %}Plan · year · Rising Dough{% endblock %}
 {% block scripts %}
   <script type="module"
@@ -21,7 +22,7 @@
         hx-swap="outerHTML"></span>
   <section class="rd-hero rd-hero--band" aria-labelledby="page-title">
     <div class="rd-hero__body">
-      <h1 class="rd-hero__title" id="page-title">Yearly budget</h1>
+      <h1 data-snapshot-keep class="rd-hero__title" id="page-title">Yearly budget</h1>
     </div>
   </section>
   <section class="rd-panel" aria-label="Yearly budget grid">

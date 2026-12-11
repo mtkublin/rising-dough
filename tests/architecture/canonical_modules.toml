@@ -342,3 +342,33 @@ finding = "T-MT32"
 epic = "MT"
 search = ["check_category_active", "category is archived", "archived category"]
 banned = ["*category_active*", "_reject_archived*"]
+
+[[row]]
+concept = "Feedback types, statuses, locations and field validation (T-FB11)"
+module = "domain/feedback.py"
+symbol = "validate_report"
+status = "exists"
+finding = "T-FB11"
+epic = "FB"
+search = ["validate_report", "LOCATIONS", "FeedbackStatus", "feedback_location"]
+banned = ["validate_report*", "*feedback_location*"]
+
+[[row]]
+concept = "Feedback page snapshot decode, sanitize and masking (T-FB13)"
+module = "domain/snapshot.py"
+symbol = "sanitize"
+status = "exists"
+finding = "T-FB13"
+epic = "FB"
+search = ["sanitize", "decode_snapshot", "mask_snapshot", "FEEDBACK_SNAPSHOT_MAX_RAW"]
+banned = ["*sanitize_snapshot*", "*mask_snapshot*", "*decode_snapshot*"]
+
+[[row]]
+concept = "Feedback issue body, reporter marker and issue status mapping (T-FB12)"
+module = "domain/feedback_issue.py"
+symbol = "render_issue"
+status = "exists"
+finding = "T-FB12"
+epic = "FB"
+search = ["render_issue", "reporter_marker", "user_status", "user_note", "rd-reporter"]
+banned = ["render_issue*", "reporter_marker*", "user_status*"]
