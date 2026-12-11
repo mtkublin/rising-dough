@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
+import hashlib
 import importlib.util
 import io
 import json
@@ -47,14 +50,52 @@ def _tar(files: dict[str, bytes]) -> bytes:
     return buf.getvalue()
 
 
-def test_snapshot_path_exact() -> None:
-    assert M.snapshot_path(RID) == "snapshots/abc_123-XY.html"
+def _parts(html: str, rid: str = RID, size: int = 20) -> list[str]:
+    """Comment bodies as the server writes them, with a small part size to force several."""
+    gz = gzip.compress(html.encode(), mtime=0)
+    digest = hashlib.sha256(gz).hexdigest()
+    text = base64.b64encode(gz).decode()
+    chunks = [text[i : i + size] for i in range(0, len(text), size)]
+    return [
+        f"<!-- rd-snapshot:{rid} part {i}/{len(chunks)} sha256:{digest} -->\n"
+        f"<details><summary>page snapshot (part {i}/{len(chunks)})</summary>\n\n"
+        f"```\n{c}\n```\n\n</details>\n"
+        for i, c in enumerate(chunks, start=1)
+    ]
+
+
+HTML = "<main><p>0000 xxxx</p></main>" * 5
 
 
 @pytest.mark.parametrize("bad", ["", "../x", "a/b", "a b", "x" * 65])
 def test_bad_report_id_rejected(bad: str) -> None:
     with pytest.raises(M.ViewError):
-        M.snapshot_path(bad)
+        M.check_report_id(bad)
+
+
+def test_join_parts_in_order_ignores_other_comments_and_reports() -> None:
+    parts = _parts(HTML)
+    assert len(parts) >= 3
+    bodies = ["user-note: hello", _parts("<p>other</p>", rid="other")[0], *reversed(parts)]
+    assert M.join_parts(RID, bodies) == HTML
+
+
+def test_join_parts_digest_mismatch() -> None:
+    parts = _parts(HTML)
+    parts[1] = parts[1].replace("```\n", "```\nAAAA", 1)
+    with pytest.raises(M.ViewError, match="digest mismatch"):
+        M.join_parts(RID, parts)
+
+
+def test_join_parts_missing_part() -> None:
+    parts = _parts(HTML)
+    with pytest.raises(M.ViewError, match=r"missing: 2 of"):
+        M.join_parts(RID, [parts[0], *parts[2:]])
+
+
+def test_join_parts_none_found() -> None:
+    with pytest.raises(M.ViewError, match="no snapshot comments"):
+        M.join_parts(RID, ["user-note: hi"])
 
 
 def test_parse_version() -> None:
@@ -84,9 +125,10 @@ def test_prepare_runs_read_only_commands_and_writes_files(tmp_path: Path) -> Non
     def run(argv: Sequence[str]) -> bytes:
         calls.append(list(argv))
         if argv[:3] == ["gh", "issue", "list"]:
-            return json.dumps([{"body": _body()}]).encode()
-        if argv[:2] == ["gh", "api"]:
-            return b"<p>page</p>"
+            return json.dumps([{"number": 12, "body": _body()}]).encode()
+        if argv[:3] == ["gh", "issue", "view"]:
+            comments = [{"body": b} for b in ["note", *_parts("<p>page</p>")]]
+            return json.dumps({"comments": comments}).encode()
         assert argv[:3] == ["git", "archive", "--format=tar"]
         return _tar({f"{M.STATIC_DIR}/app.css": b"body{}", "other/x": b"no"})
 
@@ -96,9 +138,7 @@ def test_prepare_runs_read_only_commands_and_writes_files(tmp_path: Path) -> Non
     assert (tmp_path / "snapshot.html").read_text() == "<p>page</p>"
     assert (tmp_path / "static" / "app.css").read_bytes() == b"body{}"
     assert not (tmp_path / "static" / "x").exists()
-    assert calls[1][-1] == (
-        "repos/{owner}/{repo}/contents/snapshots/abc_123-XY.html?ref=feedback-snapshots"
-    )
+    assert calls[1] == ["gh", "issue", "view", "12", "--json", "comments"]
     assert calls[2] == ["git", "archive", "--format=tar", "v3.6.0", M.STATIC_DIR]
     assert all(c[0] in ("gh", "git") and "POST" not in c and "PATCH" not in c for c in calls)
 

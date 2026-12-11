@@ -9,6 +9,9 @@ a ``page.route`` answer: they test what the client does with that status, not th
 from __future__ import annotations
 
 import base64
+import gzip
+import hashlib
+import importlib.util
 import json
 import re
 from dataclasses import dataclass
@@ -30,6 +33,7 @@ from tests.e2e.crawl.seed import (
     sink_file,
 )
 from tests.e2e.journeys._world import World
+from tests.feedback_sink import fail_snapshot_part
 from tests.ui_map import _html, feedback, ledger, rd_shell, settings
 
 pytestmark = pytest.mark.e2e
@@ -55,6 +59,18 @@ FIXTURE_SECRETS = (
     "Note x1",
     "Updated 3 Dec",
 )
+
+
+def _load_view() -> Any:
+    path = Path(__file__).resolve().parents[3] / "scripts" / "feedback" / "view.py"
+    spec = importlib.util.spec_from_file_location("feedback_view_e2e", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_VIEW = _load_view()
 
 
 def _server(html: str) -> str:
@@ -129,9 +145,16 @@ def _stored(sent: Sent) -> tuple[str, str]:
     """(browser-masked page as received, what the sink holds after the server pass)."""
     decoded = snapshot.decode(base64.b64decode(sent.form["snapshot"][0], validate=True))
     assert decoded.status == "ok"
-    stored = sent.sink["snapshots"][sent.report_id]
+    stored = _joined(sent)
     assert stored == _server(decoded.text)
     return decoded.text, stored
+
+
+def _joined(sent: Sent) -> str:
+    """The page the viewer rebuilds from the snapshot comments (digest checked by the viewer)."""
+    (parts,) = sent.sink["comments"].values()
+    assert all(f"<!-- rd-snapshot:{sent.report_id} part " in part for part in parts)
+    return str(_VIEW.join_parts(sent.report_id, parts))
 
 
 def test_browser_and_server_masks_agree_on_the_shared_fixture(
@@ -161,7 +184,7 @@ def test_unticked_sends_no_snapshot_and_fills_the_context(world: World) -> None:
 
     form = sent.form
     assert "snapshot" not in form
-    assert sent.sink["snapshots"] == {}
+    assert sent.sink["comments"] == {}
     assert len(sent.sink["filed"]) == 1
     assert form["path"] == ["/ledger"]
     assert form["theme"][0] in {"light", "dark"}
@@ -231,9 +254,16 @@ def test_bug_from_ledger_files_one_issue_with_the_snapshot_and_heads_your_report
     assert issue["title"] == "Bar does not move"
     assert issue["issue_type"] == "Bug"
     assert issue["labels"] == [LABEL_USER_REPORT, LABEL_NEEDS_TRIAGE, "area:ledger.actual"]
-    assert f"https://example.invalid/snapshots/{sent.report_id}" in issue["body"]
+    assert (
+        f"| page | [page snapshot](https://example.invalid/issues/7#issuecomment-1) attached "
+        f"(1 comment(s), open with `just feedback-view {sent.report_id}`) |"
+    ) in issue["body"]
     _, stored = _stored(sent)
     assert _html.exists(stored, ledger.view_tab("actual"))
+    (parts,) = sent.sink["comments"].values()
+    digest = re.search(r"sha256:([0-9a-f]{64})", parts[0])
+    assert digest is not None
+    assert hashlib.sha256(gzip.compress(stored.encode(), mtime=0)).hexdigest() == digest.group(1)
 
     reports.goto("/settings/feedback")
     rows = reports.find(settings.report_row)
@@ -720,3 +750,16 @@ def test_phone_where_sheet_keeps_cancel_a_touch_target_with_the_full_list(world:
     world.find(feedback.where_cancel).click()
     expect(world.find(feedback.where)).to_have_value("ledger \u00b7 actual")
     expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "false")
+
+
+def test_a_failing_snapshot_part_files_the_issue_with_the_note(reports: World) -> None:
+    fail_snapshot_part(sink_file(reports.db_path), 1)
+    reports.goto("/ledger")
+    _open_dialog(reports)
+    sent = _send(reports, attach=True)
+
+    assert sent.sink["comments"] == {}
+    (issue,) = sent.sink["filed"]
+    assert "| page | no page attached |" in issue["body"]
+    assert issue["body"].endswith("\n\npage could not be attached")
+    assert sent.sink["failed"] == [7]

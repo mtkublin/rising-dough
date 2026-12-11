@@ -10,11 +10,12 @@ adapter lives in ``adapters/fx/nbp.py``. Outbound mail comes in through :class:`
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Final, Protocol
 
-from budget_planner.domain.feedback_issue import IssueComment
+from budget_planner.domain.feedback_issue import SNAPSHOT_FAILED_NOTE, IssueComment
 from budget_planner.domain.fx import RateTable
 
 #: bcrypt ignores everything past 72 bytes; hashers reject longer passwords instead of truncating.
@@ -177,12 +178,19 @@ class FeedbackSink(Protocol):
         """Create the issue and return its reference."""
         ...
 
-    def store_snapshot(self, report_id: str, html: str) -> str:
-        """Store the page snapshot for ``report_id`` and return its URL."""
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+        """Post each part as a comment on ``ref`` and return the first comment's URL.
+
+        On any failure the parts already posted are deleted and ``SinkUnavailableError`` is raised.
+        """
         ...
 
-    def note_snapshot_failed(self, ref: IssueRef) -> None:
-        """Edit the filed issue to say the page could not be attached."""
+    def update_issue_body(self, ref: IssueRef, body: str) -> None:
+        """Replace the body of the filed issue."""
+        ...
+
+    def note_snapshot_failed(self, ref: IssueRef, note: str = SNAPSHOT_FAILED_NOTE) -> None:
+        """Append ``note`` to the filed issue's body (the page could not be attached)."""
         ...
 
     def find_reports(self, marker: str) -> list[IssueSummary]:

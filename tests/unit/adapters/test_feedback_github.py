@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import logging
 
@@ -45,31 +44,80 @@ def test_file_report_exact_request_and_ref() -> None:
     }
 
 
-def test_store_snapshot_commits_to_branch() -> None:
+REF = IssueRef(number=7, url="https://github.com/o/r/issues/7")
+COMMENTS = "/repos/mtkublin/rising-dough/issues/7/comments"
+
+
+def test_post_snapshot_parts_posts_each_part_in_order_and_returns_first_url() -> None:
     seen: list[httpx.Request] = []
 
     def handler(req: httpx.Request) -> httpx.Response:
         seen.append(req)
-        return httpx.Response(201, json={"content": {"html_url": "https://github.com/o/r/blob/x"}})
+        n = len(seen)
+        return httpx.Response(
+            201,
+            json={"id": 100 + n, "html_url": f"https://github.com/o/r/issues/7#issuecomment-{n}"},
+        )
 
-    url = _sink(httpx.MockTransport(handler)).store_snapshot("abc-1", "<p>é</p>")
-    assert url == "https://github.com/o/r/blob/x"
-    (req,) = seen
-    assert req.method == "PUT"
-    assert req.url.path == "/repos/mtkublin/rising-dough/contents/snapshots/abc-1.html"
-    assert req.headers["authorization"] == f"Bearer {PAT_VALUE}"
-    body = json.loads(req.content)
-    assert body["branch"] == "feedback-snapshots"
-    assert base64.b64decode(body["content"]).decode() == "<p>é</p>"
-    assert body["message"] == "feedback snapshot abc-1"
+    url = _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["part one", "part two"])
+    assert url == "https://github.com/o/r/issues/7#issuecomment-1"
+    assert [(r.method, r.url.path) for r in seen] == [("POST", COMMENTS)] * 2
+    assert [json.loads(r.content) for r in seen] == [{"body": "part one"}, {"body": "part two"}]
+    assert all(r.headers["authorization"] == f"Bearer {PAT_VALUE}" for r in seen)
 
 
-def test_snapshot_rejects_path_traversal_id() -> None:
+@pytest.mark.parametrize("status", [403, 422])
+def test_a_failing_part_deletes_the_posted_parts(status: int) -> None:
+    seen: list[httpx.Request] = []
+
     def handler(req: httpx.Request) -> httpx.Response:
-        raise AssertionError("no request expected")
+        seen.append(req)
+        if req.method == "DELETE":
+            return httpx.Response(204)
+        if len([r for r in seen if r.method == "POST"]) == 3:
+            return httpx.Response(status, json={"message": "no"})
+        n = len(seen)
+        return httpx.Response(201, json={"id": 100 + n, "html_url": f"u{n}"})
 
-    with pytest.raises(SinkUnavailableError):
-        _sink(httpx.MockTransport(handler)).store_snapshot("../x", "h")
+    with pytest.raises(SinkUnavailableError) as err:
+        _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["a", "b", "c"])
+    assert str(err.value) == f"feedback tracker refused the call ({status})"
+    assert [(r.method, r.url.path) for r in seen] == [
+        ("POST", COMMENTS),
+        ("POST", COMMENTS),
+        ("POST", COMMENTS),
+        ("DELETE", "/repos/mtkublin/rising-dough/issues/comments/101"),
+        ("DELETE", "/repos/mtkublin/rising-dough/issues/comments/102"),
+    ]
+
+
+def test_a_failed_delete_does_not_hide_the_original_error(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.method == "DELETE":
+            return httpx.Response(500)
+        if json.loads(req.content)["body"] == "b":
+            return httpx.Response(422)
+        return httpx.Response(201, json={"id": 1, "html_url": "u"})
+
+    with pytest.raises(SinkUnavailableError) as err:
+        _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["a", "b"])
+    assert str(err.value) == "feedback tracker refused the call (422)"
+    assert "could not delete a snapshot part" in caplog.text
+
+
+def test_update_issue_body_patches_the_body() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(200, json={"number": 7})
+
+    _sink(httpx.MockTransport(handler)).update_issue_body(REF, "new body")
+    (req,) = seen
+    assert (req.method, req.url.path) == ("PATCH", "/repos/mtkublin/rising-dough/issues/7")
+    assert json.loads(req.content) == {"body": "new body"}
 
 
 def test_note_snapshot_failed_edits_issue() -> None:
@@ -83,6 +131,14 @@ def test_note_snapshot_failed_edits_issue() -> None:
     assert [r.method for r in seen] == ["GET", "PATCH"]
     assert seen[1].url.path == "/repos/mtkublin/rising-dough/issues/7"
     assert json.loads(seen[1].content) == {"body": "orig\n\npage could not be attached"}
+
+    seen.clear()
+    _sink(httpx.MockTransport(handler)).note_snapshot_failed(
+        IssueRef(number=7, url=""), "page could not be attached: the page was too large"
+    )
+    assert json.loads(seen[1].content) == {
+        "body": "orig\n\npage could not be attached: the page was too large"
+    }
 
 
 @pytest.mark.parametrize("status", [401, 403, 429, 500, 503])
@@ -109,7 +165,7 @@ def test_timeouts_and_transport_errors_map_to_unavailable(
 
     caplog.set_level(logging.DEBUG)
     with pytest.raises(SinkUnavailableError) as err:
-        _sink(httpx.MockTransport(handler)).store_snapshot("r1", "h")
+        _sink(httpx.MockTransport(handler)).post_snapshot_parts(REF, ["h"])
     assert str(err.value) == "feedback tracker unreachable"
     assert PAT_VALUE not in caplog.text
     assert err.value.__cause__ is None

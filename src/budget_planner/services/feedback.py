@@ -17,12 +17,15 @@ from typing import Final, Literal
 from budget_planner.domain import snapshot
 from budget_planner.domain.feedback import FeedbackStatus, validate_report
 from budget_planner.domain.feedback_issue import (
+    SNAPSHOT_FAILED_NOTE,
+    SNAPSHOT_TOO_LARGE_NOTE,
     IssueState,
     ReportInput,
     ReportMeta,
     parse_report_body,
     render_issue,
     reporter_marker,
+    snapshot_parts,
     user_note,
     user_status,
 )
@@ -40,7 +43,7 @@ LIST_CACHE_TTL: Final = timedelta(minutes=3)
 ISSUE_TYPES: Final = MappingProxyType({"bug": "Bug", "feature": "Feature"})
 
 SubmitStatus = Literal["sent", "invalid", "rate_limited", "unavailable"]
-SnapshotOutcome = Literal["none", "attached", "failed", "rejected"]
+SnapshotOutcome = Literal["none", "attached", "failed", "rejected", "too_large"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,20 +131,23 @@ def _merge(sent: tuple[ReportRow, ...], fetched: tuple[ReportRow, ...]) -> tuple
     return fresh + fetched
 
 
-def _store_snapshot(
-    sink: FeedbackSink, report_id: str, gz: bytes | None
-) -> tuple[str | None, SnapshotOutcome]:
-    """Decode, sanitize, mask and store; ``(url, outcome)``."""
+def _snapshot_parts(
+    report_id: str, gz: bytes | None
+) -> tuple[tuple[str, ...] | None, SnapshotOutcome]:
+    """Decode, sanitize, mask and cut into comment parts; ``(parts, outcome)``.
+
+    ``outcome`` is ``attached`` as a promise only: the parts are posted after the issue exists.
+    """
     if gz is None:
         return None, "none"
     decoded = snapshot.decode(gz)
     if decoded.status != "ok":
         return None, "rejected"
     html = snapshot.mask(snapshot.sanitize(decoded.text))
-    try:
-        return sink.store_snapshot(report_id, html), "attached"
-    except SinkUnavailableError:
-        return None, "failed"
+    parts = snapshot_parts(report_id, html)
+    if parts is None:
+        return None, "too_large"
+    return parts, "attached"
 
 
 def submit(  # one submit = the reporter's fields, the ports and the clock
@@ -194,11 +200,13 @@ def _file(  # the report, its context and the port
     marker: str,
     snapshot_gz: bytes | None,
 ) -> tuple[IssueRef, SnapshotOutcome] | None:
-    """Store the snapshot, file the issue; ``None`` when the tracker is unavailable."""
-    # The snapshot goes first so the issue body can link it; a failed store files the
-    # issue without the link and then notes it on the issue (ADR-0182 section 8).
-    url, outcome = _store_snapshot(sink, meta.report_id, snapshot_gz)
-    rendered = render_issue(report, meta, marker, url)
+    """File the issue, then attach the snapshot; ``None`` when the tracker is unavailable.
+
+    Order (the snapshot-comments ADR): the issue first, then the comment parts, then the body's
+    page row. A failed part leaves the issue with a "page could not be attached" note.
+    """
+    parts, outcome = _snapshot_parts(meta.report_id, snapshot_gz)
+    rendered = render_issue(report, meta, marker, None)
     issue = FeedbackIssue(
         title=rendered.title,
         body=rendered.body,
@@ -211,12 +219,39 @@ def _file(  # the report, its context and the port
     except SinkUnavailableError:
         logger.warning("feedback: tracker unavailable, report not filed")
         return None
-    if outcome == "failed":
-        try:
-            sink.note_snapshot_failed(ref)
-        except SinkUnavailableError:
-            logger.warning("feedback: could not note the missing snapshot on issue %d", ref.number)
+    if parts is not None:
+        outcome = _attach(sink, ref, report=report, meta=meta, marker=marker, parts=parts)
+    if outcome == "too_large":
+        _note(sink, ref, SNAPSHOT_TOO_LARGE_NOTE)
+    elif outcome == "failed":
+        _note(sink, ref, SNAPSHOT_FAILED_NOTE)
     return ref, outcome
+
+
+def _attach(  # the filed issue, the report it was rendered from and the comment parts
+    sink: FeedbackSink,
+    ref: IssueRef,
+    *,
+    report: ReportInput,
+    meta: ReportMeta,
+    marker: str,
+    parts: tuple[str, ...],
+) -> SnapshotOutcome:
+    try:
+        url = sink.post_snapshot_parts(ref, parts)
+        attached = render_issue(report, meta, marker, url, len(parts))
+        sink.update_issue_body(ref, attached.body)
+    except SinkUnavailableError:
+        logger.warning("feedback: snapshot not attached to issue %d", ref.number)
+        return "failed"
+    return "attached"
+
+
+def _note(sink: FeedbackSink, ref: IssueRef, note: str) -> None:
+    try:
+        sink.note_snapshot_failed(ref, note)
+    except SinkUnavailableError:
+        logger.warning("feedback: could not note the missing snapshot on issue %d", ref.number)
 
 
 def _sent_row(ref: IssueRef, type_: str, report: ReportInput, meta: ReportMeta) -> ReportRow:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
 import hashlib
 import hmac
 import re
@@ -14,6 +16,12 @@ from budget_planner.domain.feedback import FEEDBACK_STATUSES, LOCATIONS, Feedbac
 MARKER_PREFIX = "rd-reporter:"
 USER_NOTE_PREFIX = "user-note:"
 NO_PAGE_ATTACHED = "no page attached"
+SNAPSHOT_FAILED_NOTE = "page could not be attached"
+SNAPSHOT_TOO_LARGE_NOTE = "page could not be attached: the page was too large"
+SNAPSHOT_MARKER_PREFIX = "rd-snapshot:"
+SNAPSHOT_MAX_PARTS = 10
+SNAPSHOT_PART_CHARS = 59_000  # base64 chars per comment; wrapper stays far below 60,000
+SNAPSHOT_COMMENT_MAX = 60_000  # GitHub allows 65,536; the rest is headroom
 LABEL_USER_REPORT = "user-report"
 LABEL_NEEDS_TRIAGE = "needs-triage"
 
@@ -112,11 +120,41 @@ def _location_label(key: str) -> str:
     return key
 
 
+def snapshot_parts(report_id: str, html: str) -> tuple[str, ...] | None:
+    """The masked page as issue-comment bodies, or ``None`` when it needs over the part cap.
+
+    The gzip bytes (fixed header, no timestamp) are base64-encoded and cut into parts; every
+    part carries ``<!-- rd-snapshot:<id> part i/n sha256:<hex of the gzip bytes> -->``.
+    """
+    gz = gzip.compress(html.encode(), mtime=0)
+    digest = hashlib.sha256(gz).hexdigest()
+    text = base64.b64encode(gz).decode("ascii")
+    chunks = [text[i : i + SNAPSHOT_PART_CHARS] for i in range(0, len(text), SNAPSHOT_PART_CHARS)]
+    total = len(chunks)
+    if total > SNAPSHOT_MAX_PARTS:
+        return None
+    return tuple(
+        f"<!-- {SNAPSHOT_MARKER_PREFIX}{report_id} part {i}/{total} sha256:{digest} -->\n"
+        f"<details><summary>page snapshot (part {i}/{total})</summary>\n\n"
+        f"```\n{chunk}\n```\n\n</details>\n"
+        for i, chunk in enumerate(chunks, start=1)
+    )
+
+
 def render_issue(
-    report: ReportInput, meta: ReportMeta, marker: str, snapshot_url: str | None
+    report: ReportInput,
+    meta: ReportMeta,
+    marker: str,
+    snapshot_url: str | None,
+    snapshot_comments: int = 0,
 ) -> RenderedIssue:
     """Build the issue GitHub receives; the title is kept as typed."""
-    snapshot = f"[page snapshot]({snapshot_url})" if snapshot_url else NO_PAGE_ATTACHED
+    snapshot = NO_PAGE_ATTACHED
+    if snapshot_url:
+        snapshot = (
+            f"[page snapshot]({snapshot_url}) attached ({snapshot_comments} comment(s), "
+            f"open with `just feedback-view {_table_cell(meta.report_id)}`)"
+        )
     changed = "yes" if report.location != meta.view else "no"
     rows = (
         ("where", f"{_location_label(report.location)} (`{report.location}`)"),

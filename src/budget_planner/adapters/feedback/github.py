@@ -1,4 +1,6 @@
-"""GitHub ``FeedbackSink``: files the issue, then commits the page snapshot (ADR-0182 §1, §8).
+"""GitHub ``FeedbackSink``: files the issue, then posts the page snapshot as comments.
+
+ADR-0182 §1; the snapshot storage is the comment form of the snapshot-comments ADR (T-FB33).
 
 REST calls only, through an injectable ``httpx`` transport. Timeouts are 5 s connect and
 10 s total. Every transport failure, timeout and non-2xx answer (401/403/429/5xx included)
@@ -12,9 +14,9 @@ for at most 100 issues and keeps only those whose body holds the exact marker.
 
 from __future__ import annotations
 
-import base64
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from http import HTTPMethod, HTTPStatus
 from typing import Final
@@ -22,18 +24,15 @@ from typing import Final
 import httpx
 from pydantic import SecretStr
 
-from budget_planner.domain.feedback_issue import MARKER_PREFIX, IssueComment
+from budget_planner.domain.feedback_issue import MARKER_PREFIX, SNAPSHOT_FAILED_NOTE, IssueComment
 from budget_planner.domain.ports import FeedbackIssue, IssueRef, IssueSummary, SinkUnavailableError
 
 logger = logging.getLogger(__name__)
 
 API_ROOT: Final = "https://api.github.com"
 DEFAULT_REPO: Final = "mtkublin/rising-dough"
-SNAPSHOT_BRANCH: Final = "feedback-snapshots"
 API_VERSION: Final = "2022-11-28"
 TIMEOUT: Final = httpx.Timeout(10.0, connect=5.0)
-SNAPSHOT_FAILED_NOTE: Final = "page could not be attached"
-_REPORT_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _UNEXPECTED: Final = "feedback tracker answered unexpectedly"
 GRAPHQL_URL: Final = f"{API_ROOT}/graphql"
 MAX_RESULTS: Final = 100
@@ -98,6 +97,8 @@ class GitHubFeedbackSink:
             raise SinkUnavailableError(
                 f"feedback tracker refused the call ({response.status_code})"
             )
+        if response.status_code == HTTPStatus.NO_CONTENT:
+            return {}
         try:
             data = response.json()
         except ValueError:
@@ -120,30 +121,39 @@ class GitHubFeedbackSink:
         except (KeyError, ValueError):
             raise SinkUnavailableError(_UNEXPECTED) from None
 
-    def store_snapshot(self, report_id: str, html: str) -> str:
-        if not _REPORT_ID.fullmatch(report_id):
-            raise SinkUnavailableError("invalid report id")
-        data = self._call(
-            HTTPMethod.PUT,
-            f"/contents/snapshots/{report_id}.html",
-            {
-                "message": f"feedback snapshot {report_id}",
-                "content": base64.b64encode(html.encode()).decode("ascii"),
-                "branch": SNAPSHOT_BRANCH,
-            },
-        )
-        content = data.get("content")
-        if not isinstance(content, dict) or "html_url" not in content:
-            raise SinkUnavailableError(_UNEXPECTED)
-        return str(content["html_url"])
+    def post_snapshot_parts(self, ref: IssueRef, parts: Sequence[str]) -> str:
+        """Post the parts as comments in order; on a failure delete those already posted."""
+        posted: list[str] = []
+        urls: list[str] = []
+        try:
+            for part in parts:
+                data = self._call(HTTPMethod.POST, f"/issues/{ref.number}/comments", {"body": part})
+                posted.append(str(data["id"]))
+                urls.append(str(data["html_url"]))
+        except (SinkUnavailableError, KeyError) as exc:
+            self._delete_comments(posted)
+            if isinstance(exc, SinkUnavailableError):
+                raise
+            raise SinkUnavailableError(_UNEXPECTED) from None
+        if not urls:
+            raise SinkUnavailableError("no snapshot parts to post")
+        return urls[0]
 
-    def note_snapshot_failed(self, ref: IssueRef) -> None:
+    def _delete_comments(self, comment_ids: Sequence[str]) -> None:
+        for comment_id in comment_ids:
+            try:
+                self._call(HTTPMethod.DELETE, f"/issues/comments/{comment_id}")
+            except SinkUnavailableError:
+                logger.warning("feedback.github: could not delete a snapshot part")
+
+    def update_issue_body(self, ref: IssueRef, body: str) -> None:
+        self._call(HTTPMethod.PATCH, f"/issues/{ref.number}", {"body": body})
+
+    def note_snapshot_failed(self, ref: IssueRef, note: str = SNAPSHOT_FAILED_NOTE) -> None:
         """Edit the filed issue to say the page could not be attached (ADR-0182 §8)."""
         current = self._call(HTTPMethod.GET, f"/issues/{ref.number}")
         body = str(current.get("body") or "")
-        self._call(
-            HTTPMethod.PATCH, f"/issues/{ref.number}", {"body": f"{body}\n\n{SNAPSHOT_FAILED_NOTE}"}
-        )
+        self._call(HTTPMethod.PATCH, f"/issues/{ref.number}", {"body": f"{body}\n\n{note}"})
 
     def find_reports(self, marker: str) -> list[IssueSummary]:
         match = _MARKER_HEX.fullmatch(marker)

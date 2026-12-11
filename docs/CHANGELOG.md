@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2026-12-11 v3.6.3: page snapshots attach to the issue as comments, not a branch (#581).
 - 2026-12-11 v3.6.2: #573, #574 (v3.6.1) and signing retries (#576).
 - 2026-12-11 v3.6.1: feedback UI fixes: the header `?` help menu opens as a drop-down without moving the header (#573 cache-busted static assets, so browsers load the new CSS and JS); the feedback dialog matches the design package exactly (#574); no migrations.
 - 2026-12-11 v3.6.0: Feedback (ADR-0182, #224): users send a bug or idea from any page through the header `?` help menu or the `f` shortcut, filed as a GitHub issue with an optional masked page snapshot (default-deny masking, 2 MB raw cap); Settings > feedback "Your reports" lists the user's own reports and statuses and shows one read-only; off by default behind BUDGET_FEEDBACK_ENABLED, prod token and marker key are prod-only secrets; domain and service (#249, #250, #252, #255, #256, #257); GitHub adapter (#253, #254, #517); snapshot (#251, #262, #571); POST /feedback (#258, #259); help menu (#260); dialog (#261, #263); Your reports (#264, #265, #572); e2e and visual (#266, #267, #268, #269); mail follow-ups (PR #560, validation timeout, MX in Terraform, release preflight); uv environments fix (PR #565); waiting tasks (PR #566); Intel-Mac cryptography leftovers removed (PR #568); no migrations.
