@@ -66,3 +66,6 @@ FINDINGS:
 SUGGESTIONS:
   - At 384-389 the brand-to-`?` gap is 7-12px against the 13px drawn at 390. It is clear but tight; a 25rem breakpoint would keep the drawn gap. No board covers these widths.
 VERDICT: PASS
+
+## CI follow-up (pr.yml run 48769411844)
+Shard 2: `test_budget_override_nojs` compared the script `src` without the version query; it now expects `?v=dev`. Advisory Lighthouse: LCP 2.7-2.9 s against 2.5 s on several routes, where main's run 48753685551 passed all 12 routes. Cause: the two font preloads in `layouts/base.html` were versioned, so they no longer matched the `@font-face` URLs in the CSS and each font was fetched twice. Preloads are unversioned again (fonts are exempt in `test_asset_versioning.py`).

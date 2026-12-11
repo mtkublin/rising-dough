@@ -38,6 +38,8 @@ def test_every_static_link_in_the_templates_is_versioned() -> None:
     for path in sorted(TEMPLATES.rglob("*.html")):
         for match in STATIC_REF.finditer(path.read_text(encoding="utf-8")):
             seen += 1
+            if match.group(0).count(".woff2") and "| asset" not in match.group("tail"):
+                continue  # font preloads must equal the @font-face URLs in the CSS (LCP budget)
             if "| asset" not in match.group("tail"):
                 unversioned.append(f"{path.relative_to(TEMPLATES)}: {match.group(0)}")
     assert seen >= 40  # the layouts and pages link css and js this way
