@@ -2,6 +2,7 @@
 
 No clock, no I/O: ``today`` is an argument (ADR-0140). Amounts are minor units; ratios round
 half-even via ``domain.money.round_div``. Month arithmetic is ``domain.periods`` only.
+Months left = calendar-month difference between today's month and the deadline month, min 1.
 """
 
 from __future__ import annotations
