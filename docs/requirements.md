@@ -699,7 +699,7 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ### 12.3 Non-functional and constraints
 
-- After the §10 redesign ships; order against data protection is open. The schema is data-protection-ready either way: `goals.name`, `goals.target_amount`, `goals.note`, `goal_allocations.amount` and `budget_period_baselines.amount` are encrypted columns under §7.2, with `goals.name_bidx` as a blind index. If they land before data-protection Phase 3 they join T-E08 / T-E09 / T-E12.
+- Goals and the starter ship before data protection: their tables are created in plaintext through the current repositories. The schema is data-protection-ready: `goals.name`, `goals.target_amount`, `goals.note`, `goal_allocations.amount` and `budget_period_baselines.amount` are the columns to encrypt under §7.2, with `goals.name_bidx` as a blind index. The encrypted-column list joins data protection's later encryption tasks (T-GS03).
 - No background jobs: all state is derived at render from data, except persisted milestones, check-ins, budget baselines, starter UI bookkeeping and first-reach timestamps.
 - UI is built only from the designer handoff (ADR-0126): goals and starter screens from `docs/design/rising-dough-goals-starter/` (delivered 2026-11-19, ADR-0129), shared chrome from `docs/design/rising-dough-frontend/`. Backend tasks are not gated on it; UI tasks are.
 - Animation: CSS, inline SVG and the Web Animations API; `transform` / `opacity` only; `prefers-reduced-motion` respected; no Lottie, Rive, GIF or video; §10.2 budgets hold.
