@@ -21,9 +21,10 @@
     <title>{% block title %}Rising Dough{% endblock %}</title>
     <link rel="icon"
           type="image/svg+xml"
-          href="{{ url_for('static', path='rd/img/favicon.svg') }}">
+          href="{{ url_for('static', path='rd/img/favicon.svg') | asset }}">
     {# the two Latin faces load with the stylesheet, so the swap from the fallback font lands before first paint
-       settles and moves no layout (CLS budget) #}
+       settles and moves no layout (CLS budget); the preload URLs stay unversioned: they must equal the
+       stylesheet's @font-face URLs or the browser fetches each font twice (LCP budget, T-FB30) #}
     <link rel="preload"
           as="font"
           type="font/woff2"
@@ -35,13 +36,14 @@
           crossorigin
           href="{{ url_for('static', path='rd/fonts/unbounded-700-latin.woff2') }}">
     <link rel="stylesheet"
-          href="{{ url_for('static', path='rd/css/app.bundle.css') }}">
+          href="{{ url_for('static', path='rd/css/app.bundle.css') | asset }}">
     <link rel="stylesheet"
-          href="{{ url_for('static', path='rd/app/overrides.css') }}">
-    <script src="{{ url_for('static', path='rd/js/theme.js') }}"></script>
-    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') }}"></script>
-    <script src="{{ url_for('static', path='rd/js/csrf.js') }}" defer></script>
-    <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') }}" defer></script>
+          href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
+    <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
+    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"></script>
+    <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
+    <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') | asset }}"
+            defer></script>
     {% block head_extra %}{% endblock %}
   </head>
   <body class="rd-app" hx-ext="csrf" data-today-local="{{ today_local() }}">
@@ -177,41 +179,52 @@
     {% with fb = feedback_dialog(self.data_view() | trim) %}
       {% include "fragments/dialogs/feedback.html" %}
     {% endwith %}
-    <script type="module" src="{{ url_for('static', path='rd/js/reveal.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/expand.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/filters.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/formula.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/dialog.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/row-menu.js') }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/help-menu.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/palette.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/reveal.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/shortcuts.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/combobox.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/expand.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/amount-input.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/filters.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/bulk-select.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/formula.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/segmented.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/toast.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/dialog.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/app-toast.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/row-menu.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/app-account-dialog.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/help-menu.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/theme-switch.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/offline.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/palette.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/category-preview.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/shortcuts.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/recurring-day.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/combobox.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/copy-secret.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='rd/js/skeleton.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/amount-input.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/app/color-rules.js') }}"></script>
+            src="{{ url_for('static', path='rd/js/bulk-select.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/segmented.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/toast.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/app-toast.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/app-account-dialog.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/theme-switch.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/offline.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/category-preview.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/recurring-day.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/copy-secret.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/skeleton.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/app/color-rules.js') | asset }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

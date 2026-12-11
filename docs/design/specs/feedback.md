@@ -145,8 +145,8 @@ Copied verbatim from `Ref-copy.dc.html`. `{curly}` parts are filled in. Screen-r
 | title | send feedback | in the band |
 | type | bug report · feature request | |
 | labels | title · where · details · attach this page | nouns, the same for both types |
-| title placeholder · bug | e.g. Budget bar doesn’t move after an edit | phone (below 768 px): e.g. Budget bar is stuck (the long copy is cut at 375 and 320) |
-| title placeholder · feature | e.g. Split one payment across two categories | phone: e.g. Split one payment |
+| title placeholder · bug | e.g. Budget bar doesn’t move after an edit | the same on phone (bug-empty.p390, p320) |
+| title placeholder · feature | e.g. Split one payment across two categories | the same on phone |
 | where search label | where in the app | phone sheet |
 | where, no match | Nothing matches “{q}”. Pick “not sure · somewhere else”. | |
 | details placeholder · bug | What you did, what you expected, and what happened instead. | |

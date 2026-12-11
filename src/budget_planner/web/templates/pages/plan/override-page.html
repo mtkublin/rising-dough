@@ -13,5 +13,5 @@
 {% block scripts %}
   <script type="module"
           id="override-page-script"
-          src="{{ url_for('static', path='rd/js/app-override-page.js') }}"></script>
+          src="{{ url_for('static', path='rd/js/app-override-page.js') | asset }}"></script>
 {% endblock %}

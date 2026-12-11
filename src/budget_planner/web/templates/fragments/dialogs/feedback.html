@@ -135,7 +135,7 @@
     </div>
   </form>
 </dialog>
-<dialog class="rd-dialog rd-dialog--confirm rd-fb-confirm"
+<dialog class="rd-dialog rd-dialog--confirm rd-fb-confirm rd-fb-confirm--desk"
         id="fb-discard"
         role="alertdialog"
         aria-labelledby="fb-dc-h"
@@ -185,5 +185,6 @@
   </div>
 </dialog>
 <script type="module"
-        src="{{ url_for('static', path='rd/js/feedback-snapshot.js') }}"></script>
-<script type="module" src="{{ url_for('static', path='rd/js/feedback.js') }}"></script>
+        src="{{ url_for('static', path='rd/js/feedback-snapshot.js') | asset }}"></script>
+<script type="module"
+        src="{{ url_for('static', path='rd/js/feedback.js') | asset }}"></script>

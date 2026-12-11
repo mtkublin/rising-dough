@@ -342,6 +342,78 @@ def test_help_menu_and_f_open_the_dialog_at_1440(world: World) -> None:
     expect(world.find(feedback.dialog)).to_be_visible()
 
 
+def _layout(world: World) -> tuple[Any, float]:
+    """The header box and the top of <main>: what a drop-down must not move (T-FB30)."""
+    header = world.find(rd_shell.header).bounding_box()
+    main_top = world.find(rd_shell.main).bounding_box()["y"]
+    return header, main_top
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (2560, 1200), (1024, 768), (800, 600)])
+def test_help_menu_floats_without_moving_the_header_or_content(
+    world: World, width: int, height: int
+) -> None:
+    world.page.set_viewport_size({"width": width, "height": height})
+    world.goto("/today")
+    before = _layout(world)
+    world.find(rd_shell.help_button).click()
+    menu = world.find(rd_shell.help_menu)
+    expect(menu).to_be_visible()
+
+    assert _layout(world) == before
+    box = menu.bounding_box()
+    button = world.find(rd_shell.help_button).bounding_box()
+    assert box["y"] >= button["y"] + button["height"]  # under the ?
+    assert box["x"] >= 0
+    assert box["x"] + box["width"] <= width  # inside the viewport
+    assert (
+        world.page.evaluate("getComputedStyle(document.getElementById('help-menu')).position")
+        == "absolute"
+    )
+    if width >= 1024:  # right-aligned to the ? (the wrapped header aligns to its left edge)
+        assert abs(box["x"] + box["width"] - (button["x"] + button["width"])) < 1
+
+    world.page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(world.find(rd_shell.help_button)).to_be_focused()
+    assert _layout(world) == before
+
+    world.find(rd_shell.help_button).click()
+    expect(menu).to_be_visible()
+    world.page.mouse.click(width // 2, height - 20)  # outside click closes
+    expect(menu).to_be_hidden()
+
+
+def test_rendered_pages_link_first_party_css_and_js_with_the_version_query(world: World) -> None:
+    world.goto("/today")
+    urls = world.page.evaluate(
+        "[...document.querySelectorAll('link[rel=stylesheet], script[src]')]"
+        ".map(e => e.getAttribute('href') || e.getAttribute('src'))"
+        ".filter(u => u.includes('/static/'))"
+    )
+    assert any(u.split("?")[0].endswith("rd/css/app.bundle.css") for u in urls)
+    assert any(u.split("?")[0].endswith("rd/js/help-menu.js") for u in urls)
+    assert [u for u in urls if not re.search(r"\?v=[^&]+$", u)] == []
+
+
+@pytest.mark.parametrize("width", [320, 336, 375, 383, 384, 390])
+def test_phone_header_brand_never_runs_under_the_help_button(world: World, width: int) -> None:
+    world.page.set_viewport_size({"width": width, "height": 800})
+    world.goto("/today")
+    brand = world.find(rd_shell.brand_link).bounding_box()
+    help_button = world.find(rd_shell.help_button).bounding_box()
+    on_one_row = brand["y"] < help_button["y"] + help_button["height"] and (
+        help_button["y"] < brand["y"] + brand["height"]
+    )
+    if on_one_row:
+        assert brand["x"] + brand["width"] <= help_button["x"]
+    assert world.page.evaluate("document.documentElement.scrollWidth") <= width
+    assert (
+        world.page.evaluate("getComputedStyle(document.querySelector('.rd-brand')).fontSize")
+        == "18px"
+    )
+
+
 def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world: World) -> None:
     world.goto("/today")
     posts: list[Request] = []
@@ -594,3 +666,57 @@ def test_phone_where_sheet_picks_a_key(world: World) -> None:
     expect(world.find(feedback.where_sheet)).to_be_hidden()
     expect(world.find(feedback.location)).to_have_value("plan.forecast")
     expect(world.find(feedback.where)).to_have_value("plan · forecast")
+
+
+def test_phone_placeholders_are_the_package_copy(world: World) -> None:
+    """T-FB31: the phone sheet shows the same placeholders as the dialog (bug-empty.p390)."""
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/ledger")
+    _show(world)
+    expect(world.find(feedback.title)).to_have_attribute(
+        "placeholder", "e.g. Budget bar doesn\u2019t move after an edit"
+    )
+    world.find(feedback.type_feature).check(force=True)
+    expect(world.find(feedback.title)).to_have_attribute(
+        "placeholder", "e.g. Split one payment across two categories"
+    )
+
+
+def test_desktop_where_list_sits_in_the_form_flow(world: World) -> None:
+    """T-FB31: where-open.html draws the list in the flow, pushing details and [ send ] down."""
+    world.page.set_viewport_size({"width": 1440, "height": 900})
+    world.goto("/ledger")
+    _show(world)
+    world.find(feedback.where).click()
+    world.find(feedback.where).fill("rec")
+    expect(world.find(feedback.where_options)).to_have_count(5)
+    box = world.find(feedback.where_list).bounding_box()
+    details = world.find(feedback.details).bounding_box()
+    assert box is not None and details is not None
+    assert details["y"] > box["y"] + box["height"]
+    position = world.find(feedback.where_list).evaluate("el => getComputedStyle(el).position")
+    assert position == "static"
+
+
+def test_sent_toast_is_the_action_toast(world: World) -> None:
+    """T-FB31: sent.html draws the toast with the outlined `view` action (rd-toast--action)."""
+    world.goto("/ledger")
+    _open_dialog(world)
+    _send(world, attach=False)
+    expect(world.find(feedback.sent_toast)).to_have_class(re.compile(r"\brd-toast--action\b"))
+
+
+def test_phone_where_sheet_keeps_cancel_a_touch_target_with_the_full_list(world: World) -> None:
+    """T-FB31: with every place listed, cancel keeps its 48px (not squeezed)."""
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/ledger")
+    _show(world)
+    world.find(feedback.where).click()
+    expect(world.find(feedback.where_sheet)).to_be_visible()
+    box = world.find(feedback.where_cancel).bounding_box()
+    assert box is not None
+    assert box["height"] >= 44
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "true")
+    world.find(feedback.where_cancel).click()
+    expect(world.find(feedback.where)).to_have_value("ledger \u00b7 actual")
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "false")

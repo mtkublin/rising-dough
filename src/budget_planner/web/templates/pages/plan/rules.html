@@ -6,7 +6,7 @@
 {% block title %}Plan · rules · Rising Dough{% endblock %}
 {% block scripts %}
   <script type="module"
-          src="{{ url_for('static', path='rd/js/app-plan-rules.js') }}"></script>
+          src="{{ url_for('static', path='rd/js/app-plan-rules.js') | asset }}"></script>
 {% endblock %}
 {% block main %}
   {% include "fragments/plan/rules-hero.html" %}

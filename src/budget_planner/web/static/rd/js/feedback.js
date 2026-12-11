@@ -13,21 +13,20 @@
  * - close       Esc and the x: with anything typed the "Discard this report?" confirm opens first.
  * The draft lives only in the form (memory): nothing is written to web storage.
  */
-import { prepare } from './feedback-snapshot.js';
+// the snapshot module is imported with this file's ?v= query so a release never reuses a cached copy (T-FB30)
+const SNAPSHOT_MODULE = `./feedback-snapshot.js${new URL(import.meta.url).search}`;
 
 const TIMEOUT_MS = 30000;
 const SENT_VIEW = '/settings/feedback';
 const COPY = {
   bug: {
     title: 'e.g. Budget bar doesn’t move after an edit',
-    titlePhone: 'e.g. Budget bar is stuck',
     details: 'What you did, what you expected, and what happened instead.',
     noDetails: 'Tell us what happened.',
     sent: '● Sent. Thanks for the report.',
   },
   feature: {
     title: 'e.g. Split one payment across two categories',
-    titlePhone: 'e.g. Split one payment',
     details: 'What you are trying to do, and what gets in the way today.',
     noDetails: 'Tell us what would help.',
     sent: '● Sent. Thanks for the idea.',
@@ -151,14 +150,13 @@ function wire(dialog, f) {
   /* ── type ── */
   function applyType() {
     const copy = COPY[typeOf()];
-    titleEl.placeholder = phone.matches ? copy.titlePhone : copy.title;
+    titleEl.placeholder = copy.title;
     descEl.placeholder = copy.details;
     const err = q('#fb-desc-err');
     const other = Object.values(COPY).some((c) => err && !err.hidden && err.textContent === `▲ ${c.noDetails}`);
     if (other) err.textContent = `▲ ${copy.noDetails}`;
   }
   f.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', applyType));
-  phone.addEventListener('change', applyType);
 
   /* ── where combobox ── */
   const list = q('#fb-where-lb');
@@ -177,6 +175,7 @@ function wire(dialog, f) {
   }));
   let active = 0;
   let skipOpen = false;
+  let sheetLabel = '';
   const listOpen = () => !list.hidden;
 
   const found = (query) => {
@@ -257,6 +256,7 @@ function wire(dialog, f) {
   function pick(key, label) {
     locationEl.value = key;
     whereEl.value = label;
+    sheetLabel = label;
     fieldError('fb-where', '');
     closeList();
   }
@@ -268,7 +268,11 @@ function wire(dialog, f) {
     if (phone.matches && sheet) {
       active = 0;
       sheetQ.value = '';
+      sheetLabel = whereEl.value;
       paint(sheetList, '', 'fb-wopt-');
+      // the form behind shows the field as the open combobox (where-open.p390): expanded, ▴, the query
+      whereEl.setAttribute('aria-expanded', 'true');
+      if (caret) caret.textContent = '▴';
       sheet.showModal();
       sheetQ.focus();
       select(sheetList, sheetQ, 0);
@@ -333,11 +337,15 @@ function wire(dialog, f) {
       skipOpen = true;
     });
     sheet.addEventListener('close', () => {
+      whereEl.value = sheetLabel;
+      whereEl.setAttribute('aria-expanded', 'false');
+      if (caret) caret.textContent = '▾';
       skipOpen = true;
       whereEl.focus({ preventScroll: true });
       skipOpen = false;
     });
     sheetQ.addEventListener('input', () => {
+      whereEl.value = sheetQ.value;
       active = 0;
       paint(sheetList, sheetQ.value, 'fb-wopt-');
       select(sheetList, sheetQ, 0);
@@ -432,7 +440,7 @@ function wire(dialog, f) {
     const root = document.getElementById('toast-root');
     if (!root) return;
     const toast = document.createElement('div');
-    toast.className = 'rd-toast';
+    toast.className = 'rd-toast rd-toast--action';
     toast.setAttribute('role', 'status');
     toast.dataset.js = 'toast';
     const text = document.createElement('span');
@@ -480,6 +488,7 @@ function wire(dialog, f) {
     const type = typeOf();
     setBusy(true);
     try {
+      const { prepare } = await import(SNAPSHOT_MODULE);
       if (!(await prepare(f))) return;
       const response = await post(new FormData(f));
       if (response.status === 201) {
