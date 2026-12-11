@@ -7,14 +7,13 @@ a goal that is not the caller's raises :class:`NotFoundError`.
 
 from __future__ import annotations
 
-import calendar
 import sqlite3
 from collections.abc import Sequence
 from datetime import date
 
 from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import Goal, GoalKind, NewGoal
-from budget_planner.domain.periods import shift_month
+from budget_planner.domain.periods import clamp_day, shift_month
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.repositories._shared import transaction as db_transaction
 
@@ -24,7 +23,7 @@ MAX_NET_WORTH_MONTHS = 60
 
 def _latest_deadline(today: date) -> date:
     year, month = shift_month(today.year, today.month, MAX_NET_WORTH_MONTHS)
-    return date(year, month, min(today.day, calendar.monthrange(year, month)[1]))
+    return clamp_day(year, month, today.day)
 
 
 def _name_taken(
