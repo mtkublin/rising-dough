@@ -126,12 +126,19 @@ class AccountGoalFigures:
     goal_names: tuple[str, ...]
 
 
-def goal_figures(conn: sqlite3.Connection, user_id: int) -> dict[int, AccountGoalFigures]:
+def goal_figures(
+    conn: sqlite3.Connection, user_id: int, only_account_id: int | None = None
+) -> dict[int, AccountGoalFigures]:
     """Allocated / free / over-allocated and goal names per live asset account (G1.5).
 
     The one owner of ``free = balance - live allocations``; liabilities are absent.
+    ``only_account_id`` restricts the result to that account.
     """
-    accounts = [a for a in accounts_repo.list_all(conn, user_id) if not a.is_liability]
+    accounts = [
+        a
+        for a in accounts_repo.list_all(conn, user_id)
+        if not a.is_liability and only_account_id in (None, a.id)
+    ]
     balances = balance_service.derive_balances(conn, user_id, accounts)
     names = {g.id: g.name for g in goals_repo.list_goals(conn, user_id, include_archived=True)}
     allocated: dict[int, int] = {}
