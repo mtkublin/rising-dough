@@ -114,4 +114,6 @@ claude_md_words = 2131
 # 2026-12-11 T-FB31 review round 1: +130 words (measured 60451), fixes section of the G31 record
 # 2026-12-11 T-FB31 UI review round 2: -71 words (measured 60380), ## UI review section replaced (PASS)
 # 2026-12-11 merge T-FB30 + T-FB31: both G31 records on the work branch (sum of both deltas)
-searchable_docs_words = 61770
+# 2026-12-11 T-FB34: +422 words (measured 62192), docs/audits/2026-12-11-snapshot-stylesheets.md (G31 record + UI review, deleted at release)
+# 2026-12-11 T-FB35: +129 words (measured 62321), T-FB35 addendum in the snapshot-stylesheets audit record
+searchable_docs_words = 62321
