@@ -1,0 +1,52 @@
+"""Goals surface against the handoff markup (``docs/design/goals-starter/pages/goals/``; T-GS06b).
+
+Same names as ``tests.ui_map.goals``. The handoff has fixed sample goals and no row ids, so the
+goal-parameterised builders keep their accessible names; the list and detail pages carry the
+names below, the dialogs resolve on ``new.html`` and ``allocate.html``.
+"""
+
+from __future__ import annotations
+
+from tests.ui_map import goals as _app
+from tests.ui_map.locator import Locator
+
+heading = _app.heading
+goal_list = _app.goal_list
+rows = _app.rows
+new_goal = _app.new_goal
+
+
+def goal_link(goal: str) -> Locator:
+    return _app.goal_link(goal)
+
+
+def row_menu(goal: str) -> Locator:
+    return _app.row_menu(goal)
+
+
+def reorder_handle(goal: str) -> Locator:
+    return _app.reorder_handle(goal)
+
+
+detail_heading = _app.detail_heading
+allocate = _app.allocate
+release = _app.release
+edit = _app.edit
+archive = _app.archive
+history_heading = _app.history_heading
+history = _app.history
+held_in = _app.held_in
+history_rows = _app.history_rows
+
+new_dialog = _app.new_dialog
+name = _app.name
+target = _app.target
+currency = _app.currency
+deadline = _app.deadline
+colour = _app.colour
+note = _app.note
+
+allocate_dialog = _app.allocate_dialog
+from_account = _app.from_account
+amount = _app.amount
+date = _app.date
