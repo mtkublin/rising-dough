@@ -4,7 +4,7 @@ Operator-run, read-only: ``gh`` reads the issue and its snapshot comments (T-FB3
 reads that version's ``web/static`` from the local clone. The comment parts are joined in order,
 the sha256 of the gzip bytes is checked, then the page is gunzipped. Nothing is written to GitHub.
 The snapshot is served from a temp dir on 127.0.0.1 with a CSP that forbids scripts, remote loads,
-forms and framing (``script-src 'none'``, ``sandbox``), so nothing
+forms and framing (``script-src 'none'``, ``sandbox allow-same-origin``), so nothing
 in it runs and nothing is fetched from the web.
 
 Usage: view.py <report-id> [--port N]
@@ -31,10 +31,14 @@ from pathlib import Path
 
 STATIC_DIR = "src/budget_planner/web/static"
 HOST = "127.0.0.1"
+# A bare ``sandbox`` gives the page an opaque origin, so ``'self'`` matches nothing and the app
+# fonts and the /static/ icon sprite are blocked. ``allow-same-origin`` restores the origin; scripts
+# stay off (no ``allow-scripts``, ``script-src 'none'``), forms and framing stay blocked, and the
+# server is localhost-only, so nothing in the snapshot runs or reaches the network.
 CSP = (
     "default-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; "
-    "frame-ancestors 'none'; sandbox"
+    "frame-ancestors 'none'; sandbox allow-same-origin"
 )
 APP_STYLESHEETS = (
     '<link rel="stylesheet" href="/static/rd/css/app.bundle.css">'

@@ -78,7 +78,8 @@ KEEP_CLASSES = frozenset({"rd-tab", "rd-unit", "rd-bake__label"})
 KEEP_ATTR = "data-snapshot-keep"
 MASK_ATTR = "data-snapshot-mask"  # opts a keep-list element out (it renders user data)
 DIALOG_ID = "feedback"
-BOOLEAN_ATTRS = frozenset({"hidden", "disabled", "checked", "selected", "open"})
+# ``popover`` is kept as a bare flag: the UA then keeps row menus closed.
+BOOLEAN_ATTRS = frozenset({"hidden", "disabled", "checked", "selected", "open", "popover"})
 # Data-carrying attributes: kept by sanitize, masked by mask. Every other attribute not in
 # VERBATIM_ATTRS is dropped (on*, hx-*, style, nonce, srcdoc, action, formaction, content, ...).
 MASKED_ATTRS = frozenset(
@@ -98,6 +99,15 @@ _TRANSFORM = re.compile(
 _PAINT = re.compile(r"none|currentColor|transparent|#[0-9A-Fa-f]{3,8}|var\(--[a-z0-9\-]{1,40}\)")
 _CLASS = re.compile(r"[A-Za-z0-9_\-\t\n\r ]*")
 _TRUE_FALSE = re.compile(r"true|false")
+_PRESSED = re.compile(r"true|false|mixed")
+# The category chip colour names the app ships (``category-colors.css``); anything else is dropped.
+CHIP_COLORS = frozenset(
+    {*("aqua", "blue", "chartreuse", "coral", "cyan", "emerald", "gold", "green", "grey")}
+    | {*("indigo", "jade", "leaf", "lime", "magenta", "mint", "orange", "orchid", "peach")}
+    | {*("periwinkle", "pink", "purple", "red", "rose", "seafoam", "silver", "sky")}
+    | {"tangerine", "teal", "violet", "yellow"}
+)
+_CHIP_COLOR = re.compile("|".join(sorted(CHIP_COLORS)))
 VERBATIM_ATTRS: MappingProxyType[str, re.Pattern[str]] = MappingProxyType(
     {
         "class": _CLASS,
@@ -112,7 +122,9 @@ VERBATIM_ATTRS: MappingProxyType[str, re.Pattern[str]] = MappingProxyType(
         **dict.fromkeys(("fill", "stroke"), _PAINT),
         **dict.fromkeys(("aria-hidden", "aria-expanded", "aria-selected"), _TRUE_FALSE),
         "aria-current": re.compile(r"page|step|location|date|time|true|false"),
+        **dict.fromkeys(("aria-pressed", "aria-checked"), _PRESSED),
         "data-theme": re.compile(r"[a-z\-]{1,20}"),
+        "data-color": _CHIP_COLOR,
     }
 )
 _DATA_ATTR = re.compile(r"data-[a-z0-9_.\-]{1,64}")
