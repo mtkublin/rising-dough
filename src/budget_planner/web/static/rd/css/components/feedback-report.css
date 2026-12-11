@@ -115,6 +115,10 @@
   outline: none;
 }
 
+.rd-fb-dialog .rd-input:has([aria-expanded="true"]) {
+  border-color: var(--color-ink);
+}
+
 .rd-fb-dialog [aria-busy="true"] .rd-input,
 .rd-fb-dialog [aria-busy="true"] .rd-fb-textarea {
   opacity: 0.6;
@@ -361,6 +365,11 @@
     overflow: hidden;
   }
 
+  /* where sheet open: the form behind stands at full height, as where-open.p390 draws it */
+  .rd-fb-dialog[open]:has(~ .rd-fb-wheresheet[open]) {
+    height: calc(100dvh - var(--space-6));
+  }
+
   .rd-fb-dialog .rd-dialog__band {
     flex: none;
   }
@@ -412,7 +421,7 @@
 .rd-fb-wheresheet__body {
   display: flex;
   flex-direction: column;
-  max-height: 620px;
+  max-height: 620px; /* package feedback.css .rd-fb-wheresheet__body */
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
@@ -434,6 +443,7 @@
 }
 
 .rd-fb-wheresheet__cancel {
+  flex: none; /* the full list must not squeeze the 48px button */
   margin-top: var(--space-3);
 }
 

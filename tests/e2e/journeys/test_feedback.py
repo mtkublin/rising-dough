@@ -632,3 +632,19 @@ def test_sent_toast_is_the_action_toast(world: World) -> None:
     _open_dialog(world)
     _send(world, attach=False)
     expect(world.find(feedback.sent_toast)).to_have_class(re.compile(r"\brd-toast--action\b"))
+
+
+def test_phone_where_sheet_keeps_cancel_a_touch_target_with_the_full_list(world: World) -> None:
+    """T-FB31: with every place listed, cancel keeps its 48px (not squeezed)."""
+    world.page.set_viewport_size({"width": 375, "height": 812})
+    world.goto("/ledger")
+    _show(world)
+    world.find(feedback.where).click()
+    expect(world.find(feedback.where_sheet)).to_be_visible()
+    box = world.find(feedback.where_cancel).bounding_box()
+    assert box is not None
+    assert box["height"] >= 44
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "true")
+    world.find(feedback.where_cancel).click()
+    expect(world.find(feedback.where)).to_have_value("ledger \u00b7 actual")
+    expect(world.find(feedback.where)).to_have_attribute("aria-expanded", "false")

@@ -174,6 +174,7 @@ function wire(dialog, f) {
   }));
   let active = 0;
   let skipOpen = false;
+  let sheetLabel = '';
   const listOpen = () => !list.hidden;
 
   const found = (query) => {
@@ -254,6 +255,7 @@ function wire(dialog, f) {
   function pick(key, label) {
     locationEl.value = key;
     whereEl.value = label;
+    sheetLabel = label;
     fieldError('fb-where', '');
     closeList();
   }
@@ -265,7 +267,11 @@ function wire(dialog, f) {
     if (phone.matches && sheet) {
       active = 0;
       sheetQ.value = '';
+      sheetLabel = whereEl.value;
       paint(sheetList, '', 'fb-wopt-');
+      // the form behind shows the field as the open combobox (where-open.p390): expanded, ▴, the query
+      whereEl.setAttribute('aria-expanded', 'true');
+      if (caret) caret.textContent = '▴';
       sheet.showModal();
       sheetQ.focus();
       select(sheetList, sheetQ, 0);
@@ -330,11 +336,15 @@ function wire(dialog, f) {
       skipOpen = true;
     });
     sheet.addEventListener('close', () => {
+      whereEl.value = sheetLabel;
+      whereEl.setAttribute('aria-expanded', 'false');
+      if (caret) caret.textContent = '▾';
       skipOpen = true;
       whereEl.focus({ preventScroll: true });
       skipOpen = false;
     });
     sheetQ.addEventListener('input', () => {
+      whereEl.value = sheetQ.value;
       active = 0;
       paint(sheetList, sheetQ.value, 'fb-wopt-');
       select(sheetList, sheetQ, 0);

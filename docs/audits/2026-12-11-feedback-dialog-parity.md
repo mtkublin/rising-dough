@@ -63,6 +63,16 @@ Screenshot pairs (package left, app right; `-diff.png` marks differing pixels re
 after `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/after3/<state>-<width>-<theme>-pair.png`;
 reports `report.json` next to them.
 
+## Review round 1 (RETURN) fixes
+
+- where-open at 390: with the where sheet open on phone, the form behind stands at full height (top 24px, as the board),
+  and its where field shows the query, `▴` and the ink border (aria-expanded). Cancel restores the label. Behind-the-sheet
+  crop (y 24 to the sheet top) against the board: 0.0 % at 390 light and dark, 0.06 / 0.013 % at 320.
+- Unfiltered where sheet: cancel keeps 48px (`flex: none`) at 390, 375 and 320 (sheet 620 / 620 / 616px); e2e asserts >= 44px
+  at 375. Screenshots `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/68c01179-392e-42cf-8337-344551d9f90a/scratchpad/fb31/cancel-all-<width>.png`.
+- Full harness re-run (`after5/`): unchanged numbers on all 46 pairs, 0 style deviations outside the form behind the sheet
+  (where the package's form holds a filled list hidden under the sheet).
+
 ## Audit result (frontend-visual-audit skill diagnostics)
 
 `scripts/audit_frontend.DIAGNOSTIC_JS` on /ledger and /today x 1440/1024/375/320 x light/dark x 6 states (dialog open, where list
