@@ -67,6 +67,12 @@ def _titles(html: str) -> list[str]:
 
 
 @covers("GET /settings/feedback")
+def test_header_settings_link_is_current(client: TestClient) -> None:
+    r = client.get("/settings/feedback")
+    assert _html.resolve_one(r.text, role("link", "settings")).get("aria-current") == "page"
+
+
+@covers("GET /settings/feedback")
 def test_three_reports_newest_first_for_a_only(
     client: TestClient, sink: RecordingFeedbackSink, db: sqlite3.Connection
 ) -> None:

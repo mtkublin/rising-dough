@@ -357,14 +357,15 @@
   }
 }
 
-/* scroll cue: a rule-coloured fade at the edge that still has more behind it (local layers
-   cover the fade once that edge is reached), so "attach this page" below the fold is visible */
+/* scroll cue: a tall shade (ink over the panel, so it reads in both themes) at the edge that
+   still has more behind it; the local panel layers cover it once that edge is reached, so
+   "attach this page" below the fold is visible */
 .rd-fb-dialog .rd-sheet-form__fields {
   background:
-    linear-gradient(var(--color-panel) 30%, transparent) top / 100% var(--space-6) no-repeat local,
-    linear-gradient(transparent, var(--color-panel) 70%) bottom / 100% var(--space-6) no-repeat local,
-    linear-gradient(var(--color-rule), transparent) top / 100% var(--space-2) no-repeat scroll,
-    linear-gradient(transparent, var(--color-rule)) bottom / 100% var(--space-2) no-repeat scroll;
+    linear-gradient(var(--color-panel), var(--color-panel)) top / 100% var(--space-6) no-repeat local,
+    linear-gradient(var(--color-panel), var(--color-panel)) bottom / 100% var(--space-6) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--color-ink) 16%, var(--color-panel)), var(--color-panel)) top / 100% var(--space-6) no-repeat scroll,
+    linear-gradient(var(--color-panel), color-mix(in srgb, var(--color-ink) 16%, var(--color-panel))) bottom / 100% var(--space-6) no-repeat scroll;
 }
 
 /* ── phone sheet: scrolling fields, one button pinned in the foot ── */

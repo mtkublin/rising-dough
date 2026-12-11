@@ -71,7 +71,9 @@ def feedback_page(
     mine = mine_reports(request, settings, user_id)
     reports = your_reports_view(mine, settings.display_timezone)
     return render_context(
-        request, "pages/settings/feedback.html", {"active_tab": "feedback", "reports": reports}
+        request,
+        "pages/settings/feedback.html",
+        {"nav_current": "settings", "active_tab": "feedback", "reports": reports},
     )
 
 
