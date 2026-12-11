@@ -109,3 +109,18 @@ Finding 2 fixed (T-FB23 follow-up): the alert sat in the scrolling fields column
 
 Still carried: the offline and timeout lines cannot be seen with `page.route` (it answers while offline).
 The e2e journey (`tests/e2e/journeys/test_feedback.py`) is not run by the visual-auditor (guard): the pr.yml run on the pushed branch is the evidence.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/feedback/
+CHECK-UI: PASS (HINT new-component `.rd-fb-wheresheet`: drawn in the package, `where-open` p390; no escalation)
+ROUTES: /today[idle, client-errors, where-open, sending, err-503, err-422, err-413 snapshot-only, success toast, discard-confirm] x 1440/1024/375 x light/dark
+Reviewed at 713b7304 on a migrated scratch copy of `data/demo.sqlite`, `POST /feedback` answered by `page.route`; 54 captures plus the package pages at 1440 and 390 (`<scratchpad>/uir/shots`, `<scratchpad>/uir/pkg`). All 54: hScroll 0, overflowing 0, dupIds 0, hx-target mismatches 0, one `#feedback`, no console error or failed request besides the routed answer. The 4 re-check fixes hold: list overlay (send stays at 730 px), 375 alert 98 px with retry above the foot, snapshot-only 413 shows the server's sentence with no retry, fields at 0.6 while sending (one POST on a double click). Error, sending, sent, send-failed, discard and where-open match the package at 1440 and 390 in both themes.
+FINDINGS:
+  - RETURN UX (keyboard) /today[idle, where focused] @ 1440 and 1024 light and dark: Tab from the where field lands on `#fb-where-lb` (focusable because `overflow-y: auto` makes it a Chromium keyboard-focusable scroller), the blur handler hides the list and focus drops to `<body>`: a dead tab stop with no focus ring, next Tab goes to details. Trace: `fb-where -> fb-where-lb`, active BODY. Fix: `tabindex="-1"` on both listboxes. (`<scratchpad>/uir/shots/tab_after_where_1440.png`; feedback-report.css:171, fragments/dialogs/feedback.html:79 and :175, feedback.js:312)
+SUGGESTIONS:
+  - Handoff difference, reason given (re-check finding 1, CSS comment at feedback-report.css:161): the desktop where list floats over the fields; the package pushes them down. Add it to PR #569 `## Design deviations`.
+  - 375: focusing where by Tab opens the modal where sheet (a change of context on focus); open it on click or ArrowDown only.
+  - 1024x768: the dialog is taller than the viewport, [ send ] is half below the fold at idle and the close button scrolls under the top edge after an error (carried from T-FB21 layout; pin the foot as on phone).
+  - Focus after a 503 or 413 stays on [ send ]; the alert is `role=alert`, so it is announced. Ok as is.
+  - Carried: title placeholder cut at 375; offline and timeout lines not visible under `page.route`.
+VERDICT: RETURN
