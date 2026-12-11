@@ -18,6 +18,7 @@ from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
     export as export_service,
+    goal_views,
     pay_periods,
     recurring as recurring_svc,
     recurring_rules as rules_svc,
@@ -57,8 +58,8 @@ from budget_planner.web.rendering import render, render_context
 
 router = APIRouter(tags=["plan"])
 
-PlanTab = Literal["budget", "year", "rules", "forecast", "analytics"]
-_VALID: tuple[PlanTab, ...] = ("budget", "year", "rules", "forecast", "analytics")
+PlanTab = Literal["budget", "year", "rules", "forecast", "analytics", "goals"]
+_VALID: tuple[PlanTab, ...] = ("budget", "year", "rules", "forecast", "analytics", "goals")
 
 
 @router.get("/plan", response_class=HTMLResponse)
@@ -93,6 +94,9 @@ def plan(
     if tab_norm == "forecast":
         ctx |= plan_data.forecast_context(conn, user_id, settings, today_d, request.query_params)
         return render(request, "pages/plan/forecast.html", nav_current="plan", **ctx)
+    if tab_norm == "goals":
+        ctx["goals"] = goal_views.goals_overview(conn, user_id, today_d, settings)
+        return render(request, "pages/plan/goals.html", nav_current="plan", **ctx)
     ctx["analytics"] = plan_data.analytics_page_for(
         conn, user_id, picked, request.query_params, settings=settings
     )
