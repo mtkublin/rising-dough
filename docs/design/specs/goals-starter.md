@@ -16,7 +16,7 @@ Where this spec and the canvas disagree, the canvas wins and the builder records
 3. **Badge in the header**, not the rail: desktop left of `[ new entry ]`, phone top header left of settings. It shows the state and opens the Levi drawer; label `Levi is rising. Open starter`.
 4. **Starter detail is a drawer** (`starter/drawer`).
 5. **Shelf (G1.13)**: one loaf per goal with `first_reached_at`; shape `crc32("rd:" + goal.id) % 4` over boule, batard, baguette, tin; goal colour; kept on archive; a deleted goal's loaf leaves (see `goal-delete`).
-6. **Parity strict 0.1 %** (operator): `just check-handoff docs/design/goals-starter --render --parity <refs>` runs with no widened tolerance. No `[[deviation]]` row may widen a tolerance; the deviation list below is copy and structure only.
+6. **Parity strict 0.1 %** (operator): `just check-handoff docs/design/goals-starter --render --parity <refs>` runs at 0.1 %; the one exception is handoff deviation 4 (item 5 below; operator approval 2026-12-12).
 7. Nothing in this package changes balances, budget or analytics (G1.11); allocations are earmarks.
 
 ## Builder rules
@@ -170,8 +170,9 @@ Colour literals in the vendored SVG fills become these tokens; the goal colour c
 2. Afford warning figure and sentence: G1.10 free asset balance, canvas sentence (Decision 1).
 3. Fonts from the base package instead of Google Fonts (ADR-0113).
 4. Inline token-filled SVG instead of `<img>` and literal fills.
+5. `plan-goals-many` at 390 px (light, dark): The canvas board's goal-list and shelf rows have fixed min-widths that overflow its 390 px root to 402 px. The page does not scroll sideways, so parity compares the 390 px frame of the board (region [0, 0, 390, 3528]); the measured 0.1070 % (dark) and 0.1081 % (light) come from tab-bar and shelf sub-pixel anti-aliasing. Tolerance 0.11 % on this page (the checker sets it per page; only the two 390 boards need it, the 1440 boards pass at 0.1 %); operator approval 2026-12-11, goals run. The board is to be fixed in a later designer round. Operator approved 2026-12-12: ratio 0.11 % and cluster 300 px (largest differing region 285 px dark, 281 px light, the plus circle edge). Both are per page, so they also cover the page's 1440 boards, which measure 0.0113 % / 22 px (dark) and 0.0137 % / 29 px (light) against the strict limits (0.1 % / 52 px). Root cause: the canvas board overflows 390 to 402 px (plan-goals-many.p390.dc.html:591); the designer fix follows under #186 (#604, designer fix).
 
-No deviation widens the 0.1 % parity tolerance.
+Only handoff deviation 4 (item 5 above) widens the parity tolerance (0.11 %, `list--many` page; operator approval 2026-12-12).
 
 ## Data the app must provide
 
