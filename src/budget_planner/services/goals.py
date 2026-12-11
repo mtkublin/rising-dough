@@ -65,7 +65,8 @@ def _goal_errors(
     return errors
 
 
-def _owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
+def owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
+    """The caller's live goal; :class:`NotFoundError` otherwise."""
     goal = goals_repo.get_goal(conn, user_id, goal_id)
     if goal is None:
         raise NotFoundError("goal", goal_id)
@@ -136,7 +137,7 @@ def edit_goal(
     currency: str | None = None,
 ) -> Goal:
     """Edit name, target, deadline, colour and note; ``kind`` / ``currency`` are immutable."""
-    goal = _owned_goal(conn, user_id, goal_id)
+    goal = owned_goal(conn, user_id, goal_id)
     name = name.strip()
     errors = _goal_errors(
         conn,
@@ -179,7 +180,7 @@ def reorder_goals(conn: sqlite3.Connection, user_id: int, ordered_ids: Sequence[
 
 def delete_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> None:
     """Soft-delete the goal and its live allocations in one transaction (G1.8)."""
-    _owned_goal(conn, user_id, goal_id)
+    owned_goal(conn, user_id, goal_id)
     with db_transaction(conn):
         for allocation in allocations_repo.list_for_goal(conn, user_id, goal_id):
             allocations_repo.soft_delete(conn, user_id, allocation.id)
@@ -188,7 +189,7 @@ def delete_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> None:
 
 def unarchive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
     """Bring an archived goal back at the end of the live order; no allocation is written."""
-    goal = _owned_goal(conn, user_id, goal_id)
+    goal = owned_goal(conn, user_id, goal_id)
     if goal.archived_at is None:
         return goal
     with db_transaction(conn):
@@ -202,7 +203,7 @@ def archive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int, today: da
 
     Rows and ``archived_at`` land in one transaction, so an archived goal never earmarks money.
     """
-    goal = _owned_goal(conn, user_id, goal_id)
+    goal = owned_goal(conn, user_id, goal_id)
     if goal.archived_at is not None:
         return goal
     with db_transaction(conn):

@@ -11,10 +11,13 @@ from budget_planner.domain.errors import NotFoundError
 from budget_planner.domain.goals import GoalAllocation, GoalKind, NewGoalAllocation
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.services import goal_allocations, goals
+from budget_planner.services.fx import BaseCurrency
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
 _TODAY = date(2026, 12, 11)
+_FX = BaseCurrency("PLN")
+_NOW = _TODAY
 
 
 def _goal(conn: sqlite3.Connection, user_id: int, name: str) -> int:
@@ -53,14 +56,32 @@ def _sums(conn: sqlite3.Connection, user_id: int) -> dict[tuple[int, int], int]:
 def _case_allocate(conn: sqlite3.Connection, world: World) -> None:
     own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
     with pytest.raises(NotFoundError):
-        goal_allocations.allocate(conn, OWNER_ID, own, world.other.account_id, 100, op_date=_TODAY)
+        goal_allocations.allocate(
+            conn,
+            OWNER_ID,
+            own,
+            world.other.account_id,
+            100,
+            op_date=_TODAY,
+            settings=_FX,
+            today=_NOW,
+        )
     with pytest.raises(NotFoundError):
         goal_allocations.allocate(
-            conn, OWNER_ID, other, world.owner.account_id, 100, op_date=_TODAY
+            conn,
+            OWNER_ID,
+            other,
+            world.owner.account_id,
+            100,
+            op_date=_TODAY,
+            settings=_FX,
+            today=_NOW,
         )
     assert _sums(conn, OWNER_ID) == {}
     assert _sums(conn, OTHER_ID) == {}
-    goal_allocations.allocate(conn, OWNER_ID, own, world.owner.account_id, 100, op_date=_TODAY)
+    goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 100, op_date=_TODAY, settings=_FX, today=_NOW
+    )
     assert _sums(conn, OWNER_ID) == {(own, world.owner.account_id): 100}
     assert _sums(conn, OTHER_ID) == {}
 
@@ -68,11 +89,24 @@ def _case_allocate(conn: sqlite3.Connection, world: World) -> None:
 @covers("goal_allocations.release")
 def _case_release(conn: sqlite3.Connection, world: World) -> None:
     own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
-    goal_allocations.allocate(conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY)
+    goal_allocations.allocate(
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
+    )
     _seed_other(conn, other, world, 200)
     with pytest.raises(NotFoundError):
-        goal_allocations.release(conn, OWNER_ID, other, world.other.account_id, 50, op_date=_TODAY)
-    goal_allocations.release(conn, OWNER_ID, own, world.owner.account_id, 100, op_date=_TODAY)
+        goal_allocations.release(
+            conn,
+            OWNER_ID,
+            other,
+            world.other.account_id,
+            50,
+            op_date=_TODAY,
+            settings=_FX,
+            today=_NOW,
+        )
+    goal_allocations.release(
+        conn, OWNER_ID, own, world.owner.account_id, 100, op_date=_TODAY, settings=_FX, today=_NOW
+    )
     assert _sums(conn, OWNER_ID) == {(own, world.owner.account_id): 200}
     assert _sums(conn, OTHER_ID) == {(other, world.other.account_id): 200}
 
@@ -81,14 +115,20 @@ def _case_release(conn: sqlite3.Connection, world: World) -> None:
 def _case_edit_allocation(conn: sqlite3.Connection, world: World) -> None:
     own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
     mine = goal_allocations.allocate(
-        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
     )
     theirs = _seed_other(conn, other, world, 200)
     with pytest.raises(NotFoundError):
-        goal_allocations.edit_allocation(conn, OWNER_ID, other, theirs.id, amount=1, op_date=_TODAY)
+        goal_allocations.edit_allocation(
+            conn, OWNER_ID, other, theirs.id, amount=1, op_date=_TODAY, settings=_FX, today=_NOW
+        )
     with pytest.raises(NotFoundError):
-        goal_allocations.edit_allocation(conn, OWNER_ID, own, theirs.id, amount=1, op_date=_TODAY)
-    goal_allocations.edit_allocation(conn, OWNER_ID, own, mine.id, amount=400, op_date=_TODAY)
+        goal_allocations.edit_allocation(
+            conn, OWNER_ID, own, theirs.id, amount=1, op_date=_TODAY, settings=_FX, today=_NOW
+        )
+    goal_allocations.edit_allocation(
+        conn, OWNER_ID, own, mine.id, amount=400, op_date=_TODAY, settings=_FX, today=_NOW
+    )
     assert _sums(conn, OWNER_ID) == {(own, world.owner.account_id): 400}
     assert _sums(conn, OTHER_ID) == {(other, world.other.account_id): 200}
 
@@ -97,13 +137,15 @@ def _case_edit_allocation(conn: sqlite3.Connection, world: World) -> None:
 def _case_delete_allocation(conn: sqlite3.Connection, world: World) -> None:
     own, other = _goal(conn, OWNER_ID, "Mine"), _goal(conn, OTHER_ID, "Theirs")
     mine = goal_allocations.allocate(
-        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY
+        conn, OWNER_ID, own, world.owner.account_id, 300, op_date=_TODAY, settings=_FX, today=_NOW
     )
     theirs = _seed_other(conn, other, world, 200)
     with pytest.raises(NotFoundError):
-        goal_allocations.delete_allocation(conn, OWNER_ID, other, theirs.id)
+        goal_allocations.delete_allocation(
+            conn, OWNER_ID, other, theirs.id, settings=_FX, today=_NOW
+        )
     assert _sums(conn, OTHER_ID) == {(other, world.other.account_id): 200}
-    goal_allocations.delete_allocation(conn, OWNER_ID, own, mine.id)
+    goal_allocations.delete_allocation(conn, OWNER_ID, own, mine.id, settings=_FX, today=_NOW)
     assert _sums(conn, OWNER_ID) == {}
 
 

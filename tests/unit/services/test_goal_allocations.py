@@ -13,7 +13,10 @@ from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import Goal, GoalKind
 from budget_planner.repositories import accounts, goal_allocations, goals as goals_repo
 from budget_planner.services import goal_allocations as svc, goals
+from budget_planner.services.fx import BaseCurrency
 
+_FX = BaseCurrency("PLN")
+_NOW = date(2026, 12, 11)
 USER = 1
 OTHER = 2
 TODAY = date(2026, 12, 11)
@@ -80,7 +83,9 @@ def _rejected(conn: sqlite3.Connection, call: Callable[[], object]) -> dict[str,
 
 def test_allocate_stores_positive_row_and_audit(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
-    row = svc.allocate(conn, USER, goal.id, acct.id, 300_000, op_date=EARLIER)
+    row = svc.allocate(
+        conn, USER, goal.id, acct.id, 300_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
     assert (row.amount, row.op_date, row.goal_id, row.account_id) == (
         300_000,
         EARLIER,
@@ -92,38 +97,63 @@ def test_allocate_stores_positive_row_and_audit(conn: sqlite3.Connection) -> Non
 
 def test_allocate_rejects_liability_account(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "Card", 500_000, liability=True), _goal(conn)
-    fields = _rejected(conn, lambda: svc.allocate(conn, USER, goal.id, acct.id, 1, op_date=TODAY))
+    fields = _rejected(
+        conn,
+        lambda: svc.allocate(
+            conn, USER, goal.id, acct.id, 1, op_date=TODAY, settings=_FX, today=_NOW
+        ),
+    )
     assert set(fields) == {"account"}
 
 
 def test_allocate_rejects_net_worth_goal(conn: sqlite3.Connection) -> None:
     acct = _account(conn, "ING", 500_000)
     goal = _goal(conn, kind=GoalKind.NET_WORTH)
-    fields = _rejected(conn, lambda: svc.allocate(conn, USER, goal.id, acct.id, 1, op_date=TODAY))
+    fields = _rejected(
+        conn,
+        lambda: svc.allocate(
+            conn, USER, goal.id, acct.id, 1, op_date=TODAY, settings=_FX, today=_NOW
+        ),
+    )
     assert set(fields) == {"goal"}
 
 
 def test_allocate_rejects_non_positive(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "ING", 500_000), _goal(conn)
-    fields = _rejected(conn, lambda: svc.allocate(conn, USER, goal.id, acct.id, 0, op_date=TODAY))
+    fields = _rejected(
+        conn,
+        lambda: svc.allocate(
+            conn, USER, goal.id, acct.id, 0, op_date=TODAY, settings=_FX, today=_NOW
+        ),
+    )
     assert set(fields) == {"amount"}
 
 
 def test_allocate_rejects_above_free_with_message(conn: sqlite3.Connection) -> None:
     revolut = _account(conn, "Revolut", 200_000, currency="EUR")
     other, goal = _goal(conn, "Bike"), _goal(conn)
-    svc.allocate(conn, USER, other.id, revolut.id, 60_000, op_date=TODAY)
+    svc.allocate(conn, USER, other.id, revolut.id, 60_000, op_date=TODAY, settings=_FX, today=_NOW)
     fields = _rejected(
-        conn, lambda: svc.allocate(conn, USER, goal.id, revolut.id, 140_001, op_date=TODAY)
+        conn,
+        lambda: svc.allocate(
+            conn, USER, goal.id, revolut.id, 140_001, op_date=TODAY, settings=_FX, today=_NOW
+        ),
     )
     assert fields == {"amount": "Only 1,400.00 EUR is free in Revolut"}
-    assert svc.allocate(conn, USER, goal.id, revolut.id, 140_000, op_date=TODAY).amount == 140_000
+    assert (
+        svc.allocate(
+            conn, USER, goal.id, revolut.id, 140_000, op_date=TODAY, settings=_FX, today=_NOW
+        ).amount
+        == 140_000
+    )
 
 
 def test_release_stores_negative_and_audit(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "mBank Savings", 800_000), _goal(conn)
-    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER)
-    row = svc.release(conn, USER, goal.id, acct.id, 200_000, op_date=TODAY)
+    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    row = svc.release(
+        conn, USER, goal.id, acct.id, 200_000, op_date=TODAY, settings=_FX, today=_NOW
+    )
     assert row.amount == -200_000
     assert _audit(conn, "goal_allocation", row.id) == ["create"]
     assert goal_allocations.sums_by_goal_account(conn, USER) == {(goal.id, acct.id): 300_000}
@@ -131,9 +161,12 @@ def test_release_stores_negative_and_audit(conn: sqlite3.Connection) -> None:
 
 def test_release_above_held_rejected_with_message(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "mBank Savings", 800_000), _goal(conn)
-    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER)
+    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER, settings=_FX, today=_NOW)
     fields = _rejected(
-        conn, lambda: svc.release(conn, USER, goal.id, acct.id, 500_001, op_date=TODAY)
+        conn,
+        lambda: svc.release(
+            conn, USER, goal.id, acct.id, 500_001, op_date=TODAY, settings=_FX, today=_NOW
+        ),
     )
     assert fields == {"amount": "Only 5,000.00 PLN is held for Vacation in mBank Savings"}
 
@@ -141,43 +174,55 @@ def test_release_above_held_rejected_with_message(conn: sqlite3.Connection) -> N
 def test_edit_counts_own_row_back_in(conn: sqlite3.Connection) -> None:
     revolut = _account(conn, "Revolut", 200_000, currency="EUR")
     bike, goal = _goal(conn, "Bike"), _goal(conn)
-    svc.allocate(conn, USER, bike.id, revolut.id, 20_000, op_date=EARLIER)
-    row = svc.allocate(conn, USER, goal.id, revolut.id, 40_000, op_date=EARLIER)
+    svc.allocate(conn, USER, bike.id, revolut.id, 20_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    row = svc.allocate(
+        conn, USER, goal.id, revolut.id, 40_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
     fields = _rejected(
         conn,
-        lambda: svc.edit_allocation(conn, USER, goal.id, row.id, amount=200_000, op_date=EARLIER),
+        lambda: svc.edit_allocation(
+            conn, USER, goal.id, row.id, amount=200_000, op_date=EARLIER, settings=_FX, today=_NOW
+        ),
     )
     assert fields == {"amount": "Only 1,800.00 EUR is free in Revolut"}
-    edited = svc.edit_allocation(conn, USER, goal.id, row.id, amount=180_000, op_date=TODAY)
+    edited = svc.edit_allocation(
+        conn, USER, goal.id, row.id, amount=180_000, op_date=TODAY, settings=_FX, today=_NOW
+    )
     assert (edited.amount, edited.op_date, edited.account_id) == (180_000, TODAY, revolut.id)
     assert _audit(conn, "goal_allocation", row.id) == ["create", "update"]
 
 
 def test_edit_release_keeps_kind_and_checks_held(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "mBank Savings", 800_000), _goal(conn)
-    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER)
-    rel = svc.release(conn, USER, goal.id, acct.id, 100_000, op_date=EARLIER)
+    svc.allocate(conn, USER, goal.id, acct.id, 500_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    rel = svc.release(
+        conn, USER, goal.id, acct.id, 100_000, op_date=EARLIER, settings=_FX, today=_NOW
+    )
     fields = _rejected(
         conn,
-        lambda: svc.edit_allocation(conn, USER, goal.id, rel.id, amount=500_001, op_date=TODAY),
+        lambda: svc.edit_allocation(
+            conn, USER, goal.id, rel.id, amount=500_001, op_date=TODAY, settings=_FX, today=_NOW
+        ),
     )
     assert fields == {"amount": "Only 5,000.00 PLN is held for Vacation in mBank Savings"}
-    edited = svc.edit_allocation(conn, USER, goal.id, rel.id, amount=500_000, op_date=TODAY)
+    edited = svc.edit_allocation(
+        conn, USER, goal.id, rel.id, amount=500_000, op_date=TODAY, settings=_FX, today=_NOW
+    )
     assert edited.amount == -500_000
 
 
 def test_delete_allocation_soft_deletes_with_audit(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "ING", 100_000), _goal(conn)
-    row = svc.allocate(conn, USER, goal.id, acct.id, 1_000, op_date=TODAY)
-    svc.delete_allocation(conn, USER, goal.id, row.id)
+    row = svc.allocate(conn, USER, goal.id, acct.id, 1_000, op_date=TODAY, settings=_FX, today=_NOW)
+    svc.delete_allocation(conn, USER, goal.id, row.id, settings=_FX, today=_NOW)
     assert goal_allocations.list_for_goal(conn, USER, goal.id) == []
     assert _audit(conn, "goal_allocation", row.id) == ["create", "delete"]
 
 
 def test_archive_releases_remainder_in_one_row(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "mBank Savings", 500_000), _goal(conn)
-    svc.allocate(conn, USER, goal.id, acct.id, 150_000, op_date=EARLIER)
-    svc.release(conn, USER, goal.id, acct.id, 30_000, op_date=EARLIER)
+    svc.allocate(conn, USER, goal.id, acct.id, 150_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    svc.release(conn, USER, goal.id, acct.id, 30_000, op_date=EARLIER, settings=_FX, today=_NOW)
     before = _count(conn, "goal_allocations")
     archived = goals.archive_goal(conn, USER, goal.id, TODAY)
     assert archived.archived_at is not None
@@ -197,8 +242,8 @@ def test_archive_without_money_writes_no_row(conn: sqlite3.Connection) -> None:
 
 def test_archive_one_row_per_account(conn: sqlite3.Connection) -> None:
     a, b, goal = _account(conn, "A", 10_000), _account(conn, "B", 10_000), _goal(conn)
-    svc.allocate(conn, USER, goal.id, a.id, 1_000, op_date=EARLIER)
-    svc.allocate(conn, USER, goal.id, b.id, 2_000, op_date=EARLIER)
+    svc.allocate(conn, USER, goal.id, a.id, 1_000, op_date=EARLIER, settings=_FX, today=_NOW)
+    svc.allocate(conn, USER, goal.id, b.id, 2_000, op_date=EARLIER, settings=_FX, today=_NOW)
     goals.archive_goal(conn, USER, goal.id, TODAY)
     sums = goal_allocations.sums_by_goal_account(conn, USER)
     assert sums == {(goal.id, a.id): 0, (goal.id, b.id): 0}
@@ -208,24 +253,43 @@ def test_archive_one_row_per_account(conn: sqlite3.Connection) -> None:
 def test_archived_goal_rejects_allocate(conn: sqlite3.Connection) -> None:
     acct, goal = _account(conn, "ING", 10_000), _goal(conn)
     goals.archive_goal(conn, USER, goal.id, TODAY)
-    fields = _rejected(conn, lambda: svc.allocate(conn, USER, goal.id, acct.id, 1, op_date=TODAY))
+    fields = _rejected(
+        conn,
+        lambda: svc.allocate(
+            conn, USER, goal.id, acct.id, 1, op_date=TODAY, settings=_FX, today=_NOW
+        ),
+    )
     assert set(fields) == {"goal"}
 
 
-def test_first_reached_stamped_once_and_kept(conn: sqlite3.Connection) -> None:
+def test_first_reached_stamped_on_write_once_and_kept(conn: sqlite3.Connection) -> None:
+    acct, goal = _account(conn, "ING", 100_000), _goal(conn, target=1_000)
+
+    def stamp() -> object:
+        stored = goals_repo.get_goal(conn, USER, goal.id)
+        assert stored is not None
+        return stored.first_reached_at
+
+    svc.allocate(conn, USER, goal.id, acct.id, 999, op_date=EARLIER, settings=_FX, today=TODAY)
+    assert stamp() is None
+    svc.allocate(conn, USER, goal.id, acct.id, 1, op_date=EARLIER, settings=_FX, today=TODAY)
+    first = stamp()
+    assert first is not None
+    svc.release(conn, USER, goal.id, acct.id, 500, op_date=TODAY, settings=_FX, today=TODAY)
+    assert stamp() == first
+    svc.allocate(conn, USER, goal.id, acct.id, 600, op_date=TODAY, settings=_FX, today=TODAY)
+    assert stamp() == first
+    assert _audit(conn, "goal", goal.id).count("update") == 1
+
+
+def test_stamp_reached_if_needed_never_clears(conn: sqlite3.Connection) -> None:
     goal = _goal(conn, target=1_000)
     assert svc.stamp_reached_if_needed(conn, USER, goal, 999).first_reached_at is None
     first = svc.stamp_reached_if_needed(conn, USER, goal, 1_000)
     assert first.first_reached_at is not None
-    after_drop = svc.stamp_reached_if_needed(conn, USER, first, 0)
-    assert after_drop.first_reached_at == first.first_reached_at
-    audit_len = len(_audit(conn, "goal", goal.id))
-    again = svc.stamp_reached_if_needed(conn, USER, after_drop, 2_000)
-    assert again.first_reached_at == first.first_reached_at
-    assert len(_audit(conn, "goal", goal.id)) == audit_len
-    stored = goals_repo.get_goal(conn, USER, goal.id)
-    assert stored is not None
-    assert stored.first_reached_at == first.first_reached_at
+    assert (
+        svc.stamp_reached_if_needed(conn, USER, first, 0).first_reached_at == first.first_reached_at
+    )
 
 
 def test_archive_keeps_first_reached(conn: sqlite3.Connection) -> None:
@@ -246,7 +310,9 @@ def test_cross_user_account_not_found_writes_nothing(conn: sqlite3.Connection) -
     foreign = _account(conn, "Theirs", 100_000, user_id=OTHER)
     before = (_count(conn, "goal_allocations"), _count(conn, "audit_log"))
     with pytest.raises(NotFoundError):
-        svc.allocate(conn, USER, goal.id, foreign.id, 1_000, op_date=TODAY)
+        svc.allocate(
+            conn, USER, goal.id, foreign.id, 1_000, op_date=TODAY, settings=_FX, today=_NOW
+        )
     assert (_count(conn, "goal_allocations"), _count(conn, "audit_log")) == before
 
 
@@ -255,7 +321,7 @@ def test_cross_user_goal_not_found(conn: sqlite3.Connection) -> None:
     theirs = _goal(conn, "Theirs", user_id=OTHER)
     mine = _account(conn, "Mine", 100_000)
     with pytest.raises(NotFoundError):
-        svc.allocate(conn, USER, theirs.id, mine.id, 1_000, op_date=TODAY)
+        svc.allocate(conn, USER, theirs.id, mine.id, 1_000, op_date=TODAY, settings=_FX, today=_NOW)
     with pytest.raises(NotFoundError):
         goals.archive_goal(conn, USER, theirs.id, TODAY)
     assert _count(conn, "goal_allocations") == 0
