@@ -4895,7 +4895,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ground);
 }
 
-/* < md: one header line at 375 (the brand never wraps and keeps its package size); at 320 the brand takes its own line */
+/* < md: the brand never wraps and keeps its package size; below 24rem (320 board) it takes its own line, from 24rem (390 board) the header is one line */
 @media (width < 48rem) {
   .rd-topbar {
     gap: var(--space-1);
@@ -4914,7 +4914,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   }
 }
 
-@media (width < 21rem) {
+@media (width < 24rem) {
   .rd-topbar {
     flex-wrap: wrap;
     row-gap: 0;

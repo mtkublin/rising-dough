@@ -108,4 +108,5 @@ claude_md_words = 2131
 # 2026-12-11 T-FB30: +709 words (measured 59546), help-menu-dropdown audit record (G31, deleted at release)
 # 2026-12-11 T-FB30 UI review: +414 words (measured 59960), the ## UI review section of the same record (deleted at release)
 # 2026-12-11 T-FB30 brand parity: +149 words (measured 60109), brand-size section of the same record
-searchable_docs_words = 60109
+# 2026-12-11 T-FB30 wrap breakpoint: +118 words (measured 60227), header-wrap section and second review of the same record
+searchable_docs_words = 60227

@@ -62,3 +62,8 @@ The `@media (width < 24rem)` rule in `shell.css` (T-FB28) that dropped the brand
 - 320: app [16, 16, 140.3, 20] 18px, header 84 high; package [12, 16, 140.3, 20] 18px, header 84 high. Same size and row layout; the 4px x offset is the board's own 12px page padding (board artefact, decided by the orchestrator).
 - 375: app one line 140.3 x 20 at 18px, horizontalScroll=0 overflowingElements=0 (the package board at 375 is not a drawn size).
 Resize while the menu is open: `help-menu.js` re-evaluates the anchor (open at 1000 -> menu x 183 left-aligned; resized to 1200 -> x 718 right-aligned; back to 900 -> x 183).
+
+## Header wrap breakpoint (second UI review RETURN)
+With the 18px brand, widths 336-383 left the brand under the `?` (2px at 375, 17px at 360). The wrapped header (brand on its own line, as the 320 board draws it) now starts below 24rem (was 21rem) in `shell.css`.
+Measured, light and dark identical (brand [x, y, w, h], 18px, no horizontalScroll): 320, 336, 360, 375, 383 wrapped, brand [16, 16, 140.3, 20], header 84 high; 384 one line, brand [16, 28, 140.3, 20], 6.9px clear of the `?`; 390 one line, same box, 12.9px clear, identical to the 390 board; 320 identical to the 320 board (x 16 vs the board's 12px padding artefact).
+E2E `test_phone_header_brand_never_runs_under_the_help_button` covers 320, 336, 375, 383, 384, 390.

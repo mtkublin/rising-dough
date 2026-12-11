@@ -396,6 +396,24 @@ def test_rendered_pages_link_first_party_css_and_js_with_the_version_query(world
     assert [u for u in urls if not re.search(r"\?v=[^&]+$", u)] == []
 
 
+@pytest.mark.parametrize("width", [320, 336, 375, 383, 384, 390])
+def test_phone_header_brand_never_runs_under_the_help_button(world: World, width: int) -> None:
+    world.page.set_viewport_size({"width": width, "height": 800})
+    world.goto("/today")
+    brand = world.find(rd_shell.brand_link).bounding_box()
+    help_button = world.find(rd_shell.help_button).bounding_box()
+    on_one_row = brand["y"] < help_button["y"] + help_button["height"] and (
+        help_button["y"] < brand["y"] + brand["height"]
+    )
+    if on_one_row:
+        assert brand["x"] + brand["width"] <= help_button["x"]
+    assert world.page.evaluate("document.documentElement.scrollWidth") <= width
+    assert (
+        world.page.evaluate("getComputedStyle(document.querySelector('.rd-brand')).fontSize")
+        == "18px"
+    )
+
+
 def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world: World) -> None:
     world.goto("/today")
     posts: list[Request] = []
