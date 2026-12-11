@@ -1,9 +1,11 @@
 """Open a feedback report's page snapshot against its app version's CSS (T-FB25, ADR-0182).
 
-Operator-run, read-only: ``gh`` reads the issue and the snapshot, ``git archive`` reads that
-version's ``web/static`` from the local clone. Nothing is written to GitHub. The snapshot is served
-from a temp dir on 127.0.0.1 with a CSP that forbids scripts, remote loads, forms and framing
-(``script-src 'none'``, ``sandbox``), so nothing in it runs and nothing is fetched from the web.
+Operator-run, read-only: ``gh`` reads the issue and its snapshot comments (T-FB33), ``git archive``
+reads that version's ``web/static`` from the local clone. The comment parts are joined in order,
+the sha256 of the gzip bytes is checked, then the page is gunzipped. Nothing is written to GitHub.
+The snapshot is served from a temp dir on 127.0.0.1 with a CSP that forbids scripts, remote loads,
+forms and framing (``script-src 'none'``, ``sandbox``), so nothing
+in it runs and nothing is fetched from the web.
 
 Usage: view.py <report-id> [--port N]
 """
@@ -11,7 +13,10 @@ Usage: view.py <report-id> [--port N]
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
+import gzip
+import hashlib
 import http.server
 import io
 import json
@@ -24,7 +29,6 @@ import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-BRANCH = "feedback-snapshots"
 STATIC_DIR = "src/budget_planner/web/static"
 HOST = "127.0.0.1"
 CSP = (
@@ -36,6 +40,11 @@ _REPORT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _VERSION_ROW = re.compile(r"^\| app version \| (?P<v>[^|]+?) \|\s*$", re.MULTILINE)
 _TAG = re.compile(r"v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?")
 _SHA = re.compile(r"sha-(?P<sha>[0-9a-f]{4,40})")
+_PART = re.compile(
+    r"<!-- rd-snapshot:(?P<rid>[A-Za-z0-9_-]{1,64}) part (?P<i>\d+)/(?P<n>\d+) "
+    r"sha256:(?P<sha>[0-9a-f]{64}) -->"
+)
+_FENCE = re.compile(r"```\n(?P<data>[A-Za-z0-9+/=]*)\n```")
 
 
 class ViewError(Exception):
@@ -56,10 +65,6 @@ def check_report_id(report_id: str) -> str:
     if not _REPORT_ID.fullmatch(report_id):
         raise ViewError(f"invalid report id: {report_id!r}")
     return report_id
-
-
-def snapshot_path(report_id: str) -> str:
-    return f"snapshots/{check_report_id(report_id)}.html"
 
 
 def parse_version(body: str, report_id: str) -> str:
@@ -84,7 +89,8 @@ def version_to_ref(version: str) -> str:
     raise ViewError(f"cannot map app version {version!r} to a git ref")
 
 
-def find_issue_body(report_id: str, run: Run = run_cmd) -> str:
+def find_issue(report_id: str, run: Run = run_cmd) -> tuple[int, str]:
+    """``(number, body)`` of the issue whose field table carries ``report_id``."""
     check_report_id(report_id)
     out = run(
         [
@@ -98,26 +104,51 @@ def find_issue_body(report_id: str, run: Run = run_cmd) -> str:
             "--search",
             f"{report_id} in:body",
             "--json",
-            "body",
+            "number,body",
         ]
     )
     for issue in json.loads(out or b"[]"):
         if f"| report id | {report_id} |" in issue["body"]:
-            return str(issue["body"])
+            return int(issue["number"]), str(issue["body"])
     raise ViewError(f"no issue found for report id {report_id}")
 
 
-def fetch_snapshot(report_id: str, run: Run = run_cmd) -> str:
-    raw = run(
-        [
-            "gh",
-            "api",
-            "-H",
-            "Accept: application/vnd.github.raw",
-            f"repos/{{owner}}/{{repo}}/contents/{snapshot_path(report_id)}?ref={BRANCH}",
-        ]
-    )
-    return raw.decode("utf-8")
+def join_parts(report_id: str, bodies: Sequence[str]) -> str:
+    """The page html from the issue's comment bodies: order, completeness and digest checked."""
+    check_report_id(report_id)
+    found: dict[int, str] = {}
+    total = 0
+    digest = ""
+    for body in bodies:
+        marker = _PART.search(body)
+        if marker is None or marker.group("rid") != report_id:
+            continue
+        fence = _FENCE.search(body)
+        if fence is None:
+            raise ViewError(f"snapshot part {marker.group('i')} has no data block")
+        index, count = int(marker.group("i")), int(marker.group("n"))
+        if total and (count != total or marker.group("sha") != digest):
+            raise ViewError("snapshot parts disagree on the part count or the digest")
+        total, digest = count, marker.group("sha")
+        found.setdefault(index, fence.group("data"))
+    if not found:
+        raise ViewError(f"no snapshot comments found for report id {report_id}")
+    missing = [i for i in range(1, total + 1) if i not in found]
+    if missing:
+        raise ViewError(f"snapshot part(s) missing: {', '.join(map(str, missing))} of {total}")
+    gz = base64.b64decode("".join(found[i] for i in range(1, total + 1)))
+    if hashlib.sha256(gz).hexdigest() != digest:
+        raise ViewError("snapshot digest mismatch: the comments were changed or are damaged")
+    try:
+        return gzip.decompress(gz).decode("utf-8")
+    except (OSError, EOFError, UnicodeDecodeError):
+        raise ViewError("snapshot is not valid gzip text") from None
+
+
+def fetch_snapshot(report_id: str, number: int, run: Run = run_cmd) -> str:
+    raw = run(["gh", "issue", "view", str(number), "--json", "comments"])
+    comments = json.loads(raw or b"{}").get("comments", [])
+    return join_parts(report_id, [str(c.get("body", "")) for c in comments])
 
 
 def extract_static(ref: str, dest: Path, run: Run = run_cmd) -> None:
@@ -169,9 +200,9 @@ def make_server(root: Path, port: int = 0) -> http.server.ThreadingHTTPServer:
 
 def prepare(report_id: str, root: Path, run: Run = run_cmd) -> str:
     """Fetch the snapshot and its CSS into ``root``; return the git ref used."""
-    body = find_issue_body(report_id, run)
+    number, body = find_issue(report_id, run)
     ref = version_to_ref(parse_version(body, report_id))
-    (root / "snapshot.html").write_text(fetch_snapshot(report_id, run), encoding="utf-8")
+    (root / "snapshot.html").write_text(fetch_snapshot(report_id, number, run), encoding="utf-8")
     extract_static(ref, root, run)
     return ref
 

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import gzip
+import hashlib
+import os
+import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
@@ -40,13 +44,6 @@ class DownSink(RecordingFeedbackSink):
         raise SinkUnavailableError("down")
 
     def find_reports(self, marker: str) -> list[IssueSummary]:
-        raise SinkUnavailableError("down")
-
-
-class NoStoreSink(RecordingFeedbackSink):
-    """Files fine, refuses the snapshot commit."""
-
-    def store_snapshot(self, report_id: str, html: str) -> str:
         raise SinkUnavailableError("down")
 
 
@@ -177,16 +174,68 @@ def test_sink_unavailable_returns_unavailable(conn: sqlite3.Connection) -> None:
     assert cache.sent == {}
 
 
-def test_snapshot_is_sanitized_masked_and_linked(conn: sqlite3.Connection) -> None:
+def _group(pattern: str, text: str) -> str:
+    found = re.search(pattern, text)
+    assert found is not None
+    return found.group(1)
+
+
+def _joined(parts: list[str]) -> tuple[str, str]:
+    """(html, sha256 in the markers) from the posted comment bodies, as the viewer joins them."""
+    digests = {_group(r"sha256:([0-9a-f]{64})", p) for p in parts}
+    assert len(digests) == 1
+    text = "".join(_group(r"```\n(\S+)\n```", p) for p in parts)
+    gz = base64.b64decode(text)
+    assert hashlib.sha256(gz).hexdigest() == digests.pop()
+    return gzip.decompress(gz).decode(), hashlib.sha256(gz).hexdigest()
+
+
+def test_snapshot_is_sanitized_masked_and_posted_as_comments(conn: sqlite3.Connection) -> None:
     sink = RecordingFeedbackSink()
     html = "<main><script>alert(1)</script><p>Groceries 12,50</p></main>"
     result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(html.encode()))
     assert result.snapshot == "attached"
-    stored = sink.snapshots["r-0001"]
+    (part,) = sink.comments[1]
+    assert part.startswith("<!-- rd-snapshot:r-0001 part 1/1 sha256:")
+    assert "<details><summary>page snapshot (part 1/1)</summary>" in part
+    stored, _ = _joined(sink.comments[1])
     assert "script" not in stored
     assert "Groceries" not in stored
     assert "12,50" not in stored
-    assert "[page snapshot](https://example.invalid/snapshots/r-0001)" in sink.filed[0].body
+    body = sink.filed[0].body
+    assert (
+        "| page | [page snapshot](https://example.invalid/issues/1#issuecomment-1) attached "
+        "(1 comment(s), open with `just feedback-view r-0001`) |"
+    ) in body
+    assert "no page attached" not in body
+
+
+def test_large_snapshot_is_split_below_the_comment_limit(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink()
+    html = "<main>" + "".join(f"<p>{os.urandom(8).hex()}</p>" for _ in range(30000)) + "</main>"
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(html.encode()))
+    assert result.snapshot == "attached"
+    parts = sink.comments[1]
+    assert len(parts) >= 2
+    assert all(len(p) <= 60_000 for p in parts)
+    assert [f"part {i}/{len(parts)}" in p for i, p in enumerate(parts, start=1)] == [True] * len(
+        parts
+    )
+    _joined(parts)
+    assert f"({len(parts)} comment(s)" in sink.filed[0].body
+
+
+def test_snapshot_over_the_part_cap_is_not_attached(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sink = RecordingFeedbackSink()
+    monkeypatch.setattr(svc, "snapshot_parts", lambda *_args: None)
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(b"<p>x</p>"))
+    assert result.status == "sent"
+    assert result.snapshot == "too_large"
+    assert sink.comments == {}
+    assert sink.notes == ["page could not be attached: the page was too large"]
+    assert "no page attached" in sink.filed[0].body
 
 
 def test_invalid_snapshot_is_dropped_but_report_filed(conn: sqlite3.Connection) -> None:
@@ -194,7 +243,7 @@ def test_invalid_snapshot_is_dropped_but_report_filed(conn: sqlite3.Connection) 
     result = _submit(conn, sink, svc.FeedbackCache(), gz=b"not gzip")
     assert result.status == "sent"
     assert result.snapshot == "rejected"
-    assert sink.snapshots == {}
+    assert sink.comments == {}
     assert "no page attached" in sink.filed[0].body
 
 
@@ -202,16 +251,46 @@ def test_oversized_snapshot_is_rejected(conn: sqlite3.Connection) -> None:
     sink = RecordingFeedbackSink()
     big = gzip.compress(b"a" * (2 * 1024 * 1024 + 1))
     assert _submit(conn, sink, svc.FeedbackCache(), gz=big).snapshot == "rejected"
-    assert sink.snapshots == {}
+    assert sink.comments == {}
 
 
-def test_snapshot_store_failure_notes_the_issue(conn: sqlite3.Connection) -> None:
-    sink = NoStoreSink()
+def test_a_failing_body_edit_deletes_the_posted_parts(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink(fail_body=True)
     result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(b"<p>x</p>"))
     assert result.status == "sent"
     assert result.snapshot == "failed"
+    assert sink.deleted == ["1-1"]
+    assert sink.comments == {}
+    assert sink.notes == ["page could not be attached"]
     assert sink.failed_snapshots == [IssueRef(number=1, url="https://example.invalid/issues/1")]
-    assert "no page attached" in sink.filed[0].body
+    assert "| page | no page attached |" in sink.filed[0].body
+
+
+def test_a_real_oversized_page_is_not_attached(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink()
+    # 1.84 MB raw (under the 2 MB decode cap), about 570 KB gzipped: more than 10 parts.
+    items = (
+        f'<p class="c{os.urandom(16).hex()}" data-x="{os.urandom(16).hex()}">a</p>'
+        for _ in range(20000)
+    )
+    html = "<main>" + "".join(items) + "</main>"
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(html.encode()))
+    assert result.status == "sent"
+    assert result.snapshot == "too_large"
+    assert sink.comments == {}
+    assert sink.notes == ["page could not be attached: the page was too large"]
+
+
+def test_a_failing_part_leaves_no_parts_and_notes_the_issue(conn: sqlite3.Connection) -> None:
+    sink = RecordingFeedbackSink(fail_part=2)
+    html = "<main>" + "".join(f"<p>{os.urandom(8).hex()}</p>" for _ in range(30000)) + "</main>"
+    result = _submit(conn, sink, svc.FeedbackCache(), gz=gzip.compress(html.encode()))
+    assert result.status == "sent"
+    assert result.snapshot == "failed"
+    assert sink.comments == {}
+    assert sink.failed_snapshots == [IssueRef(number=1, url="https://example.invalid/issues/1")]
+    assert sink.notes == ["page could not be attached"]
+    assert "| page | no page attached |" in sink.filed[0].body
 
 
 def test_list_mine_caches_three_minutes_and_shows_just_sent(conn: sqlite3.Connection) -> None:

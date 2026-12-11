@@ -370,7 +370,15 @@ symbol = "render_issue"
 status = "exists"
 finding = "T-FB12"
 epic = "FB"
-search = ["render_issue", "reporter_marker", "user_status", "user_note", "rd-reporter"]
+search = [
+    "render_issue",
+    "reporter_marker",
+    "user_status",
+    "user_note",
+    "rd-reporter",
+    "snapshot_parts",
+    "rd-snapshot",
+]
 banned = ["render_issue*", "reporter_marker*", "user_status*"]
 
 [[row]]
