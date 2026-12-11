@@ -24,12 +24,11 @@ from budget_planner.domain.goal_projection import (
     trailing_pace,
 )
 from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
-from budget_planner.domain.money import round_div
+from budget_planner.domain.money import percent_of
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.services import forecast as forecast_svc, fortune as fortune_svc, fx as fx_svc
 
 TODAY_GOAL_LIMIT = 3
-_FULL: int = 100  # percent = progress / target, in whole percent
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -130,10 +129,6 @@ def _restate(ctx: _Ctx, amount: int, src: str, dst: str) -> tuple[int, str | Non
     return ctx.fx.to_currency(amount, src, dst), None
 
 
-def _percent(progress: int, target: int) -> int:
-    return max(0, round_div(progress * _FULL, target))
-
-
 def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> GoalProgressView:
     missing: set[str] = set()
 
@@ -151,7 +146,7 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
     return GoalProgressView(
         goal=goal,
         progress=progress,
-        percent=_percent(progress, goal.target_amount),
+        percent=max(0, percent_of(progress, goal.target_amount)),
         remaining=remaining,
         is_reached=reached(progress, goal.target_amount),
         status=envelope_status(remaining, pace, ctx.today, deadline),
@@ -207,7 +202,7 @@ def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
     return GoalProgressView(
         goal=goal,
         progress=progress,
-        percent=_percent(progress, goal.target_amount),
+        percent=max(0, percent_of(progress, goal.target_amount)),
         remaining=max(goal.target_amount - progress, 0),
         is_reached=is_reached,
         status=status,

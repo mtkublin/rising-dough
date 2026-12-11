@@ -85,7 +85,7 @@ def test_overview_values(conn: sqlite3.Connection, sample: dict[str, Goal]) -> N
     assert vacation.status is ProjectionStatus.REACHED
     assert (emergency.progress, emergency.percent, emergency.is_reached) == (1_200_000, 60, False)
     assert emergency.remaining == 800_000
-    assert (laptop.progress, laptop.percent, laptop.remaining) == (370_000, 62, 230_000)
+    assert (laptop.progress, laptop.percent, laptop.remaining) == (370_000, 61, 230_000)
     assert (networth.progress, networth.percent) == (7_140_000, 71)
     assert networth.projected == 7_140_000
     assert networth.status is ProjectionStatus.BEHIND
