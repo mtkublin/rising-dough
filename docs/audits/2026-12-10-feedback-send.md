@@ -105,5 +105,7 @@ shows a visible message, dialog stays open, form not left looking saved.
 | 3 | Snapshot-only 422/413 | Fixed: the server's sentence shows in the alert, no retry (retryVisible false), 3 widths x 2 themes. |
 | 4 | Fields grey while sending | Fixed: the input wrappers and the textarea are at opacity 0.6 (aria-busy), button 0.6. light_375_today_sending-fields.png. |
 
+Finding 2 fixed (T-FB23 follow-up): the alert sat in the scrolling fields column, a flex container, and shrank to 44 px; `flex-shrink: 0` on `.rd-fb-alert` (feedback-report.css) makes it fit its content at 375, light and dark, retry link above the foot (375: 44 px to 98 px, scrollWidth equals clientWidth at 375, 1024, 1440; evidence: `<scratchpad>/fb23b/shots23`).
+
 Still carried: the offline and timeout lines cannot be seen with `page.route` (it answers while offline).
 The e2e journey (`tests/e2e/journeys/test_feedback.py`) is not run by the visual-auditor (guard): the pr.yml run on the pushed branch is the evidence.
