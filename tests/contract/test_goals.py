@@ -27,6 +27,9 @@ from tests.ui_map.locator import Locator, by_id
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
+# Each entry MUST be deleted by the UI item that lands the real template (T-GS06c pages/plan/goals,
+# T-GS06d pages/goals/detail, T-GS06e goal-form, T-GS06g goal-archive and goal-delete), so a
+# missing template can never hide behind a stub.
 _STUBS = {
     "pages/plan/goals.html": (
         '<ul id="stub-live">{% for v in goals.live %}<li>{{ v.goal.name }}</li>{% endfor %}</ul>'
