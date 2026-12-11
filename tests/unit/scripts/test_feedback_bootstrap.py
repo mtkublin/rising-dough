@@ -32,9 +32,6 @@ def test_dry_run_prints_the_exact_plan(
     monkeypatch.setattr(M, "location_keys", lambda: KEYS)
     assert M.main([]) == 0
     assert capsys.readouterr().out.splitlines() == [
-        "branch feedback-snapshots: create orphan branch with README.md if missing",
-        "  README.md links docs/reference/runbooks/feedback-snapshot-purge.md"
-        " and states that everything on the branch is public",
         "label user-report: create if missing (#5319e7)",
         "label needs-triage: create if missing (#fbca04)",
         "label area:today: create if missing (#c5def5)",
@@ -43,15 +40,8 @@ def test_dry_run_prints_the_exact_plan(
     ]
 
 
-def test_readme_states_public_and_links_runbook() -> None:
-    assert "Everything on this branch is public" in M.README
-    assert "docs/reference/runbooks/feedback-snapshot-purge.md" in M.README
-    assert "Deleting this branch is not a purge" in M.README
-
-
 class FakeGh:
-    def __init__(self, branch: bool, labels: list[str]) -> None:
-        self.branch = branch
+    def __init__(self, labels: list[str]) -> None:
         self.labels = labels
         self.calls: list[tuple[str, ...]] = []
 
@@ -62,29 +52,12 @@ class FakeGh:
         if args[0] == "label":
             self.labels.append(args[2])
             return ""
-        if "matching-refs" in args[1]:
-            return json.dumps([{"ref": "refs/heads/feedback-snapshots"}] if self.branch else [])
-        return json.dumps({"sha": "abc"})
+        raise AssertionError(f"unexpected gh call {args}")
 
 
 def test_apply_creates_only_what_is_missing() -> None:
-    gh = FakeGh(branch=True, labels=["user-report", "area:today"])
+    gh = FakeGh(labels=["user-report", "area:today"])
     created = M.apply_plan(KEYS, gh)
     assert created == ["label needs-triage", "label area:settings.feedback"]
-    assert not any("git/refs" in c[1] for c in gh.calls if c[0] == "api")
+    assert not any(c[0] == "api" for c in gh.calls)
     assert M.apply_plan(KEYS, gh) == []
-
-
-def test_apply_creates_orphan_commit_without_parents() -> None:
-    payloads: list[str] = []
-
-    class Spy(FakeGh):
-        def __call__(self, args: Sequence[str], stdin: str | None) -> str:
-            if stdin is not None:
-                payloads.append(stdin)
-            return super().__call__(args, stdin)
-
-    gh = Spy(branch=False, labels=[])
-    assert M.apply_plan(KEYS, gh)[0] == "branch feedback-snapshots"
-    commit = next(json.loads(p) for p in payloads if "parents" in p)
-    assert commit["parents"] == []

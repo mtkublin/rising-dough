@@ -1,8 +1,8 @@
-"""Create the feedback-snapshots branch and the feedback labels (T-FB08, ADR-0182).
+"""Create the feedback labels (T-FB08, ADR-0182; the branch step was removed by T-FB33).
 
 Operator-run, idempotent: a re-run creates only what is missing. ``--dry-run`` is the default and
-only prints the plan; ``--apply`` talks to GitHub through ``gh`` (laptop auth). The repository is
-PUBLIC, so everything pushed to the branch is world-readable at once.
+only prints the plan; ``--apply`` talks to GitHub through ``gh`` (laptop auth). Page snapshots are
+issue comments, so there is no branch to create.
 
 The area labels come from the registered feedback locations: ``budget_planner.domain.feedback``
 owns the keys (``LOCATION_KEYS``), imported at run time so this script has no import-time
@@ -21,27 +21,11 @@ import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-BRANCH = "feedback-snapshots"
-RUNBOOK = "docs/reference/runbooks/feedback-snapshot-purge.md"
 STATIC_LABELS: tuple[tuple[str, str, str], ...] = (
     ("user-report", "5319e7", "Filed from the in-app feedback dialog"),
     ("needs-triage", "fbca04", "User report waiting for the operator to triage"),
 )
 AREA_COLOR = "c5def5"
-
-README = f"""# feedback-snapshots
-
-This branch holds page snapshots attached to user feedback reports.
-
-**Everything on this branch is public.** The repository is public, so every file here is
-readable by anyone the moment it is pushed. Deleting this branch is not a purge: objects already
-fetched, forked or cached by GitHub stay reachable.
-
-To remove a snapshot for real, follow the purge runbook:
-[{RUNBOOK}](../../blob/main/{RUNBOOK}).
-
-No workflow runs on this branch.
-"""
 
 
 @dataclass(frozen=True)
@@ -64,12 +48,7 @@ def plan_labels(keys: Sequence[str]) -> list[Label]:
 
 
 def plan_lines(keys: Sequence[str]) -> list[str]:
-    lines = [
-        f"branch {BRANCH}: create orphan branch with README.md if missing",
-        f"  README.md links {RUNBOOK} and states that everything on the branch is public",
-    ]
-    lines += [f"label {x.name}: create if missing (#{x.color})" for x in plan_labels(keys)]
-    return lines
+    return [f"label {x.name}: create if missing (#{x.color})" for x in plan_labels(keys)]
 
 
 Gh = Callable[[Sequence[str], str | None], str]
@@ -86,30 +65,9 @@ def run_gh(args: Sequence[str], stdin: str | None = None) -> str:
     return done.stdout
 
 
-def _api(gh: Gh, path: str, payload: dict[str, object]) -> str:
-    out = json.loads(
-        gh(["api", f"repos/{{owner}}/{{repo}}/{path}", "--input", "-"], json.dumps(payload))
-    )
-    return str(out["sha"])
-
-
 def apply_plan(keys: Sequence[str], gh: Gh = run_gh) -> list[str]:
-    """Create the missing branch and labels; return what was created."""
+    """Create the missing labels; return what was created."""
     created: list[str] = []
-    refs = json.loads(
-        gh(["api", f"repos/{{owner}}/{{repo}}/git/matching-refs/heads/{BRANCH}"], None) or "[]"
-    )
-    if not any(r["ref"] == f"refs/heads/{BRANCH}" for r in refs):
-        blob = _api(gh, "git/blobs", {"content": README, "encoding": "utf-8"})
-        entry = {"path": "README.md", "mode": "100644", "type": "blob", "sha": blob}
-        tree = _api(gh, "git/trees", {"tree": [entry]})
-        commit = _api(
-            gh,
-            "git/commits",
-            {"message": "chore: feedback-snapshots README", "tree": tree, "parents": []},
-        )
-        _api(gh, "git/refs", {"ref": f"refs/heads/{BRANCH}", "sha": commit})
-        created.append(f"branch {BRANCH}")
     listed = json.loads(gh(["label", "list", "--limit", "500", "--json", "name"], None))
     existing = {x["name"] for x in listed}
     for label in plan_labels(keys):

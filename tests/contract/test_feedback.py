@@ -107,8 +107,9 @@ def test_snapshot_is_stored_and_linked(client: TestClient, sink: RecordingFeedba
     r = client.post("/feedback", data=_form(snapshot=_gz_b64("<main><p>Hello 12</p></main>")))
     assert r.status_code == 201
     report_id = r.json()["report_id"]
-    assert list(sink.snapshots) == [report_id]
-    assert f"https://example.invalid/snapshots/{report_id}" in sink.filed[0].body
+    assert list(sink.comments) == [1]
+    assert sink.comments[1][0].startswith(f"<!-- rd-snapshot:{report_id} part 1/1 sha256:")
+    assert "https://example.invalid/issues/1#issuecomment-1" in sink.filed[0].body
 
 
 @covers("POST /feedback")

@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
+import hashlib
+import os
+import re
+
 import pytest
 
 from budget_planner.domain.feedback_issue import (
     NO_PAGE_ATTACHED,
+    SNAPSHOT_MAX_PARTS,
     IssueComment,
     IssueState,
     ReportInput,
@@ -14,6 +21,7 @@ from budget_planner.domain.feedback_issue import (
     path_without_query,
     render_issue,
     reporter_marker,
+    snapshot_parts,
     user_note,
     user_status,
 )
@@ -48,7 +56,7 @@ def test_render_exact_body_with_snapshot() -> None:
     report = ReportInput(
         title="Total is off", location="ledger.planned", details="Line one\nLine two"
     )
-    out = render_issue(report, META, MARKER_42_K3Y, "https://example.test/s/r-1.html")
+    out = render_issue(report, META, MARKER_42_K3Y, "https://example.test/i/1#c-9", 2)
     assert out.title == "Total is off"
     assert out.labels == ("user-report", "needs-triage", "area:ledger.planned")
     assert out.body == (
@@ -67,7 +75,8 @@ def test_render_exact_body_with_snapshot() -> None:
         "| time zone | Europe/Warsaw |\n"
         "| submitted at (UTC) | 2026-11-20T14:03:12Z |\n"
         "| report id | r-1 |\n"
-        "| page | [page snapshot](https://example.test/s/r-1.html) |\n\n"
+        "| page | [page snapshot](https://example.test/i/1#c-9) attached (2 comment(s), "
+        "open with `just feedback-view r-1`) |\n\n"
         f"{MARKER_42_K3Y}\n"
     )
 
@@ -166,3 +175,43 @@ def test_parse_report_body_row_after_the_table_does_not_count() -> None:
         + "\n\n| page | [page snapshot](https://evil/s)\n"
     )
     assert parse_report_body(body)[1] is False
+
+
+def test_snapshot_parts_wrap_marker_digest_and_roundtrip() -> None:
+    html = "<main><p>0000</p></main>"
+    parts = snapshot_parts("r-1", html)
+    assert parts is not None
+    (part,) = parts
+    gz = gzip.compress(html.encode(), mtime=0)
+    digest = hashlib.sha256(gz).hexdigest()
+    b64 = base64.b64encode(gz).decode()
+    assert part == (
+        f"<!-- rd-snapshot:r-1 part 1/1 sha256:{digest} -->\n"
+        "<details><summary>page snapshot (part 1/1)</summary>\n\n"
+        f"```\n{b64}\n```\n\n</details>\n"
+    )
+
+
+def test_snapshot_parts_split_in_order_under_the_comment_limit() -> None:
+    html = "".join(os.urandom(8).hex() for _ in range(20000))  # incompressible: about 213 KB gzip
+    parts = snapshot_parts("r-2", html)
+    assert parts is not None
+    assert 2 <= len(parts) <= SNAPSHOT_MAX_PARTS
+    assert all(len(p) <= 60_000 for p in parts)
+    heads = [re.match(r"<!-- rd-snapshot:r-2 part (\d+)/(\d+) sha256:", p) for p in parts]
+    assert [(int(h.group(1)), int(h.group(2))) for h in heads if h] == [
+        (i, len(parts)) for i in range(1, len(parts) + 1)
+    ]
+    joined = "".join(m.group(1) for p in parts if (m := re.search(r"```\n(\S+)\n```", p)))
+    assert gzip.decompress(base64.b64decode(joined)).decode() == html
+
+
+def test_snapshot_parts_over_the_cap_is_none() -> None:
+    html = "".join(os.urandom(8).hex() for _ in range(60000))  # about 640 KB gzip
+    assert snapshot_parts("r-3", html) is None
+
+
+def test_parse_report_body_reads_the_attached_row() -> None:
+    page = "[page snapshot](https://x/i/1#c-9) attached (1 comment(s), open with `just x r`)"
+    body = "text\n\n" + _TABLE.format(page=page) + "\n\n<!-- m -->\n"
+    assert parse_report_body(body) == ("text", True)
