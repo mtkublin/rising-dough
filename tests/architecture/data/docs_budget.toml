@@ -101,4 +101,5 @@ claude_md_words = 2131
 # 2026-12-11 T-FB23: +48 words, "Fixes after UI review" line in the same audit record, measured 65721
 # 2026-12-11 T-FB23: UI re-review section replaces the RETURN one, measured 65656
 # 2026-12-11 T-FB28: +636 words (measured 66292): the frontend audit record 03fac00e (606, G31 record, deleted at release) and the F1 fixed line (30)
-searchable_docs_words = 66292
+# 2026-12-11 T-FB28: +478 words (measured 66770): UI review section in the same audit record (G31 record, deleted at release)
+searchable_docs_words = 66770
