@@ -18,7 +18,7 @@
 {% endblock %}
 {% block scripts %}
   <script type="module"
-          src="{{ url_for('static', path='rd/js/app-ledger.js') }}"></script>
+          src="{{ url_for('static', path='rd/js/app-ledger.js') | asset }}"></script>
 {% endblock %}
 {% block main %}
   {% include "fragments/ledger/hero.html" %}

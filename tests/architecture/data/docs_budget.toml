@@ -105,4 +105,8 @@ claude_md_words = 2131
 # 2026-12-11 T-FB28: -145 words (measured 66625), UI re-review section replaces the RETURN one
 # 2026-12-11 v3.6.0 release bookkeeping: +139 words (measured 66764), v3.6.0 changelog line; audit records not deleted here (test_audit_records_current)
 # 2026-12-11 release v3.6.0: pre-release audit records dropped (nine 2026-12-10 records deleted, G31 records of the released cycle); measured 58837
-searchable_docs_words = 58837
+# 2026-12-11 T-FB30: +709 words (measured 59546), help-menu-dropdown audit record (G31, deleted at release)
+# 2026-12-11 T-FB30 UI review: +414 words (measured 59960), the ## UI review section of the same record (deleted at release)
+# 2026-12-11 T-FB30 brand parity: +149 words (measured 60109), brand-size section of the same record
+# 2026-12-11 T-FB30 wrap breakpoint: +118 words (measured 60227), header-wrap section and second review of the same record
+searchable_docs_words = 60227
