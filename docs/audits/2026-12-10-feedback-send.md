@@ -124,3 +124,6 @@ SUGGESTIONS:
   - Focus after a 503 or 413 stays on [ send ]; the alert is `role=alert`, so it is announced. Ok as is.
   - Carried: title placeholder cut at 375; offline and timeout lines not visible under `page.route`.
 VERDICT: RETURN
+
+## Fixes after UI review
+Listboxes `tabindex="-1"`; no retry on 413/422 (e2e case added); no sheet on Tab focus at 375; dialog head and foot pinned from 768 px. Playwright at 1440, 1024, 375, both themes: send and close visible idle, after 422 and 413; scrollWidth equals clientWidth.

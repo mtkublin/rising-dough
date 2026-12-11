@@ -312,6 +312,19 @@ def test_429_shows_the_too_many_line(world: World) -> None:
     expect(world.find(feedback.title)).to_have_value("Bar does not move")
 
 
+def test_413_without_a_field_message_shows_the_failed_line_and_no_retry(world: World) -> None:
+    world.goto("/today")
+    _open_dialog(world)
+    _answer(world, 413, '{"errors": {}}')
+    world.find(feedback.send).click()
+
+    expect(world.find(feedback.alert)).to_contain_text(
+        "▲ Couldn\u2019t send. Your report is still here."
+    )
+    expect(world.find(feedback.retry)).to_be_hidden()
+    expect(world.find(feedback.details)).to_have_value("It stays put after an edit.")
+
+
 def test_503_keeps_the_text_and_retry_resends(world: World) -> None:
     world.goto("/today")
     _open_dialog(world)

@@ -98,4 +98,5 @@ claude_md_words = 2131
 # 2026-12-11 T-FB23: re-check section in the feedback-send audit record (G31 record, deleted at release), measured 65268
 # 2026-12-11 T-FB23: finding 2 fixed line in the feedback-send audit record (G31 record, deleted at release), measured 65316
 # 2026-12-11 T-FB23: UI review section in the feedback-send audit record (G31 record, deleted at release), measured 65673
-searchable_docs_words = 65673
+# 2026-12-11 T-FB23: +48 words, "Fixes after UI review" line in the same audit record, measured 65721
+searchable_docs_words = 65721

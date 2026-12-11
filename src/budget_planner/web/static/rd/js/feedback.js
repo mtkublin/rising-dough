@@ -274,7 +274,10 @@ function wire(dialog, f) {
     }
   }
 
-  whereEl.addEventListener('focus', openWhere);
+  // the phone sheet is modal: Tab-focusing the field must not open it, only a deliberate act
+  whereEl.addEventListener('focus', () => {
+    if (!phone.matches) openWhere();
+  });
   whereEl.addEventListener('click', openWhere);
   whereEl.addEventListener('input', () => {
     const exact = entryByLabel(whereEl.value);
@@ -288,7 +291,10 @@ function wire(dialog, f) {
   });
   whereEl.addEventListener('keydown', (e) => {
     const opts = [...list.querySelectorAll('.rd-option')];
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (phone.matches && sheet && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openWhere();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!listOpen()) openList();
       else select(list, whereEl, active + (e.key === 'ArrowDown' ? 1 : -1));
@@ -449,9 +455,9 @@ function wire(dialog, f) {
       q(`#${first}`).focus();
       return;
     }
-    // snapshot, type or form: the server's own words; a retry would resend the same thing
+    // snapshot, type or form: the server's own words; 422 and 413 never offer a retry (it would resend the same thing)
     const text = errors.snapshot || errors.type || errors.form;
-    setAlert(text || LINES.failed, { retry: !text });
+    setAlert(text || LINES.failed);
   }
 
   async function post(body) {

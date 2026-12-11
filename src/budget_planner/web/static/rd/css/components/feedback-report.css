@@ -327,6 +327,36 @@
   border-color: transparent;
 }
 
+@media (width >= 48rem) {
+  /* dialog taller than the viewport: head and foot stay, the fields scroll (as the phone sheet) */
+  .rd-fb-dialog[open]:has(.rd-sheet-form) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--space-10) - var(--space-6));
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog:has(.rd-sheet-form) .rd-dialog__band {
+    flex: none;
+  }
+
+  .rd-fb-dialog .rd-sheet-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__fields {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rd-fb-dialog .rd-sheet-form__foot {
+    flex: none;
+  }
+}
+
 /* ── phone sheet: scrolling fields, one button pinned in the foot ── */
 @media (width < 48rem) {
   .rd-fb-dialog {
