@@ -18,14 +18,14 @@
     <title>{% block title %}Sign in · Rising Dough{% endblock %}</title>
     <link rel="icon"
           type="image/svg+xml"
-          href="{{ url_for('static', path='rd/img/favicon.svg') }}">
+          href="{{ url_for('static', path='rd/img/favicon.svg') | asset }}">
     <link rel="stylesheet"
-          href="{{ url_for('static', path='rd/css/app.bundle.css') }}">
+          href="{{ url_for('static', path='rd/css/app.bundle.css') | asset }}">
     <link rel="stylesheet"
-          href="{{ url_for('static', path='rd/app/overrides.css') }}">
-    <script src="{{ url_for('static', path='rd/js/theme.js') }}"></script>
-    <script src="{{ url_for('static', path='rd/js/csrf.js') }}" defer></script>
-    <script src="{{ url_for('static', path='rd/js/passkeys.js') }}" defer></script>
+          href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
+    <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
+    <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
+    <script src="{{ url_for('static', path='rd/js/passkeys.js') | asset }}" defer></script>
   </head>
   <body class="rd-app rd-app--bare rd-app--auth">
     <a class="rd-skip" href="#main">skip to content</a>

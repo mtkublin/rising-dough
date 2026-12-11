@@ -349,7 +349,7 @@ def _layout(world: World) -> tuple[Any, float]:
     return header, main_top
 
 
-@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (800, 600)])
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (2560, 1200), (1024, 768), (800, 600)])
 def test_help_menu_floats_without_moving_the_header_or_content(
     world: World, width: int, height: int
 ) -> None:
@@ -382,6 +382,18 @@ def test_help_menu_floats_without_moving_the_header_or_content(
     expect(menu).to_be_visible()
     world.page.mouse.click(width // 2, height - 20)  # outside click closes
     expect(menu).to_be_hidden()
+
+
+def test_rendered_pages_link_first_party_css_and_js_with_the_version_query(world: World) -> None:
+    world.goto("/today")
+    urls = world.page.evaluate(
+        "[...document.querySelectorAll('link[rel=stylesheet], script[src]')]"
+        ".map(e => e.getAttribute('href') || e.getAttribute('src'))"
+        ".filter(u => u.includes('/static/'))"
+    )
+    assert any(u.split("?")[0].endswith("rd/css/app.bundle.css") for u in urls)
+    assert any(u.split("?")[0].endswith("rd/js/help-menu.js") for u in urls)
+    assert [u for u in urls if not re.search(r"\?v=[^&]+$", u)] == []
 
 
 def test_page_over_two_megabytes_shows_the_too_big_line_and_sends_nothing(world: World) -> None:

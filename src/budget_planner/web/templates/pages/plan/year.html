@@ -11,7 +11,7 @@
 {% block title %}Plan · year · Rising Dough{% endblock %}
 {% block scripts %}
   <script type="module"
-          src="{{ url_for('static', path='rd/js/app-year-cell.js') }}"></script>
+          src="{{ url_for('static', path='rd/js/app-year-cell.js') | asset }}"></script>
 {% endblock %}
 {% block main %}
   <span hidden

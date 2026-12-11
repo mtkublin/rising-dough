@@ -3,7 +3,17 @@
 Item T-FB30 (#573), branch `wi/fix/feedback-ui/T-FB30`. Change: `help-menu.js` keeps the desktop help menu inside the viewport; `menu.css` gets `.rd-help__menu--start`.
 Design-Ref: `docs/design/feedback/pages/feedback/entry.html` (help menu open), `help-sheet-phone.html`, `docs/design/specs/feedback.md`.
 
-## Cause (step 1)
+## Root cause of the operator report (stale bundle, found after the first pass)
+The operator saw it in Chrome at a wide window. `layouts/base.html` linked `rd/css/app.bundle.css` and every `rd/js` module without a version, and the static mount sends ETag
+and Last-Modified but no Cache-Control, so Chrome's heuristic cache can keep the v3.5.0 bundle (no `.rd-help__menu` rules) beside v3.6.0 HTML.
+Confirmed by serving the v3.5.0 bundle (0 `rd-help` rules) to the v3.6.0 page through `page.route`:
+- 1440, 1920 and 2560 alike: menu `static/block`; header height 60 -> 192, `<main>` top 76 -> 208, page height 2346 -> 2478 when `?` is clicked.
+- Current bundle at 1440, 1920, 2560: menu `absolute/flex`, header 60 -> 60, main top 76 -> 76 (menu x 902, 1142, 1462; box 240 x 146 at y 68).
+Fix: `templating.versioned_asset_url` and the Jinja filter `asset` append `?v=<app_version>`; all 45 first-party `url_for('static', ...)` links in templates use it; `feedback.js` imports
+`feedback-snapshot.js` dynamically with its own `?v=` query (a static relative import would drop it). Sprite `<use href="/static/rd/icons/sprite.svg#...">` links are unchanged (icons only).
+Tests: `tests/unit/web/test_asset_versioning.py` (helper, filter, every template link versioned), e2e `test_rendered_pages_link_first_party_css_and_js_with_the_version_query`.
+
+## Cause of the 768-1023 defect (step 1)
 The reported "header row expands" did not reproduce at 1440 or 1024 on the source: `.rd-help` is `position: relative`, `.rd-help__menu` is `position: absolute`
 (`z-index: var(--z-popover)`, 30), `display: flex` only when not `[hidden]`. Header box and `<main>` top are identical before and after opening on /today, /ledger, /plan,
 /accounts, /settings, /settings/feedback, /forecast, /guide (Chromium; Firefox 1440 screenshot also shows a floating menu).
