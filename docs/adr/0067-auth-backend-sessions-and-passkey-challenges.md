@@ -1,6 +1,6 @@
 # ADR-0067: Auth Backend — Opaque Server-Side Sessions, Caller-Held Passkey Challenges
 
-- **Status**: Accepted
+- **Status**: Accepted; dependency caps amended 2026-12-10 by [ADR-0168](0168-python-upgrade-and-native-arm64-dev-interpreter.md) §4 (T-MT17, T-MT62): both caps removed
 - **Date**: 2026-11-03
 - **Amends**: [ADR-0033](0033-v3-auth-single-user-passkey.md) §1, §3, §6 (as already amended by [ADR-0061](0061-v3-multi-user-admin-bootstrap-and-data-isolation.md))
 - **Related**: T-D02a (backend core), T-D02b (web layer), T-D09 (rate limit), T-D14 (audit request ctx)
@@ -49,7 +49,7 @@ Raw session ids are bearer secrets, so they never go into `audit_log`. Payloads 
 
 ### 5. Dependency pin
 
-Runtime deps add `bcrypt>=4.2` and `webauthn>=2.7,<3`. `[tool.uv] constraint-dependencies` caps `cbor2<6` and `cryptography<49` so the lock resolves to versions with macOS x86_64 wheels. Linux images are unaffected. Revisit when upstream ships those wheels.
+Runtime deps add `bcrypt>=4.2` and `webauthn>=2.7,<3`. `[tool.uv] constraint-dependencies` caps `cbor2<6` and `cryptography<49` so the lock resolves to versions with macOS x86_64 wheels.
 
 ### 6. Schema notes
 

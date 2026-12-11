@@ -11,10 +11,7 @@ supported-markers = [
 ]
 
 [manifest]
-constraints = [
-    { name = "cbor2", specifier = "<6" },
-    { name = "libcst", specifier = "<1.9" },
-]
+constraints = [{ name = "libcst", specifier = "<1.9" }]
 
 [[package]]
 name = "annotated-doc"

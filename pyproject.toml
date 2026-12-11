@@ -66,15 +66,15 @@ packages = ["src/budget_planner"]
 [tool.uv]
 package = true
 # Resolve for Linux (prod, CI) and Apple Silicon only. Intel Macs are unsupported
-# for development: webauthn 2.8.0 caps cryptography below 49 there and
-# cryptography 50 ships no x86_64 macOS wheel, so the extra lock fork pinned
-# 48.0.1, which pip-audit reports (PYSEC-2026-3552/3553/3554, T-MT17).
+# for development: cryptography 50 ships no x86_64 macOS wheel, so an Intel-Mac
+# lock fork pinned 48.0.1, which pip-audit reports (PYSEC-2026-3552/3553/3554,
+# T-MT17).
 environments = [
   "sys_platform == 'linux'",
   "sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
-# ADR-0067: webauthn 3.x needs cbor2>=6; cap cbor2 below it.
-constraint-dependencies = ["libcst<1.9", "cbor2<6"]
+# webauthn<3 (ADR-0067) brings its own cbor2<6 pin; no project cap needed (T-MT62).
+constraint-dependencies = ["libcst<1.9"]
 
 # ---------------------------------------------------------------------------
 # ruff — lint + format + import sort
