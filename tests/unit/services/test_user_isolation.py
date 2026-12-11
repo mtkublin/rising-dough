@@ -41,6 +41,7 @@ from tests.unit.services import (  # noqa: F401 - importing registers the cases
     _isolation_account_cases,
     _isolation_crud_cases,
     _isolation_fb16_cases,
+    _isolation_goal_views_cases,
     _isolation_goals_cases,
     _isolation_ledger_cases,
     _isolation_lu08_cases,
