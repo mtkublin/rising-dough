@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 from budget_planner.domain.accounts import Account
@@ -253,6 +254,84 @@ def delete_allocation(
         _stamp_after_write(conn, user_id, goal, settings, today)
 
 
+def owned_allocation(conn: sqlite3.Connection, user_id: int, allocation_id: int) -> GoalAllocation:
+    """The caller's live allocation event by id; :class:`NotFoundError` otherwise."""
+    for goal in goals_repo.list_goals(conn, user_id, include_archived=True):
+        for row in allocations_repo.list_for_goal(conn, user_id, goal.id):
+            if row.id == allocation_id:
+                return row
+    raise NotFoundError("goal_allocation", allocation_id)
+
+
+@dataclass(frozen=True)
+class AllocationPreview:
+    """Result line of the allocate / release dialog before saving (G1.4).
+
+    ``progress_after`` and ``amount_goal_ccy`` are in the goal currency and ``None`` when a
+    needed rate is missing (ADR-0139); ``free_after`` is in the account currency.
+    """
+
+    goal_name: str
+    goal_currency: str
+    target: int
+    account_name: str
+    account_currency: str
+    amount: int
+    amount_goal_ccy: int | None
+    progress_after: int | None
+    reached_after: bool
+    free_after: int
+
+
+def preview_allocation(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    account_id: int,
+    amount: int,
+    *,
+    settings: fx.HasBaseCurrency,
+    today: date,
+) -> AllocationPreview:
+    """What allocating ``amount`` (positive, account currency) would leave; writes nothing."""
+    goal = owned_goal(conn, user_id, goal_id)
+    account = _owned_account(conn, user_id, account_id)
+    converter = fx.converter_for(conn, settings, today)
+    ccy_of = fx.currency_by_account(conn, user_id, include_deleted=True)
+
+    def to_goal_ccy(row: GoalAllocation) -> int:
+        ccy = ccy_of[row.account_id]
+        if not (
+            converter.has_rate(ccy, row.op_date) and converter.has_rate(goal.currency, row.op_date)
+        ):
+            return 0
+        return converter.to_currency(row.amount, ccy, goal.currency, row.op_date)
+
+    progress = envelope_progress(
+        allocations_repo.list_for_goal(conn, user_id, goal.id), to_goal_ccy
+    )
+    free = accounts_svc.goal_figures(conn, user_id, account.id)[account.id].free_minor
+    usable = converter.has_rate(account.currency, today) and converter.has_rate(
+        goal.currency, today
+    )
+    added = (
+        converter.to_currency(amount, account.currency, goal.currency, today) if usable else None
+    )
+    after = None if added is None else progress + added
+    return AllocationPreview(
+        goal_name=goal.name,
+        goal_currency=goal.currency,
+        target=goal.target_amount,
+        account_name=account.name,
+        account_currency=account.currency,
+        amount=amount,
+        amount_goal_ccy=added,
+        progress_after=after,
+        reached_after=after is not None and reached(after, goal.target_amount),
+        free_after=free - amount,
+    )
+
+
 def stamp_reached_if_needed(
     conn: sqlite3.Connection, user_id: int, goal: Goal, progress: int
 ) -> Goal:
@@ -263,3 +342,18 @@ def stamp_reached_if_needed(
     if goal.first_reached_at is not None or not reached(progress, goal.target_amount):
         return goal
     return goals_repo.stamp_first_reached(conn, user_id, goal.id)
+
+
+def edit_limit(conn: sqlite3.Connection, user_id: int, allocation: GoalAllocation) -> int:
+    """The largest amount an edit of ``allocation`` accepts, account currency, never negative.
+
+    An allocate row: the account's free balance with this row counted back. A release row:
+    what the goal holds on the account with this row counted back (the ``held`` aside).
+    """
+    if allocation.amount > 0:
+        free = accounts_svc.goal_figures(conn, user_id, allocation.account_id)[
+            allocation.account_id
+        ].free_minor
+        return max(free + allocation.amount, 0)
+    held = _held(conn, user_id, allocation.goal_id, allocation.account_id)
+    return max(held - allocation.amount, 0)

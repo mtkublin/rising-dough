@@ -44,14 +44,23 @@ from budget_planner.web.deps import (
 from budget_planner.web.dialogs import dialog_response, saved_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.goal_forms import (
+    GOAL_ALLOCATE,
     GOAL_ARCHIVE,
     GOAL_DELETE,
     GOAL_FORM,
+    GOAL_RELEASE,
+    allocate_or_release,
+    allocation_dialog,
     create_from_form,
+    delete_allocation_response,
+    edit_dialog,
+    edit_from_allocation_form,
     edit_from_form,
     parse_goal_form,
     parse_order,
+    preview_response,
     saved_goal_response,
+    unarchive_toast,
 )
 from budget_planner.web.htmx import Event, toast_payload
 from budget_planner.web.http_headers import (
@@ -403,7 +412,7 @@ def unarchive(
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
     message = f"{goal.name} is back. Nothing is allocated yet."
-    return saved_goal_response(request, message, toast=toast_payload("success", message))
+    return saved_goal_response(request, message, toast=unarchive_toast(goal_id, message))
 
 
 @router.get("/goals/{goal_id:int}/delete", response_class=HTMLResponse)
@@ -436,3 +445,192 @@ def delete(
         return not_found_response(request, "goal", goal_id)
     message = f"{goal.name} deleted."
     return saved_goal_response(request, message, toast=toast_payload("success", message))
+
+
+# --- Plan > Goals allocations (T-GS05b): allocate, release, edit and delete events ---
+
+
+@router.get("/goals/{goal_id:int}/allocate", response_class=HTMLResponse)
+def allocate_form(
+    goal_id: int,
+    request: Request,
+    *,
+    account_id: str = "",
+    amount: str | None = None,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    """The allocate dialog; with ``amount`` it is the live result-line fragment instead."""
+    try:
+        if amount is not None:
+            return preview_response(
+                request,
+                conn,
+                user_id,
+                goal_id,
+                account_id=account_id,
+                amount=amount,
+                today=today,
+                settings=settings,
+            )
+        return allocation_dialog(
+            request,
+            conn,
+            user_id,
+            goal_id,
+            template=GOAL_ALLOCATE,
+            today=today,
+            settings=settings,
+            account_id=account_id,
+        )
+    except NotFoundError:
+        return not_found_response(request, "goal", goal_id)
+
+
+@router.post("/goals/{goal_id:int}/allocate")
+def allocate(
+    goal_id: int,
+    request: Request,
+    *,
+    account_id: str = Form(""),
+    amount: str = Form(""),
+    op_date: str = Form(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return allocate_or_release(
+            request,
+            conn,
+            user_id,
+            goal_id,
+            release=False,
+            account_id=account_id,
+            amount=amount,
+            op_date=op_date,
+            today=today,
+            settings=settings,
+        )
+    except NotFoundError:
+        return not_found_response(request, "goal", goal_id)
+
+
+@router.get("/goals/{goal_id:int}/release", response_class=HTMLResponse)
+def release_form(
+    goal_id: int,
+    request: Request,
+    *,
+    account_id: str = "",
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return allocation_dialog(
+            request,
+            conn,
+            user_id,
+            goal_id,
+            template=GOAL_RELEASE,
+            today=today,
+            settings=settings,
+            account_id=account_id,
+        )
+    except NotFoundError:
+        return not_found_response(request, "goal", goal_id)
+
+
+@router.post("/goals/{goal_id:int}/release")
+def release(
+    goal_id: int,
+    request: Request,
+    *,
+    account_id: str = Form(""),
+    amount: str = Form(""),
+    op_date: str = Form(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return allocate_or_release(
+            request,
+            conn,
+            user_id,
+            goal_id,
+            release=True,
+            account_id=account_id,
+            amount=amount,
+            op_date=op_date,
+            today=today,
+            settings=settings,
+        )
+    except NotFoundError:
+        return not_found_response(request, "goal", goal_id)
+
+
+@router.get("/goals/allocations/{allocation_id:int}/edit", response_class=HTMLResponse)
+def edit_allocation_form(
+    allocation_id: int,
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return edit_dialog(request, conn, user_id, allocation_id, today=today, settings=settings)
+    except NotFoundError:
+        return not_found_response(request, "allocation", allocation_id)
+
+
+@router.post("/goals/allocations/{allocation_id:int}/edit")
+def edit_allocation(
+    allocation_id: int,
+    request: Request,
+    *,
+    amount: str = Form(""),
+    op_date: str = Form(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return edit_from_allocation_form(
+            request,
+            conn,
+            user_id,
+            allocation_id,
+            amount=amount,
+            op_date=op_date,
+            today=today,
+            settings=settings,
+        )
+    except NotFoundError:
+        return not_found_response(request, "allocation", allocation_id)
+
+
+@router.post("/goals/allocations/{allocation_id:int}/delete")
+def delete_allocation(
+    allocation_id: int,
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    try:
+        return delete_allocation_response(
+            request, conn, user_id, allocation_id, today=today, settings=settings
+        )
+    except NotFoundError:
+        return not_found_response(request, "allocation", allocation_id)
