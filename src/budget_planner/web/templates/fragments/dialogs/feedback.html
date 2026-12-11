@@ -185,5 +185,6 @@
   </div>
 </dialog>
 <script type="module"
-        src="{{ url_for('static', path='rd/js/feedback-snapshot.js') }}"></script>
-<script type="module" src="{{ url_for('static', path='rd/js/feedback.js') }}"></script>
+        src="{{ url_for('static', path='rd/js/feedback-snapshot.js') | asset }}"></script>
+<script type="module"
+        src="{{ url_for('static', path='rd/js/feedback.js') | asset }}"></script>

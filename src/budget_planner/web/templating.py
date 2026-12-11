@@ -12,6 +12,7 @@ from datetime import date, datetime
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
+from urllib.parse import quote
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
@@ -99,6 +100,16 @@ def _display_today_global(settings: Settings) -> Callable[[], str]:
     return _display_today
 
 
+def versioned_asset_url(url: object, version: str) -> str:
+    """``url`` with ``?v=<version>`` so a release never reuses a cached first-party asset (T-FB30).
+
+    The static mount sends ETag and Last-Modified but no Cache-Control, so a browser may keep an old
+    bundle next to new HTML under the same URL; the query makes every release a new URL.
+    """
+    text = str(url)
+    return f"{text}{'&' if '?' in text else '?'}v={quote(version, safe='')}"
+
+
 def build_jinja_env(settings: Settings) -> Environment:
     """Return a fully-configured Jinja environment for the web layer."""
     env = Environment(
@@ -122,6 +133,7 @@ def build_jinja_env(settings: Settings) -> Environment:
     env.globals["recurring_path"] = RECURRING_PATH  # one owner of the route prefix (#434)
     env.globals["base_ccy"] = settings.base_currency
     env.globals["app_version"] = settings.app_version
+    env.filters["asset"] = partial(versioned_asset_url, version=settings.app_version)
     # T-110 / ADR-0030 — shared primitives: default-date-today + ISO 4217 list.
     env.globals["feedback_dialog"] = partial(
         view_models.feedback_dialog, repo_public=settings.feedback_repo_public

@@ -372,3 +372,13 @@ finding = "T-FB12"
 epic = "FB"
 search = ["render_issue", "reporter_marker", "user_status", "user_note", "rd-reporter"]
 banned = ["render_issue*", "reporter_marker*", "user_status*"]
+
+[[row]]
+concept = "First-party static asset URLs (release cache-busting ?v= query)"
+module = "web/templating.py"
+symbol = "versioned_asset_url"
+status = "exists"
+finding = "T-FB30"
+epic = "E09"
+search = ["url_for('static'", "asset", "cache-bust"]
+banned = ["versioned_asset*", "*asset_version*"]

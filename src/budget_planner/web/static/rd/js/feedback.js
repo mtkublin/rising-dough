@@ -13,7 +13,8 @@
  * - close       Esc and the x: with anything typed the "Discard this report?" confirm opens first.
  * The draft lives only in the form (memory): nothing is written to web storage.
  */
-import { prepare } from './feedback-snapshot.js';
+// the snapshot module is imported with this file's ?v= query so a release never reuses a cached copy (T-FB30)
+const SNAPSHOT_MODULE = `./feedback-snapshot.js${new URL(import.meta.url).search}`;
 
 const TIMEOUT_MS = 30000;
 const SENT_VIEW = '/settings/feedback';
@@ -487,6 +488,7 @@ function wire(dialog, f) {
     const type = typeOf();
     setBusy(true);
     try {
+      const { prepare } = await import(SNAPSHOT_MODULE);
       if (!(await prepare(f))) return;
       const response = await post(new FormData(f));
       if (response.status === 201) {

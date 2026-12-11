@@ -4252,6 +4252,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   box-shadow: var(--shadow-menu);
 }
 
+/* the wrapped header (768-1023) leaves no room to the left of the ?: align to its left edge (help-menu.js) */
+.rd-help__menu--start {
+  inset: var(--space-13) auto auto 0;
+}
+
 .rd-help__menu[hidden] {
   display: none;
 }
@@ -4875,8 +4880,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ground);
 }
 
-/* < md: one header line at 375 (the brand never wraps; below 24rem it drops to the 16px step so
-   it fits beside help and settings); at 320 the brand takes its own line */
+/* < md: the brand never wraps and keeps its package size; below 24rem (320 board) it takes its own line, from 24rem (390 board) the header is one line */
 @media (width < 48rem) {
   .rd-topbar {
     gap: var(--space-1);
@@ -4896,12 +4900,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 @media (width < 24rem) {
-  .rd-brand {
-    font-size: var(--font-size-bar-xs);
-  }
-}
-
-@media (width < 21rem) {
   .rd-topbar {
     flex-wrap: wrap;
     row-gap: 0;

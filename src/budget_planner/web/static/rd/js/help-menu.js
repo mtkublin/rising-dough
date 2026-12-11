@@ -13,11 +13,26 @@
   const sheet = () => document.getElementById('help-sheet');
   const rows = () => [...menu().querySelectorAll('[role="menuitem"]')];
 
+  function anchor() {
+    const pop = menu();
+    pop.classList.remove('rd-help__menu--start');
+    const edge = document.querySelector('.rd-topbar').getBoundingClientRect().left;
+    if (pop.getBoundingClientRect().left < edge) pop.classList.add('rd-help__menu--start');
+  }
+
+  window.addEventListener('resize', () => {
+    const pop = menu();
+    if (pop && !pop.hidden) anchor();
+  });
+
   function setMenu(open, focus = true) {
     const btn = button();
     const pop = menu();
     if (!btn || !pop) return;
     pop.hidden = !open;
+    // right-aligned under the ?; when the header wraps (768-1023) the ? sits near the left edge and the menu
+    // would leave the viewport, so it aligns to the ?'s left edge instead (T-FB30)
+    if (open) anchor();
     btn.setAttribute('aria-expanded', String(open));
     btn.classList.toggle('is-open', open);
     if (open && focus && rows()[0]) rows()[0].focus();
