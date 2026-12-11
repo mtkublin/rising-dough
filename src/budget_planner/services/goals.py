@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goals import Goal, GoalKind, NewGoal
+from budget_planner.domain.goals import Goal, GoalKind, NewGoal, NewGoalAllocation
 from budget_planner.domain.periods import clamp_day, shift_month
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.repositories._shared import transaction as db_transaction
@@ -195,3 +195,25 @@ def unarchive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal
         return goals_repo.unarchive_goal(
             conn, user_id, goal_id, _next_sort_order(conn, user_id, skip_id=goal_id)
         )
+
+
+def archive_goal(conn: sqlite3.Connection, user_id: int, goal_id: int, today: date) -> Goal:
+    """Archive; release what the goal still holds, one dated row per account (G1.8).
+
+    Rows and ``archived_at`` land in one transaction, so an archived goal never earmarks money.
+    """
+    goal = _owned_goal(conn, user_id, goal_id)
+    if goal.archived_at is not None:
+        return goal
+    with db_transaction(conn):
+        held = allocations_repo.sums_by_goal_account(conn, user_id)
+        for (held_goal, account_id), total in sorted(held.items()):
+            if held_goal == goal_id and total > 0:
+                allocations_repo.insert(
+                    conn,
+                    user_id,
+                    NewGoalAllocation(
+                        goal_id=goal_id, account_id=account_id, op_date=today, amount=-total
+                    ),
+                )
+        return goals_repo.archive_goal(conn, user_id, goal_id)

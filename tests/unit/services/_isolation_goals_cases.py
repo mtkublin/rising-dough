@@ -102,3 +102,15 @@ def _case_unarchive_goal(conn: sqlite3.Connection, world: World) -> None:
     assert stored_other is not None
     assert stored_other.archived_at is not None
     assert goals.unarchive_goal(conn, OWNER_ID, own.id).archived_at is None
+
+
+@covers("goals.archive_goal")
+def _case_archive_goal(conn: sqlite3.Connection, world: World) -> None:
+    own = _make(conn, OWNER_ID, "Mine", 1)
+    other = _make(conn, OTHER_ID, "Theirs", 1)
+    with pytest.raises(NotFoundError):
+        goals.archive_goal(conn, OWNER_ID, other.id, _TODAY)
+    stored_other = goals_repo.get_goal(conn, OTHER_ID, other.id)
+    assert stored_other is not None
+    assert stored_other.archived_at is None
+    assert goals.archive_goal(conn, OWNER_ID, own.id, _TODAY).archived_at is not None
