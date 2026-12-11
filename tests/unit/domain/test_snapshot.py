@@ -18,8 +18,10 @@ from budget_planner.domain.snapshot import decode, mask, sanitize
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "snapshots"
 FIXTURE = FIXTURES / "ledger.html"
-# Generous bound for a shared CI runner; measured locally at 0.03-0.7 s per call.
-LINEAR_BOUND_S = 2.0
+# Linearity is a ratio (full vs half payload), not a wall-clock bound: a loaded CI shard ran the
+# same calls 3-5x slower than a laptop and tripped the old 2 s cap. Quadratic work would give ~4x.
+LINEAR_RATIO = 3.0
+LINEAR_SLACK_S = 0.5
 
 
 def test_decode_roundtrip() -> None:
@@ -107,10 +109,15 @@ def test_mask_entities_and_drops_style() -> None:
     ],
 )
 def test_sanitize_and_mask_are_linear(payload: str) -> None:
+    half = payload[: len(payload) // 2]
     for render in (sanitize, mask):
         start = time.perf_counter()
+        render(half)
+        t_half = time.perf_counter() - start
+        start = time.perf_counter()
         render(payload)
-        assert time.perf_counter() - start < LINEAR_BOUND_S
+        t_full = time.perf_counter() - start
+        assert t_full < LINEAR_RATIO * t_half + LINEAR_SLACK_S
 
 
 def test_unterminated_tag_becomes_escaped_text() -> None:

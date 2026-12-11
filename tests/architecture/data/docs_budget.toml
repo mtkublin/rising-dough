@@ -91,4 +91,8 @@ claude_md_words = 2131
 # 2026-12-10 T-FB20: help-menu audit record + merge with feat/feedback, measured 61412
 # 2026-12-11 T-FB06: acceptance record in docs/design/README.md (not searchable docs), measured 61412, unchanged
 # 2026-12-11 T-FB06: merge with feat/feedback, measured 62165
-searchable_docs_words = 63225
+# 2026-12-11 T-FB24a: merge with feat/feedback, your-reports audit record and UI review, measured 62898
+# 2026-12-11 T-FB24b: report-dialog audit record and UI review (G31 record, deleted at release), measured 63704
+# 2026-12-11 T-FB24b: UI review section, measured 63880
+# 2026-12-11 T-FB23: merge with feat/feedback, measured 64940
+searchable_docs_words = 64940

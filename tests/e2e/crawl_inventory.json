@@ -201,6 +201,12 @@
     },
     {
       "kind": "link",
+      "name": "Feedback",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/settings/feedback"
+    },
+    {
+      "kind": "link",
       "name": "Preferences",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/settings?tab=prefs"
@@ -1337,6 +1343,11 @@
     },
     {
       "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
+    },
+    {
+      "kind": "link",
       "name": "Preferences",
       "target": "/settings?tab=prefs"
     },
@@ -1497,6 +1508,101 @@
       "via": "edit"
     }
   ],
+  "/settings/feedback": [
+    {
+      "kind": "button",
+      "name": "Help",
+      "target": "#help-menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
+    },
+    {
+      "kind": "link",
+      "name": "Categories",
+      "target": "/settings?tab=categories"
+    },
+    {
+      "kind": "link",
+      "name": "Currency & FX",
+      "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
+    },
+    {
+      "kind": "link",
+      "name": "Preferences",
+      "target": "/settings?tab=prefs"
+    },
+    {
+      "kind": "link",
+      "name": "Rising Dough",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "Security",
+      "target": "/settings/security"
+    },
+    {
+      "kind": "link",
+      "name": "Users",
+      "target": "/settings/users"
+    },
+    {
+      "kind": "link",
+      "name": "[ send feedback ]",
+      "target": "#feedback"
+    },
+    {
+      "kind": "link",
+      "name": "accounts",
+      "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "ledger",
+      "target": "/ledger"
+    },
+    {
+      "kind": "link",
+      "name": "plan",
+      "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "settings",
+      "target": "/settings"
+    },
+    {
+      "kind": "link",
+      "name": "skip to content",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "#main"
+    },
+    {
+      "kind": "link",
+      "name": "today",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "try again",
+      "target": "/settings/feedback"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "sign out",
+      "skipped": "ends the crawler's own session",
+      "target": "/auth/logout"
+    }
+  ],
   "/settings/password": [
     {
       "kind": "button",
@@ -1528,6 +1634,12 @@
       "name": "Currency & FX",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",
@@ -1647,6 +1759,11 @@
     },
     {
       "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
+    },
+    {
+      "kind": "link",
       "name": "Preferences",
       "target": "/settings?tab=prefs"
     },
@@ -1754,6 +1871,11 @@
       "kind": "link",
       "name": "Currency & FX",
       "target": "/settings?tab=fx"
+    },
+    {
+      "kind": "link",
+      "name": "Feedback",
+      "target": "/settings/feedback"
     },
     {
       "kind": "link",

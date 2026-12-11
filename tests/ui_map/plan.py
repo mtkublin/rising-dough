@@ -28,7 +28,9 @@ yearly_section = by_id("budget-yearly")
 yearly_year_input = by_id("yearly-year")
 
 # --- override form (inline fragment on /plan, slide-over on /budget) ---
-override_tier = role("radio")
+override_tier = role("radio").inside(
+    by_id("override-budget")
+)  # the shell's feedback dialog has radios too
 override_amount = role("textbox")
 override_save = role("button", "Save")
 override_cancel = role("button", "Cancel")

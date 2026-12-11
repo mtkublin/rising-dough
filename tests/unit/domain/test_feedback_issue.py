@@ -5,10 +5,12 @@ from __future__ import annotations
 import pytest
 
 from budget_planner.domain.feedback_issue import (
+    NO_PAGE_ATTACHED,
     IssueComment,
     IssueState,
     ReportInput,
     ReportMeta,
+    parse_report_body,
     path_without_query,
     render_issue,
     reporter_marker,
@@ -125,3 +127,42 @@ def test_user_note_newest_wins() -> None:
 )
 def test_path_without_query(raw: str, cut: str) -> None:
     assert path_without_query(raw) == cut
+
+
+_TABLE = "| field | value |\n| --- | --- |\n| where | x |\n| page | {page} |"
+
+
+def test_parse_report_body_unescapes_details_and_sees_the_snapshot() -> None:
+    body = (
+        "a &lt;b&gt; c\n\n"
+        + _TABLE.format(page="[page snapshot](https://x/s)")
+        + "\n\n<!-- m -->\n"
+    )
+    assert parse_report_body(body) == ("a <b> c", True)
+
+
+def test_parse_report_body_without_a_snapshot() -> None:
+    body = "text\n\n" + _TABLE.format(page=NO_PAGE_ATTACHED) + "\n\n<!-- m -->\n"
+    assert parse_report_body(body) == ("text", False)
+
+
+def test_parse_report_body_without_a_table_is_all_details() -> None:
+    assert parse_report_body("  just text \n") == ("just text", False)
+    assert parse_report_body("") == ("", False)
+
+
+def test_parse_report_body_details_cannot_fake_the_page_row() -> None:
+    spoof = "hello\n| page | [page snapshot](https://evil/s)\n\n| field | value |\n| page | [page snapshot](https://evil/s)"
+    body = spoof + "\n\n" + _TABLE.format(page=NO_PAGE_ATTACHED) + "\n\n<!-- m -->\n"
+    details, attached = parse_report_body(body)
+    assert attached is False
+    assert details == spoof
+
+
+def test_parse_report_body_row_after_the_table_does_not_count() -> None:
+    body = (
+        "t\n\n"
+        + _TABLE.format(page=NO_PAGE_ATTACHED)
+        + "\n\n| page | [page snapshot](https://evil/s)\n"
+    )
+    assert parse_report_body(body)[1] is False
