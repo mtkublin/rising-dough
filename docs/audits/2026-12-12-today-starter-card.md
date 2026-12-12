@@ -25,9 +25,11 @@ Stylesheet transfer on /today (Lighthouse budget 51200 bytes, `tests/perf/lighth
 
 ## Design deviations
 1. The "Last fed" sentence sits beside the covered pill instead of inside the paragraph (handoff today--covered). Accepted: same words, still one muted span.
-2. "no-spend day" labels every check-in feed, including a day covered by the ledger (`_LAST_FED["checkin"]`). COPY-DECK says "Last fed: no-spend day, yesterday." for the check-in feed only; a day with logged entries reading "no-spend day" the next morning is a likely copy bug. Not blocking; the card hides the line while covered, so it shows on the next day only.
-3. The covered card shows a muted last-fed line ("Last fed: checked in, just now." / "Logged, Levi's fed."), as the handoff draws.
-4. rd-panel-section instead of rd-gsummary, with rd-levi rules in page-scoped starter-motion.css. Layout matches at all widths.
+2. "Last fed" says "no-spend day" only for a manual check-in without a ledger entry; a ledger day says "logged" (COPY-DECK has no separate last-fed wording, "Logged, Levi's fed." is its ledger line). The check-in line "Last fed: checked in, just now." shows only when the check-in recorded a feed.
+3. The covered card shows the muted last-fed line beside the pill (see 1).
+4. The Levi card and the Goals card are two rd-panel-section blocks in one grid band (`.rd-today-summary`, page-scoped starter-motion.css): side by side from 56rem, stacked below. The handoff's `rd-gsummary` is one panel; each card keeps its own panel here. rd-levi rules and rd-btn--link are page-scoped, not in the bundle.
+5. D-DORMANT: the dormant card shows no check-in controls and its primary action is "[ log something ]", which opens the new-entry dialog. Reason: S1.3 says a "nothing to log" check-in can never wake a dormant starter, so offering it would be a button that does nothing. Copy: "Levi's napping. Log something to wake it up." (COPY-DECK and today--dormant say "Log something, or check in, to wake it up."; "or check in" dropped for the same reason).
+6. "nothing on <weekday>?" is hidden once yesterday is covered (check-in or entry).
 
 Findings:
 - Behavior / a11y, 1440, 1024, 375, both themes: after "nothing on <weekday>?" the POST returns "<Weekday>'s covered." in `#starter-live`, then the `starter-changed` refetch (GET /starter/checkins/control, sent without `?acted=`, because the swapped-out control had no `earlier`) rewrites the live region to "Check-in undone." The control shows "✓ <weekday>'s covered" and undo, so a screen reader hears the wrong announcement. Fix: the refetch must not announce (oob only on mutations) or carry the acted day. Screenshot: 1440-light-4-earlier-covered.png. Triaged to the implementer.

@@ -88,6 +88,7 @@ def today(
         starter=card,
         control=card.control if card is not None else None,
         dormant=card is not None and card.state == "dormant",
+        fed=card is not None and card.fed_today,
         afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,

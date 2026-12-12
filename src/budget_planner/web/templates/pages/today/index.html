@@ -63,8 +63,11 @@
       </p>
     </div>
   </section>
-  {% include "fragments/today/starter-card.html" %}
-  {% include "fragments/today/goals-card.html" %}
+  {# the summary band: Levi beside Goals from 56rem, stacked below (handoff rd-gsummary) #}
+  <div class="rd-today-summary">
+    {% include "fragments/today/starter-card.html" %}
+    {% include "fragments/today/goals-card.html" %}
+  </div>
   <section class="rd-panel-section rd-upcoming"
            id="upcoming"
            data-skeleton-busy

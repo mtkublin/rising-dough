@@ -60,6 +60,12 @@ def _ledger_entry(db: sqlite3.Connection, day: date) -> None:
     db.commit()
 
 
+@pytest.fixture(autouse=True)
+def _awake(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A user with no activity is dormant (no check-in controls): default to an awake starter."""
+    _force_state(monkeypatch, StarterState.BUBBLY)
+
+
 def _force_state(monkeypatch: pytest.MonkeyPatch, state: StarterState) -> list[int]:
     """Make ``view`` answer ``state`` (the stored-data states are covered in services tests)."""
     calls: list[int] = []
@@ -116,9 +122,15 @@ def test_a_dormant_card_says_napping_with_the_wake_hint_and_no_last_fed(
     card = _html.text_of(html, CARD)
     assert "○ dormant" in card
     assert "Levi's napping." in card
-    assert "Log something, or check in, to wake it up." in card
+    assert "Log something to wake it up." in card
     assert "Last fed" not in card
-    assert _html.exists(html, starter.check_in)
+    # D-DORMANT (S1.3: a "nothing to log" check-in cannot wake it): no check-in controls
+    assert not _html.exists(html, starter.check_in)
+    assert not _html.exists(html, starter.earlier_day)
+    log = _html.resolve_one(html, role("link", "[ log something ]", exact=True))
+    assert log.get("href") == "/add?when=happened&dialog=1"
+    assert log.get("hx-target") == "#modal-root"
+    assert log.has_attr("class") and "rd-btn--primary" in log.get_attribute_list("class")
 
 
 def test_check_in_today_covers_the_card_and_undo_restores_it(
@@ -127,7 +139,7 @@ def test_check_in_today_covers_the_card_and_undo_restores_it(
     today = _today(_migrated)
     r = client.post("/starter/checkins", data={"day": today.isoformat()}, headers=HX)
     assert _html.exists(r.text, starter.checked_in)
-    assert "Last fed: checked in, just now." in _html.page_text(r.text)
+    assert "Last fed" not in _html.page_text(r.text)  # no entry nearby: nothing was fed
     assert _html.text_of(r.text, LIVE) == "Today's covered."
     assert _checkin_rows(db) == [(today.isoformat(), False)]
     covered = client.get("/today").text
@@ -208,15 +220,15 @@ def test_a_day_logged_in_the_ledger_is_covered_with_the_logged_line_and_no_undo(
 def test_a_check_in_response_refreshes_the_card_out_of_band(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, _migrated: Settings
 ) -> None:
-    _force_state(monkeypatch, StarterState.DORMANT)
+    _force_state(monkeypatch, StarterState.OVERFLOWING)
     day = _today(_migrated).isoformat()
     r = client.post("/starter/checkins", data={"day": day}, headers=HX)
     for ident in ("starter-art", "starter-label", "starter-line"):
         assert _html.exists(r.text, by_id(ident))
     assert _html.resolve_one(r.text, by_id("starter-label")).get("hx-swap-oob") == "true"
-    assert _html.text_of(r.text, by_id("starter-label")) == "○ dormant"
-    assert "Levi's napping." in _html.text_of(r.text, by_id("starter-line"))
-    assert _html.exists(r.text, role("img", "Levi the starter, dormant", exact=True))
+    assert _html.text_of(r.text, by_id("starter-label")) == "● overflowing"
+    assert "Over the rim. Steady hands." in _html.text_of(r.text, by_id("starter-line"))
+    assert _html.exists(r.text, role("img", "Levi the starter, overflowing", exact=True))
 
 
 def test_a_refetch_never_announces_and_an_earlier_day_check_in_announces_once(
@@ -260,3 +272,46 @@ def test_last_fed_says_no_spend_day_for_a_manual_check_in_without_an_entry(
     )
     card = _html.text_of(client.get("/today").text, CARD)
     assert "Last fed: no-spend day, yesterday." in card
+
+
+def test_a_dormant_refetch_keeps_log_something_and_no_check_in_controls(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _force_state(monkeypatch, StarterState.DORMANT)
+    r = client.get("/starter/checkins/control", headers=HX)
+    assert _html.exists(r.text, role("link", "[ log something ]", exact=True))
+    assert not _html.exists(r.text, starter.check_in)
+    assert not _html.exists(r.text, starter.earlier_day)
+    assert _html.text_of(r.text, by_id("starter-label")) == "○ dormant"
+
+
+def test_no_last_fed_when_the_check_in_fed_nothing(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    """No entry within 14 days: the check-in is stored but is no feed, so nothing was fed."""
+    today = _today(_migrated).isoformat()
+    bare = client.post("/starter/checkins", data={"day": today}, headers=HX)
+    assert _html.exists(bare.text, starter.checked_in)
+    assert "Last fed" not in _html.page_text(bare.text)
+    client.post(f"/starter/checkins/{today}/delete", headers=HX)
+    _ledger_entry(db, _today(_migrated) - timedelta(days=3))  # now the check-in is a feed
+    fed = client.post("/starter/checkins", data={"day": today}, headers=HX)
+    assert "Last fed: checked in, just now." in _html.page_text(fed.text)
+
+
+def test_nothing_on_yesterday_is_hidden_once_yesterday_is_covered(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    yesterday = _today(_migrated) - timedelta(days=1)
+    assert _html.exists(client.get("/today").text, starter.earlier_day)
+    _ledger_entry(db, yesterday)  # covered by a logged entry
+    assert not _html.exists(client.get("/today").text, starter.earlier_day)
+    assert _html.exists(client.get("/today").text, starter.check_in)
+
+
+def test_nothing_on_yesterday_is_hidden_after_a_check_in_for_it(
+    client: TestClient, _migrated: Settings
+) -> None:
+    yesterday = _today(_migrated) - timedelta(days=1)
+    client.post("/starter/checkins", data={"day": yesterday.isoformat()}, headers=HX)
+    assert not _html.exists(client.get("/today").text, starter.earlier_day)

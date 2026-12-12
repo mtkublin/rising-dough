@@ -63,6 +63,7 @@ def control_response(
         focus=focus,
         oob=True,
         announce=mutated,
+        fed=card is not None and card.fed_today,
         starter=card,
         dormant=card is not None and card.state == StarterState.DORMANT.value,
     )
@@ -77,7 +78,7 @@ _STATE_LINE: Final = MappingProxyType(
     {
         StarterState.DORMANT: (
             "\u25cb",
-            "{name}'s napping. Log something, or check in, to wake it up.",
+            "{name}'s napping. Log something to wake it up.",
         ),
         StarterState.SLEEPY: ("\u25d4", "Slow and sleepy."),
         StarterState.BUBBLY: ("\u25d1", "Bubbling along."),
@@ -248,6 +249,7 @@ class TodayCard:
     line: str
     wake_hint: str
     last_fed: str
+    fed_today: bool
     control: CheckinControl
 
 
@@ -310,5 +312,6 @@ def today_card(
             today,
             starter_svc.no_spend_days(conn, user_id, today - timedelta(days=VIEW_LOOKBACK_DAYS)),
         ),
+        fed_today=any(f.key == "checkin" and f.day == today for f in overview.feeds),
         control=starter_svc.checkin_control(conn, user_id, today),
     )

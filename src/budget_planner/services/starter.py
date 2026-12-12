@@ -554,6 +554,7 @@ class CheckinControl:
     """What the Today check-in line shows (design spec starter-checkin-undo).
 
     ``today_covered``: a live manual check-in or a ledger entry exists for today.
+    ``yesterday_covered``: yesterday has a check-in or an entry: "nothing on <weekday>?" hides.
     ``today_undo``: today's cover is a manual check-in, so ``undo`` is offered (a ledger-covered
     day has nothing to undo). ``earlier`` is the earlier day just checked in from the card.
     """
@@ -565,6 +566,7 @@ class CheckinControl:
     earlier_weekday: str
     yesterday: date
     yesterday_weekday: str
+    yesterday_covered: bool
     name: str
 
 
@@ -582,12 +584,15 @@ def checkin_control(
     conn: sqlite3.Connection, user_id: int, today: date, acted: date | None = None
 ) -> CheckinControl:
     """The control state for ``today``; ``acted`` shows an earlier day while checked in."""
-    since = min(today, acted) if acted is not None else today
+    yesterday = today - timedelta(days=1)
+    since = min(yesterday, acted) if acted is not None else yesterday
     manual = {c.day for c in starter_repo.list_checkins(conn, user_id, since)}
     today_manual = today in manual
     today_covered = today_manual or today in starter_repo.list_ledger_days(conn, user_id)
     earlier = acted if acted is not None and acted < today and acted in manual else None
-    yesterday = today - timedelta(days=1)
+    yesterday_covered = yesterday in manual or yesterday in starter_repo.list_ledger_days(
+        conn, user_id, yesterday
+    )
     return CheckinControl(
         today=today,
         today_covered=today_covered,
@@ -596,6 +601,7 @@ def checkin_control(
         earlier_weekday=_weekday(earlier) if earlier is not None else "",
         yesterday=yesterday,
         yesterday_weekday=_weekday(yesterday),
+        yesterday_covered=yesterday_covered,
         name=preferences_svc.get_starter_name(conn, user_id),
     )
 

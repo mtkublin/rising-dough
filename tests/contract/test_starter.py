@@ -10,6 +10,7 @@ import json
 import sqlite3
 from datetime import date, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner import clock
@@ -17,6 +18,7 @@ from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Direction
+from budget_planner.domain.starter import StarterState
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
@@ -24,6 +26,7 @@ from budget_planner.repositories import (
     starter as starter_repo,
     transactions as transactions_repo,
 )
+from budget_planner.services import starter as starter_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX, audit_ops
@@ -36,6 +39,24 @@ CONTROL = by_id("starter-checkin")
 OPEN_TODAY = role("button", "[ nothing to log today ]")
 COVERED_TODAY = role("status", "✓ today's covered")
 UNDO_TODAY = role("button", "Undo today's check-in")
+
+
+@pytest.fixture(autouse=True)
+def _awake(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No activity means dormant (no check-in controls, D-DORMANT): these tests need them."""
+    real = starter_svc.view
+
+    def awake(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+        base = real(*args, **kwargs)  # type: ignore[arg-type]  # forwarded as received
+        return starter_svc.StarterOverview(
+            health=base.health,
+            state=StarterState.BUBBLY,
+            name=base.name,
+            feeds=base.feeds,
+            has_unseen_feed=base.has_unseen_feed,
+        )
+
+    monkeypatch.setattr(starter_svc, "view", awake)
 
 
 def _today(settings: Settings) -> date:
