@@ -637,7 +637,7 @@ def _detail_history_row(entry: HistoryEntry, goal_ccy: str) -> HistoryRow:
             format_figure(entry.amount_goal_ccy, goal_ccy), entry.currency != goal_ccy
         ),
         menu_id=f"goal-alloc-menu-{entry.id}",
-        menu_title=f"{amount} {entry.currency}",
+        menu_title=(f"{amount} {entry.currency}{_NOTE_SEP}{'allocate' if allocate else 'release'}"),
         menu_sub=f"{when}{_NOTE_SEP}{entry.account_name}",
         menu_items=(
             {"label": "edit", "hx_get": edit_url, "href": edit_url},

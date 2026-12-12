@@ -23,9 +23,12 @@ Screenshots viewed: menu (light 1440), edit error (light 1440, dark 375), edit d
 
 ## Design deviations
 - The event and account fields are read-only inputs, not a combobox: the service never changes an allocation's account or kind (G1.3), so the "account combobox" of the spec text is shown as the fixed account with its `<X> free with this row` aside (the board draws the combobox role on the same read-only look).
-- `[ save changes ]` is a real submit disabled in the 422 re-render only (as the board); the server re-validates every save.
-- At 375 a long account name is cut by the aside ("Inves" for "Investments A", see edit-default__375): the board has the same structure and shows a short name. Not changed here.
+- `[ save changes ]` is never disabled (the board draws it disabled in the error state): the server re-validates every save, as in the allocate dialog.
 - Delete is at once from the menu (no confirm), with the undo toast, as the spec.
+
+## Round 2 (after the first UI review RETURN)
+Fixes: save is never disabled after a 422 (test: a valid retype saves; no `disabled` on the button); the account aside is "7,691.29 free with this row" (no currency) and wraps under the account name at < 48rem (`.rd-gfield__control--stack` in pages/goals.css), so "Investments A" shows in full at 375; phone menu heading is "+123.45 PLN \u00b7 allocate" / "\u2212X PLN \u00b7 release" (exact test); default amount grouped ("4,500.00") and a grouped amount parses on save (test saves "1,200.50" as 120050).
+Re-audit by real clicks on `/goals/1` and `/goals/5` (release rows) at 1440 and 375, light and dark, scratch demo copy, 64 steps (menu, edit default, error, quick fix, retype after a second 422 and save, delete toast, undo): horizontalScroll false, overflowingElements 0, duplicateIds [], requestFailures [] in every step; consoleErrors only the browser's 422 line after a forced over-limit save. saveDisabled false in every error state; dialog closes after the retyped save.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/goal-allocation-edit.md

@@ -134,6 +134,28 @@ def test_history_row_menu_offers_edit_delete_and_cancel(client: TestClient, seed
     assert "rd-menu__item--danger" in str(delete.get("class"))
 
 
+def test_phone_menu_heading_names_the_amount_and_the_event(
+    client: TestClient, seeded: _Seed
+) -> None:
+    html = client.get(f"/goals/{seeded['vacation']}").text
+    for row, title in (
+        (EUR_ROW, "+400.00 EUR \N{MIDDLE DOT} allocate"),
+        (RELEASE_ROW, "\N{MINUS SIGN}1,000.00 PLN \N{MIDDLE DOT} release"),
+    ):
+        menu = _html.resolve_one(html, by_id(f"goal-alloc-menu-{row}"))
+        heading = menu.select_one(".rd-menu__title")
+        assert heading is not None
+        assert heading.get_text(strip=True) == title
+
+
+def test_retyping_after_a_422_saves_and_the_grouped_default_parses(
+    client: TestClient, db: sqlite3.Connection, seeded: _Seed
+) -> None:
+    assert _edit(client, EUR_ROW, "2,000.00").status_code == 422
+    assert _edit(client, EUR_ROW, "1,200.50").status_code == 200
+    assert _rows(db)[2] == (3, 120_050, "2026-11-14", False)
+
+
 def test_edit_dialog_shows_the_row_with_event_and_account_fixed(
     client: TestClient, seeded: _Seed
 ) -> None:
@@ -146,7 +168,7 @@ def test_edit_dialog_shows_the_row_with_event_and_account_fixed(
     assert _html.resolve_one(r.text, AMOUNT).get("value") == "400.00"
     assert _html.resolve_one(r.text, OP_DATE).get("value") == "2026-11-14"
     # the row's own 400.00 is counted back into what is free
-    assert "1,400.00 EUR free with this row" in _html.page_text(r.text)
+    assert "1,400.00 free with this row" in _html.page_text(r.text)
     assert "fixed" in _html.page_text(r.text)
     assert not _html.resolve_one(r.text, SAVE).has_attr("disabled")
     assert " ".join(_html.text_of(r.text, RESULT).split()) == (
@@ -161,9 +183,9 @@ def test_release_row_dialog_words_the_account_and_the_held_aside(
 ) -> None:
     r = client.get(f"/goals/allocations/{RELEASE_ROW}/edit", headers=HX)
     assert _html.resolve_one(r.text, EVENT).get("value") == "\N{MINUS SIGN} release"
-    assert _html.resolve_one(r.text, AMOUNT).get("value") == "1000.00"
+    assert _html.resolve_one(r.text, AMOUNT).get("value") == "1,000.00"
     assert "back to account" in _html.page_text(r.text)
-    assert "5,000.00 PLN held with this row" in _html.page_text(r.text)
+    assert "5,000.00 held with this row" in _html.page_text(r.text)
 
 
 def test_live_line_replaces_the_row_with_the_typed_amount(
@@ -218,7 +240,7 @@ def test_edit_above_free_is_422_with_the_account_currency_message_and_nothing_ch
     assert _html.resolve_one(r.text, QUICK).get("hx-get") == (
         f"/goals/allocations/{EUR_ROW}/edit?use=1%2C400.00&op_date=2026-11-14"
     )
-    assert _html.resolve_one(r.text, SAVE).has_attr("disabled")
+    assert not _html.resolve_one(r.text, SAVE).has_attr("disabled")
     assert _html.resolve_one(r.text, AMOUNT).get("value") == "2,000.00"
     assert _rows(db) == BASE_ROWS
     assert audit_ops(_migrated, "goal_allocation") == audit_before

@@ -18,7 +18,7 @@ from fastapi.responses import Response
 from budget_planner.config import Settings
 from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import GoalAllocation
-from budget_planner.domain.money import format_major, format_money
+from budget_planner.domain.money import format_figure, format_major
 from budget_planner.services import (
     accounts as accounts_service,
     goal_allocations as allocations_service,
@@ -79,7 +79,7 @@ def _dialog_context(
         "preview_url": edit_url(row.id),
         "event_label": "+ allocate" if allocate else "\N{MINUS SIGN} release",
         "account_label": "from account" if allocate else "back to account",
-        "account_aside": f"{format_money(limit, account.currency)} {noun} with this row",
+        "account_aside": f"{format_figure(limit, account.currency)} {noun} with this row",
         "unit": account.currency,
         "quick": _quick_fix(row, account.currency, limit, parsed),
         "values": values,
@@ -116,7 +116,7 @@ def edit_dialog(
     ccy = account.currency if account else ""
     when = parse_date(op_date.strip()) if op_date.strip() else None
     values = {
-        "amount": use.strip() or format_major(abs(row.amount), ccy),
+        "amount": use.strip() or format_major(abs(row.amount), ccy, grouped=True),
         "op_date": (when or row.op_date).isoformat(),
     }
     context = _dialog_context(conn, user_id, row, values, today=today, settings=settings)

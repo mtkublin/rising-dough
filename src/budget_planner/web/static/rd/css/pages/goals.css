@@ -1464,6 +1464,17 @@
 /* Phone (< 768 px): the dialog is a sheet, the row menu is an action sheet */
 
 @media (width < 48rem) {
+  /* edit allocation: the aside wraps under the account name so the name shows in full */
+  .rd-gfield__control--stack {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: var(--space-3-5);
+  }
+
+  .rd-gfield__control--stack input {
+    flex: 1 1 100%;
+  }
+
   .rd-gstage {
     display: flex;
     flex-direction: column;

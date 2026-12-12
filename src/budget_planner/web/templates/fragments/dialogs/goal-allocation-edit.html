@@ -4,7 +4,7 @@
    account (name), account_aside ("X free or held with this row"), unit (currency), values (amount, op_date), errors, quick
    (the quick fix: label, url), line (the live result line), field_count / field_errors (422).
    The amount input fetches the live line from GET preview_url with amount=. An over-limit save is a 422 with the error, the
-   quick fix and the save button disabled. No arithmetic: every figure is a string from the service. #}
+   quick fix (save stays enabled: the server re-validates). No arithmetic: every figure is a string from the service. #}
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% call dialog(
   "dlg-goal-allocation-edit",
@@ -14,7 +14,7 @@
   form_id="allocation-form",
   field_count=field_count|default(0),
   field_errors=field_errors|default(()),
-  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save changes ]", "disabled": errors.amount|default(none)}]
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save changes ]"}]
 ) %}
   <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
   <div class="rd-gfield">
@@ -29,7 +29,7 @@
   </div>
   <div class="rd-gfield">
     <label class="rd-gfield__label" for="field-account">{{ account_label }}</label>
-    <span class="rd-gfield__control">
+    <span class="rd-gfield__control rd-gfield__control--stack">
       <input id="field-account"
              value="{{ account.name }}"
              readonly

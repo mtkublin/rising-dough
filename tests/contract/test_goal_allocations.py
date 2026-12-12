@@ -329,7 +329,7 @@ def test_edit_dialog_carries_the_row_values_and_the_limit(
     assert r.headers["HX-Retarget"] == "#modal-root"
     assert _html.resolve_one(r.text, VALUES_AMOUNT).get("value") == "300.00"
     assert _html.resolve_one(r.text, VALUES_DATE).get("value") == "2026-12-01"
-    assert "1,400.00 EUR free with this row" in _html.page_text(r.text)
+    assert "1,400.00 free with this row" in _html.page_text(r.text)
 
 
 @covers("POST /goals/allocations/{allocation_id}/edit")
