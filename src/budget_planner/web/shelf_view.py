@@ -53,12 +53,18 @@ def _loaf_view(loaf: Loaf) -> LoafView:
     )
 
 
+def _loaves_label(count: int) -> str:
+    if count == 0:
+        return "nothing baked yet"
+    return f"{count} {'loaf' if count == 1 else 'loaves'}"
+
+
 def shelf_view(loaves: Sequence[Loaf]) -> ShelfView:
     """Display model of the shelf: ``2 loaves``, shelves of ``LOAVES_PER_SHELF``."""
     views = [_loaf_view(loaf) for loaf in loaves]
     count = len(views)
     return ShelfView(
-        count_label=f"{count} {'loaf' if count == 1 else 'loaves'}",
+        count_label=_loaves_label(count),
         shelves=tuple(
             tuple(views[i : i + LOAVES_PER_SHELF]) for i in range(0, count, LOAVES_PER_SHELF)
         ),

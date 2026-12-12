@@ -24,7 +24,7 @@ Screenshots viewed: scratchpad `T-GS19/shots/` (baked mid-animation light 1440 w
 ## Design deviations
 - State classes are BEM modifiers `rd-shelf__loaf--new` and `rd-shelf__loaf--tip` (stylelint forbids `.is-*`); loaf art classes are `rd-shelf__body|crust|score|r0..r3`.
 - `--shelf-ghost` (the empty shelf outline, the handoff `--starter-wall`) and `--shelf-ink` are added next to `--shelf-plank` and `--shelf-leg`; size tokens use the `--shelf-` family because new `--size-` tokens belong to the design system.
-- A goal without a colour gets a neutral loaf (`--color-ink-muted`).
+- A goal without a colour gets a neutral loaf (a mix of `--color-ink` and `--color-ground`, readable on both themes).
 - `is-new` is shown for 10 seconds after the reach (server clock), not per request, so the post-allocation refetch shows it once.
 - The toast is the existing toast contract, not the handoff `rd-gtoast`; its link goes to `/plan?tab=goals#shelf-h`.
 - Loaves are listed newest reach first, as in the handoff seed.
@@ -43,3 +43,10 @@ SUGGESTIONS:
   - Loaf buttons have no initial `aria-expanded`; `shelf.js` sets it only after the first toggle.
 Checked and fine: shelf, plank, legs, loaf shapes and colours match `list--loaf-baked` and `list--many` at 1440 and 390 in both themes; 11 per shelf, wrapping at 375; Tab reaches both loaves after the archived summary with a 2 px focus ring and the tip; Enter toggles, Escape and an outside tap close; tap targets 64 px tall, at least 64 px wide; bands animate 0/100/200 ms and `prefers-reduced-motion` removes the animation (opacity 1); `--new` gone after 10 s; toast `New laptop reached. Loaf baked.` + `see the shelf`.
 VERDICT: RETURN
+
+## Round 2 (fixes after the UI review)
+- Tip: wraps at `--shelf-tip-max` (240 px) and `shelf.js` shifts it inside the viewport (8 px edge, `--tip-shift`); loaf buttons start with `aria-expanded="false"`.
+- Empty shelf count reads `nothing baked yet` (exact test in `test_goals_shelf.py`).
+- Colourless loaves use a mix of `--color-ink` and `--color-ground`.
+- Re-audit on scratch DBs: empty at 1440/1024/375 light and dark, and a two-loaf shelf with a 60-character goal name on the first loaf, hovering each loaf: tip left edge 8 px and right edge 248 px at 375 and 1024 (viewport 375 and 1024), 54..294 at 1440; second loaf 106..318 at 375. No horizontal scroll, duplicate ids or console errors in 12 runs.
+- UI review round 2 is left for the ui-reviewer.

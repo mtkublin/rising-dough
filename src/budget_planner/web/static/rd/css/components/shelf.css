@@ -91,7 +91,7 @@
   color: inherit;
   cursor: pointer;
 
-  --cat: var(--color-ink-muted); /* a goal without a colour gets a neutral loaf */
+  --cat: color-mix(in srgb, var(--color-ink) 55%, var(--color-ground)); /* a goal without a colour gets a neutral loaf */
 }
 
 .rd-shelf__art {
@@ -115,10 +115,16 @@
 
 .rd-shelf__tip {
   position: absolute;
+
+  --tip-shift: 0px;
+
   bottom: var(--shelf-tip-bottom);
   left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
+  transform: translateX(calc(-50% + var(--tip-shift)));
+  inline-size: max-content;
+  max-inline-size: var(--shelf-tip-max);
+  text-align: center;
+  overflow-wrap: anywhere;
   background: var(--color-ink);
   color: var(--color-ground);
   border-radius: var(--radius-pill);

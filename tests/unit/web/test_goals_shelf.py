@@ -127,7 +127,8 @@ def test_empty_shelf_copy(client: TestClient) -> None:
     assert _buttons(html) == []
     text = _html.page_text(html)
     assert "The shelf is ready. Reach a goal and its loaf comes out here." in text
-    assert "0 loaves" in text
+    assert "nothing baked yet" in text
+    assert "0 loaves" not in text
 
 
 def test_22_loaves_go_on_two_shelves(client: TestClient, db: sqlite3.Connection) -> None:

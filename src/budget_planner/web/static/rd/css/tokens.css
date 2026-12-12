@@ -270,6 +270,7 @@
   --shelf-pitch: 6px;      /* cell plus gap */
   --shelf-leg-w: 9px;
   --shelf-leg-inset: 25px;
+  --shelf-tip-max: 240px;  /* the label tip wraps past this width */
   --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;

@@ -14,6 +14,7 @@
                     class="rd-shelf__loaf{% if loaf.is_new %} rd-shelf__loaf--new{% endif %}"
                     data-shape="{{ loaf.shape }}"
                     data-goal-color="{{ loaf.color }}"
+                    aria-expanded="false"
                     aria-label="{{ loaf.label }}">
               {% include "fragments/shelf/loaf-" ~ loaf.shape ~ ".html" %}
               <span class="rd-shelf__tip" aria-hidden="true">{{ loaf.tip }}</span>

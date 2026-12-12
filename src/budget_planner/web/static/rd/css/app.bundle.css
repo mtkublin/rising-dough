@@ -358,6 +358,7 @@ dialog {
   --shelf-pitch: 6px;      /* cell plus gap */
   --shelf-leg-w: 9px;
   --shelf-leg-inset: 25px;
+  --shelf-tip-max: 240px;  /* the label tip wraps past this width */
   --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
@@ -5218,7 +5219,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: inherit;
   cursor: pointer;
 
-  --cat: var(--color-ink-muted); /* a goal without a colour gets a neutral loaf */
+  --cat: color-mix(in srgb, var(--color-ink) 55%, var(--color-ground)); /* a goal without a colour gets a neutral loaf */
 }
 
 .rd-shelf__art {
@@ -5242,10 +5243,16 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-shelf__tip {
   position: absolute;
+
+  --tip-shift: 0px;
+
   bottom: var(--shelf-tip-bottom);
   left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
+  transform: translateX(calc(-50% + var(--tip-shift)));
+  inline-size: max-content;
+  max-inline-size: var(--shelf-tip-max);
+  text-align: center;
+  overflow-wrap: anywhere;
   background: var(--color-ink);
   color: var(--color-ground);
   border-radius: var(--radius-pill);
