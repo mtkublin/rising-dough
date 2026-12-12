@@ -95,6 +95,7 @@ NOT_PAGES: dict[str, str] = {
     "/forecast/view": "redirect to /plan?tab=forecast (T-UR15a)",
     "/ledger/recently-deleted/panel": "fragment (self-refetching deleted panel, T-UR10a)",
     "/ledger/table": "fragment",
+    "/starter/checkins/control": "fragment (starter check-in control refetch, T-GS15)",
     "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",
     "/planned/{planned_id}/edit": "dialog fragment",
