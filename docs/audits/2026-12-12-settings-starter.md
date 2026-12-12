@@ -20,10 +20,8 @@ Findings: none.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/settings/preferences--starter-off.html,docs/design/goals-starter/pages/settings/preferences.html
 CHECK-UI: PASS
-ROUTES: /settings?tab=prefs[invalid>valid, hide>show, Enter, arrow keys] x 1440 light, 375 dark (a7ce6a20)
+ROUTES: /settings?tab=prefs[on, invalid, saved, off, Enter, arrows, no-JS] x 1440/1024/375 x light/dark (08a95d56: Enter, arrows, no-JS at 1440 light, 375 dark)
 FINDINGS:
-  - closed: stale error after save, toast case
-  - RETURN UX Enter in name @ 1440 light: native POST, browser lands on the bare unstyled fragment at /settings/preferences/starter (enter__1440__light.png; starter-form.html hx-trigger)
-  - RETURN a11y arrow keys on shown/hidden @ both: outerHTML swap drops focus to body; radios need ids (starter-form.html:21-30)
+  - closed: field error, toast copy, handoff layout, stale error, Enter, arrow focus
 SUGGESTIONS: forced 404/409 show nothing
-VERDICT: RETURN
+VERDICT: PASS
