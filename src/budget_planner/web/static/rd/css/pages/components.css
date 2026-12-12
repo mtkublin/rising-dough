@@ -143,33 +143,3 @@
     grid-column: 1 / -1;
   }
 }
-
-/* index.html */
-.rd-index__groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--track-index-card)), 1fr));
-  gap: var(--space-4);
-}
-
-.rd-index__list {
-  display: flex;
-  flex-direction: column;
-}
-
-.rd-index__list a {
-  display: block;
-  padding: var(--space-2) 0;
-  border-top: var(--border-width) solid var(--color-rule);
-  font-size: var(--font-size-body);
-}
-
-.rd-index__list a:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
-}
-
-.rd-index__themes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}

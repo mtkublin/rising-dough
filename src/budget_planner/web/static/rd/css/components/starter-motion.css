@@ -1,5 +1,5 @@
 /* Levi idle motion and the card's one-shots (T-GS17a, T-MT75). Page-scoped: NOT in app.bundle.css (stylesheet budget).
-   Linked from head_extra by the pages that draw an animated Levi card (now /dev/components). It joins layer components,
+   Linked from head_extra by the pages that draw an animated Levi card (/dev/components) and by fragments/starter/drawer.html. It joins layer components,
    so it keeps the layer but lands after the bundled rules of that layer: an override lives in the same file as the rule it overrides. The badge-sized motion (cell bands --k, the fed and waking flashes) is in
    starter.css, which is in the bundle. */
 @layer components {

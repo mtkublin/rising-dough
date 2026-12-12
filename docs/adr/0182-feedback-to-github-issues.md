@@ -1,6 +1,6 @@
 # ADR-0182: User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host
 
-- **Status**: Accepted 2026-12-11, operator go in session ('Accept it'); §8 superseded by [ADR-0183](0183-feedback-snapshots-as-issue-comments.md)
+- **Status**: Accepted 2026-12-11, operator go in session ('Accept it'); §8 superseded by [ADR-0183](0183-feedback-snapshots-as-issue-comments.md); §4 and §6 amended by [ADR-0184](0184-feedback-triage-and-report-status-mirror.md)
 - **Date**: 2026-12-10
 - **Relates to**: [ADR-0021](0021-functional-style-no-oop.md), [ADR-0072](0072-auth-rate-limit-sqlite-fixed-window.md), [ADR-0099](0099-release-and-environment-policy.md), [ADR-0156](0156-docs-structure-lean-generators-and-issue-harness.md) (§4-§7)
 - **Tasks**: T-FB02 ([#239](https://github.com/mtkublin/rising-dough/issues/239)), plan [#224](https://github.com/mtkublin/rising-dough/issues/224)
