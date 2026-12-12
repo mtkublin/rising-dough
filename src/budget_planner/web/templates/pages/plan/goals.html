@@ -1,0 +1,112 @@
+{# Plan · goals (T-GS06c, G1.9). Handoff: pages/goals/list.html, list--empty.html, list--one.html, list--many.html.
+   Context: goals (web.goal_views.GoalsTabView), tab. Rendered by GET /plan?tab=goals. #}
+{% extends "layouts/base.html" %}
+{% block data_view %}plan.goals{% endblock %}
+{% block title %}Plan · goals · Rising Dough{% endblock %}
+{% block main %}
+  {# A goal write (row menu move, bring back, dialogs) sends today-stale: reload #main. #}
+  <span hidden
+        hx-get="/plan?tab=goals"
+        hx-trigger="today-stale from:body"
+        hx-target="#main"
+        hx-select="#main"
+        hx-swap="outerHTML"></span>
+  <section class="rd-hero rd-hero--goal rd-app--goals"
+           aria-labelledby="hero-label">
+    {% include "fragments/goals/hero-loaf.html" %}
+    <div class="rd-hero__body">
+      <div class="rd-hero__head">
+        <h1 class="rd-hero__label rd-hero__label--goal" id="hero-label">set aside for goals</h1>
+      </div>
+      <p class="rd-hero__figure-row">
+        <span class="rd-hero__figure rd-hero__figure--goal"
+              data-digits="{{ (goals.set_aside_base|hero_fit(goals.base_currency)).digits }}"
+              data-marks="{{ (goals.set_aside_base|hero_fit(goals.base_currency)).marks }}"
+              data-signs="{{ (goals.set_aside_base|hero_fit(goals.base_currency)).signs }}">{{ goals.set_aside_base|money_num(goals.base_currency) }}</span><span class="rd-hero__unit">{{ goals.base_currency }}</span>
+      </p>
+      <p class="rd-hero__note">{{ goals.hero_note }}</p>
+    </div>
+  </section>
+  <section class="rd-panel rd-panel--goals rd-app--goals" aria-label="Goals">
+    <div class="rd-goals-bar">
+      {% include "pages/plan/_tabs.html" %}
+      {% if goals.live %}
+        <a class="rd-btn"
+           href="/goals/new"
+           hx-get="/goals/new"
+           hx-target="#modal-root"
+           hx-swap="innerHTML">+ new goal</a>
+      {% endif %}
+    </div>
+    {% if goals.live %}
+      <div class="rd-scroll">
+        <div class="rd-goal-list{% if goals.single %} rd-goal-list--single{% endif %}">
+          <div class="rd-goal-list__head rd-grow-head">
+            {% if not goals.single %}<span></span>{% endif %}
+            <span>GOAL</span>
+            <span>SAVED</span>
+            <span class="rd-goal-row__amount">SAVED / TARGET</span>
+            <span>STATUS</span>
+            <span></span>
+          </div>
+          <ol class="rd-grows" aria-label="Goals, in your order">
+            {% for row in goals.live %}
+              {% include "fragments/goals/row.html" %}
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+    {% else %}
+      <div class="rd-stack rd-stack--lg">
+        <h2 class="rd-title">Give some money a job.</h2>
+        <div class="rd-kinds">
+          <a class="rd-kind"
+             href="/goals/new"
+             hx-get="/goals/new"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">
+            <span class="rd-caption">ENVELOPE</span>
+            <span class="rd-kind__name">Vacation, 8,000 by June</span>
+            <span class="rd-body">Set aside part of a real balance. The money stays put; the account shows what's spoken for.</span>
+            <span class="rd-gbar"
+                  role="img"
+                  aria-label="60 percent saved"><span class="rd-gbar__fill">██████</span><span class="rd-gbar__rest">░░░░</span></span>
+          </a>
+          <a class="rd-kind"
+             href="/goals/new"
+             hx-get="/goals/new"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">
+            <span class="rd-caption">NET WORTH</span>
+            <span class="rd-kind__name">100,000 by May 2027</span>
+            <span class="rd-body">Track everything you own minus what you owe. Nothing to set aside; needs a date.</span>
+            <span class="rd-gbar"
+                  role="img"
+                  aria-label="70 percent saved"><span class="rd-gbar__fill">███████</span><span class="rd-gbar__rest">░░░</span></span>
+          </a>
+        </div>
+        <div>
+          <a class="rd-btn rd-btn--primary rd-btn--lg"
+             href="/goals/new"
+             hx-get="/goals/new"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">[ new goal ]</a>
+        </div>
+      </div>
+    {% endif %}
+    {% if goals.archived %}
+      <details class="rd-archived">
+        <summary class="rd-archived__summary">ARCHIVED · {{ goals.archived|length }}</summary>
+        <div class="rd-scroll">
+          <div class="rd-goal-list">
+            <ol class="rd-grows">
+              {% for row in goals.archived %}
+                {% include "fragments/goals/archived-row.html" %}
+              {% endfor %}
+            </ol>
+          </div>
+        </div>
+      </details>
+    {% endif %}
+  </section>
+{% endblock %}

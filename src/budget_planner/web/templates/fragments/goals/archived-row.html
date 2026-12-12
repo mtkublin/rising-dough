@@ -1,0 +1,12 @@
+{# fragment: goals/archived-row. One archived goal row (handoff pages/goals/list.html, ARCHIVED section).
+   Context: row (web.goal_views.GoalRow). #}
+<li class="rd-goal-row rd-grow rd-goal-row--archived">
+  <span></span>
+  <span class="rd-goal-row__name"><strong>{{ row.name }}</strong><span class="rd-goal-row__kind">{{ row.kind_line }}</span></span>
+  <span class="rd-goal-row__bar"><span class="rd-gbar" role="img" aria-label="{{ row.bar_label }}"><span class="rd-gbar__fill">{{ row.bar_fill }}</span><span class="rd-gbar__warn">{{ row.bar_warn }}</span><span class="rd-gbar__rest">{{ row.bar_rest }}</span></span></span>
+  <span class="rd-goal-row__amount rd-num">{{ row.saved }} / {{ row.target }}</span>
+  <span class="rd-gstatus"><span class="rd-gstatus__main">{{ row.status_main }}</span></span>
+  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu" %}
+    {% include "fragments/menus/row-menu.html" %}
+  {% endwith %}
+</li>

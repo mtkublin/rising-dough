@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Iterator
 
 import pytest
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 from jinja2 import ChoiceLoader, DictLoader
 
@@ -22,8 +23,8 @@ from budget_planner.repositories import goals as goals_repo
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX, audit_ops
-from tests.ui_map import _html
-from tests.ui_map.locator import Locator, by_id
+from tests.ui_map import _html, goals as goals_map
+from tests.ui_map.locator import Locator, by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
@@ -31,17 +32,10 @@ pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, a
 # T-GS06d pages/goals/detail, T-GS06g goal-archive and goal-delete), so a
 # missing template can never hide behind a stub.
 _STUBS = {
-    "pages/plan/goals.html": (
-        '<ul id="stub-live">{% for v in goals.live %}<li>{{ v.goal.name }}</li>{% endfor %}</ul>'
-        '<ul id="stub-archived">{% for v in goals.archived %}<li>{{ v.goal.name }}</li>'
-        "{% endfor %}</ul>"
-    ),
     "pages/goals/detail.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
     "fragments/dialogs/goal-archive.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
     "fragments/dialogs/goal-delete.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
 }
-LIVE = by_id("stub-live")
-ARCHIVED = by_id("stub-archived")
 STUB_NAME = by_id("stub-name")
 GOAL_FORM = by_id("goal-form")
 FAR_DATE = "2099-01-01"
@@ -123,9 +117,90 @@ def test_goals_tab_lists_live_and_archived_of_this_user_only(
     _seed(db, "Foreign", user_id=OTHER_USER_ID)
     r = stubbed.get("/plan?tab=goals")
     assert r.status_code == 200
-    assert _html.texts(r.text, LIVE) == ["Vacation"]
+    assert _html.count(r.text, goals_map.rows) == 1
+    assert _html.count(r.text, goals_map.goal_link("Vacation")) == 1
     assert "Foreign" not in r.text
-    assert _html.all_text(r.text, ARCHIVED).strip() == "Old bike"
+    assert "ARCHIVED · 1" in _html.page_text(r.text)
+    assert "Old bike" in _html.page_text(r.text)
+
+
+@covers("GET /plan")
+def test_goals_tab_rows_menus_and_handles(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    first = _seed(db, "Vacation", target=800000)
+    _seed(db, "Laptop", sort_order=1)
+    archived = _seed(db, "Old bike", sort_order=2)
+    db.execute("UPDATE goals SET archived_at = '2026-01-01 00:00:00' WHERE id = ?", (archived,))
+    db.commit()
+    r = client.get("/plan?tab=goals")
+    assert r.status_code == 200
+    assert _html.text_of(r.text, goals_map.heading) == "set aside for goals"
+    assert _html.count(r.text, goals_map.rows) == 2
+    assert _html.count(r.text, goals_map.new_goal) == 1
+    for name in ("Vacation", "Laptop"):
+        assert _html.count(r.text, goals_map.reorder_handle(name)) == 1
+        assert _html.count(r.text, goals_map.row_menu(name)) == 1
+    assert _html.count(r.text, goals_map.row_menu("Old bike")) == 1
+    assert _html.count(r.text, goals_map.reorder_handle("Old bike")) == 0
+    soup = BeautifulSoup(r.text, "html.parser")
+    details = soup.find("details")
+    assert details is not None
+    assert not details.has_attr("open")
+    assert details.summary is not None
+    assert details.summary.get_text(strip=True) == "ARCHIVED · 1"
+    # the first row's menu disables move up and keeps move down live
+    menu = soup.find(id=f"goal-menu-{first}")
+    assert menu is not None
+    disabled = [e.get_text(strip=True) for e in menu.select("[aria-disabled=true]")]
+    assert disabled == ["move up"]
+
+
+@covers("GET /plan")
+def test_goals_tab_with_one_goal_has_no_reorder_handle(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(db, "Vacation")
+    r = client.get("/plan?tab=goals")
+    assert _html.count(r.text, goals_map.rows) == 1
+    assert _html.count(r.text, goals_map.reorder_handle("Vacation")) == 0
+    assert _html.count(r.text, goals_map.row_menu("Vacation")) == 1
+
+
+@covers("GET /plan")
+def test_goals_tab_empty_state_offers_new_goal(client: TestClient, db: sqlite3.Connection) -> None:
+    r = client.get("/plan?tab=goals")
+    assert _html.count(r.text, goals_map.rows) == 0
+    assert _html.count(r.text, role("link", "[ new goal ]", exact=True)) == 1
+    assert _html.count(r.text, role("heading", "Give some money a job.")) == 1
+    assert "no goals yet" in _html.page_text(r.text)
+
+
+@covers("GET /plan")
+def test_plan_tabs_list_goals_between_forecast_and_analytics(client: TestClient) -> None:
+    r = client.get("/plan?tab=goals")
+    tabs = BeautifulSoup(r.text, "html.parser").select("nav[aria-label='Plan view'] a")
+    assert [a.get_text(strip=True) for a in tabs] == [
+        "budget", "year", "rules", "forecast", "goals", "analytics",
+    ]  # fmt: skip
+    assert tabs[4]["aria-current"] == "page"
+
+
+@covers("POST /goals/order")
+def test_goals_tab_reloads_itself_on_a_goal_write(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    a, b = _seed(db, "A", sort_order=0), _seed(db, "B", sort_order=1)
+    page = client.get("/plan?tab=goals")
+    refetch = BeautifulSoup(page.text, "html.parser").select_one("span[hidden][hx-get]")
+    assert refetch is not None
+    assert (refetch["hx-get"], refetch["hx-trigger"]) == (
+        "/plan?tab=goals",
+        "today-stale from:body",
+    )
+    r = client.post("/goals/order", data={"order": f"{b},{a}"}, headers=HX)
+    assert _triggers(r) == {"today-stale": True}
+    assert "≡ B " in _html.texts(client.get("/plan?tab=goals").text, goals_map.rows)[0]
 
 
 @covers("GET /goals/{goal_id}", "GET /goals/{goal_id}/archive", "GET /goals/{goal_id}/delete")
@@ -506,3 +581,15 @@ def test_order_with_another_users_goal_is_404_and_changes_nothing(
     r = stubbed.post("/goals/order", data={"order": f"{foreign},{mine}"}, headers=HX)
     assert r.status_code == 404
     assert (_row(db, mine)["sort_order"], _row(db, foreign)["sort_order"]) == (0, 7)
+
+
+@covers("GET /plan")
+def test_goal_without_a_colour_has_no_swatch(client: TestClient, db: sqlite3.Connection) -> None:
+    _seed(db, "Plain")
+    coloured = _seed(db, "Coloured", sort_order=1)
+    db.execute("UPDATE goals SET color = 'teal' WHERE id = ?", (coloured,))
+    db.commit()
+    soup = BeautifulSoup(client.get("/plan?tab=goals").text, "html.parser")
+    tags = {t.get_text(strip=True): t for t in soup.select(".rd-goal-tag")}
+    assert len(tags["Plain"].select(".rd-goal-tag__cell")) == 0
+    assert len(tags["Coloured"].select(".rd-goal-tag__cell")) == 1

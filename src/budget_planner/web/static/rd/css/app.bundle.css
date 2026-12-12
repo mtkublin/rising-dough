@@ -6056,7 +6056,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-hero--goal .rd-hero__body {
   gap: var(--space-3);
-  container-type: normal;
 }
 
 .rd-hero--goal .rd-hero__figure-row {
@@ -6064,7 +6063,12 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-hero__figure--goal {
-  font-size: clamp(var(--font-size-hero-sm), 9vw, var(--font-size-hero-plan));
+  /* the base fit (digits in the container) caps the size so a long figure never clips (T-GS06c) */
+  --fig-size: clamp(var(--font-size-hero-sm), 9vw, var(--font-size-hero-plan));
+
+  /* the goals figure uses proportional digits: wider than the tabular estimate */
+  --fig-slack-em: 0.8;
+
   letter-spacing: var(--letter-spacing-mega);
   line-height: 0.9;
   font-variant-numeric: normal;
@@ -6131,15 +6135,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-icon);
 }
 
-/* Goals list */
+/* Goals list: the columns fit the 928 px panel at 1024 so the row menu is never behind a sideways scroll (T-GS06c) */
 .rd-goal-list {
-  min-width: 960px;
+  min-width: 840px;
 }
 
 .rd-goal-row,
 .rd-goal-list__head {
   display: grid;
-  grid-template-columns: 44px minmax(200px,1.2fr) minmax(150px,1fr) 200px minmax(240px,1.3fr) 44px;
+  grid-template-columns: 44px minmax(160px,1.2fr) minmax(120px,1fr) 190px minmax(200px,1.3fr) 44px;
   gap: var(--space-4);
   align-items: center;
 }
@@ -6805,7 +6809,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   }
 
   .rd-hero__figure--goal {
-    font-size: clamp(var(--font-size-error-title), 15vw, var(--font-size-hero-md));
+    --fig-size: clamp(var(--font-size-error-title), 15vw, var(--font-size-hero-md));
   }
 
   .rd-panel--goals {
@@ -6868,6 +6872,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-goal-row__status {
     grid-column: 1 / -1;
+  }
+
+  .rd-goal-row--archived > .rd-gstatus {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .rd-goal-row--archived > span:first-child:empty {
+    display: none;
   }
 
   .rd-gtoast-region {
