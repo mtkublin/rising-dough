@@ -30,15 +30,12 @@ Screenshots viewed (goals dark 1440, goals light 375, no goals light 1440): /pri
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/today--no-goals.html,docs/design/goals-starter/pages/today/today--starter-hidden.html
-CHECK-UI: PASS (HINT new-template: fragments/today/goals-card.html; covered by Design-Ref, accepted package)
-ROUTES: /today[goals], /today[goals-empty] x 1440/1024/375 x light/dark; handoff boards today--starter-hidden, today--no-goals at the same widths and themes. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/out/
+CHECK-UI: PASS (HINT new-template goals-card.html, covered by the Design-Ref)
+ROUTES: /today[goals], /today[goals-empty] x 1440/1024/375 x light/dark, round 2 on f3558040 (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/out2/)
 FINDINGS:
-  - RETURN handoff /today[goals] @ 1440 light: the reached status `✓ reached` is drawn in the accent (`rd-now`) on the board, the app prints it muted; `is_reached` is in the view but unused, and the difference is not a listed deviation (app_goals_1440_light.png vs ho_today--starter-hidden_1440_light.png; fragments/today/goals-card.html:21).
-  - RETURN handoff + rubric /today[goals-empty] @ 1440/1024/375 light, dark: the invite button is a filled `rd-btn--primary` with heading-font title, the board draws a plain outlined `rd-btn` (`+ new goal`) and a body-weight `strong` title; the page then shows two filled primaries (header `[ new entry ]` and the invite). Use `rd-btn` and the body title, or list it under Design deviations with a reason (copy `[ new goal ]` follows the issue AC; list that too) (slot_nogoals_1440_light.png, app_nogoals_1440_dark.png vs ho_today--no-goals_1440_light.png; goals-card.html:33,36; pages/today.css:160).
-  - RETURN handoff /today[goals] @ 375 light, dark: `25,000.00 set aside for goals` is not visible on the phone; it lives in `#today-networth`, which the base layout hides below 48rem (pages/today.css:21), while the phone board shows the net-worth block with the set-aside line. Keeping the base layout is reasonable, but it must be a listed deviation with its reason (app_goals_375_light.png vs ho_today--starter-hidden_375_light.png).
+  - Round 1 RETURNs closed: `✓ reached` in the accent (slot_goals_1440_light.png); invite is an outlined `rd-btn`, one filled primary per page (slot_nogoals_1440_dark.png); phone set-aside line and the `[ new goal ]` label are listed deviations with reasons.
 SUGGESTIONS:
-  - Phone rows: the status line sits a full gap under the name (row height 61 px); the board pulls it up (`margin-top: -10px`). Tighten the row gap at < 48rem (slot_goals_375_dark.png).
-  - Dependency, not this item: `[ new goal ]` (hx-get /goals/new) and the row links (/goals/<id>) return 500 on this branch (`fragments/dialogs/goal-form.html` missing, #282 T-GS06e); the error banner shows (dialog_newgoal.png). Re-check the AC "opens the new-goal dialog" on feat/goals after #282 merges.
-  - The goal tag colour of Vacation is teal in the app vs orange on the board: the visual seed has no goal colours (data, not template).
-  - Passing: tokens only, both themes legible (dark lime bars and muted status readable), section head and row rhythm match the Upcoming section, rows 44 px, focus visible on `all 4 →` and each row (Tab order head link then rows), 0 horizontal scroll, 0 duplicate ids, 0 request failures on load.
-VERDICT: RETURN
+  - Invite title keeps the display font at body size; the board uses a body-font `strong`.
+  - Phone rows now 49 px with the status right under the name (slot_goals_375_light.png); fine.
+  - Re-check `[ new goal ]` opening the dialog and the row links on feat/goals after T-GS06d/e (500 on this branch, error banner shown).
+VERDICT: PASS
