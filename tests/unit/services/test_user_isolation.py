@@ -53,6 +53,7 @@ from tests.unit.services import (  # noqa: F401 - importing registers the cases
     _isolation_mt51_cases,
     _isolation_read_cases,
     _isolation_shelf_cases,
+    _isolation_starter_cases,
     _isolation_starter_prefs_cases,
     _isolation_t266_cases,
     _isolation_t267_cases,
