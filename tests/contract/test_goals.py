@@ -163,7 +163,7 @@ def test_edit_dialog_carries_the_goal_id_and_values(
     form = _html.form_of(r.text, GOAL_FORM)
     assert form.get("action") == f"/goals/{gid}"
     fields = dict(_html.submitted_fields(form))
-    assert (fields["name"], fields["target_amount"]) == ("Vacation", "1000.00")
+    assert (fields["name"], fields["target_amount"]) == ("Vacation", "1,000.00")
 
 
 # --- auth and CSRF -----------------------------------------------------------------------------

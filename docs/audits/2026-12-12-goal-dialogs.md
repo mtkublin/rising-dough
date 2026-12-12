@@ -25,8 +25,11 @@ Screenshots viewed: edit (light 1440), new (light 375 sheet), new with errors (d
 - Scratch data only; `data/budget.sqlite` untouched.
 
 ## Deviations from the package
-- The handoff `rd-gdialog` kind choice cards, text date input and swatch buttons are not in the app bundle; the dialog uses the shared dialog shell, segmented kind control (hint text below instead of per-card descriptions), the category dialog's swatch and preview markup, and a native date input. The "Today: 71,400.00" net-worth hint and "target · PLN" label of `new--errors.html` are not rendered (no view-model field for them in this item).
-- Colour stored as the preset name (`sky`, `teal`), rendered as `data-color`; presets are the category dialog's ten, plus the goal's own preset when it is another one.
+- The dialog keeps the shared rd-dialog shell (dialog.js open and focus handling, the phone sheet) and uses the board's rd-gfield, rd-gchoice kind cards and rd-goal-tag preview inside it. The board's own rd-gdialog frame is not used, for that reason.
+- Native date input for the deadline (as edit-transaction, edit-planned) and a plain 3-letter currency input with the ISO datalist (as the account dialog); the board draws a text date and a select.
+- The currency is read-only on edit (G1.1, currency is immutable); the board draws a select there. A net-worth goal hides the currency (base currency) and shows it as an aside in the target field ("PLN"), as the board's "target · PLN".
+- Colour: the board's aria-pressed swatch buttons need script, so the swatches are the category dialog's radio swatches (ten presets plus the goal's own); the preview is the goal tag. Goals render all presets: goals.css maps tangerine, leaf, jade, magenta to the goal tokens of the same hue.
+- Phone sheet hides cancel (base dialog.css), the board shows it; base-wide, not changed here.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/edit.html,docs/design/goals-starter/pages/goals/new--errors.html,docs/design/goals-starter/pages/goals/new.html
@@ -47,3 +50,8 @@ SUGGESTIONS:
   - Phone sheet hides cancel (base dialog.css:327); the board shows cancel under the primary. That is base-wide, so it is a designer note.
   - A long name wraps the preview chip to three uppercase lines at 375 (edit_noalloc__375__dark__bottom.png).
 VERDICT: RETURN
+
+## Round 1 fixes and sweep 2 (2026-12-12)
+Kind cards (rd-gchoice, each with its description; net worth card ends "Today: 34,439.69." from `services.fortune` via `goals.fortune_today`), goal-tag preview with ellipsis, target grouped and right aligned with the currency beside it at 375, net-worth floor ("You're already past 30,000.00. Pick a target above 34,439.69.", G1.2 in requirements), full palette rules, parse and service errors together, ISO datalist, net-worth goals without the currency field.
+Sweep 2: `/goals/new` (default, net worth card, floor error, 80-character name, tangerine swatch), `/goals/1/edit`, `/goals/3/edit` x 1440/1024/375 x light/dark, 18 rows: horizontalScroll=false, overflowingElements=[], duplicateIds=[] (also after the 422 swap), requestFailures=[], consoleErrors only the browser's 422 line after the forced error. Dialog scrollWidth equals clientWidth (520; 375 sheet). Long name: preview tag stays one line (20 px high, name clipped with an ellipsis). Net worth card: currency field hidden, "PLN" aside shown. Tangerine swatch: preview cell rgb(249, 115, 22).
+Screenshots viewed: new floor error (light 1440), new (light 375). The UI review round 2 is pending.

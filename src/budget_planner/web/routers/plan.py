@@ -55,6 +55,7 @@ from budget_planner.web.goal_forms import (
     edit_dialog,
     edit_from_allocation_form,
     edit_from_form,
+    goal_currency,
     goal_edit_dialog,
     goal_new_dialog,
     parse_goal_form,
@@ -251,8 +252,9 @@ def new_form(
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
 ) -> Response:
-    return goal_new_dialog(request, conn, user_id, settings.base_currency)
+    return goal_new_dialog(request, conn, user_id, today=today, settings=settings)
 
 
 @router.post("/goals")
@@ -275,12 +277,12 @@ def create_goal(
         kind=kind,
         name=name,
         target_amount=target_amount,
-        currency=currency or settings.base_currency,
+        currency=goal_currency(kind, currency, settings.base_currency),
         deadline=deadline,
         color=color,
         note=note,
     )
-    return create_from_form(request, conn, user_id, parsed, today)
+    return create_from_form(request, conn, user_id, parsed, today=today, settings=settings)
 
 
 @router.get("/goals/{goal_id:int}", response_class=HTMLResponse)
@@ -303,11 +305,14 @@ def detail(
 def edit_form(
     goal_id: int,
     request: Request,
+    *,
     conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
 ) -> Response:
     try:
-        return goal_edit_dialog(request, conn, user_id, goal_id)
+        return goal_edit_dialog(request, conn, user_id, goal_id, today=today, settings=settings)
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
 
@@ -343,6 +348,7 @@ def edit_goal(
     color: str = Form(""),
     note: str = Form(""),
     conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
     today: date = Depends(get_today),
 ) -> Response:
@@ -360,7 +366,9 @@ def edit_goal(
         note=note,
         fixed_kind=current.kind,
     )
-    return edit_from_form(request, conn, user_id, goal_id, parsed, today=today, posted_kind=kind)
+    return edit_from_form(
+        request, conn, user_id, goal_id, parsed, today=today, settings=settings, posted_kind=kind
+    )
 
 
 @router.get("/goals/{goal_id:int}/archive", response_class=HTMLResponse)

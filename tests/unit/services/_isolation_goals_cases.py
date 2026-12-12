@@ -7,14 +7,16 @@ from datetime import date
 
 import pytest
 
+from budget_planner.config import Settings
 from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import Goal, GoalKind, NewGoalAllocation
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
-from budget_planner.services import goals
+from budget_planner.services import fortune, fx, goals
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
 _TODAY = date(2026, 12, 11)
+_FX = Settings(_env_file=None)
 
 
 def _make(conn: sqlite3.Connection, user_id: int, name: str, target: int) -> Goal:
@@ -140,3 +142,59 @@ def _case_has_allocations(conn: sqlite3.Connection, world: World) -> None:
     assert goals.has_allocations(conn, OTHER_ID, other.id) is True
     with pytest.raises(NotFoundError):
         goals.has_allocations(conn, OWNER_ID, other.id)
+
+
+def _net(conn: sqlite3.Connection, user_id: int) -> int:
+    return fortune.compute_fortune(conn, user_id, fx.converter_for(conn, _FX, _TODAY)).net_base
+
+
+@covers("fortune.net_in_currency")
+def _case_net_in_currency(conn: sqlite3.Connection, world: World) -> None:
+    converter = fx.converter_for(conn, _FX, _TODAY)
+    assert fortune.net_in_currency(conn, OWNER_ID, converter, "PLN") == _net(conn, OWNER_ID)
+    assert fortune.net_in_currency(conn, OTHER_ID, converter, "PLN") == _net(conn, OTHER_ID)
+    assert _net(conn, OWNER_ID) != _net(conn, OTHER_ID)
+
+
+@covers("goals.fortune_today")
+def _case_fortune_today(conn: sqlite3.Connection, world: World) -> None:
+    assert goals.fortune_today(conn, OWNER_ID, "PLN", _TODAY, _FX) == _net(conn, OWNER_ID)
+    assert goals.fortune_today(conn, OTHER_ID, "PLN", _TODAY, _FX) == _net(conn, OTHER_ID)
+
+
+@covers("goals.past_target_errors")
+def _case_past_target_errors(conn: sqlite3.Connection, world: World) -> None:
+    own, other = _net(conn, OWNER_ID), _net(conn, OTHER_ID)
+    assert own > other
+
+    def check(user_id: int, target: int) -> dict[str, str]:
+        return goals.past_target_errors(
+            conn, user_id, target_amount=target, currency="PLN", today=_TODAY, settings=_FX
+        )
+
+    # Each user's floor is their own fortune: a target equal to the owner's is met for the owner
+    # and above the other user's, so only the owner is rejected.
+    assert list(check(OWNER_ID, own)) == ["target_amount"]
+    assert check(OWNER_ID, own + 1) == {}
+    assert check(OTHER_ID, own) == {}
+
+
+@covers("goals.check_goal_fields")
+def _case_check_goal_fields(conn: sqlite3.Connection, world: World) -> None:
+    _make(conn, OWNER_ID, "Mine", 1)
+
+    def check(user_id: int) -> dict[str, str]:
+        return goals.check_goal_fields(
+            conn,
+            user_id,
+            kind=GoalKind.ENVELOPE,
+            name="mine",
+            target_amount=5,
+            currency="PLN",
+            deadline=None,
+            today=_TODAY,
+            settings=_FX,
+        )
+
+    assert check(OWNER_ID) == {"name": "You already have a goal with this name"}
+    assert check(OTHER_ID) == {}

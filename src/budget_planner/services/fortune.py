@@ -77,4 +77,15 @@ def compute_fortune(
     )
 
 
-__all__ = ["FortuneTotals", "compute_fortune"]
+def net_in_currency(
+    conn: sqlite3.Connection, user_id: int, converter: fx_service.FxConverter, currency: str
+) -> int | None:
+    """Today's net (assets minus liabilities) in ``currency``; None when a rate is missing."""
+    totals = compute_fortune(conn, user_id, converter, skip_unconvertible=True)
+    base = converter.base_currency
+    if not (converter.has_rate(base) and converter.has_rate(currency)):
+        return None
+    return converter.to_currency(totals.net_base, base, currency)
+
+
+__all__ = ["FortuneTotals", "compute_fortune", "net_in_currency"]

@@ -138,7 +138,7 @@ def test_edit_dialog_prefills_target_and_keeps_the_goals_own_preset(
     fields = dict(_html.submitted_fields(form))
     assert (fields["name"], fields["target_amount"], fields["color"]) == (
         "Vacation",
-        "6000.00",
+        "6,000.00",
         "teal",
     )
     assert _checked_swatches(r.text) == ["teal"]
@@ -158,7 +158,7 @@ def test_edit_with_money_set_aside_shows_the_kind_read_only_and_rejects_a_change
         data={
             "kind": "net_worth",
             "name": "Vacation",
-            "target_amount": "6000.00",
+            "target_amount": "6,000.00",
             "deadline": "",
             "color": "",
             "note": "",
@@ -197,3 +197,83 @@ def test_edit_save_is_a_200_and_updates_only_the_callers_goal(
     }
     assert rows == {gid: ("Trip", 700_050, "sky"), foreign: ("Vacation", 600_000, None)}
     assert client.get(f"/goals/{foreign}/edit", headers=HX).status_code == 404
+
+
+def _asset(db: sqlite3.Connection, opening: int = 7_140_000) -> None:
+    accounts_repo.create(db, 1, NewAccount(name="Main", currency="PLN", opening_balance=opening))
+    db.commit()
+
+
+def _net_worth_form(**over: str) -> dict[str, str]:
+    base = {
+        "kind": "net_worth",
+        "name": "100k net worth",
+        "target_amount": "100000.00",
+        "currency": "EUR",
+        "deadline": "2027-06-30",
+        "color": "",
+        "note": "",
+    }
+    return base | over
+
+
+def test_net_worth_target_at_or_below_today_is_422_with_the_boards_copy_and_no_row(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _asset(db)  # net worth today: 71,400.00 PLN
+    r = client.post("/goals", data=_net_worth_form(target_amount="60,000.00"), headers=HX)
+    assert r.status_code == 422
+    assert _html.error_lines(r.text) == {
+        "field-target_amount-error": (
+            "\u25b2 You're already past 60,000.00. Pick a target above 71,400.00."
+        )
+    }
+    assert _goal_rows(db) == []
+    equal = client.post("/goals", data=_net_worth_form(target_amount="71400.00"), headers=HX)
+    assert equal.status_code == 422
+    assert _goal_rows(db) == []
+
+
+def test_net_worth_target_above_today_saves_in_the_base_currency(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _asset(db)
+    r = client.post("/goals", data=_net_worth_form(target_amount="71400.01"), headers=HX)
+    assert r.status_code == 200
+    rows = db.execute("SELECT kind, currency, target_amount FROM goals").fetchall()
+    assert [tuple(row) for row in rows] == [("net_worth", "PLN", 7_140_001)]
+
+
+def test_new_dialog_shows_todays_net_worth_on_the_net_worth_card(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _asset(db)
+    r = client.get("/goals/new", headers=HX)
+    assert "Follow everything you own minus what you owe. Today: 71,400.00." in _html.page_text(
+        r.text
+    )
+
+
+def test_a_parse_error_does_not_hide_a_service_error(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _goal(db, "Vacation")
+    r = client.post(
+        "/goals",
+        data={
+            "kind": "envelope",
+            "name": "vacation",
+            "target_amount": "abc",
+            "currency": "PLN",
+            "deadline": "",
+            "color": "",
+            "note": "",
+        },
+        headers=HX,
+    )
+    assert r.status_code == 422
+    assert _html.error_lines(r.text) == {
+        "field-name-error": "\u25b2 You already have a goal with this name",
+        "field-target_amount-error": "\u25b2 Enter a target amount",
+    }
+    assert len(_goal_rows(db)) == 1

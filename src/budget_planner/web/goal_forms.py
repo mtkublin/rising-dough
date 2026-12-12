@@ -141,11 +141,26 @@ def _swatches(current: str) -> tuple[str, ...]:
     return (*names, current) if current in known and current not in names else names
 
 
+def goal_currency(kind: str, currency: str, base: str) -> str:
+    """The goal's currency: net worth is always in the base currency (G1.1), else as typed."""
+    if kind.strip() == GoalKind.NET_WORTH:
+        return base
+    return currency.strip() or base
+
+
 def dialog_context(
-    conn: sqlite3.Connection, user_id: int, goal_id: int | None, values: dict[str, str]
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int | None,
+    values: dict[str, str],
+    *,
+    today: date,
+    settings: Settings,
 ) -> dict[str, object]:
     """Context of ``goal-form.html``: new when ``goal_id`` is None, else the owned goal's edit."""
     goal = goals_service.owned_goal(conn, user_id, goal_id) if goal_id is not None else None
+    base = settings.base_currency
+    now = goals_service.fortune_today(conn, user_id, base, today, settings)
     return {
         "goal_id": goal_id,
         "goal": goal,
@@ -154,17 +169,20 @@ def dialog_context(
         "action": f"/goals/{goal_id}" if goal else "/goals",
         "net_worth": values.get("kind") == str(GoalKind.NET_WORTH),
         "kind_locked": goal is not None and goals_service.has_allocations(conn, user_id, goal.id),
+        "net_worth_today": format_major(now, base, grouped=True) if now is not None else "",
+        "base_currency": base,
         "swatches": _swatches(values.get("color", "")),
         "errors": {},
     }
 
 
 def goal_new_dialog(
-    request: Request, conn: sqlite3.Connection, user_id: int, currency: str
+    request: Request, conn: sqlite3.Connection, user_id: int, *, today: date, settings: Settings
 ) -> Response:
     """Open the new-goal dialog: an envelope in the base currency."""
-    values = {"kind": str(GoalKind.ENVELOPE), "currency": currency}
-    return dialog_response(request, GOAL_FORM, dialog_context(conn, user_id, None, values))
+    values = {"kind": str(GoalKind.ENVELOPE), "currency": settings.base_currency}
+    context = dialog_context(conn, user_id, None, values, today=today, settings=settings)
+    return dialog_response(request, GOAL_FORM, context)
 
 
 def edit_values(goal: Goal) -> dict[str, str]:
@@ -172,7 +190,7 @@ def edit_values(goal: Goal) -> dict[str, str]:
     return {
         "kind": str(goal.kind),
         "name": goal.name,
-        "target_amount": format_major(goal.target_amount, goal.currency),
+        "target_amount": format_major(goal.target_amount, goal.currency, grouped=True),
         "currency": goal.currency,
         "deadline": goal.deadline.isoformat() if goal.deadline else "",
         "color": goal.color or "",
@@ -181,11 +199,19 @@ def edit_values(goal: Goal) -> dict[str, str]:
 
 
 def goal_edit_dialog(
-    request: Request, conn: sqlite3.Connection, user_id: int, goal_id: int
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    *,
+    today: date,
+    settings: Settings,
 ) -> Response:
     """Open the edit dialog of an owned goal (``NotFoundError`` otherwise)."""
     goal = goals_service.owned_goal(conn, user_id, goal_id)
-    context = dialog_context(conn, user_id, goal_id, edit_values(goal))
+    context = dialog_context(
+        conn, user_id, goal_id, edit_values(goal), today=today, settings=settings
+    )
     return dialog_response(request, GOAL_FORM, context)
 
 
@@ -197,17 +223,28 @@ def goal_form_error(
     *,
     errors: dict[str, str],
     goal_id: int | None,
+    today: date,
+    settings: Settings,
 ) -> Response:
     """422 with the goal dialog re-rendered and the typed values kept."""
-    context = dialog_context(conn, user_id, goal_id, parsed.values)
+    context = dialog_context(conn, user_id, goal_id, parsed.values, today=today, settings=settings)
     return invalid_dialog_response(request, GOAL_FORM, context, errors)
 
 
 def create_from_form(
-    request: Request, conn: sqlite3.Connection, user_id: int, parsed: ParsedGoal, today: date
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    parsed: ParsedGoal,
+    *,
+    today: date,
+    settings: Settings,
 ) -> Response:
-    """Create the goal from a parsed form, or answer with the dialog and its errors."""
-    errors = parsed.errors
+    """Create the goal from a parsed form, or answer with the dialog and its errors.
+
+    A parse error does not hide the service's: both show on the first submit.
+    """
+    errors = dict(parsed.errors)
     if parsed.kind is not None and not errors:
         try:
             goal = goals_service.create_goal(
@@ -221,12 +258,28 @@ def create_from_form(
                 color=parsed.color,
                 note=parsed.note,
                 today=today,
+                settings=settings,
             )
         except ValidationError as exc:
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} created")
-    return goal_form_error(request, conn, user_id, parsed, errors=errors, goal_id=None)
+    elif parsed.kind is not None:
+        found = goals_service.check_goal_fields(
+            conn,
+            user_id,
+            kind=parsed.kind,
+            name=parsed.name,
+            target_amount=parsed.target_amount,
+            currency=parsed.currency,
+            deadline=parsed.deadline,
+            today=today,
+            settings=settings,
+        )
+        errors = {**found, **errors}
+    return goal_form_error(
+        request, conn, user_id, parsed, errors=errors, goal_id=None, today=today, settings=settings
+    )
 
 
 def edit_from_form(
@@ -237,6 +290,7 @@ def edit_from_form(
     parsed: ParsedGoal,
     *,
     today: date,
+    settings: Settings,
     posted_kind: str = "",
 ) -> Response:
     """Edit the goal from a parsed form, or answer with the dialog and its errors.
@@ -262,12 +316,22 @@ def edit_from_form(
                 color=parsed.color,
                 note=parsed.note,
                 today=today,
+                settings=settings,
             )
         except ValidationError as exc:
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} saved")
-    return goal_form_error(request, conn, user_id, parsed, errors=errors, goal_id=goal_id)
+    return goal_form_error(
+        request,
+        conn,
+        user_id,
+        parsed,
+        errors=errors,
+        goal_id=goal_id,
+        today=today,
+        settings=settings,
+    )
 
 
 def parse_order(raw: str) -> list[int] | None:
