@@ -1,4 +1,4 @@
-/* Starter (Levi), ported from the handoff static/css/starter.css (T-GS17a): the art and the header badge only.
+/* Linked by the pages that draw Levi, not in app.bundle.css (stylesheet budget, T-MT75). Starter (Levi), ported from the handoff static/css/starter.css (T-GS17a): the art and the header badge only.
    The SVG cells take their colour from tokens (no fill attribute), so both themes work.
    The pages that carry Levi (Today card, drawer, settings) are ported with their own items.
    Idle loops and one-shots are in starter-motion.css. */
