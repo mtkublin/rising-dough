@@ -2,12 +2,10 @@
    layouts/base.html. Static specimens, served at /dev/components outside production. #}
 {% extends "layouts/base.html" %}
 {% block title %}/dev/components · Rising Dough{% endblock %}
-{# the starter (Levi) CSS is not in the app bundle (stylesheet budget, T-MT75): a page that draws Levi links it here #}
+{# the Levi idle-motion CSS is page-scoped, not in the app bundle (stylesheet budget, T-MT75): a page that draws an animated Levi links it here #}
 {% block head_extra %}
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
-  <link rel="stylesheet"
-        href="{{ url_for('static', path='rd/css/components/starter.css') | asset }}">
 {% endblock %}
 {% block main %}
   <h1 class="rd-comp-title">Components</h1>
