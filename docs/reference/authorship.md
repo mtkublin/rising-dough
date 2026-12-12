@@ -1,54 +1,33 @@
 # Authorship: who makes this project and how AI is used
 
-The operator, Mikołaj Kublin, is the human author and the licensor of this project. AI agents (Claude) write much of the code and docs under the operator's direction. This file states both facts plainly. It records the workflow so the human contribution is documented. Why it matters: the licence ([issue #630](https://github.com/mtkublin/rising-dough/issues/630)) can be enforced only as far as the work is protected by copyright.
-
-## Author and licensor
-
-- The author and licensor is the operator personally: `Copyright (c) 2026 Mikołaj Kublin` (decision of 2026-12-12 in issue #630).
-- The operator is the only rights holder. Outside pull requests are not accepted (issue #630, round 3).
+The operator, Mikołaj Kublin, is the human author and the sole licensor: `Copyright (c) 2026 Mikołaj Kublin` ([issue #630](https://github.com/mtkublin/rising-dough/issues/630)). AI agents (Claude) write much of the code and docs under the operator's direction. This file records both facts so the human contribution is documented. The licence is enforceable only as far as the work is protected.
 
 ## What the operator does
 
-- **Scope.** Sets the product scope and what stays out of it: [`docs/requirements.md`](../requirements.md), section 3.8 for the out-of-scope list.
-- **Architecture and process.** Makes the decisions recorded as ADRs. Examples: [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (how agents are organised and checked), [ADR-0156](../adr/0156-docs-structure-lean-generators-and-issue-harness.md) (issue first, docs by threshold), [ADR-0130](../adr/0130-prevention-regime-and-full-architectural-compliance.md) (guards and zero-violation policy), [ADR-0175](../adr/0175-ui-reviewer-layered-design-references.md) (design gate and UI review).
-- **Design.** Approves designs before they are built. Designer canvases and handoff packages live in [`docs/design/`](../design/README.md), for example [`docs/design/ledger-upcoming/`](../design/ledger-upcoming/README.md). Workflow: [design-workflow.md](design-workflow.md).
-- **Issues.** Writes or approves every issue spec and its acceptance criteria. Work starts from an issue ([CLAUDE.md](../../CLAUDE.md), ADR-0156).
-- **Review and merge.** Reviews, corrects and merges the work. Every merge into `main` and every release is the operator's decision.
-- **Answers that change scope.** Examples where the operator's answers set the outcome: the licence terms in [issue #630](https://github.com/mtkublin/rising-dough/issues/630) (three rounds of decisions: licensor, personal-use rules, no outside PRs) and the goals decisions in [issue #163](https://github.com/mtkublin/rising-dough/issues/163) (operator confirmed on 2026-12-12 the palette, the net-worth target rule and the cap on the unbacked amount).
+- Sets the product scope: [`docs/requirements.md`](../requirements.md).
+- Makes the architecture and process decisions, recorded as ADRs, for example [ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md), [ADR-0156](../adr/0156-docs-structure-lean-generators-and-issue-harness.md) and [ADR-0175](../adr/0175-ui-reviewer-layered-design-references.md).
+- Approves designs before they are built, for example [`docs/design/ledger-upcoming/`](../design/ledger-upcoming/README.md).
+- Writes or approves every issue spec and acceptance criterion.
+- Reviews, corrects and merges the work. Every merge and release is the operator's decision.
+- Answers that changed scope: the licence terms in [#630](https://github.com/mtkublin/rising-dough/issues/630) and the goals decisions in [#163](https://github.com/mtkublin/rising-dough/issues/163).
 
 ## What the AI agents do
 
-- AI agents (Claude) write code, tests and docs, and run the checks. They work one item at a time from an issue, in their own branch and worktree ([ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md), [orchestration.md](orchestration.md)).
-- AI involvement is large. A large share of the commits is written or co-written by Claude (numbers below). This file does not deny or downplay it.
-- Agents work under the guards, the allowlists and the gates in [guards.md](guards.md) and [local-gate-and-ci.md](local-gate-and-ci.md). They do not decide scope, architecture or merges.
+AI agents (Claude) write code, tests and docs, and run the checks, one issue at a time ([ADR-0150](../adr/0150-orchestrator-role-agents-executable-dod-and-wave-testing.md), [orchestration.md](orchestration.md)). AI involvement is large and is not hidden. Agents do not decide scope, architecture or merges.
 
-## Disclosure
+## Disclosure and numbers
 
-- Commits made with AI help keep the `Co-Authored-By: Claude` trailer. Pull request bodies keep the "Generated with Claude Code" line.
-- The trailers are never scrubbed or rewritten away, and AI use is not hidden anywhere (operator decision, 2026-12-12, issue #630).
+Commits made with AI help keep the `Co-Authored-By: Claude` trailer, and PR bodies keep the Claude Code line. Trailers are never scrubbed (operator decision, 2026-12-12, #630). Taken 2026-12-12 at `14807da1`:
 
-## Numbers
-
-Taken on 2026-12-12 at commit `14807da1` (branch `feat/licensing`), by these commands:
-
-| Fact | Value | Command |
-|------|-------|---------|
-| First commit | 2026-10-23 | `git log --reverse --format=%ad --date=short \| head -1` |
-| Commits in total | 3983 | `git log --oneline \| wc -l` |
-| Commits with a `Co-Authored-By: Claude` trailer | 2084 | `git log --grep='Co-Authored-By: Claude' --oneline \| wc -l` |
-| Commits with Claude as the author | 364 | `git log --author=Claude --oneline \| wc -l` |
-
-Re-run the commands for current values. The numbers grow with the history.
+- First commit 2026-10-23: `git log --reverse --format=%ad --date=short | head -1`
+- 3983 commits: `git log --oneline | wc -l`
+- 2084 with a Claude trailer: `git log --grep='Co-Authored-By: Claude' --oneline | wc -l`
+- 364 with Claude as author: `git log --author=Claude --oneline | wc -l`
 
 ## Rule for the future
 
-- Operator decisions are recorded in issues or ADRs, not only in chat. A decision made in a conversation is copied into the issue or ADR it belongs to.
-- Agent trailers stay in commits. Do not remove, shorten or rewrite them.
-- New design is agreed by the operator before it is built (design gate in CLAUDE.md).
+Operator decisions are recorded in issues or ADRs, not only in chat. Agent trailers stay in commits.
 
-## What this means for copyright
+## Copyright
 
-- This is a statement of facts, not legal advice.
-- Copyright protects a human author's own intellectual creation. The human contribution here is the selection and arrangement of the work, the requirements, the architecture and product decisions, the designs approved, and the review and acceptance of the result.
-- Parts generated by AI may carry weaker protection, or none, depending on the law that applies. The operator claims no more than the law gives.
-- The licence applies to the work as far as it is protected.
+This states facts and is not legal advice. Copyright protects a human author's own intellectual creation. The human contribution here is the selection and arrangement, the requirements, the architecture and product decisions, the approved designs, and the review and acceptance. Parts generated by AI may carry weaker protection, or none, depending on the law. The operator claims no more than the law gives.
