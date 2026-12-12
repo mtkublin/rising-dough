@@ -213,7 +213,7 @@ def _archived_menu(view: GoalProgressView) -> tuple[MenuItem, ...]:
     )
 
 
-def _goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
+def _tab_goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
     goal = view.goal
     unbacked_pct = percent_of(view.unbacked_amount, goal.target_amount)
     fill, warn, rest = _block_bar(view.percent, unbacked_pct)
@@ -246,7 +246,7 @@ def _goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
 
 def _archived_row(view: GoalProgressView) -> GoalRow:
     goal = view.goal
-    row = _goal_row(view, _archived_menu(view))
+    row = _tab_goal_row(view, _archived_menu(view))
     when = goal.archived_at.date() if goal.archived_at else None
     kind = f"{_kind_word(goal.kind)} · archived {_day(when)}" if when else _kind_line(view)
     if goal.first_reached_at is not None:
@@ -296,6 +296,6 @@ def goals_tab(overview: GoalsOverview) -> GoalsTabView:
         set_aside_base=overview.set_aside_base,
         hero_note=hero_note(overview),
         single=len(overview.live) == 1,
-        live=tuple(_goal_row(v, _live_menu(v, ids, i)) for i, v in enumerate(overview.live)),
+        live=tuple(_tab_goal_row(v, _live_menu(v, ids, i)) for i, v in enumerate(overview.live)),
         archived=tuple(_archived_row(v) for v in overview.archived),
     )
