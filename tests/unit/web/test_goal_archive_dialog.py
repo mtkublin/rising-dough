@@ -258,6 +258,25 @@ def test_delete_from_the_detail_page_redirects_to_the_goals_tab(
     assert db.execute("SELECT deleted_at FROM goals WHERE id = ?", (gid,)).fetchone()[0] is not None
 
 
+def test_delete_redirect_matches_whole_path_segments(
+    client: TestClient, laptop: tuple[int, int], db: sqlite3.Connection
+) -> None:
+    gid = laptop[0]
+    other = f"http://testserver/goals/{gid}2"
+    r = client.post(f"/goals/{gid}/delete", headers={**HX, "HX-Current-URL": other})
+    assert r.status_code == 200
+    assert "HX-Redirect" not in r.headers
+
+
+def test_delete_from_the_detail_page_with_a_query_redirects(
+    client: TestClient, laptop: tuple[int, int]
+) -> None:
+    gid = laptop[0]
+    url = f"http://testserver/goals/{gid}?x=y"
+    r = client.post(f"/goals/{gid}/delete", headers={**HX, "HX-Current-URL": url})
+    assert r.headers["HX-Redirect"] == "/plan?tab=goals"
+
+
 def test_delete_from_the_goals_tab_stays_in_place(
     client: TestClient, laptop: tuple[int, int], db: sqlite3.Connection
 ) -> None:

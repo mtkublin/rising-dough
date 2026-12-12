@@ -102,7 +102,8 @@ def redirect_headers_from(request: Request, path_prefix: str, url: str) -> dict[
     For a write whose own page is gone. The page is read from ``HX-Current-URL``; else ``{}``.
     """
     current = urlparse(request.headers.get(HX_CURRENT_URL, "")).path
-    return {HX_REDIRECT: url} if current.startswith(path_prefix) else {}
+    on_page = current == path_prefix or current.startswith(path_prefix + "/")
+    return {HX_REDIRECT: url} if on_page else {}
 
 
 def wants_json(request: Request) -> bool:
