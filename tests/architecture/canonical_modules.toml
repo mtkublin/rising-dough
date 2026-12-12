@@ -420,3 +420,13 @@ finding = "T-GS02"
 epic = "GS"
 search = ["envelope_progress", "free_balance", "over_allocation", "goal_reached"]
 banned = ["envelope_progress*", "free_balance*", "over_allocation*", "goal_reached*"]
+
+[[row]]
+concept = "Bakery shelf loaf shape (one loaf per reached goal; T-GS19)"
+module = "domain/shelf.py"
+symbol = "loaf_shape"
+status = "exists"
+finding = "T-GS19"
+epic = "GS"
+search = ["loaf_shape", "crc32"]
+banned = ["loaf_shape*"]

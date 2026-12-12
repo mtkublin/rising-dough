@@ -74,6 +74,10 @@
   --goal-edge-mix: 80%;
   --goal-edge-with: black;
   --goal-tint-mix: 30%;
+  --shelf-plank: #d9cfc3;
+  --shelf-leg: #ece6de;
+  --shelf-ink: #0d0d0b;
+  --shelf-ghost: #7a6d5f;
 
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
@@ -259,6 +263,15 @@
   --size-anchor-select: 180px;
   --size-auth-form: 400px;
   --size-error-min: 300px;
+  --shelf-loaf-h: 64px;    /* a shelf row: loaf button height */
+  --shelf-art: 48px;       /* loaf drawing height */
+  --shelf-board: 11px;     /* plank and leg height */
+  --shelf-cell: 5px;       /* one pixel cell of the plank pattern */
+  --shelf-pitch: 6px;      /* cell plus gap */
+  --shelf-leg-w: 9px;
+  --shelf-leg-inset: 25px;
+  --shelf-tip-max: 240px;  /* the label tip wraps past this width */
+  --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
   --track-spend-period: 130px;
@@ -296,6 +309,7 @@
   --duration-slow: 320ms;
   --duration-toast: 8s;
   --duration-progress: 1200ms;
+  --duration-shelf-band: 100ms;  /* loaf baked: delay between row bands */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -334,6 +348,9 @@
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
     --goal-tint-mix: 20%;
+    --shelf-plank: #3d3d38;
+    --shelf-leg: #2a2a26;
+    --shelf-ghost: #55554e;
   }
 }
 
@@ -370,4 +387,7 @@
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
   --goal-tint-mix: 20%;
+  --shelf-plank: #3d3d38;
+  --shelf-leg: #2a2a26;
+  --shelf-ghost: #55554e;
 }

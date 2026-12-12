@@ -162,6 +162,10 @@ dialog {
   --goal-edge-mix: 80%;
   --goal-edge-with: black;
   --goal-tint-mix: 30%;
+  --shelf-plank: #d9cfc3;
+  --shelf-leg: #ece6de;
+  --shelf-ink: #0d0d0b;
+  --shelf-ghost: #7a6d5f;
 
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
@@ -347,6 +351,15 @@ dialog {
   --size-anchor-select: 180px;
   --size-auth-form: 400px;
   --size-error-min: 300px;
+  --shelf-loaf-h: 64px;    /* a shelf row: loaf button height */
+  --shelf-art: 48px;       /* loaf drawing height */
+  --shelf-board: 11px;     /* plank and leg height */
+  --shelf-cell: 5px;       /* one pixel cell of the plank pattern */
+  --shelf-pitch: 6px;      /* cell plus gap */
+  --shelf-leg-w: 9px;
+  --shelf-leg-inset: 25px;
+  --shelf-tip-max: 240px;  /* the label tip wraps past this width */
+  --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
   --track-spend-period: 130px;
@@ -384,6 +397,7 @@ dialog {
   --duration-slow: 320ms;
   --duration-toast: 8s;
   --duration-progress: 1200ms;
+  --duration-shelf-band: 100ms;  /* loaf baked: delay between row bands */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -422,6 +436,9 @@ dialog {
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
     --goal-tint-mix: 20%;
+    --shelf-plank: #3d3d38;
+    --shelf-leg: #2a2a26;
+    --shelf-ghost: #55554e;
   }
 }
 
@@ -458,6 +475,9 @@ dialog {
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
   --goal-tint-mix: 20%;
+  --shelf-plank: #3d3d38;
+  --shelf-leg: #2a2a26;
+  --shelf-ghost: #55554e;
 }
 }
 
@@ -5100,6 +5120,218 @@ form.htmx-request .rd-btn[type="submit"]::after {
     inset-inline: var(--space-6) auto;
     inset-block-end: var(--space-6);
     align-items: flex-start;
+  }
+}
+}
+
+/* components/shelf.css */
+@layer components {
+/* Bakery shelf (T-GS19, G1.13): one loaf per reached goal, ported from the handoff static/css/shelf.css.
+   The loaf colour is the goal preset (data-goal-color sets --cat in pages/goals.css).
+   .rd-shelf__loaf is the loaf button (the base owns rd-loaf). */
+.rd-shelf {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-shelf + .rd-shelf {
+  margin-top: var(--space-4);
+}
+
+.rd-shelf__loaves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-2);
+  padding: 0 var(--space-3);
+  min-height: var(--shelf-loaf-h);
+  list-style: none;
+  margin: 0;
+}
+
+.rd-shelf__plank,
+.rd-shelf__leg {
+  height: var(--shelf-board);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--shelf-plank) 0 var(--space-1),
+    transparent var(--space-1) var(--shelf-cell)
+  );
+  mask: repeating-linear-gradient(
+    180deg,
+    black 0 var(--shelf-cell),
+    transparent var(--shelf-cell) var(--shelf-pitch)
+  );
+}
+
+.rd-shelf__plank {
+  margin-top: var(--space-px);
+}
+
+.rd-shelf__legs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--shelf-leg-inset);
+}
+
+.rd-shelf__leg {
+  width: var(--shelf-leg-w);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--shelf-leg) 0 var(--space-1),
+    transparent var(--space-1) var(--shelf-cell)
+  );
+}
+
+.rd-shelf__empty {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: 0 var(--space-3);
+  min-height: var(--shelf-loaf-h);
+}
+
+.rd-shelf__empty p {
+  padding-bottom: var(--space-2);
+  margin: 0;
+}
+
+.rd-shelf__ghost .rd-shelf__body,
+.rd-shelf__ghost .rd-shelf__score {
+  fill: none;
+}
+
+.rd-shelf__ghost .rd-shelf__crust {
+  fill: var(--shelf-ghost);
+}
+
+.rd-shelf__loaf {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: var(--size-control);
+  height: var(--shelf-loaf-h);
+  padding: 0 var(--space-half);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  --cat: color-mix(in srgb, var(--color-ink) 55%, var(--color-ground)); /* a goal without a colour gets a neutral loaf */
+}
+
+.rd-shelf__art {
+  display: block;
+  height: var(--shelf-art);
+  width: auto;
+  shape-rendering: crispedges;
+}
+
+.rd-shelf__loaf .rd-shelf__body {
+  fill: var(--cat);
+}
+
+.rd-shelf__loaf .rd-shelf__crust {
+  fill: color-mix(in srgb, var(--cat) 70%, var(--shelf-ink));
+}
+
+.rd-shelf__loaf .rd-shelf__score {
+  fill: color-mix(in srgb, var(--cat) 45%, var(--shelf-ink));
+}
+
+.rd-shelf__tip {
+  position: absolute;
+  bottom: var(--shelf-tip-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  inline-size: max-content;
+  max-inline-size: var(--shelf-tip-max);
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1-5) var(--space-3);
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+  display: none;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast),
+    display var(--duration-fast) allow-discrete;
+  z-index: var(--z-raised);
+}
+
+/* shelf.js flips a tip that would leave the viewport to the loaf's left or right edge */
+.rd-shelf__tip[data-align="start"] {
+  left: 0;
+  transform: none;
+}
+
+.rd-shelf__tip[data-align="end"] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.rd-shelf__loaf--tip .rd-shelf__tip,
+.rd-shelf__loaf:hover .rd-shelf__tip,
+.rd-shelf__loaf:focus-visible .rd-shelf__tip {
+  display: block;
+  opacity: 1;
+}
+
+@starting-style {
+  .rd-shelf__loaf--tip .rd-shelf__tip,
+  .rd-shelf__loaf:hover .rd-shelf__tip,
+  .rd-shelf__loaf:focus-visible .rd-shelf__tip {
+    opacity: 0;
+  }
+}
+
+/* loaf baked: the four row bands blink in bottom-up, 100 ms apart, 200 ms each (400 ms in all) */
+@keyframes rd-loaf-cell-in {
+  0%,
+  49% {
+    opacity: 0;
+  }
+
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.rd-shelf__art .rd-shelf__r0 {
+  --k: 0;
+}
+
+.rd-shelf__art .rd-shelf__r1 {
+  --k: 1;
+}
+
+.rd-shelf__art .rd-shelf__r2 {
+  --k: 2;
+}
+
+.rd-shelf__art .rd-shelf__r3 {
+  --k: 3;
+}
+
+.rd-shelf__loaf--new .rd-shelf__art path {
+  animation: rd-loaf-cell-in var(--duration-base) linear calc(var(--k, 0) * var(--duration-shelf-band)) 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-shelf__tip {
+    transition: none;
+  }
+
+  .rd-shelf__loaf .rd-shelf__art * {
+    animation: none !important;
   }
 }
 }

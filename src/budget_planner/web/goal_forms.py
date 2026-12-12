@@ -37,7 +37,7 @@ from budget_planner.web.goal_allocation_view import Limits
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
-from budget_planner.web.paths import GOALS_PATH, RESTORE_SEGMENT
+from budget_planner.web.paths import GOALS_PATH, GOALS_TAB_URL, RESTORE_SEGMENT
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
 GOAL_ARCHIVE = "fragments/dialogs/goal-archive.html"
@@ -466,8 +466,12 @@ def submit_allocation(
     context: dict[str, object],
     parsed: ParsedAllocation,
     write: Callable[[], str],
+    toast: Callable[[], dict[str, object] | None] | None = None,
 ) -> Response:
-    """Run ``write`` (returns the success message) unless parsing failed; 422 re-renders."""
+    """Run ``write`` (returns the success message) unless parsing failed; 422 re-renders.
+
+    ``toast`` is asked after a successful write; a payload replaces the flash (loaf baked).
+    """
     errors = parsed.errors
     if not errors:
         try:
@@ -475,7 +479,7 @@ def submit_allocation(
         except ValidationError as exc:
             errors = exc.fields
         else:
-            return saved_goal_response(request, message)
+            return saved_goal_response(request, message, toast=toast() if toast else None)
     return invalid_dialog_response(request, template, {**context, "values": parsed.values}, errors)
 
 
@@ -507,6 +511,25 @@ def deleted_allocation_toast(
     return message, _success_toast(
         message, undo_url=f"{GOALS_PATH}/allocations/{allocation.id}/{RESTORE_SEGMENT}"
     )
+
+
+def loaf_baked_toast(goal_name: str) -> dict[str, object]:
+    """The first-reach toast: ``Vacation reached. Loaf baked.`` linking to the shelf (G1.13)."""
+    return _success_toast(
+        f"{goal_name} reached. Loaf baked.",
+        action_url=f"{GOALS_TAB_URL}#shelf-h",
+        action_label="see the shelf",
+    )
+
+
+def first_reach_toast(
+    conn: sqlite3.Connection, user_id: int, before: Goal
+) -> dict[str, object] | None:
+    """The loaf-baked toast when the write after ``before`` is what first reached the goal."""
+    goal = goals_service.owned_goal(conn, user_id, before.id)
+    if before.first_reached_at is None and goal.first_reached_at is not None:
+        return loaf_baked_toast(goal.name)
+    return None
 
 
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
@@ -628,8 +651,14 @@ def allocate_or_release(
             conn, user_id, goal_id, parsed, release=release, today=today, cfg=settings
         )
 
+    before = goals_service.owned_goal(conn, user_id, goal_id)
     return submit_allocation(
-        request, template=template, context=context, parsed=parsed, write=write
+        request,
+        template=template,
+        context=context,
+        parsed=parsed,
+        write=write,
+        toast=lambda: None if release else first_reach_toast(conn, user_id, before),
     )
 
 
