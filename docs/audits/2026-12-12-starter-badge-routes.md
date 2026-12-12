@@ -8,16 +8,16 @@ States per viewport and theme: sleepy fresh (fed, no toast), milestone toast (fi
 
 | Viewport | Light | Dark |
 |----------|-------|------|
-| 1440, 1024, 375 | before c115c1cb: FINDINGS (2); at c115c1cb: finding 2 fixed, finding 1 partly fixed, toast never dismisses (see UI review) | same as light |
+| 1440, 1024, 375 | before c115c1cb: FINDINGS (2); fixed at fca556ef | same |
 
 Diagnostics (24 captures: sleepy, rising, drawer open, hidden x 6 runs): horizontalScroll=false, overflowingElements=0, duplicateIds=0 in all 24. consoleErrors: 3 per run, all "Failed to load resource" for the 500 and two 404 I forced; none else. requestFailures=0.
 
 ## Findings (blocking)
 
-Re-verified by the UI review at c115c1cb, 1440/1024/375 x light/dark (6 runs, one fresh user each, no workaround).
+Both fixed; re-verified by the UI review (c115c1cb at 1440/1024/375 x light/dark, fca556ef at 1440 light and 375 dark, fresh user per run, no workaround).
 
-1. Toast. Fixed in part: the wrapper now lands a `.rd-toast` card with `role="status"` and `data-js="toast"` in `#toast-root` (`aria-live="polite"`), pill card in both themes, no bare span. Still open: the toast is never armed (`data-ready` unset) and is still there after 15 s; toast.js `init(e.target)` runs `querySelectorAll` on the inserted `.rd-toast`, which never matches the root. Base toasts (HX-Trigger `toast`, app-toast.js calls `RD.toast.arm`) dismiss after 8 s on the same page.
-2. Drawer. Fixed: `dialog_response` wraps the dialog; it opens from the badge (Enter) into `#modal-root` with no workaround, focus on Close inside it, Tab and Shift+Tab stay inside, Esc and Close close it and focus returns to `#starter-badge`.
+1. Toast: since fca556ef it rides HX-Trigger `toast` (no oob markup); a `.rd-toast` card with `role="status"` lands in `#toast-root` (`aria-live="polite"`), is armed and gone by 8.6 s; a second fetch adds none.
+2. Drawer: `dialog_response` wraps the dialog; it opens from the badge into `#modal-root`, focus on Close, Tab and Shift+Tab stay inside, Esc and Close return focus to `#starter-badge`.
 
 ## Step 3b
 
@@ -34,11 +34,11 @@ Re-verified by the UI review at c115c1cb, 1440/1024/375 x light/dark (6 runs, on
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/starter/drawer.html,docs/design/specs/goals-starter.md
 CHECK-UI: PASS (HINT new-template badge.html, drawer.html: covered by the goals-starter handoff)
-ROUTES: /starter/badge[sleepy, milestone toast, second fetch, fed, hidden 204], /starter[open, Tab trap, Esc, close, 500, hidden 404] mounted in /today x 1440/1024/375 x light/dark
+ROUTES: /starter/badge[sleepy, milestone toast, second fetch, fed, hidden 204], /starter[open, Tab trap, Esc, close, 500, hidden 404] mounted in /today x 1440/1024/375 x light/dark (c115c1cb); toast re-check at fca556ef x 1440 light, 375 dark
 FINDINGS:
-  - RETURN base-ui /starter/badge[milestone toast] @ 1440/1024/375 light+dark: the toast never auto-dismisses; `data-ready` unset, still shown after 15 s, stays over the drawer and stacks; base toasts dismiss after 8 s (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots/1440-light-toast.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots/375-dark-hidden.png; src/budget_planner/web/templates/fragments/starter/badge.html:24, src/budget_planner/web/static/rd/js/toast.js:33,44). Fix: send it the base way (HX-Trigger `toast`, app-toast.js arms it) or arm it after the oob swap.
+  - none open. Closed: the milestone toast never auto-dismissed at c115c1cb; at fca556ef it is armed and gone by 8.6 s (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots2/1440-light-toast.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots2/375-dark-toast.png).
 SUGGESTIONS:
   - After hiding the starter the 204 refetch leaves the old badge in place until reload (T-GS18).
   - The badge `href="/starter"` without JS opens the bare fragment; a full-page fallback could come with T-GS18.
   - Drawer shell, badge-btn CSS and named feed copy: T-GS18 / T-GS18b, as scoped.
-VERDICT: RETURN
+VERDICT: PASS
