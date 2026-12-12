@@ -27,7 +27,7 @@ Rendered values read at 1440 light and matched against the seed:
 5. No arithmetic or float in templates (money comes from services and view models); the failing-save paths are covered by the per-item audits.
 
 ## Accessibility (axe, vendored axe-core, same runner as `test_axe_sweep.py`)
-Run on all 5 routes x 3 viewports x 2 themes: 0 serious, 0 critical. One moderate finding on `/goals/<id>` (envelope): `landmark-unique`, `section[aria-labelledby="hist-h"]` in `fragments/goals/detail-history.html:3` (the history section landmark duplicates another landmark label); not blocking, noted for follow-up.
+Run on all 5 routes x 3 viewports x 2 themes: 0 serious, 0 critical. One moderate finding on `/goals/<id>` (envelope): `landmark-unique`. The Allocation history `<section aria-labelledby="hist-h">` and its scroll `role="region" aria-label="Allocation history"` in `fragments/goals/detail-history.html` shared one name. Fixed at the root: the section is no longer named (the heading stays), so the scroll region is the single landmark; `test_allocation_history_is_one_landmark_not_two` asserts one region and one heading. Re-run on `/goals/<envelope>`, `/goals/<net worth>` and `/plan?tab=goals` at 1440/1024/375 light and dark: 0 violations of any impact (36 scans).
 
 ## Lighthouse (requirements §10.2)
 `a11y-perf.yml` dispatched on `feat/goals` (run 48941079280); numbers are in the PR (advisory job).
