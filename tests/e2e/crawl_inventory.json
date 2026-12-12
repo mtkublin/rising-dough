@@ -2506,7 +2506,7 @@
     },
     {
       "kind": "hx-get",
-      "name": "[ nothing to log today ] nothing on {weekday}?",
+      "name": "[ nothing to log today ]",
       "skipped": "triggered by input or form event, not a click",
       "target": "/starter/checkins/control"
     },
@@ -2546,12 +2546,6 @@
       "destructive": true,
       "kind": "hx-post",
       "name": "[ nothing to log today ]",
-      "target": "/starter/checkins"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "nothing on {weekday}?",
       "target": "/starter/checkins"
     },
     {
@@ -2687,20 +2681,6 @@
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window={n}",
       "via": "all"
-    },
-    {
-      "kind": "hx-get",
-      "name": "[ nothing to log today ] \u2713 {weekday}'s covered undo",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/starter/checkins/control?acted={date}",
-      "via": "nothing on {weekday}?"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "Undo {weekday}'s check-in",
-      "target": "/starter/checkins/{date}/delete",
-      "via": "nothing on {weekday}?"
     },
     {
       "kind": "button",
