@@ -143,5 +143,5 @@ claude_md_words = 2131
 # 2026-12-12 v3.7.0 pre-release audit drop: -5922 words (measured 66968), five 2026-12-11 audit records deleted (test_audit_records_current: they predate the v3.7.0 line); the 2026-12-12 goals records stay
 # 2026-12-12 T-GS-scribe: -10532 words (measured 56436), thirteen released 2026-12-12 goals audit records deleted (v3.7.1 shipped them)
 # 2026-12-12 T-GS17a: +280 words (measured 56716), starter-css audit record
-# 2026-12-12 T-MT76: +443 words (measured 57159), G32 kept-row list moved from frozen ADR-0130 to docs/reference/guards.md
-searchable_docs_words = 57159
+# 2026-12-12 T-MT76: +450 words (measured 57166), G32 kept-row list moved from frozen ADR-0130 to docs/reference/guards.md
+searchable_docs_words = 57166

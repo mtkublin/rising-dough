@@ -87,7 +87,7 @@ def _kept_row_problems(name: str, table: str, row: dict[str, object], kept_text:
 
 def kept_rows_section(markdown: str) -> str:
     """Return the text of the kept-rows section only (heading to the next ``## `` heading)."""
-    start = markdown.find(KEPT_ROWS_HEADING)
+    start = ("\n" + markdown).find("\n" + KEPT_ROWS_HEADING + "\n")
     if start < 0:
         return ""
     body = markdown[start + len(KEPT_ROWS_HEADING) :]
