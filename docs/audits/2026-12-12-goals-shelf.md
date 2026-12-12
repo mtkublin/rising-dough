@@ -30,19 +30,18 @@ Screenshots viewed: scratchpad `T-GS19/shots/` (baked mid-animation light 1440 w
 - Loaves are listed newest reach first, as in the handoff seed.
 
 ## UI review
+Round 2, on 6f933c8e. Round 1 (370e9e05) returned two findings: the tip ran off screen at 375 for long names, and the empty count differed from the handoff.
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/list--loaf-baked.html
-CHECK-UI: PASS (HINTs new-component, new-template, `--shelf-*` properties: covered by the handoff layer)
-ROUTES: /plan?tab=goals[empty, seed 2 loaves, two coloured, 22 loaves, loaf baked + toast, tip on hover/focus/tap, reduced motion] x 1440/1024/375 x light/dark. Shots: scratchpad `uir-gs19/shots/`, handoff renders `uir-gs19/ref/`. 30 captures: no horizontal scroll, overflow, duplicate ids, console errors or failed requests at rest.
+CHECK-UI: PASS (colours, lengths, tokens; `--cat` neutral is a `color-mix` of `--color-ink` and `--color-ground`, no literal)
+ROUTES: /plan?tab=goals[empty, 22 loaves with 61-char names on first and last-in-row loaves (hover, tap, focus on every loaf), colourless seed] x 1440/1024/375 x light/dark. Shots: scratchpad `uir-gs19/r2/`.
 FINDINGS:
-  - RETURN UX `/plan?tab=goals[22 loaves, tip open] @ 375 light`: the loaf tip is centred on its loaf with `white-space: nowrap`, so a long goal name runs off both screen edges and the page scrolls sideways (tip -60..404 px, scrollWidth 404 for `Emergency fund for the whole family and the dog`); even `Goal 22 · 02 nov 2026` on the first loaf touches x=0. Goal names have no length limit. Keep the tip inside the viewport (clamp or wrap) (`tap-long-light-375.png`, `tap-first-dark-375.png`; `components/shelf.css:117-121`).
-  - RETURN handoff `/plan?tab=goals[empty] @ 1440/1024/375 light+dark`: the count reads `0 loaves`; `list--empty` shows `nothing baked yet`. Not a listed deviation (`empty-dark-375.png` vs `ref/list--empty-dark-390.png`; `web/shelf_view.py:61`).
+  - closed: tip stays inside the viewport for every loaf, 8 px edge (375: 8..248 first, 127..367 last in row), wraps at 240 px, scrollWidth equals the viewport, no console errors (`tip-0-light-375.png`, `tip-10-dark-375.png`).
+  - closed: empty count reads `nothing baked yet` at 1440/1024/375, both themes (`empty-light-1024.png`).
 SUGGESTIONS:
-  - Colourless goals (all demo-seed goals) get `--color-ink-muted` loaves; in dark the crust mixes towards `--shelf-ink` and the baguette nearly merges into the plank (`seed-crop-dark.png`).
-  - The app toast sits bottom-left over the `Bakery shelf` heading it links to (listed deviation; `baked-toast-light-1440.png`).
-  - The tip sits over the heading for first-row loaves (same as the handoff CSS).
-  - Loaf buttons have no initial `aria-expanded`; `shelf.js` sets it only after the first toggle.
-Checked and fine: shelf, plank, legs, loaf shapes and colours match `list--loaf-baked` and `list--many` at 1440 and 390 in both themes; 11 per shelf, wrapping at 375; Tab reaches both loaves after the archived summary with a 2 px focus ring and the tip; Enter toggles, Escape and an outside tap close; tap targets 64 px tall, at least 64 px wide; bands animate 0/100/200 ms and `prefers-reduced-motion` removes the animation (opacity 1); `--new` gone after 10 s; toast `New laptop reached. Loaf baked.` + `see the shelf`.
-VERDICT: RETURN
+  - Colourless loaves now read clearly in dark, a mid grey against the plank (`seed-shelf-dark.png`); no further action.
+  - A three-line tip keeps the pill radius and looks like a blob; a smaller radius for wrapped tips would look cleaner.
+  - The toast still covers the shelf heading (listed deviation).
+VERDICT: PASS
 
 ## Round 2 (fixes after the UI review)
 - Tip: wraps at `--shelf-tip-max` (240 px) and `shelf.js` shifts it inside the viewport (8 px edge, `--tip-shift`); loaf buttons start with `aria-expanded="false"`.
