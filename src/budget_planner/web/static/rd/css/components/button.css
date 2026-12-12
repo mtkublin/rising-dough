@@ -104,12 +104,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   content: "…";
 }
 
-.rd-btn__icon {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-
 /* Link styled as inline text link */
 .rd-link {
   text-decoration: underline;

@@ -1,0 +1,6 @@
+[
+  {"name": "guard", "conclusion": "success"},
+  {"name": "upgrade drill (release image) / image", "conclusion": "success"},
+  {"name": "upgrade drill (release image) / smoke", "conclusion": "failure"},
+  {"name": "tf-apply-prod", "conclusion": "skipped"}
+]

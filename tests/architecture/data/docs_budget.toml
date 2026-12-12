@@ -154,5 +154,11 @@ claude_md_words = 2131
 # 2026-12-12 T-GS15b: +134 words (measured 58789), UI review section and re-verified findings
 # 2026-12-12 T-GS15b: -76 words (measured 58713), UI re-review compacted the record
 # 2026-12-12 T-MT75 merge feat/starter (T-GS15): measured 58589
+# 2026-12-12 T-MT77: +417 words (measured 59006), dead-CSS audit record
+# 2026-12-12 T-MT77 UI review: +196 words (measured 59202), ## UI review in the dead-CSS record
 # 2026-12-12 T-GS15b merge feat/starter: measured 59254
-searchable_docs_words = 59254
+# 2026-12-12 T-MT77 merge feat/starter (T-GS15b): measured 59915, dead-CSS record incl. UI review and drawer A/B
+# 2026-12-12 T-MT73: +585 words (measured 67553), feedback-triage runbook (ADR-0184), its runbooks README row, issue-taxonomy and guards rows
+# 2026-12-12 T-SYNC1 merge origin/main into feat/starter: measured 59839
+# 2026-12-12 T-MT77 merge feat/starter d756b2a0: 59839 + 661 (dead-CSS record), measured 60500
+searchable_docs_words = 60500

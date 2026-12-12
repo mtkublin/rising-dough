@@ -79,12 +79,6 @@
   cursor: not-allowed;
 }
 
-.rd-menu__note {
-  padding: 0 var(--space-4) var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--color-ink-muted);
-}
-
 .rd-menu__cancel {
   justify-content: center;
   margin-top: var(--space-2);
