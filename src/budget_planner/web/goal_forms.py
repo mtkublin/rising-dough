@@ -16,9 +16,10 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from budget_planner.config import Settings
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account, currency_error
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goals import GoalAllocation, GoalKind
+from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
 from budget_planner.domain.money import format_major, format_money, parse_amount_minor
 from budget_planner.services import (
     accounts as accounts_service,
@@ -30,7 +31,7 @@ from budget_planner.web.dialogs import dialog_response, invalid_dialog_response,
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
-from budget_planner.web.paths import RESTORE_SEGMENT
+from budget_planner.web.paths import GOALS_PATH, RESTORE_SEGMENT
 from budget_planner.web.rendering import render_context
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
@@ -133,20 +134,117 @@ def saved_goal_response(
     return response
 
 
+def _swatches(current: str) -> tuple[str, ...]:
+    """The category dialog's presets (ADR-0048), plus the goal's own preset when it is another."""
+    names = category_colors.FORM_SWATCH_NAMES
+    known = {preset.name for preset in category_colors.PRESETS}
+    return (*names, current) if current in known and current not in names else names
+
+
+def goal_currency(kind: str, currency: str, base: str) -> str:
+    """The goal's currency: net worth is always in the base currency (G1.1), else as typed."""
+    if kind.strip() == GoalKind.NET_WORTH:
+        return base
+    return currency.strip() or base
+
+
+def dialog_context(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int | None,
+    values: dict[str, str],
+    *,
+    today: date,
+    settings: Settings,
+) -> dict[str, object]:
+    """Context of ``goal-form.html``: new when ``goal_id`` is None, else the owned goal's edit."""
+    goal = goals_service.owned_goal(conn, user_id, goal_id) if goal_id is not None else None
+    base = settings.base_currency
+    now = goals_service.fortune_today(conn, user_id, base, today, settings)
+    return {
+        "goal_id": goal_id,
+        "goal": goal,
+        "values": values,
+        "title": f"edit \u00b7 {goal.name}" if goal else "new goal",
+        "action": f"{GOALS_PATH}/{goal_id}" if goal else GOALS_PATH,
+        "net_worth": values.get("kind") == str(GoalKind.NET_WORTH),
+        "kind_locked": goal is not None and goals_service.has_allocations(conn, user_id, goal.id),
+        "net_worth_today": format_major(now, base, grouped=True) if now is not None else "",
+        "base_currency": base,
+        "swatches": _swatches(values.get("color", "")),
+        "errors": {},
+    }
+
+
+def goal_new_dialog(
+    request: Request, conn: sqlite3.Connection, user_id: int, *, today: date, settings: Settings
+) -> Response:
+    """Open the new-goal dialog: an envelope in the base currency."""
+    values = {"kind": str(GoalKind.ENVELOPE), "currency": settings.base_currency}
+    context = dialog_context(conn, user_id, None, values, today=today, settings=settings)
+    return dialog_response(request, GOAL_FORM, context)
+
+
+def edit_values(goal: Goal) -> dict[str, str]:
+    """The edit dialog's prefilled strings (the target as typed major units)."""
+    return {
+        "kind": str(goal.kind),
+        "name": goal.name,
+        "target_amount": format_major(goal.target_amount, goal.currency, grouped=True),
+        "currency": goal.currency,
+        "deadline": goal.deadline.isoformat() if goal.deadline else "",
+        "color": goal.color or "",
+        "note": goal.note or "",
+    }
+
+
+def goal_edit_dialog(
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    *,
+    today: date,
+    settings: Settings,
+) -> Response:
+    """Open the edit dialog of an owned goal (``NotFoundError`` otherwise)."""
+    goal = goals_service.owned_goal(conn, user_id, goal_id)
+    context = dialog_context(
+        conn, user_id, goal_id, edit_values(goal), today=today, settings=settings
+    )
+    return dialog_response(request, GOAL_FORM, context)
+
+
 def goal_form_error(
-    request: Request, parsed: ParsedGoal, errors: dict[str, str], goal_id: int | None
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    parsed: ParsedGoal,
+    *,
+    errors: dict[str, str],
+    goal_id: int | None,
+    today: date,
+    settings: Settings,
 ) -> Response:
     """422 with the goal dialog re-rendered and the typed values kept."""
-    return invalid_dialog_response(
-        request, GOAL_FORM, {"goal_id": goal_id, "values": parsed.values}, errors
-    )
+    context = dialog_context(conn, user_id, goal_id, parsed.values, today=today, settings=settings)
+    return invalid_dialog_response(request, GOAL_FORM, context, errors)
 
 
 def create_from_form(
-    request: Request, conn: sqlite3.Connection, user_id: int, parsed: ParsedGoal, today: date
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    parsed: ParsedGoal,
+    *,
+    today: date,
+    settings: Settings,
 ) -> Response:
-    """Create the goal from a parsed form, or answer with the dialog and its errors."""
-    errors = parsed.errors
+    """Create the goal from a parsed form, or answer with the dialog and its errors.
+
+    A parse error does not hide the service's: both show on the first submit.
+    """
+    errors = dict(parsed.errors)
     if parsed.kind is not None and not errors:
         try:
             goal = goals_service.create_goal(
@@ -160,12 +258,28 @@ def create_from_form(
                 color=parsed.color,
                 note=parsed.note,
                 today=today,
+                settings=settings,
             )
         except ValidationError as exc:
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} created")
-    return goal_form_error(request, parsed, errors, None)
+    elif parsed.kind is not None:
+        found = goals_service.check_goal_fields(
+            conn,
+            user_id,
+            kind=parsed.kind,
+            name=parsed.name,
+            target_amount=parsed.target_amount,
+            currency=parsed.currency,
+            deadline=parsed.deadline,
+            today=today,
+            settings=settings,
+        )
+        errors = {**found, **errors}
+    return goal_form_error(
+        request, conn, user_id, parsed, errors=errors, goal_id=None, today=today, settings=settings
+    )
 
 
 def edit_from_form(
@@ -176,9 +290,20 @@ def edit_from_form(
     parsed: ParsedGoal,
     *,
     today: date,
+    settings: Settings,
+    posted_kind: str = "",
 ) -> Response:
-    """Edit the goal from a parsed form, or answer with the dialog and its errors."""
-    errors = parsed.errors
+    """Edit the goal from a parsed form, or answer with the dialog and its errors.
+
+    With money set aside the kind is fixed: a posted kind that differs from the goal's is a 422.
+    """
+    errors = dict(parsed.errors)
+    if (
+        posted_kind.strip()
+        and posted_kind.strip() != parsed.values["kind"]
+        and goals_service.has_allocations(conn, user_id, goal_id)
+    ):
+        errors["kind"] = "Kind cannot be changed once money is set aside"
     if not errors:
         try:
             goal = goals_service.edit_goal(
@@ -191,12 +316,22 @@ def edit_from_form(
                 color=parsed.color,
                 note=parsed.note,
                 today=today,
+                settings=settings,
             )
         except ValidationError as exc:
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} saved")
-    return goal_form_error(request, parsed, errors, goal_id)
+    return goal_form_error(
+        request,
+        conn,
+        user_id,
+        parsed,
+        errors=errors,
+        goal_id=goal_id,
+        today=today,
+        settings=settings,
+    )
 
 
 def parse_order(raw: str) -> list[int] | None:
@@ -366,13 +501,15 @@ def deleted_allocation_toast(
     money = format_money(abs(allocation.amount), ccy) if account else ""
     message = f"{kind} deleted \u00b7 {sign}{money}, {name}."
     return message, _success_toast(
-        message, undo_url=f"/goals/allocations/{allocation.id}/{RESTORE_SEGMENT}"
+        message, undo_url=f"{GOALS_PATH}/allocations/{allocation.id}/{RESTORE_SEGMENT}"
     )
 
 
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
-    return _success_toast(message, action_url=f"/goals/{goal_id}/allocate", action_label="allocate")
+    return _success_toast(
+        message, action_url=f"{GOALS_PATH}/{goal_id}/allocate", action_label="allocate"
+    )
 
 
 def _goal_context(

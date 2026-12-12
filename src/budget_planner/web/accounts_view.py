@@ -27,7 +27,13 @@ from budget_planner.services.account_planned import AccountPlanned
 from budget_planner.services.accounts import AccountGoalFigures
 from budget_planner.services.balance import sparkline_points
 from budget_planner.web.ledger_upcoming_view import upcoming_url
-from budget_planner.web.paths import DELETE_PATH, EDIT_PATH, GOALS_TAB_URL, PLAN_RULES_PATH
+from budget_planner.web.paths import (
+    DELETE_PATH,
+    EDIT_PATH,
+    GOALS_PATH,
+    GOALS_TAB_URL,
+    PLAN_RULES_PATH,
+)
 from budget_planner.web.view_models import ROW_BAR_CELLS, BarSpans, HeroFit, bar_spans, hero_fit
 
 _FULL_BAR_PCT = 100
@@ -196,7 +202,7 @@ class OverNotice:
 def _goal_href(figures: AccountGoalFigures, goal_ids: Mapping[str, int]) -> str:
     """The one goal's page, else the goals tab (many goals, or a goal not found by name)."""
     if len(figures.goal_names) == 1 and figures.goal_names[0] in goal_ids:
-        return f"/goals/{goal_ids[figures.goal_names[0]]}"
+        return f"{GOALS_PATH}/{goal_ids[figures.goal_names[0]]}"
     return GOALS_TAB_URL
 
 

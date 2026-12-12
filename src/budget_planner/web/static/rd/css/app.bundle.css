@@ -6688,6 +6688,23 @@ form.htmx-request .rd-btn[type="submit"]::after {
   --cat: var(--goal-red);
 }
 
+/* The category presets with no goal name of their own take the goal token of the same hue (ADR-0048) */
+[data-goal-color="tangerine"] {
+  --cat: var(--goal-orange);
+}
+
+[data-goal-color="leaf"] {
+  --cat: var(--goal-lime);
+}
+
+[data-goal-color="jade"] {
+  --cat: var(--goal-teal);
+}
+
+[data-goal-color="magenta"] {
+  --cat: var(--goal-pink);
+}
+
 [data-goal-color="default"] {
   --cat: var(--color-ink-muted);
 }
@@ -7190,6 +7207,17 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-gswatch[aria-pressed="true"] {
   border: 0;
   box-shadow: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink);
+}
+
+.rd-gcolour__preview .rd-goal-tag {
+  min-width: 0;
+}
+
+.rd-goal-tag__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rd-gcolour__preview {
