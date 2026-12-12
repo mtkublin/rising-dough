@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from budget_planner.web.http_headers import (
     HTML_MEDIA_TYPE,
     HX_CURRENT_URL,
+    HX_REDIRECT,
     HX_RESWAP,
     JSON_MEDIA_TYPE,
 )
@@ -93,6 +94,16 @@ def refresh_unless_on(request: Request, response: Response, path_prefix: str) ->
     for stale in _OFF_LEDGER_STALE:
         payload[str(stale)] = True
     response.headers[HX_TRIGGER] = json.dumps(payload)
+
+
+def redirect_headers_from(request: Request, path_prefix: str, url: str) -> dict[str, str]:
+    """``HX-Redirect`` to ``url`` when the request came from a page under ``path_prefix``.
+
+    For a write whose own page is gone. The page is read from ``HX-Current-URL``; else ``{}``.
+    """
+    current = urlparse(request.headers.get(HX_CURRENT_URL, "")).path
+    on_page = current == path_prefix or current.startswith(path_prefix + "/")
+    return {HX_REDIRECT: url} if on_page else {}
 
 
 def wants_json(request: Request) -> bool:
