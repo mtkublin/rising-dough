@@ -141,4 +141,5 @@ claude_md_words = 2131
 # 2026-12-12 T-GS09: +45 words (measured 72847), Today estimate wording note in the goals-release record
 # 2026-12-12 v3.7.0 release bookkeeping: +43 words (measured 72890), v3.7.0 changelog line
 # 2026-12-12 v3.7.0 pre-release audit drop: -5922 words (measured 66968), five 2026-12-11 audit records deleted (test_audit_records_current: they predate the v3.7.0 line); the 2026-12-12 goals records stay
-searchable_docs_words = 66968
+# 2026-12-12 T-GS-scribe: -10532 words (measured 56436), thirteen released 2026-12-12 goals audit records deleted (v3.7.1 shipped them)
+searchable_docs_words = 56436
