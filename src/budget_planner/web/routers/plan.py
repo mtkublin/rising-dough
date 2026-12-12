@@ -46,6 +46,11 @@ from budget_planner.web.deps import (
 )
 from budget_planner.web.dialogs import dialog_response, saved_response
 from budget_planner.web.errors import not_found_response
+from budget_planner.web.goal_allocation_edit import (
+    edit_dialog,
+    edit_from_allocation_form,
+    edit_preview_response,
+)
 from budget_planner.web.goal_allocation_view import preview_response
 from budget_planner.web.goal_forms import (
     GOAL_ALLOCATE,
@@ -56,8 +61,6 @@ from budget_planner.web.goal_forms import (
     allocation_dialog,
     create_from_form,
     delete_allocation_response,
-    edit_dialog,
-    edit_from_allocation_form,
     edit_from_form,
     goal_currency,
     goal_edit_dialog,
@@ -613,13 +616,30 @@ def edit_allocation_form(
     allocation_id: int,
     request: Request,
     *,
+    amount: str | None = None,
+    use: str = "",
+    op_date: str = "",
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
     today: date = Depends(get_today),
 ) -> Response:
+    """The edit dialog; with ``amount`` it is the live result-line fragment instead."""
     try:
-        return edit_dialog(request, conn, user_id, allocation_id, today=today, settings=settings)
+        if amount is not None:
+            return edit_preview_response(
+                request, conn, user_id, allocation_id, amount=amount, today=today, settings=settings
+            )
+        return edit_dialog(
+            request,
+            conn,
+            user_id,
+            allocation_id,
+            today=today,
+            settings=settings,
+            use=use,
+            op_date=op_date,
+        )
     except NotFoundError:
         return not_found_response(request, "allocation", allocation_id)
 

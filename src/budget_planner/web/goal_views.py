@@ -22,7 +22,7 @@ from budget_planner.services.goal_views import (
     HistoryEntry,
 )
 from budget_planner.web import goal_charts, view_models
-from budget_planner.web.paths import GOALS_PATH
+from budget_planner.web.paths import ALLOCATIONS_PATH, GOALS_PATH
 
 BAR_CELLS = 10
 ORDER_URL = f"{GOALS_PATH}/order"
@@ -618,7 +618,7 @@ def _detail_networth(detail: GoalDetail, today: date) -> NetWorthPanel:
 
 
 def _detail_entry_url(entry_id: int, action: str) -> str:
-    return f"{GOALS_PATH}/allocations/{entry_id}/{action}"
+    return f"{ALLOCATIONS_PATH}/{entry_id}/{action}"
 
 
 def _detail_history_row(entry: HistoryEntry, goal_ccy: str) -> HistoryRow:
@@ -637,7 +637,7 @@ def _detail_history_row(entry: HistoryEntry, goal_ccy: str) -> HistoryRow:
             format_figure(entry.amount_goal_ccy, goal_ccy), entry.currency != goal_ccy
         ),
         menu_id=f"goal-alloc-menu-{entry.id}",
-        menu_title=f"{amount} {entry.currency}",
+        menu_title=(f"{amount} {entry.currency}{_NOTE_SEP}{'allocate' if allocate else 'release'}"),
         menu_sub=f"{when}{_NOTE_SEP}{entry.account_name}",
         menu_items=(
             {"label": "edit", "hx_get": edit_url, "href": edit_url},

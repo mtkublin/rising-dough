@@ -1,0 +1,84 @@
+{# fragment: dialogs/goal-allocation-edit (T-GS28, ADR-0107; handoff goals-starter pages/goals/allocation-edit, allocation-edit--error)
+   The edit dialog of one allocation event: the event and the account are fixed (read-only), amount and date change.
+   Context (web.goal_allocation_edit): title, action, preview_url (the live line route), event_label, account_label,
+   account (name), account_aside ("X free or held with this row"), unit (currency), values (amount, op_date), errors, quick
+   (the quick fix: label, url), line (the live result line), field_count / field_errors (422).
+   The amount input fetches the live line from GET preview_url with amount=. An over-limit save is a 422 with the error, the
+   quick fix (save stays enabled: the server re-validates). No arithmetic: every figure is a string from the service. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-goal-allocation-edit",
+  title,
+  action=action,
+  hx_post=action,
+  form_id="allocation-form",
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(()),
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save changes ]"}]
+) %}
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+  <div class="rd-gfield">
+    <label class="rd-gfield__label" for="field-event">event</label>
+    <span class="rd-gfield__control">
+      <input id="field-event"
+             value="{{ event_label }}"
+             readonly
+             aria-readonly="true">
+      <span class="rd-gfield__aside">fixed</span>
+    </span>
+  </div>
+  <div class="rd-gfield">
+    <label class="rd-gfield__label" for="field-account">{{ account_label }}</label>
+    <span class="rd-gfield__control rd-gfield__control--stack">
+      <input id="field-account"
+             value="{{ account.name }}"
+             readonly
+             aria-readonly="true">
+      <span class="rd-gfield__aside">{{ account_aside }}</span>
+    </span>
+  </div>
+  <div class="rd-gfields">
+    <div class="rd-gfield rd-gfield__right{% if errors.amount|default(none) %} rd-gfield--invalid{% endif %}">
+      <label class="rd-gfield__label" for="field-amount">amount<span id="allocation-unit"> · {{ unit }}</span></label>
+      <span class="rd-gfield__control">
+        <input id="field-amount"
+               name="amount"
+               type="text"
+               inputmode="decimal"
+               autocomplete="off"
+               value="{{ values.amount|default('') }}"
+               required
+               hx-get="{{ preview_url }}"
+               hx-trigger="input changed delay:300ms"
+               hx-target="#allocation-result"
+               hx-swap="innerHTML"
+               {% if errors.amount|default(none) %}aria-invalid="true" aria-describedby="field-amount-error"{% endif %}>
+      </span>
+      {% if errors.amount|default(none) %}<p class="rd-gfield__error"
+   id="field-amount-error">▲ {{ errors.amount }}.</p>{% endif %}
+    </div>
+    <div class="rd-gfield{% if errors.op_date|default(none) %} rd-gfield--invalid{% endif %}">
+      <label class="rd-gfield__label" for="field-op_date">date</label>
+      <span class="rd-gfield__control">
+        <input id="field-op_date"
+               name="op_date"
+               type="date"
+               autocomplete="off"
+               value="{{ values.op_date|default('') }}"
+               {% if errors.op_date|default(none) %}aria-invalid="true" aria-describedby="field-op_date-error"{% endif %}>
+      </span>
+      {% if errors.op_date|default(none) %}<p class="rd-gfield__error"
+   id="field-op_date-error">▲ {{ errors.op_date }}.</p>{% endif %}
+    </div>
+  </div>
+  {% if quick|default(none) %}
+    <div class="rd-actions">
+      <button type="button"
+              class="rd-btn"
+              hx-get="{{ quick.url }}"
+              hx-target="#modal-root"
+              hx-swap="innerHTML">{{ quick.label }}</button>
+    </div>
+  {% endif %}
+  <p class="rd-body" id="allocation-result" aria-live="polite">{% include "fragments/goals/allocation-line.html" %}</p>
+{% endcall %}
