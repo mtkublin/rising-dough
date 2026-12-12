@@ -117,5 +117,5 @@ claude_md_words = 2131
 # 2026-12-11 T-FB34: +422 words (measured 62192), docs/audits/2026-12-11-snapshot-stylesheets.md (G31 record + UI review, deleted at release)
 # 2026-12-11 T-FB35: +129 words (measured 62321), T-FB35 addendum in the snapshot-stylesheets audit record
 # 2026-12-12 T-GS06: +633 words, docs/audits/2026-12-12-goals-css.md incl. UI review (required by G31, deleted at release)
-# 2026-12-12 T-GS06c: +1146 words, docs/audits/2026-12-12-goals-tab.md incl. design deviations, round 3 and UI review round 2 (required by G31, deleted at release)
-searchable_docs_words = 64100
+# 2026-12-12 T-GS06c: +987 words, docs/audits/2026-12-12-goals-tab.md incl. design deviations and UI review round 3 (required by G31, deleted at release)
+searchable_docs_words = 63941
