@@ -133,17 +133,23 @@ def test_drill_run_without_drill_job_has_empty_conclusion() -> None:
     assert col.health({"drill": run})["items"][2]["conclusion"] is None
 
 
-OLD = '[[entry]]\npath = "a"\n\n[[entry]]\npath = "b"\n\n[[permanent]]\npath = "c"\n'
-NEW = 'guard = "g"\n\n[[entry]]\npath = "a"\n\n[[framework]]\npath = "d"\n'
+OLD = (
+    '[[entry]]\npath = "a"\ncount = 3\n\n[[entry]]\npath = "b"\ncount = 1\n\n'
+    '[[permanent]]\npath = "c"\ncount = 9\nreason = "kept"\n'
+)
+NEW = (
+    'guard = "g"\n\n[[entry]]\npath = "a"\ncount = 5\n\n'
+    '[[framework]]\npath = "d"\ncount = 7\nreason = "fw"\n'
+)
 
 
-def test_guard_debt_counts_only_burn_down_entries_and_delta() -> None:
+def test_guard_debt_sums_entry_counts_and_delta() -> None:
     now, before = col.allowlist_entries([OLD, NEW]), col.allowlist_entries([OLD])
-    assert (now, before) == (3, 2)
+    assert (now, before) == (9, 4)  # permanent and framework rows are not debt
     assert col.guard_debt(now, before, REPO) == {
         "items": {
-            "entries": 3,
-            "delta_7d": 1,
+            "entries": 9,
+            "delta_7d": 5,
             "url": "https://github.com/mtkublin/rising-dough/tree/main/tests/architecture/allowlists",
         }
     }

@@ -242,8 +242,11 @@ def drill_run(run: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]]) -> dict
 
 
 def allowlist_entries(texts: Sequence[str]) -> int:
-    """Burn-down ``[[entry]]`` tables over allowlist TOML texts (permanent/framework excluded)."""
-    return sum(len(tomllib.loads(t).get("entry", [])) for t in texts)
+    """Burn-down debt over allowlist TOML texts, as ``_ratchet.burn_down_count``.
+
+    Sum of each ``[[entry]]`` table's ``count``; permanent/framework rows are excluded.
+    """
+    return sum(int(e["count"]) for t in texts for e in tomllib.loads(t).get("entry", []))
 
 
 def guard_debt(now: int, before: int | None, repo: str) -> dict[str, Any]:
