@@ -150,6 +150,7 @@ def test_tab_is_current_and_the_tab_set_is_complete(
         "year",
         "rules",
         "forecast",
+        "goals",
         "analytics",
     ]
     assert _html.resolve_one(page, plan_budget.tab("rules"))["aria-current"] == "page"
