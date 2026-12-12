@@ -1586,3 +1586,10 @@
     display: none;
   }
 }
+
+/* Allocate and release dialogs (T-GS06f): on a phone amount and date stack, so the date is not clipped */
+@media (width < 48rem) {
+  #allocation-form .rd-gfields > .rd-gfield {
+    flex: 1 1 100%;
+  }
+}

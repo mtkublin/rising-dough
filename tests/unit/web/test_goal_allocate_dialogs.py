@@ -221,7 +221,7 @@ def test_allocate_saves_the_event_in_the_account_currency(
     assert "Allocated 300.00 EUR to Emergency fund from Revolut" in _html.page_text(r.text)
 
 
-def test_amount_above_free_is_422_with_the_error_the_quick_fix_and_a_disabled_submit(
+def test_amount_above_free_is_422_with_the_error_and_the_quick_fix(
     client: TestClient, db: sqlite3.Connection, seeded: _Seed
 ) -> None:
     before = _event_rows(db)
@@ -241,7 +241,7 @@ def test_amount_above_free_is_422_with_the_error_the_quick_fix_and_a_disabled_su
         f"/goals/{seeded['laptop']}/allocate?account_id={seeded['mbank']}&use=3%2C800.00"
         "&op_date=2026-11-21"
     )
-    assert _html.resolve_one(r.text, SUBMIT_ALLOCATE).has_attr("disabled")
+    assert not _html.resolve_one(r.text, SUBMIT_ALLOCATE).has_attr("disabled")
     assert _form(r.text)["amount"] == "10,000.00"
     assert _event_rows(db) == before
 
@@ -330,7 +330,7 @@ def test_release_saves_a_negative_event(
     assert "Released 1,300.00 PLN from Vacation to mBank Savings" in _html.page_text(r.text)
 
 
-def test_release_above_held_is_422_with_the_spec_error_quick_fix_and_disabled_submit(
+def test_release_above_held_is_422_with_the_spec_error_and_quick_fix(
     client: TestClient, db: sqlite3.Connection, seeded: _Seed
 ) -> None:
     before = _event_rows(db)
@@ -344,7 +344,7 @@ def test_release_above_held_is_422_with_the_spec_error_quick_fix_and_disabled_su
         "field-amount-error": "▲ Only 5,000.00 PLN is held for Vacation in mBank Savings."
     }
     assert _html.resolve_one(r.text, QUICK).get_text(strip=True) == ("use 5,000.00 · all it holds")
-    assert _html.resolve_one(r.text, SUBMIT_RELEASE).has_attr("disabled")
+    assert not _html.resolve_one(r.text, SUBMIT_RELEASE).has_attr("disabled")
     assert _event_rows(db) == before
 
 
@@ -374,3 +374,41 @@ def test_another_users_goal_or_account_is_a_404_and_writes_nothing(
     options = _options(client.get(f"/goals/{seeded['laptop']}/allocate", headers=HX).text)
     assert not any("Theirs" in o for o in options)
     assert _event_rows(db) == before
+
+
+def test_after_an_over_limit_422_a_valid_amount_saves(
+    client: TestClient, db: sqlite3.Connection, seeded: _Seed
+) -> None:
+    before = _event_rows(db)
+    over = client.post(
+        f"/goals/{seeded['laptop']}/allocate",
+        data={"account_id": str(seeded["mbank"]), "amount": "9,000.00", "op_date": "2026-11-21"},
+        headers=HX,
+    )
+    assert over.status_code == 422
+    assert _event_rows(db) == before
+    form = _form(over.text)
+    assert form["account_id"] == str(seeded["mbank"])
+    again = client.post(
+        f"/goals/{seeded['laptop']}/allocate", data={**form, "amount": "3,800.00"}, headers=HX
+    )
+    assert again.status_code == 200
+    assert _event_rows(db) == [
+        *before,
+        (seeded["laptop"], seeded["mbank"], 380_000, "2026-11-21"),
+    ]
+
+
+def test_release_live_line_shows_the_goal_and_the_account_after(
+    client: TestClient, seeded: _Seed
+) -> None:
+    base = f"/goals/{seeded['vacation']}/release?account_id={seeded['mbank']}"
+    r = client.get(f"{base}&amount=1,300.00", headers=HX)
+    assert r.status_code == 200
+    assert _html.page_text(r.text).startswith(
+        "\u2192 Vacation becomes 3,700.00 of 8,000.00 \u00b7 mBank Savings free goes to 5,100.00"
+    )
+    empty = client.get(f"{base}&amount=", headers=HX)
+    assert "\u2192" not in _html.page_text(empty.text)
+    missing = client.get(f"/goals/{seeded['vacation']}/release?account_id=999&amount=1", headers=HX)
+    assert missing.status_code == 404

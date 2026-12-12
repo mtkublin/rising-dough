@@ -38,7 +38,6 @@ from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
 from budget_planner.web.paths import GOALS_PATH, RESTORE_SEGMENT
-from budget_planner.web.rendering import render_context
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
 GOAL_ARCHIVE = "fragments/dialogs/goal-archive.html"
@@ -46,7 +45,6 @@ GOAL_DELETE = "fragments/dialogs/goal-delete.html"
 GOAL_ALLOCATE = "fragments/dialogs/goal-allocate.html"
 GOAL_RELEASE = "fragments/dialogs/goal-release.html"
 ALLOCATION_EDIT = "fragments/dialogs/goal-allocation-edit.html"
-ALLOCATION_RESULT = "fragments/goals/allocation-result.html"
 
 
 @dataclass(frozen=True)
@@ -747,37 +745,6 @@ def delete_allocation_response(
     )
     message, toast = deleted_allocation_toast(conn, user_id, row)
     return saved_goal_response(request, message, toast=toast)
-
-
-def preview_response(
-    request: Request,
-    conn: sqlite3.Connection,
-    user_id: int,
-    goal_id: int,
-    *,
-    account_id: str,
-    amount: str,
-    today: date,
-    settings: Settings,
-) -> Response:
-    """The live result line for the allocate dialog; empty values until both inputs parse."""
-    parsed_id = parse_int(account_id.strip(), minimum=1)
-    account = accounts_service.find_by_id(conn, user_id, parsed_id) if parsed_id else None
-    if parsed_id is not None and account is None:
-        raise NotFoundError("account", parsed_id)
-    if account is not None and account.is_liability:
-        account = None  # only asset accounts are offered; a liability previews nothing
-    minor = parse_amount_minor(amount, account.currency) if account else None
-    line = None
-    if account is not None and minor:
-        preview = allocations_service.preview_allocation(
-            conn, user_id, goal_id, account.id, minor, settings=settings, today=today
-        )
-        line = view.result_line(conn, preview, settings=settings, today=today)
-    else:
-        goals_service.owned_goal(conn, user_id, goal_id)
-    unit = account.currency if account is not None else ""
-    return render_context(request, ALLOCATION_RESULT, {"line": line, "unit": unit})
 
 
 def restore_allocation_response(

@@ -6,7 +6,7 @@
    amount above the limit), release (true for goal-release.html), verb, field_count / field_errors (422).
    The account select and the amount input fetch the live result line from GET /goals/<id>/allocate (fragments/goals/
    allocation-result.html, which also updates the unit in the amount label out of band). An over-limit save is a 422 with the
-   error, the quick fix link and a disabled submit. No arithmetic: every figure is a string from the service. #}
+   error and the quick fix link (the submit stays enabled; the server re-validates). No arithmetic: every figure is a string from the service. #}
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% call dialog(
   "dlg-goal-" ~ verb,
@@ -16,7 +16,7 @@
   form_id="allocation-form",
   field_count=field_count|default(0),
   field_errors=field_errors|default(()),
-  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ " ~ verb ~ " ]", "disabled": quick|default(none) is not none}]
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ " ~ verb ~ " ]"}]
 ) %}
   <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
   <div class="rd-gfield">
@@ -36,7 +36,7 @@
               required
               hx-get="{{ preview_url }}"
               hx-trigger="change"
-              {% if release|default(false) %}hx-vals='{"amount": ""}'{% else %}hx-include="#field-amount"{% endif %}
+              hx-include="#field-amount"
               hx-target="#allocation-result"
               hx-swap="innerHTML"
               {% if errors.account|default(none) %}aria-invalid="true" aria-describedby="field-account-error"{% endif %}>
@@ -60,7 +60,11 @@
                autocomplete="off"
                value="{{ values.amount|default('') }}"
                required
-               {% if not release|default(false) %}hx-get="{{ preview_url }}" hx-trigger="input changed delay:300ms" hx-include="#field-account" hx-target="#allocation-result" hx-swap="innerHTML"{% endif %}
+               hx-get="{{ preview_url }}"
+               hx-trigger="input changed delay:300ms"
+               hx-include="#field-account"
+               hx-target="#allocation-result"
+               hx-swap="innerHTML"
                {% if errors.amount|default(none) %}aria-invalid="true" aria-describedby="field-amount-error"{% endif %}>
       </span>
       {% if errors.amount|default(none) %}<p class="rd-gfield__error"

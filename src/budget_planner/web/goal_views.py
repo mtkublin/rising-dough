@@ -402,7 +402,7 @@ class GoalDetailPage:
     history: tuple[HistoryRow, ...]
 
 
-def _detail_rate(rate: Decimal) -> str:
+def rate_text(rate: Decimal) -> str:
     """``4.30``: four decimals at most, two at least."""
     whole, _, frac = format(rate, ".4f").partition(".")
     return f"{whole}.{frac.rstrip('0').ljust(2, '0')}"
@@ -454,7 +454,7 @@ def _detail_held(shares: tuple[AccountShare, ...], goal_ccy: str) -> tuple[HeldR
             in_goal=_detail_approx(
                 format_figure(share.amount_goal_ccy, goal_ccy), share.currency != goal_ccy
             ),
-            rate_note=f"at {_detail_rate(share.rate)} today" if share.rate else "",
+            rate_note=f"at {rate_text(share.rate)} today" if share.rate else "",
         )
         for share in shares
     )

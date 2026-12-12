@@ -44,6 +44,7 @@ from budget_planner.web.deps import (
 )
 from budget_planner.web.dialogs import dialog_response, saved_response
 from budget_planner.web.errors import not_found_response
+from budget_planner.web.goal_allocation_view import preview_response
 from budget_planner.web.goal_forms import (
     GOAL_ALLOCATE,
     GOAL_ARCHIVE,
@@ -61,7 +62,6 @@ from budget_planner.web.goal_forms import (
     goal_new_dialog,
     parse_goal_form,
     parse_order,
-    preview_response,
     restore_allocation_response,
     saved_goal_response,
     unarchive_toast,
@@ -534,6 +534,7 @@ def release_form(
     request: Request,
     *,
     account_id: str = "",
+    amount: str | None = None,
     use: str = "",
     op_date: str = "",
     conn: sqlite3.Connection = Depends(get_db),
@@ -542,6 +543,18 @@ def release_form(
     today: date = Depends(get_today),
 ) -> Response:
     try:
+        if amount is not None:
+            return preview_response(
+                request,
+                conn,
+                user_id,
+                goal_id,
+                account_id=account_id,
+                amount=amount,
+                today=today,
+                settings=settings,
+                release=True,
+            )
         return allocation_dialog(
             request,
             conn,
