@@ -24,13 +24,13 @@ from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX, audit_ops
 from tests.ui_map import _html
-from tests.ui_map.locator import by_id
+from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
-# Each entry MUST be deleted by the UI item that lands the real template (goal-allocate,
-# goal-release, goal-allocation-edit and the result line), so a missing template can never hide
-# behind a stub.
+# Each entry MUST be deleted by the UI item that lands the real template (goal-allocation-edit
+# is the one left; goal-allocate, goal-release and the result line landed with T-GS06f), so a
+# missing template can never hide behind a stub.
 _DIALOG = (
     '<p id="stub-goal-id">{{ goal_id|default("") }}</p>'
     '<p id="stub-goal">{{ detail.view.goal.name|default("") }}</p>'
@@ -43,15 +43,7 @@ _DIALOG = (
     '<p id="alloc-error-{{ n }}">{{ label }}: {{ msg }}</p>{% endfor %}'
 )
 _STUBS = {
-    "fragments/dialogs/goal-allocate.html": _DIALOG,
-    "fragments/dialogs/goal-release.html": _DIALOG,
     "fragments/dialogs/goal-allocation-edit.html": _DIALOG,
-    "fragments/goals/allocation-result.html": (
-        '{% if preview %}<p id="stub-result">{{ preview.goal_name }}|{{ preview.progress_after }}|'
-        "{{ preview.target }}|{{ preview.reached_after }}|{{ preview.free_after }}|"
-        "{{ preview.amount_goal_ccy }}</p>"
-        '{% else %}<p id="stub-empty">none</p>{% endif %}'
-    ),
 }
 GOAL_ID = by_id("stub-goal-id")
 GOAL_NAME = by_id("stub-goal")
@@ -59,8 +51,8 @@ ACCOUNTS = by_id("stub-accounts")
 VALUES_AMOUNT = by_id("stub-values-amount")
 VALUES_DATE = by_id("stub-values-date")
 LIMIT = by_id("stub-limit")
-RESULT = by_id("stub-result")
-EMPTY = by_id("stub-empty")
+FORM = by_id("allocation-form")
+ACCOUNT_SELECT = by_id("field-account")
 
 
 @pytest.fixture
@@ -119,6 +111,13 @@ def _triggers(response: object) -> dict[str, object]:
     return json.loads(raw) if raw else {}
 
 
+def _submitted(html: str) -> dict[str, str]:
+    """Name/value pairs of the rendered allocate or release form, without the CSRF token."""
+    fields = dict(_html.submitted_fields(_html.form_of(html, FORM)))
+    fields.pop("_csrf_token")
+    return fields
+
+
 def _form(account_id: int, amount: str, op_date: str = "2026-12-01") -> dict[str, str]:
     return {"account_id": str(account_id), "amount": amount, "op_date": op_date}
 
@@ -148,9 +147,13 @@ def test_allocate_dialog_lists_asset_accounts_with_their_free_balance(
     r = stubbed.get(f"/goals/{gid}/allocate", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.text_of(r.text, GOAL_ID).strip() == str(gid)
-    assert _html.text_of(r.text, GOAL_NAME).strip() == "Vacation"
-    assert _html.text_of(r.text, ACCOUNTS).strip() == "Revolut=140000;"
+    options = _html.resolve_one(r.text, ACCOUNT_SELECT).find_all("option")
+    assert [" ".join(o.get_text().split()) for o in options] == [
+        "choose an account",
+        "Revolut \u00b7 1,400.00 EUR free",
+    ]
+    assert _html.form_of(r.text, FORM).get("action") == f"/goals/{gid}/allocate"
+    assert _html.exists(r.text, role("dialog", "allocate \u00b7 Vacation"))
 
 
 @covers("POST /goals/{goal_id}/allocate")
@@ -173,8 +176,10 @@ def test_allocate_above_free_is_422_with_the_free_amount_and_writes_nothing(
     gid, acct = _goal(db), _account(db, "Revolut", 140_000)
     r = stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "1500.00"), headers=HX)
     assert r.status_code == 422
-    assert "Only 1,400.00 EUR is free in Revolut" in r.text
-    assert _html.text_of(r.text, VALUES_AMOUNT).strip() == "1500.00"
+    assert _html.error_lines(r.text) == {
+        "field-amount-error": "\u25b2 Only 1,400.00 EUR is free in Revolut."
+    }
+    assert _submitted(r.text)["amount"] == "1500.00"
     assert _count(db) == 0
     assert audit_ops(_migrated, "goal_allocation") == []
 
@@ -186,7 +191,9 @@ def test_allocate_from_a_liability_is_422(
     gid, card = _goal(db), _account(db, "Card", 50_000, liability=True)
     r = stubbed.post(f"/goals/{gid}/allocate", data=_form(card, "10.00"), headers=HX)
     assert r.status_code == 422
-    assert "Only asset accounts can be allocated from" in r.text
+    assert _html.error_lines(r.text) == {
+        "field-account-error": "\u25b2 Only asset accounts can be allocated from."
+    }
     assert _count(db) == 0
     assert audit_ops(_migrated, "goal_allocation") == []
 
@@ -206,8 +213,8 @@ def test_allocate_with_bad_input_is_422_and_keeps_the_values(
     gid, acct = _goal(db), _account(db)
     r = stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, amount, op_date), headers=HX)
     assert r.status_code == 422
-    assert message in r.text
-    assert _html.text_of(r.text, VALUES_AMOUNT).strip() == amount
+    assert list(_html.error_lines(r.text).values()) == [f"\u25b2 {message}."]
+    assert _submitted(r.text)["amount"] == amount
     assert _count(db) == 0
 
 
@@ -216,7 +223,7 @@ def test_allocate_without_an_account_is_422(stubbed: TestClient, db: sqlite3.Con
     gid = _goal(db)
     r = stubbed.post(f"/goals/{gid}/allocate", data={"amount": "1.00"}, headers=HX)
     assert r.status_code == 422
-    assert "Choose an account" in r.text
+    assert _html.error_lines(r.text) == {"field-account-error": "\u25b2 Choose an account."}
     assert _count(db) == 0
 
 
@@ -246,8 +253,9 @@ def test_preview_returns_the_service_values_and_writes_nothing(
     gid, acct = _goal(db), _account(db, "Revolut", 140_000, currency="PLN")
     r = stubbed.get(f"/goals/{gid}/allocate?account_id={acct}&amount=300.00", headers=HX)
     assert r.status_code == 200
-    # goal, progress after, target, reached after, free after, amount in goal currency
-    assert _html.text_of(r.text, RESULT).strip() == "Vacation|30000|800000|False|110000|30000"
+    assert _html.page_text(r.text).startswith(
+        "\u2192 Vacation becomes 300.00 of 8,000.00 \u00b7 1,100.00 stays free"
+    )
     assert _count(db) == 0
     assert audit_ops(_migrated, "goal_allocation") == []
 
@@ -259,7 +267,7 @@ def test_preview_without_a_parsable_amount_is_an_empty_line(
     gid, acct = _goal(db), _account(db)
     r = stubbed.get(f"/goals/{gid}/allocate?account_id={acct}&amount=", headers=HX)
     assert r.status_code == 200
-    assert _html.text_of(r.text, EMPTY).strip() == "none"
+    assert "\u2192" not in _html.page_text(r.text)
 
 
 @covers("GET /goals/{goal_id}/allocate")
@@ -283,7 +291,7 @@ def test_release_dialog_renders_the_goal(stubbed: TestClient, db: sqlite3.Connec
     r = stubbed.get(f"/goals/{gid}/release", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.text_of(r.text, GOAL_NAME).strip() == "Vacation"
+    assert _html.exists(r.text, role("dialog", "release \u00b7 Vacation"))
 
 
 @covers("POST /goals/{goal_id}/allocate", "POST /goals/{goal_id}/release")
@@ -306,7 +314,9 @@ def test_release_above_the_allocation_is_422_and_writes_nothing(
     stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "300.00"), headers=HX)
     r = stubbed.post(f"/goals/{gid}/release", data=_form(acct, "300.01"), headers=HX)
     assert r.status_code == 422
-    assert "Only 300.00 EUR is held for Vacation in Revolut" in r.text
+    assert _html.error_lines(r.text) == {
+        "field-amount-error": "\u25b2 Only 300.00 EUR is held for Vacation in Revolut."
+    }
     assert _rows(db) == [(gid, acct, 30_000, "2026-12-01")]
     assert audit_ops(_migrated, "goal_allocation") == [("create", 1)]
 

@@ -462,6 +462,8 @@ def allocate_form(
     *,
     account_id: str = "",
     amount: str | None = None,
+    use: str = "",
+    op_date: str = "",
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
@@ -489,6 +491,8 @@ def allocate_form(
             today=today,
             settings=settings,
             account_id=account_id,
+            amount=use,
+            op_date=op_date,
         )
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
@@ -530,6 +534,8 @@ def release_form(
     request: Request,
     *,
     account_id: str = "",
+    use: str = "",
+    op_date: str = "",
     conn: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
@@ -545,6 +551,8 @@ def release_form(
             today=today,
             settings=settings,
             account_id=account_id,
+            amount=use,
+            op_date=op_date,
         )
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
