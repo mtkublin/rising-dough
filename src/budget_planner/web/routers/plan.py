@@ -77,7 +77,7 @@ from budget_planner.web.params import (
     query_int,
     require_year_month,
 )
-from budget_planner.web.paths import UPCOMING_EXPORT_PATH
+from budget_planner.web.paths import GOALS_TAB_URL, UPCOMING_EXPORT_PATH
 from budget_planner.web.rendering import render, render_context
 
 router = APIRouter(tags=["plan"])
@@ -240,8 +240,6 @@ def upcoming_export_download(
 
 
 # --- Plan > Goals (T-GS05): detail page, dialogs and writes under /goals ---
-
-GOALS_TAB_URL = "/plan?tab=goals"
 
 
 @router.get("/goals/new", response_class=HTMLResponse)

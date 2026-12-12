@@ -88,9 +88,7 @@ def over_notices(goals: GoalsContext, accs: list[Account]) -> tuple[OverNotice, 
     return tuple(
         over_notice(a, goals.figures[a.id], goals.goal_ids)
         for a in accs
-        if a.id in goals.figures
-        and goals.figures[a.id].allocated_minor > 0  # a negative balance alone is no earmark
-        and goals.figures[a.id].over_allocated_by_minor > 0
+        if a.id in goals.figures and goals.figures[a.id].over_allocated_by_minor > 0
     )
 
 

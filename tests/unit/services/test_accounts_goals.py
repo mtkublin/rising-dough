@@ -133,3 +133,15 @@ def test_allocations_leave_balance_forecast_analytics_identical(conn: sqlite3.Co
     before = snapshot()
     _allocate(conn, _goal(conn, "Trip"), main, 123_456)
     assert snapshot() == before
+
+
+def test_overdrawn_asset_without_allocation_is_not_over_allocated(conn: sqlite3.Connection) -> None:
+    overdrawn = _account(conn, "Overdrawn", -66_011)
+
+    fig = accounts_svc.goal_figures(conn, USER)[overdrawn]
+
+    assert (fig.allocated_minor, fig.free_minor, fig.over_allocated_by_minor) == (
+        0,
+        -66_011,
+        0,
+    )
