@@ -8,8 +8,8 @@ from datetime import date
 import pytest
 
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goals import Goal, GoalKind
-from budget_planner.repositories import goals as goals_repo
+from budget_planner.domain.goals import Goal, GoalKind, NewGoalAllocation
+from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.services import goals
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
@@ -123,3 +123,20 @@ def _case_owned_goal(conn: sqlite3.Connection, world: World) -> None:
     assert goals.owned_goal(conn, OWNER_ID, own.id).name == "Mine"
     with pytest.raises(NotFoundError):
         goals.owned_goal(conn, OWNER_ID, other.id)
+
+
+@covers("goals.has_allocations")
+def _case_has_allocations(conn: sqlite3.Connection, world: World) -> None:
+    own = _make(conn, OWNER_ID, "Mine", 1)
+    other = _make(conn, OTHER_ID, "Theirs", 1)
+    allocations_repo.insert(
+        conn,
+        OTHER_ID,
+        NewGoalAllocation(
+            goal_id=other.id, account_id=world.other.account_id, op_date=_TODAY, amount=5
+        ),
+    )
+    assert goals.has_allocations(conn, OWNER_ID, own.id) is False
+    assert goals.has_allocations(conn, OTHER_ID, other.id) is True
+    with pytest.raises(NotFoundError):
+        goals.has_allocations(conn, OWNER_ID, other.id)

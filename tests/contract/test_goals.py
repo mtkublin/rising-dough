@@ -28,7 +28,7 @@ from tests.ui_map.locator import Locator, by_id
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
 # Each entry MUST be deleted by the UI item that lands the real template (T-GS06c pages/plan/goals,
-# T-GS06d pages/goals/detail, T-GS06e goal-form, T-GS06g goal-archive and goal-delete), so a
+# T-GS06d pages/goals/detail, T-GS06g goal-archive and goal-delete), so a
 # missing template can never hide behind a stub.
 _STUBS = {
     "pages/plan/goals.html": (
@@ -37,29 +37,18 @@ _STUBS = {
         "{% endfor %}</ul>"
     ),
     "pages/goals/detail.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
-    "fragments/dialogs/goal-form.html": (
-        '<p id="stub-goal-id">{{ goal_id }}</p>'
-        '<p id="stub-values-name">{{ values.name|default("") }}</p>'
-        '<p id="stub-values-kind">{{ values.kind|default("") }}</p>'
-        '<p id="stub-values-currency">{{ values.currency|default("") }}</p>'
-        "{% for n, label, msg in field_errors|default([]) %}"
-        '<p id="goal-error-{{ n }}">{{ label }}: {{ msg }}</p>{% endfor %}'
-    ),
     "fragments/dialogs/goal-archive.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
     "fragments/dialogs/goal-delete.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
 }
 LIVE = by_id("stub-live")
 ARCHIVED = by_id("stub-archived")
 STUB_NAME = by_id("stub-name")
-STUB_GOAL_ID = by_id("stub-goal-id")
-STUB_VALUES_NAME = by_id("stub-values-name")
-STUB_VALUES_KIND = by_id("stub-values-kind")
-STUB_VALUES_CCY = by_id("stub-values-currency")
+GOAL_FORM = by_id("goal-form")
 FAR_DATE = "2099-01-01"
 
 
 def _error(field: str) -> Locator:
-    return by_id(f"goal-error-{field}")
+    return by_id(f"field-{field}-error")
 
 
 @pytest.fixture
@@ -158,9 +147,10 @@ def test_new_dialog_defaults_to_an_envelope_in_base_currency(stubbed: TestClient
     r = stubbed.get("/goals/new", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.text_of(r.text, STUB_GOAL_ID).strip() == "None"
-    assert _html.text_of(r.text, STUB_VALUES_KIND).strip() == "envelope"
-    assert _html.text_of(r.text, STUB_VALUES_CCY).strip() == "PLN"
+    form = _html.form_of(r.text, GOAL_FORM)
+    assert form.get("action") == "/goals"
+    fields = dict(_html.submitted_fields(form))
+    assert (fields["kind"], fields["currency"]) == ("envelope", "PLN")
 
 
 @covers("GET /goals/{goal_id}/edit")
@@ -170,8 +160,10 @@ def test_edit_dialog_carries_the_goal_id_and_values(
     gid = _seed(db)
     r = stubbed.get(f"/goals/{gid}/edit", headers=HX)
     assert r.status_code == 200
-    assert _html.text_of(r.text, STUB_GOAL_ID).strip() == str(gid)
-    assert _html.text_of(r.text, STUB_VALUES_NAME).strip() == "Vacation"
+    form = _html.form_of(r.text, GOAL_FORM)
+    assert form.get("action") == f"/goals/{gid}"
+    fields = dict(_html.submitted_fields(form))
+    assert (fields["name"], fields["target_amount"]) == ("Vacation", "1000.00")
 
 
 # --- auth and CSRF -----------------------------------------------------------------------------
@@ -307,9 +299,9 @@ def test_create_validation_error_is_422_with_the_field_summary(
     r = stubbed.post("/goals", data=_form(**over), headers=HX)
     assert r.status_code == 422
     assert r.headers["HX-Retarget"] == "#modal-root"
-    label = {"target_amount": "Target Amount"}.get(field, field.capitalize())
-    assert _html.text_of(r.text, _error(field)).strip() == f"{label}: {message}"
-    assert _html.text_of(r.text, STUB_VALUES_NAME).strip() == over.get("name", "Holiday").strip()
+    assert _html.text_of(r.text, _error(field)).strip() == f"\u25b2 {message}"
+    fields = dict(_html.submitted_fields(_html.form_of(r.text, GOAL_FORM)))
+    assert fields["name"] == over.get("name", "Holiday")
     assert db.execute("SELECT count(*) FROM goals").fetchone()[0] == 1
     assert audit_ops(_migrated, "goal") == [("create", 1)]
 
@@ -370,9 +362,8 @@ def test_edit_validation_error_is_422_and_changes_nothing(
     _seed(db, "Other", sort_order=1)
     r = stubbed.post(f"/goals/{gid}", data=_form(**over), headers=HX)
     assert r.status_code == 422
-    label = {"target_amount": "Target Amount"}.get(field, field.capitalize())
-    assert _html.text_of(r.text, _error(field)).strip() == f"{label}: {message}"
-    assert _html.text_of(r.text, STUB_GOAL_ID).strip() == str(gid)
+    assert _html.text_of(r.text, _error(field)).strip() == f"\u25b2 {message}"
+    assert _html.form_of(r.text, GOAL_FORM).get("action") == f"/goals/{gid}"
     row = _row(db, gid)
     assert (row["name"], row["target_amount"]) == ("Vacation", 100000)
     assert audit_ops(_migrated, "goal") == [("create", 1), ("create", 2)]

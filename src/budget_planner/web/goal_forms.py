@@ -16,9 +16,10 @@ from fastapi import Request
 from fastapi.responses import Response
 
 from budget_planner.config import Settings
+from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account, currency_error
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.goals import GoalAllocation, GoalKind
+from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
 from budget_planner.domain.money import format_major, format_money, parse_amount_minor
 from budget_planner.services import (
     accounts as accounts_service,
@@ -133,13 +134,73 @@ def saved_goal_response(
     return response
 
 
+def _swatches(current: str) -> tuple[str, ...]:
+    """The category dialog's presets (ADR-0048), plus the goal's own preset when it is another."""
+    names = category_colors.FORM_SWATCH_NAMES
+    known = {preset.name for preset in category_colors.PRESETS}
+    return (*names, current) if current in known and current not in names else names
+
+
+def dialog_context(
+    conn: sqlite3.Connection, user_id: int, goal_id: int | None, values: dict[str, str]
+) -> dict[str, object]:
+    """Context of ``goal-form.html``: new when ``goal_id`` is None, else the owned goal's edit."""
+    goal = goals_service.owned_goal(conn, user_id, goal_id) if goal_id is not None else None
+    return {
+        "goal_id": goal_id,
+        "goal": goal,
+        "values": values,
+        "title": f"edit \u00b7 {goal.name}" if goal else "new goal",
+        "action": f"/goals/{goal_id}" if goal else "/goals",
+        "net_worth": values.get("kind") == str(GoalKind.NET_WORTH),
+        "kind_locked": goal is not None and goals_service.has_allocations(conn, user_id, goal.id),
+        "swatches": _swatches(values.get("color", "")),
+        "errors": {},
+    }
+
+
+def goal_new_dialog(
+    request: Request, conn: sqlite3.Connection, user_id: int, currency: str
+) -> Response:
+    """Open the new-goal dialog: an envelope in the base currency."""
+    values = {"kind": str(GoalKind.ENVELOPE), "currency": currency}
+    return dialog_response(request, GOAL_FORM, dialog_context(conn, user_id, None, values))
+
+
+def edit_values(goal: Goal) -> dict[str, str]:
+    """The edit dialog's prefilled strings (the target as typed major units)."""
+    return {
+        "kind": str(goal.kind),
+        "name": goal.name,
+        "target_amount": format_major(goal.target_amount, goal.currency),
+        "currency": goal.currency,
+        "deadline": goal.deadline.isoformat() if goal.deadline else "",
+        "color": goal.color or "",
+        "note": goal.note or "",
+    }
+
+
+def goal_edit_dialog(
+    request: Request, conn: sqlite3.Connection, user_id: int, goal_id: int
+) -> Response:
+    """Open the edit dialog of an owned goal (``NotFoundError`` otherwise)."""
+    goal = goals_service.owned_goal(conn, user_id, goal_id)
+    context = dialog_context(conn, user_id, goal_id, edit_values(goal))
+    return dialog_response(request, GOAL_FORM, context)
+
+
 def goal_form_error(
-    request: Request, parsed: ParsedGoal, errors: dict[str, str], goal_id: int | None
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    parsed: ParsedGoal,
+    *,
+    errors: dict[str, str],
+    goal_id: int | None,
 ) -> Response:
     """422 with the goal dialog re-rendered and the typed values kept."""
-    return invalid_dialog_response(
-        request, GOAL_FORM, {"goal_id": goal_id, "values": parsed.values}, errors
-    )
+    context = dialog_context(conn, user_id, goal_id, parsed.values)
+    return invalid_dialog_response(request, GOAL_FORM, context, errors)
 
 
 def create_from_form(
@@ -165,7 +226,7 @@ def create_from_form(
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} created")
-    return goal_form_error(request, parsed, errors, None)
+    return goal_form_error(request, conn, user_id, parsed, errors=errors, goal_id=None)
 
 
 def edit_from_form(
@@ -176,9 +237,19 @@ def edit_from_form(
     parsed: ParsedGoal,
     *,
     today: date,
+    posted_kind: str = "",
 ) -> Response:
-    """Edit the goal from a parsed form, or answer with the dialog and its errors."""
-    errors = parsed.errors
+    """Edit the goal from a parsed form, or answer with the dialog and its errors.
+
+    With money set aside the kind is fixed: a posted kind that differs from the goal's is a 422.
+    """
+    errors = dict(parsed.errors)
+    if (
+        posted_kind.strip()
+        and posted_kind.strip() != parsed.values["kind"]
+        and goals_service.has_allocations(conn, user_id, goal_id)
+    ):
+        errors["kind"] = "Kind cannot be changed once money is set aside"
     if not errors:
         try:
             goal = goals_service.edit_goal(
@@ -196,7 +267,7 @@ def edit_from_form(
             errors = exc.fields
         else:
             return saved_goal_response(request, f"{goal.name} saved")
-    return goal_form_error(request, parsed, errors, goal_id)
+    return goal_form_error(request, conn, user_id, parsed, errors=errors, goal_id=goal_id)
 
 
 def parse_order(raw: str) -> list[int] | None:

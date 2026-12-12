@@ -73,6 +73,12 @@ def owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
     return goal
 
 
+def has_allocations(conn: sqlite3.Connection, user_id: int, goal_id: int) -> bool:
+    """Whether the caller's goal has live allocation events (its kind is then fixed in the form)."""
+    owned_goal(conn, user_id, goal_id)
+    return bool(allocations_repo.list_for_goal(conn, user_id, goal_id))
+
+
 def _next_sort_order(conn: sqlite3.Connection, user_id: int, *, skip_id: int | None = None) -> int:
     live = goals_repo.list_goals(conn, user_id, include_archived=True)
     return max((g.sort_order for g in live if g.id != skip_id), default=-1) + 1
