@@ -32,13 +32,12 @@ Templates: no arithmetic, `float`, `/ 100` or `* 100`; every amount is a precomp
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/accounts/accounts--over-allocated.html,docs/design/goals-starter/pages/accounts/accounts.html
-CHECK-UI: PASS (HINT new-property `--ledger-cols` override in pages/accounts.css:113, a page-local track list, not a system token)
-ROUTES: /accounts[none, allocations, over-allocated] x 1440/1024/375 x light/dark (18 captures, all signals 0; handoff pages rendered at the same widths and themes). Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/head/, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/base/, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/handoff/
+CHECK-UI: PASS (HINT new-property `--track-aside-min`, `--table-min-goals`, `--ledger-cols` in pages/accounts.css:125-127: page-local layout properties, not system tokens)
+ROUTES: /accounts[none, allocations, over-allocated] x 1440/1024/375 x light/dark (round 2 at 644e435b: none and over-allocated re-captured, all signals 0). Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/head2/, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/base/, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev/handoff/
 Base UI: /accounts with no allocations is pixel-identical to base 4d5bb79b at all six width/theme pairs.
 FINDINGS:
-  - RETURN handoff /accounts[over-allocated] @ 1440/1024/375 light+dark: `release from goals` renders as the default outline button; the handoff shows the filled ink primary button (the notice's one action). `.rd-btn--ink` exists only as `.rd-app--goals .rd-btn--ink` and /accounts is not `.rd-app--goals`; not listed as a deviation (over-allocated_1440_light.png vs handoff_accounts--over-allocated_1440_light.png; src/budget_planner/web/templates/pages/accounts/index.html:48, src/budget_planner/web/static/rd/css/pages/goals.css:1399)
+  - Closed (round 2): `release from goals` is now the filled ink button in both themes at 1440/1024/375, as in the handoff (`.rd-gnotice .rd-btn--ink`, pages/accounts.css:70).
 SUGGESTIONS:
-  - With allocations the account column narrows: the credit-card `available ... of ...` line wraps to 2 lines at 1440 and 3 at 1024 (handoff keeps one line at 1440).
+  - With allocations the credit-card `available ... of ...` line wraps (2 lines at 1440, 3 at 1024); the handoff keeps one line at 1440. Kept: a one-line fix breaks 1024.
   - At 1024 with allocations, reconcile and the row menu sit off-screen in the scroll region (listed deviation, as in the handoff); a visible scroll cue would help.
-  - Track literals `16rem` and `+ 14rem` in pages/accounts.css:113-115 could be named tokens like the other tracks.
-VERDICT: RETURN
+VERDICT: PASS
