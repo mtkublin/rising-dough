@@ -1,0 +1,43 @@
+{# fragments/today/goals-card.html: the Today goals slot (T-GS08, G1.9).
+   Context: goals (TodayGoalsView). Layout: goals-starter today--starter-hidden (release 1 draws no Levi).
+   States: rows (top goals by order + "all N →"), empty (invite; "[ new goal ]" opens the new-goal dialog). #}
+{% if goals.has_goals %}
+  <section class="rd-panel-section rd-today-goals"
+           id="today-goals"
+           aria-labelledby="today-goals-title">
+    <div class="rd-section-head">
+      <h2 data-snapshot-keep class="rd-section-title" id="today-goals-title">Goals</h2>
+      <a class="rd-link" href="/plan?tab=goals">{{ goals.all_link }}</a>
+    </div>
+    <ul class="rd-today-goals__list">
+      {% for g in goals.rows %}
+        <li>
+          <a class="rd-today-goals__link" href="/goals/{{ g.goal_id }}">
+            <span class="rd-goal-tag"
+                  data-goal-color="{{ g.color }}"><span class="rd-goal-tag__cell"
+      aria-hidden="true"></span>{{ g.name }}</span>
+            <span class="rd-gbar rd-gbar--sm" role="img" aria-label="{{ g.bar_label }}"><span class="rd-gbar__fill">{{ g.bar_fill }}</span>{% if g.bar_rest %}<span class="rd-gbar__rest">{{ g.bar_rest }}</span>{% endif %}</span>
+            <span class="rd-today-goals__pct">{{ g.percent }}</span>
+            <span class="rd-today-goals__status">{{ g.status }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% else %}
+  <section class="rd-panel-section rd-today-goals"
+           id="today-goals"
+           aria-labelledby="today-goals-title">
+    <div class="rd-today-goals__invite">
+      <div class="rd-today-goals__invite-text">
+        <h2 class="rd-today-goals__invite-title" id="today-goals-title">Saving for something?</h2>
+        <p class="rd-today__nw-note">Set a goal to follow it here.</p>
+      </div>
+      <a class="rd-btn rd-btn--primary"
+         href="/goals/new"
+         hx-get="/goals/new"
+         hx-target="#modal-root"
+         hx-swap="innerHTML">[ new goal ]</a>
+    </div>
+  </section>
+{% endif %}

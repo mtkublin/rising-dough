@@ -8,6 +8,8 @@ ids below exist only in the app: the handoff has fixed rows.
 
 from __future__ import annotations
 
+import re
+
 from tests.ui_map.locator import Locator, by_id, label, role
 
 # The hero heading is the "left to spend per day" label; there is no "Today" h1.
@@ -52,3 +54,14 @@ bar_remainder = by_id("today-bar-remainder")
 rate_note = by_id("today-rate-note")  # "rate unavailable for <CCY>: left out of totals" (T-UR100)
 net_worth = by_id("today-networth")
 hero = by_id("today-hero")
+
+# Goals slot (T-GS08, G1.9): top goals by order, "all N →", the set-aside line, or the invite.
+goals_card = role("region", "Goals", exact=True)
+goals_all_link = role("link", re.compile(r"^all \d+ →$")).inside(goals_card)
+set_aside = by_id("today-set-aside")  # "25,000.00 set aside for goals" in the net-worth panel
+invite_heading = role("heading", "Saving for something?")  # no-goals state
+new_goal_link = role("link", "new goal")  # the invite's "[ new goal ]" (opens the dialog)
+
+
+def goal_row(goal: str) -> Locator:
+    return role("link", goal).inside(goals_card)
