@@ -1,0 +1,76 @@
+# T-PD04 / ADR-0185: project dashboard on GitHub Pages. `scripts/dashboard/collect.py` reads the issue
+# tracker, PRs and runs into one JSON file, `scripts/dashboard/render.py` turns it into one static
+# `index.html`, and the page is published with the Pages actions (no commit to `main`).
+# Triggers: hourly schedule, any issue event, push to main (covers merged PRs; a fork PR's token cannot
+# deploy), dispatch. The deploy job runs on `main` only (the `github-pages` environment allows `main`
+# only), so a dispatch on another ref builds and uploads the artifact and skips the deploy.
+# No secrets beyond the run's GITHUB_TOKEN.
+
+name: Dashboard
+
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, milestoned, demilestoned]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # the guard-debt delta reads 7-day-old main
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@5f42d5af6c403a722299fda36d451c39f302a433 # v4.1.0
+
+      - name: Collect
+        run: uv run --no-dev python scripts/dashboard/collect.py --out "$RUNNER_TEMP/dashboard.json"
+
+      - name: Render
+        run: uv run --no-dev python scripts/dashboard/render.py --in "$RUNNER_TEMP/dashboard.json" --out site/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
