@@ -1,0 +1,38 @@
+{# fragment: goals/detail-history. Allocation events, newest first (handoff detail--envelope).
+   Context: page (web.goal_views.GoalDetailPage). #}
+<section class="rd-stack" aria-labelledby="hist-h">
+  <h2 id="hist-h" class="rd-title">Allocation history</h2>
+  {% if page.history %}
+    <div class="rd-scroll"
+         tabindex="0"
+         role="region"
+         aria-label="Allocation history">
+      <div class="rd-history">
+        <div class="rd-history__head rd-grow-head">
+          <span>DATE</span>
+          <span>EVENT</span>
+          <span>ACCOUNT</span>
+          <span class="rd-history__amt">AMOUNT</span>
+          <span class="rd-history__pln">IN {{ page.currency }}</span>
+          <span></span>
+        </div>
+        <ul class="rd-grows">
+          {% for row in page.history %}
+            <li class="rd-history__row rd-grow">
+              <span class="rd-history__date">{{ row.date }}</span>
+              <span class="{{ 'rd-history__in' if row.is_allocate else 'rd-body' }}">{{ row.event }}</span>
+              <span class="rd-acct__name">{{ row.account }}</span>
+              <span class="rd-history__amt rd-num">{{ row.amount }} <span class="rd-unit">{{ row.currency }}</span></span>
+              <span class="rd-history__pln rd-num">{{ row.in_goal }}</span>
+              {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label="Row menu " ~ row.date ~ " " ~ row.account %}
+                {% include "fragments/menus/row-menu.html" %}
+              {% endwith %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% else %}
+    <p class="rd-body">No allocations yet.</p>
+  {% endif %}
+</section>

@@ -12,6 +12,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, replace
 from datetime import date
+from decimal import Decimal
 
 from budget_planner.domain.goal_progress import envelope_progress, reached
 from budget_planner.domain.goal_projection import (
@@ -24,7 +25,7 @@ from budget_planner.domain.goal_projection import (
     trailing_pace,
 )
 from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
-from budget_planner.domain.money import percent_of
+from budget_planner.domain.money import percent_of, round_div
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.services import (
     accounts as accounts_svc,
@@ -68,16 +69,45 @@ class GoalProgressView:
     unbacked: bool = False
     unbacked_amount: int = 0
     over_accounts: tuple[OverAllocatedAccount, ...] = ()
+    net_pace: int | None = None
+    pace_eta: date | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AccountShare:
-    """Net allocation of one goal on one account: native and in the goal currency."""
+    """Net allocation of one goal on one account: native and in the goal currency.
+
+    ``rate`` is the cached ``currency -> goal currency`` rate when the goal currency is the
+    base currency and the account currency differs (None otherwise).
+    """
 
     account_id: int
     currency: str
     amount: int
     amount_goal_ccy: int
+    name: str = ""
+    rate: Decimal | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HistoryEntry:
+    """One allocation event: signed native amount and its goal-currency equivalent."""
+
+    id: int
+    op_date: date
+    account_id: int
+    account_name: str
+    currency: str
+    amount: int
+    amount_goal_ccy: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ForecastMonth:
+    """Projected net worth at the end of ``month`` in the goal currency (net-worth goals)."""
+
+    month: date
+    balance: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -96,7 +126,8 @@ class GoalDetail:
 
     view: GoalProgressView
     breakdown: tuple[AccountShare, ...]
-    history: tuple[GoalAllocation, ...]
+    history: tuple[HistoryEntry, ...]
+    forecast: tuple[ForecastMonth, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -206,6 +237,7 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
         ),
         pace=pace,
         eta=eta(remaining, pace, ctx.today) if deadline is None else None,
+        pace_eta=eta(remaining, pace, ctx.today),
         projected=None,
         monthly_gap=None,
         unconverted_ccys=tuple(sorted(missing)),
@@ -215,20 +247,24 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
     )
 
 
-def _deadline_balance(ctx: _Ctx, deadline: date) -> int | None:
-    """Forecast net worth at the deadline month in base minor units.
+def _forecast_months(ctx: _Ctx, deadline: date) -> tuple[forecast_svc.MonthlyPoint, ...]:
+    """Forecast months from the current one to the deadline month (base minor units).
 
-    None when an account has no cached rate (the forecast would raise; ADR-0139 skips it).
+    Empty when an account has no cached rate (the forecast would raise; ADR-0139 skips it).
     """
     if ctx.fortune_unconverted:
-        return None
+        return ()
     left = months_left(ctx.today, deadline)
     series = forecast_svc.monthly_for_settings(
         ctx.conn, ctx.user_id, ctx.settings, ctx.today, left + 1
     )
-    if not series.months:
-        return None
-    return series.months[min(left, len(series.months) - 1)].end_balance_base_minor
+    return series.months[: left + 1]
+
+
+def _deadline_balance(ctx: _Ctx, deadline: date) -> int | None:
+    """Forecast net worth at the deadline month in base minor units (None without a forecast)."""
+    months = _forecast_months(ctx, deadline)
+    return months[-1].end_balance_base_minor if months else None
 
 
 def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
@@ -241,6 +277,7 @@ def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
     status = ProjectionStatus.REACHED if is_reached else ProjectionStatus.ESTIMATE
     projected: int | None = None
     gap: int | None = None
+    net_pace: int | None = None
     if goal.deadline is not None:
         projected_base = _deadline_balance(ctx, goal.deadline)
         if projected_base is not None:
@@ -249,6 +286,9 @@ def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
                 missing.add(culprit)
             verdict = net_worth_verdict(projected, goal.target_amount, ctx.today, goal.deadline)
             gap = verdict.monthly_gap
+            left = months_left(ctx.today, goal.deadline)
+            if left >= 1:
+                net_pace = round_div(projected - progress, left)
             if not is_reached:
                 status = verdict.status
     return GoalProgressView(
@@ -264,6 +304,7 @@ def _balance_view(ctx: _Ctx, goal: Goal) -> GoalProgressView:
         projected=projected,
         monthly_gap=gap,
         unconverted_ccys=tuple(sorted(missing)),
+        net_pace=net_pace,
     )
 
 
@@ -326,12 +367,50 @@ def goal_detail(
                 currency=ccy,
                 amount=amount,
                 amount_goal_ccy=_restate(ctx, amount, ccy, goal.currency)[0],
+                name=ctx.account_names.get(account_id, ""),
+                rate=_share_rate(ctx, ccy, goal.currency),
             )
         )
+    entries = [_history_entry(ctx, a, goal.currency) for a in history]
     return GoalDetail(
         view=_view(ctx, goal),
         breakdown=tuple(shares),
-        history=tuple(sorted(history, key=lambda a: (a.op_date, a.id), reverse=True)),
+        history=tuple(sorted(entries, key=lambda e: (e.op_date, e.id), reverse=True)),
+        forecast=_forecast_in_goal_ccy(ctx, goal),
+    )
+
+
+def _share_rate(ctx: _Ctx, src: str, goal_ccy: str) -> Decimal | None:
+    base = ctx.fx.base_currency
+    if goal_ccy != base or src == base or not ctx.fx.has_rate(src):
+        return None
+    return ctx.fx.rate_for(src)
+
+
+def _history_entry(ctx: _Ctx, a: GoalAllocation, goal_ccy: str) -> HistoryEntry:
+    ccy = ctx.account_ccy.get(a.account_id, goal_ccy)
+    return HistoryEntry(
+        id=a.id,
+        op_date=a.op_date,
+        account_id=a.account_id,
+        account_name=ctx.account_names.get(a.account_id, ""),
+        currency=ccy,
+        amount=a.amount,
+        amount_goal_ccy=_restate(ctx, a.amount, ccy, goal_ccy)[0],
+    )
+
+
+def _forecast_in_goal_ccy(ctx: _Ctx, goal: Goal) -> tuple[ForecastMonth, ...]:
+    """Months after the current one up to the deadline, projected net worth in goal currency."""
+    if goal.kind is not GoalKind.NET_WORTH or goal.deadline is None:
+        return ()
+    base = ctx.fx.base_currency
+    points = _forecast_months(ctx, goal.deadline)[1:]
+    return tuple(
+        ForecastMonth(
+            month=p.month, balance=_restate(ctx, p.end_balance_base_minor, base, goal.currency)[0]
+        )
+        for p in points
     )
 
 

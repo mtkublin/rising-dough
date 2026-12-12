@@ -28,11 +28,9 @@ from tests.ui_map.locator import Locator, by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
-# Each entry MUST be deleted by the UI item that lands the real template (T-GS06c pages/plan/goals,
-# T-GS06d pages/goals/detail, T-GS06g goal-archive and goal-delete), so a
-# missing template can never hide behind a stub.
+# Each entry MUST be deleted by the UI item that lands the real template (T-GS06g goal-archive
+# and goal-delete), so a missing template can never hide behind a stub.
 _STUBS = {
-    "pages/goals/detail.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
     "fragments/dialogs/goal-archive.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
     "fragments/dialogs/goal-delete.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
 }
@@ -203,18 +201,17 @@ def test_goals_tab_reloads_itself_on_a_goal_write(
     assert "≡ B " in _html.texts(client.get("/plan?tab=goals").text, goals_map.rows)[0]
 
 
-@covers("GET /goals/{goal_id}", "GET /goals/{goal_id}/archive", "GET /goals/{goal_id}/delete")
-@pytest.mark.parametrize("suffix", ["", "/archive", "/delete"])
-def test_detail_and_confirm_dialogs_render_the_goal(
+@covers("GET /goals/{goal_id}/archive", "GET /goals/{goal_id}/delete")
+@pytest.mark.parametrize("suffix", ["/archive", "/delete"])
+def test_confirm_dialogs_render_the_goal(
     stubbed: TestClient, db: sqlite3.Connection, suffix: str
 ) -> None:
     gid = _seed(db)
     r = stubbed.get(f"/goals/{gid}{suffix}", headers=HX)
     assert r.status_code == 200
     assert _html.text_of(r.text, STUB_NAME).strip() == "Vacation"
-    if suffix:
-        assert r.headers["HX-Retarget"] == "#modal-root"
-        assert r.headers["HX-Reswap"] == "innerHTML"
+    assert r.headers["HX-Retarget"] == "#modal-root"
+    assert r.headers["HX-Reswap"] == "innerHTML"
 
 
 @covers("GET /goals/new")
