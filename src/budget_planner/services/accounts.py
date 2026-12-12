@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from budget_planner.domain.accounts import (
@@ -32,7 +32,6 @@ from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
     goal_allocations as goal_allocations_repo,
-    goals as goals_repo,
     planned as planned_repo,
     recurring as recurring_repo,
     snapshots as snapshots_repo,
@@ -145,28 +144,28 @@ def goal_figures(
     only_account_id: int | None = None,
     *,
     loaded: Mapping[int, int] | None = None,
+    accounts: Sequence[Account] | None = None,
 ) -> dict[int, AccountGoalFigures]:
     """Allocated / free / over-allocated and goal names per live asset account (G1.5).
 
     The one owner of ``free = balance - live allocations``; liabilities are absent.
     ``only_account_id`` restricts the result to that account. ``loaded`` maps account id to a
-    balance the caller already derived for the same accounts (skips the second derivation).
+    balance the caller already derived for the same accounts (skips the second derivation);
+    ``accounts`` are the caller's already loaded accounts (skips the list read).
     """
+    loaded_accounts = accounts if accounts is not None else accounts_repo.list_all(conn, user_id)
     accounts = [
-        a
-        for a in accounts_repo.list_all(conn, user_id)
-        if not a.is_liability and only_account_id in (None, a.id)
+        a for a in loaded_accounts if not a.is_liability and only_account_id in (None, a.id)
     ]
     balances = _balances_or_derive(conn, user_id, accounts, loaded)
-    names = {g.id: g.name for g in goals_repo.list_goals(conn, user_id, include_archived=True)}
     allocated: dict[int, int] = {}
     held: dict[int, list[tuple[int, str]]] = {}
-    for (goal_id, account_id), amount in goal_allocations_repo.sums_by_goal_account(
+    for goal_id, name, account_id, amount in goal_allocations_repo.sums_with_goal_names(
         conn, user_id
-    ).items():
+    ):
         allocated[account_id] = allocated.get(account_id, 0) + amount
-        if amount != 0 and goal_id in names:
-            held.setdefault(account_id, []).append((goal_id, names[goal_id]))
+        if amount != 0 and name is not None:
+            held.setdefault(account_id, []).append((goal_id, name))
     return {
         a.id: AccountGoalFigures(
             account_id=a.id,

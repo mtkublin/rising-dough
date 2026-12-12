@@ -8,8 +8,10 @@ balances by ``is_liability``.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from budget_planner.domain.accounts import Account
 from budget_planner.repositories import accounts as accounts_repo
 from budget_planner.services import balance as balance_service, fx as fx_service
 
@@ -27,18 +29,27 @@ class FortuneTotals:
     unconverted_ccys: tuple[str, ...] = ()
 
 
+def _accounts_and_balances(
+    conn: sqlite3.Connection, user_id: int
+) -> tuple[Sequence[Account], Mapping[int, int]]:
+    accounts = accounts_repo.list_all(conn, user_id)
+    return accounts, balance_service.derive_balances(conn, user_id, accounts)
+
+
 def compute_fortune(
     conn: sqlite3.Connection,
     user_id: int,
     converter: fx_service.FxConverter,
     *,
     skip_unconvertible: bool = False,
+    loaded: tuple[Sequence[Account], Mapping[int, int]] | None = None,
 ) -> FortuneTotals:
     """Return the Assets / Liabilities / Net split over live accounts (ADR-0139, Q-009).
 
     Per-currency buckets stay native; ``*_base`` fields sum each account at the latest cached
     rate; a missing rate raises ``FxUnavailableError`` unless ``skip_unconvertible`` (T-UR69)
-    leaves the account out and lists its currency in ``unconverted_ccys``.
+    leaves the account out and lists its currency in ``unconverted_ccys``. ``loaded`` is the
+    caller's already read ``(accounts, balances)`` of the same user (skips both reads).
     """
     assets_by_ccy: dict[str, int] = {}
     liabilities_by_ccy: dict[str, int] = {}
@@ -47,8 +58,7 @@ def compute_fortune(
     liabilities_base = 0
     net_base = 0
     unconverted: set[str] = set()
-    accounts = accounts_repo.list_all(conn, user_id)
-    balances = balance_service.derive_balances(conn, user_id, accounts)
+    accounts, balances = loaded or _accounts_and_balances(conn, user_id)
     for account in accounts:
         bal = balances[account.id]
         ccy = account.currency

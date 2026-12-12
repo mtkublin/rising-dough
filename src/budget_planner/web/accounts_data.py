@@ -70,13 +70,15 @@ def goals_context(
     settings: Settings,
     today: date,
     *,
+    accounts: list[Account] | None = None,
     balances: dict[int, int] | None = None,
 ) -> GoalsContext:
     """Per-account figures (``accounts.goal_figures``) and goal ids for the row links.
 
-    ``balances`` are the already derived balances of the page's accounts (O(1) queries, T-Q234).
+    ``accounts`` and ``balances`` are the page's already loaded accounts and derived balances
+    (O(1) queries, T-Q234).
     """
-    figures = accounts_service.goal_figures(conn, user_id, loaded=balances)
+    figures = accounts_service.goal_figures(conn, user_id, loaded=balances, accounts=accounts)
     if not any(f.allocated_minor or f.goal_names for f in figures.values()):
         return GoalsContext(False, figures, {}, 0)
     overview = goal_views.goals_overview(conn, user_id, today, settings)
@@ -174,7 +176,7 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
     series = balance_service.balance_series_many(conn, user_id, accs, today=today)
     snapshots = accounts_service.list_snapshots_for_user(conn, user_id)
     checked = last_checked_by_account(conn, user_id)
-    goals = goals_context(conn, user_id, settings, today, balances=balances)
+    goals = goals_context(conn, user_id, settings, today, accounts=accs, balances=balances)
     # ADR-0056 section 7: sort by balance desc; liabilities (negative balance) move to the bottom.
     # Assets land first, biggest first; liabilities land last, smallest-liability-first so the
     # credit card with the largest balance sits closer to the assets block visually.
@@ -199,7 +201,13 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
     return {
         "rows": [account_row(c) for c in cards],
         **_hero_values(
-            conn, user_id, settings, today, planned=planned, goals=goals, count=len(cards)
+            conn,
+            user_id,
+            settings,
+            today,
+            planned=planned,
+            goals=goals,
+            loaded=(accs, balances),
         ),
         "over_notices": over_notices(goals, ordered),
         "show_aside": goals.show,
@@ -215,7 +223,7 @@ def _hero_values(
     *,
     planned: planned_service.AccountsPlanned,
     goals: GoalsContext,
-    count: int,
+    loaded: tuple[list[Account], dict[int, int]],
 ) -> dict[str, object]:
     """The net-worth hero (with the set-aside figure once allocated) and its rate note."""
     fortune = fortune_service.compute_fortune(
@@ -223,9 +231,10 @@ def _hero_values(
         user_id,
         fx_service.converter_for(conn, settings, today),
         skip_unconvertible=True,
+        loaded=loaded,
     )
     hero = accounts_hero(
-        count=count,
+        count=len(loaded[0]),
         net_minor=fortune.net_base,
         assets_minor=fortune.assets_base,
         liabilities_minor=fortune.liabilities_base,

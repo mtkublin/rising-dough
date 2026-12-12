@@ -78,6 +78,23 @@ def sums_by_goal_account(conn: sqlite3.Connection, user_id: int) -> dict[tuple[i
     return {(r["goal_id"], r["account_id"]): int(r["total"]) for r in rows}
 
 
+def sums_with_goal_names(
+    conn: sqlite3.Connection, user_id: int
+) -> list[tuple[int, str | None, int, int]]:
+    """``(goal_id, goal name, account_id, net minor sum)`` of live rows, one statement.
+
+    The name is ``None`` when the goal is deleted (its allocations still count as held).
+    """
+    rows = conn.execute(
+        "SELECT a.goal_id, g.name, a.account_id, SUM(a.amount) AS total "
+        "FROM goal_allocations a LEFT JOIN goals g "
+        "ON g.id = a.goal_id AND g.user_id = a.user_id AND g.deleted_at IS NULL "
+        "WHERE a.user_id = ? AND a.deleted_at IS NULL GROUP BY a.goal_id, a.account_id",
+        (user_id,),
+    ).fetchall()
+    return [(r["goal_id"], r["name"], r["account_id"], int(r["total"])) for r in rows]
+
+
 def insert(conn: sqlite3.Connection, user_id: int, data: NewGoalAllocation) -> GoalAllocation:
     """Insert an allocation event; goal and account must be the caller's live rows."""
     _require_goal(conn, user_id, data.goal_id)
