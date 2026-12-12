@@ -28,7 +28,7 @@ from budget_planner.web.ledger_view import short_date
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX
-from tests.ui_map import _html, starter_badge as ui
+from tests.ui_map import _html, starter as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
