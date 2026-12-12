@@ -37,3 +37,15 @@ Screenshots viewed: archive reached (dark 1440), delete from tab (dark 1440, mid
 - Delete from `/goals/{id}` leaves the stale page in place: the detail page refetches on `today-stale` and the goal is gone (404, htmx does not swap it). The router should answer a delete issued from the detail page with `HX-Redirect: /plan?tab=goals` (`web/routers/plan.py`, not in this item's files).
 
 ## UI review
+On 7dac2c40.
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/archive--reached.html,docs/design/goals-starter/pages/goals/delete.html (also archive--open.html, list--archived-menu.html)
+CHECK-UI: PASS (HINT new-template x2, covered by the handoff)
+ROUTES: /plan?tab=goals[row menu: archive reached, archive open, archive net worth, delete open, delete reached, delete archived, delete then `archive it`], /goals/2 and /goals/4[archive action] x 1440/1024/375 x light/dark; at 1440 light: confirm archive, `bring back`, delete from /goals/1, delete from the tab, Tab and Escape
+All opened by clicking the real menu items and actions. 60 captures: 0 horizontal scroll, overflow, duplicate ids, console errors, request failures; dialog scrollWidth = clientWidth. Initial focus `keep it`, Tab cycles inside the dialog, Escape returns focus to the row trigger. Archive: toast `New laptop archived`, ARCHIVED 2 -> 3. `bring back`: Road bike returns to the end of the list with `Road bike is back. Nothing is allocated yet.` and `allocate`. Delete from /goals/1 lands on /plan?tab=goals without the goal. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/shots/
+FINDINGS: none open.
+Accepted deviations: rd-dialog shell (no head band or close button, actions side by side on the phone sheet; accepted in T-GS06e). `archive and release` as primary: the shell has no plain submit tone; same actions and flow, focus stays on `keep it`. `archive it` opens the archive dialog in place.
+SUGGESTIONS:
+  - Add a plain submit tone to the dialog shell and use it for `archive and release`, as the board draws it (archive--open.html vs light_1440_detail_archive_open.png).
+  - Delete from /goals/{id} loses the `<name> deleted.` toast on HX-Redirect, and the detail page logs a 404 refetch first (flow_detail_delete_redirect.png). No delete action exists on the detail page today, so no user reaches it.
+  - At 375 the open-archive sheet puts `keep it` alone on one row and the primary on the next (light_375_tab_archive_open.png); a stacked layout like the board would read better.
+VERDICT: PASS
