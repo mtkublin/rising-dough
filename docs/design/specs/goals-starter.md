@@ -1,8 +1,8 @@
 # Goals and starter — handoff spec
 
-- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg ("Rising Dough · Goals & Starter", live version reviewed `1797017673-084f` (180 boards, 43 stems = 148 + the 32 T-GS30 boards; `1797010353-58b0` is the version named in the run charter and in `goal-allocation-edit.md`, same 180-board set); R1 = goals, R2 = starter; every board has a light twin, dark is the default). Boards are named by the vendored page stems below; the 32 T-GS30 boards are named in `docs/design/specs/goal-allocation-edit.md`.
+- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg ("Rising Dough · Goals & Starter", accepted version `1797018415-8412` (180 boards, 43 stems = 148 + the 32 T-GS30 boards; `1797010353-58b0` is the version named in the run charter and in `goal-allocation-edit.md`, same 180-board set); R1 = goals, R2 = starter; every board has a light twin, dark is the default). Boards are named by the vendored page stems below; the 32 T-GS30 boards are named in `docs/design/specs/goal-allocation-edit.md`.
 - Design system: Rising Dough — Sourdough (`docs/design/system/`)
-- Brief: `docs/design/gamification-brief.md` · text inputs: `docs/design/rising-dough-goals-starter/COPY-DECK.md`, `MOTION-SPEC.md` (vendored 2026-11-19, ADR-0129, historical: the HTML there is NOT the build input, see Builder rules)
+- Brief: `docs/design/gamification-brief.md` · text inputs: `docs/design/goals-starter/COPY-DECK.md`, `MOTION-SPEC.md` (from the canvas `Ref-copy` and `Ref-motion` boards, T-GS35)
 - Package: `docs/design/goals-starter/` (kind: extension, base: `rising-dough-frontend`)
 - Issue: #313 (T-GS31, plan #163) · Requirements: `docs/requirements.md` §12 (§12.1 goals G1.1-G1.13 (G1.13 bakery shelf), §12.2 starter S1.x)
 - Agreed with the operator: canvas R1 and R2 agreed 2026-11-19 (ADR-0129); T-GS30 boards 2026-12-11. Approval of this spec: the reviewer agent against the agreed canvas (T-MT32 #513, R1). A board the canvas does not draw goes to the designer as a change request, not to the builder.
@@ -64,7 +64,7 @@ Package path `pages/<area>/<screen>[--<state>].html`. "Canvas stem" is the vendo
 | `pages/accounts/accounts.html` | `accounts` | allocated / free columns once anything is allocated |
 | `pages/accounts/accounts--over-allocated.html` | `accounts-over-allocated` | `over-allocated by X`, goals flagged unbacked |
 
-T-GS30 boards (canvas versions `1797017673-084f` live, `1797010353-58b0` in the charter; spec `docs/design/specs/goal-allocation-edit.md`; all slice T-GS33; 8 stems x 4 files = 32 boards: `<stem>.dc.html`, `.light.dc.html`, `.p390.dc.html`, `.p390.light.dc.html`; each package page holds dark and light, 1440 and 390):
+T-GS30 boards (canvas versions `1797018415-8412` accepted, `1797010353-58b0` in the charter; spec `docs/design/specs/goal-allocation-edit.md`; all slice T-GS33; 8 stems x 4 files = 32 boards: `<stem>.dc.html`, `.light.dc.html`, `.p390.dc.html`, `.p390.light.dc.html`; each package page holds dark and light, 1440 and 390):
 
 | Page | Artboard stem |
 |---|---|
@@ -100,10 +100,10 @@ Starter pages stay in this slice (operator).
 
 | Page | Canvas board | Notes |
 |---|---|---|
-| `pages/reference/components.html` | `Ref-components` (vendored `components.html`) | specimens, all `data-handoff-inert="specimen"` |
-| `pages/reference/motion.html` | `Ref-motion` (vendored `motion.html`) | MOTION-SPEC table live |
-| `pages/reference/copy.html` | `Ref-copy` (vendored `copy.html`) | copy deck |
-| `pages/reference/starter-directions.html` | `StarterDirections` | the starter art directions board; reference only, not wired into the app |
+| `components.html` (package root) | `Ref-components` | specimens, all `data-handoff-inert="specimen"` |
+| `MOTION-SPEC.md` (package root) | `Ref-motion` | every row of the board's spec table |
+| `COPY-DECK.md` (package root) | `Ref-copy` | every string of the board |
+| (none) | `StarterDirections` | the starter art directions board; reference only, not delivered (package deviation 17) |
 
 ### Coverage
 
@@ -136,11 +136,11 @@ Each control in `Ref-components` is listed once on `pages/reference/components.h
 
 ## Copy
 
-Source: canvas `Ref-copy`, vendored `COPY-DECK.md` (sections voice, name and states, recent feeds, check-in, milestones, moments, preferences, goals release 1, words kept apart), used as text input; T-GS30 strings in `goal-allocation-edit.md`. Strings on the pages equal the canvas; the afford sentence is Decision 1.
+Source: canvas `Ref-copy`, `COPY-DECK.md` (sections voice, name and states, recent feeds, check-in, milestones, moments, preferences, goals release 1, words kept apart), used as text input; T-GS30 strings in `goal-allocation-edit.md`. Strings on the pages equal the canvas; the afford sentence is Decision 1.
 
 ## Motion
 
-Source: canvas `Ref-motion`, vendored `MOTION-SPEC.md`. Summary: idle loops opacity-only (dormant 7 s … overflowing 2.8 s), fed flash 700 ms, state change crossfade 300 ms, wake up 1100 ms, welcome 240 ms + 700 ms, milestone toast 200 ms in and out, loaf baked 400 ms in four row bands, loaf label 150 ms. Reduced motion: stills as drawn, instant swaps, fade only for dialogs and toasts.
+Source: canvas `Ref-motion`, `MOTION-SPEC.md`. Summary: idle loops opacity-only (dormant 7 s … overflowing 2.8 s), fed flash 700 ms, state change crossfade 300 ms, wake up 1100 ms, welcome 240 ms + 700 ms, milestone toast 200 ms in and out, loaf baked 400 ms in four row bands, loaf label 150 ms. Reduced motion: stills as drawn, instant swaps, fade only for dialogs and toasts.
 
 ## Tokens
 

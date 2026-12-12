@@ -1,6 +1,10 @@
 # Levi · motion spec
 
-CSS: `css/starter-motion.css`. Live: `motion.html`.
+Source: canvas board `Ref-motion` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg, version `1797018415-8412`): "Every animation." All 13 rows of the board's spec table are below, in its order.
+
+CSS: `static/css/starter-motion.css` (idle loops, `.is-fed`, `.is-waking`, `.is-new`); behaviour in `static/js/starter-motion.js`. Live: the Today, drawer and goals pages and the Levi specimens on `components.html` run the idle loops.
+
+Nothing in the artwork is transformed: every loop and one-shot is opacity on cell groups; the dialog and toast moments are UI (opacity and a short translate). Turn on `prefers-reduced-motion` to see the stills.
 
 | Moment | Layer | Keyframes | Duration | Easing | Loop | Reduced motion |
 |---|---|---|---|---|---|---|

@@ -132,3 +132,9 @@
   .rd-panel--goals > .rd-tabs .rd-tabs__tab { padding: 0 18px; }
   .rd-hero--title { padding: 24px 20px 56px; }
 }
+
+/* components.html: token table (T-GS35) */
+.rd-gtoken-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.rd-gtoken-table th,
+.rd-gtoken-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-rule, currentColor); }
+.rd-gtoken-chip { display: inline-block; width: 40px; height: 16px; background: var(--chip); border: 1px solid var(--color-rule, currentColor); }

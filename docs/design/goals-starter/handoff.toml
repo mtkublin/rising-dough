@@ -1112,3 +1112,8 @@ reason = "One markup on the base chrome, like deviation 1: Today, the drawer and
 id = 16
 page = "pages/settings/preferences.html"
 reason = "The theme switch is the base theme-switch.js; the Levi switch is a stand-in for the server (static/js/preferences.js): hidden goes to preferences--starter-off, shown back to preferences. The check-in, wake up, welcome and milestone toast motion is static/js/starter-motion.js (also a stand-in): with prefers-reduced-motion nothing is added and the links go on at once."
+
+[[deviation]]
+id = 17
+page = "components.html"
+reason = "The Ref-components, Ref-motion and Ref-copy boards (light and dark) are catalogues in the old chrome, not screens: their content is components.html, COPY-DECK.md and MOTION-SPEC.md and they are not compared pixel by pixel. StarterDirections is not delivered."
