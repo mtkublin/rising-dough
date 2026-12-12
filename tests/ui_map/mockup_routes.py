@@ -2,7 +2,8 @@
 
 Route map described in ``docs/reference/ui-harness.md``: for every ``mapped`` row
 with a ``GET`` route, the primary handoff page for that route (the first
-state listed). Paths are relative to ``docs/design/rising-dough-frontend/``.
+state listed). Paths are relative to ``docs/design/rising-dough-frontend/``; an extension package
+is reached through ``../<package>/`` and ``handoff_target`` splits that into ``(root, page)``.
 Path templates keep the app's ``{param}`` placeholders; the mockup has fixed
 sample data, so ``handoff_page`` ignores parameter values. Query strings that
 select a state (``?tab=``, ``?view=``) are part of the key.
@@ -15,7 +16,11 @@ from pathlib import Path
 
 HANDOFF_ROOT = Path(__file__).resolve().parents[2] / "docs" / "design" / "rising-dough-frontend"
 
-FEEDBACK_ROOT = HANDOFF_ROOT.parent / "feedback"  # extension package (T-FB06), pages/feedback/*
+DESIGN_ROOT = HANDOFF_ROOT.parent  # docs/design/: every handoff package side by side
+
+FEEDBACK_ROOT = DESIGN_ROOT / "feedback"  # extension package (T-FB06), pages/feedback/*
+
+GOALS_ROOT = DESIGN_ROOT / "goals-starter"  # extension package (T-GS22), pages/goals/*
 
 ROUTES: dict[str, str] = {
     "/": "pages/today.html",
@@ -78,7 +83,26 @@ ROUTES: dict[str, str] = {
     "/settings/users": "pages/settings/users.html",
     "/settings/feedback": "../feedback/pages/feedback/reports.html",  # T-FB06: your reports
     "/settings/users/{user_id}/edit": "pages/overlays/edit-user.html",
+    "/plan?tab=goals": "../goals-starter/pages/goals/list.html",
+    "/goals/{goal_id}": "../goals-starter/pages/goals/detail--envelope.html",
 }
+
+# Goals pages of the parallel design items (T-GS33): mapped as soon as the file exists, so
+# the route table never points at a page that is absent. ``/starter`` -> pages/starter/
+# drawer.html is left out until the 3.8.0 starter work adds that page.
+_LATER_GOALS_PAGES: dict[str, str] = {
+    "/goals/new": "pages/goals/new.html",
+    "/goals/{goal_id}/allocate": "pages/goals/allocate.html",
+    "/goals/{goal_id}/release": "pages/goals/release.html",
+    "/goals/{goal_id}/archive": "pages/goals/archive--reached.html",
+}
+ROUTES.update(
+    {
+        route: f"../goals-starter/{page}"
+        for route, page in _LATER_GOALS_PAGES.items()
+        if (GOALS_ROOT / page).is_file()
+    }
+)
 
 _PARAM = re.compile(r"/\d+(?=/|$|\?)")
 
@@ -97,3 +121,12 @@ def handoff_page(route: str) -> str:
         if re.sub(r"\{[a-z_]+\}", "{}", key) == wanted:
             return page
     raise KeyError(f"no handoff page mapped for app route {route!r}")
+
+
+def handoff_target(route: str) -> tuple[Path, str]:
+    """``(root, page)`` for an app ``route``: the package folder and the page inside it."""
+    page = (HANDOFF_ROOT / handoff_page(route)).resolve()
+    for root in (HANDOFF_ROOT, FEEDBACK_ROOT, GOALS_ROOT):
+        if root.resolve() in page.parents:
+            return root, page.relative_to(root.resolve()).as_posix()
+    raise KeyError(f"handoff page for {route!r} is outside every known root")
