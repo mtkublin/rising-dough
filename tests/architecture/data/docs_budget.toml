@@ -133,6 +133,5 @@ claude_md_words = 2131
 # 2026-12-12 merge T-GS19 into T-GS06g: measured 69459
 # 2026-12-12 merge T-GS27 into feat/goals: measured 70293
 # 2026-12-12 merge T-GS27 into T-GS06f: measured 71422
-# 2026-12-12 T-GS28 + UI review: +876 words (measured 72298), docs/audits/2026-12-12-goal-history.md (required by G31, deleted at release)
-# 2026-12-12 T-GS28 round 2: +133 words (measured 72431), docs/audits/2026-12-12-goal-history.md (required by G31, deleted at release)
-searchable_docs_words = 72431
+# 2026-12-12 T-GS28 + UI review round 2: +747 words (measured 72169), docs/audits/2026-12-12-goal-history.md (required by G31, deleted at release)
+searchable_docs_words = 72169
