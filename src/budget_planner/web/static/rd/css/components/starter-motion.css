@@ -1,6 +1,6 @@
 /* Levi idle motion and the card's one-shots (T-GS17a, T-MT75). Page-scoped: NOT in app.bundle.css (stylesheet budget).
    Linked from head_extra by the pages that draw an animated Levi card (now /dev/components). It joins layer components,
-   so the cascade equals the bundled one. The badge-sized motion (cell bands --k, the fed and waking flashes) is in
+   so it keeps the layer but lands after the bundled rules of that layer: an override lives in the same file as the rule it overrides. The badge-sized motion (cell bands --k, the fed and waking flashes) is in
    starter.css, which is in the bundle. */
 @layer components {
 /* 1 SVG unit = 1 px: the 5 x 6 cell grid lands on whole pixels */
@@ -126,6 +126,10 @@
 .rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(4) { animation: rd-starter-pop 2.8s linear .3s infinite; }
 .rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(5) { animation: rd-starter-pop 2.8s linear 1.9s infinite; }
 .rd-starter[data-state].rd-starter--waking .rd-starter__lid path { animation: rd-starter-cell-out 500ms linear calc(var(--k) * 62ms) 1 both; }
+
+/* the card's fed and waking flashes: equal specificity to the idle sheen rule above, so they sit after it */
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
 .rd-starter__swap { transition: opacity 300ms ease; }
 
 @media (prefers-reduced-motion: reduce) {

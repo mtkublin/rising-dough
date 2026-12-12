@@ -23,3 +23,9 @@ FINDINGS:
 SUGGESTIONS:
   - Convention for T-GS17/T-GS18 (note): `head_extra` + header comments is sound for page-only CSS, but (a) a page-scoped sheet appended to a layer sorts after every bundled rule of that layer, so equal-specificity overrides flip (the finding above): say so in the header and keep each override in the same file as what it overrides; (b) `test_starter_css_link.py` looks for `fragments/starter/art-` in `pages/*.html` only: a card included via a fragment, or the drawer in a layout (MOTION-SPEC: Today, drawer and goals pages run idle loops), slips past it; key the test on `rd-starter--card`/`--compact` in any rendered template, or render the pages; (c) if the drawer is on every page, the motion sheet will be on every page anyway: decide in T-GS18 whether page-scoping still pays.
 VERDICT: RETURN
+
+## Card fed and waking (UI review return)
+
+Only the sheen flash crossed files at equal specificity. The card's fed and waking flashes now sit in `starter-motion.css` after the idle rule; `starter.css` scopes its two to the badge. Nothing else crosses (`--k`, colours, sizes have no counterpart in the other file; the reduced-motion blocks set the same values). The link test keys on `rd-starter--card`/`--compact` in any template.
+
+Computed `animation-name` on the sheen path of the rising card, /dev/components (1440 light and 375 dark, same both): idle `rd-starter-rise`; `--fed` `rd-starter-flash`; `--waking` `rd-starter-flash`; idle again after removal. Badge: idle none, fed and waking `rd-starter-flash`. 251 animations as before.

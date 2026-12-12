@@ -71,7 +71,7 @@
   fill: var(--starter-wall-strong);
 }
 
-/* badge-sized motion (in the bundle: the header badge is on every page): cell bands, the fed and waking flashes */
+/* badge-sized motion (in the bundle: the header badge is on every page): cell bands, the fed and waking flashes (badge only; the card's are in starter-motion.css, after its idle shimmer) */
 @keyframes rd-starter-flash { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
 .rd-starter .rd-starter__b0 { --k: 0; }
 .rd-starter .rd-starter__b1 { --k: 1; }
@@ -81,8 +81,8 @@
 .rd-starter .rd-starter__b5 { --k: 5; }
 .rd-starter .rd-starter__b6 { --k: 6; }
 .rd-starter .rd-starter__b7 { --k: 7; }
-.rd-starter[data-state].rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
-.rd-starter[data-state].rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
+.rd-starter[data-state]:is(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
+.rd-starter[data-state]:is(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
 
 @media (prefers-reduced-motion: reduce) {
   .rd-starter * { animation: none !important; }
