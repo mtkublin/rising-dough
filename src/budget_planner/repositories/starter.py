@@ -10,6 +10,7 @@ import sqlite3
 from datetime import date, datetime
 
 from budget_planner import clock
+from budget_planner.domain.starter_tuning import NOTHING_TO_LOG_WINDOW_DAYS
 from budget_planner.domain.starter_types import (
     Milestone,
     StarterCheckin,
@@ -245,14 +246,20 @@ _FIRST_SQL: tuple[tuple[Milestone, str], ...] = (
         Milestone.FIRST_GOAL_REACHED,
         ("SELECT MIN(first_reached_at) FROM goals WHERE user_id = ? AND deleted_at IS NULL"),
     ),
-    (
-        Milestone.FIRST_NO_SPEND_CHECKIN,
-        ("SELECT MIN(created_at) FROM starter_checkins WHERE user_id = ? AND deleted_at IS NULL"),
-    ),
 )
 _FIRST_RECONCILIATION_SQL = (
     "SELECT MIN(s.taken_at) FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
-    "WHERE a.user_id = ? AND s.note = ?"
+    "WHERE a.user_id = ? AND a.deleted_at IS NULL AND s.note = ?"
+)
+# A "nothing to log" check-in counts only with a real ledger entry in [D - 13, D] (S1.3), so the
+# milestone needs a live check-in with such an entry; the window length comes from the tuning.
+_FIRST_NO_SPEND_SQL = (
+    "SELECT MIN(k.created_at) FROM starter_checkins k "
+    "WHERE k.user_id = ?1 AND k.deleted_at IS NULL "
+    "AND EXISTS (SELECT 1 FROM transactions t "
+    "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+    "WHERE t.user_id = k.user_id AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
+    "AND t.operation_date BETWEEN date(k.day, '-' || ?2 || ' days') AND k.day)"
 )
 
 
@@ -270,6 +277,13 @@ def get_first_source_dates(
     ]
     queries.append(
         (Milestone.FIRST_RECONCILIATION, _FIRST_RECONCILIATION_SQL, (user_id, reconcile_note))
+    )
+    queries.append(
+        (
+            Milestone.FIRST_NO_SPEND_CHECKIN,
+            _FIRST_NO_SPEND_SQL,
+            (user_id, NOTHING_TO_LOG_WINDOW_DAYS - 1),
+        )
     )
     for milestone, sql, params in queries:
         value = conn.execute(sql, params).fetchone()[0]
