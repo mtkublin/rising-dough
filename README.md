@@ -1,6 +1,6 @@
 # Budget Planner
 
-[![prod](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fbudget.rising-dough.eu%2F.well-known%2Fbp-deploy-status.json&query=%24.desired_ref&label=prod)](https://mtkublin.github.io/rising-dough/)
+[![prod](https://img.shields.io/endpoint?url=https%3A%2F%2Fmtkublin.github.io%2Frising-dough%2Fbadges%2Fprod.json)](https://mtkublin.github.io/rising-dough/)
 [![CI](https://github.com/mtkublin/rising-dough/actions/workflows/main-ci.yml/badge.svg?branch=main)](https://github.com/mtkublin/rising-dough/actions/workflows/main-ci.yml)
 [![open bugs](https://img.shields.io/github/issues-search/mtkublin/rising-dough?query=is%3Aissue%20is%3Aopen%20type%3ABug&label=open%20bugs)](https://github.com/mtkublin/rising-dough/issues?q=is%3Aissue%20is%3Aopen%20type%3ABug)
 [![operator](https://img.shields.io/github/issues-search/mtkublin/rising-dough?query=is%3Aissue%20is%3Aopen%20label%3Aoperator&label=operator)](https://github.com/mtkublin/rising-dough/issues?q=is%3Aissue%20is%3Aopen%20label%3Aoperator)
