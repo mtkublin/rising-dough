@@ -40,6 +40,7 @@ edit = _app.edit
 archive = _app.archive
 history_heading = _app.history_heading
 history = _app.history
+progress_bar = _app.progress_bar
 held_in = _app.held_in
 history_rows = _app.history_rows
 
@@ -55,3 +56,18 @@ allocate_dialog = _app.allocate_dialog
 from_account = _app.from_account
 amount = _app.amount
 date = _app.date
+create_goal = _app.create_goal
+allocate_submit = _app.allocate_submit
+
+release_dialog = _app.release_dialog
+back_to_account = _app.back_to_account
+release_amount = _app.release_amount
+release_submit = _app.release_submit
+archive_dialog = _app.archive_dialog
+archive_confirm = _app.archive_confirm
+
+shelf = _app.shelf
+
+
+def loaf(goal: str) -> Locator:
+    return _app.loaf(goal)

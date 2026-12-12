@@ -38,6 +38,7 @@ edit = role("link", "edit", exact=True)
 archive = role("link", "archive", exact=True)
 history_heading = role("heading", "Allocation history")
 history = role("region", "Allocation history")
+progress_bar = role("img", "percent saved")  # the detail bar: "80 percent saved"
 held_in = role("table")  # accounts the goal's money is held in
 history_rows = role("listitem").inside(history)
 
@@ -55,3 +56,20 @@ allocate_dialog = role("dialog", "allocate")
 from_account = label("from account", exact=True).inside(allocate_dialog)
 amount = label("amount").inside(allocate_dialog)
 date = label("date", exact=True).inside(allocate_dialog)
+create_goal = role("button", "create goal").inside(new_dialog)
+allocate_submit = role("button", "allocate").inside(allocate_dialog)
+
+# --- release and archive dialogs ---
+release_dialog = role("dialog", "release")
+back_to_account = label("back to account", exact=True).inside(release_dialog)
+release_amount = label("amount").inside(release_dialog)
+release_submit = role("button", "release").inside(release_dialog)
+archive_dialog = role("dialog", "archive")
+archive_confirm = role("button", "archive").inside(archive_dialog)
+
+# --- bakery shelf (goals tab) ---
+shelf = role("heading", "Bakery shelf")
+
+
+def loaf(goal: str) -> Locator:
+    return role("button", f"{goal}, reached")
