@@ -33,25 +33,18 @@ Screenshots viewed: edit (light 1440), new (light 375 sheet), new with errors (d
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/edit.html,docs/design/goals-starter/pages/goals/new--errors.html,docs/design/goals-starter/pages/goals/new.html
-CHECK-UI: PASS (colours, lengths, tokens; HINT new-template goal-form.html, covered by the handoff)
-ROUTES: /goals/new[default, 422 currency, 422 name+deadline, 422 target], /goals/1/edit[kind locked, 2 allocations], /goals/3/edit[net worth], /goals/7/edit[no allocations, long name and note] x 1440/1024/375 x light/dark. Opened from /accounts into #modal-root on a scratch copy of data/demo.sqlite. Every row: horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0, consoleErrors 0 (only the browser's 422 line after a forced invalid save). Screenshots: scratchpad shots/<case>__<width>__<theme>[__bottom].png, board renders ref_<page>__<width>__<theme>.png.
-Checked against the board: the shared rd-dialog shell (dialog.js, focus, phone sheet) is an acceptable base-UI choice; native date input (as edit-transaction, edit-planned) and the text currency input (as the account dialog) are acceptable deviations; colour presets from category_colors follow #282 and G1.1.
-FINDINGS:
-  - RETURN handoff /goals/new[default, errors] @ 1440/1024/375 light+dark: kind is a segmented control with one static hint for both kinds; the board draws two choice cards, each with its own description. The deviation's reason is false: rd-gchoice, rd-gfieldset, rd-gcolour, rd-gswatch and rd-goal-tag are in goals.css (896-1190) and app.bundle.css, and they work inside the shared shell. Use the cards, or give a real reason. (new__1440__light.png vs ref_new__1440__light.png; goal-form.html:36-58)
-  - RETURN handoff /goals/new, /goals/{id}/edit @ all widths and themes: the preview is the uppercase category chip (EMERGENCY FUND), not the board's goal tag (colour cell plus name, as on the goal list). The same false reason is given. (edit1_alloc__1440__dark.png vs ref_edit__1440__dark.png; goal-form.html:101-104)
-  - RETURN handoff /goals/new[net worth] @ all: the "Today: 71,400.00" hint is dropped with the reason "no view-model field". dialog_context belongs to this item, and services.fortune owns the value. Add the hint or give a reason that holds. (new_errors__1440__light.png vs ref_new--errors__1440__light.png; goal_forms.py dialog_context)
-  - RETURN handoff /goals/{id}/edit, /goals/new @ all: differences not on the deviation list. The edit currency is read-only (the board has a select; fine under G1.1, but list it). The target shows as "20000.00", left aligned, where the board has "6,000.00", right aligned. At 375 target and currency stack where the board keeps one row. (edit1_alloc__1440__dark.png, new__375__light.png)
-  - ESCALATE handoff/requirements: the picker offers the category presets (#282, G1.1), and four of the ten have no goal colour rule: tangerine, leaf, jade, magenta (goals.css:603-675). The goal list, detail and shelf the handoff draws use data-goal-color, so those goals fall back to the default colour unless the pages render data-color. Which palette do goal pages use? (category_colors.py:71-82)
-  - ESCALATE requirements: the new--errors board shows "You're already past 60,000.00. Pick a target above 71,400.00." No rule in G1.x or services/goals.py rejects a net-worth target below today, so the app cannot show that state. Should it?
+CHECK-UI: PASS (HINT new-template goal-form.html, covered by the handoff)
+ROUTES: /goals/new[default, 422 currency+name+target, 422 net-worth floor+deadline, 422 name+target], /goals/1/edit[kind locked], /goals/3/edit[net worth], /goals/7/edit[no allocations, long name] x 1440/1024/375 x light/dark (round 2 at 914f27e3, scratch demo copy). Every row: horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0, consoleErrors 0 (except the browser's 422 line after a forced invalid save).
+FINDINGS (round 1, re-checked; all closed):
+  - closed: kind is now the board's rd-gchoice cards, each with its description (nw_floor__1440__light.png).
+  - closed: the preview is the goal tag (colour cell, name, ellipsis) (edit_noalloc__1440__light.png).
+  - closed: the net-worth card shows "Today: 34,439.69" from the fortune owner.
+  - closed: the target is grouped and right-aligned; target and currency share a row at 375; the deviations (read-only edit currency, net worth hides the currency) are listed above.
+  - closed ESCALATE (orchestrator decision under the no-stop run policy, 914f27e3): the full category palette is kept, and goals.css maps tangerine, leaf, jade and magenta to same-hue goal tokens; the net-worth floor rule is adopted (requirements G1.2), and its error renders with the board copy "You're already past 20,000.00. Pick a target above 34,439.69." on the target field (nw_floor__1440__dark__bottom.png).
+  - Parse and service errors now show together (name + target, multi_err__375__dark.png).
 SUGGESTIONS:
-  - Parse errors hide service errors: with target "abc", only the target error shows and the duplicate name waits for a second submit (goal_forms.py:69-76, create_from_form).
-  - Add list="iso-codes" to the currency input, like the account dialog.
-  - Net-worth goals: the board drops the currency field ("target · PLN"); the app still offers an editable currency.
-  - Phone sheet hides cancel (base dialog.css:327); the board shows cancel under the primary. That is base-wide, so it is a designer note.
-  - A long name wraps the preview chip to three uppercase lines at 375 (edit_noalloc__375__dark__bottom.png).
-VERDICT: RETURN
-
-## Round 1 fixes and sweep 2 (2026-12-12)
-Kind cards (rd-gchoice, each with its description; net worth card ends "Today: 34,439.69." from `services.fortune` via `goals.fortune_today`), goal-tag preview with ellipsis, target grouped and right aligned with the currency beside it at 375, net-worth floor ("You're already past 30,000.00. Pick a target above 34,439.69.", G1.2 in requirements), full palette rules, parse and service errors together, ISO datalist, net-worth goals without the currency field.
-Sweep 2: `/goals/new` (default, net worth card, floor error, 80-character name, tangerine swatch), `/goals/1/edit`, `/goals/3/edit` x 1440/1024/375 x light/dark, 18 rows: horizontalScroll=false, overflowingElements=[], duplicateIds=[] (also after the 422 swap), requestFailures=[], consoleErrors only the browser's 422 line after the forced error. Dialog scrollWidth equals clientWidth (520; 375 sheet). Long name: preview tag stays one line (20 px high, name clipped with an ellipsis). Net worth card: currency field hidden, "PLN" aside shown. Tangerine swatch: preview cell rgb(249, 115, 22).
-Screenshots viewed: new floor error (light 1440), new (light 375). The UI review round 2 is pending.
+  - The deadline error says "Deadline is at most 60 months away"; the board says "Net-worth goals reach up to five years out: by nov 2031 at the latest." (service copy).
+  - With an invalid currency the target error reads "Target must be greater than zero" for "abc"; "Enter a target amount" fits better.
+  - The read-only edit currency looks like an editable field; muted styling would signal that it is locked.
+  - The phone sheet hides cancel (base-wide).
+VERDICT: PASS
