@@ -5,7 +5,8 @@ the bounce check) and 8 held-back checks (h1-h3). Seeds 0..1 by default (the ~15
 the default suite); ``STARTER_SCENARIO_SEEDS=20`` or ``=100`` runs the simulator's own counts, and
 the strict xfails below are set from the default, so they can differ there. A target that misses
 with the rules as written is a strict xfail with scenario, target and actual (decision GS3: a
-retune is a requirements edit plus operator approval, never a constant change here).
+retune is a requirements edit plus operator approval, never a constant change here; T-GS43
+retuned the constants so only the accepted h2 miss is left).
 """
 
 from __future__ import annotations
@@ -32,19 +33,10 @@ SEEDS = int(os.environ.get("STARTER_SCENARIO_SEEDS", "2"))
 
 # (scenario, check label) -> reason, for targets that miss once the code matches S1.1-S1.11.
 _BOUNCE = BOUNCES.label
-_OVERFLOW = CHECKS["h1"][1].label
 EXPECTED_MISSES: dict[tuple[str, str], str] = {
-    ("s5", _BOUNCE): (
-        "scenario s5: target bounces <= 1 per 30d (p90), actual 1.484 (2 seeds); "
-        "GS3 retune follow-up"
-    ),
     ("h2", _BOUNCE): (
-        "scenario h2: target bounces <= 1 per 30d (p90), actual 2.637 (2 seeds); "
-        "accepted miss (ADR-0128), GS3 retune follow-up"
-    ),
-    ("h1", _OVERFLOW): (
-        "scenario h1: target overflowing share <= 0.35 (med), actual 0.408 (2 seeds); "
-        "GS3 retune follow-up"
+        "scenario h2: target bounces <= 1 per 30d (p90), actual 2.308 (2 seeds); "
+        "accepted miss (ADR-0128): a weekend batch logger moves up and down about twice a month"
     ),
 }
 

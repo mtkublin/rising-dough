@@ -43,9 +43,9 @@ def test_tuning_values_match_requirements() -> None:
     assert (t.GOAL_FIRST_POINTS, t.GOAL_LATER_POINTS, t.GOAL_WINDOW_DAYS) == (40, 20, 30)
     assert (t.WELCOME_POINTS, t.WELCOME_WINDOW_DAYS) == (10, 7)
     assert t.COVERAGE_SHARE_PERCENT == 50
-    assert (t.BUBBLY_THRESHOLD, t.RISING_THRESHOLD, t.OVERFLOWING_THRESHOLD) == (25, 55, 85)
-    assert (t.HYSTERESIS, t.DORMANT_AFTER_DAYS) == (8, 14)
-    assert (t.COMEBACK_MULTIPLIER, t.COMEBACK_GAP_DAYS, t.COMEBACK_WINDOW_DAYS) == (1.5, 7, 7)
+    assert (t.BUBBLY_THRESHOLD, t.RISING_THRESHOLD, t.OVERFLOWING_THRESHOLD) == (25, 58, 89)
+    assert (t.HYSTERESIS, t.DORMANT_AFTER_DAYS) == (11, 14)
+    assert (t.COMEBACK_MULTIPLIER, t.COMEBACK_GAP_DAYS, t.COMEBACK_WINDOW_DAYS) == (1.75, 7, 7)
     assert t.NOTHING_TO_LOG_WINDOW_DAYS == 14
 
 
@@ -113,16 +113,24 @@ def test_thresholds() -> None:
 
     assert state(24) is StarterState.SLEEPY
     assert state(25) is StarterState.BUBBLY
-    assert state(54) is StarterState.BUBBLY
-    assert state(55) is StarterState.RISING
-    assert state(84) is StarterState.RISING
+    assert state(57) is StarterState.BUBBLY
+    assert state(58) is StarterState.RISING
+    assert state(88) is StarterState.RISING
+
+
+def test_overflowing_threshold_with_goal_feed() -> None:
+    def state(points: int) -> StarterState:
+        return starter_view([big(FeedKind.SAVING_WEEK, points)], NONE, TODAY).state
+
+    assert state(88) is StarterState.RISING
+    assert state(89) is StarterState.OVERFLOWING
 
 
 def _drop_from_rising(main_points: int) -> StarterState:
     # yesterday: main + 10 = rising; today the one-day booster is gone and main is what is left
     events = [
         big(FeedKind.ACHIEVEMENT, main_points, days_ago=1),
-        FeedEvent(FeedKind.SETUP, TODAY - timedelta(days=1), 10 + 55 - main_points, 1),
+        FeedEvent(FeedKind.SETUP, TODAY - timedelta(days=1), 10 + 58 - main_points, 1),
     ]
     view = starter_view(events, NONE, TODAY)
     assert view.health == main_points
@@ -141,9 +149,9 @@ def test_drop_from_rising_at_46_is_bubbly() -> None:
     assert _drop_from_rising(46) is StarterState.BUBBLY
 
 
-def test_comeback_after_ten_day_gap_counts_one_and_a_half() -> None:
-    # 5 * 1.5 = 7.5, rounded half up; the old check-in is long gone
-    assert starter_view([checkin(10), checkin(0)], NONE, TODAY).health == 8
+def test_comeback_after_ten_day_gap_counts_one_and_three_quarters() -> None:
+    # 5 * 1.75 = 8.75, rounded half up; the old check-in is long gone
+    assert starter_view([checkin(10), checkin(0)], NONE, TODAY).health == 9
 
 
 def test_gap_of_six_days_has_no_bonus() -> None:
@@ -154,21 +162,22 @@ def test_gap_of_six_days_has_no_bonus() -> None:
 def test_comeback_runs_seven_days_from_first_returning_event() -> None:
     returning = TODAY - timedelta(days=6)
     events = [checkin(16), checkin(6)]
-    # day 6 after the return is the last boosted day: 5 * 1.5 * (7 - 0) / 7
-    assert starter_view(events, NONE, returning).health == 8
+    # the returning check-in is boosted: 5 * 1.75 = 8.75
+    assert starter_view(events, NONE, returning).health == 9
     later = [checkin(16), checkin(6), checkin(0)]
-    # return at TODAY-6; check-in today is within 7 days: boosted 7.5, return event faded: 7.5 * 1/7
-    assert starter_view(later, NONE, TODAY).health == 9
+    # return at TODAY-6; check-in today is within 7 days: boosted 8.75, return event faded:
+    # 8.75 * 1/7 = 1.25 -> 10.0
+    assert starter_view(later, NONE, TODAY).health == 10
     # an event dated 7 days after the return is no longer boosted
-    # (check-in at return+3 is boosted: 7.5 * 3/7 = 3.21; today unboosted: 5 -> 8.21)
+    # (check-in at return+3 is boosted: 8.75 * 3/7 = 3.75; today unboosted: 5 -> 8.75)
     after = [checkin(17), checkin(7), checkin(4), checkin(0)]
-    assert starter_view(after, NONE, TODAY).health == 8
+    assert starter_view(after, NONE, TODAY).health == 9
 
 
 def test_welcome_is_ignored_for_gap_detection() -> None:
     welcome = FeedEvent(FeedKind.WELCOME, TODAY - timedelta(days=3), 10, 7)
-    # check-in today boosted 7.5 + welcome unboosted 10 * 4/7 = 5.71 -> 13.21
-    assert starter_view([checkin(20), welcome, checkin(0)], NONE, TODAY).health == 13
+    # check-in today boosted 8.75 + welcome unboosted 10 * 4/7 = 5.71 -> 14.46
+    assert starter_view([checkin(20), welcome, checkin(0)], NONE, TODAY).health == 14
 
 
 def test_reconcile_cap_one_per_iso_week() -> None:
