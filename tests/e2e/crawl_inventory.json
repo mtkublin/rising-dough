@@ -2283,6 +2283,11 @@
     },
     {
       "kind": "hx-get",
+      "name": "[ new goal ]",
+      "target": "/goals/new"
+    },
+    {
+      "kind": "hx-get",
       "name": "all",
       "target": "/today/upcoming?window=all"
     },
@@ -2403,6 +2408,33 @@
       "name": "skip",
       "target": "/recurring/{id}/skip-next?occurrence_date={date}",
       "via": "Row menu"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "[ new goal ]"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "[ new goal ]"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "new goal kind envelope Set aside part of an account's balanc...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals",
+      "via": "[ new goal ]"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ create goal ]",
+      "target": "/goals",
+      "via": "[ new goal ]"
     },
     {
       "kind": "hx-get",

@@ -22,6 +22,8 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.categories import Category
 from budget_planner.domain.category_colors import category_color, color_rules
 from budget_planner.domain.enums import Direction
+from budget_planner.domain.goal_projection import ProjectionStatus
+from budget_planner.domain.goals import GoalKind
 from budget_planner.domain.money import divide_minor_units, format_figure
 from budget_planner.repositories import accounts as accounts_repo
 from budget_planner.services import (
@@ -30,10 +32,13 @@ from budget_planner.services import (
     categories as categories_service,
     fortune as fortune_service,
     fx as fx_service,
+    goal_views,
     ledger_totals,
+    pay_periods,
     today as today_service,
     upcoming as upcoming_service,
 )
+from budget_planner.services.forecast import SettingsSlice
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import view_models as vm
 from budget_planner.web.accounts_data import rate_note
@@ -173,6 +178,16 @@ def pace_tag(spent: int, budgeted: int, today: date, year: int, month: int) -> P
     if spent > expected:
         return PaceTag(kind="pacing_high", label=_PACE_LABELS["pacing_high"])
     return PaceTag(kind="on_track", label=_PACE_LABELS["on_track"])
+
+
+def budget_and_pace(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: Settings
+) -> tuple[vm.BudgetView, PaceTag]:
+    """The landing fiscal month's budget view and its pace tag (ADR-0064)."""
+    year, month = pay_periods.fiscal_month_for(conn, user_id, today)
+    summary = budget_summary(conn, user_id, year=year, month=month, today=today, settings=settings)
+    pace = pace_tag(summary.totals.spent_minor, summary.totals.budgeted_minor, today, year, month)
+    return vm.budget_view(summary, today), pace
 
 
 def window_from(request: Request) -> tuple[str, int | None]:
@@ -607,4 +622,88 @@ def afford_panel(
         False,
         "",
         afford_view(state.result, base_currency),
+    )
+
+
+# --- Today goals card (T-GS08, G1.9; layout: goals-starter today--starter-hidden, no Levi) ---
+
+_GOAL_BAR_CELLS: Final = 10
+_STATUS_TEXT: Final[Mapping[ProjectionStatus, str]] = MappingProxyType(
+    {
+        ProjectionStatus.REACHED: "\u2713 reached",
+        ProjectionStatus.ON_TRACK: "\u25cf on track",
+        ProjectionStatus.BEHIND: "\u25d0 behind",
+        ProjectionStatus.NO_RECENT_SAVING: "\u25cb no recent saving",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GoalRow:
+    """One goal line of the Today card: tag, 10-cell bar, percent and status."""
+
+    goal_id: int
+    name: str
+    color: str
+    bar_fill: str
+    bar_rest: str
+    bar_label: str
+    percent: str
+    status: str
+    is_reached: bool
+
+
+@dataclass(frozen=True, slots=True)
+class TodayGoalsView:
+    """The Today goals slot: rows and the all-link, or the invite when there are no goals."""
+
+    rows: tuple[GoalRow, ...]
+    all_link: str
+    set_aside: str | None  # "25,000.00 set aside for goals"; None when nothing is set aside
+
+    @property
+    def has_goals(self) -> bool:
+        """False shows the invite instead of the card."""
+        return bool(self.rows)
+
+
+def _goal_status(view: goal_views.GoalProgressView) -> str:
+    if view.status is ProjectionStatus.ESTIMATE and view.eta is not None:
+        month = vm.MONTH_SHORT[view.eta.month - 1].lower()
+        return f"\u2192 {month} {view.eta.year}"
+    if view.status is ProjectionStatus.ESTIMATE:
+        return _STATUS_TEXT[ProjectionStatus.NO_RECENT_SAVING]
+    return _STATUS_TEXT[view.status]
+
+
+def _goal_row(view: goal_views.GoalProgressView) -> GoalRow:
+    cells = vm.bar_cells(view.percent, _GOAL_BAR_CELLS)
+    label = f"{view.percent} percent saved" + (", target reached" if view.is_reached else "")
+    kind_default = "purple" if view.goal.kind is GoalKind.NET_WORTH else "teal"
+    return GoalRow(
+        goal_id=view.goal.id,
+        name=view.goal.name,
+        color=view.goal.color or kind_default,
+        bar_fill=vm.BAR_FILLED * cells.filled,
+        bar_rest=vm.BAR_LEFT * cells.empty,
+        bar_label=label,
+        percent=f"{view.percent}%",
+        status=_goal_status(view),
+        is_reached=view.is_reached,
+    )
+
+
+def today_goals_view(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: SettingsSlice
+) -> TodayGoalsView:
+    """Top goals by order, the ``all N`` link and the set-aside total, from ``goal_views``."""
+    card = goal_views.today_goals(conn, user_id, today, settings)
+    return TodayGoalsView(
+        rows=tuple(_goal_row(v) for v in card.goals),
+        all_link=f"all {card.total_live} \u2192",
+        set_aside=(
+            f"{format_figure(card.set_aside_base, card.base_currency)} set aside for goals"
+            if card.set_aside_base > 0
+            else None
+        ),
     )
