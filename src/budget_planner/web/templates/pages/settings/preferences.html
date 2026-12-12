@@ -1,5 +1,5 @@
 {# Settings · preferences (T-UR13, ADR-0107). Handoff: pages/settings/preferences.html.
-   Context: active_tab, settings (base_currency, display_timezone). The theme switch is client-only (localStorage `rd-theme`, ADR-0134 §8): rd/js/theme.js applies it in <head>, rd/js/theme-switch.js drives the buttons (T-UR27). #}
+   Context: active_tab, settings (base_currency, display_timezone), starter (StarterPrefsView, S1.9; handoff goals-starter pages/settings/preferences, preferences--starter-off). The theme switch is client-only (localStorage `rd-theme`, ADR-0134 §8): rd/js/theme.js applies it in <head>, rd/js/theme-switch.js drives the buttons (T-UR27). #}
 {% extends "layouts/base.html" %}
 {% block data_view %}settings.preferences{% endblock %}
 {% block title %}Settings · preferences · Rising Dough{% endblock %}
@@ -37,6 +37,12 @@
           </div>
         </div>
       </section>
+      {% if starter %}
+        <section class="rd-card rd-card--outline" aria-labelledby="starter-title">
+          <h2 data-snapshot-keep class="rd-card__title" id="starter-title">Starter</h2>
+          {% include "fragments/forms/starter-form.html" %}
+        </section>
+      {% endif %}
       <section class="rd-card rd-card--outline" aria-labelledby="workspace-title">
         <h2 data-snapshot-keep class="rd-card__title" id="workspace-title">Workspace</h2>
         <div class="rd-card__body">
