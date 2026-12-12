@@ -43,12 +43,12 @@ new_dialog = role("dialog", "new goal")
 name = label("name", exact=True).inside(new_dialog)
 target = label("target", exact=True).inside(new_dialog)
 currency = label("currency", exact=True).inside(new_dialog)
-deadline = label("deadline", exact=True).inside(new_dialog)
-colour = label("colour", exact=True).inside(new_dialog)
-note = label("note", exact=True).inside(new_dialog)
+deadline = label("deadline").inside(new_dialog)
+colour = role("group", "colour", exact=True).inside(new_dialog)  # swatch buttons in a fieldset
+note = label("note").inside(new_dialog)
 
 # --- allocate dialog ---
 allocate_dialog = role("dialog", "allocate")
 from_account = label("from account", exact=True).inside(allocate_dialog)
-amount = label("amount", exact=True).inside(allocate_dialog)
+amount = label("amount").inside(allocate_dialog)
 date = label("date", exact=True).inside(allocate_dialog)

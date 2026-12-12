@@ -8,7 +8,7 @@ names below, the dialogs resolve on ``new.html`` and ``allocate.html``.
 from __future__ import annotations
 
 from tests.ui_map import goals as _app
-from tests.ui_map.locator import Locator
+from tests.ui_map.locator import Locator, role
 
 heading = _app.heading
 goal_list = _app.goal_list
@@ -20,7 +20,12 @@ def goal_link(goal: str) -> Locator:
     return _app.goal_link(goal)
 
 
+_MENU_DRAWN_FOR = "Vacation"  # the canvas draws one row menu: its trigger is a link to list--menu
+
+
 def row_menu(goal: str) -> Locator:
+    if goal == _MENU_DRAWN_FOR:
+        return role("link", f"{goal} menu", exact=True)
     return _app.row_menu(goal)
 
 

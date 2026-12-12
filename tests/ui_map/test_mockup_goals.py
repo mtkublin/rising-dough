@@ -63,6 +63,7 @@ def test_list_has_one_row_per_active_goal_with_one_menu_and_handle() -> None:
     html = _page("list.html")
     assert _html.count(html, mockup_goals.rows) == 4
     assert _html.count(html, mockup_goals.row_menu(_SAMPLE)) == 1
+    assert _html.count(html, mockup_goals.row_menu("New laptop")) == 1
     assert _html.count(html, mockup_goals.reorder_handle(_SAMPLE)) == 1
 
 
@@ -77,8 +78,6 @@ def test_detail_history_lists_six_allocation_events() -> None:
 
 @pytest.mark.parametrize("name", _NEW_FIELDS)
 def test_new_goal_field_resolves_on_the_new_goal_dialog(name: str) -> None:
-    if not (_PAGES / "new.html").is_file():
-        pytest.skip("new.html arrives with T-GS33")
     html = _page("new.html")
     assert _html.count(html, mockup_goals.new_dialog) == 1
     assert _html.count(html, _loc(name)) == 1, name
@@ -86,8 +85,6 @@ def test_new_goal_field_resolves_on_the_new_goal_dialog(name: str) -> None:
 
 @pytest.mark.parametrize("name", _ALLOCATE_FIELDS)
 def test_allocate_field_resolves_on_the_allocate_dialog(name: str) -> None:
-    if not (_PAGES / "allocate.html").is_file():
-        pytest.skip("allocate.html arrives with T-GS33")
     html = _page("allocate.html")
     assert _html.count(html, mockup_goals.allocate_dialog) == 1
     assert _html.count(html, _loc(name)) == 1, name
@@ -103,6 +100,4 @@ def test_allocate_field_resolves_on_the_allocate_dialog(name: str) -> None:
     ],
 )
 def test_goal_action_routes_map_to_existing_goals_pages(route: str, page: str) -> None:
-    if not (_PAGES / page).is_file():
-        pytest.skip(f"{page} arrives with T-GS33")
     assert handoff_target(route) == (GOALS_ROOT, f"pages/goals/{page}")

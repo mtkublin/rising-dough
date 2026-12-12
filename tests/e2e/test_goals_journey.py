@@ -29,19 +29,13 @@ def test_create_and_allocate(journey: Journey) -> None:
     expect(to_playwright(page, goals.new_goal)).to_be_visible()
     expect(to_playwright(page, goals.reorder_handle("Vacation"))).to_be_visible()
 
-    try:
-        journey.goto("/goals/new")
-    except KeyError:
-        pytest.skip("new.html arrives with T-GS33")
+    journey.goto("/goals/new")
     expect(to_playwright(page, goals.new_dialog)).to_be_visible()
     to_playwright(page, goals.name).fill("Bike")
     to_playwright(page, goals.target).fill("2000.00")
     expect(to_playwright(page, goals.name)).to_have_value("Bike")
 
-    try:
-        journey.goto("/goals/12/allocate")
-    except KeyError:
-        pytest.skip("allocate.html arrives with T-GS33")
+    journey.goto("/goals/12/allocate")
     expect(to_playwright(page, goals.allocate_dialog)).to_be_visible()
     to_playwright(page, goals.amount).fill("500.00")
     expect(to_playwright(page, goals.amount)).to_have_value("500.00")
