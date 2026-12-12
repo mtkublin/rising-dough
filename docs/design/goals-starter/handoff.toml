@@ -1,0 +1,1119 @@
+name = "goals-starter"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg"
+spec = "docs/design/specs/goals-starter.md"
+delivered = "2026-12-11"
+
+[[board]]
+artboard = "plan-goals.dc.html"
+page = "pages/goals/list.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals.light.dc.html"
+page = "pages/goals/list.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals.p390.dc.html"
+page = "pages/goals/list.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals.p390.light.dc.html"
+page = "pages/goals/list.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "plan-goals.p320.dc.html"
+page = "pages/goals/list.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals.p320.light.dc.html"
+page = "pages/goals/list.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-empty.dc.html"
+page = "pages/goals/list--empty.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-empty.light.dc.html"
+page = "pages/goals/list--empty.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-empty.p390.dc.html"
+page = "pages/goals/list--empty.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-empty.p390.light.dc.html"
+page = "pages/goals/list--empty.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-one.dc.html"
+page = "pages/goals/list--one.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-one.light.dc.html"
+page = "pages/goals/list--one.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-one.p390.dc.html"
+page = "pages/goals/list--one.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-one.p390.light.dc.html"
+page = "pages/goals/list--one.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-many.dc.html"
+page = "pages/goals/list--many.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-many.light.dc.html"
+page = "pages/goals/list--many.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-many.p390.dc.html"
+page = "pages/goals/list--many.html"
+viewport = 390
+theme = "dark"
+region = [0, 0, 390, 3528]
+
+[[board]]
+artboard = "plan-goals-many.p390.light.dc.html"
+page = "pages/goals/list--many.html"
+viewport = 390
+theme = "light"
+region = [0, 0, 390, 3528]
+
+[[board]]
+artboard = "goals-loaf-baked.dc.html"
+page = "pages/goals/list--loaf-baked.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goals-loaf-baked.light.dc.html"
+page = "pages/goals/list--loaf-baked.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goals-loaf-baked.p390.dc.html"
+page = "pages/goals/list--loaf-baked.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goals-loaf-baked.p390.light.dc.html"
+page = "pages/goals/list--loaf-baked.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-vacation.dc.html"
+page = "pages/goals/detail--envelope.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-vacation.light.dc.html"
+page = "pages/goals/detail--envelope.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-vacation.p390.dc.html"
+page = "pages/goals/detail--envelope.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-vacation.p390.light.dc.html"
+page = "pages/goals/detail--envelope.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-networth.dc.html"
+page = "pages/goals/detail--networth.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-networth.light.dc.html"
+page = "pages/goals/detail--networth.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-networth.p390.dc.html"
+page = "pages/goals/detail--networth.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-networth.p390.light.dc.html"
+page = "pages/goals/detail--networth.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-laptop.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-laptop.light.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-laptop.p390.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-laptop.p390.light.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-laptop.p320.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "goal-laptop.p320.light.dc.html"
+page = "pages/goals/detail--behind.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "goal-emergency.dc.html"
+page = "pages/goals/detail--no-deadline.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-emergency.light.dc.html"
+page = "pages/goals/detail--no-deadline.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-emergency.p390.dc.html"
+page = "pages/goals/detail--no-deadline.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-emergency.p390.light.dc.html"
+page = "pages/goals/detail--no-deadline.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-new.dc.html"
+page = "pages/goals/new.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-new.light.dc.html"
+page = "pages/goals/new.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-new.p390.dc.html"
+page = "pages/goals/new.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-new.p390.light.dc.html"
+page = "pages/goals/new.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-new.p320.dc.html"
+page = "pages/goals/new.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "goal-new.p320.light.dc.html"
+page = "pages/goals/new.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "goal-new-errors.dc.html"
+page = "pages/goals/new--errors.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-new-errors.light.dc.html"
+page = "pages/goals/new--errors.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-new-errors.p390.dc.html"
+page = "pages/goals/new--errors.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-new-errors.p390.light.dc.html"
+page = "pages/goals/new--errors.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate.light.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate.p390.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate.p390.light.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate.p320.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate.p320.light.dc.html"
+page = "pages/goals/allocate.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate-error.dc.html"
+page = "pages/goals/allocate--error.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate-error.light.dc.html"
+page = "pages/goals/allocate--error.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate-error.p390.dc.html"
+page = "pages/goals/allocate--error.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate-error.p390.light.dc.html"
+page = "pages/goals/allocate--error.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate-eur.dc.html"
+page = "pages/goals/allocate--eur.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate-eur.light.dc.html"
+page = "pages/goals/allocate--eur.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocate-eur.p390.dc.html"
+page = "pages/goals/allocate--eur.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocate-eur.p390.light.dc.html"
+page = "pages/goals/allocate--eur.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-edit.dc.html"
+page = "pages/goals/edit.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-edit.light.dc.html"
+page = "pages/goals/edit.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-edit.p390.dc.html"
+page = "pages/goals/edit.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-edit.p390.light.dc.html"
+page = "pages/goals/edit.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-release.dc.html"
+page = "pages/goals/release.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-release.light.dc.html"
+page = "pages/goals/release.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-release.p390.dc.html"
+page = "pages/goals/release.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-release.p390.light.dc.html"
+page = "pages/goals/release.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-archive-reached.dc.html"
+page = "pages/goals/archive--reached.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-archive-reached.light.dc.html"
+page = "pages/goals/archive--reached.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-archive-reached.p390.dc.html"
+page = "pages/goals/archive--reached.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-archive-reached.p390.light.dc.html"
+page = "pages/goals/archive--reached.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-archive-open.dc.html"
+page = "pages/goals/archive--open.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-archive-open.light.dc.html"
+page = "pages/goals/archive--open.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-archive-open.p390.dc.html"
+page = "pages/goals/archive--open.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-archive-open.p390.light.dc.html"
+page = "pages/goals/archive--open.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "accounts.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "accounts.light.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "accounts.p390.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "accounts.p390.light.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "accounts.p320.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "accounts.p320.light.dc.html"
+page = "pages/accounts/accounts.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "accounts-over-allocated.dc.html"
+page = "pages/accounts/accounts--over-allocated.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "accounts-over-allocated.light.dc.html"
+page = "pages/accounts/accounts--over-allocated.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "accounts-over-allocated.p390.dc.html"
+page = "pages/accounts/accounts--over-allocated.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "accounts-over-allocated.p390.light.dc.html"
+page = "pages/accounts/accounts--over-allocated.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-history-menu.dc.html"
+page = "pages/goals/detail--history-menu.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-history-menu.light.dc.html"
+page = "pages/goals/detail--history-menu.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-history-menu.p390.dc.html"
+page = "pages/goals/detail--history-menu.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-history-menu.p390.light.dc.html"
+page = "pages/goals/detail--history-menu.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-edit.dc.html"
+page = "pages/goals/allocation-edit.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-edit.light.dc.html"
+page = "pages/goals/allocation-edit.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-edit.p390.dc.html"
+page = "pages/goals/allocation-edit.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-edit.p390.light.dc.html"
+page = "pages/goals/allocation-edit.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-edit-error.dc.html"
+page = "pages/goals/allocation-edit--error.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-edit-error.light.dc.html"
+page = "pages/goals/allocation-edit--error.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-edit-error.p390.dc.html"
+page = "pages/goals/allocation-edit--error.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-edit-error.p390.light.dc.html"
+page = "pages/goals/allocation-edit--error.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-deleted.dc.html"
+page = "pages/goals/detail--allocation-deleted.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-deleted.light.dc.html"
+page = "pages/goals/detail--allocation-deleted.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-allocation-deleted.p390.dc.html"
+page = "pages/goals/detail--allocation-deleted.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-allocation-deleted.p390.light.dc.html"
+page = "pages/goals/detail--allocation-deleted.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-menu.dc.html"
+page = "pages/goals/list--menu.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-menu.light.dc.html"
+page = "pages/goals/list--menu.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-menu.p390.dc.html"
+page = "pages/goals/list--menu.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-menu.p390.light.dc.html"
+page = "pages/goals/list--menu.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "goal-delete.dc.html"
+page = "pages/goals/delete.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-delete.light.dc.html"
+page = "pages/goals/delete.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-delete.p390.dc.html"
+page = "pages/goals/delete.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-delete.p390.light.dc.html"
+page = "pages/goals/delete.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-archived-menu.dc.html"
+page = "pages/goals/list--archived-menu.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "plan-goals-archived-menu.light.dc.html"
+page = "pages/goals/list--archived-menu.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "plan-goals-archived-menu.p390.dc.html"
+page = "pages/goals/list--archived-menu.html"
+viewport = 390
+theme = "dark"
+region = [0, 0, 390, 3528]
+
+[[board]]
+artboard = "plan-goals-archived-menu.p390.light.dc.html"
+page = "pages/goals/list--archived-menu.html"
+viewport = 390
+theme = "light"
+region = [0, 0, 390, 3528]
+
+[[board]]
+artboard = "goal-release-error.dc.html"
+page = "pages/goals/release--error.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "goal-release-error.light.dc.html"
+page = "pages/goals/release--error.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "goal-release-error.p390.dc.html"
+page = "pages/goals/release--error.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "goal-release-error.p390.light.dc.html"
+page = "pages/goals/release--error.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today.dc.html"
+page = "pages/today/today.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today.p390.dc.html"
+page = "pages/today/today.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today.p320.dc.html"
+page = "pages/today/today.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "today.light.dc.html"
+page = "pages/today/today.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today.p390.light.dc.html"
+page = "pages/today/today.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today.p320.light.dc.html"
+page = "pages/today/today.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "today-afford-goals.dc.html"
+page = "pages/today/today--afford-goals.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-afford-goals.p390.dc.html"
+page = "pages/today/today--afford-goals.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-afford-goals.light.dc.html"
+page = "pages/today/today--afford-goals.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-afford-goals.p390.light.dc.html"
+page = "pages/today/today--afford-goals.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-no-goals.dc.html"
+page = "pages/today/today--no-goals.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-no-goals.p390.dc.html"
+page = "pages/today/today--no-goals.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-no-goals.light.dc.html"
+page = "pages/today/today--no-goals.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-no-goals.p390.light.dc.html"
+page = "pages/today/today--no-goals.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-covered.dc.html"
+page = "pages/today/today--covered.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-covered.p390.dc.html"
+page = "pages/today/today--covered.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-covered.light.dc.html"
+page = "pages/today/today--covered.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-covered.p390.light.dc.html"
+page = "pages/today/today--covered.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-dormant.dc.html"
+page = "pages/today/today--dormant.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-dormant.p390.dc.html"
+page = "pages/today/today--dormant.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-dormant.light.dc.html"
+page = "pages/today/today--dormant.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-dormant.p390.light.dc.html"
+page = "pages/today/today--dormant.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-starter-hidden.dc.html"
+page = "pages/today/today--starter-hidden.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-starter-hidden.p390.dc.html"
+page = "pages/today/today--starter-hidden.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-starter-hidden.light.dc.html"
+page = "pages/today/today--starter-hidden.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-starter-hidden.p390.light.dc.html"
+page = "pages/today/today--starter-hidden.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-milestone-toast.dc.html"
+page = "pages/today/today--milestone-toast.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-milestone-toast.p390.dc.html"
+page = "pages/today/today--milestone-toast.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-milestone-toast.light.dc.html"
+page = "pages/today/today--milestone-toast.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-milestone-toast.p390.light.dc.html"
+page = "pages/today/today--milestone-toast.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-welcome.dc.html"
+page = "pages/today/today--welcome.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-welcome.p390.dc.html"
+page = "pages/today/today--welcome.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-welcome.light.dc.html"
+page = "pages/today/today--welcome.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-welcome.p390.light.dc.html"
+page = "pages/today/today--welcome.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "starter-drawer.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "starter-drawer.p390.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "starter-drawer.p320.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "starter-drawer.light.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "starter-drawer.p390.light.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "starter-drawer.p320.light.dc.html"
+page = "pages/starter/drawer.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences.p390.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences.p320.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences.light.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences.p390.light.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences.p320.light.dc.html"
+page = "pages/settings/preferences.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-off.dc.html"
+page = "pages/settings/preferences--starter-off.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-off.p390.dc.html"
+page = "pages/settings/preferences--starter-off.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-off.light.dc.html"
+page = "pages/settings/preferences--starter-off.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-off.p390.light.dc.html"
+page = "pages/settings/preferences--starter-off.html"
+viewport = 390
+theme = "light"
+
+[[deviation]]
+id = 1
+reason = "One markup on the base chrome (top bar, hero, panel, tabs, tab bar, buttons) with the canvas differences in goals.css; canvas classes the base owns are renamed (rd-gbar, rd-gstatus, rd-grow, rd-gstats, rd-gchart, rd-shelf__loaf, rd-gtoast). No visual change."
+
+[[deviation]]
+id = 2
+reason = "Fonts from the base package (ADR-0113), goal presets as --goal-* tokens, loaf and badge cells coloured by tokens instead of fill attributes. No visual change."
+
+[[deviation]]
+id = 3
+reason = "Header and plan tab targets lead to the base package pages; the plan tabs are the canvas's five, without the base rules tab."
+
+[[deviation]]
+id = 4
+page = "pages/goals/list--many.html"
+reason = "The canvas board's goal-list and shelf rows have fixed min-widths that overflow its 390 px root to 402 px. The page does not scroll sideways, so parity compares the 390 px frame of the board (region [0, 0, 390, 3528]); the measured 0.1070 % (dark) and 0.1081 % (light) come from tab-bar and shelf sub-pixel anti-aliasing. Tolerance 0.11 % on this page (the checker sets it per page; only the two 390 boards need it, the 1440 boards pass at 0.1 %); operator approval 2026-12-11, goals run. The board is to be fixed in a later designer round. Operator approved 2026-12-12: ratio 0.11 % and cluster 300 px (largest differing region 285 px dark, 281 px light, the plus circle edge). Both are per page, so they also cover the page's 1440 boards, which measure 0.0113 % / 22 px (dark) and 0.0137 % / 29 px (light) against the strict limits (0.1 % / 52 px). Root cause: the canvas board overflows 390 to 402 px (plan-goals-many.p390.dc.html:591); the designer fix follows under #186 (#604, designer fix)."
+ratio = 0.0011
+cluster = 300
+
+[[deviation]]
+id = 5
+reason = "Phone tab bar is sticky at the end of the page instead of absolute at the bottom of the board; detail--behind and detail--networth set --page-min-height so the bar lands on the same pixel row. No visual change."
+
+[[deviation]]
+id = 6
+page = "pages/goals/list--loaf-baked.html"
+reason = "The loaf-baked toast is rd-gtoast (canvas design, outlined action) and position fixed, not the base rd-toast."
+
+[[deviation]]
+id = 7
+reason = "The header badge is a still; Levi idle loops and the other states are T-GS34."
+
+[[deviation]]
+id = 8
+reason = "Dialog, menu and accounts classes are rd-g* (the canvas names are taken by the base with other sizes); the canvas CSS is ported instead of reusing base rd-dialog, rd-field and rd-menu. No visual change."
+
+[[deviation]]
+id = 9
+reason = "New tokens --goal-backdrop and --goal-rule-strong: the canvas scrim and the dashed colour-preview rule are not the base scrim or annotation colours."
+
+[[deviation]]
+id = 10
+reason = "A dialog is a page: triggers link to it, cancel and the x link back; goals.js stands in for the server (quick fix, live error, account options, swatches, empty-name validation)."
+
+[[deviation]]
+id = 11
+page = "pages/goals/allocate--eur.html"
+reason = "Browser defaults the canvas keeps (pages goals/allocate--eur and goals/allocation-edit, as in the README): placeholder colour reverted to the browser's, plain disabled primary, system font for the glyphs the vendored font lacks on the phone sheet (Menlo, macOS only)."
+
+[[deviation]]
+id = 12
+reason = "Account pages are accounts/accounts and accounts/accounts--over-allocated (task #315); the spec table said allocated and over-allocated and is updated."
+
+[[deviation]]
+id = 13
+page = "pages/goals/list--archived-menu.html"
+reason = "The canvas board plan-goals-archived-menu.p390 overflows its 390 px root to 402 px (same cause as deviation 4); parity compares the 390 px frame, region [0, 0, 390, 3528]. Within the strict 0.1 % and 52 px, no tolerance widened."
+
+[[deviation]]
+id = 14
+reason = "Slice 3 pages are named by task #316: today/today and today/today--afford-goals, --no-goals, --covered, --dormant, --starter-hidden, --milestone-toast, --welcome (the welcome dialog is a Today state, not starter/welcome), starter/drawer, settings/preferences and settings/preferences--starter-off. The spec table said today/main, afford-goals, starter/welcome and preferences--off and is updated; goals/list--loaf-baked was delivered in slice 1."
+
+[[deviation]]
+id = 15
+page = "pages/today/today.html"
+reason = "One markup on the base chrome, like deviation 1: Today, the drawer and Preferences use the base top bar, hero, tabs, segmented control, tab bar and buttons, with the canvas differences in starter.css. Canvas classes the base owns are renamed (rd-today, rd-afford, rd-segmented__opt, rd-drawer, rd-setting, rd-box, rd-toast, rd-overlay, rd-dialog become rd-gtoday, rd-gafford, rd-segmented__option, rd-sdrawer, rd-gsetting, rd-gbox, rd-gtoast, rd-goverlay, rd-gdialog), category chips use the goal colour tokens, and the toast is fixed at the bottom like deviation 6. The rendered text equals the canvas text."
+
+[[deviation]]
+id = 16
+page = "pages/settings/preferences.html"
+reason = "The theme switch is the base theme-switch.js; the Levi switch is a stand-in for the server (static/js/preferences.js): hidden goes to preferences--starter-off, shown back to preferences. The check-in, wake up, welcome and milestone toast motion is static/js/starter-motion.js (also a stand-in): with prefers-reduced-motion nothing is added and the links go on at once."
+
+[[deviation]]
+id = 17
+page = "components.html"
+reason = "The Ref-components, Ref-motion and Ref-copy boards (light and dark) are catalogues in the old chrome, not screens: their content is components.html, COPY-DECK.md and MOTION-SPEC.md and they are not compared pixel by pixel. StarterDirections is not delivered."

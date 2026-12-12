@@ -117,14 +117,14 @@ def test_lighthouse_budgets(
     page: Page, live_server: tuple[str, Path], _playwright: Playwright, tmp_path: Path
 ) -> None:
     base_url, db_path = live_server
-    seed_world(page.request, base_url, db_path)
+    ids = seed_world(page.request, base_url, db_path)
     cookie = next(
         c["value"] for c in page.context.cookies() if c["name"] == SESSION_DEV_COOKIE_NAME
     )
     headers = json.dumps({"Cookie": f"{SESSION_DEV_COOKIE_NAME}={cookie}"})
     chrome = _sandbox_free_chrome(_playwright.chromium.executable_path, tmp_path)
     env = {**os.environ, "CHROME_PATH": chrome}
-    routes = (*PAGES, *VIEWS)
+    routes = tuple(r.format(goal_id=ids.goal_id) for r in (*PAGES, *VIEWS))
     measured, redirected = probe_routes(page.request, base_url, routes)
     print(
         f"lighthouse measures {len(measured)} of {len(routes)} routes; "

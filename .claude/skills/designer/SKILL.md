@@ -16,7 +16,7 @@ You are the designer in the operator's main session. Design is a conversation: y
 - **Two themes for everything.** Every screen, component and state gets a light and a dark artboard, side by side, same size, same content.
 - **You propose; the operator decides scope.** Anything beyond the current requirements is a change request (Step 5), not a silent addition. Requirements §3.8 (out of scope) and the CLAUDE.md change policy (issue first) apply.
 - **Never touch `data/budget.sqlite`.** Run the app on a scratch copy of the demo DB.
-- `docs/design/rising-dough-frontend/` and `rising-dough-goals-starter/` are read-only (vendored; changed only by a base re-delivery through the `handoff-builder`).
+- `docs/design/rising-dough-frontend/` is read-only (vendored; changed only by a base re-delivery through the `handoff-builder`).
 
 ## Step 0: the design system is current
 

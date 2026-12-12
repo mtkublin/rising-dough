@@ -1,0 +1,97 @@
+/*
+ * Goals and starter · new tokens only (the base package's tokens.css has every other one).
+ * Light in :root, dark in both dark selectors, like the base file. Values from the canvas theme.
+ */
+
+:root {
+  /* starter (Levi): tuned for contrast on a white page */
+  --starter-dough: #efc27f;
+  --starter-light: #f8dcae;
+  --starter-crust: #c98b45;
+  --starter-caramel: #b0702f;
+  --starter-crumb: #8a4f1f;
+  --starter-glass: #fcfaf7;
+  --starter-glass-hi: #ece4d9;
+  --starter-wall: #7a6d5f;
+  --starter-wall-strong: #4f4740;
+  --starter-accent: #ff5a1f;
+
+  /* shelf */
+  --shelf-plank: #d9cfc3;
+  --shelf-leg: #ece6de;
+  --shelf-ink: #0d0d0b;
+
+  /* savings progress bar */
+  --bar-save: #ff5a1f;
+
+  /* dialogs and menus: the canvas scrim colour and the dashed rule of the colour preview */
+  --goal-backdrop: #3a3530;
+  --goal-rule-strong: #d9cfc3;
+
+  /* goal colour presets (same hue in both themes; the edge and tint follow the theme in goals.css) */
+  --goal-teal: #14b8a6;
+  --goal-peach: #fdba74;
+  --goal-purple: #a855f7;
+  --goal-blue: #5b8cff;
+  --goal-pink: #ec4899;
+  --goal-yellow: #eab308;
+  --goal-green: #22c55e;
+  --goal-sky: #38bdf8;
+  --goal-coral: #ff8a8a;
+  --goal-lime: #84cc16;
+  --goal-rose: #fb7185;
+  --goal-orange: #f97316;
+  --goal-mint: #86efac;
+  --goal-slate: #e2e8f0;
+  --goal-indigo: #6366f1;
+  --goal-red: #ef4444;
+  --goal-edge-mix: 80%;
+  --goal-edge-with: black;
+  --goal-tint-mix: 30%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --starter-dough: #f4e4c1;
+    --starter-light: #fbf2dd;
+    --starter-crust: #e3c08a;
+    --starter-caramel: #d6a86a;
+    --starter-crumb: #b07a45;
+    --starter-glass: #1a1a17;
+    --starter-glass-hi: #3d3d38;
+    --starter-wall: #55554e;
+    --starter-wall-strong: #8a8a80;
+    --starter-accent: #ff5a1f;
+    --shelf-plank: #3d3d38;
+    --shelf-leg: #2a2a26;
+    --shelf-ink: #0d0d0b;
+    --bar-save: #d7ff5c;
+    --goal-backdrop: #050504;
+    --goal-rule-strong: #3a3a34;
+    --goal-edge-mix: 60%;
+    --goal-edge-with: transparent;
+    --goal-tint-mix: 20%;
+  }
+}
+
+:root[data-theme="dark"] {
+  --starter-dough: #f4e4c1;
+  --starter-light: #fbf2dd;
+  --starter-crust: #e3c08a;
+  --starter-caramel: #d6a86a;
+  --starter-crumb: #b07a45;
+  --starter-glass: #1a1a17;
+  --starter-glass-hi: #3d3d38;
+  --starter-wall: #55554e;
+  --starter-wall-strong: #8a8a80;
+  --starter-accent: #ff5a1f;
+  --shelf-plank: #3d3d38;
+  --shelf-leg: #2a2a26;
+  --shelf-ink: #0d0d0b;
+  --bar-save: #d7ff5c;
+  --goal-backdrop: #050504;
+  --goal-rule-strong: #3a3a34;
+  --goal-edge-mix: 60%;
+  --goal-edge-with: transparent;
+  --goal-tint-mix: 20%;
+}

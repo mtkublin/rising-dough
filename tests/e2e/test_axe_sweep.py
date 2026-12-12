@@ -58,10 +58,10 @@ def _scan(page: Page, axe_source: str, url: str) -> list[dict[str, Any]]:
 
 def test_axe_sweep_serious_and_critical(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, db_path = live_server
-    seed_world(page.request, base_url, db_path)
+    ids = seed_world(page.request, base_url, db_path)
     axe_source = AXE_PATH.read_text(encoding="utf-8")
     page.set_viewport_size(DESKTOP)  # type: ignore[arg-type]
-    all_routes = (*PAGES, *VIEWS)
+    all_routes = tuple(r.format(goal_id=ids.goal_id) for r in (*PAGES, *VIEWS))
     routes, redirected = probe_routes(page.request, base_url, all_routes)
     print(
         f"axe scans {len(routes)} of {len(all_routes)} routes; "

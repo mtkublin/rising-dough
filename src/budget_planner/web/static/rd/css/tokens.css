@@ -51,6 +51,34 @@
   /* Primary (now-fill) shapes get a 1px ring in light; invisible in dark */
   --ring-now: inset 0 0 0 1px var(--color-now-edge);
 
+  /* Goals (T-GS06): savings bar, dialog scrim, dashed preview rule and the goal colour presets */
+  --bar-save: #ff5a1f;
+  --goal-backdrop: #3a3530;
+  --goal-rule-strong: #d9cfc3;
+  --goal-teal: #14b8a6;
+  --goal-peach: #fdba74;
+  --goal-purple: #a855f7;
+  --goal-blue: #5b8cff;
+  --goal-pink: #ec4899;
+  --goal-yellow: #eab308;
+  --goal-green: #22c55e;
+  --goal-sky: #38bdf8;
+  --goal-coral: #ff8a8a;
+  --goal-lime: #84cc16;
+  --goal-rose: #fb7185;
+  --goal-orange: #f97316;
+  --goal-mint: #86efac;
+  --goal-slate: #e2e8f0;
+  --goal-indigo: #6366f1;
+  --goal-red: #ef4444;
+  --goal-edge-mix: 80%;
+  --goal-edge-with: black;
+  --goal-tint-mix: 30%;
+  --shelf-plank: #d9cfc3;
+  --shelf-leg: #ece6de;
+  --shelf-ink: #0d0d0b;
+  --shelf-ghost: #7a6d5f;
+
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
@@ -235,6 +263,15 @@
   --size-anchor-select: 180px;
   --size-auth-form: 400px;
   --size-error-min: 300px;
+  --shelf-loaf-h: 64px;    /* a shelf row: loaf button height */
+  --shelf-art: 48px;       /* loaf drawing height */
+  --shelf-board: 11px;     /* plank and leg height */
+  --shelf-cell: 5px;       /* one pixel cell of the plank pattern */
+  --shelf-pitch: 6px;      /* cell plus gap */
+  --shelf-leg-w: 9px;
+  --shelf-leg-inset: 25px;
+  --shelf-tip-max: 240px;  /* the label tip wraps past this width */
+  --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
   --track-spend-period: 130px;
@@ -272,6 +309,7 @@
   --duration-slow: 320ms;
   --duration-toast: 8s;
   --duration-progress: 1200ms;
+  --duration-shelf-band: 100ms;  /* loaf baked: delay between row bands */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -304,6 +342,15 @@
     --chip-option-selected-fill-mix: 33%;
     --chip-theme-dark: 100%;
     --ring-now: 0 0 0 0 transparent;
+    --bar-save: #d7ff5c;
+    --goal-backdrop: #050504;
+    --goal-rule-strong: #3a3a34;
+    --goal-edge-mix: 60%;
+    --goal-edge-with: transparent;
+    --goal-tint-mix: 20%;
+    --shelf-plank: #3d3d38;
+    --shelf-leg: #2a2a26;
+    --shelf-ghost: #55554e;
   }
 }
 
@@ -334,4 +381,13 @@
   --chip-option-selected-fill-mix: 33%;
   --chip-theme-dark: 100%;
   --ring-now: 0 0 0 0 transparent;
+  --bar-save: #d7ff5c;
+  --goal-backdrop: #050504;
+  --goal-rule-strong: #3a3a34;
+  --goal-edge-mix: 60%;
+  --goal-edge-with: transparent;
+  --goal-tint-mix: 20%;
+  --shelf-plank: #3d3d38;
+  --shelf-leg: #2a2a26;
+  --shelf-ghost: #55554e;
 }

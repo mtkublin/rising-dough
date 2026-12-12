@@ -1,8 +1,8 @@
-{# Plan view tabs (budget, year, rules, forecast, analytics). Context: tab (the current tab). #}
+{# Plan view tabs (budget, year, rules, forecast, goals, analytics). Context: tab (the current tab). #}
 <nav class="rd-tabs rd-tabs--compact"
      aria-label="Plan view"
      data-scroll-current>
-  {% for name in ("budget", "year", "rules", "forecast", "analytics") %}
+  {% for name in ("budget", "year", "rules", "forecast", "goals", "analytics") %}
     <a class="rd-tabs__tab"
        href="{{ '/plan/rules' if name == 'rules' else '/plan?tab=' ~ name }}"
        {% if tab == name %}aria-current="page"{% endif %}>{{ name }}</a>

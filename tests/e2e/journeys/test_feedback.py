@@ -496,6 +496,18 @@ def _answer(
 
 def _show(world: World) -> None:
     world.page.evaluate("document.getElementById('feedback').showModal()")
+    expect(world.find(feedback.dialog)).to_be_visible()
+
+
+def _pick_feature(world: World) -> None:
+    """Choose "feature request" the way a user does: click its visible pill (the label).
+
+    The radio itself is transparent and pointer-events:none, so a forced click on it lands on
+    whatever sits at its absolutely positioned box and did not always toggle it (WebKit, #603).
+    """
+    radio = world.find(feedback.type_feature)
+    world.find(feedback.dialog).get_by_text("feature request", exact=True).click()
+    expect(radio).to_be_checked()
 
 
 def test_send_201_closes_and_shows_the_sent_toast(world: World) -> None:
@@ -521,7 +533,7 @@ def test_send_201_closes_and_shows_the_sent_toast(world: World) -> None:
 def test_feature_sent_toast_says_idea(world: World) -> None:
     world.goto("/today")
     _open_dialog(world)
-    world.find(feedback.type_feature).check(force=True)
+    _pick_feature(world)
     expect(world.find(feedback.title)).to_have_attribute(
         "placeholder", "e.g. Split one payment across two categories"
     )
@@ -570,7 +582,7 @@ def test_empty_form_shows_the_messages_without_posting(world: World) -> None:
     expect(world.find(feedback.title_error)).to_have_text("▲ Add a short title.")
     expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what happened.")
     expect(world.find(feedback.title)).to_be_focused()
-    world.find(feedback.type_feature).check(force=True)
+    _pick_feature(world)
     expect(world.find(feedback.details_error)).to_have_text("▲ Tell us what would help.")
     assert sent == []
 
@@ -720,7 +732,7 @@ def test_phone_placeholders_are_the_package_copy(world: World) -> None:
     expect(world.find(feedback.title)).to_have_attribute(
         "placeholder", "e.g. Budget bar doesn\u2019t move after an edit"
     )
-    world.find(feedback.type_feature).check(force=True)
+    _pick_feature(world)
     expect(world.find(feedback.title)).to_have_attribute(
         "placeholder", "e.g. Split one payment across two categories"
     )

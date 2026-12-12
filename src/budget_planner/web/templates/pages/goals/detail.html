@@ -1,0 +1,54 @@
+{# Goal detail (T-GS06d, G1.6, G1.7). Handoff: pages/goals/detail--envelope.html, detail--networth.html,
+   detail--behind.html, detail--no-deadline.html.
+   Context: page (web.goal_views.GoalDetailPage). Rendered by GET /goals/{id}. #}
+{% extends "layouts/base.html" %}
+{% block data_view %}goals.detail{% endblock %}
+{% block title %}Goal · {{ page.name }} · Rising Dough{% endblock %}
+{% block main %}
+  {# A goal write (allocate, release, edit, row menu) sends today-stale: reload #main. #}
+  <span hidden
+        hx-get="/goals/{{ page.id }}"
+        hx-trigger="today-stale from:body"
+        hx-target="#main"
+        hx-select="#main"
+        hx-swap="outerHTML"></span>
+  <section class="rd-hero rd-hero--goal rd-app--goals"
+           aria-labelledby="hero-label">
+    <div class="rd-hero__body">
+      <div class="rd-hero__head">
+        <a class="rd-hero__back" href="/plan?tab=goals">← goals</a>
+        <h1 class="rd-hero__label rd-hero__label--goal" id="hero-label">{{ page.label }}</h1>
+        <span class="rd-hero__pill">{{ page.pill }}</span>
+      </div>
+      <p class="rd-hero__figure-row">
+        <span class="rd-hero__figure rd-hero__figure--goal"
+              data-digits="{{ (page.progress|hero_fit(page.currency)).digits }}"
+              data-marks="{{ (page.progress|hero_fit(page.currency)).marks }}"
+              data-signs="{{ (page.progress|hero_fit(page.currency)).signs }}">{{ page.progress|money_num(page.currency) }}</span><span class="rd-hero__unit">{{ page.currency }}</span>
+      </p>
+      <p class="rd-hero__note">{{ page.note }}</p>
+    </div>
+  </section>
+  <section class="rd-panel rd-panel--goals rd-app--goals" aria-label="Goals">
+    {% if page.actions %}
+      <div class="rd-actions">
+        {% for action in page.actions %}
+          <a class="{{ action.css }}"
+             href="{{ action.url }}"
+             hx-get="{{ action.url }}"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">{{ action.label }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if page.is_networth %}
+      {% include "fragments/goals/detail-networth.html" %}
+    {% else %}
+      <div class="rd-split">
+        {% include "fragments/goals/detail-held.html" %}
+        {% include "fragments/goals/detail-progress.html" %}
+      </div>
+      {% include "fragments/goals/detail-history.html" %}
+    {% endif %}
+  </section>
+{% endblock %}

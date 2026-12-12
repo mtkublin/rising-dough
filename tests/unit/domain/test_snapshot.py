@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -18,10 +19,39 @@ from budget_planner.domain.snapshot import decode, mask, sanitize
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "snapshots"
 FIXTURE = FIXTURES / "ledger.html"
-# Linearity is a ratio (full vs half payload), not a wall-clock bound: a loaded CI shard ran the
-# same calls 3-5x slower than a laptop and tripped the old 2 s cap. Quadratic work would give ~4x.
-LINEAR_RATIO = 3.0
-LINEAR_SLACK_S = 0.5
+# Linearity compares a quarter payload with the full one: linear work reads 4x, quadratic 16x, so
+# the limit (10x) sits between them with 2.5x headroom each way. A loaded CI shard that read 3.3x
+# against an expected 2x (T-MT66 attempt) stays far below it. CPU time, best of up to 5.
+PART = 4
+LINEAR_RATIO_LIMIT = 10.0
+LINEAR_SLACK_S = 0.2
+ATTEMPTS = 5
+
+
+def _is_linear(render: Callable[[str], object], payload: str) -> bool:
+    part = payload[: len(payload) // PART]
+    t_part = t_full = float("inf")
+    for _ in range(ATTEMPTS):
+        start = time.process_time()
+        render(part)
+        t_part = min(t_part, time.process_time() - start)
+        start = time.process_time()
+        render(payload)
+        t_full = min(t_full, time.process_time() - start)
+        if t_full < LINEAR_RATIO_LIMIT * t_part + LINEAR_SLACK_S:
+            return True
+    return False
+
+
+def _quadratic_render(text: str) -> int:
+    """Test-only pathological implementation: rescans the whole prefix at every character."""
+    return sum(text.count("a", 0, i) for i in range(len(text)))
+
+
+def test_linearity_check_rejects_quadratic_work() -> None:
+    payload = "a" * 60_000
+    assert not _is_linear(_quadratic_render, payload)
+    assert _is_linear(lambda text: text.count("a"), payload)
 
 
 def test_decode_roundtrip() -> None:
@@ -109,19 +139,8 @@ def test_mask_entities_and_drops_style() -> None:
     ],
 )
 def test_sanitize_and_mask_are_linear(payload: str) -> None:
-    half = payload[: len(payload) // 2]
-    for render in (sanitize, mask):
-        t_half = t_full = float("inf")
-        for _ in range(3):  # best of up to 3: a noisy CI shard must not read as super-linear
-            start = time.perf_counter()
-            render(half)
-            t_half = min(t_half, time.perf_counter() - start)
-            start = time.perf_counter()
-            render(payload)
-            t_full = min(t_full, time.perf_counter() - start)
-            if t_full < LINEAR_RATIO * t_half + LINEAR_SLACK_S:
-                break
-        assert t_full < LINEAR_RATIO * t_half + LINEAR_SLACK_S
+    assert _is_linear(sanitize, payload)
+    assert _is_linear(mask, payload)
 
 
 def test_unterminated_tag_becomes_escaped_text() -> None:

@@ -45,10 +45,11 @@ from tests.e2e.crawl.seed import SeedIds, seed_world
 
 pytestmark = pytest.mark.e2e
 
-# Full-page GET routes. ``{account_id}`` is filled from the seed.
+# Full-page GET routes. ``{account_id}`` and ``{goal_id}`` are filled from the seed.
 PAGES: tuple[str, ...] = (
     "/accounts",
     "/auth/sessions",
+    "/goals/{goal_id}",
     "/ledger",
     "/ledger/recently-deleted",
     "/plan",
@@ -63,7 +64,7 @@ PAGES: tuple[str, ...] = (
 
 # Extra tab views of a page route, crawled as pages in their own right. A view
 # is a query-string variant users open; its path must be in PAGES.
-VIEWS: tuple[str, ...] = ("/plan?tab=year", "/ledger?view=upcoming")
+VIEWS: tuple[str, ...] = ("/plan?tab=year", "/plan?tab=goals", "/ledger?view=upcoming")
 
 # GET routes deliberately not crawled as pages: htmx fragments, forms opened
 # from a page control (reached through that control), downloads, and auth
@@ -77,6 +78,13 @@ NOT_PAGES: dict[str, str] = {
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
     "/plan/rules/{rule_id}/delete": "dialog fragment",
+    "/goals/new": "dialog fragment",
+    "/goals/{goal_id}/edit": "dialog fragment",
+    "/goals/{goal_id}/archive": "dialog fragment",
+    "/goals/{goal_id}/delete": "dialog fragment",
+    "/goals/{goal_id}/allocate": "dialog fragment (live result line with ?amount=)",
+    "/goals/{goal_id}/release": "dialog fragment",
+    "/goals/allocations/{allocation_id}/edit": "dialog fragment",
     "/budget": "redirect to /plan?tab=budget (T-UR15a)",
     "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
@@ -139,7 +147,7 @@ def crawl_env(
 
 
 def _resolve(route: str, ids: SeedIds) -> str:
-    return route.format(account_id=ids.account_id)
+    return route.format(account_id=ids.account_id, goal_id=ids.goal_id)
 
 
 def crawl_page(

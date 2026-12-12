@@ -274,6 +274,16 @@ search = ["account_references", "count_referencing_account", "in_use"]
 banned = ["_account_references*", "*account_in_use*"]
 
 [[row]]
+concept = "Free balance per account"
+module = "services/accounts.py"
+symbol = "goal_figures"
+status = "exists"
+finding = "T-GS04d"
+epic = "GS"
+search = ["goal_figures", "free_total_base", "_allocated_on"]
+banned = ["_allocated_on*"]
+
+[[row]]
 concept = "Category colour preset and edge contrast"
 module = "domain/category_colors.py"
 symbol = "category_color"
@@ -390,3 +400,33 @@ finding = "T-FB30"
 epic = "E09"
 search = ["url_for('static'", "asset", "cache-bust"]
 banned = ["versioned_asset*", "*asset_version*"]
+
+[[row]]
+concept = "Goal projection (required pace, trailing 90-day pace, ETA, status; T-GS02b)"
+module = "domain/goal_projection.py"
+symbol = "envelope_status"
+status = "exists"
+finding = "T-GS02b"
+epic = "GS"
+search = ["required_per_month", "trailing_pace", "envelope_status", "net_worth_verdict"]
+banned = ["required_per_month*", "trailing_pace*", "net_worth_verdict*"]
+
+[[row]]
+concept = "Goal progress and free balance"
+module = "domain/goal_progress.py"
+symbol = "envelope_progress"
+status = "exists"
+finding = "T-GS02"
+epic = "GS"
+search = ["envelope_progress", "free_balance", "over_allocation", "goal_reached"]
+banned = ["envelope_progress*", "free_balance*", "over_allocation*", "goal_reached*"]
+
+[[row]]
+concept = "Bakery shelf loaf shape (one loaf per reached goal; T-GS19)"
+module = "domain/shelf.py"
+symbol = "loaf_shape"
+status = "exists"
+finding = "T-GS19"
+epic = "GS"
+search = ["loaf_shape", "crc32"]
+banned = ["loaf_shape*"]

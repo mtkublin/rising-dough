@@ -116,4 +116,29 @@ claude_md_words = 2131
 # 2026-12-11 merge T-FB30 + T-FB31: both G31 records on the work branch (sum of both deltas)
 # 2026-12-11 T-FB34: +422 words (measured 62192), docs/audits/2026-12-11-snapshot-stylesheets.md (G31 record + UI review, deleted at release)
 # 2026-12-11 T-FB35: +129 words (measured 62321), T-FB35 addendum in the snapshot-stylesheets audit record
-searchable_docs_words = 62321
+# 2026-12-12 T-GS06: +633 words, docs/audits/2026-12-12-goals-css.md incl. UI review (required by G31, deleted at release)
+# 2026-12-12 T-GS06e: +991 words (measured 63945), docs/audits/2026-12-12-goal-dialogs.md incl. UI review round 2, plus the G1.2 floor line in requirements (G31 record deleted at release)
+# 2026-12-12 T-GS07: +543 words, docs/audits/2026-12-12-accounts-goals.md (required by G31, deleted at release)
+# 2026-12-12 T-GS07 rounds 1-2: +177 words (measured 63674), ## UI review and fix notes in docs/audits/2026-12-12-accounts-goals.md (deleted at release)
+# 2026-12-12 merge T-GS07 into T-GS06e: measured 64665 (sum of both records)
+# 2026-12-12 T-GS08: +604 words, docs/audits/2026-12-12-today-goals.md (required by G31, deleted at release)
+# 2026-12-12 merge T-GS08 into feat/goals: measured 65269
+# 2026-12-12 T-GS06c: +987 words (merged into the work branch: measured 66256 with T-GS08), docs/audits/2026-12-12-goals-tab.md incl. design deviations and UI review round 3 (required by G31, deleted at release)
+# 2026-12-12 T-GS08b: +593 words (measured 65862), docs/audits/2026-12-12-today-afford-goals.md (G31 record with UI review, deleted at release)
+# 2026-12-12 T-GS06d: +865 words (measured 67714), docs/audits/2026-12-12-goal-detail.md incl. UI review round 2 (required by G31, deleted at release)
+# 2026-12-12 T-GS06f: +1129 words incl. UI review round 3 (measured 70588 after the T-GS06g merge), docs/audits/2026-12-12-goal-allocate.md (required by G31, deleted at release)
+# 2026-12-12 T-GS06g: +965 words (measured 68679), docs/audits/2026-12-12-goal-archive.md incl. UI review (required by G31, deleted at release)
+# 2026-12-12 T-GS19: +780 words over feat/goals 67714 (measured 68494), docs/audits/2026-12-12-goals-shelf.md incl. fixes and UI review round 3 (required by G31, deleted at release)
+# 2026-12-12 T-GS27: +834 words over feat/goals 68494 (measured 69328), docs/audits/2026-12-12-goals-reorder.md incl. UI review round 2 (required by G31, deleted at release)
+# 2026-12-12 merge T-GS19 into T-GS06g: measured 69459
+# 2026-12-12 merge T-GS27 into feat/goals: measured 70293
+# 2026-12-12 merge T-GS27 into T-GS06f: measured 71422
+# 2026-12-12 T-GS28 + UI review round 2: +747 words (measured 72169), docs/audits/2026-12-12-goal-history.md (required by G31, deleted at release)
+# 2026-12-12 T-GS09: +333 words, docs/audits/2026-12-12-goals-release.md (required by G31, deleted at release) and the §12.1 status line
+# 2026-12-12 T-GS09: +47 words (measured 72549), landmark fix and axe re-run in the goals-release audit record
+# 2026-12-12 T-GS09: +66 words (measured 72615), Lighthouse result in the goals-release audit record
+# 2026-12-12 T-GS09 UI review: +187 words (measured 72802), ## UI review section in the goals-release audit record (deleted at release)
+# 2026-12-12 T-GS09: +45 words (measured 72847), Today estimate wording note in the goals-release record
+# 2026-12-12 v3.7.0 release bookkeeping: +43 words (measured 72890), v3.7.0 changelog line
+# 2026-12-12 v3.7.0 pre-release audit drop: -5922 words (measured 66968), five 2026-12-11 audit records deleted (test_audit_records_current: they predate the v3.7.0 line); the 2026-12-12 goals records stay
+searchable_docs_words = 66968

@@ -9,7 +9,9 @@ role's runtime budget. For every session, raw ``gh run cancel`` and drill dispat
 (T-OR12); otherwise the main thread and other agents pass untouched.
 
 ``stop`` (Stop): acts only in a session that loaded the ``orchestrator-mode`` skill. Refuses, once,
-a stop whose last message has no ``RUN-STATE:`` line.
+a stop whose last message has no ``RUN-STATE:`` line, or whose RUN-STATE word is ``question``
+while the active run has items not merged (T-GS40, no-interruption lock). In the same state
+``pre-tool`` denies the session's ``AskUserQuestion`` calls; both are allowed at the finish.
 
 The decisions are pure functions; ``main`` does the I/O. Any error allows the call (fail open):
 a broken guard must never stop every agent. Command matching is a guardrail, not a security
@@ -169,6 +171,20 @@ RUN_STATE = re.compile(
     r"^RUN-STATE: (?:waiting|question|blocked|paused|done)"
     r" merged=\d+ in-flight=\d+ queued=\d+ blocked=\d+ questions=\d+(?!\d)",
     re.M,
+)
+
+RUN_STATE_QUESTION = re.compile(r"^RUN-STATE: question\b", re.M)
+ASK_REASON = (
+    "agent_guard: no-interruption lock: during a run the orchestrator never calls AskUserQuestion "
+    "(SKILL.md Human contract). Take the option you would recommend, record it with "
+    "`just orch decision add` and in the PR's 'Decisions and questions', keep dispatching, and ask "
+    "once at the finish. Park the question with `just orch question add`"
+)
+QUESTION_STATE_REASON = (
+    "agent_guard: no-interruption lock: a turn mid-run must not end on RUN-STATE `question`. "
+    "Use `waiting` or `blocked <why>`, record the open decision with `just orch decision add` "
+    "(the most defensible option), keep dispatching, and ask once at the finish. Park the "
+    "question with `just orch question add`"
 )
 
 WAIT_REASON = (
@@ -891,8 +907,34 @@ def second_watcher_reason(text: str, background: bool, base_dir: Path | None = N
     return None
 
 
+def _ledger_module() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "orch_ledger", Path(__file__).resolve().parents[1] / "orch" / "ledger.py"
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("scripts/orch/ledger.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # its dataclasses resolve annotations through sys.modules
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_in_progress() -> bool:
+    """Whether the active run (ledger) has any item not merged; fails open on any error."""
+    try:
+        ledger = _ledger_module()
+        run = ledger.active_run(os.environ.get("ORCH_RUN"))
+        if not run:
+            return False
+        return any(i.stage != "merged" for i in ledger.load(run).items)
+    except Exception:  # fail open: a broken ledger must not lock the operator out
+        return False
+
+
 def main_thread_reason(tool: str, tool_input: Mapping[str, object]) -> str | None:
     """Orchestrator main-thread rules (T-OR09); the caller checks role and session."""
+    if tool == "AskUserQuestion":
+        return ASK_REASON if run_in_progress() else None
     if tool == "Agent":
         return agent_dispatch_reason(tool_input)
     if tool in WRITE_TOOLS:
@@ -1072,10 +1114,14 @@ def last_assistant_text(lines: Iterable[str]) -> str:
     return text
 
 
-def decide_stop(orchestrator: bool, stop_hook_active: bool, last_message: str) -> str | None:
+def decide_stop(
+    orchestrator: bool, stop_hook_active: bool, last_message: str, mid_run: bool = False
+) -> str | None:
     """Stop decision: a reason blocks the stop once; None allows it."""
     if not orchestrator or stop_hook_active:
         return None
+    if mid_run and RUN_STATE_QUESTION.search(last_message):
+        return QUESTION_STATE_REASON
     return None if RUN_STATE.search(last_message) else STOP_REASON
 
 
@@ -1119,7 +1165,7 @@ def _deny(reason: str) -> dict[str, object]:
     }
 
 
-MAIN_TOOLS = frozenset({"Agent", "Bash", *WRITE_TOOLS})
+MAIN_TOOLS = frozenset({"Agent", "AskUserQuestion", "Bash", *WRITE_TOOLS})
 
 
 def _main_orchestrator(payload: Mapping[str, object]) -> bool:
@@ -1234,7 +1280,12 @@ def run_stop(payload: Mapping[str, object]) -> str | None:
     message = payload.get("last_assistant_message")
     if not isinstance(message, str) and orchestrator:
         message = last_assistant_text(_tail_lines(transcript))
-    return decide_stop(orchestrator, bool(payload.get("stop_hook_active")), str(message or ""))
+    return decide_stop(
+        orchestrator,
+        bool(payload.get("stop_hook_active")),
+        str(message or ""),
+        orchestrator and run_in_progress(),
+    )
 
 
 def report_template(role: str) -> str:

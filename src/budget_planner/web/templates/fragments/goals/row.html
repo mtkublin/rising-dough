@@ -1,0 +1,25 @@
+{# fragment: goals/row. One live goal row (handoff pages/goals/list.html).
+   Context: row (web.goal_views.GoalRow), goals.single (true when it is the only live goal: no reorder handle). #}
+<li class="rd-goal-row rd-grow" data-goal-id="{{ row.id }}">
+  {% if not goals.single %}
+    <button type="button"
+            class="rd-btn rd-btn--bare rd-goal-row__handle"
+            aria-label="Reorder {{ row.name }}">≡</button>
+  {% endif %}
+  <a class="rd-goal-row__name" href="{{ row.url }}">
+    <span class="rd-goal-tag"
+          data-goal-color="{{ row.color }}">{% if row.color %}<span class="rd-goal-tag__cell" aria-hidden="true"></span>{% endif %}{{ row.name }}</span>
+    <span class="rd-goal-row__kind">{{ row.kind_line }}</span>
+  </a>
+  <span class="rd-goal-row__bar">
+    <span class="rd-gbar" role="img" aria-label="{{ row.bar_label }}"><span class="rd-gbar__fill">{{ row.bar_fill }}</span><span class="rd-gbar__warn">{{ row.bar_warn }}</span><span class="rd-gbar__rest">{{ row.bar_rest }}</span></span>
+  </span>
+  <span class="rd-goal-row__amount rd-num">{{ row.saved }} <span class="rd-muted">/ {{ row.target }}</span><span class="rd-goal-row__pct">{{ row.percent }}</span></span>
+  <span class="rd-gstatus rd-goal-row__status{% if row.reached %} rd-gstatus--reached{% endif %}">
+    <span class="rd-gstatus__main">{{ row.status_main }}</span>
+    <span class="rd-gstatus__detail">{{ row.status_detail }}</span>
+  </span>
+  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu" %}
+    {% include "fragments/menus/row-menu.html" %}
+  {% endwith %}
+</li>

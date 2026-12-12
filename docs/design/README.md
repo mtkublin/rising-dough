@@ -23,26 +23,21 @@ Check at vendoring: Playwright Chromium opened all 99 HTML files from `file://` 
 
 **Operator:** after this is merged, delete the untracked copy `data/rising-dough-frontend/` from the main checkout. This folder is the only copy to use from now on.
 
-## `rising-dough-goals-starter/`
+## `goals-starter/`
 
 | Field | Value |
 |---|---|
-| What | "Rising Dough · goals & starter handoff": savings goals (release 1) and Levi the starter + bakery shelf (release 2). 31 pages × dark and light, components, motion, copy deck, starter and loaf SVGs, tokens, CSS |
-| Source canvas | *Rising Dough · Goals & Starter* |
-| Brief | [`gamification-brief.md`](gamification-brief.md) |
-| Delivered | 2026-11-19 (one drop for both releases, ADR-0129) |
-| Vendored | 2026-11-19, copied unchanged from the untracked `data/rising-dough-goals-starter/docs/design/rising-dough-frontend/` (`.DS_Store` dropped) |
-| Contents | 95 files, 70 HTML, about 3.1 MB |
-| Checksums | [`rising-dough-goals-starter.sha256`](rising-dough-goals-starter.sha256), verify with `cd docs/design/rising-dough-goals-starter && shasum -a 256 -c ../rising-dough-goals-starter.sha256` |
-| Entry point | `rising-dough-goals-starter/index.html` (opens from disk, no server); handoff notes are in that page; `MOTION-SPEC.md`, `COPY-DECK.md` |
-| Status | Delivered, **not yet accepted**: validator + axe run at T-GS00 (goals pages) and T-GS16 (starter pages) |
-| Consumed by | savings goals and starter work (requirements §12, GitHub issues); not built yet |
+| What | Goals and starter extension of `rising-dough-frontend/`: Plan > goals (list, detail, dialogs, menus), accounts with allocations, Today with Levi and the goals card, starter drawer, welcome, milestone toast, Preferences, bakery shelf. 41 pages, 172 boards, light and dark, plus `components.html`, `COPY-DECK.md`, `MOTION-SPEC.md` |
+| Source canvas | *Rising Dough · Goals & Starter*, https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg, accepted version `1797018415-8412` |
+| Spec | [`specs/goals-starter.md`](specs/goals-starter.md), brief [`gamification-brief.md`](gamification-brief.md) |
+| Delivered | 2026-12-11 (T-GS32 to T-GS34), references 2026-12-12 (T-GS35) |
+| Contents | `handoff.toml`, `README.md` (what changed, deviations), `index.html`, `components.html`, `COPY-DECK.md`, `MOTION-SPEC.md`, `pages/`, `static/` |
+| Checksums | [`goals-starter.sha256`](goals-starter.sha256), verify with `cd docs/design/goals-starter && shasum -a 256 -c ../goals-starter.sha256` |
+| Acceptance | **Accepted (goals release) 2026-12-12** (T-GS00a): `just check-handoff docs/design/goals-starter --render --parity <refs> --canvas <canvas>` 16 PASS / 0 FAIL, 172 boards within parity tolerance (this is the HTML validator); axe-core 4.10.3 (`tests/e2e/vendor/axe.min.js`, Playwright Chromium) over the 31 goals-release pages (goals, accounts, `today--afford-goals`, `today--no-goals`, `today--starter-hidden`) at 1440 and 390 px, light and dark: 124 scans. Findings: `label` on `#e-kind` and `scrollable-region-focusable` on `.rd-scroll` were fixed in the package by T-GS35 (attribute only, parity unchanged); `color-contrast` of the dark `rd-muted` unit in the selected option of `goals/allocate` stays as drawn, the app must meet AA ([request](requests/2026-12-12-goals-acceptance.md)) |
+| Deviations | (1) The goals release ships without Levi: its Today layout is `today--starter-hidden`. (2) The afford-warning figure and copy follow G1.10 (ADR-0129 section 6): X in `it would dip into X set aside for goals.` is the amount minus the total free balance of asset accounts in base currency, not the handoff's cash-after-planned-payments figure; shipped in the afford output on Today (T-GS08b), with `This is more than your free balance:` in place of `Over the budget by …, and` when the amount still fits the budget. (3) The allocation-history edit dialog is drawn in slice 2 (`goals/allocation-edit`, `goals/allocation-edit--error`; T-GS30, request 2026-12-11), so nothing is missing there |
+| Consumed by | goals and starter UI (requirements §12, issue #163); UI-map route map `tests/ui_map/mockup_routes.py` (`GOALS_ROOT`) |
 
-A standalone site, not an overlay on `rising-dough-frontend/` (ADR-0129): its `css/base.css` mirrors the app chrome so pages stand alone, and the redesign handoff wins where they overlap. `css/guide.css`, the guide pages and `js/app.js` are reference only. Pages link Google Fonts; the app keeps its vendored fonts (ADR-0113).
-
-Check at vendoring: Playwright Chromium opened all 70 HTML files from `file://` with 0 console errors and 0 failed requests; the only requests outside the folder are to `fonts.googleapis.com` / `fonts.gstatic.com`.
-
-**Operator:** after this is merged, delete the untracked copy `data/rising-dough-goals-starter/` from the main checkout.
+Replaces the standalone drop of 2026-11-19 (ADR-0129), deleted in T-GS35.
 
 ## `feedback/`
 

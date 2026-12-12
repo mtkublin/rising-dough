@@ -8,7 +8,12 @@
   const EMPTY_NAME = 'name';
 
   function chipOf(form) {
-    return form.querySelector('.rd-preview .rd-chip');
+    return form.querySelector('.rd-preview .rd-chip, .rd-gcolour__preview .rd-goal-tag__name');
+  }
+
+  // The goal tag (goal dialog) takes the colour as data-goal-color on the tag itself, the chip as data-color.
+  function tagOf(chip) {
+    return chip.closest('.rd-goal-tag');
   }
 
   document.addEventListener('input', (event) => {
@@ -27,7 +32,9 @@
     if (!chip) return;
     const swatch = input.closest('.rd-swatch');
     const name = swatch ? swatch.dataset.color : '';
-    if (name) chip.dataset.color = name;
+    const tag = tagOf(chip);
+    if (tag) tag.dataset.goalColor = name || 'default';
+    else if (name) chip.dataset.color = name;
     else delete chip.dataset.color;
   });
 })();

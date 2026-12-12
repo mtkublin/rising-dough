@@ -488,5 +488,145 @@
         </div>
         <!-- /fragment -->
       </section>
+      <!-- goals (T-GS06): goal row, progress bar, status line, set-aside bar; markup from docs/design/goals-starter/components.html -->
+      <section class="rd-card rd-comp-card rd-comp-card--span3 rd-app--goals"
+               aria-label="goal list · ongoing, reached, behind">
+        <h2 class="rd-caption rd-caption--upper">goal list · ongoing, reached, behind</h2>
+        <div class="rd-scroll">
+          <div class="rd-goal-list">
+            <div class="rd-goal-list__head rd-grow-head"><span></span><span>GOAL</span><span>SAVED</span><span class="rd-goal-row__amount">SAVED / TARGET</span><span>STATUS</span><span></span></div>
+            <ol class="rd-grows" aria-label="Goals, in your order">
+              <li class="rd-goal-row rd-grow">
+                <button type="button"
+                        class="rd-btn rd-btn--bare rd-goal-row__handle"
+                        aria-label="Reorder Emergency fund">≡</button><a class="rd-goal-row__name" href="#"><span class="rd-goal-tag" data-goal-color="teal"><span class="rd-goal-tag__cell" aria-hidden="true"></span>Emergency fund</span><span class="rd-goal-row__kind">envelope · no deadline</span></a><span class="rd-goal-row__bar"><span class="rd-gbar" role="img" aria-label="73 percent saved"><span class="rd-gbar__fill">███████</span><span class="rd-gbar__rest">░░░</span></span></span><span class="rd-goal-row__amount rd-num">14,500.00 <span class="rd-muted">/ 20,000.00</span><span class="rd-goal-row__pct">73%</span></span><span class="rd-gstatus rd-goal-row__status"><span class="rd-gstatus__main">→ about aug 2027</span><span class="rd-gstatus__detail">at your recent pace, ~610.00 a month</span></span><button type="button"
+        class="rd-btn rd-btn--bare rd-goal-row__menu"
+        aria-label="Emergency fund menu">⋮</button>
+              </li>
+              <li class="rd-goal-row rd-grow">
+                <button type="button"
+                        class="rd-btn rd-btn--bare rd-goal-row__handle"
+                        aria-label="Reorder Vacation">≡</button><a class="rd-goal-row__name" href="#"><span class="rd-goal-tag" data-goal-color="orange"><span class="rd-goal-tag__cell" aria-hidden="true"></span>Vacation</span><span class="rd-goal-row__kind">envelope · by 30 jun 2027</span></a><span class="rd-goal-row__bar"><span class="rd-gbar"
+      role="img"
+      aria-label="116 percent saved, target reached"><span class="rd-gbar__fill">██████████</span></span></span><span class="rd-goal-row__amount rd-num">9,300.00 <span class="rd-muted">/ 8,000.00</span><span class="rd-goal-row__pct">116%</span></span><span class="rd-gstatus rd-goal-row__status rd-gstatus--reached"><span class="rd-gstatus__main">✓ reached</span><span class="rd-gstatus__detail">1,300.00 over target · release it any time</span></span><a class="rd-btn rd-btn--bare rd-goal-row__menu"
+   href="#"
+   aria-haspopup="menu"
+   aria-label="Vacation menu">⋮</a>
+              </li>
+              <li class="rd-goal-row rd-grow">
+                <button type="button"
+                        class="rd-btn rd-btn--bare rd-goal-row__handle"
+                        aria-label="Reorder 100k net worth">≡</button><a class="rd-goal-row__name" href="#"><span class="rd-goal-tag" data-goal-color="purple"><span class="rd-goal-tag__cell" aria-hidden="true"></span>100k net worth</span><span class="rd-goal-row__kind">net worth · by 31 may 2027</span></a><span class="rd-goal-row__bar"><span class="rd-gbar" role="img" aria-label="71 percent saved"><span class="rd-gbar__fill">███████</span><span class="rd-gbar__rest">░░░</span></span></span><span class="rd-goal-row__amount rd-num">71,400.00 <span class="rd-muted">/ 100,000.00</span><span class="rd-goal-row__pct">71%</span></span><span class="rd-gstatus rd-goal-row__status"><span class="rd-gstatus__main">◐ behind</span><span class="rd-gstatus__detail">about 1,100.00 more a month makes it</span></span><button type="button"
+        class="rd-btn rd-btn--bare rd-goal-row__menu"
+        aria-label="100k net worth menu">⋮</button>
+              </li>
+              <li class="rd-goal-row rd-grow">
+                <button type="button"
+                        class="rd-btn rd-btn--bare rd-goal-row__handle"
+                        aria-label="Reorder New laptop">≡</button><a class="rd-goal-row__name" href="#"><span class="rd-goal-tag" data-goal-color="indigo"><span class="rd-goal-tag__cell" aria-hidden="true"></span>New laptop</span><span class="rd-goal-row__kind">envelope · by 28 feb 2027</span></a><span class="rd-goal-row__bar"><span class="rd-gbar" role="img" aria-label="20 percent saved"><span class="rd-gbar__fill">██</span><span class="rd-gbar__rest">░░░░░░░░</span></span></span><span class="rd-goal-row__amount rd-num">1,200.00 <span class="rd-muted">/ 6,000.00</span><span class="rd-goal-row__pct">20%</span></span><span class="rd-gstatus rd-goal-row__status"><span class="rd-gstatus__main">◐ behind</span><span class="rd-gstatus__detail">save about 1,450.00 a month to make it</span></span><button type="button"
+        class="rd-btn rd-btn--bare rd-goal-row__menu"
+        aria-label="New laptop menu">⋮</button>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+      <section class="rd-card rd-comp-card rd-app--goals"
+               aria-label="block bar (savings)">
+        <h2 class="rd-caption rd-caption--upper">block bar (savings)</h2>
+        <div>
+          <div class="rd-comp-row">
+            <div class="rd-stack"><span class="rd-caption">default · 16 px</span><span class="rd-gbar" role="img" aria-label="default · 16 px"><span class="rd-gbar__fill">███████</span><span class="rd-gbar__rest">░░░</span></span></div>
+            <div class="rd-stack"><span class="rd-caption">sm · 14 px</span><span class="rd-gbar rd-gbar--sm" role="img" aria-label="sm · 14 px"><span class="rd-gbar__fill">████</span><span class="rd-gbar__rest">░░░░░░</span></span></div>
+            <div class="rd-stack"><span class="rd-caption">lg · 20 px</span><span class="rd-gbar rd-gbar--lg" role="img" aria-label="lg · 20 px"><span class="rd-gbar__fill">██████████</span><span class="rd-gbar__rest"></span></span></div>
+            <div class="rd-stack"><span class="rd-caption">empty</span><span class="rd-gbar" role="img" aria-label="empty"><span class="rd-gbar__fill"></span><span class="rd-gbar__rest">░░░░░░░░░░</span></span></div>
+          </div>
+        </div>
+      </section>
+      <section class="rd-card rd-comp-card rd-app--goals" aria-label="status line">
+        <h2 class="rd-caption rd-caption--upper">status line</h2>
+        <div>
+          <ul class="rd-grows rd-stack">
+            <li class="rd-gstatus"><span class="rd-gstatus__main">→ about aug 2027</span><span class="rd-gstatus__detail">ongoing, at your recent pace</span></li>
+            <li class="rd-gstatus rd-gstatus--reached"><span class="rd-gstatus__main">✓ reached</span><span class="rd-gstatus__detail">reached</span></li>
+            <li class="rd-gstatus"><span class="rd-gstatus__main">◐ behind</span><span class="rd-gstatus__detail">behind</span></li>
+            <li class="rd-gstatus"><span class="rd-gstatus__main">○ set down · money released</span></li>
+          </ul>
+        </div>
+      </section>
+      <section class="rd-card rd-comp-card rd-comp-card--span3 rd-app--goals"
+               aria-label="accounts · set aside for goals">
+        <h2 class="rd-caption rd-caption--upper">accounts · set aside for goals</h2>
+        <div class="rd-scroll">
+          <div class="rd-gacct">
+            <div class="rd-gacct__head rd-grow-head"><span>ACCOUNT</span><span>TREND</span><span>CHECKED</span><span class="rd-gacct__txns">TXNS</span><span class="rd-gacct__bal">BALANCE</span><span>SET ASIDE FOR GOALS</span><span></span><span></span></div>
+            <ul class="rd-grows">
+              <li class="rd-gacct__row rd-grow">
+                <span class="rd-acct__name">mBank Checking<span class="rd-gacct__type">bank</span></span><svg class="rd-gspark"
+     role="img"
+     aria-label="Balance trend"
+     width="100"
+     height="28"
+     viewBox="0 0 100 28"
+     fill="none">
+                  <polyline points="0,20 10,18 20,19 30,14 40,16 50,12 60,15 70,10 80,12 90,9 100,8" />
+                </svg><span class="rd-gacct__date">16 NOV</span><span class="rd-gacct__txns">84</span><span class="rd-gacct__bal"><span class="">820.00</span> <span class="rd-unit">PLN</span><span class="rd-acct__sub">→ 296.53 after planned</span></span><span class="rd-gacct__aside"><span class="rd-muted">—</span></span><a class="rd-btn rd-btn--quiet rd-gacct__reconcile rd-link" href="#">reconcile</a><button type="button"
+        class="rd-btn rd-btn--bare"
+        aria-label="mBank Checking menu">⋮</button>
+              </li>
+              <li class="rd-gacct__row rd-grow rd-gacct__row--flag">
+                <span class="rd-acct__name">mBank Savings<span class="rd-gacct__type">savings</span></span><svg class="rd-gspark"
+     role="img"
+     aria-label="Balance trend"
+     width="100"
+     height="28"
+     viewBox="0 0 100 28"
+     fill="none">
+                  <polyline points="0,20 10,18 20,19 30,14 40,16 50,12 60,15 70,10 80,12 90,9 100,8" />
+                </svg><span class="rd-gacct__date">16 NOV</span><span class="rd-gacct__txns">8</span><span class="rd-gacct__bal"><span class="">25,000.00</span> <span class="rd-unit">PLN</span></span><span class="rd-gacct__aside"><span class="rd-gover-text">▲ over by 3,000.00</span><span class="rd-muted">28,000.00 allocated · <a class="rd-link" href="#">3 goals</a></span></span><a class="rd-btn rd-btn--quiet rd-gacct__reconcile rd-link" href="#">reconcile</a><button type="button"
+        class="rd-btn rd-btn--bare"
+        aria-label="mBank Savings menu">⋮</button>
+              </li>
+              <li class="rd-gacct__row rd-grow">
+                <span class="rd-acct__name">Revolut<span class="rd-gacct__type">bank · EUR</span></span><svg class="rd-gspark"
+     role="img"
+     aria-label="Balance trend"
+     width="100"
+     height="28"
+     viewBox="0 0 100 28"
+     fill="none">
+                  <polyline points="0,20 10,18 20,19 30,14 40,16 50,12 60,15 70,10 80,12 90,9 100,8" />
+                </svg><span class="rd-gacct__date">02 NOV</span><span class="rd-gacct__txns">24</span><span class="rd-gacct__bal"><span class="">2,400.00</span> <span class="rd-unit">EUR</span><span class="rd-acct__sub">≈ 10,320.00 PLN</span></span><span class="rd-gacct__aside"><span>1,000.00 allocated <span class="rd-muted">· 1,400.00 free</span></span><span class="rd-muted">Vacation</span></span><a class="rd-btn rd-btn--quiet rd-gacct__reconcile rd-link" href="#">reconcile</a><button type="button" class="rd-btn rd-btn--bare" aria-label="Revolut menu">⋮</button>
+              </li>
+              <li class="rd-gacct__row rd-grow">
+                <span class="rd-acct__name">Investments<span class="rd-gacct__type">investment</span></span><svg class="rd-gspark"
+     role="img"
+     aria-label="Balance trend"
+     width="100"
+     height="28"
+     viewBox="0 0 100 28"
+     fill="none">
+                  <polyline points="0,20 10,18 20,19 30,14 40,16 50,12 60,15 70,10 80,12 90,9 100,8" />
+                </svg><span class="rd-gacct__date">01 NOV</span><span class="rd-gacct__txns">2</span><span class="rd-gacct__bal"><span class="">32,715.74</span> <span class="rd-unit">PLN</span></span><span class="rd-gacct__aside"><span class="rd-muted">—</span></span><a class="rd-btn rd-btn--quiet rd-gacct__reconcile rd-link" href="#">reconcile</a><button type="button"
+        class="rd-btn rd-btn--bare"
+        aria-label="Investments menu">⋮</button>
+              </li>
+              <li class="rd-gacct__row rd-grow">
+                <span class="rd-acct__name">Credit card<span class="rd-gacct__type">credit card · liability</span><span class="rd-gacct__credit"><span class="rd-gbar rd-gbar--sm" role="img" aria-label="16 percent used"><span class="rd-gbar__warn">██</span><span class="rd-gbar__fill">░░░░░░░░</span></span> used 16% · available 12,521.63 of 14,977.37</span></span><svg class="rd-gspark rd-gspark--neg"
+     role="img"
+     aria-label="Balance trend"
+     width="100"
+     height="28"
+     viewBox="0 0 100 28"
+     fill="none">
+                  <polyline points="0,20 10,18 20,19 30,14 40,16 50,12 60,15 70,10 80,12 90,9 100,8" />
+                </svg><span class="rd-gacct__date">10 NOV</span><span class="rd-gacct__txns">468</span><span class="rd-gacct__bal"><span class="rd-gover">−2,455.74</span> <span class="rd-unit">PLN</span><span class="rd-acct__sub">→ −2,744.99 after planned</span></span><span class="rd-gacct__aside"></span><a class="rd-btn rd-btn--quiet rd-gacct__reconcile rd-link" href="#">reconcile</a><button type="button"
+        class="rd-btn rd-btn--bare"
+        aria-label="Credit card menu">⋮</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
 {% endblock %}

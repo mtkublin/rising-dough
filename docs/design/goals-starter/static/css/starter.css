@@ -1,0 +1,140 @@
+/* Starter (Levi) and the pages that carry it (T-GS32 badge, T-GS34 Today, drawer, welcome, toast, preferences).
+   Ported from the canvas starter CSS onto the base package (main.css), tokens only: the SVG cells take their colour from
+   tokens (no fill attribute), so both themes work. Canvas class names the base owns are renamed (rd-segmented__opt is
+   the base rd-segmented__option; rd-drawer, rd-setting, rd-box, rd-toast, rd-overlay, rd-dialog become rd-sdrawer,
+   rd-gsetting, rd-gbox, rd-gtoast, rd-goverlay, rd-gdialog). Idle loops and one-shots are in starter-motion.css. */
+.rd-starter { display: inline-block; line-height: 0; flex: none; }
+.rd-starter__art, .rd-starter__badge-art { display: block; width: 100%; height: auto; overflow: visible; shape-rendering: crispEdges; }
+.rd-starter--card { width: 200px; }      /* 1 SVG unit = 1 px: the 5 x 6 cell grid lands on whole pixels */
+.rd-starter--compact { width: 100px; }
+.rd-starter--badge { width: 30px; }      /* 32 px slot, 3 px cells */
+.rd-starter--badge-sm { width: 20px; }   /* 24 px slot, 2 px cells */
+.rd-starter .c-dough { fill: var(--starter-dough); }
+.rd-starter .c-light { fill: var(--starter-light); }
+.rd-starter .c-crust { fill: var(--starter-crust); }
+.rd-starter .c-caramel { fill: var(--starter-caramel); }
+.rd-starter .c-crumb { fill: var(--starter-crumb); }
+.rd-starter .c-ink { fill: var(--color-ink-deep); }
+.rd-starter .c-bake { fill: var(--starter-accent); }
+.rd-starter .c-glass { fill: var(--starter-glass); }
+.rd-starter .c-glass-hi { fill: var(--starter-glass-hi); }
+.rd-starter .c-wall { fill: var(--starter-wall); }
+.rd-starter .c-wall-strong { fill: var(--starter-wall-strong); }
+.rd-starter .pops rect { opacity: 0; }
+
+/* Badge button in the header, left of [ new entry ] (phone: left of settings) */
+.rd-badge-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
+.rd-badge-btn:hover { background: var(--color-rule); }
+
+/* Header: the current settings page is filled, like the canvas */
+.rd-topbar__settings[aria-current="page"] { background: var(--color-ink); color: var(--color-ground); font-weight: 500; }
+
+/* Buttons the canvas draws on Today */
+.rd-btn--link { border-color: transparent; padding: 0 10px; color: var(--color-ink-muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.rd-btn--link:hover { background: var(--color-rule); }
+.rd-app--goals .rd-btn--link { border-color: transparent; }
+
+/* Type */
+.rd-title--sm { font-size: 20px; line-height: 26px; }
+.rd-title--lg, .rd-gdialog .rd-title--lg { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+
+/* Today: period and net worth */
+.rd-gtoday { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 32px 48px; }
+.rd-gperiod { display: flex; flex-direction: column; gap: 20px; }
+.rd-gafford { border-top: 1px solid var(--color-rule); padding-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.rd-gafford__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.rd-gafford__input { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid var(--color-ink); border-radius: var(--radius-pill); }
+.rd-gafford__input input { width: 88px; background: none; border: 0; outline: none; text-align: right; font-size: 14px; }
+.rd-gnetworth { display: flex; flex-direction: column; gap: 12px; }
+.rd-gnetworth__links { display: flex; gap: 24px; padding-top: 8px; }
+
+/* Today: Levi and goals summary, then Upcoming */
+.rd-gsummary .rd-btn--primary { border-color: var(--color-now-edge); box-shadow: none; font-size: 14px; }
+.rd-gsummary .rd-link, .rd-gsection .rd-link { font-size: 12px; }
+.rd-gsummary { background: var(--color-panel); border-top: 1px solid var(--color-rule); padding: 28px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 28px 48px; align-items: center; }
+.rd-gmini { display: flex; flex-direction: column; min-width: 0; }
+.rd-gmini__row { display: grid; grid-template-columns: minmax(0,1fr) 120px 48px 104px; gap: 12px; align-items: center; min-height: 44px; border-top: 1px solid var(--color-rule); }
+.rd-gmini__pct { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rd-gmini__st { font-size: 12px; color: var(--color-ink-muted); white-space: nowrap; }
+.rd-gempty-slot { border: 1px dashed var(--color-rule); border-radius: var(--radius-lg); padding: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.rd-gsection { background: var(--color-panel); border-top: 1px solid var(--color-rule); padding: 32px 24px 40px; display: flex; flex-direction: column; gap: 16px; }
+.rd-gsection__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.rd-gup__group { margin-top: 20px; padding-bottom: 8px; }
+.rd-gup-row { display: grid; grid-template-columns: 64px minmax(0,1fr) 170px 150px 150px; gap: 16px; align-items: center; min-height: 60px; padding: 8px 0; }
+.rd-gup-row__date { font-size: 11px; letter-spacing: .04em; color: var(--color-ink-muted); }
+.rd-gup-row__name { font-size: 14px; font-weight: 500; min-width: 0; }
+.rd-gup-row__acct { font-size: 12px; font-weight: 400; color: var(--color-ink-muted); }
+.rd-gup-row__flag { display: block; font-size: 11px; letter-spacing: .04em; }
+.rd-gup-row__amt { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd-gup-row__actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.rd-gfootnote { border-top: 1px solid var(--color-rule); padding-top: 16px; font-size: 12px; color: var(--color-ink-muted); }
+.rd-gcat { display: inline-flex; align-items: center; border: 1px solid var(--cat-edge); background: var(--cat-tint); border-radius: var(--radius-pill); padding: 4px 12px; font-size: 11px; font-weight: 500; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
+
+/* Today: the Levi card */
+.rd-levi { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.rd-levi__text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rd-levi__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.rd-levi__state { font-size: 12px; }
+.rd-levi__check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rd-levi__done { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); font-size: 13px; color: var(--color-now); align-self: flex-start; }
+
+/* Drawer (starter detail): large Levi, recent feeds, getting set up, milestones */
+.rd-sdrawer { position: absolute; top: 0; right: 0; bottom: 0; width: 480px; max-width: 100%; background: var(--color-panel); color: var(--color-ink); border-radius: var(--radius-lg) 0 0 var(--radius-lg); overflow: auto; z-index: 11; }
+.rd-sdrawer .rd-gdialog__head :focus-visible { outline-color: var(--color-ink-deep); }
+.rd-sdrawer__body { position: relative; margin-top: -20px; background: var(--color-panel); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+.rd-sdrawer__hero { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rd-feeds, .rd-milestones { list-style: none; margin: 0; padding: 0; }
+.rd-feed { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--color-rule); font-size: 13px; }
+.rd-feed__plus { color: var(--color-now); margin-right: 8px; }
+.rd-feed__when { font-size: 11px; letter-spacing: .04em; color: var(--color-ink-muted); white-space: nowrap; text-transform: uppercase; }
+.rd-milestone { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; gap: 12px; align-items: center; min-height: 44px; border-top: 1px solid var(--color-rule); font-size: 13px; }
+.rd-milestone__mark { color: var(--color-now); }
+.rd-milestone--todo { color: var(--color-ink-muted); }
+.rd-milestone--todo .rd-milestone__mark { color: var(--color-ink-muted); }
+.rd-milestone__date { font-size: 11px; letter-spacing: .04em; color: var(--color-ink-muted); }
+
+/* Welcome dialog (a goals dialog, centred) */
+.rd-gdialog__body--center { align-items: center; text-align: center; }
+.rd-gdialog__actions--center { justify-content: center; }
+.rd-welcome__copy { max-width: 380px; }
+
+/* Settings, preferences */
+.rd-hero--title { padding-bottom: 64px; }
+.rd-hero--title .rd-hero__body { gap: 12px; container-type: normal; }
+.rd-hero__figure--title { font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 1; letter-spacing: -.04em; margin: 0; }
+.rd-gbox { border: 1px solid var(--color-rule); border-radius: var(--radius-lg); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.rd-gsetting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 52px; }
+.rd-gsetting + .rd-gsetting { border-top: 1px solid var(--color-rule); }
+.rd-gsetting__text { display: flex; flex-direction: column; gap: 2px; }
+.rd-gsetting__label { padding-left: 20px; }
+.rd-gsetting__input { min-width: 220px; }
+.rd-gsetting .rd-segmented { flex-wrap: nowrap; max-width: none; }
+.rd-gsetting--ruled { border-top: 1px solid var(--color-rule); }
+.rd-gsetting__value { font-size: 15px; }
+.rd-gsetting--note { margin: 0; padding-top: 16px; border-top: 1px solid var(--color-rule); min-height: 0; }
+
+/* Phone (< 768 px): canvas phone block */
+@media (width < 48rem) {
+  .rd-gtoday { grid-template-columns: 1fr; }
+  .rd-gsection { padding: 24px 16px; }
+  .rd-gsummary { padding: 24px 16px; }
+  .rd-gmini__row { grid-template-columns: minmax(0,1fr) 84px 44px; }
+  .rd-gmini__st { grid-column: 1 / -1; margin-top: -10px; padding-bottom: 8px; }
+  .rd-gup-row { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .rd-gup-row__date { grid-column: 1 / -1; order: -1; }
+  .rd-gup-row > .rd-gcat-wrap { grid-column: 1; }
+  .rd-gup-row__actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .rd-levi { flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+  .rd-levi__text { flex: 1 1 200px; min-width: 0; }
+  .rd-levi__check .rd-btn { white-space: normal; height: auto; min-height: 44px; padding: 10px 18px; text-align: left; }
+  .rd-sdrawer { top: auto; height: 760px; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .rd-gsetting__label { padding-left: 0; }
+  .rd-panel--goals > .rd-tabs .rd-tabs__tab { padding: 0 18px; }
+  .rd-hero--title { padding: 24px 20px 56px; }
+}
+
+/* components.html: token table (T-GS35) */
+.rd-gtoken-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.rd-gtoken-table th,
+.rd-gtoken-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-rule, currentColor); }
+.rd-gtoken-chip { display: inline-block; width: 40px; height: 16px; background: var(--chip); border: 1px solid var(--color-rule, currentColor); }

@@ -70,6 +70,10 @@
   color: var(--color-over);
 }
 
+.rd-afford__warn {
+  display: block;
+}
+
 .rd-afford .rd-field__error {
   flex-basis: 100%;
   padding: 0;
@@ -112,4 +116,68 @@
 /* Over budget the whole bar is --color-over (bar.css): the ink legend glyphs follow it. */
 .rd-stats[data-bar="rd-bar--over"] .rd-stats__glyph {
   color: var(--color-over);
+}
+
+/* Goals slot: rows of tag, 10-cell bar, percent and status; or the dashed invite (T-GS08) */
+.rd-today-goals__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-today-goals__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--size-control);
+  border-top: var(--border-width) solid var(--color-rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.rd-today-goals__pct {
+  min-width: var(--space-10);
+  text-align: right;
+  font-size: var(--font-size-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-today-goals__status {
+  min-width: var(--size-pct);
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.rd-today-goals__status.rd-now {
+  color: var(--color-now);
+}
+
+.rd-today-goals__invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  margin-bottom: var(--space-4);
+  border: var(--border-width) dashed var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.rd-today-goals__invite-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (width < 48rem) {
+  .rd-today-goals__link {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 0;
+  }
+
+  .rd-today-goals__status {
+    grid-column: 1 / -1;
+    padding-bottom: var(--space-2);
+  }
 }
