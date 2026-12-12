@@ -51,6 +51,25 @@
   color: var(--color-ink-muted);
 }
 
+/* T-GS07: set aside for goals (a column once anything is allocated; the cell reuses rd-gacct__aside) */
+@media (width < 48rem) {
+  .rd-ledger--goals .rd-row--account {
+    grid-template-areas:
+      "title title amount actions"
+      "sub checked checked actions"
+      "credit credit credit actions"
+      "aside aside aside actions";
+  }
+}
+
+.rd-account__aside {
+  grid-area: aside;
+}
+
+.rd-row--head .rd-account__aside {
+  grid-area: auto;
+}
+
 .rd-spark {
   width: var(--size-sparkline-w);
   height: var(--size-sparkline-h);
@@ -88,6 +107,12 @@
 
   .rd-ledger--accounts {
     min-width: var(--table-min-lg);
+  }
+
+  .rd-ledger--goals {
+    --ledger-cols: minmax(var(--track-min-md), 2fr) var(--track-trend) var(--track-checked) var(--track-txns) minmax(var(--track-min-sm), 1.4fr) minmax(16rem, 1.8fr) var(--track-reconcile) var(--track-icon);
+
+    min-width: calc(var(--table-min-lg) + 14rem); /* 1124px: the handoff set-aside table is 1120px */
   }
 
   .rd-row--account {

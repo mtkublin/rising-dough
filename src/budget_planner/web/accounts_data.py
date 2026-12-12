@@ -7,6 +7,7 @@ Moved out of the accounts router. No business logic of its own: services supply 
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from budget_planner import clock
@@ -21,12 +22,18 @@ from budget_planner.services import (
     balance as balance_service,
     fortune as fortune_service,
     fx as fx_service,
+    goal_views,
     reconciliation as reconciliation_service,
 )
+from budget_planner.services.accounts import AccountGoalFigures
 from budget_planner.web.accounts_view import (
+    GoalAside,
+    OverNotice,
     account_row,
     accounts_hero,
     credit_utilisation,
+    goal_aside,
+    over_notice,
     reconcile_dialog,
     sparkline_fields,
 )
@@ -47,6 +54,46 @@ def planned_now(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class GoalsContext:
+    """Goal earmarks for the accounts page; ``show`` is False until anything is allocated."""
+
+    show: bool
+    figures: dict[int, AccountGoalFigures]
+    goal_ids: dict[str, int]
+    set_aside_base: int
+
+
+def goals_context(
+    conn: sqlite3.Connection, user_id: int, settings: Settings, today: date
+) -> GoalsContext:
+    """Per-account figures (``accounts.goal_figures``) and goal ids for the row links."""
+    figures = accounts_service.goal_figures(conn, user_id)
+    if not any(f.allocated_minor or f.goal_names for f in figures.values()):
+        return GoalsContext(False, figures, {}, 0)
+    overview = goal_views.goals_overview(conn, user_id, today, settings)
+    return GoalsContext(
+        True,
+        figures,
+        {v.goal.name: v.goal.id for v in (*overview.live, *overview.archived)},
+        overview.set_aside_base,
+    )
+
+
+def aside_for(goals: GoalsContext, acc: Account) -> GoalAside | None:
+    return goal_aside(acc, goals.figures.get(acc.id), goals.goal_ids) if goals.show else None
+
+
+def over_notices(goals: GoalsContext, accs: list[Account]) -> tuple[OverNotice, ...]:
+    return tuple(
+        over_notice(a, goals.figures[a.id], goals.goal_ids)
+        for a in accs
+        if a.id in goals.figures
+        and goals.figures[a.id].allocated_minor > 0  # a negative balance alone is no earmark
+        and goals.figures[a.id].over_allocated_by_minor > 0
+    )
+
+
 def card_context(
     conn: sqlite3.Connection,
     user_id: int,
@@ -54,6 +101,7 @@ def card_context(
     planned: planned_service.AccountsPlanned,
     today: date,
     *,
+    goals: GoalsContext,
     acc: Account | None = None,
     bal: int | None = None,
     stats: AccountStats | None = None,
@@ -90,6 +138,7 @@ def card_context(
         "snapshots": snapshots,
         "planned": planned.by_account.get(account_id),
         "utilisation": credit_utilisation(acc, bal),
+        "aside": aside_for(goals, acc),
     }
 
 
@@ -97,12 +146,14 @@ def single_card(
     conn: sqlite3.Connection, user_id: int, account_id: int, settings: Settings
 ) -> dict[str, object]:
     """Card context for one account, with today's planned effect."""
+    today = clock.today_local(settings)
     return card_context(
         conn,
         user_id,
         account_id,
         planned_now(conn, user_id, settings),
-        clock.today_local(settings),
+        today,
+        goals=goals_context(conn, user_id, settings, today),
     )
 
 
@@ -117,6 +168,7 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
     series = balance_service.balance_series_many(conn, user_id, accs, today=today)
     snapshots = accounts_service.list_snapshots_for_user(conn, user_id)
     checked = last_checked_by_account(conn, user_id)
+    goals = goals_context(conn, user_id, settings, today)
     # ADR-0056 section 7: sort by balance desc; liabilities (negative balance) move to the bottom.
     # Assets land first, biggest first; liabilities land last, smallest-liability-first so the
     # credit card with the largest balance sits closer to the assets block visually.
@@ -128,6 +180,7 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
             a.id,
             planned,
             today,
+            goals=goals,
             acc=a,
             bal=balances[a.id],
             stats=stats[a.id],
@@ -137,25 +190,44 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
         )
         for a in ordered
     ]
+    return {
+        "rows": [account_row(c) for c in cards],
+        **_hero_values(
+            conn, user_id, settings, today, planned=planned, goals=goals, count=len(cards)
+        ),
+        "over_notices": over_notices(goals, ordered),
+        "show_aside": goals.show,
+        "base_ccy": settings.base_currency,
+    }
+
+
+def _hero_values(
+    conn: sqlite3.Connection,
+    user_id: int,
+    settings: Settings,
+    today: date,
+    *,
+    planned: planned_service.AccountsPlanned,
+    goals: GoalsContext,
+    count: int,
+) -> dict[str, object]:
+    """The net-worth hero (with the set-aside figure once allocated) and its rate note."""
     fortune = fortune_service.compute_fortune(
         conn,
         user_id,
         fx_service.converter_for(conn, settings, today),
         skip_unconvertible=True,
     )
-    return {
-        "rows": [account_row(c) for c in cards],
-        "hero": accounts_hero(
-            count=len(cards),
-            net_minor=fortune.net_base,
-            assets_minor=fortune.assets_base,
-            liabilities_minor=fortune.liabilities_base,
-            planned_minor=planned.base_net_minor,
-            currency=settings.base_currency,
-        ),
-        "base_ccy": settings.base_currency,
-        "unconverted_note": rate_note(fortune.unconverted_ccys),
-    }
+    hero = accounts_hero(
+        count=count,
+        net_minor=fortune.net_base,
+        assets_minor=fortune.assets_base,
+        liabilities_minor=fortune.liabilities_base,
+        planned_minor=planned.base_net_minor,
+        currency=settings.base_currency,
+        set_aside_minor=goals.set_aside_base if goals.show else None,
+    )
+    return {"hero": hero, "unconverted_note": rate_note(fortune.unconverted_ccys)}
 
 
 def rate_note(ccys: tuple[str, ...]) -> str | None:

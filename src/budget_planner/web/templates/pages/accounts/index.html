@@ -1,5 +1,6 @@
 {# pages/accounts/index (T-UR08, handoff pages/accounts and accounts--empty).
-   Context: hero (accounts_view.AccountsHero), rows (AccountRow list), base_ccy.
+   Context: hero (accounts_view.AccountsHero), rows (AccountRow list), base_ccy, show_aside and
+   over_notices (OverNotice list; T-GS07 set-aside column and over-allocated notice).
    The dialogs (dialog-account, dialog-delete, dialog-reconcile) open in #modal-root (T-UR08b);
    the panel refetches itself on balance-stale so a deleted account's row drops out. #}
 {% extends "layouts/base.html" %}
@@ -25,7 +26,7 @@
               data-signs="{{ hero.fit.signs }}">{{ hero.net_text }}</span><span class="rd-hero__unit">{{ base_ccy }}</span>
       </p>
       <p class="rd-hero__note">
-        <span class="u-hide-below-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }} · <span id="accounts-planned-total">planned {{ hero.planned_text }}</span></span><span class="u-hide-from-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }}</span>
+        <span class="u-hide-below-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }} · <span id="accounts-planned-total">planned {{ hero.planned_text }}</span>{% if hero.set_aside_text %} · <span id="accounts-set-aside">{{ hero.set_aside_text }}</span>{% endif %}</span><span class="u-hide-from-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }}</span>
       </p>
       {% if unconverted_note %}<p class="rd-hero__note"
    id="accounts-rate-note"
@@ -40,7 +41,13 @@
            hx-select="#accounts-panel"
            hx-swap="outerHTML"
            hx-disinherit="hx-select hx-swap">
-    <div class="rd-accounts__head">
+    <div class="rd-accounts__head{% if over_notices %} rd-gpanel-top{% endif %}">
+      {% for notice in over_notices %}
+        <div class="rd-gnotice" role="status">
+          <span><strong>{{ notice.text }}</strong> <span class="rd-muted">Goals hold more than the account has.</span></span>
+          <a class="rd-btn rd-btn--ink" href="{{ notice.release_href }}">release from goals</a>
+        </div>
+      {% endfor %}
       <p class="rd-caption u-hide-from-md">{{ hero.count }} ACCOUNTS</p>
       <a class="rd-btn"
          href="/accounts/new"
@@ -53,7 +60,7 @@
            tabindex="0"
            role="region"
            aria-label="Accounts and balances (scrolls sideways)">
-        <table class="rd-ledger rd-ledger--accounts">
+        <table class="rd-ledger rd-ledger--accounts{% if show_aside %} rd-ledger--goals{% endif %}">
           <caption class="u-visually-hidden">Accounts and balances</caption>
           <thead>
             <tr class="rd-row rd-row--head">
@@ -62,6 +69,7 @@
               <th scope="col">CHECKED</th>
               <th scope="col" class="rd-account__txns">TXNS</th>
               <th scope="col" class="rd-row__amount">BALANCE</th>
+              {% if show_aside %}<th scope="col" class="rd-account__aside">SET ASIDE FOR GOALS</th>{% endif %}
               <th scope="col">
                 <span class="u-visually-hidden">Reconcile</span>
               </th>
