@@ -652,6 +652,7 @@ def test_promote_submit_no_edits(
         "forecast-stale": True,
         "budget-stale": True,
         "today-stale": True,
+        "starter-changed": True,
     }
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Recurring occurrence promoted")
 
@@ -826,6 +827,7 @@ def test_recurring_promote_submit_advances_and_fires_triggers(
         "forecast-stale": True,
         "budget-stale": True,
         "today-stale": True,
+        "starter-changed": True,
     }
     after = _get_rule_next_due(_migrated, ctx["rule"])
     assert after > before
