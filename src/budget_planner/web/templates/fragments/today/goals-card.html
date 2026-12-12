@@ -18,7 +18,7 @@
       aria-hidden="true"></span>{{ g.name }}</span>
             <span class="rd-gbar rd-gbar--sm" role="img" aria-label="{{ g.bar_label }}"><span class="rd-gbar__fill">{{ g.bar_fill }}</span>{% if g.bar_rest %}<span class="rd-gbar__rest">{{ g.bar_rest }}</span>{% endif %}</span>
             <span class="rd-today-goals__pct">{{ g.percent }}</span>
-            <span class="rd-today-goals__status">{{ g.status }}</span>
+            <span class="rd-today-goals__status{% if g.is_reached %} rd-now{% endif %}">{{ g.status }}</span>
           </a>
         </li>
       {% endfor %}
@@ -33,7 +33,7 @@
         <h2 class="rd-today-goals__invite-title" id="today-goals-title">Saving for something?</h2>
         <p class="rd-today__nw-note">Set a goal to follow it here.</p>
       </div>
-      <a class="rd-btn rd-btn--primary"
+      <a class="rd-btn"
          href="/goals/new"
          hx-get="/goals/new"
          hx-target="#modal-root"

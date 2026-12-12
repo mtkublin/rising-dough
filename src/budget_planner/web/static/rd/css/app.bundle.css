@@ -9433,6 +9433,10 @@ form.htmx-request .rd-btn[type="submit"]::after {
   white-space: nowrap;
 }
 
+.rd-today-goals__status.rd-now {
+  color: var(--color-now);
+}
+
 .rd-today-goals__invite {
   display: flex;
   flex-wrap: wrap;
@@ -9446,13 +9450,14 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 .rd-today-goals__invite-title {
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
 }
 
 @media (width < 48rem) {
   .rd-today-goals__link {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 0;
   }
 
   .rd-today-goals__status {

@@ -22,6 +22,12 @@ Screenshots viewed (goals dark 1440, goals light 375, no goals light 1440): /pri
 - Release 1 has no Levi: the goals slot stands alone as in `today--starter-hidden`; the handoff Today sample statuses read `73%` / `71%`, the app prints the service values.
 - The handoff mini-row classes (`rd-gmini*`, `rd-gempty-slot`) were not ported by T-GS06; the slot uses new `rd-today-goals*` rules in `pages/today.css` from tokens only, reusing `rd-goal-tag` and `rd-gbar`.
 
+- Reached status draws in the accent (`rd-now`) as on the board (round 1 fix).
+- Invite: plain outlined `rd-btn` and body-size title as on the board; the label stays `[ new goal ]` (issue AC) where the board reads `+ new goal`.
+- Set-aside line is not shown on the phone: the existing Today layout hides the net-worth panel below 48rem (base UI kept); the handoff phone board shows it.
+- Phone rows: row gap removed so the status sits under the name.
+- `[ new goal ]` and the goal links depend on T-GS06e (dialog) and T-GS06d (detail page) and answer 500 until they merge; the AC "opens the new-goal dialog" is verified on feat/goals after #282.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/today--no-goals.html,docs/design/goals-starter/pages/today/today--starter-hidden.html
 CHECK-UI: PASS (HINT new-template: fragments/today/goals-card.html; covered by Design-Ref, accepted package)

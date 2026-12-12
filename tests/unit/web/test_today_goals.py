@@ -110,6 +110,18 @@ def test_card_lists_top_three_with_service_values(
     assert _html.count(body, today.invite_heading) == 0
 
 
+def test_reached_status_carries_the_accent_class(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed_sample(db)
+    body = _today(client)
+    link = _html.resolve_one(body, today.goal_row("Vacation"))
+    status = [s for s in link.find_all("span") if "reached" in s.get_text()]
+    assert [s.get("class") for s in status] == [["rd-today-goals__status", "rd-now"]]
+    other = _html.resolve_one(body, today.goal_row("Emergency fund"))
+    assert all("rd-now" not in (s.get("class") or []) for s in other.find_all("span"))
+
+
 def test_statuses_follow_the_service_verdicts(client: TestClient, db: sqlite3.Connection) -> None:
     _seed_sample(db)
     body = _today(client)
