@@ -143,6 +143,19 @@
 .rd-goal-row__handle {
   color: var(--color-ink-muted);
   cursor: grab;
+  touch-action: none;
+}
+
+/* Reorder (T-GS27): the row being moved, by pointer or keyboard */
+.rd-goal-row--lifted {
+  background: var(--color-ground);
+  outline: var(--border-width-strong) solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+.rd-goal-row--lifted .rd-goal-row__handle {
+  color: var(--color-ink);
+  cursor: grabbing;
 }
 
 .rd-goal-row__name {
