@@ -138,16 +138,6 @@
   color: var(--color-ink-muted);
 }
 
-.rd-fb-where__tag {
-  padding: var(--space-half) var(--space-2);
-  border: var(--border-width) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-caption);
-  letter-spacing: var(--letter-spacing-caption);
-  white-space: nowrap;
-}
-
 /* ── where list (the Allocate combobox look) ── */
 .rd-listbox {
   margin: var(--space-1) 0 0;

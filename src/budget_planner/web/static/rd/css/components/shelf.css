@@ -189,10 +189,6 @@
   --k: 2;
 }
 
-.rd-shelf__art .rd-shelf__r3 {
-  --k: 3;
-}
-
 .rd-shelf__loaf--new .rd-shelf__art path {
   animation: rd-loaf-cell-in var(--duration-base) linear calc(var(--k, 0) * var(--duration-shelf-band)) 1 both;
 }

@@ -243,7 +243,6 @@
   align-self: auto;
 }
 
-
 @media (width >= 48rem) {
   .rd-dialog {
     width: var(--size-dialog-w);
@@ -262,10 +261,6 @@
 
   .rd-dialog--md {
     width: var(--size-dialog-md);
-  }
-
-  .rd-dialog--wide {
-    width: var(--size-palette);
   }
 }
 
@@ -310,10 +305,6 @@
 
 .rd-dialog--confirm {
   border: var(--border-width) solid var(--color-rule);
-}
-
-.rd-alert--block {
-  margin: 0;
 }
 
 /* The hero amount shows focus by thickening its underline rather than a box ring */
@@ -475,10 +466,6 @@
   white-space: nowrap;
 }
 
-.rd-dialog__left {
-  margin-inline-end: auto;
-}
-
 @media (width < 48rem) {
   .rd-swatches {
     grid-template-columns: repeat(5, 1fr);
@@ -492,7 +479,6 @@
 }
 
 /* Switchable parts of a dialog (reveal.js): they lay out as if the wrapper weren't there */
-.rd-dialog__amount-slot,
 .rd-formula-slot {
   display: contents;
 }

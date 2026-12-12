@@ -141,7 +141,6 @@ dialog {
 
   /* Goals (T-GS06): savings bar, dialog scrim, dashed preview rule and the goal colour presets */
   --bar-save: #ff5a1f;
-  --goal-backdrop: #3a3530;
   --goal-rule-strong: #d9cfc3;
   --goal-teal: #14b8a6;
   --goal-peach: #fdba74;
@@ -161,7 +160,6 @@ dialog {
   --goal-red: #ef4444;
   --goal-edge-mix: 80%;
   --goal-edge-with: black;
-  --goal-tint-mix: 30%;
   --shelf-plank: #d9cfc3;
   --shelf-leg: #ece6de;
   --shelf-ink: #0d0d0b;
@@ -297,7 +295,6 @@ dialog {
   --size-period-pick: 300px;
   --space-palette-top: 12vh;
   --track-keys: 160px;
-  --track-index-card: 320px;    /* index.html link groups */
   --track-sample-card: 260px;   /* components.html sample cells */
   --track-min-xs: 120px;        /* flexible table columns: minimum widths */
   --track-min-sm: 160px;
@@ -320,7 +317,6 @@ dialog {
   --size-sheet-row: 52px;
   --size-hero-min: 300px;
   --layout-max: 1280px;
-  --layout-reading: 820px;
   --border-width: 1px;
   --border-width-strong: 1.5px;
   --border-width-focus: 2px;
@@ -357,7 +353,6 @@ dialog {
   --track-cat-colour: 200px;
   --track-cat-actions: 180px;
   --track-session-actions: 140px;
-  --track-user-status: 190px;
   --track-user-role: 110px;
   --track-user-seen: 150px;
   --size-anchor-select: 180px;
@@ -397,13 +392,10 @@ dialog {
   --radius-pill: 999px;
 
   /* ── z-index ── */
-  --z-base: 0;
   --z-raised: 1;
   --z-sticky: 10;
   --z-tabbar: 20;
   --z-popover: 30;
-  --z-drawer: 40;
-  --z-modal: 50;
   --z-sheet: 55;                 /* a sheet opened from inside a dialog */
   --z-toast: 60;
 
@@ -411,7 +403,6 @@ dialog {
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
-  --duration-toast: 8s;
   --duration-progress: 1200ms;
   --duration-shelf-band: 100ms;  /* loaf baked: delay between row bands */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -447,11 +438,9 @@ dialog {
     --chip-theme-dark: 100%;
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
-    --goal-backdrop: #050504;
     --goal-rule-strong: #3a3a34;
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
-    --goal-tint-mix: 20%;
     --shelf-plank: #3d3d38;
     --shelf-leg: #2a2a26;
     --shelf-ghost: #55554e;
@@ -496,11 +485,9 @@ dialog {
   --chip-theme-dark: 100%;
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
-  --goal-backdrop: #050504;
   --goal-rule-strong: #3a3a34;
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
-  --goal-tint-mix: 20%;
   --shelf-plank: #3d3d38;
   --shelf-leg: #2a2a26;
   --shelf-ghost: #55554e;
@@ -643,10 +630,6 @@ input::placeholder {
   min-width: 0;
 }
 
-.rd-main--gap {
-  gap: var(--space-4);
-}
-
 /* ── skip link ── */
 .rd-skip {
   position: absolute;
@@ -689,14 +672,6 @@ input::placeholder {
 .rd-amount--negative,
 .rd-amount--over {
   color: var(--color-over);
-}
-
-.rd-amount--now {
-  color: var(--color-now);
-}
-
-.rd-amount--sm {
-  font-size: var(--font-size-body);
 }
 
 .rd-amount--data {
@@ -892,12 +867,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   content: "…";
 }
 
-.rd-btn__icon {
-  width: 1em;
-  height: 1em;
-  flex: none;
-}
-
 /* Link styled as inline text link */
 .rd-link {
   text-decoration: underline;
@@ -906,17 +875,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-link:hover {
   color: var(--color-ink-muted);
-}
-
-/* On the bake field: outlined in ink-deep */
-.rd-btn--on-bake {
-  border-width: var(--border-width-strong);
-  border-color: var(--color-ink-deep);
-  color: var(--color-ink-deep);
-}
-
-.rd-btn--on-bake:hover {
-  background: color-mix(in srgb, var(--color-ink-deep) 10%, transparent);
 }
 }
 
@@ -1552,11 +1510,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-data);
 }
 
-.rd-chart__label--now {
-  fill: var(--color-now);
-  font-weight: var(--font-weight-medium);
-}
-
 .rd-chart__sublabel {
   fill: var(--color-ink-muted);
   font-size: var(--font-size-chart-sub);
@@ -1661,7 +1614,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     padding: var(--space-6);
   }
 }
-.rd-chart-sample { max-width: var(--size-dialog-w); }
 }
 
 /* components/chip.css */
@@ -2017,7 +1969,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   align-self: auto;
 }
 
-
 @media (width >= 48rem) {
   .rd-dialog {
     width: var(--size-dialog-w);
@@ -2036,10 +1987,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-dialog--md {
     width: var(--size-dialog-md);
-  }
-
-  .rd-dialog--wide {
-    width: var(--size-palette);
   }
 }
 
@@ -2084,10 +2031,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-dialog--confirm {
   border: var(--border-width) solid var(--color-rule);
-}
-
-.rd-alert--block {
-  margin: 0;
 }
 
 /* The hero amount shows focus by thickening its underline rather than a box ring */
@@ -2249,10 +2192,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   white-space: nowrap;
 }
 
-.rd-dialog__left {
-  margin-inline-end: auto;
-}
-
 @media (width < 48rem) {
   .rd-swatches {
     grid-template-columns: repeat(5, 1fr);
@@ -2266,7 +2205,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 /* Switchable parts of a dialog (reveal.js): they lay out as if the wrapper weren't there */
-.rd-dialog__amount-slot,
 .rd-formula-slot {
   display: contents;
 }
@@ -2573,14 +2511,9 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border-color: var(--color-over);
 }
 
-.rd-input:has(:disabled),
-.rd-input--readonly {
+.rd-input:has(:disabled) {
   border-style: dashed;
   color: var(--color-ink-muted);
-}
-
-.rd-input--strong {
-  border-color: var(--color-ink);
 }
 
 .rd-input__control {
@@ -2603,7 +2536,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   filter: grayscale(1);
 }
 
-.rd-input__prefix,
 .rd-input__suffix {
   flex: none;
   font-size: var(--font-size-caption);
@@ -2877,16 +2809,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-fb-where__caret {
   color: var(--color-ink-muted);
-}
-
-.rd-fb-where__tag {
-  padding: var(--space-half) var(--space-2);
-  border: var(--border-width) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  color: var(--color-ink-muted);
-  font-size: var(--font-size-caption);
-  letter-spacing: var(--letter-spacing-caption);
-  white-space: nowrap;
 }
 
 /* ── where list (the Allocate combobox look) ── */
@@ -3712,18 +3634,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.rd-icon--fill {
-  fill: currentcolor;
-  stroke: none;
-}
-
-.rd-sprite {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
 }
 
 /* components/ledger.css */
@@ -4233,12 +4143,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   cursor: not-allowed;
 }
 
-.rd-menu__note {
-  padding: 0 var(--space-4) var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--color-ink-muted);
-}
-
 .rd-menu__cancel {
   justify-content: center;
   margin-top: var(--space-2);
@@ -4662,12 +4566,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   min-width: 0;
 }
 
-.rd-panel--stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .rd-panel-section {
   position: relative;
   padding: var(--space-6) var(--space-4) var(--space-2);
@@ -4731,10 +4629,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   line-height: var(--line-height-caption);
   letter-spacing: var(--letter-spacing-caption);
   color: var(--color-ink-muted);
-}
-
-.rd-caption--ink {
-  color: var(--color-ink);
 }
 
 .rd-muted {
@@ -5351,10 +5245,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-shelf__art .rd-shelf__r2 {
   --k: 2;
-}
-
-.rd-shelf__art .rd-shelf__r3 {
-  --k: 3;
 }
 
 .rd-shelf__loaf--new .rd-shelf__art path {
@@ -6123,14 +6013,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink);
 }
 
-.rd-auth__link--button {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--font-size-body);
-  cursor: pointer;
-}
-
 .rd-auth__lede {
   font-size: var(--font-size-heading);
   line-height: var(--line-height-relaxed);
@@ -6344,36 +6226,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     grid-column: 1 / -1;
   }
 }
-
-/* index.html */
-.rd-index__groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--track-index-card)), 1fr));
-  gap: var(--space-4);
-}
-
-.rd-index__list {
-  display: flex;
-  flex-direction: column;
-}
-
-.rd-index__list a {
-  display: block;
-  padding: var(--space-2) 0;
-  border-top: var(--border-width) solid var(--color-rule);
-  font-size: var(--font-size-body);
-}
-
-.rd-index__list a:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
-}
-
-.rd-index__themes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 }
 
 /* pages/goals.css */
@@ -6388,22 +6240,10 @@ form.htmx-request .rd-btn[type="submit"]::after {
   line-height: var(--line-height-heading);
 }
 
-/* Dialog buttons: a disabled action is muted (first in the file: it sits below the header rule in specificity) */
-.rd-gdialog .rd-btn:disabled {
-  color: var(--color-ink-muted);
-  border-color: var(--color-rule);
-  background: none;
-  cursor: not-allowed;
-}
-
 /* Header: the canvas draws settings and sign out as rd-btn (44 px, 20 px padding) */
 .rd-app--goals .rd-topbar__actions > .rd-btn:not(.rd-btn--icon, .rd-topbar__new) {
   padding: 0 var(--space-5);
   font-size: var(--font-size-body);
-}
-
-.rd-app--goals .rd-topbar__settings {
-  color: var(--color-ink-muted);
 }
 
 /* Phone tab bar: the canvas + has no now-edge ring */
@@ -6936,10 +6776,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   overflow: visible;
 }
 
-.rd-gchart__svg .rd-gchart__past {
-  fill: var(--color-past);
-}
-
 .rd-gchart__svg .rd-gchart__now {
   fill: var(--color-now-fill);
   stroke: var(--color-now-edge);
@@ -7000,7 +6836,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 /* Goal colours: data-goal-color sets --cat; edge and tint follow the theme (canvas rule) */
 [data-goal-color] {
   --cat-edge: color-mix(in srgb, var(--cat) var(--goal-edge-mix), var(--goal-edge-with));
-  --cat-tint: color-mix(in srgb, var(--cat) var(--goal-tint-mix), transparent);
 }
 
 [data-goal-color="teal"] {
@@ -7088,52 +6923,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   --cat: var(--color-ink-muted);
 }
 
-/* Toast (loaf baked): the canvas toast, ink on ground, with an outlined action */
-.rd-gtoast-region {
-  position: fixed;
-  left: 50%;
-  bottom: var(--space-6);
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  z-index: var(--z-toast);
-}
-
-.rd-gtoast {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3-5);
-  background: var(--color-ink);
-  color: var(--color-ground);
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-  font-size: var(--font-size-body);
-  font-weight: 500;
-}
-
-.rd-gtoast__action {
-  display: inline-flex;
-  align-items: center;
-  height: var(--size-control);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  border: var(--border-width-strong) solid var(--color-ground);
-  font-size: var(--font-size-body);
-  font-weight: 400;
-}
-
-.rd-gtoast .rd-shelf__art {
-  height: 30px;
-}
-
-/* components.html specimen */
-.rd-gtoast-region--static {
-  position: absolute;
-  bottom: var(--space-4);
-  z-index: auto;
-}
-
 /* Phone (< 768 px): the list collapses to cards, canvas phone block */
 
 @media (width < 48rem) {
@@ -7197,8 +6986,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
     flex-wrap: nowrap;
   }
 
-  .rd-goal-list,
-  .rd-app--goals .rd-acct {
+  .rd-goal-list {
     min-width: 0;
   }
 
@@ -7258,11 +7046,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     display: none;
   }
 
-  .rd-gtoast-region {
-    bottom: 88px;
-    width: calc(100% - var(--space-8));
-  }
-
   .rd-app--goals .rd-split--chart {
     grid-template-columns: 1fr;
   }
@@ -7270,116 +7053,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-app--goals .rd-display {
     font-size: var(--font-size-display-sm);
   }
-}
-
-/* ---------------------------------------------------------------------------------------------------------------
-   Dialogs, menus and accounts (T-GS33). Ported from the canvas goals CSS onto the base package, tokens only.
-   Canvas class names the base owns are renamed: rd-overlay, rd-dialog*, rd-field*, rd-fieldset, rd-choice, rd-swatch*,
-   rd-menu*, rd-notice, rd-acct* become rd-goverlay, rd-gdialog*, rd-gfield*, rd-gfieldset, rd-gchoice, rd-gswatch*,
-   rd-gmenu*, rd-gnotice, rd-gacct*.
-   --------------------------------------------------------------------------------------------------------------- */
-
-/* Stage: the page behind a dialog, a menu or a toast */
-.rd-gstage {
-  position: relative;
-}
-
-.rd-gbackdrop {
-  opacity: 0.35;
-  pointer-events: none;
-}
-
-.rd-app--staged {
-  padding: 0;
-}
-
-/* under the overlay and the sheet scrim, like the canvas bar */
-.rd-app--staged .rd-tabbar {
-  z-index: 5;
-}
-
-.rd-gstage > .rd-gbackdrop,
-.rd-gstage > .rd-gpage {
-  padding: var(--space-4) var(--space-6) var(--space-14);
-}
-
-/* Overlay and dialog (a dialog from 768 px, a sheet below) */
-.rd-goverlay {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--space-5);
-  overflow-y: auto;
-  z-index: 10;
-}
-
-.rd-gdialog {
-  margin: auto;
-  width: var(--size-dialog-w);
-  max-width: 100%;
-  background: var(--color-panel);
-  color: var(--color-ink);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.rd-gdialog__head {
-  background: var(--color-bake);
-  color: var(--color-ink-deep);
-  padding: var(--space-4) var(--space-4) var(--space-9) var(--space-6);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.rd-gdialog__head :focus-visible {
-  outline-color: var(--color-ink-deep);
-}
-
-.rd-gdialog__title {
-  font-size: var(--font-size-heading);
-  font-weight: 500;
-}
-
-.rd-gdialog__body {
-  position: relative;
-  margin-top: calc(-1 * var(--space-5));
-  background: var(--color-panel);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.rd-gdialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-1);
-}
-
-.rd-gdialog .rd-btn--primary.rd-btn--lg {
-  border-color: var(--color-now-edge);
-  box-shadow: none;
-}
-
-.rd-gdialog .rd-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-  letter-spacing: var(--letter-spacing-title);
-}
-
-.rd-gdialog .rd-link {
-  font-size: var(--font-size-data);
 }
 
 /* Fields */
@@ -7434,10 +7107,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-gfield__control input::placeholder {
   color: revert;
   opacity: revert;
-}
-
-.rd-gdialog__head .rd-btn--icon {
-  font-size: var(--font-size-heading);
 }
 
 .rd-gfield__aside {
@@ -7525,78 +7194,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink-muted);
 }
 
-.rd-glistbox {
-  list-style: none;
-  margin: var(--space-1) 0 0;
-  padding: var(--space-2);
-  background: var(--color-raised);
-  border: var(--border-width) solid var(--color-rule);
-  border-radius: var(--radius-period);
-}
-
-.rd-goption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--size-control-lg);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-}
-
-.rd-goption[aria-selected="true"] {
-  background: var(--color-rule);
-}
-
-/* Design deviation (goals acceptance, AA): the package's muted unit fails 4.5:1 on the dark selected option, so it is ink there */
-.rd-goption[aria-selected="true"] .rd-unit {
-  color: var(--color-ink);
-}
-
-/* Colour picker: ten preset swatches, a default and a preview */
-.rd-gcolour {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.rd-gcolour__default {
-  height: var(--size-control);
-  border: var(--border-width) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  background: none;
-  font-size: var(--font-size-body);
-  cursor: pointer;
-}
-
-.rd-gcolour__default[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  border-color: var(--color-ink);
-  font-weight: 500;
-}
-
-.rd-gswatches {
-  display: grid;
-  grid-template-columns: repeat(10, 36px);
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 0;
-}
-
-.rd-gswatch {
-  width: var(--size-control-sm);
-  height: var(--size-control-sm);
-  border-radius: var(--radius-pill);
-  background: var(--cat);
-  cursor: pointer;
-}
-
-.rd-gswatch[aria-pressed="true"] {
-  border: 0;
-  box-shadow: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink);
-}
-
 .rd-gcolour__preview .rd-goal-tag {
   min-width: 0;
 }
@@ -7617,89 +7214,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   padding: 0 var(--space-4);
   border: var(--border-width) dashed var(--goal-rule-strong);
   border-radius: var(--space-4);
-}
-
-/* Row menu: an anchored dropdown from 768 px, a bottom sheet below */
-.rd-gmenu-anchor {
-  position: relative;
-  display: inline-flex;
-  justify-self: end;
-}
-
-@media (width >= 48rem) {
-  .rd-app--goals .rd-scroll:has(.rd-gmenu-anchor) {
-    overflow: visible;
-  }
-}
-
-.rd-gmenu {
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  right: 0;
-  z-index: 12;
-  width: var(--size-menu);
-  padding: var(--space-1-5);
-  border: var(--border-width) solid var(--color-rule);
-  border-radius: var(--radius-menu);
-  background: var(--color-raised);
-  color: var(--color-ink);
-  box-shadow: 0 16px 40px color-mix(in srgb, var(--goal-backdrop) 50%, transparent);
-}
-
-.rd-gmenu__grabber,
-.rd-gmenu__head,
-.rd-gmenu__cancel,
-.rd-gsheet-scrim {
-  display: none;
-}
-
-.rd-gmenu__title {
-  font-size: var(--font-size-kv);
-  font-weight: 500;
-}
-
-.rd-gmenu__sub {
-  margin-top: var(--space-half);
-  font-size: var(--font-size-data);
-  color: var(--color-ink-muted);
-}
-
-.rd-gmenu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: var(--size-control);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-item);
-  background: none;
-  color: var(--color-ink);
-  font-size: var(--font-size-body);
-  text-align: start;
-  cursor: pointer;
-}
-
-.rd-gmenu__item:hover {
-  background: var(--color-rule);
-}
-
-.rd-gmenu__item--danger {
-  color: var(--color-over);
-}
-
-.rd-gmenu__item[aria-disabled="true"] {
-  color: var(--color-ink-muted);
-  cursor: not-allowed;
-}
-
-.rd-gmenu__sep {
-  height: var(--space-px);
-  margin: var(--space-1) var(--space-2);
-  border: 0;
-  background: var(--color-rule);
 }
 
 /* Accounts: set aside for goals */
@@ -7855,49 +7369,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     flex: 1 1 100%;
   }
 
-  .rd-gstage {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .rd-gstage > .rd-gbackdrop,
-  .rd-gstage > .rd-gpage {
-    display: flex;
-    flex-direction: column;
-    flex: 1 0 auto;
-    padding: var(--space-4) var(--space-4) 0;
-  }
-
-  .rd-goverlay {
-    padding: var(--space-6) 0 0;
-  }
-
-  /* the glyphs the vendored font lacks (≈) come from the same system font on the phone sheet as on the canvas */
-  .rd-gdialog .rd-body {
-    font-family: "Geist Mono", Menlo, var(--font-mono);
-  }
-
-  .rd-gdialog {
-    margin: auto 0 0;
-    width: 100%;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-
-  .rd-gdialog__actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .rd-gdialog__actions .rd-btn {
-    width: 100%;
-  }
-
-  .rd-gcolour .rd-gswatches {
-    grid-template-columns: repeat(5, 36px);
-    justify-content: start;
-    gap: var(--space-3) var(--space-4);
-  }
-
   .rd-gacct {
     min-width: 0;
   }
@@ -7925,70 +7396,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     grid-column: 1;
     justify-self: start;
   }
-
-  .rd-gmenu-anchor {
-    display: contents;
-  }
-
-  /* the sheet is placed against the page, not the panel */
-  .rd-panel--goals:has(.rd-gmenu-anchor),
-  .rd-app--goals .rd-main:has(.rd-gmenu-anchor) .rd-hero--goal {
-    position: static;
-  }
-
-  .rd-gsheet-scrim {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 11;
-    background: color-mix(in srgb, var(--goal-backdrop) 62%, transparent);
-  }
-
-  .rd-gmenu {
-    position: absolute;
-    inset: auto 0 0;
-    width: auto;
-    padding: var(--space-3) var(--space-4) var(--space-6);
-    border: 0;
-    border-top: var(--border-width) solid var(--color-rule);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--color-panel);
-    z-index: 12;
-  }
-
-  .rd-gmenu__grabber {
-    display: block;
-    width: var(--space-10);
-    height: var(--space-1);
-    margin: 0 auto var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--color-rule);
-  }
-
-  .rd-gmenu__head {
-    display: block;
-    padding: var(--space-1) var(--space-2) var(--space-3);
-  }
-
-  .rd-gmenu__item {
-    height: var(--size-sheet-row);
-    padding: 0 var(--space-2);
-    border-top: var(--border-width) solid var(--color-rule);
-    border-radius: 0;
-    font-size: var(--font-size-kv);
-  }
-
-  .rd-gmenu__cancel {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-2);
-    border: var(--border-width) solid var(--color-rule);
-    border-radius: var(--radius-pill);
-  }
-
-  .rd-gmenu__sep {
-    display: none;
-  }
 }
 
 /* Allocate and release dialogs (T-GS06f): on a phone amount and date stack, so the date is not clipped */
@@ -8006,10 +7413,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 /* pages/ledger.css */
 @layer pages {
-/* Ledger: planned, recurring, recently deleted */
-.rd-ledger--sched {
-  --ledger-cols: var(--track-due) minmax(var(--track-min-md), 2fr) minmax(var(--track-min-sm), 1.2fr) var(--track-amount-sched) var(--track-actions) var(--track-actions);
-}
+
 
 /*
  * Phone: three lines, the right edge holds amount, row menu and the row's main action.
@@ -8098,14 +7502,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   flex: none;
 }
 
-.rd-formula-mark {
-  margin-inline-start: var(--space-1);
-  font-size: var(--font-size-data);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-ink-muted);
-  text-decoration: none;
-}
-
 .rd-ovr-badge {
   display: inline-flex;
   padding: var(--space-micro) var(--space-2-5);
@@ -8122,12 +7518,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 .rd-expand[aria-expanded="true"]::before {
   content: "▾";
-}
-
-.rd-expand-spacer {
-  display: none;
-  order: 10;
-  width: var(--size-control);
 }
 
 .rd-row--cadence {
@@ -8222,10 +7612,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-data);
 }
 
-.rd-formula__next {
-  font-size: var(--font-size-body);
-}
-
 /* Recently deleted */
 .rd-deleted {
   display: flex;
@@ -8316,10 +7702,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 }
 
 @media (width >= 48rem) {
-  .rd-ledger--sched {
-    min-width: var(--table-min-sched);
-  }
-
   .rd-row.rd-row--sched {
     display: grid;
     grid-template-columns: var(--ledger-cols);
@@ -8356,11 +7738,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     justify-content: flex-end;
   }
 
-  .rd-expand-spacer {
-    display: block;
-    order: 0;
-  }
-
   .rd-detail > td {
     margin: 0 0 var(--space-3);
     padding: var(--space-4) 0;
@@ -8373,10 +7750,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-detail__grid::before {
     content: "";
-  }
-
-  .rd-detail__grid--two {
-    grid-template-columns: var(--track-due) 1fr 1fr;
   }
 
   .rd-ovr__item {
@@ -8478,15 +7851,9 @@ form.htmx-request .rd-btn[type="submit"]::after {
     gap: var(--space-2);
   }
 
-  /* Planned and recurring: due, description, category, amount, status (wraps), main action + row menu. */
-  .rd-table-scroll .rd-ledger--sched {
-    --ledger-cols: 72px minmax(96px, 2fr) minmax(124px, 1.2fr) 120px 80px 136px;
-  }
 
-  /* Recurring (has cadence group rows): a roomier description track (13 characters, no mid-word break) from the chip, amount and action tracks. */
-  .rd-table-scroll .rd-ledger--sched:has(.rd-row--cadence) {
-    --ledger-cols: 64px minmax(150px, 2fr) 124px 104px 84px 92px;
-  }
+
+
 
   .rd-table-scroll .rd-ledger--accounts {
     --ledger-cols: minmax(110px, 1.6fr) var(--track-trend) var(--track-checked) var(--track-txns) minmax(130px, 1.4fr) var(--track-reconcile) var(--track-icon);
@@ -8962,7 +8329,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     font-size: var(--font-size-body);
   }
 
-  .rd-budget__actions,
   .rd-row--budget .rd-row__actions {
     justify-self: end;
   }
@@ -9589,10 +8955,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink-muted);
 }
 
-.rd-inline-form {
-  display: contents;
-}
-
 /* Preferences */
 .rd-setting-line {
   display: flex;
@@ -9707,11 +9069,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
   letter-spacing: var(--letter-spacing-caption);
-}
-
-.rd-user__email:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
 }
 
 @media (width >= 48rem) {
@@ -9972,9 +9329,5 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .u-hide-from-md {
     display: none !important;
   }
-}
-
-.u-nowrap {
-  white-space: nowrap;
 }
 }

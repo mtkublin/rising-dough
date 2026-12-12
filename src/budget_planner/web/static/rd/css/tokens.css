@@ -53,7 +53,6 @@
 
   /* Goals (T-GS06): savings bar, dialog scrim, dashed preview rule and the goal colour presets */
   --bar-save: #ff5a1f;
-  --goal-backdrop: #3a3530;
   --goal-rule-strong: #d9cfc3;
   --goal-teal: #14b8a6;
   --goal-peach: #fdba74;
@@ -73,7 +72,6 @@
   --goal-red: #ef4444;
   --goal-edge-mix: 80%;
   --goal-edge-with: black;
-  --goal-tint-mix: 30%;
   --shelf-plank: #d9cfc3;
   --shelf-leg: #ece6de;
   --shelf-ink: #0d0d0b;
@@ -209,7 +207,6 @@
   --size-period-pick: 300px;
   --space-palette-top: 12vh;
   --track-keys: 160px;
-  --track-index-card: 320px;    /* index.html link groups */
   --track-sample-card: 260px;   /* components.html sample cells */
   --track-min-xs: 120px;        /* flexible table columns: minimum widths */
   --track-min-sm: 160px;
@@ -232,7 +229,6 @@
   --size-sheet-row: 52px;
   --size-hero-min: 300px;
   --layout-max: 1280px;
-  --layout-reading: 820px;
   --border-width: 1px;
   --border-width-strong: 1.5px;
   --border-width-focus: 2px;
@@ -269,7 +265,6 @@
   --track-cat-colour: 200px;
   --track-cat-actions: 180px;
   --track-session-actions: 140px;
-  --track-user-status: 190px;
   --track-user-role: 110px;
   --track-user-seen: 150px;
   --size-anchor-select: 180px;
@@ -309,13 +304,10 @@
   --radius-pill: 999px;
 
   /* ── z-index ── */
-  --z-base: 0;
   --z-raised: 1;
   --z-sticky: 10;
   --z-tabbar: 20;
   --z-popover: 30;
-  --z-drawer: 40;
-  --z-modal: 50;
   --z-sheet: 55;                 /* a sheet opened from inside a dialog */
   --z-toast: 60;
 
@@ -323,7 +315,6 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
-  --duration-toast: 8s;
   --duration-progress: 1200ms;
   --duration-shelf-band: 100ms;  /* loaf baked: delay between row bands */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -359,11 +350,9 @@
     --chip-theme-dark: 100%;
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
-    --goal-backdrop: #050504;
     --goal-rule-strong: #3a3a34;
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
-    --goal-tint-mix: 20%;
     --shelf-plank: #3d3d38;
     --shelf-leg: #2a2a26;
     --shelf-ghost: #55554e;
@@ -408,11 +397,9 @@
   --chip-theme-dark: 100%;
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
-  --goal-backdrop: #050504;
   --goal-rule-strong: #3a3a34;
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
-  --goal-tint-mix: 20%;
   --shelf-plank: #3d3d38;
   --shelf-leg: #2a2a26;
   --shelf-ghost: #55554e;

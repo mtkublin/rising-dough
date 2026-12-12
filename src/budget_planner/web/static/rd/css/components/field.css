@@ -68,14 +68,9 @@
   border-color: var(--color-over);
 }
 
-.rd-input:has(:disabled),
-.rd-input--readonly {
+.rd-input:has(:disabled) {
   border-style: dashed;
   color: var(--color-ink-muted);
-}
-
-.rd-input--strong {
-  border-color: var(--color-ink);
 }
 
 .rd-input__control {
@@ -98,7 +93,6 @@
   filter: grayscale(1);
 }
 
-.rd-input__prefix,
 .rd-input__suffix {
   flex: none;
   font-size: var(--font-size-caption);
