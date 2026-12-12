@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "state": "ok",
+  "desired_ref": "ghcr.io/mtkublin/budget-planner:v3.7.1@sha256:1785dfda7e42aa2f671d5b61438bc69532ccee2bbeffa161ec5b012856c62d50",
+  "running_ref": "ghcr.io/mtkublin/budget-planner:v3.7.1@sha256:1785dfda7e42aa2f671d5b61438bc69532ccee2bbeffa161ec5b012856c62d50"
+}
