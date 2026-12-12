@@ -499,15 +499,31 @@ def _detail_open_stats(view: GoalProgressView) -> tuple[tuple[DetailStat, ...], 
     if view.status is ProjectionStatus.ON_TRACK:
         return tuple(stats), f"On track: about {required} a month keeps it that way."
     text = f"Save about {required} a month to make it by {view_models.day_month(goal.deadline)}."
-    if pace:
-        text += f" At ~{format_figure(pace, ccy)} a month it lands later."
+    if pace and view.pace_eta is not None:
+        month = view_models.MONTH_LONG[view.pace_eta.month - 1].lower()
+        text += f" At ~{format_figure(pace, ccy)} a month it lands around {month}."
     return tuple(stats), text
+
+
+def _detail_reached_text(view: GoalProgressView) -> str:
+    """``Reached, 6 months early.``: the reached month against the deadline month."""
+    goal = view.goal
+    if goal.deadline is None or goal.first_reached_at is None:
+        return "Reached."
+    reached_on = goal.first_reached_at.date()
+    early = months_left(reached_on, goal.deadline)
+    late = months_left(goal.deadline, reached_on)
+    if early:
+        return f"Reached, {_count_label(early, 'month', 'months')} early."
+    if late:
+        return f"Reached, {_count_label(late, 'month', 'months')} after the deadline."
+    return "Reached on time."
 
 
 def _detail_envelope_stats(view: GoalProgressView) -> tuple[tuple[DetailStat, ...], str]:
     """Stat list and the sentence under it for an envelope goal."""
     if view.is_reached:
-        return _detail_reached_stats(view), "Reached."
+        return _detail_reached_stats(view), _detail_reached_text(view)
     return _detail_open_stats(view)
 
 

@@ -26,12 +26,15 @@ Screenshots viewed: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budge
 
 ## Design deviations
 - No past-month bars in the net-worth chart: the app keeps no net-worth history, so it draws "now" and the forecast months to the deadline (the board shows five past months).
-- The board's twelve-pixel base cap under each bar is left out; bars are plain rounded rectangles.
-- Reached envelope reads `Reached.` under the stats (the board says "seven months early", which needs wording per case).
-- Behind envelope with a pace reads `At ~X a month it lands later.` and the `at your pace` stat shows the estimated month; same facts as the board, simpler sentence.
 - The history row menu offers `edit` and `delete` (the board's menu, T-GS05b routes).
 - Rate line `at 4.30 today` appears only when the goal currency is the base currency.
 - The `.rd-app--goals` class sits on the hero and panel sections (as on the goals tab).
+
+## Round 2 (fixes after the UI review)
+- Reached sentence: `Reached, 7 months early.` from the reached month against the deadline month (`domain.goal_projection.months_left`); `after the deadline` and `on time` variants; `Reached.` without a deadline or reached date. Asserted in `tests/unit/web/test_goal_detail.py`.
+- Behind sentence: `At ~400.00 a month it lands around november.` from the same estimate as the `at your pace` stat (`about nov 2027`).
+- Net-worth chart: 48 px pill bars on a 60 px pitch with the 12 px base cap (as the board); the 375 view shows all six bars including the deadline bar and its label (the svg scrolls inside the labelled region when wider than the screen). Geometry asserted exactly.
+- Sweep re-run for /goals/2, /goals/3, /goals/4 at 1440/1024/375 in both themes: 18 runs, horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0. Screenshots in the same shots folder (seed-3 dark 375 viewed).
 
 ## UI review
 LAYERS design-system=on base-ui=on handoff=docs/design/goals-starter/pages/goals/detail--behind.html,detail--envelope.html,detail--networth.html,detail--no-deadline.html

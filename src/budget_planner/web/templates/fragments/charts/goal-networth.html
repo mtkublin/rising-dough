@@ -17,6 +17,7 @@
       <line class="rd-gchart__base" x1="0" y1="{{ chart.base_y }}" x2="{{ chart.width }}" y2="{{ chart.base_y }}" />
       {% for bar in chart.bars %}
         <rect class="{{ bar.css }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="{{ bar.radius }}" />
+        <rect class="{{ bar.css }}" x="{{ bar.x }}" y="{{ bar.cap_y }}" width="{{ bar.width }}" height="{{ bar.cap_height }}" rx="4" />
         {% if bar.label %}
           <text x="{{ bar.label_x }}" y="{{ chart.label_y }}" text-anchor="middle" class="{{ bar.label_css }}">{{ bar.label }}</text>
         {% endif %}

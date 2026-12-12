@@ -19,6 +19,8 @@ _GOAL_TOP_Y = 42.0
 _GOAL_LABEL_Y = 278.0
 _GOAL_MIN_LABEL_GAP = 40.0
 _GOAL_BAR_GAP = 12.0
+_GOAL_PITCH = 60.0  # the board's month pitch: 48 px pill bars in 60 px
+_GOAL_CAP = 12.0  # the flat base cap under each pill bar
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +36,8 @@ class GoalChartBar:
     radius: str
     label: str
     label_x: str
+    cap_y: str
+    cap_height: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,10 +72,11 @@ def _goal_bars(labels: Sequence[str], ys: Sequence[float], slot: float) -> tuple
     while every * slot < _GOAL_MIN_LABEL_GAP:
         every += 1
     width = max(slot - _GOAL_BAR_GAP, 2.0)
+    cap = _GOAL_BASE_Y - _GOAL_CAP
     last = len(labels) - 1
     bars: list[GoalChartBar] = []
     for i, (label, y) in enumerate(zip(labels, ys, strict=True)):
-        x = i * slot + _GOAL_BAR_GAP / 2
+        x = i * slot
         kind = 0 if i == 0 else (2 if i == last else 1)
         bars.append(
             GoalChartBar(
@@ -84,6 +89,8 @@ def _goal_bars(labels: Sequence[str], ys: Sequence[float], slot: float) -> tuple
                 radius=_fmt(min(width / 2, 24.0)),
                 label=label if i % every == 0 or i == last else "",
                 label_x=_fmt(x + width / 2),
+                cap_y=_fmt(max(cap, y)),
+                cap_height=_fmt(min(_GOAL_CAP, _GOAL_BASE_Y - y)),
             )
         )
     return tuple(bars)
@@ -110,7 +117,8 @@ def goal_networth(
     def y_of(value: float) -> float:
         return _GOAL_BASE_Y - max(value, 0.0) / top * (_GOAL_BASE_Y - _GOAL_TOP_Y)
 
-    slot = _GOAL_WIDTH / max(len(months), 1)
+    count = max(len(months), 1)
+    slot = min(_GOAL_PITCH, _GOAL_WIDTH / count)
     target_y = y_of(goal)
     return GoalNetWorthChart(
         view_box=f"0 -24 {_fmt(_GOAL_WIDTH)} 310",
@@ -121,7 +129,7 @@ def goal_networth(
         target_label_y=_fmt(target_y - 8.0),
         target_text=target_text,
         note_text=note_text,
-        note_x=_fmt(_GOAL_WIDTH - slot + _GOAL_BAR_GAP / 2 - 2.0),
+        note_x=_fmt((count - 1) * slot - 2.0),
         note_y=_fmt((y_of(values[-1]) if values else _GOAL_BASE_Y) + 14.0),
         aria_label=aria_label,
         bars=_goal_bars([label for label, _ in months], [y_of(v) for v in values], slot),

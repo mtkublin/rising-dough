@@ -187,6 +187,8 @@ def test_behind_envelope_states_the_required_pace(client: TestClient, seeded: _S
     assert "◐ behind" in text
     assert "of 6,000.00 · 20% · by 28 feb 2027 · 3 months left" in text
     assert "Save about 1,475.76 a month to make it by 28 feb." in text
+    assert "At ~400.00 a month it lands around november." in text
+    assert "at your pace about nov 2027" in text
     assert "HELD IN · 1 ACCOUNT" in text
 
 
@@ -249,3 +251,44 @@ def test_chart_geometry_puts_the_target_line_at_the_top_and_bars_in_proportion()
         ("rd-gchart__forecast rd-gchart__forecast--end", "57.260", "JAN"),
     ]
     assert chart.bars[0].height == "155.652"
+
+
+def test_reached_sentence_counts_months_early_from_the_reached_date(
+    client: TestClient, db: sqlite3.Connection, seeded: _Seed
+) -> None:
+    vacation = seeded.ids["vacation"]
+    assert "Reached." in _html.page_text(_page(client, vacation))  # no reached date stored
+    db.execute(
+        "UPDATE goals SET first_reached_at = '2026-11-14T12:00:00Z' WHERE id = ?", (vacation,)
+    )
+    db.commit()
+    text = _html.page_text(_page(client, vacation))
+    assert "Reached, 7 months early." in text
+    assert "reached 14 nov 2026" in text
+    db.execute(
+        "UPDATE goals SET first_reached_at = '2027-06-02T12:00:00Z' WHERE id = ?", (vacation,)
+    )
+    db.commit()
+    assert "Reached on time." in _html.page_text(_page(client, vacation))
+    db.execute(
+        "UPDATE goals SET first_reached_at = '2027-09-02T12:00:00Z' WHERE id = ?", (vacation,)
+    )
+    db.commit()
+    assert "Reached, 3 months after the deadline." in _html.page_text(_page(client, vacation))
+
+
+def test_chart_bars_are_fixed_pills_with_a_base_cap() -> None:
+    chart = goal_charts.goal_networth(
+        [("NOV", 7_140_000), ("DEC", 8_000_000), ("JAN", 9_300_000)],
+        10_000_000,
+        "PLN",
+        target_text="T",
+        note_text="n",
+        aria_label="a",
+    )
+    assert [(b.x, b.width, b.radius, b.cap_y, b.cap_height) for b in chart.bars] == [
+        ("0.000", "48.000", "24.000", "248.000", "12.000"),
+        ("60.000", "48.000", "24.000", "248.000", "12.000"),
+        ("120.000", "48.000", "24.000", "248.000", "12.000"),
+    ]
+    assert chart.note_x == "118.000"
