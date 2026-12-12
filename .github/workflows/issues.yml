@@ -1,11 +1,12 @@
-# Issue DoR check (T-DD12, T-FB09): skips needs-triage issues, labels `needs-info` and comments the
-# problems when an issue form is incomplete, removes the label once it passes. When an issue
-# is moved to Todo (native status, category `planned`) and fails, it goes back to Backlog.
+# Issue DoR check (T-DD12, T-FB09): skips user reports (needs-triage, user-report), labels `needs-info`
+# and comments the problems when an issue form is incomplete, removes the label once it passes. When
+# an issue is moved to Todo (native status, category `planned`) and fails, it goes back to Backlog.
+# Feedback sync (T-MT73): a work item naming `Reports: #n` mirrors its status onto those reports.
 name: issues
 
 on:
   issues:
-    types: [opened, edited, status_changed, unlabeled]
+    types: [opened, edited, status_changed, unlabeled, closed, reopened]
 
 permissions:
   contents: read
@@ -19,9 +20,12 @@ jobs:
   dor:
     # A status change only matters for Todo (category `planned`, id 3), never matched by name.
     # Unlabeled only matters for needs-triage (re-check once it is removed, T-FB09).
-    # A needs-triage report (T-FB09) starts no runner at all; the in-step check stays as a fallback.
+    # A user report (T-FB09, T-MT73) starts no runner at all; the in-step check stays as a fallback.
+    # Close and reopen events are for feedback-sync only.
     if: >-
+      github.event.action != 'closed' && github.event.action != 'reopened' &&
       !contains(github.event.issue.labels.*.name, 'needs-triage') &&
+      !contains(github.event.issue.labels.*.name, 'user-report') &&
       (github.event.action != 'status_changed' || github.event.status.category == 'planned') &&
       (github.event.action != 'unlabeled' || github.event.label.name == 'needs-triage')
     runs-on: ubuntu-latest
@@ -49,9 +53,9 @@ jobs:
             Task|Feature|Bug) ;;
             *) echo "issue type '${kind}': not checked"; exit 0 ;;
           esac
-          # User reports (needs-triage) are exempt until the operator converts them (T-FB09).
-          if [ "$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("needs-triage") != null')" = "true" ]; then
-            echo "needs-triage: DoR skipped"; exit 0
+          # User reports are never work items (T-FB09, T-MT73): no DoR, triaged or not.
+          if [ "$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | any(. == "needs-triage" or . == "user-report")')" = "true" ]; then
+            echo "user report: DoR skipped"; exit 0
           fi
           # Open blockers count only on the move to Todo (T-DD12); edits check the form only.
           blockers=""
@@ -88,3 +92,28 @@ jobs:
               gh api --method DELETE "repos/$GH_REPO/issues/comments/$existing"
             fi
           fi
+
+  feedback-sync:
+    # A work item that names `Reports: #n` (T-MT73) moved, closed, reopened or was edited:
+    # bring those reports to the state their linked work implies (feedback_triage.py sync).
+    if: >-
+      !contains(github.event.issue.labels.*.name, 'user-report') &&
+      contains(github.event.issue.body, 'Reports:') &&
+      github.event.action != 'opened' && github.event.action != 'unlabeled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          cache: "false"
+
+      - name: Mirror status onto linked reports
+        run: uv run --no-project python scripts/issues/feedback_triage.py --repo "$GH_REPO" sync --work "$ISSUE_NUMBER"

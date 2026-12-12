@@ -22,6 +22,7 @@ Operational procedures for v3. Each runbook is a check-list the operator (or an 
 | [`data-inventory.md`](data-inventory.md) | Where every piece of user data and every secret lives, its protection and retention, and what the operator can technically see (T-D61, ADR-0078 §8). |
 | [`security-audit-log.md`](security-audit-log.md) | Append-only log of external security scans of prod (Observatory, testssl, nikto, trivy) with findings to act on (T-D42). |
 | [`feedback-snapshot-purge.md`](feedback-snapshot-purge.md) | A reporter asks for an attached feedback page snapshot to be removed: delete the snapshot comment(s) on the issue and edit its page row (ADR-0183 superseding ADR-0182 §8). |
+| [`feedback-triage.md`](feedback-triage.md) | User reports wait in `just feedback-inbox`: link them to work items, note, decline; the report's status mirrors its linked work (ADR-0184). |
 | [`operator-checklist.md`](operator-checklist.md) | Ordered human-only go-live steps as of 2026-11-07 (GitHub, Tailscale, Scaleway, bootstrap). |
 
 Each runbook follows the shape: **Context** · **Preconditions** · **Procedure** · **Verification** · **Troubleshooting** · **Rollback**.

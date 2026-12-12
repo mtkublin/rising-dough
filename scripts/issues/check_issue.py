@@ -9,7 +9,9 @@ Usage: check_issue.py <issue number> [--transition <state>] [--repo OWNER/NAME] 
        Prints one problem per line, exit 1 if any. Without --transition: the structural DoR
        check (form, taxonomy labels); open blockers count only on the move to Todo
        (--transition/--move ready, or --with-blockers for an issue already in Todo).
-       An issue labelled `needs-triage` skips the DoR entirely (T-FB09).
+       An issue labelled `needs-triage` skips the DoR entirely (T-FB09); so does a `user-report`,
+       which is never a work item: its status follows the work it links to (T-MT73,
+       feedback_triage.py), so every --move on it is refused.
        Dispatch (--move in-progress) refuses `operator` issues and `ideation` Features.
        A `waiting` issue (T-MT61) needs one `Not before:` or `Waits for:` line and is refused
        on the move to Todo and to In progress until due-dates.yml removes the flag.
@@ -55,6 +57,7 @@ RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
 INFRA_CLASS = "infra-drill-workflows"
 TRACKS = ("product", "platform", "devex", "ops")
 NEEDS_TRIAGE = "needs-triage"
+USER_REPORT = "user-report"
 WAITING = "waiting"
 TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
 NO_RESPONSE = "_No response_"
@@ -214,7 +217,7 @@ def dor_problems(
 
     ``labels=None`` skips the taxonomy check (callers that build an issue before it has labels).
     """
-    if labels is not None and NEEDS_TRIAGE in labels:
+    if labels is not None and (NEEDS_TRIAGE in labels or USER_REPORT in labels):
         return []
     problems = [
         f"missing field: {name}" for name in REQUIRED.get(kind, ()) if not _filled(fields.get(name))
@@ -350,6 +353,8 @@ def transition_problems(
     gate = _GATES.get(target)
     if gate is None:
         return [f"unknown target state: {target}"]
+    if USER_REPORT in fields.get("labels", "").split(","):
+        return ["user report: its status follows its linked work (just feedback-sync)"]
     problems = gate(current, fields, pr_state)
     if target == "ready":
         problems += [f"DoR: {p}" for p in dor]
@@ -478,7 +483,7 @@ def run(
         ]
     dor = dor_problems(kind, issue["title"], fields, parent, labels)
     if not transition:
-        if NEEDS_TRIAGE in labels or not with_blockers:
+        if NEEDS_TRIAGE in labels or USER_REPORT in labels or not with_blockers:
             return dor
         return dor + blocker_problems(open_blockers) + _ideation_problems(fields)
     pr_state = _linked_pr_state(number, repo) if transition in ("in-review", "closed") else "none"

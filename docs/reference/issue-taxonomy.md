@@ -6,7 +6,7 @@ Policy: [ADR-0156](../adr/0156-docs-structure-lean-generators-and-issue-harness.
 - `track:product|platform|devex|ops`: exactly one per Feature, none on Tasks.
 - `area:*`: at least one per Task. Values: today, ledger, plan, accounts, settings, auth, onboarding, goals, feedback, email, security, data, infra, ci, docs, design.
 - `ideation` (no tasks yet) or `planned` (has tasks): exactly one per Feature. `parked` only with `ideation`, reasons in the body.
-- Flags: `operator` (human step; never dispatched), `needs-design` (blocked on a designer), `waiting` (date or event; never moved to Todo), `user-report` + `needs-triage` (DoR skipped until triage).
+- Flags: `operator` (human step; never dispatched), `needs-design` (blocked on a designer), `waiting` (date or event; never moved to Todo), `user-report` + `needs-triage` (a user report; never a work item, no DoR, never moved; triage removes `needs-triage` and links it from work items with `Reports: #n`, and its status mirrors that work: [feedback-triage runbook](runbooks/feedback-triage.md), ADR-0184).
 - An `ideation` Feature never moves to Todo.
 - "Fine, but only after X" is a separate Feature blocked by X, not a phase.
 - Features of one idea share `plan:<idea>`; no umbrella issue. Standalone follow-ups go under Feature #186 (`plan:maintenance`), and so does work that waits on calendar time after a release ("30 days after"); it is not in the feature milestone.

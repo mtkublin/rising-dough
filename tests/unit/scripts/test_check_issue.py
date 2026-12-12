@@ -312,6 +312,18 @@ def test_needs_triage_skips_the_dor() -> None:
     ]
 
 
+def test_user_report_skips_the_dor_after_triage() -> None:
+    body = {"why": "free text"}
+    assert ci.dor_problems("Bug", "Crash", body, None, ["user-report", "area:today"]) == []
+
+
+def test_user_report_is_never_moved() -> None:
+    fields = {"labels": "user-report,area:today", "assignees": "bot"}
+    expected = ["user report: its status follows its linked work (just feedback-sync)"]
+    for target in ("ready", "in-progress", "in-review", "closed", "blocked"):
+        assert ci.transition_problems("todo", target, fields, "merged") == expected
+
+
 def test_ideation_feature_cannot_move_to_todo() -> None:
     fields = {"labels": "track:ops,ideation", "issue_type": "Feature"}
     assert ci.transition_problems(BACKLOG, "ready", fields, "none") == [
