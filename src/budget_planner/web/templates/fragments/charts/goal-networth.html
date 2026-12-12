@@ -1,0 +1,29 @@
+{# fragment: charts/goal-networth (T-GS06d, handoff pages/goals/detail--networth.html).
+   Inputs: chart (charts.GoalNetWorthChart: every coordinate is a precomputed string),
+   legend_range, legend_note. One bar per month, a dashed line at the target. #}
+<figure class="rd-gchart">
+  <figcaption class="rd-gchart__legend rd-caption">
+    <span>{{ legend_range }}</span>
+    <span>{{ legend_note }}</span>
+  </figcaption>
+  <div class="rd-scroll"
+       tabindex="0"
+       role="region"
+       aria-label="net worth forecast">
+    <svg class="rd-gchart__svg"
+         viewBox="{{ chart.view_box }}"
+         role="img"
+         aria-label="{{ chart.aria_label }}">
+      <line class="rd-gchart__base" x1="0" y1="{{ chart.base_y }}" x2="{{ chart.width }}" y2="{{ chart.base_y }}" />
+      {% for bar in chart.bars %}
+        <rect class="{{ bar.css }}" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="{{ bar.radius }}" />
+        {% if bar.label %}
+          <text x="{{ bar.label_x }}" y="{{ chart.label_y }}" text-anchor="middle" class="{{ bar.label_css }}">{{ bar.label }}</text>
+        {% endif %}
+      {% endfor %}
+      <line class="rd-gchart__target" x1="0" y1="{{ chart.target_y }}" x2="{{ chart.width }}" y2="{{ chart.target_y }}" />
+      <text x="{{ chart.width }}" y="{{ chart.target_label_y }}" text-anchor="end" class="rd-gchart__label--strong">{{ chart.target_text }}</text>
+      <text x="{{ chart.note_x }}" y="{{ chart.note_y }}" text-anchor="end">{{ chart.note_text }}</text>
+    </svg>
+  </div>
+</figure>

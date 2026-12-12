@@ -298,7 +298,10 @@ def detail(
     view = goal_views.goal_detail(conn, user_id, goal_id, today, settings)
     if view is None:
         return not_found_response(request, "goal", goal_id)
-    return render(request, "pages/goals/detail.html", nav_current="plan", detail=view, today=today)
+    page = goal_tab.goal_detail_page(view, today)
+    return render(
+        request, "pages/goals/detail.html", nav_current="plan", detail=view, page=page, today=today
+    )
 
 
 @router.get("/goals/{goal_id:int}/edit", response_class=HTMLResponse)

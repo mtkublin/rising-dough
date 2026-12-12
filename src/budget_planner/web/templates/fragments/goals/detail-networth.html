@@ -1,0 +1,37 @@
+{# fragment: goals/detail-networth. Forecast chart and the "at the deadline" block
+   (handoff detail--networth). Context: page (web.goal_views.GoalDetailPage), page.networth. #}
+{% with nw=page.networth %}
+  <div class="rd-split rd-split--chart">
+    {% if nw.chart %}
+      {% with chart=nw.chart, legend_range=nw.legend_range, legend_note=nw.legend_note %}
+        {% include "fragments/charts/goal-networth.html" %}
+      {% endwith %}
+    {% else %}
+      <div class="rd-stack">
+        <span class="rd-caption">NET WORTH</span>
+        <p class="rd-body">{{ nw.body }}</p>
+      </div>
+    {% endif %}
+    <div class="rd-stack rd-stack--lg">
+      <span class="rd-caption">{{ "AT THE DEADLINE" if nw.chart else "NOW" }}</span>
+      <div class="rd-gfigure-row">
+        <span class="rd-display">{{ nw.projected }}</span>
+        <span class="rd-unit">{{ nw.projected_note }}</span>
+      </div>
+      <dl class="rd-dl">
+        {% for stat in nw.stats %}
+          <dt>{{ stat.label }}</dt>
+          <dd>
+            {% if stat.now %}
+              <strong>{{ stat.value }}</strong>
+            {% else %}
+              {{ stat.value }}
+            {% endif %}
+          </dd>
+        {% endfor %}
+      </dl>
+      {% if nw.chart %}<p class="rd-body rd-divided">{{ nw.body }}</p>{% endif %}
+      <a class="rd-link" href="{{ nw.forecast_url }}">open the full forecast →</a>
+    </div>
+  </div>
+{% endwith %}
