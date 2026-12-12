@@ -61,8 +61,8 @@ Package path `pages/<area>/<screen>[--<state>].html`. "Canvas stem" is the vendo
 | `pages/goals/release.html` | `goal-release` | release dialog |
 | `pages/goals/archive--reached.html` | `goal-archive-reached` | archive, reached goal |
 | `pages/goals/archive--open.html` | `goal-archive-open` | archive, states the remainder released per account |
-| `pages/accounts/allocated.html` | `accounts` | allocated / free columns once anything is allocated |
-| `pages/accounts/over-allocated.html` | `accounts-over-allocated` | `over-allocated by X`, goals flagged unbacked |
+| `pages/accounts/accounts.html` | `accounts` | allocated / free columns once anything is allocated |
+| `pages/accounts/accounts--over-allocated.html` | `accounts-over-allocated` | `over-allocated by X`, goals flagged unbacked |
 
 T-GS30 boards (canvas versions `1797017673-084f` live, `1797010353-58b0` in the charter; spec `docs/design/specs/goal-allocation-edit.md`; all slice T-GS33; 8 stems x 4 files = 32 boards: `<stem>.dc.html`, `.light.dc.html`, `.p390.dc.html`, `.p390.light.dc.html`; each package page holds dark and light, 1440 and 390):
 
@@ -171,6 +171,8 @@ Colour literals in the vendored SVG fills become these tokens; the goal colour c
 3. Fonts from the base package instead of Google Fonts (ADR-0113).
 4. Inline token-filled SVG instead of `<img>` and literal fills.
 5. `plan-goals-many` at 390 px (light, dark): The canvas board's goal-list and shelf rows have fixed min-widths that overflow its 390 px root to 402 px. The page does not scroll sideways, so parity compares the 390 px frame of the board (region [0, 0, 390, 3528]); the measured 0.1070 % (dark) and 0.1081 % (light) come from tab-bar and shelf sub-pixel anti-aliasing. Tolerance 0.11 % on this page (the checker sets it per page; only the two 390 boards need it, the 1440 boards pass at 0.1 %); operator approval 2026-12-11, goals run. The board is to be fixed in a later designer round. Operator approved 2026-12-12: ratio 0.11 % and cluster 300 px (largest differing region 285 px dark, 281 px light, the plus circle edge). Both are per page, so they also cover the page's 1440 boards, which measure 0.0113 % / 22 px (dark) and 0.0137 % / 29 px (light) against the strict limits (0.1 % / 52 px). Root cause: the canvas board overflows 390 to 402 px (plan-goals-many.p390.dc.html:591); the designer fix follows under #186 (#604, designer fix).
+
+6. `plan-goals-archived-menu` at 390 px (light, dark): the canvas board overflows its root to 402 px (same cause as item 5); parity compares the 390 px frame (region [0, 0, 390, 3528]) and passes the strict 0.1 % and 52 px limits. Handoff deviation 13.
 
 Only handoff deviation 4 (item 5 above) widens the parity tolerance (0.11 %, `list--many` page; operator approval 2026-12-12).
 

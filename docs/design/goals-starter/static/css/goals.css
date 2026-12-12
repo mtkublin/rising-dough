@@ -160,6 +160,8 @@
 @media (width < 48rem) {
   /* the canvas draws the tab bar at the bottom of the page, over a 104 px gutter: a sticky bar at the end of the flow does the same and stays on screen while scrolling */
   .rd-app--goals { display: flex; flex-direction: column; padding-bottom: 0; min-height: var(--page-min-height, 100vh); }
+  /* --page-min-height-390: the same for a page that needs it only above 340 px (accounts at 390; at 320 its board is taller than the content) */
+  @media (width > 21.25rem) { .rd-app--goals { min-height: var(--page-min-height-390, var(--page-min-height, 100vh)); } }
   /* --page-min-height: a page whose phone content is taller than its canvas board (detail--behind at 320, detail--networth at 390) sets it 1 px under the viewport, so the content keeps its fractional height and the bar lands where the canvas draws it (ground on ground, nothing shows) */
   .rd-app--goals .rd-frame { align-self: stretch; width: 100%; flex: 1 0 auto; margin-bottom: 32px; }
   .rd-app--goals .rd-tabbar { position: sticky; flex: none; margin-inline: -16px; }
@@ -185,4 +187,133 @@
   .rd-gtoast-region { bottom: 88px; width: calc(100% - 32px); }
   .rd-split--chart { grid-template-columns: 1fr; }
   .rd-display { font-size: 36px; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Dialogs, menus and accounts (T-GS33). Ported from the canvas goals CSS onto the base package, tokens only.
+   Canvas class names the base owns are renamed: rd-overlay, rd-dialog*, rd-field*, rd-fieldset, rd-choice, rd-swatch*,
+   rd-menu*, rd-notice, rd-acct* become rd-goverlay, rd-gdialog*, rd-gfield*, rd-gfieldset, rd-gchoice, rd-gswatch*,
+   rd-gmenu*, rd-gnotice, rd-gacct*.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Stage: the page behind a dialog, a menu or a toast, as tall as the canvas board (--stage-min) */
+.rd-gstage { position: relative; min-height: var(--stage-min, 0); }
+.rd-gbackdrop { opacity: .35; pointer-events: none; }
+.rd-app--staged { padding: 0; }
+.rd-app--staged .rd-tabbar { z-index: 5; }  /* under the overlay and the sheet scrim, like the canvas bar */
+.rd-gstage > .rd-gbackdrop, .rd-gstage > .rd-gpage { padding: 16px 24px 56px; }
+
+/* Overlay and dialog (a dialog from 768 px, a sheet below) */
+.rd-goverlay { position: absolute; inset: 0; background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent); display: flex; align-items: flex-start; justify-content: center; padding: 20px; overflow-y: auto; z-index: 10; }
+.rd-gdialog { margin: auto; width: 520px; max-width: 100%; background: var(--color-panel); color: var(--color-ink); border-radius: var(--radius-lg); overflow: hidden; }
+.rd-gdialog__head { background: var(--color-bake); color: var(--color-ink-deep); padding: 16px 16px 36px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rd-gdialog__head :focus-visible { outline-color: var(--color-ink-deep); }
+.rd-gdialog__title { font-size: 14px; font-weight: 500; }
+.rd-gdialog__body { position: relative; margin-top: -20px; background: var(--color-panel); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.rd-gdialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 4px; }
+.rd-gdialog .rd-btn:disabled { color: var(--color-ink-muted); border-color: var(--color-rule); background: none; cursor: not-allowed; }
+.rd-gdialog .rd-btn--primary.rd-btn--lg { border-color: var(--color-now-edge); box-shadow: none; }
+.rd-gdialog .rd-title { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 30px; letter-spacing: -.03em; }
+.rd-gdialog .rd-link { font-size: 12px; }
+
+/* Fields */
+.rd-gfield { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 0; }
+.rd-gfield__label { font-size: 12px; color: var(--color-ink-muted); padding-left: 20px; }
+.rd-gfield__control { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
+.rd-gfield__control--area { height: auto; padding: 14px 20px; border-radius: 24px; align-items: flex-start; }
+.rd-gfield__control input, .rd-gfield__control select, .rd-gfield__control textarea { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 14px; resize: none; }
+.rd-gfield__control:focus-within { border-color: var(--color-ink); }
+.rd-gfield__control input::placeholder { color: revert; opacity: revert; }  /* the canvas keeps the browser's placeholder colour */
+.rd-gdialog__head .rd-btn--icon { font-size: 14px; }
+.rd-gfield__aside { font-size: 12px; color: var(--color-ink-muted); white-space: nowrap; }
+.rd-gfield.is-invalid .rd-gfield__control { border: 1.5px solid var(--color-ink); }
+.rd-gfield__error { font-size: 12px; line-height: 18px; padding-left: 20px; }
+.rd-gfield__right input { text-align: right; }
+.rd-gfields { display: flex; flex-wrap: wrap; gap: 12px; }
+.rd-gfieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rd-gfieldset__legend { font-size: 12px; color: var(--color-ink-muted); padding: 0 0 8px 20px; }
+.rd-gwarn { font-size: 13px; line-height: 20px; }
+.rd-gchoice { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px; border: 1px solid var(--color-rule); border-radius: var(--radius-lg); cursor: pointer; }
+.rd-gchoice:has(input:checked) { border-color: var(--color-ink); }
+.rd-gchoice input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--color-now-fill); }
+.rd-gchoice__text { display: flex; flex-direction: column; gap: 4px; }
+.rd-gchoice__title { font-size: 14px; font-weight: 500; }
+.rd-gchoice__desc { font-size: 12px; line-height: 18px; color: var(--color-ink-muted); }
+.rd-glistbox { list-style: none; margin: 4px 0 0; padding: 8px; background: var(--color-raised); border: 1px solid var(--color-rule); border-radius: 24px; }
+.rd-goption { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: var(--radius-pill); }
+.rd-goption[aria-selected="true"] { background: var(--color-rule); }
+
+/* Colour picker: ten preset swatches, a default and a preview */
+.rd-gcolour { display: flex; flex-direction: column; gap: 12px; }
+.rd-gcolour__default { height: 44px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: none; font-size: 13px; cursor: pointer; }
+.rd-gcolour__default[aria-pressed="true"] { background: var(--color-ink); color: var(--color-ground); border-color: var(--color-ink); font-weight: 500; }
+.rd-gswatches { display: grid; grid-template-columns: repeat(10, 36px); justify-content: space-between; gap: 8px; padding: 0; }
+.rd-gswatch { width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--cat); cursor: pointer; }
+.rd-gswatch[aria-pressed="true"] { border: 0; box-shadow: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink); }
+.rd-gcolour__preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px dashed var(--goal-rule-strong); border-radius: 16px; }
+
+/* Row menu: an anchored dropdown from 768 px, a bottom sheet below */
+.rd-gmenu-anchor { position: relative; display: inline-flex; justify-self: end; }
+@media (width >= 48rem) { .rd-scroll:has(.rd-gmenu-anchor) { overflow: visible; } }
+.rd-gmenu { display: flex; flex-direction: column; position: absolute; top: calc(100% + 4px); right: 0; z-index: 12; width: 200px; padding: 6px; border: 1px solid var(--color-rule); border-radius: 18px; background: var(--color-raised); color: var(--color-ink); box-shadow: 0 16px 40px color-mix(in srgb, var(--goal-backdrop) 50%, transparent); }
+.rd-gmenu__grabber, .rd-gmenu__head, .rd-gmenu__cancel, .rd-gsheet-scrim { display: none; }
+.rd-gmenu__title { font-size: 15px; font-weight: 500; }
+.rd-gmenu__sub { margin-top: 2px; font-size: 12px; color: var(--color-ink-muted); }
+.rd-gmenu__item { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: var(--color-ink); font-size: 13px; text-align: start; cursor: pointer; }
+.rd-gmenu__item:hover { background: var(--color-rule); }
+.rd-gmenu__item--danger { color: var(--color-over); }
+.rd-gmenu__item[aria-disabled="true"] { color: var(--color-ink-muted); cursor: not-allowed; }
+.rd-gmenu__sep { height: 1px; margin: 4px 8px; border: 0; background: var(--color-rule); }
+
+/* Accounts: set aside for goals */
+.rd-gacct { min-width: 1120px; }
+.rd-gacct__row, .rd-gacct__head { display: grid; grid-template-columns: minmax(200px,1.6fr) 100px 76px 52px minmax(170px,1.1fr) minmax(220px,1.3fr) 104px 44px; gap: 16px; align-items: center; }
+.rd-gacct__row { min-height: 68px; padding: 8px 0; }
+.rd-gacct__type { display: block; font-size: 11px; font-weight: 400; color: var(--color-ink-muted); }
+.rd-gacct__date { font-size: 12px; letter-spacing: .04em; color: var(--color-ink-muted); }
+.rd-gacct__bal { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rd-gacct__aside { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd-gacct__txns { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rd-gacct__credit { display: block; margin-top: 6px; font-size: 11px; font-weight: 400; color: var(--color-ink-muted); white-space: nowrap; }
+.rd-gacct__credit .rd-gbar { font-size: 11px; }
+.rd-gacct__credit .rd-gbar__warn { color: var(--color-ink); }
+.rd-gacct__row--flag { box-shadow: -12px 0 0 -9px var(--color-over); }
+.rd-gover-text { color: var(--color-over); font-weight: 500; }
+.rd-gover { color: var(--color-over); }
+.rd-gspark polyline { stroke: var(--color-ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.rd-gspark--neg polyline { stroke: var(--color-over); }
+.rd-gacct__head .rd-gacct__bal, .rd-gacct__head .rd-gacct__txns { font-size: 11px; color: var(--color-ink-muted); }
+.rd-gacct__reconcile { justify-self: end; }
+.rd-gpanel-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; }
+.rd-gnotice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 56px; padding: 6px 6px 6px 20px; border: 1px solid var(--color-ink); border-radius: var(--radius-pill); font-size: 13px; }
+.rd-gpanel-top .rd-gnotice { flex: 1 1 520px; }
+.rd-btn--ink { background: var(--color-ink); border-color: transparent; color: var(--color-ground); font-weight: 500; }
+.rd-btn--ink:hover { background: var(--color-ink); }
+
+/* Phone (< 768 px): the dialog is a sheet, the row menu is an action sheet */
+@media (width < 48rem) {
+  .rd-gstage { display: flex; flex-direction: column; min-height: var(--stage-min-p390, 0); }
+  .rd-gstage > .rd-gbackdrop, .rd-gstage > .rd-gpage { display: flex; flex-direction: column; flex: 1 0 auto; padding: 16px 16px 0; }
+  .rd-goverlay { padding: 24px 0 0; }
+  /* the glyphs the vendored font lacks (≈) come from the same system font on the phone sheet as on the canvas */
+  .rd-gdialog .rd-body { font-family: "Geist Mono", Menlo, var(--font-mono); }
+  .rd-gdialog { margin: auto 0 0; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .rd-gdialog__actions { flex-direction: column-reverse; align-items: stretch; }
+  .rd-gdialog__actions .rd-btn { width: 100%; }
+  .rd-gcolour .rd-gswatches { grid-template-columns: repeat(5, 36px); justify-content: start; gap: 12px 16px; }
+  .rd-gacct { min-width: 0; }
+  .rd-gacct__head { display: none; }
+  .rd-gacct__row { grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; }
+  .rd-gacct__date, .rd-gacct__row .rd-gspark, .rd-gacct__txns { display: none; }
+  .rd-gacct__aside { grid-column: 1 / -1; }
+  .rd-gacct__reconcile { grid-column: 1; justify-self: start; }
+  .rd-gmenu-anchor { display: contents; }
+  .rd-panel--goals:has(.rd-gmenu-anchor), .rd-main:has(.rd-gmenu-anchor) .rd-hero--goal { position: static; }  /* the sheet is placed against the page, not the panel */
+  .rd-gsheet-scrim { display: block; position: absolute; inset: 0; z-index: 11; background: color-mix(in srgb, var(--goal-backdrop) 62%, transparent); }
+  .rd-gmenu { position: absolute; top: auto; left: 0; right: 0; bottom: 0; width: auto; padding: 12px 16px 24px; border: 0; border-top: 1px solid var(--color-rule); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-panel); z-index: 12; }
+  .rd-gmenu__grabber { display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: var(--radius-pill); background: var(--color-rule); }
+  .rd-gmenu__head { display: block; padding: 4px 8px 12px; }
+  .rd-gmenu__item { height: 52px; padding: 0 8px; border-top: 1px solid var(--color-rule); border-radius: 0; font-size: 15px; }
+  .rd-gmenu__cancel { display: flex; justify-content: center; margin-top: 8px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); }
+  .rd-gmenu__sep { display: none; }
 }
