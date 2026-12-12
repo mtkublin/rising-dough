@@ -1,8 +1,7 @@
 """Goal allocation routes: status, DB rows, audit, 404/422/403 (T-GS05b, ADR-0106, ADR-0152).
 
-The dialog templates belong to later UI items. Until they land, ``stubbed`` serves minimal
-stand-ins for exactly those template names behind the real loader (a real template wins), so the
-route contract (status, headers, view-model keys, DB effects) is pinned now. Bodies are read only
+The dialog templates are real; ``stubbed`` is the app client behind the real loader (no stand-ins
+are left). The route contract (status, headers, DB effects) is pinned here. Bodies are read only
 through ``tests.ui_map`` locators.
 """
 
@@ -28,29 +27,11 @@ from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
-# Each entry MUST be deleted by the UI item that lands the real template (goal-allocation-edit
-# is the one left; goal-allocate, goal-release and the result line landed with T-GS06f), so a
-# missing template can never hide behind a stub.
-_DIALOG = (
-    '<p id="stub-goal-id">{{ goal_id|default("") }}</p>'
-    '<p id="stub-goal">{{ detail.view.goal.name|default("") }}</p>'
-    '<p id="stub-accounts">{% for o in accounts|default([]) %}'
-    "{{ o.account.name }}={{ o.free_minor }};{% endfor %}</p>"
-    '<p id="stub-values-amount">{{ values.amount|default("") }}</p>'
-    '<p id="stub-values-date">{{ values.op_date|default("") }}</p>'
-    '<p id="stub-limit">{{ limit|default("") }}</p>'
-    "{% for n, label, msg in field_errors|default([]) %}"
-    '<p id="alloc-error-{{ n }}">{{ label }}: {{ msg }}</p>{% endfor %}'
-)
-_STUBS = {
-    "fragments/dialogs/goal-allocation-edit.html": _DIALOG,
-}
-GOAL_ID = by_id("stub-goal-id")
-GOAL_NAME = by_id("stub-goal")
-ACCOUNTS = by_id("stub-accounts")
-VALUES_AMOUNT = by_id("stub-values-amount")
-VALUES_DATE = by_id("stub-values-date")
-LIMIT = by_id("stub-limit")
+# Every dialog template landed (goal-allocation-edit with T-GS28): no stubs are left, so the
+# fixture serves the real templates and only keeps the tests' name for the client.
+_STUBS: dict[str, str] = {}
+VALUES_AMOUNT = by_id("field-amount")
+VALUES_DATE = by_id("field-op_date")
 FORM = by_id("allocation-form")
 ACCOUNT_SELECT = by_id("field-account")
 
@@ -346,9 +327,9 @@ def test_edit_dialog_carries_the_row_values_and_the_limit(
     r = stubbed.get("/goals/allocations/1/edit", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.text_of(r.text, VALUES_AMOUNT).strip() == "300.00"
-    assert _html.text_of(r.text, VALUES_DATE).strip() == "2026-12-01"
-    assert _html.text_of(r.text, LIMIT).strip() == "140000"
+    assert _html.resolve_one(r.text, VALUES_AMOUNT).get("value") == "300.00"
+    assert _html.resolve_one(r.text, VALUES_DATE).get("value") == "2026-12-01"
+    assert "1,400.00 EUR free with this row" in _html.page_text(r.text)
 
 
 @covers("POST /goals/allocations/{allocation_id}/edit")

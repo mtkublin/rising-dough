@@ -8,7 +8,7 @@ the exchange rate through the FX owner; the templates print the strings as they 
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from urllib.parse import urlencode
 
@@ -18,6 +18,7 @@ from fastapi.responses import Response
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.errors import NotFoundError
+from budget_planner.domain.goals import GoalAllocation
 from budget_planner.domain.money import (
     format_figure,
     format_major,
@@ -298,3 +299,32 @@ def preview_response(
         owned_goal(conn, user_id, goal_id)
     unit = account.currency if account is not None else ""
     return render_context(request, ALLOCATION_RESULT, {"line": line, "unit": unit})
+
+
+def edit_preview(
+    conn: sqlite3.Connection,
+    user_id: int,
+    row: GoalAllocation,
+    amount: str,
+    *,
+    today: date,
+    settings: Settings,
+    limit: int,
+) -> ResultLine | None:
+    """The result line of an allocation edit: the goal with ``row`` replaced by ``amount``.
+
+    None until the amount parses, or when it is above ``limit`` (the form error says so).
+    """
+    account = accounts_service.find_by_id(conn, user_id, row.account_id)
+    minor = parse_amount_minor(amount, account.currency) if account else None
+    if account is None or not minor or minor > limit:
+        return None
+    signed = minor if row.amount > 0 else -minor
+    by_delta = goal_allocations.preview_allocation(
+        conn, user_id, row.goal_id, account.id, signed - row.amount, settings=settings, today=today
+    )
+    shown = goal_allocations.preview_allocation(
+        conn, user_id, row.goal_id, account.id, signed, settings=settings, today=today
+    )
+    combined = replace(by_delta, amount=signed, amount_goal_ccy=shown.amount_goal_ccy)
+    return result_line(conn, combined, settings=settings, today=today, release=True)
