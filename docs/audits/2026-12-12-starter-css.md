@@ -1,6 +1,6 @@
 # Visual audit: starter CSS and Levi art (T-GS17a, #296)
 
-Re-audit at dbd7bd52 (after the motion fix), skill frontend-visual-audit, scratch copy of demo.sqlite, route `/dev/components`.
+Re-audit at 699b635c (drawn badges), skill frontend-visual-audit, scratch copy of demo.sqlite, route `/dev/components`.
 
 | Viewport | Light | Dark |
 |----------|-------|------|
@@ -15,8 +15,8 @@ Each cell: horizontalScroll=0, overflowingElements=0, duplicateIds=0, consoleErr
 | Running animations | 251 | 0 |
 
 - Step 3b: no arithmetic, `float` or `set` in the starter partials or section; no form and no `hx-*` on the page, so no swap targets or saves to force.
-- Screenshots checked: 5 cards and 5 badges in both themes, no clipping at 375; sleepy, bubbly and overflowing badges now carry their card palettes; rest of the page unchanged.
-- Package (`docs/design/goals-starter/`) draws only the rising state; it matches. Accepted: derived badges (#605), `rd-starter__*` names.
+- Screenshots checked: 5 cards and 5 badges in both themes, no clipping at 375; 5 badges distinct per state in both themes; rest of the page unchanged.
+- Package (`docs/design/goals-starter/`) draws only the rising state; it matches. Badges match the drawn canvas art. Accepted: `rd-starter__*` names.
 
 Findings: none.
 
