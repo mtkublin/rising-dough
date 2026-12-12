@@ -12,8 +12,9 @@ from budget_planner.domain.starter_events import welcome_event
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.repositories import starter as starter_repo
 from budget_planner.services import starter
+from budget_planner.services.account_reconcile import RECONCILE_SNAPSHOT_NOTE
 from tests.unit.services._isolation_registry import covers
-from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
+from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_DAY, WORLD_TODAY, World
 
 _NOW = datetime(2026, 12, 12, 9, 0, tzinfo=UTC)
 _CFG = {"base_currency": "PLN", "display_timezone": "Europe/Warsaw"}
@@ -50,6 +51,34 @@ def _case_welcome(conn: sqlite3.Connection, world: World) -> None:
     assert starter.welcome_feed(conn, OTHER_ID, "Europe/Warsaw") == welcome_event(
         date(2026, 12, 12)
     )
+
+
+_VIEW_SETTINGS = type("_S", (), _CFG)()  # base_currency / display_timezone slice
+
+
+@covers("starter.view")
+def _case_view(conn: sqlite3.Connection, world: World) -> None:
+    conn.execute(
+        "INSERT INTO account_snapshots (account_id, taken_at, balance, note) VALUES (?, ?, 5, ?)",
+        (world.other.account_id, "2026-11-11T10:00:00.000Z", RECONCILE_SNAPSHOT_NOTE),
+    )
+
+    def feeds(user_id: int) -> list[tuple[str, date | None]]:
+        view = starter.view(conn, user_id, WORLD_TODAY, _VIEW_SETTINGS)
+        return [(f.key, f.day) for f in view.feeds if not f.ongoing]
+
+    assert feeds(OWNER_ID) == [("checkin", WORLD_DAY)]
+    assert feeds(OTHER_ID) == [("reconcile", date(2026, 11, 11)), ("checkin", WORLD_DAY)]
+
+
+@covers("starter.mark_seen")
+def _case_mark_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    starter.mark_seen(conn, OWNER_ID, _NOW)
+    owner_state = starter_repo.get_state(conn, OWNER_ID)
+    assert owner_state is not None
+    assert owner_state.last_seen_feed_at == _NOW
+    assert starter_repo.get_state(conn, OTHER_ID) is None
 
 
 _DAY = date(2026, 12, 10)

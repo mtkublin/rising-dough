@@ -292,21 +292,29 @@ def get_first_source_dates(
     return out
 
 
-def list_ledger_days(conn: sqlite3.Connection, user_id: int) -> frozenset[date]:
-    """Operation dates of the caller's live ledger entries, system adjustments excluded."""
+def _since_text(since: date | None) -> str:
+    """ISO text of the lower bound; no bound reads the whole history."""
+    return (since or date.min).isoformat()
+
+
+def list_ledger_days(
+    conn: sqlite3.Connection, user_id: int, since: date | None = None
+) -> frozenset[date]:
+    """Operation dates of the caller's live ledger entries (``>= since``), adjustments excluded."""
     rows = conn.execute(
         "SELECT DISTINCT t.operation_date FROM transactions t "
         "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
-        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment'",
-        (user_id,),
+        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
+        "AND t.operation_date >= ?",
+        (user_id, _since_text(since)),
     ).fetchall()
     return frozenset(date.fromisoformat(r[0]) for r in rows)
 
 
 def list_reconcile_rows(
-    conn: sqlite3.Connection, user_id: int, reconcile_note: str
+    conn: sqlite3.Connection, user_id: int, reconcile_note: str, since: date | None = None
 ) -> list[tuple[date, int, int]]:
-    """Each reconcile snapshot as ``(day, typed balance, absolute adjustment booked)``."""
+    """Each reconcile snapshot (day ``>= since``) as ``(day, typed balance, abs adjustment)``."""
     rows = conn.execute(
         "SELECT s.taken_at, s.balance, COALESCE(("
         "SELECT SUM(ABS(t.amount)) FROM transactions t "
@@ -314,19 +322,109 @@ def list_reconcile_rows(
         "WHERE t.user_id = ? AND t.account_id = s.account_id AND t.deleted_at IS NULL "
         "AND c.direction = 'adjustment' AND t.operation_date = substr(s.taken_at, 1, 10)), 0) "
         "FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
-        "WHERE a.user_id = ? AND s.note = ? ORDER BY s.taken_at, s.id",
-        (user_id, user_id, reconcile_note),
+        "WHERE a.user_id = ? AND s.note = ? AND substr(s.taken_at, 1, 10) >= ? "
+        "ORDER BY s.taken_at, s.id",
+        (user_id, user_id, reconcile_note, _since_text(since)),
     ).fetchall()
     return [(parse_dt_required(r[0]).date(), r[1], r[2]) for r in rows]
 
 
-def list_allocation_rows(conn: sqlite3.Connection, user_id: int) -> list[tuple[date, str, int]]:
-    """Live goal allocations as ``(op_date, account currency, signed amount)``."""
+def list_allocation_rows(
+    conn: sqlite3.Connection, user_id: int, since: date | None = None
+) -> list[tuple[date, str, int]]:
+    """Live goal allocations (``op_date >= since``) as ``(op_date, account currency, amount)``."""
     rows = conn.execute(
         "SELECT g.op_date, a.currency, g.amount FROM goal_allocations g "
         "JOIN accounts a ON a.id = g.account_id "
         "WHERE g.user_id = ? AND a.user_id = g.user_id AND g.deleted_at IS NULL "
-        "ORDER BY g.op_date, g.id",
-        (user_id,),
+        "AND g.op_date >= ? ORDER BY g.op_date, g.id",
+        (user_id, _since_text(since)),
     ).fetchall()
     return [(date.fromisoformat(r[0]), r[1], r[2]) for r in rows]
+
+
+def latest_activity_day_before(
+    conn: sqlite3.Connection, user_id: int, reconcile_note: str, before: date
+) -> date | None:
+    """Newest day older than ``before`` on which the caller had a check-in, ledger entry,
+    reconcile snapshot or allocation; ``None`` when there is none (gap detection, S1.3)."""
+    cutoff = before.isoformat()
+    queries = (
+        (
+            "SELECT MAX(t.operation_date) FROM transactions t "
+            "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+            "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
+            "AND t.operation_date < ?",
+            (user_id, cutoff),
+        ),
+        (
+            "SELECT MAX(day) FROM starter_checkins "
+            "WHERE user_id = ? AND deleted_at IS NULL AND day < ?",
+            (user_id, cutoff),
+        ),
+        (
+            "SELECT MAX(substr(s.taken_at, 1, 10)) FROM account_snapshots s "
+            "JOIN accounts a ON a.id = s.account_id "
+            "WHERE a.user_id = ? AND s.note = ? AND substr(s.taken_at, 1, 10) < ?",
+            (user_id, reconcile_note, cutoff),
+        ),
+        (
+            "SELECT MAX(op_date) FROM goal_allocations "
+            "WHERE user_id = ? AND deleted_at IS NULL AND op_date < ?",
+            (user_id, cutoff),
+        ),
+    )
+    found = [
+        v for sql, params in queries if (v := conn.execute(sql, params).fetchone()[0]) is not None
+    ]
+    return date.fromisoformat(max(found)) if found else None
+
+
+_RECORDED_SQL = (
+    "SELECT MAX(t.created_at) FROM transactions t "
+    "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+    "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
+    "AND t.operation_date >= ?",
+    "SELECT MAX(created_at) FROM starter_checkins "
+    "WHERE user_id = ? AND deleted_at IS NULL AND day >= ?",
+    "SELECT MAX(created_at) FROM goal_allocations "
+    "WHERE user_id = ? AND deleted_at IS NULL AND op_date >= ?",
+)
+_RECORDED_SNAPSHOT_SQL = (
+    "SELECT MAX(s.taken_at) FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
+    "WHERE a.user_id = ? AND s.note = ? AND substr(s.taken_at, 1, 10) >= ?"
+)
+_RECORDED_MILESTONE_SQL = (
+    "SELECT MAX(unlocked_at) FROM starter_milestones "
+    "WHERE user_id = ? AND deleted_at IS NULL AND retro = 0",
+    "SELECT MAX(first_reached_at) FROM goals WHERE user_id = ? AND deleted_at IS NULL",
+)
+
+
+def latest_recorded_at(
+    conn: sqlite3.Connection,
+    user_id: int,
+    reconcile_note: str,
+    *,
+    entries_since: date,
+    reconciles_since: date,
+    allocations_since: date,
+) -> datetime | None:
+    """Newest recording instant of a feed source whose event can still be live (S1.8).
+
+    Ledger entries, check-ins and allocations use ``created_at``; reconcile snapshots have no
+    ``created_at`` and use ``taken_at``. The ``*_since`` bounds are the event dates that can
+    still feed; ``None`` when nothing qualifies.
+    """
+    entries, checkins, allocations = _RECORDED_SQL
+    rows = [
+        conn.execute(entries, (user_id, entries_since.isoformat())).fetchone()[0],
+        conn.execute(checkins, (user_id, entries_since.isoformat())).fetchone()[0],
+        conn.execute(allocations, (user_id, allocations_since.isoformat())).fetchone()[0],
+        conn.execute(
+            _RECORDED_SNAPSHOT_SQL, (user_id, reconcile_note, reconciles_since.isoformat())
+        ).fetchone()[0],
+        *(conn.execute(sql, (user_id,)).fetchone()[0] for sql in _RECORDED_MILESTONE_SQL),
+    ]
+    found = [parse_dt_required(v) for v in rows if v is not None]
+    return max(found) if found else None
