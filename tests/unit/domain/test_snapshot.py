@@ -28,30 +28,53 @@ LINEAR_SLACK_S = 0.2
 ATTEMPTS = 5
 
 
-def _is_linear(render: Callable[[str], object], payload: str) -> bool:
+def _is_linear(
+    render: Callable[[str], object],
+    payload: str,
+    clock: Callable[[], float] = time.process_time,
+) -> bool:
     part = payload[: len(payload) // PART]
     t_part = t_full = float("inf")
     for _ in range(ATTEMPTS):
-        start = time.process_time()
+        start = clock()
         render(part)
-        t_part = min(t_part, time.process_time() - start)
-        start = time.process_time()
+        t_part = min(t_part, clock() - start)
+        start = clock()
         render(payload)
-        t_full = min(t_full, time.process_time() - start)
+        t_full = min(t_full, clock() - start)
         if t_full < LINEAR_RATIO_LIMIT * t_part + LINEAR_SLACK_S:
             return True
     return False
 
 
-def _quadratic_render(text: str) -> int:
-    """Test-only pathological implementation: rescans the whole prefix at every character."""
-    return sum(text.count("a", 0, i) for i in range(len(text)))
+class _WorkClock:
+    """Deterministic stand-in for CPU time: the clock reads the work units counted so far.
+
+    The self-test of ``_is_linear`` must not depend on real CPU time. A loaded shard inflates a
+    noisy ``t_part`` and let the 16x quadratic reference pass the 10x limit (T-MT73, issue 622).
+    Counting operations gives the exact 4x (linear) and 16x (quadratic) ratios on every run.
+    """
+
+    def __init__(self) -> None:
+        self.work = 0
+
+    def __call__(self) -> float:
+        return float(self.work)
 
 
 def test_linearity_check_rejects_quadratic_work() -> None:
     payload = "a" * 60_000
-    assert not _is_linear(_quadratic_render, payload)
-    assert _is_linear(lambda text: text.count("a"), payload)
+    clock = _WorkClock()
+
+    def quadratic(text: str) -> None:  # rescans the whole prefix at every character
+        clock.work += sum(i for i in range(len(text)))
+
+    def linear(text: str) -> None:
+        clock.work += len(text)
+
+    # Work units are 1e6x the slack scale so the 0.2 s slack cannot mask the quadratic case.
+    assert not _is_linear(quadratic, payload, clock)
+    assert _is_linear(linear, payload, clock)
 
 
 def test_decode_roundtrip() -> None:
