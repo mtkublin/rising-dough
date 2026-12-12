@@ -1,4 +1,4 @@
-# ADR-NNNN: Project Dashboard on GitHub Pages and README Badges
+# ADR-0185: Project Dashboard on GitHub Pages and README Badges
 
 - **Status**: Proposed 2026-12-12
 - **Date**: 2026-12-12
