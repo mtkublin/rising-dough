@@ -285,5 +285,5 @@ def reconcile_submit(
         _ROW,
         accounts_data.row_context(conn, user_id, account_id, settings),
         message="Already in sync" if in_sync else f"{acc.name} reconciled",
-        events=(Event.BALANCE_STALE, Event.FORECAST_STALE),
+        events=(Event.BALANCE_STALE, Event.FORECAST_STALE, Event.STARTER_CHANGED),
     )

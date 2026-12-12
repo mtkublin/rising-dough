@@ -71,7 +71,7 @@ from budget_planner.web.goal_forms import (
     saved_goal_response,
     unarchive_toast,
 )
-from budget_planner.web.htmx import Event, redirect_headers_from, toast_payload
+from budget_planner.web.htmx import Event, add_events, redirect_headers_from, toast_payload
 from budget_planner.web.http_headers import (
     CONTENT_DISPOSITION,
     CSV_MEDIA_TYPE,
@@ -377,8 +377,18 @@ def edit_goal(
         note=note,
         fixed_kind=current.kind,
     )
-    return edit_from_form(
-        request, conn, user_id, goal_id, parsed, today=today, settings=settings, posted_kind=kind
+    return add_events(
+        edit_from_form(
+            request,
+            conn,
+            user_id,
+            goal_id,
+            parsed,
+            today=today,
+            settings=settings,
+            posted_kind=kind,
+        ),
+        Event.STARTER_CHANGED,
     )
 
 
@@ -522,17 +532,20 @@ def allocate(
     today: date = Depends(get_today),
 ) -> Response:
     try:
-        return allocate_or_release(
-            request,
-            conn,
-            user_id,
-            goal_id,
-            release=False,
-            account_id=account_id,
-            amount=amount,
-            op_date=op_date,
-            today=today,
-            settings=settings,
+        return add_events(
+            allocate_or_release(
+                request,
+                conn,
+                user_id,
+                goal_id,
+                release=False,
+                account_id=account_id,
+                amount=amount,
+                op_date=op_date,
+                today=today,
+                settings=settings,
+            ),
+            Event.STARTER_CHANGED,
         )
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
@@ -595,17 +608,20 @@ def release(
     today: date = Depends(get_today),
 ) -> Response:
     try:
-        return allocate_or_release(
-            request,
-            conn,
-            user_id,
-            goal_id,
-            release=True,
-            account_id=account_id,
-            amount=amount,
-            op_date=op_date,
-            today=today,
-            settings=settings,
+        return add_events(
+            allocate_or_release(
+                request,
+                conn,
+                user_id,
+                goal_id,
+                release=True,
+                account_id=account_id,
+                amount=amount,
+                op_date=op_date,
+                today=today,
+                settings=settings,
+            ),
+            Event.STARTER_CHANGED,
         )
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
@@ -657,15 +673,18 @@ def edit_allocation(
     today: date = Depends(get_today),
 ) -> Response:
     try:
-        return edit_from_allocation_form(
-            request,
-            conn,
-            user_id,
-            allocation_id,
-            amount=amount,
-            op_date=op_date,
-            today=today,
-            settings=settings,
+        return add_events(
+            edit_from_allocation_form(
+                request,
+                conn,
+                user_id,
+                allocation_id,
+                amount=amount,
+                op_date=op_date,
+                today=today,
+                settings=settings,
+            ),
+            Event.STARTER_CHANGED,
         )
     except NotFoundError:
         return not_found_response(request, "allocation", allocation_id)
@@ -682,8 +701,11 @@ def delete_allocation(
     today: date = Depends(get_today),
 ) -> Response:
     try:
-        return delete_allocation_response(
-            request, conn, user_id, allocation_id, today=today, settings=settings
+        return add_events(
+            delete_allocation_response(
+                request, conn, user_id, allocation_id, today=today, settings=settings
+            ),
+            Event.STARTER_CHANGED,
         )
     except NotFoundError:
         return not_found_response(request, "allocation", allocation_id)
@@ -700,8 +722,11 @@ def restore_allocation(
     today: date = Depends(get_today),
 ) -> Response:
     try:
-        return restore_allocation_response(
-            conn, user_id, allocation_id, today=today, settings=settings
+        return add_events(
+            restore_allocation_response(
+                conn, user_id, allocation_id, today=today, settings=settings
+            ),
+            Event.STARTER_CHANGED,
         )
     except NotFoundError:
         return not_found_response(request, "allocation", allocation_id)

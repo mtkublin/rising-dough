@@ -206,6 +206,7 @@ def test_promote_creates_transaction_and_links_it(
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert "HX-Reswap" not in r.headers
     assert scalar(_migrated, "SELECT COUNT(*) FROM transactions") == txns_before + 1

@@ -41,7 +41,7 @@ from budget_planner.web.budget_forms import OVERRIDE_YEARS, non_negative_amount
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, trigger
+from budget_planner.web.htmx import Event, add_events, trigger
 from budget_planner.web.http_headers import HTML_MEDIA_TYPE
 from budget_planner.web.params import MAX_YEAR, MIN_YEAR, parse_int, query_int
 
@@ -125,11 +125,17 @@ def create_override(
     )
     form = override_dialogs.OverrideForm(tier, month, year, amount, settings.base_currency, origin)
     if remove == "1":
-        return override_dialogs.remove(
-            request, conn, user_id, shown, form, today=clock.today_local(settings)
+        return add_events(
+            override_dialogs.remove(
+                request, conn, user_id, shown, form, today=clock.today_local(settings)
+            ),
+            Event.STARTER_CHANGED,
         )
-    return override_dialogs.save(
-        request, conn, user_id, shown, form, today=clock.today_local(settings)
+    return add_events(
+        override_dialogs.save(
+            request, conn, user_id, shown, form, today=clock.today_local(settings)
+        ),
+        Event.STARTER_CHANGED,
     )
 
 
@@ -162,7 +168,7 @@ def set_default(
         clock.today_local(settings),
     )
     resp = Response(content="ok", media_type=HTML_MEDIA_TYPE)
-    trigger(resp, Event.BUDGET_STALE)
+    trigger(resp, Event.BUDGET_STALE, Event.STARTER_CHANGED)
     return resp
 
 
@@ -222,5 +228,5 @@ def set_one_off(
         clock.today_local(settings),
     )
     resp = Response(content="ok", media_type=HTML_MEDIA_TYPE)
-    trigger(resp, Event.BUDGET_STALE)
+    trigger(resp, Event.BUDGET_STALE, Event.STARTER_CHANGED)
     return resp

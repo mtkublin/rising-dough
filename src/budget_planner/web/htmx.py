@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from enum import StrEnum
+from http import HTTPStatus
 from typing import Final, Literal
 from urllib.parse import urlparse
 
@@ -74,6 +75,25 @@ def trigger(response: Response, *events: Event, toast: Mapping[str, object] | No
     response.headers[HX_TRIGGER] = json.dumps(payload)
 
 
+def _merge_events(response: Response, events: tuple[Event, ...]) -> None:
+    """Add ``events`` to the response's HX-Trigger object, keeping what it already carries."""
+    raw = response.headers.get(HX_TRIGGER)
+    payload: dict[str, object] = json.loads(raw) if raw else {}
+    payload.update(dict.fromkeys((str(e) for e in events), True))
+    response.headers[HX_TRIGGER] = json.dumps(payload)
+
+
+def add_events(response: Response, *events: Event) -> Response:
+    """Merge ``events`` into the response's HX-Trigger (existing events and toast kept).
+
+    For a mutation whose response a shared helper built: a failed write (status >= 400) is left
+    untouched. Returns the response for ``return add_events(...)``.
+    """
+    if response.status_code < HTTPStatus.BAD_REQUEST:
+        _merge_events(response, events)
+    return response
+
+
 _OFF_LEDGER_STALE: Final = (Event.TODAY_STALE, Event.BUDGET_STALE)
 """Listened for by Today (today-stale) and the Plan budget and year tabs (budget-stale)."""
 
@@ -90,11 +110,7 @@ def refresh_unless_on(request: Request, response: Response, path_prefix: str) ->
     if current.startswith(path_prefix):
         response.headers[HX_RESWAP] = "none"
         return
-    raw = response.headers.get(HX_TRIGGER)
-    payload: dict[str, object] = json.loads(raw) if raw else {}
-    for stale in _OFF_LEDGER_STALE:
-        payload[str(stale)] = True
-    response.headers[HX_TRIGGER] = json.dumps(payload)
+    _merge_events(response, _OFF_LEDGER_STALE)
 
 
 def redirect_headers_from(request: Request, path_prefix: str, url: str) -> dict[str, str]:
