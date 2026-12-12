@@ -455,7 +455,7 @@ def test_planned_batch_promote_and_undo_send_starter_changed(
     r = client.post("/planned/batch/promote-due")
     assert r.status_code == 204
     assert STARTER in _events(r)
-    payload = _triggers(r)["toast"]["undo_payload"]  # type: ignore[index]  # JSON toast
+    payload = json.loads(r.headers["HX-Trigger"])["toast"]["undo_payload"]
     undo = client.post(
         "/planned/batch/undo",
         data={
