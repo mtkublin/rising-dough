@@ -1,18 +1,21 @@
 """Budget period baselines repository (requirements S1.4, ADR-0022).
 
 Write-once per ``(user, year, month, category)``: the resolved budget before the first change.
-Every statement is scoped by ``user_id``.
+Built on the shared ``OwnedTable`` helpers; every statement is scoped by ``user_id``.
 """
 
 from __future__ import annotations
 
 import sqlite3
 
-from budget_planner import clock
 from budget_planner.domain.starter_types import BudgetBaseline
-from budget_planner.repositories._shared import mutate, parse_dt_required, require_owned
-
-_COLUMNS = "id, user_id, year, month, category_id, amount, created_at"
+from budget_planner.repositories._shared import (
+    OwnedTable,
+    find_owned,
+    insert_owned,
+    parse_dt_required,
+    require_owned,
+)
 
 
 def _baseline_row(row: sqlite3.Row) -> BudgetBaseline:
@@ -27,15 +30,21 @@ def _baseline_row(row: sqlite3.Row) -> BudgetBaseline:
     )
 
 
+_BASELINE: OwnedTable[BudgetBaseline] = OwnedTable(
+    table="budget_period_baselines",
+    entity_type="budget_period_baseline",
+    columns="id, user_id, year, month, category_id, amount, created_at",
+    hydrate=_baseline_row,
+    updated_at=False,
+    soft_deletes=False,
+)
+
+
 def get(
     conn: sqlite3.Connection, user_id: int, year: int, month: int, category_id: int
 ) -> BudgetBaseline | None:
-    row = conn.execute(
-        f"SELECT {_COLUMNS} FROM budget_period_baselines "  # constant column list
-        "WHERE user_id = ? AND year = ? AND month = ? AND category_id = ?",
-        (user_id, year, month, category_id),
-    ).fetchone()
-    return _baseline_row(row) if row is not None else None
+    key = {"year": year, "month": month, "category_id": category_id}
+    return find_owned(conn, _BASELINE, user_id, key)
 
 
 def insert_once(
@@ -45,24 +54,5 @@ def insert_once(
     require_owned(conn, user_id, category_ids=(category_id,))
     if get(conn, user_id, year, month, category_id) is not None:
         return None
-
-    def _insert_baseline_row(c: sqlite3.Connection) -> tuple[int, BudgetBaseline]:
-        cursor = c.execute(
-            "INSERT INTO budget_period_baselines "
-            "(user_id, year, month, category_id, amount, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (user_id, year, month, category_id, amount, clock.utc_now_iso()),
-        )
-        new_id = int(cursor.lastrowid or 0)
-        created = get(c, user_id, year, month, category_id)
-        if created is None:
-            raise LookupError(f"budget_period_baseline {new_id} vanished mid-mutation")
-        return new_id, created
-
-    return mutate(
-        conn,
-        entity_type="budget_period_baseline",
-        operation="create",
-        prev=None,
-        action=_insert_baseline_row,
-        user_id=user_id,
-    )
+    key = {"year": year, "month": month, "category_id": category_id, "amount": amount}
+    return insert_owned(conn, _BASELINE, user_id, key)
