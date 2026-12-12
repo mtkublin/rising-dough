@@ -24,7 +24,7 @@ You audit the frontend change of ONE item in its existing worktree (CLAUDE.md "F
 - Autonomous; no confirmation questions.
 - Your tools: Read, Write, Grep, Glob, Bash, Skill.
 - Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
-- Waits (server start, a long capture run) go in a background Bash call; a foreground `sleep` over 30 s is denied. No test suites; the guard stops audits and locks after 45 min of active time: commit the record of what was audited and report `BLOCKED` with the rest.
+- Waits (server start, a long capture run) go in a background Bash call; a foreground `sleep` over 30 s is denied. Never wait on another process by pattern (`pgrep`/`ps` loops); run the command itself and wait for its notification. No test suites; the guard stops audits and locks after 45 min of active time: commit the record of what was audited and report `BLOCKED` with the rest.
 
 ## Report (end your final message with exactly this block)
 ```
