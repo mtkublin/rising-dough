@@ -440,3 +440,13 @@ finding = "T-GS11"
 epic = "GS"
 search = ["starter_view", "starter_tuning", "hysteresis"]
 banned = ["starter_view*", "starter_health*"]
+
+[[row]]
+concept = "Starter feed-event builders and healthy week"
+module = "domain/starter_events.py"
+symbol = "healthy_week"
+status = "exists"
+finding = "T-GS11b"
+epic = "GS"
+search = ["healthy_week", "saving_week_events", "within_budget_event"]
+banned = ["healthy_week*", "starter_event_builder*"]

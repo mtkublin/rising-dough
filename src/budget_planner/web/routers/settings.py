@@ -13,11 +13,11 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import get_args
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.config import Settings
-from budget_planner.services import settings_drawer
+from budget_planner.services import preferences as preferences_svc, settings_drawer
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.feedback_views import (
@@ -26,6 +26,7 @@ from budget_planner.web.feedback_views import (
     report_detail_view,
     your_reports_view,
 )
+from budget_planner.web.http_headers import HTML_MEDIA_TYPE
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import render_context
@@ -53,6 +54,26 @@ def drawer(
     picked = query_choice("tab", tab, get_args(settings_drawer.TabKind))
     context = settings_page_context(settings_drawer.drawer_context(conn, user_id, picked))
     return render_context(request, _PAGES[settings_drawer.coerce_tab(picked)], context)
+
+
+@router.post("/preferences/starter")
+def save_starter_preferences(
+    show_starter: str = Form(""),
+    starter_name: str = Form(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Store "Show the starter" and the starter's name (S1.9); a bad name is a 422 field error."""
+    try:
+        preferences_svc.set_starter_preferences(
+            conn,
+            user_id,
+            show=show_starter.strip().lower() in {"on", "true", "1"},
+            name=starter_name,
+        )
+    except preferences_svc.InvalidStarterNameError as err:
+        return Response(status_code=422, content=f"starter_name: {err}", media_type="text/plain")
+    return Response(content="ok", media_type=HTML_MEDIA_TYPE)
 
 
 @router.get("/close", response_class=HTMLResponse)

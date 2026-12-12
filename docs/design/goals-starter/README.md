@@ -11,6 +11,7 @@ dialog, the milestone toast and Settings > Preferences.
 ## Source
 - Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg (*Rising Dough · Goals & Starter*, accepted version `1797018415-8412`; R1 = goals, R2 = starter; agreed with the operator 2026-11-19, T-GS30 boards 2026-12-11).
 - Spec: `docs/design/specs/goals-starter.md` (slice T-GS32); issue #314, plan #163.
+- Check-in undo delta (T-GS37, #594): `docs/design/specs/starter-checkin-undo.md` (agreed 2026-12-11, direction A; issue #593).
 - Design system: Rising Dough · Sourdough (`docs/design/system/`). Delivered 2026-12-11.
 
 ## What changed
@@ -63,9 +64,11 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widen
 16. **Stand-ins for the server** (page `settings/preferences`): `static/js/preferences.js` (the Levi switch goes to the page that shows the other state) and `static/js/starter-motion.js` (check-in, wake up, welcome flash, toast life). Delete both when the templates are wired.
 17. **Reference boards are not `[[board]]` rows** (T-GS35). `Ref-components`, `Ref-motion` and `Ref-copy` (light and dark) are catalogues in the old chrome, not screens; their content is `components.html`, `COPY-DECK.md` and `MOTION-SPEC.md` and they are not pixel-compared. `StarterDirections` is not delivered. The spec's `pages/reference/*` rows are replaced by these root files, which the template defines.
 
+- **Check-in undo delta (T-GS37), 2 new pages, 8 new `[[board]]` rows (1440 and 390, light and dark):** `today/checkin-undo` (`✓ today's covered · undo`) and `today/checkin-undo--earlier` (`[ nothing to log today ]  ✓ monday's covered · undo`). Each is the covered Today page with only the Levi check-in line changed; no new class or token. `undo` is a link to `today/today` (accessible names `Undo today's check-in`, `Undo monday's check-in`); `[ nothing to log today ]` on the earlier page goes to `checkin-undo`. `today--covered` stays as drawn (the pill without undo is for a day covered by a ledger entry).
+
 ## Not in this package
 - **Row menus for the other goals and history rows:** the canvas draws one menu per list; the other row menus are inert samples. The reorder handles are inert too (no drag state is drawn). `bring back` and its toast (`Road bike is back`) and the delete toast are described in the T-GS30 spec but have no board.
 - **Badge art for sleepy, bubbly and overflowing:** the canvas draws the header badge in the rising and dormant states only; the other three badge states are not delivered (the card art for all five states is). The loaf-baked motion (`.is-new`) is in `starter-motion.css` but no page plays it. `nothing on monday?` (a quiet day) and the Upcoming row menus have no board and are inert.
-- **The starter directions board (`StarterDirections`)** is a design-exploration reference, not a screen; it is not delivered (deviation 17). The four check-in undo boards (`today-checkin-undo*`) are T-GS36.
+- **The starter directions board (`StarterDirections`)** is a design-exploration reference, not a screen; it is not delivered (deviation 17). The check-in undo boards (`today-checkin-undo*`) are delivered by T-GS37 (below).
 - **320 px boards of the other stems:** only `plan-goals` and `goal-laptop` have 320 boards in this slice; the other pages use their 390 board at 320 and do not scroll sideways.
 - The base package pages, scripts, fonts and icons: used from `../rising-dough-frontend/`.
