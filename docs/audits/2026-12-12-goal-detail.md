@@ -34,4 +34,17 @@ Screenshots viewed: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budge
 - The `.rd-app--goals` class sits on the hero and panel sections (as on the goals tab).
 
 ## UI review
-Left for the `ui-reviewer`.
+LAYERS design-system=on base-ui=on handoff=docs/design/goals-starter/pages/goals/detail--behind.html,detail--envelope.html,detail--networth.html,detail--no-deadline.html
+CHECK-UI: PASS (HINT new-template x6, covered by the handoff)
+ROUTES: /goals/1[no deadline], /goals/2[reached, 2 accounts incl. EUR, row menu], /goals/3[net worth], /goals/4[behind], /goals/99[other user: 404] x 1440/1024/375 x light/dark
+Diagnostics: 0 horizontal scroll, overflow, duplicate ids, console errors, request failures; Tab order back, actions, scroll regions, row menus. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/ (boards rendered beside them).
+FINDINGS:
+  - RETURN handoff /goals/2[reached] @ all widths, both themes: sentence is `Reached.`; the board says `Reached, seven months early.` and first_reached_at plus deadline give the count (here six). (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/multi-2-light-1440.png, src/budget_planner/web/goal_views.py:510)
+  - RETURN handoff /goals/4[behind] @ all widths, both themes: `At ~400.00 a month it lands later.`; the board names the month (`lands around october.`) and pace_eta is already shown as `about dec 2027`. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-4-light-1440.png, src/budget_planner/web/goal_views.py:503)
+  - RETURN handoff /goals/3[net worth] @ 1440/1024/375, both themes: bars stretch to the slot (about 110 px boxes, radius capped at 24) where the board draws narrow pill bars; not listed as a deviation. At 375 only three bars fit and the deadline bar and its label are off screen. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-3-light-1440.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-3-dark-375.png, src/budget_planner/web/goal_charts.py:70, :84)
+Accepted deviations: no past-month bars (no net-worth history), rate line only for base-currency goals, edit/delete history menu, `.rd-app--goals` on the sections.
+SUGGESTIONS:
+  - Restore the bars' base cap once the width matches the board.
+  - `PLN projected` sits beside the figure at 1440 (board: below it).
+  - `open the full forecast` is 20 px tall at 375 (same as the board).
+VERDICT: RETURN
