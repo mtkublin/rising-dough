@@ -37,4 +37,16 @@ Screenshots viewed: allocate EUR (light 1440), release (light 1440), resubmit (l
 - Error copy ends with a period, as the boards; the service text has none, the template adds it.
 
 ## UI review
-(for the ui-reviewer)
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/allocate--error.html,docs/design/goals-starter/pages/goals/allocate--eur.html,docs/design/goals-starter/pages/goals/allocate.html,docs/design/goals-starter/pages/goals/release--error.html,docs/design/goals-starter/pages/goals/release.html
+CHECK-UI: PASS (HINT new-template x3, covered by the handoff layer)
+ROUTES: /plan?tab=goals row menu and /goals/<id> actions -> allocate[open, PLN line, over-free 422, quick fix, EUR line], release[open, line, over-held 422], resubmit after 422, target reached (loaf toast) x 1440/1024/375 x light/dark
+Scratch copy of demo.sqlite (Checking EUR set to EUR, EUR/PLN 4.30). All 48 captures: horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0; consoleErrors only the browser's 422 line. Each 422 left goal_allocations unchanged; focus lands on the invalid amount (aria-invalid, aria-describedby to the `▲` line); Tab stays in the dialog. A valid amount after the 422 saved (+100.00, flash); reaching the target sets first_reached_at and shows `Emergency fund reached. Loaf baked.` (1440 light) and `New laptop reached. Loaf baked.` (375 dark). Lines match the service: 1,200.00 + 1,000.00 = 2,200.00; 300.00 EUR x 4.30 = 1,290.00; release 3,191.29 + 1,300.00 free = 4,491.29. Listed deviations (native select, GET quick fix, shared dialog shell, submit enabled after 422, phone stack) accepted: none changes the flow.
+FINDINGS:
+  - RETURN handoff /plan?tab=goals allocate[quick fix] @ 1440/1024/375 light+dark: the quick fix reopens the dialog with account and amount filled but no result line; the board shows the line whenever an account and amount are set, so the user confirms blind (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/shots/alloc-quick_1024_light.png, src/budget_planner/web/templates/fragments/dialogs/goal-allocate.html:96 renders #allocation-result empty on every GET and 422)
+  - RETURN handoff /goals/<id> allocate[open], release[open] @ 1440/1024/375 light+dark: amount label reads `amount ·` with a dangling separator before an account is chosen (board: `amount · PLN`) (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/shots/alloc-open_375_light.png, goal-allocate.html:54; allocation-result.html:5 has the `if unit` guard, the dialog does not)
+SUGGESTIONS:
+  - Release: preselect the account when one account holds money for the goal (board release.html opens filled).
+  - Allocate list offers accounts with negative free (`Everyday Spending · -119.86 PLN free`); hide or disable them.
+  - At 375 the disabled goal select clips (`New laptop · 1,200.00 of 6,0`).
+  - Dark theme: the shared dialog backdrop barely dims the page (board dims it); shell-wide, not this change.
+VERDICT: RETURN
