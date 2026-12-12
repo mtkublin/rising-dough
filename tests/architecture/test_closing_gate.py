@@ -172,3 +172,11 @@ def test_kept_rows_section_is_the_only_place_a_path_counts(tmp_path: Path) -> No
         "d.toml: [[framework]] src/f.py []: path is not named in the '## Kept allowlist rows (G32)' section of docs/reference/guards.md (add it there)"
     ]
     assert gate_problems(tmp_path, kept_rows_section(doc.replace("src/g.py", "src/f.py"))) == []
+
+
+def test_heading_mentioned_mid_line_is_not_the_section() -> None:
+    doc = (
+        f"- bullet naming the `{KEPT_ROWS_HEADING}` section, path src/mention.py\n\n"
+        f"{KEPT_ROWS_HEADING}\n\n- `src/real.py [r]`\n\n## Next\n\nsrc/after.py\n"
+    )
+    assert kept_rows_section(doc) == "\n\n- `src/real.py [r]`\n"
