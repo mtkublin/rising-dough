@@ -65,10 +65,18 @@ class GoalsContext:
 
 
 def goals_context(
-    conn: sqlite3.Connection, user_id: int, settings: Settings, today: date
+    conn: sqlite3.Connection,
+    user_id: int,
+    settings: Settings,
+    today: date,
+    *,
+    balances: dict[int, int] | None = None,
 ) -> GoalsContext:
-    """Per-account figures (``accounts.goal_figures``) and goal ids for the row links."""
-    figures = accounts_service.goal_figures(conn, user_id)
+    """Per-account figures (``accounts.goal_figures``) and goal ids for the row links.
+
+    ``balances`` are the already derived balances of the page's accounts (O(1) queries, T-Q234).
+    """
+    figures = accounts_service.goal_figures(conn, user_id, loaded=balances)
     if not any(f.allocated_minor or f.goal_names for f in figures.values()):
         return GoalsContext(False, figures, {}, 0)
     overview = goal_views.goals_overview(conn, user_id, today, settings)
@@ -166,7 +174,7 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
     series = balance_service.balance_series_many(conn, user_id, accs, today=today)
     snapshots = accounts_service.list_snapshots_for_user(conn, user_id)
     checked = last_checked_by_account(conn, user_id)
-    goals = goals_context(conn, user_id, settings, today)
+    goals = goals_context(conn, user_id, settings, today, balances=balances)
     # ADR-0056 section 7: sort by balance desc; liabilities (negative balance) move to the bottom.
     # Assets land first, biggest first; liabilities land last, smallest-liability-first so the
     # credit card with the largest balance sits closer to the assets block visually.

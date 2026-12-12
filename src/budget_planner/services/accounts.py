@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from budget_planner.domain.accounts import (
@@ -126,20 +127,37 @@ class AccountGoalFigures:
     goal_names: tuple[str, ...]
 
 
+def _balances_or_derive(
+    conn: sqlite3.Connection,
+    user_id: int,
+    accounts: list[Account],
+    loaded: Mapping[int, int] | None,
+) -> Mapping[int, int]:
+    """The caller's balances when they cover every account, else one derivation."""
+    if loaded is not None and all(a.id in loaded for a in accounts):
+        return loaded
+    return balance_service.derive_balances(conn, user_id, accounts)
+
+
 def goal_figures(
-    conn: sqlite3.Connection, user_id: int, only_account_id: int | None = None
+    conn: sqlite3.Connection,
+    user_id: int,
+    only_account_id: int | None = None,
+    *,
+    loaded: Mapping[int, int] | None = None,
 ) -> dict[int, AccountGoalFigures]:
     """Allocated / free / over-allocated and goal names per live asset account (G1.5).
 
     The one owner of ``free = balance - live allocations``; liabilities are absent.
-    ``only_account_id`` restricts the result to that account.
+    ``only_account_id`` restricts the result to that account. ``loaded`` maps account id to a
+    balance the caller already derived for the same accounts (skips the second derivation).
     """
     accounts = [
         a
         for a in accounts_repo.list_all(conn, user_id)
         if not a.is_liability and only_account_id in (None, a.id)
     ]
-    balances = balance_service.derive_balances(conn, user_id, accounts)
+    balances = _balances_or_derive(conn, user_id, accounts, loaded)
     names = {g.id: g.name for g in goals_repo.list_goals(conn, user_id, include_archived=True)}
     allocated: dict[int, int] = {}
     held: dict[int, list[tuple[int, str]]] = {}

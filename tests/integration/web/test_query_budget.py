@@ -60,7 +60,8 @@ _USER = 1
 _CURRENCIES = ("PLN", "EUR", "USD")
 TODAY = date(2026, 11, 21)
 
-_ACCOUNTS_BUDGET = 25
+# 25 + 3 for the set-aside figures (T-GS07: accounts list, goals list, allocation sums), O(1).
+_ACCOUNTS_BUDGET = 28
 _FORECAST_BUDGET = 85
 
 

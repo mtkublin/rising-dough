@@ -145,3 +145,14 @@ def test_overdrawn_asset_without_allocation_is_not_over_allocated(conn: sqlite3.
         -66_011,
         0,
     )
+
+
+def test_loaded_balances_give_the_same_figures(conn: sqlite3.Connection) -> None:
+    main = _account(conn, "Main", 100_000)
+    _allocate(conn, _goal(conn, "Trip"), main, 120_000)
+
+    plain = accounts_svc.goal_figures(conn, USER)
+    loaded = accounts_svc.goal_figures(conn, USER, loaded={main: 100_000})
+
+    assert loaded == plain
+    assert (loaded[main].free_minor, loaded[main].over_allocated_by_minor) == (-20_000, 20_000)
