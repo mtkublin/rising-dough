@@ -34,7 +34,8 @@ def test_check_in_undo_drawer_and_welcome(journey: Journey) -> None:
     expect(to_playwright(page, starter.state_line("rising"))).to_be_visible()
     expect(to_playwright(page, starter.earlier_day)).to_be_visible()
     to_playwright(page, starter.check_in).click()
-    expect(to_playwright(page, starter.checked_in)).to_be_visible()
+    # a status role takes no name from content, so match it by role and text in the browser
+    expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()
     if journey.target == "mockup":
         # today.html leads to the older today--covered (no undo); the undo state is its own page
         _open(journey, "/", "today/checkin-undo.html")
