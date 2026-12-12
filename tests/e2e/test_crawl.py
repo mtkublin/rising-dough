@@ -45,10 +45,11 @@ from tests.e2e.crawl.seed import SeedIds, seed_world
 
 pytestmark = pytest.mark.e2e
 
-# Full-page GET routes. ``{account_id}`` is filled from the seed.
+# Full-page GET routes. ``{account_id}`` and ``{goal_id}`` are filled from the seed.
 PAGES: tuple[str, ...] = (
     "/accounts",
     "/auth/sessions",
+    "/goals/{goal_id}",
     "/ledger",
     "/ledger/recently-deleted",
     "/plan",
@@ -78,7 +79,6 @@ NOT_PAGES: dict[str, str] = {
     "/auth/register": "WebAuthn registration",
     "/plan/rules/{rule_id}/delete": "dialog fragment",
     "/goals/new": "dialog fragment",
-    "/goals/{goal_id}": "goal detail: path id, reached from the Goals tab",
     "/goals/{goal_id}/edit": "dialog fragment",
     "/goals/{goal_id}/archive": "dialog fragment",
     "/goals/{goal_id}/delete": "dialog fragment",
@@ -147,7 +147,7 @@ def crawl_env(
 
 
 def _resolve(route: str, ids: SeedIds) -> str:
-    return route.format(account_id=ids.account_id)
+    return route.format(account_id=ids.account_id, goal_id=ids.goal_id)
 
 
 def crawl_page(

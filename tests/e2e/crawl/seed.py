@@ -36,6 +36,7 @@ class SeedIds:
     transaction_id: int
     planned_id: int
     recurring_id: int
+    goal_id: int = 0
 
 
 def sink_file(db_path: Path) -> Path:
@@ -186,7 +187,27 @@ def seed_world(request: APIRequestContext, base_url: str, db_path: Path) -> Seed
         db_path, "SELECT MIN(id) FROM planned_transactions WHERE deleted_at IS NULL"
     )
     rule_id = _scalar(db_path, "SELECT MIN(id) FROM recurring_rules WHERE deleted_at IS NULL")
+    _post(
+        request,
+        f"{base_url}/goals",
+        {
+            "kind": "envelope",
+            "name": "Holiday",
+            "target_amount": "2000.00",
+            "currency": "PLN",
+            "deadline": "",
+            "color": "",
+            "note": "",
+        },
+    )
+    goal_id = _scalar(db_path, "SELECT id FROM goals WHERE name = 'Holiday'")
+    _post(
+        request,
+        f"{base_url}/goals/{goal_id}/allocate",
+        {"account_id": str(savings_id), "amount": "250.00", "op_date": d(-1)},
+    )
     return SeedIds(
+        goal_id=goal_id,
         account_id=account_id,
         savings_id=savings_id,
         expense_category_id=expense_id,

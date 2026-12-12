@@ -34,6 +34,11 @@
     },
     {
       "kind": "link",
+      "name": "Holiday",
+      "target": "/goals/{id}"
+    },
+    {
+      "kind": "link",
       "name": "Rising Dough",
       "target": "/today"
     },
@@ -291,6 +296,234 @@
       "skipped": "triggered by input or form event, not a click",
       "target": "/settings/password",
       "via": "change password"
+    }
+  ],
+  "/goals/{goal_id}": [
+    {
+      "kind": "button",
+      "name": "Help",
+      "target": "#help-menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ allocate ]",
+      "target": "/goals/{id}/allocate"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "archive",
+      "target": "/goals/{id}/archive"
+    },
+    {
+      "kind": "hx-get",
+      "name": "edit",
+      "target": "/goals/{id}/edit"
+    },
+    {
+      "kind": "hx-get",
+      "name": "release",
+      "target": "/goals/{id}/release"
+    },
+    {
+      "kind": "link",
+      "name": "Rising Dough",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "accounts",
+      "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "ledger",
+      "target": "/ledger"
+    },
+    {
+      "kind": "link",
+      "name": "plan",
+      "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "settings",
+      "target": "/settings"
+    },
+    {
+      "kind": "link",
+      "name": "skip to content",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "#main"
+    },
+    {
+      "kind": "link",
+      "name": "today",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "\u2190 goals",
+      "target": "/plan?tab=goals"
+    },
+    {
+      "kind": "popover",
+      "name": "Row menu {day} Savings",
+      "target": "#goal-alloc-menu-1"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "sign out",
+      "skipped": "ends the crawler's own session",
+      "target": "/auth/logout"
+    },
+    {
+      "kind": "hx-get",
+      "name": "edit",
+      "target": "/goals/allocations/{id}/edit",
+      "via": "Row menu {day} Savings"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "delete",
+      "target": "/goals/allocations/{id}/delete",
+      "via": "Row menu {day} Savings"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "[ allocate ]"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "[ allocate ]"
+    },
+    {
+      "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/allocate",
+      "via": "[ allocate ]"
+    },
+    {
+      "kind": "hx-get",
+      "name": "choose an account Checking \u00b7 3,945.50 PLN free Savings \u00b7 4,7...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/allocate",
+      "via": "[ allocate ]"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "allocate \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 from ac...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/allocate",
+      "via": "[ allocate ]"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ allocate ]",
+      "target": "/goals/{id}/allocate",
+      "via": "[ allocate ]"
+    },
+    {
+      "kind": "button",
+      "name": "keep it",
+      "target": "",
+      "via": "archive"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "Set this goal down? Archiving releases 250.00 PLN back to fr...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/archive",
+      "via": "archive"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "archive and release",
+      "target": "/goals/{id}/archive",
+      "via": "archive"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "edit"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "edit"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "edit \u00b7 Holiday kind envelope \u00b7 fixed once money is set aside...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}",
+      "via": "edit"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ save ]",
+      "target": "/goals/{id}",
+      "via": "edit"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "release"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "release"
+    },
+    {
+      "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/release",
+      "via": "release"
+    },
+    {
+      "kind": "hx-get",
+      "name": "choose an account Savings \u00b7 250.00 PLN held",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/release",
+      "via": "release"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "release \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 back to ...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals/{id}/release",
+      "via": "release"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ release ]",
+      "target": "/goals/{id}/release",
+      "via": "release"
     }
   ],
   "/ledger": [
@@ -1186,12 +1419,7 @@
     },
     {
       "kind": "hx-get",
-      "name": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba...",
-      "target": "/goals/new"
-    },
-    {
-      "kind": "hx-get",
-      "name": "NET WORTH 100,000 by {month} Track everything you own minus...",
+      "name": "+ new goal",
       "target": "/goals/new"
     },
     {
@@ -1200,9 +1428,9 @@
       "target": "/add?when=happened&dialog={n}"
     },
     {
-      "kind": "hx-get",
-      "name": "[ new goal ]",
-      "target": "/goals/new"
+      "kind": "link",
+      "name": "Holiday envelope \u00b7 no deadline",
+      "target": "/goals/{id}"
     },
     {
       "kind": "link",
@@ -1271,6 +1499,11 @@
       "target": "/plan?tab=year"
     },
     {
+      "kind": "popover",
+      "name": "Holiday menu",
+      "target": "#goal-menu-1"
+    },
+    {
       "destructive": true,
       "kind": "submit",
       "name": "sign out",
@@ -1281,13 +1514,13 @@
       "kind": "button",
       "name": "Close",
       "target": "",
-      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+      "via": "+ new goal"
     },
     {
       "kind": "button",
       "name": "cancel",
       "target": "",
-      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+      "via": "+ new goal"
     },
     {
       "destructive": true,
@@ -1295,68 +1528,58 @@
       "name": "new goal kind envelope Set aside part of an account's balanc...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals",
-      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+      "via": "+ new goal"
     },
     {
       "destructive": true,
       "kind": "submit",
       "name": "[ create goal ]",
       "target": "/goals",
-      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+      "via": "+ new goal"
     },
     {
-      "kind": "button",
-      "name": "Close",
+      "kind": "hx-get",
+      "name": "allocate",
+      "target": "/goals/{id}/allocate",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "archive",
+      "target": "/goals/{id}/archive",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "delete",
+      "target": "/goals/{id}/delete",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "edit",
+      "target": "/goals/{id}/edit",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "release",
+      "target": "/goals/{id}/release",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "menuitem",
+      "name": "move down",
+      "skipped": "disabled",
       "target": "",
-      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
+      "via": "Holiday menu"
     },
     {
-      "kind": "button",
-      "name": "cancel",
+      "kind": "menuitem",
+      "name": "move up",
+      "skipped": "disabled",
       "target": "",
-      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "new goal kind envelope Set aside part of an account's balanc...",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/goals",
-      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "[ create goal ]",
-      "target": "/goals",
-      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
-    },
-    {
-      "kind": "button",
-      "name": "Close",
-      "target": "",
-      "via": "[ new goal ]"
-    },
-    {
-      "kind": "button",
-      "name": "cancel",
-      "target": "",
-      "via": "[ new goal ]"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "new goal kind envelope Set aside part of an account's balanc...",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/goals",
-      "via": "[ new goal ]"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "[ create goal ]",
-      "target": "/goals",
-      "via": "[ new goal ]"
+      "via": "Holiday menu"
     }
   ],
   "/plan?tab=year": [
@@ -2283,11 +2506,6 @@
     },
     {
       "kind": "hx-get",
-      "name": "[ new goal ]",
-      "target": "/goals/new"
-    },
-    {
-      "kind": "hx-get",
       "name": "all",
       "target": "/today/upcoming?window=all"
     },
@@ -2315,6 +2533,11 @@
     },
     {
       "kind": "link",
+      "name": "Holiday \u2588\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 12% \u2192 sep 2028",
+      "target": "/goals/{id}"
+    },
+    {
+      "kind": "link",
       "name": "Rising Dough",
       "target": "/today"
     },
@@ -2322,6 +2545,11 @@
       "kind": "link",
       "name": "accounts",
       "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "all 1 \u2192",
+      "target": "/plan?tab=goals"
     },
     {
       "kind": "link",
@@ -2408,33 +2636,6 @@
       "name": "skip",
       "target": "/recurring/{id}/skip-next?occurrence_date={date}",
       "via": "Row menu"
-    },
-    {
-      "kind": "button",
-      "name": "Close",
-      "target": "",
-      "via": "[ new goal ]"
-    },
-    {
-      "kind": "button",
-      "name": "cancel",
-      "target": "",
-      "via": "[ new goal ]"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "new goal kind envelope Set aside part of an account's balanc...",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/goals",
-      "via": "[ new goal ]"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "[ create goal ]",
-      "target": "/goals",
-      "via": "[ new goal ]"
     },
     {
       "kind": "hx-get",
