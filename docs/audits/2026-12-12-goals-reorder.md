@@ -44,3 +44,7 @@ SUGGESTIONS:
   - The handle's round focus ring overlaps the lifted row's inset outline at the left edge (lifted-kbd-1440-light.png); outline-offset 0, or a ring inside the row, would read cleaner.
   - `outline: 2px` could use `--border-width-strong` as the system's own borders do (goals.css:81).
 VERDICT: RETURN
+
+## Round 2 (fixes after the UI review)
+- Focus after a drop: the handle is refocused when the `#main` reload settles (`htmx:afterSettle`, target `main`); the e2e test asserts the focused element is the dropped goal handle. That assertion could not be run locally (e2e budget spent); CI runs it.
+- Lifted row: fill `--color-ground`, outline `--color-ink` at `--border-width-strong`, visible in dark and distinct from the hover fill. UI review round 2 is left for the ui-reviewer.

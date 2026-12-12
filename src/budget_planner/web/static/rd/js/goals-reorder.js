@@ -7,6 +7,7 @@ const LIFTED = "rd-goal-row--lifted";
 const SPACE = " ";
 
 let lifted = null; // { row, list, before: [rows], pointer: bool }
+let focusAfter = null; // goal id whose handle gets focus once the #main reload settles
 let busy = false; // true while a row is re-inserted (the browser blurs the handle)
 
 const rowsOf = (list) => Array.from(list.children).filter((el) => el.matches("li[data-goal-id]"));
@@ -46,12 +47,7 @@ function drop() {
   release();
   lifted = null;
   if (same) return;
-  const goalId = row.dataset.goalId;
-  document.body.addEventListener(
-    "htmx:afterSettle",
-    () => document.querySelector(`li[data-goal-id="${goalId}"] .rd-goal-row__handle`)?.focus(),
-    { once: true },
-  );
+  focusAfter = row.dataset.goalId;
   window.htmx.ajax("POST", "/goals/order", {
     target: list,
     swap: "none",
@@ -137,6 +133,13 @@ document.addEventListener("pointermove", (event) => {
 
 document.addEventListener("pointerup", () => {
   if (lifted?.pointer) drop();
+});
+
+// The today-stale reload replaces #main (and the rows); put focus back on the dropped goal's handle.
+document.addEventListener("htmx:afterSettle", (event) => {
+  if (focusAfter === null || event.detail.target?.id !== "main") return;
+  document.querySelector(`li[data-goal-id="${focusAfter}"] .rd-goal-row__handle`)?.focus();
+  focusAfter = null;
 });
 
 document.addEventListener("pointercancel", () => {

@@ -148,8 +148,8 @@
 
 /* Reorder (T-GS27): the row being moved, by pointer or keyboard */
 .rd-goal-row--lifted {
-  background: var(--color-raised);
-  outline: 2px solid var(--color-ink-deep);
+  background: var(--color-ground);
+  outline: var(--border-width-strong) solid var(--color-ink);
   outline-offset: -2px;
 }
 

@@ -88,6 +88,9 @@ def test_keyboard_reorder_posts_once_and_persists(
     assert _stored_order(db_path) == expected
     assert len(posts) == 1
 
+    # focus returns to the dropped goal's handle after the #main reload
+    expect(to_playwright(page, goals.reorder_handle("Vacation"))).to_be_focused()
+
     page.reload()
     assert _shown_order(page) == expected
     assert len(posts) == 1
