@@ -121,7 +121,17 @@ def test_main_writes_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     out = tmp_path / "dashboard.json"
     assert col.main(["--out", str(out)]) == 0
     data = json.loads(out.read_text())
-    assert set(data) == {"generated_at", "milestones", "counts", "waiting"}
+    assert set(data) == {
+        "generated_at",
+        "milestones",
+        "counts",
+        "waiting",
+        "release",
+        "prs",
+        "stuck",
+        "health",
+        "guard_debt",
+    }
     assert set(data["counts"]["items"]) == set(totals)
     assert all(v["count"] == 7 for v in data["counts"]["items"].values())
     assert len(data["milestones"]["items"]) == 3
