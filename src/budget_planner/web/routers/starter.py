@@ -18,6 +18,7 @@ from budget_planner.domain.errors import NotFoundError
 from budget_planner.services import starter as starter_svc
 from budget_planner.web.deps import current_user_id, get_db, get_today
 from budget_planner.web.errors import not_found_response
+from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.params import parse_date
 from budget_planner.web.starter_view import control_response, parse_checkin_day
 
@@ -34,7 +35,7 @@ def create_checkin(
     today: date = Depends(get_today),
 ) -> Response:
     control = starter_svc.check_in(conn, user_id, parse_checkin_day(day), today)
-    return control_response(request, control, mutated=True)
+    return control_response(request, control, mutated=True, focus="undo")
 
 
 @router.post("/starter/checkins/{day}/delete")
@@ -50,8 +51,10 @@ def undo_checkin(
     try:
         control = starter_svc.undo_check_in(conn, user_id, parsed, today)
     except NotFoundError:
-        return not_found_response(request, "check-in", parsed.isoformat())
-    return control_response(request, control, mutated=True, focus_open=True)
+        gone = not_found_response(request, "check-in", parsed.isoformat())
+        trigger(gone, Event.STARTER_CHANGED)  # the control refetches and drops the stale undo
+        return gone
+    return control_response(request, control, mutated=True, focus="open")
 
 
 @router.get("/starter/checkins/control", response_class=HTMLResponse)

@@ -23,11 +23,11 @@ def parse_checkin_day(value: str | None) -> date:
 
 
 def control_response(
-    request: Request, control: CheckinControl, *, mutated: bool, focus_open: bool = False
+    request: Request, control: CheckinControl, *, mutated: bool, focus: str = ""
 ) -> HTMLResponse:
     """The check-in control fragment; a mutation also sends ``starter-changed`` (never a toast)."""
     response = render(
-        request, "fragments/starter/checkin-control.html", control=control, focus_open=focus_open
+        request, "fragments/starter/checkin-control.html", control=control, focus=focus
     )
     if mutated:
         trigger(response, Event.STARTER_CHANGED)

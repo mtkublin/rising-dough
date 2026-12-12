@@ -80,6 +80,7 @@ def test_check_in_today_stores_one_row_audits_it_and_shows_covered_with_undo(
     assert _triggers(r) == {"starter-changed": True}
     assert _html.exists(r.text, COVERED_TODAY)
     assert _html.exists(r.text, UNDO_TODAY)
+    assert _html.resolve_one(r.text, UNDO_TODAY).has_attr("autofocus")
     assert not _html.exists(r.text, OPEN_TODAY)
     assert _rows(db) == [(today.isoformat(), False)]
     assert audit_ops(_migrated, "starter_checkin") == [("create", 1)]
@@ -108,7 +109,8 @@ def test_check_in_an_earlier_day_keeps_today_open_and_offers_undo_for_that_day(
     assert r.status_code == 200
     assert _html.exists(r.text, OPEN_TODAY)
     assert _html.exists(r.text, role("status", f"✓ {weekday}'s covered"))
-    assert _html.exists(r.text, role("button", f"Undo {weekday}'s check-in"))
+    undo = _html.resolve_one(r.text, role("button", f"Undo {weekday}'s check-in"))
+    assert undo.has_attr("autofocus")
     assert _rows(db) == [(earlier.isoformat(), False)]
 
 
@@ -184,6 +186,7 @@ def test_undo_of_a_ledger_covered_day_is_404_and_changes_nothing(
     _ledger_entry(db, today)
     r = client.post(f"/starter/checkins/{today.isoformat()}/delete", headers=HX)
     assert r.status_code == 404
+    assert _triggers(r) == {"starter-changed": True}
     assert _rows(db) == []
     assert audit_ops(_migrated, "starter_checkin") == []
     other = client.post(f"/starter/checkins/{(today - timedelta(days=9)).isoformat()}/delete")
@@ -239,3 +242,19 @@ def test_posts_without_a_csrf_token_are_403_and_change_nothing(
     assert raw_client.post(f"/starter/checkins/{today}/delete").status_code == 403
     assert _rows(db) == []
     assert audit_ops(_migrated, "starter_checkin") == []
+
+
+@covers("POST /starter/checkins/{day}/delete")
+def test_stale_undo_404_makes_the_control_refetch_without_the_gone_check_in(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    earlier = _today(_migrated) - timedelta(days=2)
+    client.post("/starter/checkins", data={"day": earlier.isoformat()}, headers=HX)
+    client.post(f"/starter/checkins/{earlier.isoformat()}/delete", headers=HX)
+    stale = client.post(f"/starter/checkins/{earlier.isoformat()}/delete", headers=HX)
+    assert (stale.status_code, _triggers(stale)) == (404, {"starter-changed": True})
+    refetched = client.get(f"/starter/checkins/control?acted={earlier.isoformat()}", headers=HX)
+    assert _html.exists(refetched.text, OPEN_TODAY)
+    assert not _html.exists(
+        refetched.text, role("button", name=f"Undo {_weekday(earlier)}'s check-in")
+    )

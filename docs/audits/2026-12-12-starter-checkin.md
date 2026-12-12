@@ -15,9 +15,9 @@ Each of the 9 states x 3 viewports x 2 themes: horizontalScroll=false, overflowi
 Step 3b:
 - `#starter-checkin` matches exactly 1 element before and after every swap (`hx-target="this"`, outerHTML); duplicate ids 0 after each swap.
 - Rendered values equal the service: weekday in "nothing on <weekday>?" and "✓ <weekday>'s covered" equal `starter.checkin_control` on the same DB; stored rows: 1 after check-in, 0 after undo (soft delete).
-- After undo `document.activeElement` is the open button (autofocus).
+- After undo `activeElement` is the open button; after a check-in the new `undo` carries `autofocus` (contract-tested; browser re-run pending, see fix commit).
 - `starter-changed` refetch keeps the earlier day (`?acted=`), the control stays "covered".
-- Failing saves are visible: 422 shows the flash "day must be a date like 2026-01-31" / "A check-in cannot be in the future."; 404 shows "Check-in not found"; the control is not left looking saved.
+- Failing saves are visible: 422 shows the flash "day must be a date like 2026-01-31" / "A check-in cannot be in the future."; 404 shows "Check-in not found" and sends `starter-changed` so the control refetches without the gone check-in (contract-tested); the control is not left looking saved.
 - No arithmetic, `float`, `set` or literals in the template; dates go through `date_fmt`. No money on this fragment.
 - `HX-Trigger` `starter-changed` is emitted by the mutations and listened to by the fragment itself.
 - Screenshots checked (scratchpad `shots/`, 108 full-page and element PNGs): control fits at 375 in both themes, error flash visible above the control, states distinct. Unstyled by design until T-GS17.

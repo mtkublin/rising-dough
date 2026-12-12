@@ -1,5 +1,5 @@
 {# fragments/starter/checkin-control.html: the Today check-in line (S1.3, design spec starter-checkin-undo).
-   Context: control (CheckinControl), focus_open (undo just ran: focus the open button).
+   Context: control (CheckinControl), focus ("open" after an undo, "undo" after a check-in: the swapped-out button's focus moves on).
    States: open (button + "nothing on <weekday>?"), covered today (pill + undo only for a manual check-in),
    earlier day covered (open button + "covered" + undo). Components: rd-levi__check, rd-levi__done, rd-btn. #}
 <div class="rd-levi__check"
@@ -14,6 +14,7 @@
       <button type="button"
               class="rd-btn rd-btn--link"
               hx-post="/starter/checkins/{{ control.today|date_fmt }}/delete"
+              {% if focus == "undo" %}autofocus{% endif %}
               aria-label="Undo today's check-in">undo</button>
     {% endif %}
   {% else %}
@@ -22,12 +23,13 @@
             name="day"
             value="{{ control.today|date_fmt }}"
             hx-post="/starter/checkins"
-            {% if focus_open %}autofocus{% endif %}>[ nothing to log today ]</button>
+            {% if focus == "open" %}autofocus{% endif %}>[ nothing to log today ]</button>
     {% if control.earlier %}
       <span class="rd-muted" role="status">✓ {{ control.earlier_weekday }}'s covered</span>
       <button type="button"
               class="rd-btn rd-btn--link"
               hx-post="/starter/checkins/{{ control.earlier|date_fmt }}/delete"
+              {% if focus == "undo" %}autofocus{% endif %}
               aria-label="Undo {{ control.earlier_weekday }}'s check-in">undo</button>
     {% else %}
       <button type="button"
