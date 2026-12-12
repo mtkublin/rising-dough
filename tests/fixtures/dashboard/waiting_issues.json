@@ -1,0 +1,7 @@
+[
+  {"number": 700, "title": "T-X01 Later", "url": "https://github.com/mtkublin/rising-dough/issues/700", "body": "### Links\n\nNot before: 2027-03-01\n"},
+  {"number": 650, "title": "T-X02 Due", "url": "https://github.com/mtkublin/rising-dough/issues/650", "body": "### Links\n\nNot before: 2027-01-09\n"},
+  {"number": 660, "title": "T-X03 Event", "url": "https://github.com/mtkublin/rising-dough/issues/660", "body": "Waits for: operator decision\n"},
+  {"number": 670, "title": "T-X04 Release", "url": "https://github.com/mtkublin/rising-dough/issues/670", "body": "Not before: next release after v3.7.1\n"},
+  {"number": 680, "title": "T-X05 No line", "url": "https://github.com/mtkublin/rising-dough/issues/680", "body": "nothing\n"}
+]

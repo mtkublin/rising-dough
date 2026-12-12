@@ -1,0 +1,42 @@
+# Dashboard queries (GitHub issue search syntax; labels per docs/reference/issue-taxonomy.md).
+# One stable key per count: collect.py builds each search URL from `query`; README badges reuse them.
+
+[milestones]
+label = "Open milestones"
+query = "is:issue is:open type:Feature"
+
+[waiting]
+label = "Waiting issues"
+query = "is:issue is:open label:waiting"
+
+[counts.ideation_features]
+label = "Ideation Features"
+query = "is:issue is:open type:Feature label:ideation"
+
+[counts.planned_features]
+label = "Planned Features"
+query = "is:issue is:open type:Feature label:planned"
+
+[counts.triage_features]
+label = "Features to triage"
+query = "is:issue is:open type:Feature label:needs-triage"
+
+[counts.triage_bugs]
+label = "Bugs to triage"
+query = "is:issue is:open type:Bug label:needs-triage"
+
+[counts.open_tasks]
+label = "Open Tasks"
+query = "is:issue is:open type:Task"
+
+[counts.open_bugs]
+label = "Open Bugs"
+query = "is:issue is:open type:Bug"
+
+[counts.operator]
+label = "Operator actions"
+query = "is:issue is:open label:operator"
+
+[counts.maintenance]
+label = "Maintenance"
+query = "is:issue is:open label:plan:maintenance"
