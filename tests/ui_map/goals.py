@@ -64,7 +64,7 @@ release_dialog = role("dialog", "release")
 back_to_account = label("back to account", exact=True).inside(release_dialog)
 release_amount = label("amount").inside(release_dialog)
 release_submit = role("button", "release").inside(release_dialog)
-archive_dialog = role("dialog", "archive")
+archive_dialog = role("alertdialog")  # "Set this goal down?" or "Archive <goal>?"
 archive_confirm = role("button", "archive").inside(archive_dialog)
 
 # --- bakery shelf (goals tab) ---
