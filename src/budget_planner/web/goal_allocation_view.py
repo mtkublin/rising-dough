@@ -212,6 +212,60 @@ def _preview_account(conn: sqlite3.Connection, user_id: int, account_id: str) ->
     return None if account.is_liability else account
 
 
+def preview_line(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    account: Account | None,
+    amount: str,
+    *,
+    today: date,
+    settings: Settings,
+    release: bool = False,
+) -> ResultLine | None:
+    """The result line for an account and a raw amount; none until both parse."""
+    minor = parse_amount_minor(amount, account.currency) if account else None
+    if account is None or not minor:
+        return None
+    preview = goal_allocations.preview_allocation(
+        conn,
+        user_id,
+        goal_id,
+        account.id,
+        -minor if release else minor,
+        settings=settings,
+        today=today,
+    )
+    return result_line(conn, preview, settings=settings, today=today, release=release)
+
+
+def result_line_for_values(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    values: dict[str, str],
+    *,
+    today: date,
+    settings: Settings,
+    release: bool,
+) -> ResultLine | None:
+    """The result line of a dialog (re)rendered with ``values`` (quick fix, 422)."""
+    try:
+        account = _preview_account(conn, user_id, values.get("account_id", ""))
+    except NotFoundError:
+        return None
+    return preview_line(
+        conn,
+        user_id,
+        goal_id,
+        account,
+        values.get("amount", ""),
+        today=today,
+        settings=settings,
+        release=release,
+    )
+
+
 def preview_response(
     request: Request,
     conn: sqlite3.Connection,
@@ -226,20 +280,10 @@ def preview_response(
 ) -> Response:
     """The live result line of the allocate or release dialog; empty until both inputs parse."""
     account = _preview_account(conn, user_id, account_id)
-    minor = parse_amount_minor(amount, account.currency) if account else None
-    line = None
-    if account is not None and minor:
-        preview = goal_allocations.preview_allocation(
-            conn,
-            user_id,
-            goal_id,
-            account.id,
-            -minor if release else minor,
-            settings=settings,
-            today=today,
-        )
-        line = result_line(conn, preview, settings=settings, today=today, release=release)
-    else:
+    line = preview_line(
+        conn, user_id, goal_id, account, amount, today=today, settings=settings, release=release
+    )
+    if line is None:
         owned_goal(conn, user_id, goal_id)
     unit = account.currency if account is not None else ""
     return render_context(request, ALLOCATION_RESULT, {"line": line, "unit": unit})

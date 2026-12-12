@@ -1592,4 +1592,9 @@
   #allocation-form .rd-gfields > .rd-gfield {
     flex: 1 1 100%;
   }
+
+  /* the goal line is a disabled select, which cannot wrap: ellipsis at the edge, the full text is its title */
+  #allocation-form #field-goal {
+    text-overflow: ellipsis;
+  }
 }

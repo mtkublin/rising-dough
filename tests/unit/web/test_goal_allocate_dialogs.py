@@ -412,3 +412,45 @@ def test_release_live_line_shows_the_goal_and_the_account_after(
     assert "\u2192" not in _html.page_text(empty.text)
     missing = client.get(f"/goals/{seeded['vacation']}/release?account_id=999&amount=1", headers=HX)
     assert missing.status_code == 404
+
+
+def test_quick_fix_reopen_shows_the_result_line_for_the_filled_amount(
+    client: TestClient, seeded: _Seed
+) -> None:
+    r = client.get(
+        f"/goals/{seeded['laptop']}/allocate?account_id={seeded['mbank']}&use=3%2C800.00",
+        headers=HX,
+    )
+    assert _html.text_of(r.text, RESULT).startswith(
+        "→ New laptop becomes 5,000.00 of 6,000.00 · 0.00 stays free"
+    )
+
+
+def test_422_rerender_shows_the_result_line_of_the_over_limit_amount(
+    client: TestClient, seeded: _Seed
+) -> None:
+    r = client.post(
+        f"/goals/{seeded['laptop']}/allocate",
+        data={"account_id": str(seeded["mbank"]), "amount": "10,000.00", "op_date": "2026-11-21"},
+        headers=HX,
+    )
+    assert r.status_code == 422
+    assert _html.text_of(r.text, RESULT).startswith(
+        "→ New laptop becomes 11,200.00 of 6,000.00, goal reached · more than is free"
+    )
+
+
+def test_amount_label_has_no_unit_until_an_account_is_chosen(
+    client: TestClient, seeded: _Seed
+) -> None:
+    r = client.get(f"/goals/{seeded['laptop']}/allocate", headers=HX)
+    assert _html.text_of(r.text, by_id("allocation-unit")) == ""
+    assert _html.text_of(r.text, by_id("allocation-result")) == ""
+
+
+def test_release_preselects_the_only_account_that_holds_money(
+    client: TestClient, seeded: _Seed
+) -> None:
+    r = client.get(f"/goals/{seeded['vacation']}/release", headers=HX)
+    assert _form(r.text)["account_id"] == str(seeded["mbank"])
+    assert _html.text_of(r.text, by_id("allocation-unit")) == "· PLN"

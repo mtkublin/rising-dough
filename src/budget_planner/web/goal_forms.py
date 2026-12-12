@@ -574,6 +574,8 @@ def _allocation_context(
     if detail is None:
         raise NotFoundError("goal", goal_id)
     limits = _limits(conn, user_id, detail, release=release)
+    if release and parsed is None and not values.get("account_id") and len(limits) == 1:
+        values = {**values, "account_id": str(limits[0][0].id)}
     quick = (
         view.quick_fix(
             detail,
@@ -587,7 +589,10 @@ def _allocation_context(
         else None
     )
     fields = view.dialog_fields(detail, limits, release=release, values=values, quick=quick)
-    return {"detail": detail, "goal_id": goal_id, **fields}
+    line = view.result_line_for_values(
+        conn, user_id, goal_id, values, today=today, settings=settings, release=release
+    )
+    return {"detail": detail, "goal_id": goal_id, "line": line, **fields}
 
 
 def allocation_dialog(

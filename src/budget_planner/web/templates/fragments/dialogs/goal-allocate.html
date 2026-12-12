@@ -22,7 +22,10 @@
   <div class="rd-gfield">
     <label class="rd-gfield__label" for="field-goal">goal</label>
     <span class="rd-gfield__control">
-      <select id="field-goal" disabled>
+      <select id="field-goal"
+              disabled
+              title="{{ goal_label }}"
+              aria-label="goal: {{ goal_label }}">
         <option>{{ goal_label }}</option>
       </select>
     </span>
@@ -51,7 +54,8 @@
   </div>
   <div class="rd-gfields">
     <div class="rd-gfield rd-gfield__right{% if errors.amount|default(none) %} rd-gfield--invalid{% endif %}">
-      <label class="rd-gfield__label" for="field-amount">amount<span id="allocation-unit"> · {{ unit }}</span></label>
+      <label class="rd-gfield__label"
+             for="field-amount">amount<span id="allocation-unit">{% if unit %} · {{ unit }}{% endif %}</span></label>
       <span class="rd-gfield__control">
         <input id="field-amount"
                name="amount"
@@ -93,5 +97,5 @@
               hx-swap="innerHTML">{{ quick.label }}</button>
     </div>
   {% endif %}
-  <p class="rd-body" id="allocation-result" aria-live="polite"></p>
+  <p class="rd-body" id="allocation-result" aria-live="polite">{% include "fragments/goals/allocation-line.html" %}</p>
 {% endcall %}

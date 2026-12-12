@@ -1,0 +1,3 @@
+{# fragment: goals/allocation-line (T-GS06f). The text of the allocate dialog's result line; shared by the dialog render and the live swap.
+   Context: line (web.goal_allocation_view.ResultLine or none). #}
+{% if line %}→ {{ line.becomes }}{% if line.detail %} <span class="rd-muted">· {{ line.detail|join(" · ") }}</span>{% endif %}{% endif %}
