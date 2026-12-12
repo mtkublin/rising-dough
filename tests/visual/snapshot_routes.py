@@ -103,7 +103,7 @@ GOALS: Final = (
     SnapshotCase("goal-detail-networth", GOAL_NET_WORTH),
     SnapshotCase("goal-allocate", GOALS_TAB, dialog_url=GOAL_ALLOCATE),
     SnapshotCase(
-        "accounts-over-allocated", SURFACE_ROUTES["accounts"], modifiers=("goals-over-allocated",)
+        "accounts-over-allocated", SURFACE_ROUTES["accounts"], modifiers=("over-allocated",)
     ),
 )
 _REPORTS: Final = "/settings/feedback"
