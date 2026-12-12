@@ -18,6 +18,7 @@ from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.domain.shelf import loaf_shape
 from budget_planner.repositories import accounts as accounts_repo, goals as goals_repo
+from budget_planner.services import shelf as shelf_svc
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX
 from tests.ui_map import _html
@@ -205,3 +206,12 @@ def test_first_reach_bakes_a_loaf_once_with_the_loaf_baked_toast(
     with clock.frozen(later.astimezone(UTC)):
         settled = _html.resolve_one(_tab(client), BAKED)
     assert NEW_CLASS not in settled["class"]
+
+
+def test_new_loaf_window_boundary_is_exact(db: sqlite3.Connection) -> None:
+    now = datetime(2026, 12, 12, 12, 0, 0, tzinfo=UTC)
+    for seconds in (9, 10, 11):
+        at = (now - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        _goal(db, f"Loaf {seconds}", reached=at)
+    flags = {loaf.name: loaf.is_new for loaf in shelf_svc.shelf(db, 1, now=now, tz="Europe/Warsaw")}
+    assert flags == {"Loaf 9": True, "Loaf 10": False, "Loaf 11": False}
