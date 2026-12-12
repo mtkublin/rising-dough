@@ -44,6 +44,10 @@ Source: canvas board `Ref-copy` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQ
 | earlier day | nothing on monday? |
 | done | ✓ today's covered · Last fed: checked in, just now. |
 | done by logging | ✓ today's covered · Logged, Levi's fed. |
+| undo control | undo |
+| undo, accessible name (today) | Undo today's check-in |
+| undo, accessible name (earlier day) | Undo monday's check-in (weekday of the day, lower case) |
+| covered, earlier day | ✓ monday's covered |
 
 ## Milestones
 
