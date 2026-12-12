@@ -25,7 +25,7 @@ from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.domain.budgets import NewBudgetDefault, NewBudgetOneOffOverride, valid_month
 from budget_planner.services import (
-    budget_overrides as budget_overrides_service,
+    budget_baselines as budget_baselines_service,
     categories as categories_service,
     preferences as preferences_svc,
 )
@@ -126,7 +126,9 @@ def create_override(
     form = override_dialogs.OverrideForm(tier, month, year, amount, settings.base_currency, origin)
     if remove == "1":
         return override_dialogs.remove(request, conn, user_id, shown, form)
-    return override_dialogs.save(request, conn, user_id, shown, form)
+    return override_dialogs.save(
+        request, conn, user_id, shown, form, today=clock.today_local(settings)
+    )
 
 
 @router.get("")
@@ -151,8 +153,11 @@ def set_default(
     minor = non_negative_amount(amount, settings.base_currency)
     if minor is None:
         return Response(status_code=422, content="invalid amount")
-    budget_overrides_service.set_default(
-        conn, user_id, NewBudgetDefault(category_id=category_id, amount=minor)
+    budget_baselines_service.set_default_recording_baseline(
+        conn,
+        user_id,
+        NewBudgetDefault(category_id=category_id, amount=minor),
+        clock.today_local(settings),
     )
     resp = Response(content="ok", media_type=HTML_MEDIA_TYPE)
     trigger(resp, Event.BUDGET_STALE)
@@ -208,10 +213,11 @@ def set_one_off(
     minor = non_negative_amount(amount, settings.base_currency)
     if minor is None:
         return Response(status_code=422, content="invalid amount")
-    budget_overrides_service.set_one_off(
+    budget_baselines_service.set_year_cell_recording_baseline(
         conn,
         user_id,
         NewBudgetOneOffOverride(category_id=category_id, year=year, month=month, amount=minor),
+        clock.today_local(settings),
     )
     resp = Response(content="ok", media_type=HTML_MEDIA_TYPE)
     trigger(resp, Event.BUDGET_STALE)

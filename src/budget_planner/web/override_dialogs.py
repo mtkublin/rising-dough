@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, Response
@@ -64,6 +65,8 @@ def save(
     user_id: int,
     shown: plan_year_view.OverrideTarget,
     form: OverrideForm,
+    *,
+    today: date,
 ) -> Response:
     """Store the default, recurring or one-off amount, or answer 422 with the dialog again."""
     from_year = form.origin == override_forms.YEAR_ORIGIN
@@ -94,7 +97,7 @@ def save(
                 request, DIALOG_TEMPLATE, {"override": dialog}, {field: message}
             ),
         )
-    budget_rules.apply_override(conn, user_id, parsed.command)
+    budget_rules.apply_override(conn, user_id, parsed.command, today)
     return saved_response(
         request,
         None,

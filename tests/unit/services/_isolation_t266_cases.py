@@ -7,6 +7,7 @@ change the other user's rows.
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 import pytest
 
@@ -46,7 +47,10 @@ def _case_rules_rows(conn: sqlite3.Connection, world: World) -> None:
 @covers("budget_rules.apply_override")
 def _case_apply_override(conn: sqlite3.Connection, world: World) -> None:
     budget_rules.apply_override(
-        conn, OWNER_ID, NewBudgetDefault(category_id=world.owner.category_id, amount=777)
+        conn,
+        OWNER_ID,
+        NewBudgetDefault(category_id=world.owner.category_id, amount=777),
+        date(2026, 6, 15),
     )
     own = budget_overrides.get_default(conn, OWNER_ID, world.owner.category_id)
     assert own is not None
