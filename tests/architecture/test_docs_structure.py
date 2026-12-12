@@ -170,6 +170,11 @@ def docs_budget(budget: dict[str, Any]) -> int:
     )
     growth = budget.get("growth", {})
     for key, entry in growth.items():
+        assert isinstance(entry, dict), (
+            f'growth {key}: expected a table (T-XXNN = {{ words = N, reason = "..." }}), '
+            f"got {type(entry).__name__}; a top-level legacy key such as searchable_docs_words "
+            "appended after [growth] lands here, delete it and add a measured growth line"
+        )
         assert isinstance(entry.get("words"), int), f"growth {key}: words must be an integer"
         assert str(entry.get("reason", "")).strip(), f"growth {key}: a reason is required"
     return int(budget["searchable_docs_baseline"]) + sum(int(e["words"]) for e in growth.values())
@@ -352,6 +357,13 @@ def test_docs_budget_sums_growth_entries() -> None:
     assert str(exc.value).startswith(
         "unknown key(s) in docs_budget.toml: ['searchable_docs_words']: "
         "the old single-line format is gone, move your delta into a [growth] line"
+    )
+    with pytest.raises(AssertionError) as int_exc:
+        docs_budget({"searchable_docs_baseline": 1, "growth": {"searchable_docs_words": 67967}})
+    assert str(int_exc.value).startswith(
+        'growth searchable_docs_words: expected a table (T-XXNN = { words = N, reason = "..." }), '
+        "got int; a top-level legacy key such as searchable_docs_words appended after [growth] "
+        "lands here, delete it and add a measured growth line"
     )
     with pytest.raises(AssertionError, match="reason is required"):
         docs_budget({"searchable_docs_baseline": 1, "growth": {"T-C": {"words": 1, "reason": " "}}})
