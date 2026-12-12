@@ -201,3 +201,15 @@ try_again = role("link", "try again", exact=True)
 # --- Settings feedback, one report in the read-only dialog (T-FB24b) ---
 report_dialog_any = role("dialog")
 report_dialog_close = role("button", "Close", exact=True).inside(report_dialog_any)
+
+# --- starter card of Preferences (S1.9; handoff goals-starter pages/settings/preferences) ---
+starter_group = role("radiogroup")  # the shown / hidden switch (the handoff's group is "Levi")
+starter_form = by_id("starter-form")
+starter_name = label("name", exact=True).inside(starter_form)
+starter_status = by_id("starter-status")
+starter_name_error = by_id("starter-name-error")
+
+
+def starter_option(value: str) -> Locator:
+    """The shown / hidden option of the Starter card."""
+    return role("radio", value, exact=True).inside(starter_form)

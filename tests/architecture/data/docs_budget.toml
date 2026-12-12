@@ -143,5 +143,9 @@ claude_md_words = 2131
 # 2026-12-12 v3.7.0 pre-release audit drop: -5922 words (measured 66968), five 2026-12-11 audit records deleted (test_audit_records_current: they predate the v3.7.0 line); the 2026-12-12 goals records stay
 # 2026-12-12 T-GS-scribe: -10532 words (measured 56436), thirteen released 2026-12-12 goals audit records deleted (v3.7.1 shipped them)
 # 2026-12-12 T-GS17a: +280 words (measured 56716), starter-css audit record
+# 2026-12-12 T-MT76: +450 words (measured 57166), G32 kept-row list moved from frozen ADR-0130 to docs/reference/guards.md
+# 2026-12-12 T-GS19b: +226 words (measured 56942), settings-starter audit record with the UI review round +UI review (measured 56937); +49 words (measured 56986), round 3 notes +UI review (measured 56983); round 4 keyboard notes (measured 57047) +UI review (measured 57019)
+# 2026-12-12 T-MT76 merge: measured 57495 after merging T-GS19b and T-GS14c
 # 2026-12-12 T-GS15: +342 words (measured 57058), starter check-in audit record; +196 (measured 57254) UI review section; -11 (measured 57243) re-review
-searchable_docs_words = 57243
+# 2026-12-12 merge T-MT76 into T-GS15: measured 58048
+searchable_docs_words = 58048
