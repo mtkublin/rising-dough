@@ -332,3 +332,11 @@ def test_every_get_route_is_classified() -> None:
     known = set(PAGES) | set(NOT_PAGES)
     assert not (get_paths - known), f"unclassified GET routes: {sorted(get_paths - known)}"
     assert not (known - get_paths), f"classified but not in the app: {sorted(known - get_paths)}"
+
+
+def test_normalise_checkin_weekday() -> None:
+    """The Today check-in line names yesterday's weekday: it must not leak into the inventory."""
+    assert normalise_name("nothing on friday?") == "nothing on {weekday}?"
+    assert normalise_name("✓ monday's covered undo") == "✓ {weekday}'s covered undo"
+    assert normalise_name("Undo sunday's check-in") == "Undo {weekday}'s check-in"
+    assert normalise_name("Undo today's check-in") == "Undo today's check-in"

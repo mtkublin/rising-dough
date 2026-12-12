@@ -138,4 +138,23 @@
   .rd-starter .rd-starter__erode path, .rd-starter .rd-starter__lid path { opacity: 1 !important; }
   .rd-starter__swap { transition-duration: 0s; }
 }
+
+/* Today: the Levi card (T-GS17; handoff starter.css 74-79, 127-129), tokens only */
+.rd-levi { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+
+.rd-levi__text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+
+.rd-levi__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1-5) var(--space-3); }
+
+.rd-levi__state { font-size: var(--font-size-data); }
+
+.rd-levi__check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+.rd-levi__done { display: inline-flex; align-items: center; height: var(--size-control); padding: 0 var(--space-4-5); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-pill); font-size: var(--font-size-body); color: var(--color-now); align-self: flex-start; }
+
+@media (width < 48rem) {
+  .rd-levi { flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+  .rd-levi__text { flex: 1 1 200px; min-width: 0; }
+  .rd-levi__check .rd-btn { white-space: normal; height: auto; min-height: var(--size-control); padding: var(--space-2-5) var(--space-4-5); text-align: left; }
+}
 }

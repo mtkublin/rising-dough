@@ -565,6 +565,7 @@ class CheckinControl:
     earlier_weekday: str
     yesterday: date
     yesterday_weekday: str
+    name: str
 
 
 def _weekday(day: date) -> str:
@@ -589,6 +590,7 @@ def checkin_control(
         earlier_weekday=_weekday(earlier) if earlier is not None else "",
         yesterday=yesterday,
         yesterday_weekday=_weekday(yesterday),
+        name=preferences_svc.get_starter_name(conn, user_id),
     )
 
 
@@ -682,6 +684,19 @@ def badge(
         overview.has_unseen_feed,
         tuple(m.milestone for m in pending if not m.retro),
     )
+
+
+def overview(
+    conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
+) -> StarterOverview | None:
+    """The view for a read-only surface (Today); ``None`` while the starter is hidden (S1.9).
+
+    Writes nothing: milestones are synced by the badge request that every page loads. One call
+    per request: the web layer memoises it (``web.starter_view.request_overview``).
+    """
+    if not preferences_svc.get_show_starter(conn, user_id):
+        return None
+    return view(conn, user_id, _local_day(now, settings.display_timezone), settings)
 
 
 def drawer(

@@ -14,8 +14,10 @@ TEMPLATES = Path(__file__).resolve().parents[3] / "src/budget_planner/web/templa
 LINK = "rd/css/components/starter-motion.css"
 CLASSES = ("rd-starter--card", "rd-starter--compact")
 
-# fragment (relative to templates/) -> pages that include it, resolved by hand (none yet)
-FRAGMENT_HOSTS: dict[str, tuple[str, ...]] = {}
+# fragment (relative to templates/) -> pages that include it, resolved by hand
+FRAGMENT_HOSTS: dict[str, tuple[str, ...]] = {
+    "fragments/today/starter-card.html": ("pages/today/index.html",),
+}
 
 
 def _text(rel: str) -> str:
