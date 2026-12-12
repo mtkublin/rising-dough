@@ -62,7 +62,11 @@ def test_hidden_render_has_no_name_field_but_keeps_the_name(
 
 
 def test_renamed_starter_shows_the_new_name(client: TestClient, db: sqlite3.Connection) -> None:
-    saved = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": "Bob"})
+    saved = client.post(
+        STARTER_URL,
+        data={"show_starter": "on", "starter_name": "Bob"},
+        headers={"HX-Request": "true"},
+    )
     assert saved.status_code == 200
     body = _page(client)
     assert _name_value(body) == "Bob"
@@ -73,7 +77,9 @@ def test_renamed_starter_shows_the_new_name(client: TestClient, db: sqlite3.Conn
 def test_invalid_name_is_422_and_stored_value_unchanged(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    response = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": ""})
+    response = client.post(
+        STARTER_URL, data={"show_starter": "on", "starter_name": ""}, headers={"HX-Request": "true"}
+    )
     assert response.status_code == 422
     assert _html.text_of(response.text, settings.starter_name_error).startswith("▲ Name must be")
     assert svc.get_starter_name(db, 1) == "Levi"

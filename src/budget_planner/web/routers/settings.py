@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import get_args
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from budget_planner.config import Settings
 from budget_planner.services import preferences as preferences_svc, settings_drawer
@@ -29,7 +29,7 @@ from budget_planner.web.feedback_views import (
 from budget_planner.web.htmx import toast_payload, trigger
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
-from budget_planner.web.rendering import render_context
+from budget_planner.web.rendering import is_hx_request, render_context
 from budget_planner.web.settings_view import settings_page_context, starter_prefs_view
 
 _PAGES: Mapping[str, str] = MappingProxyType(
@@ -76,15 +76,25 @@ def save_starter_preferences(
     try:
         preferences_svc.set_starter_preferences(conn, user_id, show=show, name=starter_name)
     except preferences_svc.InvalidStarterNameError:
+        stored = preferences_svc.get_starter_name(conn, user_id)
+        if not is_hx_request(request):  # no JS (Enter without htmx): the full page, error in place
+            context = settings_drawer.drawer_context(conn, user_id, "prefs")
+            context.update(
+                show_starter=show,
+                starter_error=STARTER_NAME_ERROR,
+                starter_posted_name=starter_name,
+            )
+            return render_context(
+                request, _PAGES["prefs"], settings_page_context(context), status_code=422
+            )
         view = starter_prefs_view(
-            {
-                "show_starter": show,
-                "starter_name": preferences_svc.get_starter_name(conn, user_id),
-            },
+            {"show_starter": show, "starter_name": stored},
             STARTER_NAME_ERROR,
             posted_name=starter_name,
         )
         return render_context(request, STARTER_FORM_TEMPLATE, {"starter": view}, status_code=422)
+    if not is_hx_request(request):
+        return RedirectResponse(f"{SETTINGS_PATH}?tab=prefs", status_code=303)
     saved = starter_prefs_view(
         {
             "show_starter": preferences_svc.get_show_starter(conn, user_id),

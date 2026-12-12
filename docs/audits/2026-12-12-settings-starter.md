@@ -13,6 +13,8 @@ Each cell, states on / invalid (empty name) / saved toast / off: horizontalScrol
 
 Sequences re-checked at 1440 light after the fix (round 3): invalid then valid save leaves 0 error lines, no aria-invalid, toast `Starter saved`; hide removes the name row, show restores it; 1 `#starter-form` throughout.
 
+Keyboard (round 4, 1440 light and 375 dark): Enter in the name field saves in place (toast `Starter saved`, no navigation); two arrow presses toggle hidden then shown with focus kept on the radio (stable ids `starter-show-on/off`) and the name row removed then restored. Without JS, Enter posts normally: 303 to the page, or the full page with the error on a bad name.
+
 Findings: none.
 
 ## UI review

@@ -6,7 +6,7 @@
       method="post"
       action="{{ starter.action }}"
       hx-post="{{ starter.action }}"
-      hx-trigger="change"
+      hx-trigger="change, submit"
       hx-target="this"
       hx-swap="outerHTML">
   <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
@@ -20,11 +20,13 @@
          aria-labelledby="starter-label">
       <label class="rd-segmented__option">
       <input type="radio"
+             id="starter-show-on"
              name="show_starter"
              value="on"
              {% if starter.shown %}checked{% endif %}>shown</label>
       <label class="rd-segmented__option">
       <input type="radio"
+             id="starter-show-off"
              name="show_starter"
              value="off"
              {% if not starter.shown %}checked{% endif %}>hidden</label>

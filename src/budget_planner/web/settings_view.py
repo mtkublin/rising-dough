@@ -271,8 +271,11 @@ def settings_page_context(raw: Mapping[str, object]) -> dict[str, object]:
             c.color for c in categories if isinstance(c, Category)
         )
     starter_error = context.get("starter_error")
+    posted = context.get("starter_posted_name")
     context["starter"] = starter_prefs_view(
-        context, starter_error if isinstance(starter_error, str) else None
+        context,
+        starter_error if isinstance(starter_error, str) else None,
+        posted_name=posted if isinstance(posted, str) else None,
     )
     rates = context.get("fx_rates")
     if isinstance(rates, list):
