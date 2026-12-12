@@ -14,13 +14,12 @@ Each cell, states on / invalid (empty name) / saved toast / off: horizontalScrol
 Findings: none.
 
 ## UI review
-Superseded by the re-audit above, re-review pending (verdict below is the first round).
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/settings/preferences--starter-off.html,docs/design/goals-starter/pages/settings/preferences.html
 CHECK-UI: PASS
-ROUTES: /settings?tab=prefs[on, invalid, saved, off] x 1440/1024/375 x light/dark
+ROUTES: /settings?tab=prefs[on, invalid, saved, off] x 1440/1024/375 x light/dark (368a399c)
 FINDINGS:
-  - RETURN UX invalid @ all: 422 is muted `starter_name:` text, no ▲ or aria-invalid; want 422 form fragment with rd-field__error (settings.py:75)
-  - RETURN UX saved @ all: `ok`; want a "saved" toast (settings.py:76)
-  - RETURN handoff on @ all: note and name rows not laid out as drawn, undeclared (preferences.html:52-85)
-SUGGESTIONS: none
+  - closed: 422 ▲ field error, toast, handoff layout
+  - RETURN UX saved @ all: after a 422, a valid save keeps the ▲ error and aria-invalid beside the toast (HX-Reswap none); answer 200 with the clean form (saved__1440__light.png, settings.py:90)
+  - RETURN copy saved: "starter saved"; toasts are sentence case ("Snapshot saved"): "Starter saved" (settings.py:91)
+SUGGESTIONS: forced 404/409 show nothing
 VERDICT: RETURN
