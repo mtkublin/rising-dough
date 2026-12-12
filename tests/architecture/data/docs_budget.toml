@@ -21,6 +21,7 @@ searchable_docs_baseline = 60500
 [growth]
 T-MT79 = { words = 78, reason = "orchestration.md merge-conflict note for the per-item budget lines" }
 T-GS17 = { words = 1251, reason = "Today starter card audit record and UI review" }
+T-SYNC2 = { words = 414, reason = "licensing docs from main (#667: authorship.md, licences) merged into feat/starter, measured" }
 # 2026-12-07 PR #59: +146 words, CLAUDE.md "Design gate" section, design workflow row and recipes (ADR-0155/0175)
 # 2026-12-03 T-DD11 DD11REF: +3770 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
 # 2026-12-03 T-DD11 CONFIG: +201 words, config choices folded into reference/release-and-environments.md
@@ -165,4 +166,3 @@ T-GS17 = { words = 1251, reason = "Today starter card audit record and UI review
 # 2026-12-12 T-LC02: +355 words (measured 67908), docs/reference/authorship.md (human authorship record, #633)
 # 2026-12-12 T-LC06: +49 words (measured 67957), G36 row in guards.md
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
-searchable_docs_words = 67967
