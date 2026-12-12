@@ -51,6 +51,30 @@
   /* Primary (now-fill) shapes get a 1px ring in light; invisible in dark */
   --ring-now: inset 0 0 0 1px var(--color-now-edge);
 
+  /* Goals (T-GS06): savings bar, dialog scrim, dashed preview rule and the goal colour presets */
+  --bar-save: #ff5a1f;
+  --goal-backdrop: #3a3530;
+  --goal-rule-strong: #d9cfc3;
+  --goal-teal: #14b8a6;
+  --goal-peach: #fdba74;
+  --goal-purple: #a855f7;
+  --goal-blue: #5b8cff;
+  --goal-pink: #ec4899;
+  --goal-yellow: #eab308;
+  --goal-green: #22c55e;
+  --goal-sky: #38bdf8;
+  --goal-coral: #ff8a8a;
+  --goal-lime: #84cc16;
+  --goal-rose: #fb7185;
+  --goal-orange: #f97316;
+  --goal-mint: #86efac;
+  --goal-slate: #e2e8f0;
+  --goal-indigo: #6366f1;
+  --goal-red: #ef4444;
+  --goal-edge-mix: 80%;
+  --goal-edge-with: black;
+  --goal-tint-mix: 30%;
+
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
@@ -304,6 +328,12 @@
     --chip-option-selected-fill-mix: 33%;
     --chip-theme-dark: 100%;
     --ring-now: 0 0 0 0 transparent;
+    --bar-save: #d7ff5c;
+    --goal-backdrop: #050504;
+    --goal-rule-strong: #3a3a34;
+    --goal-edge-mix: 60%;
+    --goal-edge-with: transparent;
+    --goal-tint-mix: 20%;
   }
 }
 
@@ -334,4 +364,10 @@
   --chip-option-selected-fill-mix: 33%;
   --chip-theme-dark: 100%;
   --ring-now: 0 0 0 0 transparent;
+  --bar-save: #d7ff5c;
+  --goal-backdrop: #050504;
+  --goal-rule-strong: #3a3a34;
+  --goal-edge-mix: 60%;
+  --goal-edge-with: transparent;
+  --goal-tint-mix: 20%;
 }
