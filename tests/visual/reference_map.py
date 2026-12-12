@@ -42,6 +42,12 @@ EXTENSION_ROUTES: dict[str, str] = {
     "pages/ledger/upcoming--all.html": "/ledger?view=upcoming&all=1",
     "pages/plan/rules.html": "/plan/rules",
 }
+# Goals surfaces of the base seed (T-GS24): goals 1 and 3 are the envelope and the net-worth goal
+# (``scripts/demo/seed_demo_goals.GOALS`` order); the allocate dialog opens over the goals tab.
+GOALS_TAB = "/plan?tab=goals"
+GOAL_ENVELOPE = "/goals/1"
+GOAL_NET_WORTH = "/goals/3"
+GOAL_ALLOCATE = "/goals/1/allocate"
 # Pages with their own app route (plan ?tab=, ledger ?view=, settings tabs, auth, errors).
 PAGE_ROUTES: dict[str, str] = {
     "pages/plan/year.html": "/plan?tab=year",

@@ -15,6 +15,8 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import AbstractContextManager, ExitStack
 from pathlib import Path
 from typing import Final, TypedDict
 
@@ -23,6 +25,7 @@ from playwright.sync_api import Browser
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
+from budget_planner.web.auth_cookies import SESSION_DEV_COOKIE_NAME
 from tests.e2e.crawl.seed import seeded_reports, write_sink
 from tests.visual.conftest import FROZEN_DATE
 from tests.visual.handoff import diff_ratio
@@ -65,6 +68,22 @@ UPDATE_HINT: Final = (
     "Baselines are generated only in the pinned Playwright container: run "
     "`just visual-update` (needs docker) or dispatch the Visual workflow with update_baselines."
 )
+
+
+@pytest.fixture(scope="module")
+def modifier_servers(
+    handoff_server: Callable[[Iterable[str]], AbstractContextManager[tuple[str, str]]],
+) -> Iterator[Callable[[tuple[str, ...]], tuple[str, str]]]:
+    """One server per modifier set, started on first use and kept for the module (T-GS24)."""
+    with ExitStack() as stack:
+        started: dict[tuple[str, ...], tuple[str, str]] = {}
+
+        def get(modifiers: tuple[str, ...]) -> tuple[str, str]:
+            if modifiers not in started:
+                started[modifiers] = stack.enter_context(handoff_server(modifiers))
+            return started[modifiers]
+
+        yield get
 
 
 def _dialog_url(case: SnapshotCase, db_path: Path) -> str | None:
@@ -158,8 +177,13 @@ def test_route_snapshot(
     browser: Browser,
     baselines_dir: Path,
     update_baseline: bool,
+    modifier_servers: Callable[[tuple[str, ...]], tuple[str, str]],
 ) -> None:
     case = CASES[route_name]
+    base_url = live_server
+    if case.modifiers:  # its own seed (goals-empty, goals-over-allocated), same frozen clock
+        base_url, token = modifier_servers(case.modifiers)
+        session_cookies = [{"name": SESSION_DEV_COOKIE_NAME, "value": token, "url": base_url}]
     if case.reports is not None:  # the recording sink answers the reports pages (T-FB27)
         write_sink(scratch_db[0], seeded_reports() if case.reports else [])
     baseline = baselines_dir / f"{route_name}.{viewport_name}.{theme}.png"
@@ -171,7 +195,7 @@ def test_route_snapshot(
         shot = Path(tmp) / baseline.name
         _shoot(
             browser,
-            f"{live_server}{case.route}",
+            f"{base_url}{case.route}",
             viewport=VIEWPORTS[viewport_name],
             theme=theme,
             cookies=cookies,

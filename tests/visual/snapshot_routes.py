@@ -16,11 +16,16 @@ from tests.visual.feedback_states import (
     help_menu_open,
     help_sheet_open,
 )
+from tests.visual.goals_states import open_first_loaf
 from tests.visual.handoff import THEMES, VIEWPORTS
 from tests.visual.handoff_clicks import Recipe
 from tests.visual.reference_map import (
     ANONYMOUS_PAGES,
     EXTENSION_ROUTES,
+    GOAL_ALLOCATE,
+    GOAL_ENVELOPE,
+    GOAL_NET_WORTH,
+    GOALS_TAB,
     LEDGER_BOARD,
     OVERLAY_DIALOGS,
     PAGE_ROUTES,
@@ -41,6 +46,7 @@ class SnapshotCase:
     recipe: Recipe | None = None  # the clicks a user makes on the loaded page
     reports: bool | None = None  # the recording sink holds the seeded reports (True) or none
     viewports: tuple[str, ...] | None = None  # None = every viewport
+    modifiers: tuple[str, ...] = ()  # handoff seed modifiers: its own DB and server (T-GS24)
 
 
 _PREFIX: Final = "pages/overlays/"
@@ -89,6 +95,17 @@ DIALOGS: Final = (
     _dialog("new-category", "new-category", "/settings?tab=categories"),
     _dialog("palette", "command-palette", "/today"),
 )
+GOALS: Final = (
+    SnapshotCase("plan-goals", GOALS_TAB),
+    SnapshotCase("plan-goals-empty", GOALS_TAB, modifiers=("goals-empty",)),
+    SnapshotCase("plan-goals-shelf", GOALS_TAB, recipe=open_first_loaf),
+    SnapshotCase("goal-detail-envelope", GOAL_ENVELOPE),
+    SnapshotCase("goal-detail-networth", GOAL_NET_WORTH),
+    SnapshotCase("goal-allocate", GOALS_TAB, dialog_url=GOAL_ALLOCATE),
+    SnapshotCase(
+        "accounts-over-allocated", SURFACE_ROUTES["accounts"], modifiers=("over-allocated",)
+    ),
+)
 _REPORTS: Final = "/settings/feedback"
 FEEDBACK: Final = (
     SnapshotCase("feedback-dialog", "/today", recipe=attach_ticked_dialog),
@@ -99,7 +116,7 @@ FEEDBACK: Final = (
     # Report 3 of ``seeded_reports``: in progress, with a note from the team.
     SnapshotCase("feedback-report", _REPORTS, dialog_url=f"{_REPORTS}/3", reports=True),
 )
-CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK)}
+CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK, *GOALS)}
 THEME_NAMES: Final = THEMES
 VIEWPORT_NAMES: Final = tuple(VIEWPORTS)
 CASE_VIEWPORTS: Final = tuple(
