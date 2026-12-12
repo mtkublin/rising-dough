@@ -113,3 +113,14 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-link:hover {
   color: var(--color-ink-muted);
 }
+
+/* On the bake field: outlined in ink-deep */
+.rd-btn--on-bake {
+  border-width: var(--border-width-strong);
+  border-color: var(--color-ink-deep);
+  color: var(--color-ink-deep);
+}
+
+.rd-btn--on-bake:hover {
+  background: color-mix(in srgb, var(--color-ink-deep) 10%, transparent);
+}

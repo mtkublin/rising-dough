@@ -1,6 +1,4 @@
-/* Goals (T-GS32): goals list, goal detail, set-aside hero. Ported from the canvas goals CSS onto the base package
-   (main.css): tokens only, both themes come from tokens.css. Class names differ from the canvas where the base owns the
-   name (rd-bar, rd-status, rd-row, rd-stats, rd-chart become rd-gbar, rd-gstatus, rd-grow, rd-gstats, rd-gchart). */
+/* Goals (T-GS32): goals list, goal detail, set-aside hero (canvas goals CSS on the base package; tokens only). */
 
 /* The canvas page root is 14 px / 20 px; the base body is 13 px */
 .rd-app--goals {
@@ -694,7 +692,7 @@
 /* Phone (< 768 px): the list collapses to cards, canvas phone block */
 
 @media (width < 48rem) {
-  /* the canvas draws the tab bar at the bottom of the page, over a 104 px gutter: a sticky bar at the end of the flow does the same and stays on screen while scrolling */
+  /* the tab bar sits at the page bottom: a sticky bar at the end of the flow */
   body.rd-app--goals {
     display: flex;
     flex-direction: column;
@@ -823,6 +821,25 @@
   }
 }
 
+.rd-gdialog__head {
+  background: var(--color-bake);
+  color: var(--color-ink-deep);
+  padding: var(--space-4) var(--space-4) var(--space-9) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rd-gdialog__head :focus-visible {
+  outline-color: var(--color-ink-deep);
+}
+
+.rd-gdialog__title {
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
 /* Fields */
 .rd-gfield {
   display: flex;
@@ -876,6 +893,11 @@
   color: revert;
   opacity: revert;
 }
+
+.rd-gdialog__head .rd-btn--icon {
+  font-size: var(--font-size-heading);
+}
+
 
 .rd-gfield__aside {
   font-size: var(--font-size-data);
