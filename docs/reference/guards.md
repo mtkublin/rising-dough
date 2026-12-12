@@ -418,6 +418,8 @@ Every rule has a deterministic check where feasible and one home in the harness 
 | Issue type is the native field, not a label | `check_issue.py` | issue forms |
 | Label taxonomy (track, `ideation`/`planned`, area; `parked` only with `ideation`) | `check_issue.py` structural check | [issue-taxonomy.md](issue-taxonomy.md) |
 | `needs-triage` skips the DoR | `check_issue.py` | issue-taxonomy.md |
+| `user-report` skips the DoR for life and is never moved | `check_issue.py`, `issues.yml` | feedback-triage runbook |
+| A report's status mirrors the work naming it (`Reports: #n`) | `issues.yml` `feedback-sync` job (`feedback_triage.py`) | `just feedback-sync` |
 | Blockers and ideation checked only on the move to Todo | `check_issue.py --transition` | `just issue-check`, `just issue-move` |
 | Dispatch only Todo; `operator` issues and `ideation` Features are never dispatched; each move leaves evidence | `check_issue.py --move in-progress` | orchestrator-mode skill, `agent_guard.py` hook |
 | PR closes its issue; every AC ticked; declared docs impact present | `check_item.py` reads `Closes #n` and the issue | reviewer agent |

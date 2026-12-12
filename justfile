@@ -467,3 +467,37 @@ shard-data RUN_ID *ARGS:
 # Usage: just feedback-view <report-id>
 feedback-view report_id:
     uv run python scripts/feedback/view.py {{report_id}}
+
+# --- feedback triage (T-MT73; runbook docs/reference/runbooks/feedback-triage.md) ---
+# User reports: list, link to work items, note, decline, mirror status. Quoted args survive.
+# Open reports, untriaged first, with linked work (--all includes closed ones).
+[positional-arguments]
+feedback-inbox *ARGS:
+    uv run python scripts/issues/feedback_triage.py inbox "$@"
+
+# Link report N to existing work items; clears needs-triage, sets the report to Todo.
+# Usage: just feedback-triage <report> <work>... [--note "shown to the reporter"]
+[positional-arguments]
+feedback-triage N +ARGS:
+    uv run python scripts/issues/feedback_triage.py triage "$@"
+
+# Create a typed work item from a body file, then triage report N to it.
+# Usage: just feedback-spawn <report> --type Task --title "T-MT74 ..." --body-file f.md --parent 186 [--label L]
+[positional-arguments]
+feedback-spawn N +ARGS:
+    uv run python scripts/issues/feedback_triage.py spawn "$@"
+
+# Post a `user-note:` comment the reporter sees in Settings › feedback.
+[positional-arguments]
+feedback-note N TEXT:
+    uv run python scripts/issues/feedback_triage.py note "$@"
+
+# Close report N as not planned with a reason the reporter sees.
+[positional-arguments]
+feedback-decline N REASON:
+    uv run python scripts/issues/feedback_triage.py decline "$@"
+
+# Mirror linked-work status onto reports: given reports, or every open one (issues.yml does this live).
+[positional-arguments]
+feedback-sync *ARGS:
+    uv run python scripts/issues/feedback_triage.py sync "$@"
