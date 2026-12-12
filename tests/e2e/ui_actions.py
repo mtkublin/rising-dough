@@ -75,6 +75,11 @@ def choose_category(page: Any, name: str) -> None:
     with page.expect_response(_is_hero_refresh):  # the hero follows the category (sign)
         query.press("Enter")
     _settle(page)
+    # The pick must outlive the hero swap: the picker button shows the chosen category (T-MT70).
+    picked = to_playwright(page, entries.category_search)
+    expect(picked).to_contain_text(name)
+    quiesce(page)  # a swap queued behind the first one would re-render the picker again
+    expect(picked).to_contain_text(name)
 
 
 def choose_account(page: Any, name: str) -> None:
