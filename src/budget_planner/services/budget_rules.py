@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 
 from budget_planner.domain.budgets import (
     NewBudgetDefault,
@@ -15,7 +16,11 @@ from budget_planner.domain.budgets import (
     NewBudgetRecurringOverride,
 )
 from budget_planner.domain.enums import Direction
-from budget_planner.services import budget_overrides, categories as categories_service
+from budget_planner.services import (
+    budget_baselines,
+    budget_overrides,
+    categories as categories_service,
+)
 
 OverrideCommand = NewBudgetDefault | NewBudgetRecurringOverride | NewBudgetOneOffOverride
 
@@ -57,21 +62,33 @@ def rules_rows(conn: sqlite3.Connection, user_id: int) -> tuple[RulesRow, ...]:
     return tuple(rows)
 
 
-def apply_override(conn: sqlite3.Connection, user_id: int, command: OverrideCommand) -> None:
-    """Store one parsed default, recurring or one-off budget amount."""
+def apply_override(
+    conn: sqlite3.Connection, user_id: int, command: OverrideCommand, today: date
+) -> None:
+    """Store one parsed default, recurring or one-off amount (each records the baseline, S1.4)."""
     if isinstance(command, NewBudgetDefault):
-        budget_overrides.set_default(conn, user_id, command)
+        budget_baselines.set_default_recording_baseline(conn, user_id, command, today)
     elif isinstance(command, NewBudgetRecurringOverride):
-        budget_overrides.set_recurring(conn, user_id, command)
+        budget_baselines.set_recurring_recording_baseline(conn, user_id, command, today)
     else:
-        budget_overrides.set_one_off(conn, user_id, command)
+        budget_baselines.set_year_cell_recording_baseline(conn, user_id, command, today)
 
 
 def remove_override(
-    conn: sqlite3.Connection, user_id: int, category_id: int, *, month: int, year: int | None
+    conn: sqlite3.Connection,
+    user_id: int,
+    category_id: int,
+    *,
+    month: int,
+    year: int | None,
+    today: date,
 ) -> None:
     """Drop the one-off override of ``(year, month)``, or with no year the every-year one."""
     if year is None:
-        budget_overrides.clear_recurring(conn, user_id, category_id, month)
+        budget_baselines.clear_recurring_recording_baseline(
+            conn, user_id, category_id, month, today=today
+        )
     else:
-        budget_overrides.clear_one_off(conn, user_id, category_id, year, month)
+        budget_baselines.clear_one_off_recording_baseline(
+            conn, user_id, category_id, year, month, today=today
+        )

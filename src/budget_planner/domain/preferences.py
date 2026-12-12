@@ -28,10 +28,30 @@ class NewUserPreference:
 
 
 PREF_INCOME_ANCHOR_CATEGORY_ID: Final[str] = "income_anchor_category_id"
+PREF_SHOW_STARTER: Final[str] = "show_starter"
+PREF_STARTER_NAME: Final[str] = "starter_name"
+
+DEFAULT_SHOW_STARTER: Final[bool] = True
+DEFAULT_STARTER_NAME: Final[str] = "Levi"
+STARTER_NAME_MAX_LENGTH: Final[int] = 24
+
+
+def clean_starter_name(raw: str) -> str | None:
+    """Return the trimmed starter name, or ``None`` unless it is 1-24 characters (S1.9)."""
+    name = raw.strip()
+    if not 1 <= len(name) <= STARTER_NAME_MAX_LENGTH:
+        return None
+    return name
 
 
 __all__ = [
+    "DEFAULT_SHOW_STARTER",
+    "DEFAULT_STARTER_NAME",
     "PREF_INCOME_ANCHOR_CATEGORY_ID",
+    "PREF_SHOW_STARTER",
+    "PREF_STARTER_NAME",
+    "STARTER_NAME_MAX_LENGTH",
     "NewUserPreference",
     "UserPreference",
+    "clean_starter_name",
 ]

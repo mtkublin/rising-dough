@@ -1,0 +1,49 @@
+"""Isolation cases for ``services.starter`` (T-GS14): user B's data never unlocks user A's."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import UTC, date, datetime
+
+from budget_planner.domain.starter_events import welcome_event
+from budget_planner.domain.starter_types import Milestone
+from budget_planner.repositories import starter as starter_repo
+from budget_planner.services import starter
+from tests.unit.services._isolation_registry import covers
+from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
+
+_NOW = datetime(2026, 12, 12, 9, 0, tzinfo=UTC)
+_CFG = {"base_currency": "PLN", "display_timezone": "Europe/Warsaw"}
+_SEEDED = {
+    Milestone.FIRST_ACCOUNT,
+    Milestone.FIRST_CATEGORY,
+    Milestone.FIRST_ENTRY,
+    Milestone.FIRST_RECURRING_RULE,
+    Milestone.FIRST_PLANNED_PAYMENT,
+    Milestone.FIRST_BUDGET,
+}
+
+
+@covers("starter.sync_milestones")
+def _case_sync(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = starter.sync_milestones(conn, OWNER_ID, _NOW, **_CFG)
+    assert set(mine.unlocked) == _SEEDED
+    conn.execute(
+        "UPDATE budget_defaults SET deleted_at = '2026-12-01' WHERE user_id = ?", (OTHER_ID,)
+    )
+    theirs = starter.sync_milestones(conn, OTHER_ID, _NOW, **_CFG)
+    assert Milestone.FIRST_BUDGET not in theirs.unlocked
+    assert {m.milestone for m in starter_repo.list_milestones(conn, OWNER_ID)} == _SEEDED
+    assert {m.user_id for m in starter_repo.list_milestones(conn, OTHER_ID)} == {OTHER_ID}
+
+
+@covers("starter.welcome_feed")
+def _case_welcome(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    assert starter.welcome_feed(conn, OWNER_ID, "Europe/Warsaw") is None
+    starter.sync_milestones(conn, OTHER_ID, _NOW, **_CFG)
+    assert starter.welcome_feed(conn, OWNER_ID, "Europe/Warsaw") is None
+    assert starter.welcome_feed(conn, OTHER_ID, "Europe/Warsaw") == welcome_event(
+        date(2026, 12, 12)
+    )

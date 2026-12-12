@@ -1041,6 +1041,54 @@ page = "pages/settings/preferences--starter-off.html"
 viewport = 390
 theme = "light"
 
+[[board]]
+artboard = "today-checkin-undo.dc.html"
+page = "pages/today/checkin-undo.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-checkin-undo.light.dc.html"
+page = "pages/today/checkin-undo.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-checkin-undo.p390.dc.html"
+page = "pages/today/checkin-undo.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-checkin-undo.p390.light.dc.html"
+page = "pages/today/checkin-undo.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-checkin-undo-earlier.dc.html"
+page = "pages/today/checkin-undo--earlier.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-checkin-undo-earlier.light.dc.html"
+page = "pages/today/checkin-undo--earlier.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-checkin-undo-earlier.p390.dc.html"
+page = "pages/today/checkin-undo--earlier.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-checkin-undo-earlier.p390.light.dc.html"
+page = "pages/today/checkin-undo--earlier.html"
+viewport = 390
+theme = "light"
+
 [[deviation]]
 id = 1
 reason = "One markup on the base chrome (top bar, hero, panel, tabs, tab bar, buttons) with the canvas differences in goals.css; canvas classes the base owns are renamed (rd-gbar, rd-gstatus, rd-grow, rd-gstats, rd-gchart, rd-shelf__loaf, rd-gtoast). No visual change."

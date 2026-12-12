@@ -324,6 +324,16 @@ search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_
 banned = ["_calendar_windows*", "_pay_windows*"]
 
 [[row]]
+concept = "Closed pay periods since a date (starter within-budget history)"
+module = "services/pay_periods.py"
+symbol = "closed_pay_periods"
+status = "exists"
+finding = "T-GS14"
+epic = "GS"
+search = ["closed_pay_periods", "closed fiscal", "closed pay period"]
+banned = ["_closed_periods*", "_closed_months*"]
+
+[[row]]
 concept = "Picked-month pay-period window (Plan budget spent and analytics hero)"
 module = "services/pay_periods.py"
 symbol = "picked_month_window"
@@ -430,3 +440,23 @@ finding = "T-GS19"
 epic = "GS"
 search = ["loaf_shape", "crc32"]
 banned = ["loaf_shape*"]
+
+[[row]]
+concept = "Starter health and state"
+module = "domain/starter.py"
+symbol = "starter_view"
+status = "exists"
+finding = "T-GS11"
+epic = "GS"
+search = ["starter_view", "starter_tuning", "hysteresis"]
+banned = ["starter_view*", "starter_health*"]
+
+[[row]]
+concept = "Starter feed-event builders and healthy week"
+module = "domain/starter_events.py"
+symbol = "healthy_week"
+status = "exists"
+finding = "T-GS11b"
+epic = "GS"
+search = ["healthy_week", "saving_week_events", "within_budget_event"]
+banned = ["healthy_week*", "starter_event_builder*"]

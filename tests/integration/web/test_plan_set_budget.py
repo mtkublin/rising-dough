@@ -7,14 +7,17 @@ a budgeted row keeps the menu with "edit budget". Saving writes the default tier
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
+from budget_planner import clock
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import AuditOperation, Direction
 from budget_planner.repositories import (
     audit as audit_repo,
+    budget_baselines as baselines_repo,
     budgets as budgets_repo,
     categories as categories_repo,
 )
@@ -102,10 +105,11 @@ def test_set_budget_default_scope_writes_the_default_and_audits_it(
     )
     before = audit_total(db)
 
-    r = client.post(
-        f"/budget/rules/{unbudgeted}/overrides",
-        data={"year": "2026", "month": "3", "tier": "default", "amount": "450.50"},
-    )
+    with clock.frozen(datetime(2026, 3, 15, 12, tzinfo=UTC)):
+        r = client.post(
+            f"/budget/rules/{unbudgeted}/overrides",
+            data={"year": "2026", "month": "3", "tier": "default", "amount": "450.50"},
+        )
 
     assert r.status_code == 200
     row = budgets_repo.get_default(db, USER_ID, unbudgeted)
@@ -113,7 +117,12 @@ def test_set_budget_default_scope_writes_the_default_and_audits_it(
     assert row.amount == 45_050
     entries = audit_repo.list_entries(db, USER_ID, "budget_default", row.id)
     assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 1
+    baseline = baselines_repo.get(db, USER_ID, 2026, 3, unbudgeted)
+    assert baseline is not None
+    assert baseline.amount == 0
+    baseline_entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
+    assert [str(e.operation) for e in baseline_entries] == [AuditOperation.CREATE]
+    assert audit_total(db) == before + 2
     assert budgets_repo.get_default(db, other, theirs.id) is None
     assert budgets_repo.get_one_off(db, USER_ID, unbudgeted, 2026, 3) is None
 

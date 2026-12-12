@@ -9,33 +9,50 @@ any uncaught error becomes a 500 with a correlation id.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
 from budget_planner.domain.accounts import AccountReferences
 
 
-@dataclass(frozen=True)
 class ValidationError(Exception):
     """Field-level validation failure. 422 on the wire.
 
     `fields` maps form field name → user-facing message.
+
+    Exceptions here are plain classes with read-only properties, not frozen
+    dataclasses: a frozen dataclass cannot take ``__traceback__`` / ``__context__``
+    and raises ``FrozenInstanceError`` once it passes through a context manager
+    such as ``db_transaction`` (T-MT65).
     """
 
-    fields: dict[str, str] = field(default_factory=dict)
+    def __init__(self, fields: dict[str, str] | None = None) -> None:
+        self._fields = dict(fields) if fields else {}
+        super().__init__(self._fields)
+
+    @property
+    def fields(self) -> dict[str, str]:
+        return self._fields
 
     def __str__(self) -> str:
-        return "; ".join(f"{k}: {v}" for k, v in self.fields.items()) or "validation error"
+        return "; ".join(f"{k}: {v}" for k, v in self._fields.items()) or "validation error"
 
 
-@dataclass(frozen=True)
 class NotFoundError(Exception):
     """Entity missing or soft-deleted. 404 on the wire."""
 
-    entity: str
-    entity_id: int | str
+    def __init__(self, entity: str, entity_id: int | str) -> None:
+        self._entity = entity
+        self._entity_id = entity_id
+        super().__init__(entity, entity_id)
+
+    @property
+    def entity(self) -> str:
+        return self._entity
+
+    @property
+    def entity_id(self) -> int | str:
+        return self._entity_id
 
     def __str__(self) -> str:
-        return f"{self.entity} {self.entity_id} not found"
+        return f"{self._entity} {self._entity_id} not found"
 
 
 class ConflictError(Exception):
@@ -43,8 +60,8 @@ class ConflictError(Exception):
 
     409 on the wire. A plain exception, not a frozen dataclass: a frozen
     dataclass exception cannot carry ``__traceback__`` and raises
-    ``FrozenInstanceError`` once it propagates (T-Q230 is the first service to
-    raise it).
+    ``FrozenInstanceError`` once it propagates (T-Q230; see the note on
+    :class:`ValidationError`).
     """
 
     def __init__(self, message: str) -> None:
@@ -52,14 +69,19 @@ class ConflictError(Exception):
         self.message = message
 
 
-@dataclass(frozen=True)
 class ServiceError(Exception):
     """Generic server-side failure. 500 on the wire. Message is user-safe only."""
 
-    message: str = "something went wrong"
+    def __init__(self, message: str = "something went wrong") -> None:
+        super().__init__(message)
+        self._message = message
+
+    @property
+    def message(self) -> str:
+        return self._message
 
     def __str__(self) -> str:
-        return self.message
+        return self._message
 
 
 class InvariantError(RuntimeError):

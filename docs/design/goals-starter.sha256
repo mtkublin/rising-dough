@@ -1,9 +1,9 @@
-2b914d1019e8f079aee0eab726fd6d220e8355d684dccbfb1d0b15746273176c  ./COPY-DECK.md
+46fd7223e60f1763ac6b3630cddabf3b1f85c30a1f755ae0a265b255ec585c6f  ./COPY-DECK.md
 c674c08e764895ec50dffef950685478002a3ba11eea8abca414102777e84bf1  ./MOTION-SPEC.md
-5443b916d762aa11517592039519d3d50370fb34bb8ae048ad7a57c3ea96e4b2  ./README.md
-e6dde6d030826fa55ef33d1f4023cc898af5fae5dc13a7af1a4452e82b75410f  ./components.html
-9b9dab92baa8b711f7ed8cc60b1f246281ca36f9f676e340457240724d59fc2b  ./handoff.toml
-7064c81b5bfb598d02eac70b271507bbe4d99a14cd559341e00ebb85eb3050c5  ./index.html
+b1cfa42992f32917b1d97144548e81fb291aa3fdf6a38949eda87b063d605bd8  ./README.md
+141e202fcb08631eada1801eba3b9b595cc0fa78ef0dd6c87fcaae5353d151ae  ./components.html
+061f441de3a85ead5486a31ef09e73977526137787f882fa8a1cfaa68b1c5725  ./handoff.toml
+2c6d9816feed081c0dcdecf4080ac5e2df9475394e6350a856ca219b110bb17c  ./index.html
 40ccfb99691273d0f045b3e8c006f03a09b31b167a7554bc5ab86cfd9e8437d5  ./pages/accounts/accounts--over-allocated.html
 0cbdedf1eaed9e9f31c124331ef7f2edaee748666b3ea2e1a1db778d483f9271  ./pages/accounts/accounts.html
 83f288300733c6cfbe82a295863ae214870e9a24855f15fb336e7bc787acadc4  ./pages/goals/allocate--error.html
@@ -35,6 +35,8 @@ c643cbb763c48a8b740cca62f5d39200ef26881db28415b67c47d7004895edf5  ./pages/goals/
 306764e8b18dcd2769fd63e5089b28cc19499ad8784b0da7e927d95329f52c00  ./pages/settings/preferences--starter-off.html
 69612953b5894479551d3704981f131e1d19f13cfb3ce4afd4c254416f97f983  ./pages/settings/preferences.html
 2697c50de3e557f1c6ad2668f64457e998de9e771ba813744e20f2675f45419b  ./pages/starter/drawer.html
+194868ed5a849e44fafd36fee63c6af003aa6e754be4cc1c31a1b3d9d9af599e  ./pages/today/checkin-undo--earlier.html
+8d221cef1c110bc54d0edb30e358462ebdccfda0f65be36cd67be8cf37a47d0a  ./pages/today/checkin-undo.html
 dc859d5919bd3f29c4229ce5d230a7d8e7dac9c2860ceb66b91d73fd3f92d1f2  ./pages/today/today--afford-goals.html
 525f5dcef6ed14804e61acb46445e2d2b5cefb9679eb0bbab60dbba3d0cec641  ./pages/today/today--covered.html
 53b720e5435fba6860c741893c0fd177efca2e2337d5b6c1c3f98e43fb82f7d2  ./pages/today/today--dormant.html

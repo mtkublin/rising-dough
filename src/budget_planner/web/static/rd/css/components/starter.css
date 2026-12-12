@@ -1,0 +1,85 @@
+/* Starter (Levi), ported from the handoff static/css/starter.css (T-GS17a): the art and the header badge only.
+   The SVG cells take their colour from tokens (no fill attribute), so both themes work.
+   The pages that carry Levi (Today card, drawer, settings) are ported with their own items.
+   Idle loops and one-shots are in starter-motion.css. */
+.rd-starter {
+  display: inline-block;
+  line-height: 0;
+  flex: none;
+}
+
+.rd-starter__art,
+.rd-starter__badge-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  shape-rendering: crispedges;
+}
+
+/* 1 SVG unit = 1 px: the 5 x 6 cell grid lands on whole pixels */
+.rd-starter--card {
+  width: var(--starter-card-w);
+}
+
+.rd-starter--compact {
+  width: var(--starter-compact-w);
+}
+
+/* 32 px slot, 3 px cells */
+.rd-starter--badge {
+  width: var(--starter-badge-w);
+}
+
+/* 24 px slot, 2 px cells */
+.rd-starter--badge-sm {
+  width: var(--starter-badge-sm-w);
+}
+
+.rd-starter .rd-starter__c-dough {
+  fill: var(--starter-dough);
+}
+
+.rd-starter .rd-starter__c-light {
+  fill: var(--starter-light);
+}
+
+.rd-starter .rd-starter__c-crust {
+  fill: var(--starter-crust);
+}
+
+.rd-starter .rd-starter__c-caramel {
+  fill: var(--starter-caramel);
+}
+
+.rd-starter .rd-starter__c-crumb {
+  fill: var(--starter-crumb);
+}
+
+.rd-starter .rd-starter__c-ink {
+  fill: var(--color-ink-deep);
+}
+
+.rd-starter .rd-starter__c-bake {
+  fill: var(--starter-accent);
+}
+
+.rd-starter .rd-starter__c-glass {
+  fill: var(--starter-glass);
+}
+
+.rd-starter .rd-starter__c-glass-hi {
+  fill: var(--starter-glass-hi);
+}
+
+.rd-starter .rd-starter__c-wall {
+  fill: var(--starter-wall);
+}
+
+.rd-starter .rd-starter__c-wall-strong {
+  fill: var(--starter-wall-strong);
+}
+
+.rd-starter .rd-starter__pops rect {
+  opacity: 0;
+}
