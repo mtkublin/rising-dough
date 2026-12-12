@@ -46,6 +46,13 @@ LEDGER_FAMILY = {
 
 
 NO_BALANCE = {k: v for k, v in LEDGER_FAMILY.items() if k != "balance-stale"}
+PROMOTE_EVENTS = {
+    "ledger-stale": True,
+    "forecast-stale": True,
+    "balance-stale": True,
+    "today-stale": True,
+    STARTER: True,
+}
 STALE_THREE = {"balance-stale": True, "forecast-stale": True, "ledger-stale": True}
 
 
@@ -330,7 +337,7 @@ def test_a_refused_category_create_sends_no_starter_changed(client: TestClient) 
 def test_picker_category_create_sends_starter_changed(client: TestClient) -> None:
     r = client.post("/categories/picker", data={"name": "Pets"}, headers=HX)
     assert r.status_code == 200
-    assert STARTER in _triggers(r)
+    assert _triggers(r) == {STARTER: True}
 
 
 @covers("POST /recurring")
@@ -454,7 +461,16 @@ def test_planned_batch_promote_and_undo_send_starter_changed(
     db.commit()
     r = client.post("/planned/batch/promote-due")
     assert r.status_code == 204
-    assert STARTER in _events(r)
+    planned = db.execute("SELECT id FROM planned_transactions").fetchone()[0]
+    assert _triggers(r) == {
+        **PROMOTE_EVENTS,
+        "toast": {
+            "variant": "success",
+            "message": "Promoted 1 planned row(s)",
+            "undo_url": "/planned/batch/undo",
+            "undo_payload": {"promoted_txn_ids": [1], "promoted_planned_ids": [planned]},
+        },
+    }
     payload = json.loads(r.headers["HX-Trigger"])["toast"]["undo_payload"]
     undo = client.post(
         "/planned/batch/undo",
@@ -464,7 +480,10 @@ def test_planned_batch_promote_and_undo_send_starter_changed(
         },
     )
     assert undo.status_code == 204
-    assert STARTER in _events(undo)
+    assert _triggers(undo) == {
+        **PROMOTE_EVENTS,
+        "toast": {"variant": "info", "message": "Undone"},
+    }
 
 
 def test_passkeys_js_dispatches_starter_changed_on_body_after_a_successful_add() -> None:
