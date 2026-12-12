@@ -22,11 +22,12 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from budget_planner.clock import HasDisplayTimezone
-from budget_planner.domain import starter_events as events
+from budget_planner.domain import starter_events as events, starter_tuning as t
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.periods import PeriodWindow, window_label_month
 from budget_planner.domain.starter import (
     FeedEvent,
+    FeedKind,
     StarterState,
     StateSignals,
     starter_view,
@@ -75,6 +76,7 @@ _ACHIEVEMENTS = frozenset(
         Milestone.FOUR_HEALTHY_WEEKS,
     }
 )
+_PERIOD_KINDS = frozenset({FeedKind.BUDGET, FeedKind.NETWORTH})
 _SETUP = frozenset(Milestone) - _ACHIEVEMENTS - {Milestone.FIRST_GOAL_REACHED}
 
 
@@ -475,24 +477,65 @@ def view(
 
     Reads events from ``today - VIEW_LOOKBACK_DAYS`` on only. ``today`` is the caller's local
     day; nothing here reads the clock or the ``show_starter`` preference (a hidden starter keeps
-    computing). Milestones are written by ``sync_milestones``, not here.
+    computing). Callers must run ``sync_milestones`` first; ``view`` writes nothing.
     """
     ctx = _Ctx(conn, user_id, today, settings.base_currency, settings.display_timezone)
     state = starter_repo.get_state(conn, user_id)
     signals = StateSignals(
         accounts_in_sync=_accounts_in_sync(ctx), nothing_overdue=_nothing_overdue(ctx)
     )
+    since = today - timedelta(days=VIEW_LOOKBACK_DAYS)
     result = starter_view(
-        _view_events(ctx, today - timedelta(days=VIEW_LOOKBACK_DAYS), state), signals, today
+        _view_events(ctx, since, state),
+        signals,
+        today,
+        starter_repo.latest_activity_day_before(
+            conn, user_id, account_reconcile.RECONCILE_SNAPSHOT_NOTE, since
+        ),
     )
-    seen = state.last_seen_feed_at if state is not None else None
-    seen_day = _local_day(seen, ctx.display_timezone) if seen is not None else None
     return StarterOverview(
         health=result.health,
         state=result.state,
         name=preferences_svc.get_starter_name(conn, user_id),
         feeds=_feed_items(result.recent_feeds, signals),
-        has_unseen_feed=any(seen_day is None or e.day > seen_day for e in result.recent_feeds),
+        has_unseen_feed=_has_unseen(ctx, state, result.recent_feeds),
+    )
+
+
+def _has_unseen(ctx: _Ctx, state: StarterStateRow | None, recent: tuple[FeedEvent, ...]) -> bool:
+    """A live feed recorded after ``last_seen_feed_at`` (S1.8), by recording instant.
+
+    Sources with a recording time (entries, check-ins, allocations, milestones, goals; snapshots
+    use ``taken_at``) are compared as instants. Period events (budget, net worth) have none and
+    compare their period-end day with the local day of the last look; the welcome compares
+    ``welcomed_at``. Nothing seen yet: any live feed is unseen.
+    """
+    seen = state.last_seen_feed_at if state is not None else None
+    if state is None or seen is None:
+        return bool(recent)
+    if _unseen_undated(ctx, state, seen, recent):
+        return True
+    recorded = starter_repo.latest_recorded_at(
+        ctx.conn,
+        ctx.user_id,
+        account_reconcile.RECONCILE_SNAPSHOT_NOTE,
+        entries_since=ctx.today - timedelta(days=t.CHECKIN_WINDOW_DAYS),
+        reconciles_since=ctx.today - timedelta(days=t.RECONCILE_WINDOW_DAYS),
+        allocations_since=ctx.today - timedelta(days=t.SAVING_WEEK_WINDOW_DAYS),
+    )
+    return recorded is not None and recorded > seen
+
+
+def _unseen_undated(
+    ctx: _Ctx, state: StarterStateRow, seen: datetime, recent: tuple[FeedEvent, ...]
+) -> bool:
+    """Period events (day compare) and the welcome (``welcomed_at``) newer than the last look."""
+    seen_day = _local_day(seen, ctx.display_timezone)
+    if any(e.kind in _PERIOD_KINDS and e.day > seen_day for e in recent):
+        return True
+    welcomed = state.welcomed_at
+    return (
+        welcomed is not None and welcomed > seen and any(e.kind is FeedKind.WELCOME for e in recent)
     )
 
 

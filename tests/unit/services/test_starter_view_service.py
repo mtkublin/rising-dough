@@ -197,21 +197,78 @@ def test_hidden_starter_computes_the_same_values(conn: sqlite3.Connection) -> No
     )
 
 
-def test_mark_seen_clears_the_unseen_flag(conn: sqlite3.Connection) -> None:
+def _record_at(conn: sqlite3.Connection, day: date, hour: int) -> None:
+    """Pin the recording time of the ledger entries dated ``day``."""
+    conn.execute(
+        "UPDATE transactions SET created_at = ? WHERE operation_date = ?",
+        (_ts(day, hour), day.isoformat()),
+    )
+
+
+def test_mark_seen_and_same_day_unseen_feeds(conn: sqlite3.Connection) -> None:
     ids = _user(conn, OWNER_ID)
-    _entry(conn, OWNER_ID, ids, TODAY - timedelta(days=1))
-    assert _view(conn).has_unseen_feed is True
+    yesterday = TODAY - timedelta(days=1)
+    _entry(conn, OWNER_ID, ids, yesterday)
+    _record_at(conn, yesterday, 8)
+    assert _view(conn).has_unseen_feed is True  # never looked
     seen_at = _at(TODAY, 12)
     starter_svc.mark_seen(conn, OWNER_ID, seen_at)
     state = starter_repo.get_state(conn, OWNER_ID)
     assert state is not None
     assert state.last_seen_feed_at == seen_at
     assert _view(conn).has_unseen_feed is False
-    _entry(conn, OWNER_ID, ids, TODAY + timedelta(days=0))
-    assert _view(conn).has_unseen_feed is False  # same local day as the last look
-    _entry(conn, OWNER_ID, ids, TODAY + timedelta(days=1))
-    later = starter_svc.view(conn, OWNER_ID, TODAY + timedelta(days=1), _SETTINGS)
-    assert later.has_unseen_feed is True
+    _entry(conn, OWNER_ID, ids, TODAY)
+    _record_at(conn, TODAY, 11)  # same day, recorded before the look
+    assert _view(conn).has_unseen_feed is False
+    _record_at(conn, TODAY, 13)  # same day, recorded after the look
+    assert _view(conn).has_unseen_feed is True
+
+
+def _return_health(*, silent_for: int | None, conn: sqlite3.Connection, user_id: int) -> int:
+    ids = _user(conn, user_id)
+    if silent_for is not None:
+        _entry(conn, user_id, ids, TODAY - timedelta(days=silent_for))
+    _entry(conn, user_id, ids, TODAY)
+    return _view(conn, user_id).health
+
+
+def test_return_after_a_gap_beyond_the_lookback_is_a_comeback(conn: sqlite3.Connection) -> None:
+    gap = starter_svc.VIEW_LOOKBACK_DAYS + 15
+    health = _return_health(silent_for=gap, conn=conn, user_id=OWNER_ID)
+    assert health == _round(
+        _fade(t.CHECKIN_POINTS, t.CHECKIN_WINDOW_DAYS, 0) * t.COMEBACK_MULTIPLIER
+        + t.NOTHING_OVERDUE_POINTS
+    )
+
+
+def test_return_after_a_short_gap_or_never_active_is_no_comeback(
+    conn: sqlite3.Connection,
+) -> None:
+    short = t.COMEBACK_GAP_DAYS - 1
+    expected_short = _round(
+        _fade(t.CHECKIN_POINTS, t.CHECKIN_WINDOW_DAYS, short)
+        + _fade(t.CHECKIN_POINTS, t.CHECKIN_WINDOW_DAYS, 0)
+        + t.NOTHING_OVERDUE_POINTS
+    )
+    assert _return_health(silent_for=short, conn=conn, user_id=OWNER_ID) == expected_short
+    first_ever = _return_health(silent_for=None, conn=conn, user_id=OTHER_ID)
+    assert first_ever == _round(t.CHECKIN_POINTS + t.NOTHING_OVERDUE_POINTS)
+
+
+def test_gap_detection_counts_old_checkins_and_ignores_other_users(
+    conn: sqlite3.Connection,
+) -> None:
+    mine = _user(conn, OWNER_ID)
+    theirs = _user(conn, OTHER_ID)
+    old = TODAY - timedelta(days=starter_svc.VIEW_LOOKBACK_DAYS + 15)
+    _entry(conn, OTHER_ID, theirs, old)  # only the other user was active back then
+    _entry(conn, OWNER_ID, mine, TODAY)
+    assert _view(conn).health == _round(t.CHECKIN_POINTS + t.NOTHING_OVERDUE_POINTS)
+    _entry(conn, OWNER_ID, mine, old - timedelta(days=1))
+    starter_repo.insert_checkin(conn, OWNER_ID, old)  # a recorded check-in day counts too
+    assert _view(conn).health == _round(
+        t.CHECKIN_POINTS * t.COMEBACK_MULTIPLIER + t.NOTHING_OVERDUE_POINTS
+    )
 
 
 def test_state_signals_true_and_false(conn: sqlite3.Connection) -> None:

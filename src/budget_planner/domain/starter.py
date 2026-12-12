@@ -90,9 +90,18 @@ def _cap_reconciles(events: tuple[FeedEvent, ...]) -> tuple[FeedEvent, ...]:
     return tuple(kept)
 
 
-def _comeback_starts(events: tuple[FeedEvent, ...], day: date) -> tuple[date, ...]:
-    """First returning event date after every gap of >= COMEBACK_GAP_DAYS; welcome is ignored."""
-    days = sorted({e.day for e in events if e.kind is not FeedKind.WELCOME and e.day <= day})
+def _comeback_starts(
+    events: tuple[FeedEvent, ...], day: date, before: date | None = None
+) -> tuple[date, ...]:
+    """First returning event date after every gap of >= COMEBACK_GAP_DAYS; welcome is ignored.
+
+    ``before`` is the last activity day older than the events passed in (S1.3: gap detection
+    reads all recorded days, not only those still feeding); ``None`` when there is none.
+    """
+    days = sorted(
+        {e.day for e in events if e.kind is not FeedKind.WELCOME and e.day <= day}
+        | ({before} if before is not None else set())
+    )
     return tuple(b for a, b in pairwise(days) if (b - a).days >= t.COMEBACK_GAP_DAYS)
 
 
@@ -139,16 +148,26 @@ def _state_for(
 
 
 def starter_view(
-    events: tuple[FeedEvent, ...] | list[FeedEvent], signals: StateSignals, today: date
+    events: tuple[FeedEvent, ...] | list[FeedEvent],
+    signals: StateSignals,
+    today: date,
+    last_activity_before: date | None = None,
 ) -> StarterView:
-    """Health, state (hysteresis replayed over the trailing 30 days) and the live feeds."""
+    """Health, state (hysteresis replayed over the trailing 30 days) and the live feeds.
+
+    ``last_activity_before``: the newest activity day older than every given event, so a return
+    after a gap longer than the event window still counts as a comeback (S1.3).
+    """
     capped = _cap_reconciles(tuple(events))
     prev: StarterState | None = None
     health = 0
     for back in range(REPLAY_DAYS - 1, -1, -1):
         day = today - timedelta(days=back)
         health = min(
-            100, _round_half_up(_points(capped, signals, day, _comeback_starts(capped, day)))
+            100,
+            _round_half_up(
+                _points(capped, signals, day, _comeback_starts(capped, day, last_activity_before))
+            ),
         )
         dormant = not any(0 <= (day - e.day).days < t.DORMANT_AFTER_DAYS for e in capped)
         goal_live = any(e.kind in _LIVE_GOAL_KINDS and _live(e, day) for e in capped)
