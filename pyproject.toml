@@ -5,7 +5,7 @@ description = "Local-first personal budget planning and fortune tracking web app
 requires-python = ">=3.12,<3.13"
 readme = "README.md"
 license = "LicenseRef-Rising-Dough-Personal-Use-1.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Mikolaj Kublin" }]
 
 dependencies = [

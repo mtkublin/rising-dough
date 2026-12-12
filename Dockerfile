@@ -76,6 +76,9 @@ COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --chown=app:app src /app/src
 COPY --chown=app:app migrations /app/migrations
 
+# Licence and third-party notices ship with the image (ADR-0186, T-LC05).
+COPY --chown=app:app LICENSE NOTICE /app/
+
 # T-D19a / ADR-0071: entrypoint applies pending migrations, then execs CMD.
 COPY --chown=root:root --chmod=0755 deploy/docker-entrypoint.sh /app/docker-entrypoint.sh
 
