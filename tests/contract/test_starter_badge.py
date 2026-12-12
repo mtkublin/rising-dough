@@ -15,7 +15,12 @@ from fastapi.testclient import TestClient
 from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.domain.accounts import NewAccount
-from budget_planner.repositories import accounts as accounts_repo, starter as starter_repo
+from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    goals as goals_repo,
+    starter as starter_repo,
+)
 from budget_planner.services import preferences as preferences_svc
 from budget_planner.web.ledger_view import short_date
 from tests.contract.conftest import covers
@@ -64,6 +69,23 @@ def test_first_badge_launches_silently_and_shows_the_welcome_feed_as_fed(
     assert _html.resolve_one(r.text, ui.badge)["aria-label"] == "Levi is sleepy. Open starter"
     assert _html.count(r.text, ui.toast) == 0  # retroactive unlocks never toast (S1.6)
     assert _announced(db) == {"first_account": True}
+
+
+@covers("GET /starter/badge")
+def test_badge_with_an_unseen_reached_goal_is_rising_and_fed(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch on an empty account
+    goal = goals_repo.insert_goal(
+        db, 1, NewGoal(kind=GoalKind.ENVELOPE, name="Laptop", target_amount=1000, currency="PLN")
+    )
+    goals_repo.stamp_first_reached(db, 1, goal.id)  # first reach: 40 pts (GOAL_FIRST_POINTS)
+    db.commit()
+    r = client.get("/starter/badge", headers=HX)
+    span = _span(r.text)
+    assert span["data-state"] == "rising"  # welcome 10 + goal 40 + first goal 10 >= 58
+    assert span.has_attr("data-fed")
+    assert _html.resolve_one(r.text, ui.badge)["aria-label"] == "Levi is rising. Open starter"
 
 
 @covers("GET /starter/badge")
