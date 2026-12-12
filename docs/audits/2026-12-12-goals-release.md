@@ -43,3 +43,6 @@ SUGGESTIONS:
   - /goals/1 at 375: held-in Total and IN PLN scroll out of view (as the handoff); the total could wrap below.
   - Allocate/release goal select truncates "14,500.00 …" at 375.
 VERDICT: PASS
+
+## Today goals card estimate wording
+Checked against the handoff board (`docs/design/goals-starter/pages/today/today.html` and its variants): the Today goals mini row draws `→ aug 2027` (arrow, month, no "about"), while Plan and detail say "about <month>". The app's `→ jan 2027` matches the board; no change.
