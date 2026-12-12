@@ -117,6 +117,41 @@ Three OAuth clients. `budget-planner-automation` is used by every environment; `
 - [ ] Allow actions: "Allow selected actions"; require full-length commit SHA pinning if available (all workflows already pin SHAs).
 - [ ] Fork pull request workflows: require approval for all outside collaborators; do not send secrets to fork PRs.
 
+## 6. GHCR package visibility (T-LC08 audit, T-LC09 flip)
+
+`ghcr.io/mtkublin/budget-planner` is public until T-LC09 (#650). The audit (T-LC08, #649) found every pull already authenticated, so the flip needs no code change. Pull sites and credentials:
+
+| Puller | Credential |
+|---|---|
+| Prod and drill hosts (`bp_agent.py`: cosign verify, `docker compose pull`) | `ghcr_pull_pat` (`GHCR_PULL_PAT`), rendered into the agent's `DOCKER_CONFIG` (`user_data.tf`) |
+| `drill.yml` baseline job (`prod_baseline.py`), `rollback.yml` target job (`host_release.py resolve-ref`), action `resolve-release-image` (used by `restore-drill.yml`, `replace-rehearsal.yml`) | `docker login ghcr.io` with `GITHUB_TOKEN`, job `packages: read` |
+| `build.yml`, `release.yml`, `drill.yml` image job | `docker/login-action` / `GITHUB_TOKEN`, `packages: write` |
+| `image-retention.yml` (`scripts/ghcr_retention.py`) | token exchange with `GITHUB_TOKEN`, `packages: write` |
+| `terraform/scripts/preflight.py` (operator and CI preflight) | Basic auth with the PAT |
+
+Prerequisites before the flip:
+
+- [ ] The PAT is a classic token with `read:packages` only, owned by an account with read access to the package. Record its expiry. `key-expiry.yml` does not cover it yet (it checks Scaleway keys and the feedback token only), so keep a calendar reminder until it does.
+- [ ] Package settings (Packages > budget-planner > Package settings > Manage Actions access): the repository `mtkublin/budget-planner` has Read (Write for `build.yml` and retention) so `GITHUB_TOKEN` with `packages: read` can pull a private package.
+- [ ] `GHCR_PULL_PAT` is set in every environment that runs `terraform.yml` (prod, drill) and valid.
+
+Operator steps (T-LC09, #650):
+
+1. Run the check below and note the anonymous result (expected: tags listed).
+2. Package settings > Change package visibility > Private.
+3. Re-run the check: expected 401/403. Then dispatch one release drill or rollback dry path to prove authenticated pulls.
+
+Check anonymous access:
+
+```sh
+TOKEN="$(curl -s 'https://ghcr.io/token?scope=repository:mtkublin/budget-planner:pull' | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer ${TOKEN}" https://ghcr.io/v2/mtkublin/budget-planner/tags/list
+```
+
+200 means public; 401 or 403 means private.
+
+Rollback: Package settings > Change package visibility > Public. Hosts and workflows keep working either way.
+
 ## Record
 
 | Date | Operator | Notes |
