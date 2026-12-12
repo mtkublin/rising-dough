@@ -152,4 +152,5 @@ claude_md_words = 2131
 # 2026-12-12 merge T-MT76 into T-GS15: measured 58048
 # 2026-12-12 T-MT75 merge feat/starter (T-GS15): measured 58589
 # 2026-12-12 T-MT77: +417 words (measured 59006), dead-CSS audit record
-searchable_docs_words = 59006
+# 2026-12-12 T-MT77 UI review: +196 words (measured 59202), ## UI review in the dead-CSS record
+searchable_docs_words = 59202
