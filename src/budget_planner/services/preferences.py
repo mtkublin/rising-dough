@@ -12,11 +12,19 @@ import sqlite3
 
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.preferences import PREF_INCOME_ANCHOR_CATEGORY_ID
+from budget_planner.domain.preferences import (
+    DEFAULT_SHOW_STARTER,
+    DEFAULT_STARTER_NAME,
+    PREF_INCOME_ANCHOR_CATEGORY_ID,
+    PREF_SHOW_STARTER,
+    PREF_STARTER_NAME,
+    clean_starter_name,
+)
 from budget_planner.repositories import (
     categories as categories_repo,
     preferences as preferences_repo,
 )
+from budget_planner.repositories._shared import transaction as db_transaction
 
 _logger = logging.getLogger(__name__)
 
@@ -97,9 +105,43 @@ def resolve_income_anchor_category(conn: sqlite3.Connection, user_id: int) -> Ca
     return category
 
 
+class InvalidStarterNameError(ValueError):
+    """Raised when the starter name is not 1-24 characters after trimming."""
+
+
+def get_show_starter(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Return whether the starter is shown (default on; S1.9)."""
+    row = preferences_repo.get(conn, user_id, PREF_SHOW_STARTER)
+    if row is None:
+        return DEFAULT_SHOW_STARTER
+    return row.value == "true"
+
+
+def get_starter_name(conn: sqlite3.Connection, user_id: int) -> str:
+    """Return the starter's name (default ``Levi``; S1.9)."""
+    row = preferences_repo.get(conn, user_id, PREF_STARTER_NAME)
+    return row.value if row is not None else DEFAULT_STARTER_NAME
+
+
+def set_starter_preferences(
+    conn: sqlite3.Connection, user_id: int, *, show: bool, name: str
+) -> None:
+    """Store both starter preferences in one transaction; the name is trimmed and validated."""
+    cleaned = clean_starter_name(name)
+    if cleaned is None:
+        raise InvalidStarterNameError("starter name must be 1-24 characters")
+    with db_transaction(conn):
+        preferences_repo.upsert(conn, user_id, PREF_SHOW_STARTER, "true" if show else "false")
+        preferences_repo.upsert(conn, user_id, PREF_STARTER_NAME, cleaned)
+
+
 __all__ = [
     "InvalidAnchorCategoryError",
+    "InvalidStarterNameError",
     "get_income_anchor_category_id",
+    "get_show_starter",
+    "get_starter_name",
     "resolve_income_anchor_category",
     "set_income_anchor_category_id",
+    "set_starter_preferences",
 ]
