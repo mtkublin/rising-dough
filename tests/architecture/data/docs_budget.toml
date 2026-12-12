@@ -155,4 +155,6 @@ claude_md_words = 2131
 # 2026-12-12 T-GS15b: -76 words (measured 58713), UI re-review compacted the record
 # 2026-12-12 T-MT75 merge feat/starter (T-GS15): measured 58589
 # 2026-12-12 T-GS15b merge feat/starter: measured 59254
-searchable_docs_words = 59254
+# 2026-12-12 T-MT73: +585 words (measured 67553), feedback-triage runbook (ADR-0184), its runbooks README row, issue-taxonomy and guards rows
+# 2026-12-12 T-SYNC1 merge origin/main into feat/starter: measured 59839
+searchable_docs_words = 59839
