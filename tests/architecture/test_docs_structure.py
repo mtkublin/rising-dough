@@ -158,8 +158,16 @@ def count_words(paths: Iterable[str], root: Path) -> int:
     return total
 
 
+BUDGET_KEYS = frozenset({"claude_md_words", "searchable_docs_baseline", "growth"})
+
+
 def docs_budget(budget: dict[str, Any]) -> int:
     """Searchable-docs budget: release baseline plus the signed per-item growth entries."""
+    unknown = sorted(set(budget) - BUDGET_KEYS)
+    assert not unknown, (
+        f"unknown key(s) in {BUDGET_FILE.name}: {unknown}: the old single-line format is gone, "
+        'move your delta into a [growth] line (T-XXNN = { words = N, reason = "..." })'
+    )
     growth = budget.get("growth", {})
     for key, entry in growth.items():
         assert isinstance(entry.get("words"), int), f"growth {key}: words must be an integer"
@@ -339,5 +347,11 @@ def test_docs_budget_sums_growth_entries() -> None:
     )
     assert docs_budget(parsed) == 1030
     assert docs_budget({"searchable_docs_baseline": 7}) == 7
+    with pytest.raises(AssertionError) as exc:
+        docs_budget({"searchable_docs_baseline": 1, "searchable_docs_words": 5})
+    assert str(exc.value).startswith(
+        "unknown key(s) in docs_budget.toml: ['searchable_docs_words']: "
+        "the old single-line format is gone, move your delta into a [growth] line"
+    )
     with pytest.raises(AssertionError, match="reason is required"):
         docs_budget({"searchable_docs_baseline": 1, "growth": {"T-C": {"words": 1, "reason": " "}}})
