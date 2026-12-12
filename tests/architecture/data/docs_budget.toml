@@ -148,4 +148,5 @@ claude_md_words = 2131
 # 2026-12-12 T-MT76 merge: measured 57495 after merging T-GS19b and T-GS14c
 # 2026-12-12 T-GS15: +342 words (measured 57058), starter check-in audit record; +196 (measured 57254) UI review section; -11 (measured 57243) re-review
 # 2026-12-12 merge T-MT76 into T-GS15: measured 58048
-searchable_docs_words = 58048
+# 2026-12-12 T-GS15b: +607 words (measured 58655), starter badge and drawer audit record (required by G31, deleted at release)
+searchable_docs_words = 58655
