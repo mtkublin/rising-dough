@@ -66,7 +66,7 @@ def test_renamed_starter_shows_the_new_name(client: TestClient, db: sqlite3.Conn
     assert saved.status_code == 200
     body = _page(client)
     assert _name_value(body) == "Bob"
-    assert _html.text_of(body, settings.starter_form).startswith("bob shown hidden")
+    assert _html.text_of(body, settings.starter_form).startswith("bob Goals and the bakery")
     assert svc.get_starter_name(db, 1) == "Bob"
 
 
@@ -75,7 +75,7 @@ def test_invalid_name_is_422_and_stored_value_unchanged(
 ) -> None:
     response = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": ""})
     assert response.status_code == 422
-    assert response.text == "starter_name: starter name must be 1-24 characters"
+    assert _html.text_of(response.text, settings.starter_name_error).startswith("▲ Name must be")
     assert svc.get_starter_name(db, 1) == "Levi"
     assert _name_value(_page(client)) == "Levi"
 

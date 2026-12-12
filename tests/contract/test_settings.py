@@ -6,6 +6,7 @@ Bodies are inspected only through the UI map. Password change lives in
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 import pytest
@@ -281,6 +282,10 @@ def test_starter_preferences_default_then_saved_with_audit(
     assert svc.get_starter_name(db, 1) == "Levi"
     r = client.post(STARTER_URL, data={"starter_name": "  Bubbles  "})
     assert r.status_code == 200
+    assert r.headers["HX-Reswap"] == "none"
+    assert json.loads(r.headers["HX-Trigger"]) == {
+        "toast": {"variant": "success", "message": "starter saved"}
+    }
     assert _pref_rows(db, 1) == {"show_starter": "false", "starter_name": "Bubbles"}
     assert svc.get_show_starter(db, 1) is False
     assert svc.get_starter_name(db, 1) == "Bubbles"
@@ -298,7 +303,10 @@ def test_starter_name_invalid_is_422_and_stores_nothing(
 ) -> None:
     r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": name})
     assert r.status_code == 422
-    assert r.text == "starter_name: starter name must be 1-24 characters"
+    assert _html.text_of(r.text, ui.starter_name_error) == "▲ Name must be 1\u201324 characters."
+    field = _html.resolve_one(r.text, ui.starter_name)
+    assert field.get("aria-invalid") == "true"
+    assert field.get("value") == name
     assert _pref_rows(db, 1) == {}
 
 

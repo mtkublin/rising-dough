@@ -26,11 +26,12 @@ from budget_planner.web.feedback_views import (
     report_detail_view,
     your_reports_view,
 )
-from budget_planner.web.http_headers import HTML_MEDIA_TYPE
+from budget_planner.web.htmx import toast_payload, trigger
+from budget_planner.web.http_headers import HTML_MEDIA_TYPE, HX_RESWAP
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import render_context
-from budget_planner.web.settings_view import settings_page_context
+from budget_planner.web.settings_view import settings_page_context, starter_prefs_view
 
 _PAGES: Mapping[str, str] = MappingProxyType(
     {
@@ -39,6 +40,9 @@ _PAGES: Mapping[str, str] = MappingProxyType(
         "prefs": "pages/settings/preferences.html",
     }
 )
+
+STARTER_FORM_TEMPLATE = "fragments/forms/starter-form.html"
+STARTER_NAME_ERROR = "Name must be 1\u201324 characters."
 
 router = APIRouter(prefix=SETTINGS_PATH, tags=["settings"])
 
@@ -58,22 +62,34 @@ def drawer(
 
 @router.post("/preferences/starter")
 def save_starter_preferences(
+    request: Request,
     show_starter: str = Form(""),
     starter_name: str = Form(""),
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """Store "Show the starter" and the starter's name (S1.9); a bad name is a 422 field error."""
+    """Store "Show the starter" and the starter's name (S1.9).
+
+    A bad name is a 422 with the Starter form re-rendered under its field error; a save answers
+    with a "starter saved" toast and no swap (the form already shows what was posted).
+    """
+    show = show_starter.strip().lower() in {"on", "true", "1"}
     try:
-        preferences_svc.set_starter_preferences(
-            conn,
-            user_id,
-            show=show_starter.strip().lower() in {"on", "true", "1"},
-            name=starter_name,
+        preferences_svc.set_starter_preferences(conn, user_id, show=show, name=starter_name)
+    except preferences_svc.InvalidStarterNameError:
+        view = starter_prefs_view(
+            {
+                "show_starter": show,
+                "starter_name": preferences_svc.get_starter_name(conn, user_id),
+            },
+            STARTER_NAME_ERROR,
+            posted_name=starter_name,
         )
-    except preferences_svc.InvalidStarterNameError as err:
-        return Response(status_code=422, content=f"starter_name: {err}", media_type="text/plain")
-    return Response(content="ok", media_type=HTML_MEDIA_TYPE)
+        return render_context(request, STARTER_FORM_TEMPLATE, {"starter": view}, status_code=422)
+    response = Response(content="", media_type=HTML_MEDIA_TYPE)
+    response.headers[HX_RESWAP] = "none"
+    trigger(response, toast=toast_payload("success", "starter saved"))
+    return response
 
 
 @router.get("/close", response_class=HTMLResponse)

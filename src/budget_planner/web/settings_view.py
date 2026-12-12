@@ -242,14 +242,22 @@ class StarterPrefsView:
 
 
 def starter_prefs_view(
-    context: Mapping[str, object], error: str | None = None
+    context: Mapping[str, object], error: str | None = None, *, posted_name: str | None = None
 ) -> StarterPrefsView | None:
-    """The Starter card values from the prefs context; ``None`` on tabs that do not carry them."""
+    """The Starter card values from the prefs context; ``None`` on tabs that do not carry them.
+
+    ``posted_name`` is the text the user typed (a 422 re-render keeps it in the field); the caption
+    always names the stored starter.
+    """
     shown, name = context.get("show_starter"), context.get("starter_name")
     if not isinstance(shown, bool) or not isinstance(name, str):
         return None
     return StarterPrefsView(
-        action=STARTER_PREFS_PATH, shown=shown, name=name, caption=name.lower(), error=error
+        action=STARTER_PREFS_PATH,
+        shown=shown,
+        name=name if posted_name is None else posted_name,
+        caption=name.lower(),
+        error=error,
     )
 
 

@@ -40,57 +40,7 @@
       {% if starter %}
         <section class="rd-card rd-card--outline" aria-labelledby="starter-title">
           <h2 data-snapshot-keep class="rd-card__title" id="starter-title">Starter</h2>
-          <form class="rd-card__body"
-                id="starter-form"
-                method="post"
-                action="{{ starter.action }}"
-                hx-post="{{ starter.action }}"
-                hx-trigger="change"
-                hx-target="#starter-status"
-                hx-swap="innerHTML">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-            <div class="rd-setting-line">
-              <span class="rd-field__label" id="starter-label">{{ starter.caption }}</span>
-              <div class="rd-segmented"
-                   role="radiogroup"
-                   aria-labelledby="starter-label">
-                <label class="rd-segmented__option">
-                <input type="radio"
-                       name="show_starter"
-                       value="on"
-                       {% if starter.shown %}checked{% endif %}>shown</label>
-                <label class="rd-segmented__option">
-                <input type="radio"
-                       name="show_starter"
-                       value="off"
-                       {% if not starter.shown %}checked{% endif %}>hidden</label>
-              </div>
-            </div>
-            <p class="rd-kv__note">Goals and the bakery shelf stay either way.</p>
-            {% if starter.shown %}
-              <div class="rd-field">
-                <label class="rd-field__label" for="starter-name">name</label>
-                <span class="rd-input">
-                  <input class="rd-input__control"
-                         id="starter-name"
-                         name="starter_name"
-                         value="{{ starter.name }}"
-                         maxlength="24"
-                         autocomplete="off"
-                         aria-describedby="starter-status{% if starter.error %} starter-name-error{% endif %}"
-                         {% if starter.error %}aria-invalid="true"{% endif %}>
-                </span>
-                {% if starter.error %}<p class="rd-field__error"
-   id="starter-name-error">▲ {{ starter.error }}</p>{% endif %}
-              </div>
-            {% else %}
-              <input type="hidden" name="starter_name" value="{{ starter.name }}">
-            {% endif %}
-            <p class="rd-field__hint"
-               id="starter-status"
-               role="status"
-               aria-live="polite"></p>
-          </form>
+          {% include "fragments/forms/starter-form.html" %}
         </section>
       {% endif %}
       <section class="rd-card rd-card--outline" aria-labelledby="workspace-title">
