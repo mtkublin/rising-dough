@@ -19,3 +19,14 @@ Each cell: horizontalScroll=0, overflowingElements=0, duplicateIds=0, consoleErr
 - Package (`docs/design/goals-starter/`) draws only the rising state; it matches. Accepted: derived badges (#605), `rd-starter__*` names.
 
 Findings: none.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/components.html
+CHECK-UI: PASS
+ROUTES: /dev/components[5 cards, 5 badges, idle motion, reduced motion] x 1440/1024/375 x light/dark, at 261125af
+FINDINGS:
+  - Closed: the RETURN for the `--n` rules (starter-motion.css). Every trail and sleep-bubble cell animates; none do with reduced motion.
+  - Closed: the ESCALATE for badges copied from rising. The orchestrator accepted them as placeholders under the no-stop rule; #605 stays open for the operator.
+SUGGESTIONS:
+  - At 30 px, bubbly and rising badges barely differ; give the #605 round a state cue beyond palette.
+VERDICT: PASS
