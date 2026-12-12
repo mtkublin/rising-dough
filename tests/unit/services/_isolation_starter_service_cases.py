@@ -5,6 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, date, datetime
 
+import pytest
+
+from budget_planner.domain.errors import NotFoundError
 from budget_planner.domain.starter_events import welcome_event
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.repositories import starter as starter_repo
@@ -47,3 +50,35 @@ def _case_welcome(conn: sqlite3.Connection, world: World) -> None:
     assert starter.welcome_feed(conn, OTHER_ID, "Europe/Warsaw") == welcome_event(
         date(2026, 12, 12)
     )
+
+
+_DAY = date(2026, 12, 10)
+
+
+@covers("starter.check_in")
+def _case_check_in(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    starter.check_in(conn, OTHER_ID, _DAY, _DAY)
+    assert starter.checkin_control(conn, OWNER_ID, _DAY).today_covered is False
+    starter.check_in(conn, OWNER_ID, _DAY, _DAY)
+    assert [c.user_id for c in starter_repo.list_checkins(conn, OWNER_ID, _DAY)] == [OWNER_ID]
+    assert [c.user_id for c in starter_repo.list_checkins(conn, OTHER_ID, _DAY)] == [OTHER_ID]
+
+
+@covers("starter.checkin_control")
+def _case_checkin_control(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    starter.check_in(conn, OTHER_ID, _DAY, _DAY)
+    mine = starter.checkin_control(conn, OWNER_ID, _DAY)
+    assert (mine.today_covered, mine.today_undo) == (False, False)
+    theirs = starter.checkin_control(conn, OTHER_ID, _DAY)
+    assert (theirs.today_covered, theirs.today_undo) == (True, True)
+
+
+@covers("starter.undo_check_in")
+def _case_undo_check_in(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    starter.check_in(conn, OTHER_ID, _DAY, _DAY)
+    with pytest.raises(NotFoundError):
+        starter.undo_check_in(conn, OWNER_ID, _DAY, _DAY)
+    assert [c.user_id for c in starter_repo.list_checkins(conn, OTHER_ID, _DAY)] == [OTHER_ID]

@@ -33,6 +33,7 @@ class Event(StrEnum):
     LEDGER_STALE = "ledger-stale"
     TODAY_STALE = "today-stale"
     SETTINGS_CATEGORIES_STALE = "settings-categories-stale"
+    STARTER_CHANGED = "starter-changed"
     TOAST = "toast"
 
 
