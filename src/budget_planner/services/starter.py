@@ -572,6 +572,12 @@ def _weekday(day: date) -> str:
     return day.strftime("%A").lower()
 
 
+def no_spend_days(conn: sqlite3.Connection, user_id: int, since: date) -> frozenset[date]:
+    """Days since ``since`` covered by a manual check-in and no ledger entry (no-spend days)."""
+    manual = frozenset(c.day for c in starter_repo.list_checkins(conn, user_id, since))
+    return manual - starter_repo.list_ledger_days(conn, user_id, since)
+
+
 def checkin_control(
     conn: sqlite3.Connection, user_id: int, today: date, acted: date | None = None
 ) -> CheckinControl:

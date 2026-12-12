@@ -151,3 +151,13 @@ def _case_overview(conn: sqlite3.Connection, world: World) -> None:
 
     assert feeds(OWNER_ID) == [("checkin", WORLD_DAY)]
     assert feeds(OTHER_ID) == [("reconcile", date(2026, 11, 11)), ("checkin", WORLD_DAY)]
+
+
+@covers("starter.no_spend_days")
+def _case_no_spend_days(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    quiet = date(2026, 10, 1)  # no ledger entry of either user
+    starter.check_in(conn, OTHER_ID, quiet, WORLD_TODAY)
+    starter.check_in(conn, OTHER_ID, WORLD_DAY, WORLD_TODAY)  # covered by an entry: not no-spend
+    assert starter.no_spend_days(conn, OWNER_ID, quiet) == frozenset()
+    assert starter.no_spend_days(conn, OTHER_ID, quiet) == frozenset({quiet})

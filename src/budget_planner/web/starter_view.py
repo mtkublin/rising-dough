@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from types import MappingProxyType
 from typing import Annotated, Final
 
@@ -18,6 +18,7 @@ from budget_planner.domain.starter import StarterState
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.services import starter as starter_svc
 from budget_planner.services.starter import (
+    VIEW_LOOKBACK_DAYS,
     BadgeView,
     CheckinControl,
     DrawerFeed,
@@ -61,6 +62,7 @@ def control_response(
         control=control,
         focus=focus,
         oob=True,
+        announce=mutated,
         starter=card,
         dormant=card is not None and card.state == StarterState.DORMANT.value,
     )
@@ -262,7 +264,7 @@ def request_overview(
     return starter_svc.overview(conn, user_id, clock.utc_now(), settings)
 
 
-def _last_fed(feeds: tuple[FeedItem, ...], today: date) -> str:
+def _last_fed(feeds: tuple[FeedItem, ...], today: date, no_spend: frozenset[date]) -> str:
     """``Last fed: no-spend day, yesterday.`` from the newest live feed.
 
     Empty without one; the welcome is not a feed.
@@ -274,7 +276,8 @@ def _last_fed(feeds: tuple[FeedItem, ...], today: date) -> str:
         return ""
     key, day = live[0]
     when = _feed_when(DrawerFeed(key, day, (today - day).days))
-    return f"Last fed: {_LAST_FED[key]}, {when}."
+    what = _LAST_FED[key] if key != "checkin" or day in no_spend else "logged"
+    return f"Last fed: {what}, {when}."
 
 
 def fresh_card(
@@ -300,6 +303,12 @@ def today_card(
         label=f"{glyph} {overview.state.value}",
         line=f"{sentence}." if dormant else line,
         wake_hint=hint if dormant else "",
-        last_fed="" if dormant else _last_fed(overview.feeds, today),
+        last_fed=""
+        if dormant
+        else _last_fed(
+            overview.feeds,
+            today,
+            starter_svc.no_spend_days(conn, user_id, today - timedelta(days=VIEW_LOOKBACK_DAYS)),
+        ),
         control=starter_svc.checkin_control(conn, user_id, today),
     )

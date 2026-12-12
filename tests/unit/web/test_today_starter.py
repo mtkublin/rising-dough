@@ -217,3 +217,46 @@ def test_a_check_in_response_refreshes_the_card_out_of_band(
     assert _html.text_of(r.text, by_id("starter-label")) == "○ dormant"
     assert "Levi's napping." in _html.text_of(r.text, by_id("starter-line"))
     assert _html.exists(r.text, role("img", "Levi the starter, dormant", exact=True))
+
+
+def test_a_refetch_never_announces_and_an_earlier_day_check_in_announces_once(
+    client: TestClient, _migrated: Settings
+) -> None:
+    earlier = _today(_migrated) - timedelta(days=1)
+    weekday = earlier.strftime("%A").lower()
+    posted = client.post("/starter/checkins", data={"day": earlier.isoformat()}, headers=HX)
+    assert _html.text_of(posted.text, LIVE) == f"{weekday.capitalize()}'s covered."
+    plain = client.get("/starter/checkins/control", headers=HX)
+    acted = client.get(f"/starter/checkins/control?acted={earlier.isoformat()}", headers=HX)
+    assert not _html.exists(plain.text, LIVE)  # the live text stays as it was: no announcement
+    assert not _html.exists(acted.text, LIVE)
+    assert _html.exists(acted.text, starter.undo_earlier(weekday))
+
+
+def test_last_fed_says_logged_for_a_ledger_day(
+    client: TestClient,
+    db: sqlite3.Connection,
+    _migrated: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _force_state(monkeypatch, StarterState.RISING)
+    _ledger_entry(db, _today(_migrated) - timedelta(days=1))
+    card = _html.text_of(client.get("/today").text, CARD)
+    assert "Last fed: logged, yesterday." in card
+    assert "no-spend" not in card
+
+
+def test_last_fed_says_no_spend_day_for_a_manual_check_in_without_an_entry(
+    client: TestClient,
+    db: sqlite3.Connection,
+    _migrated: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _force_state(monkeypatch, StarterState.RISING)
+    today = _today(_migrated)
+    _ledger_entry(db, today - timedelta(days=3))  # a real entry nearby makes the check-in count
+    client.post(
+        "/starter/checkins", data={"day": (today - timedelta(days=1)).isoformat()}, headers=HX
+    )
+    card = _html.text_of(client.get("/today").text, CARD)
+    assert "Last fed: no-spend day, yesterday." in card
