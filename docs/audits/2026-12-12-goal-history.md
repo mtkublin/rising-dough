@@ -28,4 +28,14 @@ Screenshots viewed: menu (light 1440), edit error (light 1440, dark 375), edit d
 - Delete is at once from the menu (no confirm), with the undo toast, as the spec.
 
 ## UI review
-(left for the ui-reviewer)
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/goal-allocation-edit.md
+CHECK-UI: PASS (HINT new-template goal-allocation-edit.html, covered by the handoff)
+ROUTES: /goals/1[menu, edit, error, retype after 422, quick fix, saved, deleted toast, undone], /goals/5[release menu, release edit, release error] x 1440/1024/375 x light/dark (real clicks, scratch demo DB; 0 hscroll, overflow, dup ids, request failures; console only the forced 422)
+FINDINGS:
+  - RETURN handoff+UX /goals/1[error, then type 100.00] @ 1440/1024/375 light+dark: after the over-limit 422 the save stays disabled when the user types a valid amount (live line updates to "becomes 10,100.00"), Enter does not submit either; only the quick fix or reopening escapes. The T-GS06f trap again; T-GS06f fixed it by never disabling the submit (shots/*-05-retype.png, fragments/dialogs/goal-allocation-edit.html:17)
+  - RETURN handoff /goals/1[edit, error] @ 375 light+dark: the read-only account name is cut to "Inves" by the aside "7,691.29 PLN free with this row"; the account is the only thing naming which row is edited. The board's aside has no currency ("1,800.00 free with this row") and the name shows in full (shots/still-375-light-edit.png, still-375-dark-error.png; aside built in web/goal_allocation_edit.py)
+  - RETURN handoff /goals/1[menu] @ 375 light+dark: phone menu head is "+123.45 PLN", spec copy is "+400.00 EUR · allocate" (event missing), not a listed deviation (shots/still-375-dark-menu.png, web/goal_views.py:640)
+SUGGESTIONS:
+  - Default amount prints "4500.00" / "1500.00"; the board and quick fix use grouped "1,800.00".
+  - Release wording checked and matches the spec: "− release", "back to account", "<X> held with this row", "▲ Only 1,500.00 PLN is held for Wedding gift in Savings.", "use 1,500.00 · all it holds"; toast "Allocation deleted · +123.45 PLN, Investments A." + undo restores the row and the hero (10,000.00 -> 10,123.45).
+VERDICT: RETURN
