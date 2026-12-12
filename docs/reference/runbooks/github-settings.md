@@ -76,9 +76,9 @@ Unused since ADR-0111, deleted 2026-11-18 (user-approved; no workflow read them,
 
 - [ ] Add a **Require workflows to pass** (`workflows`) rule: repository `mtkublin/rising-dough`, path `.github/workflows/ci.yml`, ref `refs/heads/main`.
 - [ ] On **each** required status check context (`just ci (Python 3.12, ubuntu-latest)`, `drill-gate`, `uv lock --check`, `pip-audit (uv.lock)`, `trivy fs (repo)`, `trivy image (rising-dough:scan)`) set the source/integration to **GitHub Actions** (`integration_id` 15368). `drill-gate` is retired (ADR-0177); drop it from this list.
-- [ ] Do **not** enable "Require review from Code Owners" yet (OQ-24): GitHub never lets a PR author approve their own PR, so with one maintainer it blocks every PR touching CODEOWNERS paths. Enable it once a second reviewer or a review bot exists. Until then `.github/CODEOWNERS` only documents the boundary and auto-requests review; tamper-resistance is the `workflows` rule plus `integration_id` 15368.
-- [ ] Repository-admin bypass stays as the operator's merge path. Every bypass is visible in the ruleset's bypass log: Settings > Rules > Rulesets > `protect-main` > Rule insights (filter "Bypassed"), or Settings > Rules > Insights. Check it after merging a PR that touched CODEOWNERS paths.
-- **Verify (read-only):** run `scripts/collect_gh_config.sh` (writes to `$OUT`, default `/tmp/gh-config`) and check `$OUT/rulesets.json` shows the `workflows` rule and `integration_id: 15368` on every required context (`require_code_owner_review` stays false until OQ-24 is resolved). Snapshots are not committed; the old ones are at https://github.com/mtkublin/rising-dough/tree/fcc04698/docs/plans/quality-audit/repro/H1/gh_api.
+- [ ] Do **not** enable "Require review from Code Owners" yet (OQ-24): GitHub never lets a PR author approve their own PR, so with one maintainer it blocks every PR touching CODEOWNERS paths. Enable it once a second reviewer or a review bot exists. Tamper-resistance is the `workflows` rule plus `integration_id` 15368.
+- [ ] Repository-admin bypass stays as the operator's merge path. Check the ruleset's bypass log (Rule insights, filter "Bypassed") after merging a PR that touched CODEOWNERS paths.
+- **Verify (read-only):** run `scripts/collect_gh_config.sh` (writes to `$OUT`, default `/tmp/gh-config`) and check `$OUT/rulesets.json` shows the `workflows` rule and `integration_id: 15368` on every required context (`require_code_owner_review` stays false until OQ-24 is resolved). Snapshots are not committed.
 
 ## 3d. Live Tailscale ACL drift check (T-Q238, OQ-24; operator)
 
@@ -89,7 +89,7 @@ TAILSCALE_API_TOKEN=... TAILSCALE_OWNER_EMAIL=you@yourdomain uv run python scrip
 # or just the ACL: TAILSCALE_API_TOKEN=... uv run python scripts/tailscale_acl_drift.py --owner you@yourdomain
 ```
 
-Without the variables the ACL line is SKIP. The token is never committed or printed; rotate it after use. Drift lines name live-only and runbook-only rules and changed `tagOwners`; fix the live policy or update the runbook copy (docs first), never leave it.
+Without the variables the ACL line is SKIP. The token is never committed or printed; rotate it after use. Fix drift in the live policy or the runbook copy (docs first).
 
 ## 4. Tailscale OAuth client (admin console > Settings > OAuth clients)
 
@@ -108,7 +108,7 @@ Three OAuth clients. `budget-planner-automation` is used by every environment; `
 
 - [ ] **DNS > MagicDNS**: enabled.
 - [ ] **DNS > HTTPS Certificates**: enabled (Caddy on the drill gets its `*.ts.net` certificate from tailscaled; without this the TLS handshake fails).
-- [ ] ACL (`tailscale-acl.hujson`): grant `tag:ci -> tag:drill:443` (the smoke test and `restore-drill.yml` probe `/ready`) in addition to the existing SSH rules. Operators' own devices need `443` to `tag:drill` to browse the drill UI. `tag:ci` has no rule to `tag:prod` (OQ-32, removed 2026-11-24).
+- [ ] ACL (`tailscale-acl.hujson`): grant `tag:ci -> tag:drill:443` (the smoke test and `restore-drill.yml` probe `/ready`) in addition to the existing SSH rules. `tag:ci` has no rule to `tag:prod` (OQ-32, removed 2026-11-24).
 - [ ] Copy the tailnet DNS name (e.g. `tail1234.ts.net`) into the `TAILNET_DNS_NAME` variable of `drill`, `drill-teardown` and `drill-plan`.
 
 ## 5. Actions settings (Settings > Actions > General)
@@ -116,6 +116,12 @@ Three OAuth clients. `budget-planner-automation` is used by every environment; `
 - [ ] Workflow permissions: read repository contents by default; "Allow GitHub Actions to create and approve pull requests" off.
 - [ ] Allow actions: "Allow selected actions"; require full-length commit SHA pinning if available (all workflows already pin SHAs).
 - [ ] Fork pull request workflows: require approval for all outside collaborators; do not send secrets to fork PRs.
+
+## 6. GHCR package visibility (T-LC08, T-LC09)
+
+Every pull authenticates (audit: #649). Before flipping private (#650): `GHCR_PULL_PAT` is `read:packages`, unexpired (`key-expiry.yml` ignores it); package settings > Manage Actions access lists the repo. Rollback: set Public.
+
+Anonymous check: `curl -s 'https://ghcr.io/token?scope=repository:mtkublin/budget-planner:pull'`, then `GET /v2/mtkublin/budget-planner/tags/list` with that bearer token: 200 public, 401/403 private.
 
 ## Record
 
