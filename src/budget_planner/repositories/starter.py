@@ -177,3 +177,142 @@ def upsert_state(
     if find_owned(conn, _STATE, user_id, {}) is None:
         return insert_owned(conn, _STATE, user_id, changes)
     return update_owned(conn, _STATE, user_id, user_id, changes)
+
+
+# -- milestone detection reads (S1.5, S1.6) ----------------------------------------------------
+# Read-only, user-scoped first-date queries for the 14 milestones. Milestone detection is the
+# starter's concern, so they live here rather than widening the source repositories. Live rows
+# only; a source row deleted later never revokes a persisted milestone (the milestone row stays).
+
+_FIRST_SQL: tuple[tuple[Milestone, str], ...] = (
+    (
+        Milestone.FIRST_ACCOUNT,
+        ("SELECT MIN(created_at) FROM accounts WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+    (
+        Milestone.FIRST_CATEGORY,
+        (
+            "SELECT MIN(created_at) FROM categories "
+            "WHERE user_id = ? AND is_system = 0 AND deleted_at IS NULL"
+        ),
+    ),
+    (
+        Milestone.FIRST_ENTRY,
+        (
+            "SELECT MIN(t.created_at) FROM transactions t "
+            "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+            "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment'"
+        ),
+    ),
+    (
+        Milestone.FIRST_RECURRING_RULE,
+        ("SELECT MIN(created_at) FROM recurring_rules WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+    (
+        Milestone.FIRST_PLANNED_PAYMENT,
+        (
+            "SELECT MIN(created_at) FROM planned_transactions "
+            "WHERE user_id = ? AND recurring_rule_id IS NULL AND deleted_at IS NULL"
+        ),
+    ),
+    (
+        Milestone.FIRST_BUDGET,
+        (
+            "SELECT MIN(created_at) FROM ("
+            "SELECT created_at FROM budget_defaults WHERE user_id = ?1 AND deleted_at IS NULL "
+            "UNION ALL SELECT created_at FROM budget_recurring_overrides "
+            "WHERE user_id = ?1 AND deleted_at IS NULL "
+            "UNION ALL SELECT created_at FROM budget_one_off_overrides "
+            "WHERE user_id = ?1 AND deleted_at IS NULL)"
+        ),
+    ),
+    (
+        Milestone.FIRST_GOAL,
+        ("SELECT MIN(created_at) FROM goals WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+    (
+        Milestone.FIRST_ALLOCATION,
+        ("SELECT MIN(created_at) FROM goal_allocations WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+    (
+        Milestone.FIRST_PASSKEY,
+        (
+            "SELECT MIN(created_at) FROM webauthn_credentials "
+            "WHERE user_id = ? AND deleted_at IS NULL"
+        ),
+    ),
+    (
+        Milestone.FIRST_GOAL_REACHED,
+        ("SELECT MIN(first_reached_at) FROM goals WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+    (
+        Milestone.FIRST_NO_SPEND_CHECKIN,
+        ("SELECT MIN(created_at) FROM starter_checkins WHERE user_id = ? AND deleted_at IS NULL"),
+    ),
+)
+_FIRST_RECONCILIATION_SQL = (
+    "SELECT MIN(s.taken_at) FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
+    "WHERE a.user_id = ? AND s.note = ?"
+)
+
+
+def get_first_source_dates(
+    conn: sqlite3.Connection, user_id: int, reconcile_note: str
+) -> dict[Milestone, datetime]:
+    """Earliest creation instant of each source behind the 12 row-backed milestones.
+
+    Milestones whose source has no live row are absent. ``reconcile_note`` is the snapshot note
+    that marks a reconcile (owned by ``account_reconcile``).
+    """
+    out: dict[Milestone, datetime] = {}
+    queries: list[tuple[Milestone, str, tuple[int | str, ...]]] = [
+        (m, sql, (user_id,)) for m, sql in _FIRST_SQL
+    ]
+    queries.append(
+        (Milestone.FIRST_RECONCILIATION, _FIRST_RECONCILIATION_SQL, (user_id, reconcile_note))
+    )
+    for milestone, sql, params in queries:
+        value = conn.execute(sql, params).fetchone()[0]
+        if value is not None:
+            out[milestone] = parse_dt_required(value)
+    return out
+
+
+def list_ledger_days(conn: sqlite3.Connection, user_id: int) -> frozenset[date]:
+    """Operation dates of the caller's live ledger entries, system adjustments excluded."""
+    rows = conn.execute(
+        "SELECT DISTINCT t.operation_date FROM transactions t "
+        "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment'",
+        (user_id,),
+    ).fetchall()
+    return frozenset(date.fromisoformat(r[0]) for r in rows)
+
+
+def list_reconcile_rows(
+    conn: sqlite3.Connection, user_id: int, reconcile_note: str
+) -> list[tuple[date, int, int]]:
+    """Each reconcile snapshot as ``(day, typed balance, absolute adjustment booked)``."""
+    rows = conn.execute(
+        "SELECT s.taken_at, s.balance, COALESCE(("
+        "SELECT SUM(ABS(t.amount)) FROM transactions t "
+        "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
+        "WHERE t.user_id = ? AND t.account_id = s.account_id AND t.deleted_at IS NULL "
+        "AND c.direction = 'adjustment' AND t.operation_date = substr(s.taken_at, 1, 10)), 0) "
+        "FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
+        "WHERE a.user_id = ? AND s.note = ? ORDER BY s.taken_at, s.id",
+        (user_id, user_id, reconcile_note),
+    ).fetchall()
+    return [(parse_dt_required(r[0]).date(), r[1], r[2]) for r in rows]
+
+
+def list_allocation_rows(conn: sqlite3.Connection, user_id: int) -> list[tuple[date, str, int]]:
+    """Live goal allocations as ``(op_date, account currency, signed amount)``."""
+    rows = conn.execute(
+        "SELECT g.op_date, a.currency, g.amount FROM goal_allocations g "
+        "JOIN accounts a ON a.id = g.account_id "
+        "WHERE g.user_id = ? AND a.user_id = g.user_id AND g.deleted_at IS NULL "
+        "ORDER BY g.op_date, g.id",
+        (user_id,),
+    ).fetchall()
+    return [(date.fromisoformat(r[0]), r[1], r[2]) for r in rows]

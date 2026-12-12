@@ -196,3 +196,21 @@ def test_stamps_follow_the_frozen_clock(conn: sqlite3.Connection) -> None:
         created = starter.insert_milestone_once(conn, USER_A, Milestone.FIRST_BUDGET, _T2)
     assert created is not None
     assert (created.created_at, created.updated_at) == (_T1, _T1)
+
+
+def test_detection_reads_are_user_scoped_and_live_only(
+    conn: sqlite3.Connection, two_users: None
+) -> None:
+    conn.execute(
+        "INSERT INTO accounts(user_id, name, currency, created_at) VALUES "
+        "(1, 'a', 'PLN', '2026-03-04T08:30:00.000Z'), (2, 'b', 'PLN', '2026-01-01T00:00:00.000Z')"
+    )
+    conn.execute(
+        "INSERT INTO accounts(user_id, name, currency, created_at, deleted_at) VALUES "
+        "(1, 'gone', 'PLN', '2026-02-01T00:00:00.000Z', '2026-02-02T00:00:00.000Z')"
+    )
+    firsts = starter.get_first_source_dates(conn, USER_A, "reconcile snapshot")
+    assert firsts == {Milestone.FIRST_ACCOUNT: datetime(2026, 3, 4, 8, 30, tzinfo=UTC)}
+    assert starter.list_ledger_days(conn, USER_A) == frozenset()
+    assert starter.list_reconcile_rows(conn, USER_B, "reconcile snapshot") == []
+    assert starter.list_allocation_rows(conn, USER_B) == []
