@@ -79,6 +79,18 @@
   --shelf-ink: #0d0d0b;
   --shelf-ghost: #7a6d5f;
 
+  /* starter (Levi): tuned for contrast on a white page */
+  --starter-dough: #efc27f;
+  --starter-light: #f8dcae;
+  --starter-crust: #c98b45;
+  --starter-caramel: #b0702f;
+  --starter-crumb: #8a4f1f;
+  --starter-glass: #fcfaf7;
+  --starter-glass-hi: #ece4d9;
+  --starter-wall: #7a6d5f;
+  --starter-wall-strong: #4f4740;
+  --starter-accent: #ff5a1f;
+
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
@@ -272,6 +284,10 @@
   --shelf-leg-inset: 25px;
   --shelf-tip-max: 240px;  /* the label tip wraps past this width */
   --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
+  --starter-card-w: 200px;    /* Levi card: 1 SVG unit = 1 px */
+  --starter-compact-w: 100px;
+  --starter-badge-w: 30px;    /* header badge: 32 px slot, 3 px cells */
+  --starter-badge-sm-w: 20px; /* small badge: 24 px slot, 2 px cells */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
   --track-spend-period: 130px;
@@ -351,6 +367,16 @@
     --shelf-plank: #3d3d38;
     --shelf-leg: #2a2a26;
     --shelf-ghost: #55554e;
+    --starter-dough: #f4e4c1;
+    --starter-light: #fbf2dd;
+    --starter-crust: #e3c08a;
+    --starter-caramel: #d6a86a;
+    --starter-crumb: #b07a45;
+    --starter-glass: #1a1a17;
+    --starter-glass-hi: #3d3d38;
+    --starter-wall: #55554e;
+    --starter-wall-strong: #8a8a80;
+    --starter-accent: #ff5a1f;
   }
 }
 
@@ -390,4 +416,14 @@
   --shelf-plank: #3d3d38;
   --shelf-leg: #2a2a26;
   --shelf-ghost: #55554e;
+  --starter-dough: #f4e4c1;
+  --starter-light: #fbf2dd;
+  --starter-crust: #e3c08a;
+  --starter-caramel: #d6a86a;
+  --starter-crumb: #b07a45;
+  --starter-glass: #1a1a17;
+  --starter-glass-hi: #3d3d38;
+  --starter-wall: #55554e;
+  --starter-wall-strong: #8a8a80;
+  --starter-accent: #ff5a1f;
 }

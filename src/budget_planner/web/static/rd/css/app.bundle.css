@@ -167,6 +167,18 @@ dialog {
   --shelf-ink: #0d0d0b;
   --shelf-ghost: #7a6d5f;
 
+  /* starter (Levi): tuned for contrast on a white page */
+  --starter-dough: #efc27f;
+  --starter-light: #f8dcae;
+  --starter-crust: #c98b45;
+  --starter-caramel: #b0702f;
+  --starter-crumb: #8a4f1f;
+  --starter-glass: #fcfaf7;
+  --starter-glass-hi: #ece4d9;
+  --starter-wall: #7a6d5f;
+  --starter-wall-strong: #4f4740;
+  --starter-accent: #ff5a1f;
+
   /* ── type ── */
   --font-display: "Unbounded", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
@@ -360,6 +372,10 @@ dialog {
   --shelf-leg-inset: 25px;
   --shelf-tip-max: 240px;  /* the label tip wraps past this width */
   --shelf-tip-bottom: 72px; /* the label tip sits above the loaf */
+  --starter-card-w: 200px;    /* Levi card: 1 SVG unit = 1 px */
+  --starter-compact-w: 100px;
+  --starter-badge-w: 30px;    /* header badge: 32 px slot, 3 px cells */
+  --starter-badge-sm-w: 20px; /* small badge: 24 px slot, 2 px cells */
   --space-auth-loaf: 70px;
   --track-spend-cat: 180px;
   --track-spend-period: 130px;
@@ -439,6 +455,16 @@ dialog {
     --shelf-plank: #3d3d38;
     --shelf-leg: #2a2a26;
     --shelf-ghost: #55554e;
+    --starter-dough: #f4e4c1;
+    --starter-light: #fbf2dd;
+    --starter-crust: #e3c08a;
+    --starter-caramel: #d6a86a;
+    --starter-crumb: #b07a45;
+    --starter-glass: #1a1a17;
+    --starter-glass-hi: #3d3d38;
+    --starter-wall: #55554e;
+    --starter-wall-strong: #8a8a80;
+    --starter-accent: #ff5a1f;
   }
 }
 
@@ -478,6 +504,16 @@ dialog {
   --shelf-plank: #3d3d38;
   --shelf-leg: #2a2a26;
   --shelf-ghost: #55554e;
+  --starter-dough: #f4e4c1;
+  --starter-light: #fbf2dd;
+  --starter-crust: #e3c08a;
+  --starter-caramel: #d6a86a;
+  --starter-crumb: #b07a45;
+  --starter-glass: #1a1a17;
+  --starter-glass-hi: #3d3d38;
+  --starter-wall: #55554e;
+  --starter-wall-strong: #8a8a80;
+  --starter-accent: #ff5a1f;
 }
 }
 
@@ -5333,6 +5369,177 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-shelf__loaf .rd-shelf__art * {
     animation: none !important;
   }
+}
+}
+
+/* components/starter-motion.css */
+@layer components {
+/* Levi motion (T-GS17a), from the handoff static/css/starter-motion.css and MOTION-SPEC.md.
+   Cells change colour or blink in and out: opacity only, nothing in the artwork moves. Timings are custom properties
+   set per data-state; --k is a cell band's index (waves run b0 to b7), --n a cell's place in a trail or sequence.
+   starter-motion.js adds .rd-starter--fed and .rd-starter--waking. The loaf-baked keyframes live in shelf.css (T-GS19); the welcome
+   dialog and milestone toast moments are ported with their dialogs. Reduced motion shows the stills as drawn. */
+@keyframes rd-starter-fringe { 0%,55% { opacity: 0; } 56%,84% { opacity: 1; } 85%,100% { opacity: 0; } }
+
+@keyframes rd-starter-erode { 0%,5% { opacity: 1; } 6%,34% { opacity: 0; } 35%,100% { opacity: 1; } }
+
+@keyframes rd-starter-soft { 0%,100% { opacity: 0; } 20% { opacity: .3; } 45% { opacity: 0; } }
+
+@keyframes rd-starter-rise { 0%,100% { opacity: 0; } 16% { opacity: .6; } 34% { opacity: 0; } }
+
+@keyframes rd-starter-crest { 0%,100% { opacity: 0; } 14% { opacity: .95; } 30% { opacity: 0; } }
+
+@keyframes rd-starter-fold { 0%,100% { opacity: 0; } 14% { opacity: .9; } 30% { opacity: 0; } }
+
+@keyframes rd-starter-blink { 0%,92% { opacity: 0; } 93%,97% { opacity: 1; } 98%,100% { opacity: 0; } }
+
+@keyframes rd-starter-bubble { 0% { opacity: 0; } 3%,8% { opacity: 1; } 16%,100% { opacity: 0; } }
+
+@keyframes rd-starter-drop { 0% { opacity: 0; } 4%,12% { opacity: 1; } 30%,100% { opacity: 0; } }
+
+@keyframes rd-starter-pop { 0%,70% { opacity: 0; } 71%,80% { opacity: 1; } 81%,100% { opacity: 0; } }
+
+@keyframes rd-starter-sleep { 0%,7.9% { opacity: 1; } 8%,100% { opacity: 0; } }
+
+@keyframes rd-starter-flash { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
+
+@keyframes rd-starter-cell-out { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+
+.rd-starter .rd-starter__b0 { --k: 0; }
+.rd-starter .rd-starter__b1 { --k: 1; }
+.rd-starter .rd-starter__b2 { --k: 2; }
+.rd-starter .rd-starter__b3 { --k: 3; }
+.rd-starter .rd-starter__b4 { --k: 4; }
+.rd-starter .rd-starter__b5 { --k: 5; }
+.rd-starter .rd-starter__b6 { --k: 6; }
+.rd-starter .rd-starter__b7 { --k: 7; }
+
+.rd-starter .rd-starter__trail > :nth-child(1), .rd-starter .rd-starter__sleep-bubble > :nth-child(1) { --n: 0; }, .rd-starter .rd-starter__trail > :nth-child(2), .rd-starter .rd-starter__sleep-bubble > :nth-child(2) { --n: 1; }, .rd-starter .rd-starter__trail > :nth-child(3), .rd-starter .rd-starter__sleep-bubble > :nth-child(3) { --n: 2; }, .rd-starter .rd-starter__trail > :nth-child(4), .rd-starter .rd-starter__sleep-bubble > :nth-child(4) { --n: 3; }, .rd-starter .rd-starter__trail > :nth-child(5), .rd-starter .rd-starter__sleep-bubble > :nth-child(5) { --n: 4; }, .rd-starter .rd-starter__trail > :nth-child(6), .rd-starter .rd-starter__sleep-bubble > :nth-child(6) { --n: 5; }, .rd-starter .rd-starter__trail > :nth-child(7), .rd-starter .rd-starter__sleep-bubble > :nth-child(7) { --n: 6; }, .rd-starter .rd-starter__trail > :nth-child(8), .rd-starter .rd-starter__sleep-bubble > :nth-child(8) { --n: 7; }, .rd-starter .rd-starter__trail > :nth-child(9), .rd-starter .rd-starter__sleep-bubble > :nth-child(9) { --n: 8; }, .rd-starter .rd-starter__trail > :nth-child(10), .rd-starter .rd-starter__sleep-bubble > :nth-child(10) { --n: 9; }, .rd-starter .rd-starter__trail > :nth-child(11), .rd-starter .rd-starter__sleep-bubble > :nth-child(11) { --n: 10; }, .rd-starter .rd-starter__trail > :nth-child(12), .rd-starter .rd-starter__sleep-bubble > :nth-child(12) { --n: 11; }, .rd-starter .rd-starter__trail > :nth-child(13), .rd-starter .rd-starter__sleep-bubble > :nth-child(13) { --n: 12; }, .rd-starter .rd-starter__trail > :nth-child(14), .rd-starter .rd-starter__sleep-bubble > :nth-child(14) { --n: 13; }, .rd-starter .rd-starter__trail > :nth-child(15), .rd-starter .rd-starter__sleep-bubble > :nth-child(15) { --n: 14; }, .rd-starter .rd-starter__trail > :nth-child(16), .rd-starter .rd-starter__sleep-bubble > :nth-child(16) { --n: 15; }, .rd-starter .rd-starter__trail > :nth-child(17), .rd-starter .rd-starter__sleep-bubble > :nth-child(17) { --n: 16; }, .rd-starter .rd-starter__trail > :nth-child(18), .rd-starter .rd-starter__sleep-bubble > :nth-child(18) { --n: 17; }, .rd-starter .rd-starter__trail > :nth-child(19), .rd-starter .rd-starter__sleep-bubble > :nth-child(19) { --n: 18; }, .rd-starter .rd-starter__trail > :nth-child(20), .rd-starter .rd-starter__sleep-bubble > :nth-child(20) { --n: 19; }
+
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(1) { --d: 0s; }
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(2) { --d: 1.1s; }
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(3) { --d: 2.2s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(1) { --d: .55s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(2) { --d: 1.1s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(3) { --d: 1.65s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(4) { --d: 2.2s; }
+.rd-starter[data-state="dormant"] { --edge: 7s; --sheen: 7s; --sheen-kf: rd-starter-soft; --sleep: 5s; --sleep-step: .4s; }
+.rd-starter[data-state="sleepy"] { --edge: 6s; --sheen: 6s; --sheen-kf: rd-starter-soft; --rise: 3.6s; --rise-step: .16s; --sleep: 4s; --sleep-step: .32s; }
+.rd-starter[data-state="bubbly"] { --edge: 4.8s; --sheen: 4.8s; --sheen-kf: rd-starter-rise; --blink: 6s; --rise: 3.2s; --rise-step: .14s; }
+.rd-starter[data-state="rising"] { --edge: 4.2s; --sheen: 4.2s; --sheen-kf: rd-starter-rise; --blink: 5s; --rise: 2.6s; --rise-step: .12s; }
+.rd-starter[data-state="overflowing"] { --edge: 3.2s; --sheen: 2.8s; --sheen-kf: rd-starter-crest; --blink: 4.5s; }
+.rd-starter[data-state] .rd-starter__fringe path { animation: rd-starter-fringe var(--edge) linear calc((var(--k) - 8) * var(--edge) / 8) infinite; }
+.rd-starter[data-state] .rd-starter__erode path { animation: rd-starter-erode var(--edge) linear calc((var(--k) - 8) * var(--edge) / 8) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__fold path { animation: rd-starter-fold 2.8s ease-in-out calc((var(--k) - 9) * 2.8s / 8) infinite; }
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm) .rd-starter__sheen path { animation: var(--sheen-kf) var(--sheen) ease-in-out calc((var(--k) - 8) * var(--sheen) / 8) infinite; }
+.rd-starter[data-state] .rd-starter__blink { animation: rd-starter-blink var(--blink) linear infinite; }
+.rd-starter[data-state] .rd-starter__bubbles .rd-starter__trail rect { animation: rd-starter-bubble var(--rise) linear calc(var(--n) * var(--rise-step) + var(--d, 0s)) infinite; }
+.rd-starter[data-state] .rd-starter__sleep-bubble .rd-starter__sb { animation: rd-starter-sleep var(--sleep) linear calc(var(--n) * var(--sleep-step)) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__trails .rd-starter__trail rect { animation: rd-starter-drop 2.4s linear calc(var(--n) * .2s + var(--d, 0s)) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(1) { animation: rd-starter-pop 2.8s linear 0s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(2) { animation: rd-starter-pop 2.8s linear .6s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(3) { animation: rd-starter-pop 2.8s linear 1.3s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(4) { animation: rd-starter-pop 2.8s linear .3s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(5) { animation: rd-starter-pop 2.8s linear 1.9s infinite; }
+.rd-starter[data-state].rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
+.rd-starter[data-state].rd-starter--waking .rd-starter__lid path { animation: rd-starter-cell-out 500ms linear calc(var(--k) * 62ms) 1 both; }
+.rd-starter[data-state].rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
+.rd-starter__swap { transition: opacity 300ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-starter * { animation: none !important; }
+  .rd-starter .rd-starter__fringe path, .rd-starter .rd-starter__sheen path, .rd-starter .rd-starter__fold path, .rd-starter .rd-starter__blink, .rd-starter .rd-starter__trail rect, .rd-starter .rd-starter__pops rect, .rd-starter .rd-starter__sleep-bubble .rd-starter__sb { opacity: 0 !important; }
+  .rd-starter .rd-starter__erode path, .rd-starter .rd-starter__lid path { opacity: 1 !important; }
+  .rd-starter__swap { transition-duration: 0s; }
+}
+}
+
+/* components/starter.css */
+@layer components {
+/* Starter (Levi), ported from the handoff static/css/starter.css (T-GS17a): the art and the header badge only.
+   The SVG cells take their colour from tokens (no fill attribute), so both themes work.
+   The pages that carry Levi (Today card, drawer, settings) are ported with their own items.
+   Idle loops and one-shots are in starter-motion.css. */
+.rd-starter {
+  display: inline-block;
+  line-height: 0;
+  flex: none;
+}
+
+.rd-starter__art,
+.rd-starter__badge-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  shape-rendering: crispedges;
+}
+
+/* 1 SVG unit = 1 px: the 5 x 6 cell grid lands on whole pixels */
+.rd-starter--card {
+  width: var(--starter-card-w);
+}
+
+.rd-starter--compact {
+  width: var(--starter-compact-w);
+}
+
+/* 32 px slot, 3 px cells */
+.rd-starter--badge {
+  width: var(--starter-badge-w);
+}
+
+/* 24 px slot, 2 px cells */
+.rd-starter--badge-sm {
+  width: var(--starter-badge-sm-w);
+}
+
+.rd-starter .rd-starter__c-dough {
+  fill: var(--starter-dough);
+}
+
+.rd-starter .rd-starter__c-light {
+  fill: var(--starter-light);
+}
+
+.rd-starter .rd-starter__c-crust {
+  fill: var(--starter-crust);
+}
+
+.rd-starter .rd-starter__c-caramel {
+  fill: var(--starter-caramel);
+}
+
+.rd-starter .rd-starter__c-crumb {
+  fill: var(--starter-crumb);
+}
+
+.rd-starter .rd-starter__c-ink {
+  fill: var(--color-ink-deep);
+}
+
+.rd-starter .rd-starter__c-bake {
+  fill: var(--starter-accent);
+}
+
+.rd-starter .rd-starter__c-glass {
+  fill: var(--starter-glass);
+}
+
+.rd-starter .rd-starter__c-glass-hi {
+  fill: var(--starter-glass-hi);
+}
+
+.rd-starter .rd-starter__c-wall {
+  fill: var(--starter-wall);
+}
+
+.rd-starter .rd-starter__c-wall-strong {
+  fill: var(--starter-wall-strong);
+}
+
+.rd-starter .rd-starter__pops rect {
+  opacity: 0;
 }
 }
 
