@@ -17,7 +17,7 @@ import sqlite3
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Final
 
@@ -38,7 +38,7 @@ class GoalSpec:
     name: str
     kind: GoalKind
     target_minor: int
-    deadline: date | None
+    deadline_in_days: int | None  # days after the seeding day, so it never lies in the past
     note: str | None
     allocations: tuple[tuple[str, int], ...] = ()  # (account name, minor units)
     archive: bool = False
@@ -57,16 +57,16 @@ GOALS: Final[tuple[GoalSpec, ...]] = (
         "Vacation",
         GoalKind.ENVELOPE,
         800_000,
-        date(2027, 6, 30),
+        200,
         None,
         (("Investments A", 930_000),),
     ),
-    GoalSpec("100k net worth", GoalKind.NET_WORTH, 10_000_000, date(2027, 5, 31), None),
+    GoalSpec("100k net worth", GoalKind.NET_WORTH, 10_000_000, 170, None),
     GoalSpec(
         "New laptop",
         GoalKind.ENVELOPE,
         600_000,
-        date(2027, 2, 28),
+        80,
         None,
         (("Investments C", 120_000),),
     ),
@@ -111,7 +111,9 @@ def seed_goals(
             name=spec.name,
             target_amount=spec.target_minor,
             currency=CURRENCY,
-            deadline=spec.deadline,
+            deadline=None
+            if spec.deadline_in_days is None
+            else today + timedelta(days=spec.deadline_in_days),
             color=None,
             note=spec.note,
             today=today,

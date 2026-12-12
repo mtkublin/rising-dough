@@ -9,6 +9,7 @@ import json
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
@@ -25,6 +26,7 @@ from tests.ui_map import _html
 from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 
 LOAVES = role("list", "Loaves", exact=True)
 LOAF_BUTTONS = role("button").inside(LOAVES)
