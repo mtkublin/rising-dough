@@ -702,7 +702,7 @@
     min-height: 100vh;
   }
 
-  /* the canvas per-page height overrides (--page-min-height*, --stage-min*) are specimen-only: the app page fills the viewport */
+  /* the app page fills the viewport */
   .rd-app--goals .rd-frame {
     align-self: stretch;
     width: 100%;
@@ -1123,7 +1123,7 @@
   background: var(--color-ink);
 }
 
-/* Phone (< 768 px): the dialog is a sheet, the row menu is an action sheet */
+/* Phone (< 768 px) */
 
 @media (width < 48rem) {
   /* edit allocation: the aside wraps under the account name so the name shows in full */
