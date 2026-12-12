@@ -37,14 +37,13 @@ from budget_planner.web.goal_allocation_view import Limits
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
-from budget_planner.web.paths import GOALS_PATH, GOALS_TAB_URL, RESTORE_SEGMENT
+from budget_planner.web.paths import ALLOCATIONS_PATH, GOALS_PATH, GOALS_TAB_URL, RESTORE_SEGMENT
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
 GOAL_ARCHIVE = "fragments/dialogs/goal-archive.html"
 GOAL_DELETE = "fragments/dialogs/goal-delete.html"
 GOAL_ALLOCATE = "fragments/dialogs/goal-allocate.html"
 GOAL_RELEASE = "fragments/dialogs/goal-release.html"
-ALLOCATION_EDIT = "fragments/dialogs/goal-allocation-edit.html"
 
 
 @dataclass(frozen=True)
@@ -509,7 +508,7 @@ def deleted_allocation_toast(
     money = format_money(abs(allocation.amount), ccy) if account else ""
     message = f"{kind} deleted \u00b7 {sign}{money}, {name}."
     return message, _success_toast(
-        message, undo_url=f"{GOALS_PATH}/allocations/{allocation.id}/{RESTORE_SEGMENT}"
+        message, undo_url=f"{ALLOCATIONS_PATH}/{allocation.id}/{RESTORE_SEGMENT}"
     )
 
 
@@ -537,15 +536,6 @@ def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     return _success_toast(
         message, action_url=view.dialog_url(goal_id, release=False), action_label="allocate"
     )
-
-
-def _goal_context(
-    conn: sqlite3.Connection, user_id: int, goal_id: int, today: date, settings: Settings
-) -> dict[str, object]:
-    detail = goal_views.goal_detail(conn, user_id, goal_id, today, settings)
-    if detail is None:
-        raise NotFoundError("goal", goal_id)
-    return {"detail": detail, "accounts": account_options(conn, user_id), "goal_id": goal_id}
 
 
 def _limits(
@@ -690,77 +680,6 @@ def _write_event(
     goal = goals_service.owned_goal(conn, user_id, goal_id)
     return allocation_message(
         release=release, amount=parsed.amount, account=account, goal_name=goal.name
-    )
-
-
-def _edit_context(
-    conn: sqlite3.Connection,
-    user_id: int,
-    row: GoalAllocation,
-    today: date,
-    settings: Settings,
-) -> dict[str, object]:
-    context = _goal_context(conn, user_id, row.goal_id, today, settings)
-    context["allocation"] = row
-    context["account"] = accounts_service.find_by_id(conn, user_id, row.account_id)
-    context["limit"] = allocations_service.edit_limit(conn, user_id, row)
-    return context
-
-
-def edit_dialog(
-    request: Request,
-    conn: sqlite3.Connection,
-    user_id: int,
-    allocation_id: int,
-    *,
-    today: date,
-    settings: Settings,
-) -> Response:
-    """Open the allocation-edit dialog (``NotFoundError`` when the row is not the caller's)."""
-    row = allocations_service.owned_allocation(conn, user_id, allocation_id)
-    context = _edit_context(conn, user_id, row, today, settings)
-    account = context["account"]
-    ccy = account.currency if isinstance(account, Account) else ""
-    context["values"] = {
-        "amount": format_major(abs(row.amount), ccy),
-        "op_date": row.op_date.isoformat(),
-    }
-    context["errors"] = {}
-    return dialog_response(request, ALLOCATION_EDIT, context)
-
-
-def edit_from_allocation_form(
-    request: Request,
-    conn: sqlite3.Connection,
-    user_id: int,
-    allocation_id: int,
-    *,
-    amount: str,
-    op_date: str,
-    today: date,
-    settings: Settings,
-) -> Response:
-    """Save an allocation edit, or answer 422 with the dialog and its errors."""
-    row = allocations_service.owned_allocation(conn, user_id, allocation_id)
-    context = _edit_context(conn, user_id, row, today, settings)
-    parsed = parse_edit_form(conn, user_id, row, amount=amount, op_date=op_date, today=today)
-
-    def write() -> str:
-        _, when = _ready(parsed)
-        allocations_service.edit_allocation(
-            conn,
-            user_id,
-            row.goal_id,
-            allocation_id,
-            amount=parsed.amount,
-            op_date=when,
-            settings=settings,
-            today=today,
-        )
-        return "Allocation saved"
-
-    return submit_allocation(
-        request, template=ALLOCATION_EDIT, context=context, parsed=parsed, write=write
     )
 
 
