@@ -10,9 +10,16 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
+from budget_planner import clock
 from budget_planner.domain.categories import NewCategory
-from budget_planner.domain.enums import Direction
-from budget_planner.repositories import budgets as budgets_repo, categories as categories_repo
+from budget_planner.domain.enums import AuditOperation, Direction
+from budget_planner.repositories import (
+    audit as audit_repo,
+    budget_baselines as baselines_repo,
+    budgets as budgets_repo,
+    categories as categories_repo,
+)
+from budget_planner.services.pay_periods import fiscal_month_for
 from tests.auth_support import seed_login_user
 from tests.contract.test_plan_support import USER_ID, audit_count, audit_total
 from tests.ui_map import _html, plan, rd_dialogs, rd_shell
@@ -115,7 +122,13 @@ def test_script_free_form_post_saves_the_default_and_audits_it(
     stored = budgets_repo.get_default(db, USER_ID, cat_id)
     assert stored is not None
     assert stored.amount == 12345
-    assert audit_total(db) == before + 1
+    year, month = fiscal_month_for(db, USER_ID, clock.today("Europe/Warsaw"))
+    baseline = baselines_repo.get(db, USER_ID, year, month, cat_id)
+    assert baseline is not None
+    assert baseline.amount == 0
+    entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
+    assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
+    assert audit_total(db) == before + 2
     assert audit_count(db, "budget_default") == 1
     assert budgets_repo.list_defaults(db, other) == []
 
