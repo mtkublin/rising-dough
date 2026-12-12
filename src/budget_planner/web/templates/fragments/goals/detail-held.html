@@ -1,0 +1,37 @@
+{# fragment: goals/detail-held. Accounts an envelope is held in (handoff detail--envelope).
+   Context: page (web.goal_views.GoalDetailPage). #}
+<div class="rd-stack">
+  <span class="rd-caption">{{ page.held_caption }}</span>
+  {% if page.held %}
+    <div class="rd-scroll" tabindex="0" role="region" aria-label="held in">
+      <table class="rd-table">
+        <thead>
+          <tr>
+            <th scope="col">ACCOUNT</th>
+            <th scope="col" class="rd-table__r">ALLOCATED</th>
+            <th scope="col" class="rd-table__r">IN {{ page.currency }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in page.held %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td class="rd-table__r">{{ row.allocated }} <span class="rd-unit">{{ row.currency }}</span></td>
+              <td class="rd-table__r">
+                {{ row.in_goal }}
+                {% if row.rate_note %}<span class="rd-acct__sub">{{ row.rate_note }}</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          <tr class="rd-gtotal">
+            <td>Total</td>
+            <td></td>
+            <td class="rd-table__r">{{ page.held_total }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="rd-body">Nothing is allocated yet.</p>
+  {% endif %}
+</div>

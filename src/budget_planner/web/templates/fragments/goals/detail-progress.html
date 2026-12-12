@@ -1,0 +1,17 @@
+{# fragment: goals/detail-progress. Bar, stats and the sentence under them (handoff detail--*).
+   Context: page (web.goal_views.GoalDetailPage). #}
+<div class="rd-stack rd-stack--lg">
+  <span class="rd-caption">PROGRESS</span>
+  <span class="rd-gbar rd-gbar--lg"
+        role="img"
+        aria-label="{{ page.bar_label }}"><span class="rd-gbar__fill">{{ page.bar_fill }}</span><span class="rd-gbar__warn">{{ page.bar_warn }}</span><span class="rd-gbar__rest">{{ page.bar_rest }}</span></span>
+  <dl class="rd-gstats">
+    {% for stat in page.stats %}
+      <div>
+        <dt>{{ stat.label }}</dt>
+        <dd{% if stat.now %} class="rd-now"{% endif %}>{{ stat.value }}</dd>
+      </div>
+    {% endfor %}
+  </dl>
+  <p class="rd-body rd-divided">{{ page.body }}</p>
+</div>
