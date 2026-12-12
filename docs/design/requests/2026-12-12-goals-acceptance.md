@@ -1,6 +1,6 @@
 # Goals-release acceptance: axe findings in the canvas boards
 
-- Date: 2026-12-12 · Status: open
+- Date: 2026-12-12 · Status: findings 1-2 fixed, 3 kept as drawn
 - Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg version `1797018415-8412` (artboards: `goal-allocation-edit`, `goal-allocation-edit-error`, `goal-allocate` (account list open), the goal detail boards `goal-*` at 390)
 
 ## Problem
@@ -22,4 +22,4 @@ Markup only, no visible change except a focus ring on the scroll regions:
 The package fix follows the canvas fix; until then the pages keep parity with the canvas.
 
 ## Decision
-Package pages ship as drawn; the three rules are listed as known findings in `docs/design/README.md` (goals-starter, Findings). Not blocking for a green release: no keyboard user loses a control (the dialogs' other fields are labelled; the scroll regions are tables whose content is also reachable by tab through the row menus).
+Findings 1 and 2 are fixed in the package by T-GS35 (attribute only, parity unchanged). Finding 3 (`color-contrast`, dark `rd-muted` unit in the selected option of `goals/allocate`) stays as drawn: the package keeps parity with the canvas, and the app must meet AA when it implements the dialog. The canvas fix follows in a later designer round.
