@@ -1,0 +1,6 @@
+[
+  {"number": 641, "title": "after the tag", "url": "https://github.com/mtkublin/rising-dough/pull/641", "mergeCommit": {"oid": "c641"}},
+  {"number": 632, "title": "in the tag", "url": "https://github.com/mtkublin/rising-dough/pull/632", "mergeCommit": {"oid": "c632"}},
+  {"number": 640, "title": "second after", "url": "https://github.com/mtkublin/rising-dough/pull/640", "mergeCommit": {"oid": "c640"}},
+  {"number": 700, "title": "no merge commit", "url": "https://github.com/mtkublin/rising-dough/pull/700", "mergeCommit": null}
+]
