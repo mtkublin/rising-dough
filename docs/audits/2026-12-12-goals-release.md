@@ -30,7 +30,7 @@ Rendered values read at 1440 light and matched against the seed:
 Run on all 5 routes x 3 viewports x 2 themes: 0 serious, 0 critical. One moderate finding on `/goals/<id>` (envelope): `landmark-unique`. The Allocation history `<section aria-labelledby="hist-h">` and its scroll `role="region" aria-label="Allocation history"` in `fragments/goals/detail-history.html` shared one name. Fixed at the root: the section is no longer named (the heading stays), so the scroll region is the single landmark; `test_allocation_history_is_one_landmark_not_two` asserts one region and one heading. Re-run on `/goals/<envelope>`, `/goals/<net worth>` and `/plan?tab=goals` at 1440/1024/375 light and dark: 0 violations of any impact (36 scans).
 
 ## Lighthouse (requirements §10.2)
-`a11y-perf.yml` dispatched on `feat/goals` (run 48941079280); numbers are in the PR (advisory job).
+`a11y-perf.yml` dispatched on `feat/goals` (run 48941079280, advisory job, 3 runs per URL, median-run, 13 URLs, 39 runs). Budgets of §10.2 (`tests/perf/lighthouserc.json`): LCP <= 2500 ms, CLS <= 0.1, TBT <= 200 ms, script <= 307200 B, stylesheet <= 51200 B. `/today` and `/plan?tab=goals` raised no assertion failure, so every budget is met on both (lhci prints values only for failures). The run's only failure is `/settings/security` LCP 2506.79 ms against 2500, not a goals surface and 7 ms over.
 
 ## UI review
 (left for the ui-reviewer)
