@@ -406,6 +406,17 @@ def _case_pay_period_windows(conn: sqlite3.Connection, world: World) -> None:
     assert pay_periods.pay_period_windows(conn, OWNER_ID, T, 2) == owner
 
 
+@covers("pay_periods.closed_pay_periods")
+def _case_closed_pay_periods(conn: sqlite3.Connection, world: World) -> None:
+    since = dt.date(2026, 10, 1)
+    assert pay_periods.closed_pay_periods(conn, OWNER_ID, T, since, limit=12) == ()
+    _land_anchor_income(conn, OTHER_ID, world.other, dt.date(2026, 11, 5))
+    assert pay_periods.closed_pay_periods(conn, OTHER_ID, T, since, limit=12) == (
+        PeriodWindow(start=since, end=dt.date(2026, 11, 5)),
+    )
+    assert pay_periods.closed_pay_periods(conn, OWNER_ID, T, since, limit=12) == ()
+
+
 @covers("pay_periods.resolve_period_start")
 def _case_resolve_period_start(conn: sqlite3.Connection, world: World) -> None:
     assert pay_periods.resolve_period_start(conn, OWNER_ID, T) == dt.date(2026, 11, 1)

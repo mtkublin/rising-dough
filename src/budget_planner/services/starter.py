@@ -4,8 +4,8 @@
 current data and is not yet persisted is written once, never revoked. On a user's first compute
 (no ``starter_state`` row) every already-satisfied milestone unlocks retroactively (``retro``,
 original dates, 0 points), the state row is created with ``launched_at`` and ``welcomed_at``
-(the one welcome feed, S1.6). Fiscal months for "first period within budget" are calendar
-months: closed pay-period boundaries are not stored.
+(the one welcome feed, S1.6). "First period within budget" runs over closed fiscal (pay)
+periods from ``pay_periods.closed_pay_periods``.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from budget_planner.domain import starter_events as events
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.periods import month_bounds, shift_month
+from budget_planner.domain.periods import window_label_month
 from budget_planner.domain.starter import FeedEvent
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.domain.transactions import TransactionFilter
@@ -34,12 +34,13 @@ from budget_planner.services import (
     budget as budget_svc,
     categories as categories_svc,
     fx as fx_svc,
+    pay_periods,
 )
 
 HEALTHY_WEEK_RUN = 4
 """S1.5: consecutive healthy ISO weeks that unlock ``four_healthy_weeks``."""
 
-_MAX_BUDGET_MONTHS = 36
+_MAX_BUDGET_PERIODS = 36
 _ALL_TIME = date(2000, 1, 1)
 _WEEK_DAYS = 7
 
@@ -106,7 +107,12 @@ def _month_caps(
 def _budget_events(
     ctx: _Ctx, first_budget: datetime, covered: frozenset[date]
 ) -> tuple[FeedEvent, ...]:
-    """Within-budget events for the closed calendar months since the first budget (S1.4)."""
+    """Within-budget events for the closed fiscal periods since the first budget (S1.4).
+
+    Periods are the pay periods of ``pay_periods`` (the owner of "which period is it"); the
+    baseline and budget key of a period is its fiscal month label, the same ``(year, month)``
+    the budget writes use.
+    """
     to_base = budget_svc.txn_base_amounts(
         ctx.conn,
         ctx.user_id,
@@ -115,28 +121,28 @@ def _budget_events(
         skip_unconvertible=True,
     )
     out: list[FeedEvent] = []
-    year, month = _local_day(first_budget, ctx.display_timezone).timetuple()[:2]
-    last = shift_month(ctx.today.year, ctx.today.month, -1)
-    for _ in range(_MAX_BUDGET_MONTHS):
-        if (year, month) > last:
-            break
-        start, end = month_bounds(year, month)
+    since = _local_day(first_budget, ctx.display_timezone)
+    for window in pay_periods.closed_pay_periods(
+        ctx.conn, ctx.user_id, ctx.today, since, limit=_MAX_BUDGET_PERIODS
+    ):
+        year, month = window_label_month(window)
         txns = transactions_repo.list_filtered(
             ctx.conn,
             ctx.user_id,
             TransactionFilter(
                 live_accounts_only=True,
-                date_from=start,
-                date_to=end,
+                date_from=window.start,
+                date_to=window.last_day,
                 directions=(Direction.EXPENSE,),
             ),
         )
         spent = aggregates.sum_by_category(txns, to_base)
         caps = _month_caps(ctx, year, month, spent)
-        event = events.within_budget_event(caps, sum(spent.values()), covered, start, end)
+        event = events.within_budget_event(
+            caps, sum(spent.values()), covered, window.start, window.last_day
+        )
         if event is not None:
             out.append(event)
-        year, month = shift_month(year, month, 1)
     return tuple(out)
 
 

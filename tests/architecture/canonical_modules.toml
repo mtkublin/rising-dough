@@ -324,6 +324,16 @@ search = ["pay_period_windows", "following_windows", "_calendar_windows", "_pay_
 banned = ["_calendar_windows*", "_pay_windows*"]
 
 [[row]]
+concept = "Closed pay periods since a date (starter within-budget history)"
+module = "services/pay_periods.py"
+symbol = "closed_pay_periods"
+status = "exists"
+finding = "T-GS14"
+epic = "GS"
+search = ["closed_pay_periods", "closed fiscal", "closed pay period"]
+banned = ["_closed_periods*", "_closed_months*"]
+
+[[row]]
 concept = "Picked-month pay-period window (Plan budget spent and analytics hero)"
 module = "services/pay_periods.py"
 symbol = "picked_month_window"
