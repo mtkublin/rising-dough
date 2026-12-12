@@ -24,7 +24,12 @@ def free_balance(balance: int, allocated: int) -> int:
 
 
 def over_allocation(balance: int, allocated: int) -> int:
-    """How far ``allocated`` exceeds ``balance``; 0 when not over."""
+    """How far ``allocated`` exceeds ``balance``; 0 when not over or nothing is allocated.
+
+    A negative balance alone (an overdrawn asset with no earmark) is not an over-allocation.
+    """
+    if allocated <= 0:
+        return 0
     return max(0, allocated - balance)
 
 

@@ -61,6 +61,13 @@ def test_not_over_allocated() -> None:
     assert over_allocation(2_500_000, 1_000_000) == 0
 
 
+def test_negative_balance_without_allocation_is_not_over_allocated() -> None:
+    assert free_balance(-660_115, 0) == -660_115
+    assert over_allocation(-660_115, 0) == 0
+    assert over_allocation(-660_115, -5_000) == 0  # net releases are no earmark either
+    assert over_allocation(-660_115, 1_000) == 661_115  # an earmark on an overdrawn asset is over
+
+
 def test_reached_boundary() -> None:
     assert reached(1_000_000, 1_000_000) is True
     assert reached(999_999, 1_000_000) is False

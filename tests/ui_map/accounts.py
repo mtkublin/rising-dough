@@ -35,6 +35,18 @@ def snapshot_button(account_id: int) -> Locator:
     return role("button", f"Snapshot account {account_id}")
 
 
+# --- set aside for goals (T-GS07; handoff accounts, accounts--over-allocated) ---
+aside_column = role("columnheader", "SET ASIDE FOR GOALS")  # only once something is allocated
+hero_set_aside = by_id("accounts-set-aside")  # "set aside for goals 28,000.00" in the hero note
+over_notice = role("status", _re.compile(r"over-allocated by"))
+release_from_goals = role("link", "release from goals", exact=True).inside(over_notice)
+goals_link = role("link", _re.compile(r"^\d+ goals$"))
+
+
+def aside_cell(account_id: int) -> Locator:
+    return by_id(f"account-{account_id}-aside")
+
+
 # --- new / edit dialogs (UR08b; handoff overlays new-account*, edit-account*) ---
 new_dialog = role("dialog", "new account", exact=True)
 account_form = by_id("account-form")  # the new dialog's field group; the edit dialog has none

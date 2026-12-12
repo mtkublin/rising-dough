@@ -69,6 +69,12 @@ NO_HANDOFF_TWIN = frozenset(
         "reconcile_record",
         "reconcile_difference",
         "new_account_cta",
+        "aside_column",
+        "aside_cell",
+        "hero_set_aside",
+        "over_notice",
+        "release_from_goals",
+        "goals_link",
     }
 )
 planned_total = by_id("accounts-planned-total")
@@ -76,6 +82,19 @@ planned_total = by_id("accounts-planned-total")
 
 def snapshot_button(account_id: int) -> Locator:
     return role("button", f"Snapshot account {account_id}")
+
+
+# Set aside for goals: the base accounts handoff has none; the three role-based names resolve on
+# the goals package pages (``goals-starter/pages/accounts/``; test_accounts_goals).
+aside_column = _app.aside_column
+hero_set_aside = _app.hero_set_aside
+over_notice = _app.over_notice
+release_from_goals = _app.release_from_goals
+goals_link = _app.goals_link
+
+
+def aside_cell(account_id: int) -> Locator:
+    return _app.aside_cell(account_id)
 
 
 # The dialogs are the same markup in the app and the handoff (the overlay pages), so the
