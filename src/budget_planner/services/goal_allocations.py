@@ -9,7 +9,6 @@ write. Today and instants come in as arguments (ADR-0140).
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -80,25 +79,6 @@ def _positive(amount: int) -> None:
         raise _reject("amount", "Amount must be greater than zero")
 
 
-def _checked_write[T](
-    conn: sqlite3.Connection, check: Callable[[], None], write: Callable[[], T]
-) -> T:
-    """Run ``check`` then ``write`` in one transaction; a failed check writes nothing.
-
-    The rejection is raised after the transaction closes (the frozen error cannot pass
-    through the transaction context manager).
-    """
-    failure: ValidationError | None = None
-    with db_transaction(conn):
-        try:
-            check()
-        except ValidationError as exc:
-            failure = exc
-        else:
-            return write()
-    raise failure
-
-
 def _stamp_after_write(
     conn: sqlite3.Connection,
     user_id: int,
@@ -154,9 +134,9 @@ def allocate(
         _stamp_after_write(conn, user_id, goal, settings, today)
         return row
 
-    return _checked_write(
-        conn, lambda: _check_free(conn, user_id, account, amount, counted_back=0), write
-    )
+    with db_transaction(conn):
+        _check_free(conn, user_id, account, amount, counted_back=0)
+        return write()
 
 
 def release(
@@ -186,11 +166,9 @@ def release(
         _stamp_after_write(conn, user_id, goal, settings, today)
         return row
 
-    return _checked_write(
-        conn,
-        lambda: _check_held(goal, account, amount, _held(conn, user_id, goal_id, account_id)),
-        write,
-    )
+    with db_transaction(conn):
+        _check_held(goal, account, amount, _held(conn, user_id, goal_id, account_id))
+        return write()
 
 
 def _owned_allocation(
@@ -234,7 +212,9 @@ def edit_allocation(
         _stamp_after_write(conn, user_id, goal, settings, today)
         return updated
 
-    return _checked_write(conn, check, write)
+    with db_transaction(conn):
+        check()
+        return write()
 
 
 def delete_allocation(
@@ -285,7 +265,9 @@ def restore_allocation(
         _stamp_after_write(conn, user_id, goal, settings, today)
         return row
 
-    return _checked_write(conn, check, write)
+    with db_transaction(conn):
+        check()
+        return write()
 
 
 def owned_allocation(conn: sqlite3.Connection, user_id: int, allocation_id: int) -> GoalAllocation:
