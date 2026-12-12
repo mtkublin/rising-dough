@@ -65,20 +65,30 @@ def rules_rows(conn: sqlite3.Connection, user_id: int) -> tuple[RulesRow, ...]:
 def apply_override(
     conn: sqlite3.Connection, user_id: int, command: OverrideCommand, today: date
 ) -> None:
-    """Store one parsed default, recurring or one-off amount (default, one-off: baseline too)."""
+    """Store one parsed default, recurring or one-off amount (each records the baseline, S1.4)."""
     if isinstance(command, NewBudgetDefault):
         budget_baselines.set_default_recording_baseline(conn, user_id, command, today)
     elif isinstance(command, NewBudgetRecurringOverride):
-        budget_overrides.set_recurring(conn, user_id, command)
+        budget_baselines.set_recurring_recording_baseline(conn, user_id, command, today)
     else:
         budget_baselines.set_year_cell_recording_baseline(conn, user_id, command, today)
 
 
 def remove_override(
-    conn: sqlite3.Connection, user_id: int, category_id: int, *, month: int, year: int | None
+    conn: sqlite3.Connection,
+    user_id: int,
+    category_id: int,
+    *,
+    month: int,
+    year: int | None,
+    today: date,
 ) -> None:
     """Drop the one-off override of ``(year, month)``, or with no year the every-year one."""
     if year is None:
-        budget_overrides.clear_recurring(conn, user_id, category_id, month)
+        budget_baselines.clear_recurring_recording_baseline(
+            conn, user_id, category_id, month, today=today
+        )
     else:
-        budget_overrides.clear_one_off(conn, user_id, category_id, year, month)
+        budget_baselines.clear_one_off_recording_baseline(
+            conn, user_id, category_id, year, month, today=today
+        )

@@ -113,6 +113,8 @@ def remove(
     user_id: int,
     shown: plan_year_view.OverrideTarget,
     form: OverrideForm,
+    *,
+    today: date,
 ) -> Response:
     """Soft-delete the one-off or recurring override the confirm named, or answer 422."""
     removal = override_forms.parse_removal(form.tier, form.month, form.year)
@@ -125,7 +127,7 @@ def remove(
             invalid_dialog_response(request, REMOVE_TEMPLATE, {"confirm": confirm}, removal.errors),
         )
     budget_rules.remove_override(
-        conn, user_id, shown.category_id, month=removal.month, year=removal.year
+        conn, user_id, shown.category_id, month=removal.month, year=removal.year, today=today
     )
     return saved_response(
         request,

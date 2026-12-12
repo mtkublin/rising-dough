@@ -125,7 +125,9 @@ def create_override(
     )
     form = override_dialogs.OverrideForm(tier, month, year, amount, settings.base_currency, origin)
     if remove == "1":
-        return override_dialogs.remove(request, conn, user_id, shown, form)
+        return override_dialogs.remove(
+            request, conn, user_id, shown, form, today=clock.today_local(settings)
+        )
     return override_dialogs.save(
         request, conn, user_id, shown, form, today=clock.today_local(settings)
     )

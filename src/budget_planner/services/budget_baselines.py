@@ -3,7 +3,8 @@
 The first write that changes a category's resolved budget for a fiscal month whose period has
 already started stores the pre-change resolved budget once per ``(category, month)``; ``0`` when
 the category had none. Resolution goes through ``budget.resolve_budget`` (``pick_tier``). The
-override paths are T-GS12b.
+recurring and clear paths record the same way (T-GS12b); a recurring change is recorded for the
+current fiscal year's month.
 """
 
 from __future__ import annotations
@@ -14,8 +15,10 @@ from datetime import date
 from budget_planner.domain.budgets import (
     BudgetDefault,
     BudgetOneOffOverride,
+    BudgetRecurringOverride,
     NewBudgetDefault,
     NewBudgetOneOffOverride,
+    NewBudgetRecurringOverride,
 )
 from budget_planner.repositories import budget_baselines as baselines_repo
 from budget_planner.repositories._shared import transaction as db_transaction
@@ -99,8 +102,56 @@ def set_year_cell_recording_baseline(
     return row
 
 
+def set_recurring_recording_baseline(
+    conn: sqlite3.Connection, user_id: int, data: NewBudgetRecurringOverride, today: date
+) -> BudgetRecurringOverride:
+    """Set an every-year override; record the baseline of its month (this fiscal year)."""
+    year, _ = fiscal_month_for(conn, user_id, today)
+    with db_transaction(conn):
+        before = budget_svc.resolve_budget(conn, user_id, data.category_id, year, data.month)
+        row = budget_overrides.set_recurring(conn, user_id, data)
+        record_baseline_if_needed(
+            conn,
+            user_id,
+            data.category_id,
+            year=year,
+            month=data.month,
+            before_minor=before,
+            today=today,
+        )
+    return row
+
+
+def clear_recurring_recording_baseline(
+    conn: sqlite3.Connection, user_id: int, category_id: int, month: int, *, today: date
+) -> None:
+    """Clear an every-year override; record the baseline when the month's budget changes."""
+    year, _ = fiscal_month_for(conn, user_id, today)
+    with db_transaction(conn):
+        before = budget_svc.resolve_budget(conn, user_id, category_id, year, month)
+        budget_overrides.clear_recurring(conn, user_id, category_id, month)
+        record_baseline_if_needed(
+            conn, user_id, category_id, year=year, month=month, before_minor=before, today=today
+        )
+
+
+def clear_one_off_recording_baseline(
+    conn: sqlite3.Connection, user_id: int, category_id: int, year: int, month: int, *, today: date
+) -> None:
+    """Clear a single-month override; record the baseline when the month's budget changes."""
+    with db_transaction(conn):
+        before = budget_svc.resolve_budget(conn, user_id, category_id, year, month)
+        budget_overrides.clear_one_off(conn, user_id, category_id, year, month)
+        record_baseline_if_needed(
+            conn, user_id, category_id, year=year, month=month, before_minor=before, today=today
+        )
+
+
 __all__ = [
+    "clear_one_off_recording_baseline",
+    "clear_recurring_recording_baseline",
     "record_baseline_if_needed",
     "set_default_recording_baseline",
+    "set_recurring_recording_baseline",
     "set_year_cell_recording_baseline",
 ]
