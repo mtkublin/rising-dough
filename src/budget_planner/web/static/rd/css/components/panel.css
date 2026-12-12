@@ -8,12 +8,6 @@
   min-width: 0;
 }
 
-.rd-panel--stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .rd-panel-section {
   position: relative;
   padding: var(--space-6) var(--space-4) var(--space-2);
@@ -77,10 +71,6 @@
   line-height: var(--line-height-caption);
   letter-spacing: var(--letter-spacing-caption);
   color: var(--color-ink-muted);
-}
-
-.rd-caption--ink {
-  color: var(--color-ink);
 }
 
 .rd-muted {

@@ -121,10 +121,6 @@
   color: var(--color-ink-muted);
 }
 
-.rd-inline-form {
-  display: contents;
-}
-
 /* Preferences */
 .rd-setting-line {
   display: flex;
@@ -239,11 +235,6 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
   letter-spacing: var(--letter-spacing-caption);
-}
-
-.rd-user__email:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
 }
 
 @media (width >= 48rem) {

@@ -120,14 +120,6 @@
   color: var(--color-ink);
 }
 
-.rd-auth__link--button {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--font-size-body);
-  cursor: pointer;
-}
-
 .rd-auth__lede {
   font-size: var(--font-size-heading);
   line-height: var(--line-height-relaxed);
