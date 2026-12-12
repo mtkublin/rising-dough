@@ -9425,6 +9425,10 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-over);
 }
 
+.rd-afford__warn {
+  display: block;
+}
+
 .rd-afford .rd-field__error {
   flex-basis: 100%;
   padding: 0;

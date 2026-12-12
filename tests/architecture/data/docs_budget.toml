@@ -123,4 +123,5 @@ claude_md_words = 2131
 # 2026-12-12 merge T-GS07 into T-GS06e: measured 64665 (sum of both records)
 # 2026-12-12 T-GS08: +604 words, docs/audits/2026-12-12-today-goals.md (required by G31, deleted at release)
 # 2026-12-12 merge T-GS08 into feat/goals: measured 65269
-searchable_docs_words = 65269
+# 2026-12-12 T-GS08b: +593 words (measured 65862), docs/audits/2026-12-12-today-afford-goals.md (G31 record with UI review, deleted at release)
+searchable_docs_words = 65862

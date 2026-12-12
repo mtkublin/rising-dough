@@ -429,6 +429,18 @@ class AffordView:
     over_by: str
     delta_arrow: str
     delta: str
+    goals_warning: str
+
+
+def _goals_warning(result: today_service.AffordResult, base_currency: str) -> str:
+    """The G1.10 line: what an amount above the free balance takes from goals (empty if it fits)."""
+    if not result.exceeds_free_balance:
+        return ""
+    taken = format_figure(result.from_goals_minor, base_currency)
+    dip = f"it would dip into {taken} set aside for goals."
+    if result.over_minor > 0:
+        return f"Over the budget by {format_figure(result.over_minor, base_currency)}, and {dip}"
+    return f"This is more than your free balance: {dip}"
 
 
 def afford_view(result: today_service.AffordResult, base_currency: str) -> AffordView:
@@ -441,6 +453,7 @@ def afford_view(result: today_service.AffordResult, base_currency: str) -> Affor
         over_by=format_figure(result.over_minor, base_currency),
         delta_arrow="↓" if result.delta_minor < 0 else "↑",
         delta=format_figure(abs(result.delta_minor), base_currency),
+        goals_warning=_goals_warning(result, base_currency),
     )
 
 
