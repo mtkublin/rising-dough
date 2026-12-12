@@ -48,7 +48,6 @@ from budget_planner.web.goal_forms import (
     GOAL_ALLOCATE,
     GOAL_ARCHIVE,
     GOAL_DELETE,
-    GOAL_FORM,
     GOAL_RELEASE,
     allocate_or_release,
     allocation_dialog,
@@ -57,6 +56,9 @@ from budget_planner.web.goal_forms import (
     edit_dialog,
     edit_from_allocation_form,
     edit_from_form,
+    goal_currency,
+    goal_edit_dialog,
+    goal_new_dialog,
     parse_goal_form,
     parse_order,
     preview_response,
@@ -78,7 +80,7 @@ from budget_planner.web.params import (
     query_int,
     require_year_month,
 )
-from budget_planner.web.paths import UPCOMING_EXPORT_PATH
+from budget_planner.web.paths import GOALS_TAB_URL, UPCOMING_EXPORT_PATH
 from budget_planner.web.rendering import render, render_context
 
 router = APIRouter(tags=["plan"])
@@ -243,15 +245,16 @@ def upcoming_export_download(
 
 # --- Plan > Goals (T-GS05): detail page, dialogs and writes under /goals ---
 
-GOALS_TAB_URL = "/plan?tab=goals"
-
 
 @router.get("/goals/new", response_class=HTMLResponse)
-def new_form(request: Request, settings: Settings = Depends(get_settings_dep)) -> HTMLResponse:
-    values = {"kind": "envelope", "currency": settings.base_currency}
-    return dialog_response(
-        request, GOAL_FORM, {"goal_id": None, "goal": None, "values": values, "errors": {}}
-    )
+def new_form(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
+) -> Response:
+    return goal_new_dialog(request, conn, user_id, today=today, settings=settings)
 
 
 @router.post("/goals")
@@ -274,12 +277,12 @@ def create_goal(
         kind=kind,
         name=name,
         target_amount=target_amount,
-        currency=currency or settings.base_currency,
+        currency=goal_currency(kind, currency, settings.base_currency),
         deadline=deadline,
         color=color,
         note=note,
     )
-    return create_from_form(request, conn, user_id, parsed, today)
+    return create_from_form(request, conn, user_id, parsed, today=today, settings=settings)
 
 
 @router.get("/goals/{goal_id:int}", response_class=HTMLResponse)
@@ -302,24 +305,16 @@ def detail(
 def edit_form(
     goal_id: int,
     request: Request,
+    *,
     conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
+    today: date = Depends(get_today),
 ) -> Response:
     try:
-        goal = goals_service.owned_goal(conn, user_id, goal_id)
+        return goal_edit_dialog(request, conn, user_id, goal_id, today=today, settings=settings)
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
-    values = {
-        "kind": str(goal.kind),
-        "name": goal.name,
-        "currency": goal.currency,
-        "deadline": goal.deadline.isoformat() if goal.deadline else "",
-        "color": goal.color or "",
-        "note": goal.note or "",
-    }
-    return dialog_response(
-        request, GOAL_FORM, {"goal_id": goal_id, "goal": goal, "values": values, "errors": {}}
-    )
 
 
 @router.post("/goals/order")
@@ -346,12 +341,14 @@ def edit_goal(
     goal_id: int,
     request: Request,
     *,
+    kind: str = Form(""),
     name: str = Form(""),
     target_amount: str = Form(""),
     deadline: str = Form(""),
     color: str = Form(""),
     note: str = Form(""),
     conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
     today: date = Depends(get_today),
 ) -> Response:
@@ -369,7 +366,9 @@ def edit_goal(
         note=note,
         fixed_kind=current.kind,
     )
-    return edit_from_form(request, conn, user_id, goal_id, parsed, today=today)
+    return edit_from_form(
+        request, conn, user_id, goal_id, parsed, today=today, settings=settings, posted_kind=kind
+    )
 
 
 @router.get("/goals/{goal_id:int}/archive", response_class=HTMLResponse)

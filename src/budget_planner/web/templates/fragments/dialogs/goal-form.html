@@ -1,0 +1,167 @@
+{# fragment: dialogs/goal-form (T-GS06e, ADR-0107, ADR-0048; handoff goals-starter pages/goals/new, new--errors, edit)
+   One template for the new and the edit goal dialog, in the shared rd-dialog shell (dialog.js, focus, phone sheet) with the
+   board's rd-g* parts (kind cards, fields, goal tag preview). Context (web.goal_forms.dialog_context): goal_id (none = new),
+   goal (none = new), values (posted or prefilled strings), title, action, net_worth (the kind is net worth), kind_locked
+   (edit with money set aside), net_worth_today (today's net worth, base currency), base_currency, swatches (colour preset
+   names, ADR-0048), errors, field_count / field_errors (422).
+   New: kind cards first, then name, target and currency, deadline, colour, note. Net worth drops the currency (base) and
+   needs a deadline (data-show-when, reveal.js). Edit: the kind is read-only text with a hidden input (a changed kind posts
+   to a 422 once money is set aside); the currency is read-only. The colour preset is the swatch's data-color; no inline style. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-goal",
+  title,
+  action=action,
+  hx_post=action,
+  form_id="goal-form",
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(()),
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save ]" if goal else "[ create goal ]"}]
+) %}
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+  {% if goal %}
+    <input type="hidden" name="kind" value="{{ values.kind }}">
+    <div class="rd-gfield">
+      <span class="rd-gfield__label">kind</span>
+      <span class="rd-body">{{ "net worth" if net_worth else "envelope" }} <span class="rd-muted">· {{ "fixed once money is set aside" if kind_locked else "fixed once created" }}</span></span>
+      {% if errors.kind|default(none) %}<p class="rd-gfield__error"
+   id="field-kind-error">▲ {{ errors.kind }}</p>{% endif %}
+    </div>
+  {% else %}
+    <fieldset class="rd-gfieldset" id="field-kind">
+      <legend class="rd-gfieldset__legend">kind</legend>
+      <label class="rd-gchoice">
+        <input type="radio"
+               name="kind"
+               value="envelope"
+               {% if not net_worth %}checked{% endif %}>
+        <span class="rd-gchoice__text">
+          <span class="rd-gchoice__title">envelope</span>
+          <span class="rd-gchoice__desc">Set aside part of an account's balance. Nothing moves.</span>
+        </span>
+      </label>
+      <label class="rd-gchoice">
+        <input type="radio"
+               name="kind"
+               value="net_worth"
+               {% if net_worth %}checked{% endif %}>
+        <span class="rd-gchoice__text">
+          <span class="rd-gchoice__title">net worth</span>
+          <span class="rd-gchoice__desc">Follow everything you own minus what you owe.{% if net_worth_today %} Today: {{ net_worth_today }}.{% endif %}</span>
+        </span>
+      </label>
+      {% if errors.kind|default(none) %}<p class="rd-gfield__error"
+   id="field-kind-error">▲ {{ errors.kind }}</p>{% endif %}
+    </fieldset>
+  {% endif %}
+  <div class="rd-gfield{% if errors.name|default(none) %} rd-gfield--invalid{% endif %}">
+    <label class="rd-gfield__label" for="field-name">name</label>
+    <span class="rd-gfield__control">
+      <input id="field-name"
+             name="name"
+             type="text"
+             autocomplete="off"
+             value="{{ values.name|default('') }}"
+             required
+             {% if errors.name|default(none) %}aria-invalid="true" aria-describedby="field-name-error"{% endif %}>
+    </span>
+    {% if errors.name|default(none) %}<p class="rd-gfield__error"
+   id="field-name-error">▲ {{ errors.name }}</p>{% endif %}
+  </div>
+  <div class="rd-gfields">
+    <div class="rd-gfield rd-gfield__right{% if errors.target_amount|default(none) %} rd-gfield--invalid{% endif %}">
+      <label class="rd-gfield__label" for="field-target_amount">target</label>
+      <span class="rd-gfield__control">
+        <input id="field-target_amount"
+               name="target_amount"
+               type="text"
+               inputmode="decimal"
+               autocomplete="off"
+               value="{{ values.target_amount|default('') }}"
+               required
+               {% if errors.target_amount|default(none) %}aria-invalid="true" aria-describedby="field-target_amount-error"{% endif %}>
+        <span class="rd-gfield__aside"
+              data-show-when="kind=net_worth"
+              {% if not net_worth %}hidden{% endif %}>{{ goal.currency if goal else base_currency }}</span>
+      </span>
+      {% if errors.target_amount|default(none) %}<p class="rd-gfield__error"
+   id="field-target_amount-error">▲ {{ errors.target_amount }}</p>{% endif %}
+    </div>
+    <div class="rd-gfield{% if errors.currency|default(none) %} rd-gfield--invalid{% endif %}"
+         data-show-when="kind=envelope"
+         {% if net_worth %}hidden{% endif %}>
+      <label class="rd-gfield__label" for="field-currency">currency</label>
+      <span class="rd-gfield__control">
+        <input id="field-currency"
+               name="currency"
+               type="text"
+               value="{{ values.currency|default('') }}"
+               maxlength="3"
+               {% if not goal %}list="iso-codes"{% endif %}
+               autocomplete="off"
+               {% if goal %}readonly{% endif %}
+               {% if errors.currency|default(none) %}aria-invalid="true" aria-describedby="field-currency-error"{% endif %}>
+      </span>
+      {% if not goal %}
+        <datalist id="iso-codes">
+          {% for code in iso_4217_currencies %}<option value="{{ code }}"></option>{% endfor %}
+        </datalist>
+      {% endif %}
+      {% if errors.currency|default(none) %}<p class="rd-gfield__error"
+   id="field-currency-error">▲ {{ errors.currency }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="rd-gfield{% if errors.deadline|default(none) %} rd-gfield--invalid{% endif %}">
+    <label class="rd-gfield__label" for="field-deadline">
+      deadline ·
+      <span data-show-when="kind=envelope" {% if net_worth %}hidden{% endif %}>optional</span><span data-show-when="kind=net_worth"
+      {% if not net_worth %}hidden{% endif %}>required</span></label>
+    <span class="rd-gfield__control">
+      <input id="field-deadline"
+             name="deadline"
+             type="date"
+             autocomplete="off"
+             value="{{ values.deadline|default('') }}"
+             {% if errors.deadline|default(none) %}aria-invalid="true" aria-describedby="field-deadline-error"{% endif %}>
+    </span>
+    {% if errors.deadline|default(none) %}<p class="rd-gfield__error"
+   id="field-deadline-error">▲ {{ errors.deadline }}</p>{% endif %}
+  </div>
+  <div class="rd-field rd-field--colour"
+       id="field-color"
+       role="group"
+       aria-labelledby="colour-label">
+    <span class="rd-gfieldset__legend" id="colour-label">colour</span>
+    <label class="rd-colour-default">
+      <input type="radio"
+             name="color"
+             value=""
+             {% if not values.color|default("") %}checked{% endif %}>
+      <span>default colour</span>
+    </label>
+    <div class="rd-swatches">
+      {% for swatch in swatches %}
+        <label class="rd-swatch" data-color="{{ swatch }}">
+          <input type="radio"
+                 name="color"
+                 value="{{ swatch }}"
+                 {% if swatch == values.color|default("") %}checked{% endif %}
+                 aria-label="Colour {{ swatch }}">
+        </label>
+      {% endfor %}
+    </div>
+    {% if errors.color|default(none) %}<p class="rd-gfield__error"
+   id="field-color-error">▲ {{ errors.color }}</p>{% endif %}
+    <div class="rd-gcolour__preview" aria-live="polite">
+      <span class="rd-caption">PREVIEW</span>
+      <span class="rd-goal-tag"
+            data-goal-color="{{ values.color|default('') or 'default' }}"><span class="rd-goal-tag__cell" aria-hidden="true"></span><span class="rd-goal-tag__name">{{ values.name|default("") or "name" }}</span></span>
+    </div>
+  </div>
+  <div class="rd-gfield">
+    <label class="rd-gfield__label" for="field-note">note · optional</label>
+    <span class="rd-gfield__control rd-gfield__control--area">
+      <textarea id="field-note" name="note" rows="2">{{ values.note|default("") }}</textarea>
+    </span>
+  </div>
+{% endcall %}

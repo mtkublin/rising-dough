@@ -13,9 +13,11 @@ from datetime import date
 
 from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import Goal, GoalKind, NewGoal, NewGoalAllocation
+from budget_planner.domain.money import format_major
 from budget_planner.domain.periods import clamp_day, shift_month
 from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
 from budget_planner.repositories._shared import transaction as db_transaction
+from budget_planner.services import forecast as forecast_svc, fortune as fortune_svc, fx as fx_svc
 
 MAX_NET_WORTH_MONTHS = 60
 """A net-worth deadline is at most today + 60 months (G1.2)."""
@@ -24,6 +26,36 @@ MAX_NET_WORTH_MONTHS = 60
 def _latest_deadline(today: date) -> date:
     year, month = shift_month(today.year, today.month, MAX_NET_WORTH_MONTHS)
     return clamp_day(year, month, today.day)
+
+
+def fortune_today(
+    conn: sqlite3.Connection,
+    user_id: int,
+    currency: str,
+    today: date,
+    settings: forecast_svc.SettingsSlice,
+) -> int | None:
+    """Today's fortune (assets minus liabilities) in ``currency``; None when a rate is missing."""
+    converter = fx_svc.converter_for(conn, settings, today)
+    return fortune_svc.net_in_currency(conn, user_id, converter, currency)
+
+
+def past_target_errors(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    target_amount: int,
+    currency: str,
+    today: date,
+    settings: forecast_svc.SettingsSlice,
+) -> dict[str, str]:
+    """Error for a net-worth target at or below today's fortune ("You're already past X ...")."""
+    now = fortune_today(conn, user_id, currency, today, settings)
+    if now is None or target_amount <= 0 or target_amount > now:
+        return {}
+    past = format_major(target_amount, currency, grouped=True)
+    above = format_major(now, currency, grouped=True)
+    return {"target_amount": f"You're already past {past}. Pick a target above {above}."}
 
 
 def _name_taken(
@@ -73,6 +105,12 @@ def owned_goal(conn: sqlite3.Connection, user_id: int, goal_id: int) -> Goal:
     return goal
 
 
+def has_allocations(conn: sqlite3.Connection, user_id: int, goal_id: int) -> bool:
+    """Whether the caller's goal has live allocation events (its kind is then fixed in the form)."""
+    owned_goal(conn, user_id, goal_id)
+    return bool(allocations_repo.list_for_goal(conn, user_id, goal_id))
+
+
 def _next_sort_order(conn: sqlite3.Connection, user_id: int, *, skip_id: int | None = None) -> int:
     live = goals_repo.list_goals(conn, user_id, include_archived=True)
     return max((g.sort_order for g in live if g.id != skip_id), default=-1) + 1
@@ -90,18 +128,23 @@ def create_goal(
     color: str | None,
     note: str | None,
     today: date,
+    settings: forecast_svc.SettingsSlice | None = None,
 ) -> Goal:
-    """Create a goal at the end of the live order."""
+    """Create a goal at the end of the live order.
+
+    With ``settings`` a net-worth target at or below today's net worth is rejected (G1.2).
+    """
     name = name.strip()
-    errors = _goal_errors(
+    errors = check_goal_fields(
         conn,
         user_id,
         kind=kind,
         name=name,
         target_amount=target_amount,
+        currency=currency,
         deadline=deadline,
         today=today,
-        deadline_changed=True,
+        settings=settings,
     )
     if errors:
         raise ValidationError(errors)
@@ -122,6 +165,96 @@ def create_goal(
         )
 
 
+def _edit_errors(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal: Goal,
+    *,
+    name: str,
+    target_amount: int,
+    deadline: date | None,
+    today: date,
+    settings: forecast_svc.SettingsSlice | None,
+) -> dict[str, str]:
+    errors = _goal_errors(
+        conn,
+        user_id,
+        kind=goal.kind,
+        name=name,
+        target_amount=target_amount,
+        deadline=deadline,
+        today=today,
+        deadline_changed=deadline != goal.deadline,
+        exclude_id=goal.id,
+    )
+    past = _edit_past_errors(
+        conn, user_id, goal, target_amount=target_amount, today=today, settings=settings
+    )
+    return {**past, **errors}
+
+
+def _edit_past_errors(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal: Goal,
+    *,
+    target_amount: int,
+    today: date,
+    settings: forecast_svc.SettingsSlice | None,
+) -> dict[str, str]:
+    """The net-worth floor for an edited target (an unchanged target is never re-judged)."""
+    if (
+        settings is None
+        or goal.kind is not GoalKind.NET_WORTH
+        or target_amount == goal.target_amount
+    ):
+        return {}
+    return past_target_errors(
+        conn,
+        user_id,
+        target_amount=target_amount,
+        currency=goal.currency,
+        today=today,
+        settings=settings,
+    )
+
+
+def check_goal_fields(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    kind: GoalKind,
+    name: str,
+    target_amount: int,
+    currency: str,
+    deadline: date | None,
+    today: date,
+    settings: forecast_svc.SettingsSlice | None,
+) -> dict[str, str]:
+    """Field errors a new goal would get, without writing; ``settings`` adds the net-worth floor."""
+    errors = _goal_errors(
+        conn,
+        user_id,
+        kind=kind,
+        name=name.strip(),
+        target_amount=target_amount,
+        deadline=deadline,
+        today=today,
+        deadline_changed=True,
+    )
+    if kind is GoalKind.NET_WORTH and settings is not None:
+        past = past_target_errors(
+            conn,
+            user_id,
+            target_amount=target_amount,
+            currency=currency,
+            today=today,
+            settings=settings,
+        )
+        errors = {**past, **errors}
+    return errors
+
+
 def edit_goal(
     conn: sqlite3.Connection,
     user_id: int,
@@ -135,20 +268,20 @@ def edit_goal(
     today: date,
     kind: GoalKind | None = None,
     currency: str | None = None,
+    settings: forecast_svc.SettingsSlice | None = None,
 ) -> Goal:
     """Edit name, target, deadline, colour and note; ``kind`` / ``currency`` are immutable."""
     goal = owned_goal(conn, user_id, goal_id)
     name = name.strip()
-    errors = _goal_errors(
+    errors = _edit_errors(
         conn,
         user_id,
-        kind=goal.kind,
+        goal,
         name=name,
         target_amount=target_amount,
         deadline=deadline,
         today=today,
-        deadline_changed=deadline != goal.deadline,
-        exclude_id=goal.id,
+        settings=settings,
     )
     if kind is not None and kind is not goal.kind:
         errors["kind"] = "Kind cannot be changed"

@@ -15,10 +15,10 @@ from budget_planner.domain.goals import GoalKind
 from budget_planner.domain.money import format_figure, percent_of, round_div
 from budget_planner.services.goal_views import GoalProgressView, GoalsOverview
 from budget_planner.web import view_models
+from budget_planner.web.paths import GOALS_PATH
 
 BAR_CELLS = 10
-GOALS_BASE = "/goals"
-ORDER_URL = "/goals/order"
+ORDER_URL = f"{GOALS_PATH}/order"
 
 MenuItem = dict[str, object]
 
@@ -169,7 +169,7 @@ def _menu_sub(view: GoalProgressView) -> str:
 
 
 def _dialog(label: str, goal_id: int, action: str, *, danger: bool = False) -> MenuItem:
-    url = f"{GOALS_BASE}/{goal_id}/{action}"
+    url = f"{GOALS_PATH}/{goal_id}/{action}"
     item: MenuItem = {"label": label, "hx_get": url, "href": url}
     if danger:
         item["danger"] = True
@@ -208,7 +208,7 @@ def _live_menu(view: GoalProgressView, ids: list[int], at: int) -> tuple[MenuIte
 def _archived_menu(view: GoalProgressView) -> tuple[MenuItem, ...]:
     gid = view.goal.id
     return (
-        {"label": "bring back", "hx_post": f"{GOALS_BASE}/{gid}/unarchive"},
+        {"label": "bring back", "hx_post": f"{GOALS_PATH}/{gid}/unarchive"},
         _dialog("delete", gid, "delete", danger=True),
     )
 
@@ -225,7 +225,7 @@ def _goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
         id=goal.id,
         name=goal.name,
         color=goal.color or "",
-        url=f"{GOALS_BASE}/{goal.id}",
+        url=f"{GOALS_PATH}/{goal.id}",
         kind_line=_kind_line(view),
         bar_fill=fill,
         bar_warn=warn,

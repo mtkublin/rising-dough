@@ -844,6 +844,11 @@
     },
     {
       "kind": "link",
+      "name": "goals",
+      "target": "/plan?tab=goals"
+    },
+    {
+      "kind": "link",
       "name": "ledger",
       "target": "/ledger"
     },
@@ -1040,6 +1045,11 @@
     },
     {
       "kind": "link",
+      "name": "goals",
+      "target": "/plan?tab=goals"
+    },
+    {
+      "kind": "link",
       "name": "ledger",
       "target": "/ledger"
     },
@@ -1168,6 +1178,187 @@
       "via": "Show formula and overrides"
     }
   ],
+  "/plan?tab=goals": [
+    {
+      "kind": "button",
+      "name": "Help",
+      "target": "#help-menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba...",
+      "target": "/goals/new"
+    },
+    {
+      "kind": "hx-get",
+      "name": "NET WORTH 100,000 by {month} Track everything you own minus...",
+      "target": "/goals/new"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ new goal ]",
+      "target": "/goals/new"
+    },
+    {
+      "kind": "link",
+      "name": "Rising Dough",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "accounts",
+      "target": "/accounts"
+    },
+    {
+      "kind": "link",
+      "name": "analytics",
+      "target": "/plan?tab=analytics"
+    },
+    {
+      "kind": "link",
+      "name": "budget",
+      "target": "/plan?tab=budget"
+    },
+    {
+      "kind": "link",
+      "name": "forecast",
+      "target": "/plan?tab=forecast"
+    },
+    {
+      "kind": "link",
+      "name": "goals",
+      "target": "/plan?tab=goals"
+    },
+    {
+      "kind": "link",
+      "name": "ledger",
+      "target": "/ledger"
+    },
+    {
+      "kind": "link",
+      "name": "plan",
+      "target": "/plan"
+    },
+    {
+      "kind": "link",
+      "name": "rules",
+      "target": "/plan/rules"
+    },
+    {
+      "kind": "link",
+      "name": "settings",
+      "target": "/settings"
+    },
+    {
+      "kind": "link",
+      "name": "skip to content",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "#main"
+    },
+    {
+      "kind": "link",
+      "name": "today",
+      "target": "/today"
+    },
+    {
+      "kind": "link",
+      "name": "year",
+      "target": "/plan?tab=year"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "sign out",
+      "skipped": "ends the crawler's own session",
+      "target": "/auth/logout"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "new goal kind envelope Set aside part of an account's balanc...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals",
+      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ create goal ]",
+      "target": "/goals",
+      "via": "ENVELOPE Vacation, 8,000 by June Set aside part of a real ba..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "new goal kind envelope Set aside part of an account's balanc...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals",
+      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ create goal ]",
+      "target": "/goals",
+      "via": "NET WORTH 100,000 by {month} Track everything you own minus..."
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "[ new goal ]"
+    },
+    {
+      "kind": "button",
+      "name": "cancel",
+      "target": "",
+      "via": "[ new goal ]"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "new goal kind envelope Set aside part of an account's balanc...",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/goals",
+      "via": "[ new goal ]"
+    },
+    {
+      "destructive": true,
+      "kind": "submit",
+      "name": "[ create goal ]",
+      "target": "/goals",
+      "via": "[ new goal ]"
+    }
+  ],
   "/plan?tab=year": [
     {
       "kind": "button",
@@ -1218,6 +1409,11 @@
       "kind": "link",
       "name": "forecast",
       "target": "/plan?tab=forecast"
+    },
+    {
+      "kind": "link",
+      "name": "goals",
+      "target": "/plan?tab=goals"
     },
     {
       "kind": "link",
