@@ -250,10 +250,10 @@ def result_line_for_values(
     release: bool,
 ) -> ResultLine | None:
     """The result line of a dialog (re)rendered with ``values`` (quick fix, 422)."""
-    try:
-        account = _preview_account(conn, user_id, values.get("account_id", ""))
-    except NotFoundError:
-        return None
+    account_id = parse_int(values.get("account_id", "").strip(), minimum=1)
+    account = accounts_service.find_by_id(conn, user_id, account_id) if account_id else None
+    if account is not None and account.is_liability:
+        account = None
     return preview_line(
         conn,
         user_id,

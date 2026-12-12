@@ -50,3 +50,7 @@ SUGGESTIONS:
   - At 375 the disabled goal select clips (`New laptop · 1,200.00 of 6,0`).
   - Dark theme: the shared dialog backdrop barely dims the page (board dims it); shell-wide, not this change.
 VERDICT: RETURN
+
+## UI review round 2
+Fixes for the RETURN: the dialog renders the result line server-side whenever an account and amount are set (quick-fix reopen and the 422 re-render, from the same `preview_line` as the live swap; shared fragment `allocation-line.html`); the amount label shows the unit only with an account; the release dialog preselects the only account that holds money; the disabled goal select ends in an ellipsis at 375 (full text in its title and aria-label).
+Re-audit on a scratch DB, allocate open, quick-fix reopen (`use=3,800.00`) and release open at 1440/1024/375, light and dark (18 captures): horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0. Quick fix shows `→ New laptop becomes 6,100.00 of 6,000.00, goal reached · more than is free` and `amount · PLN`; allocate open shows `amount` with no line; release open shows `amount · PLN` with the account chosen. The negative-free account in the allocate list and the dark backdrop stay open suggestions (the backdrop is shell-wide). UI review: left for the reviewer.
