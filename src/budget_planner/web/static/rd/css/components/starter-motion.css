@@ -38,7 +38,65 @@
 .rd-starter .rd-starter__b6 { --k: 6; }
 .rd-starter .rd-starter__b7 { --k: 7; }
 
-.rd-starter .rd-starter__trail > :nth-child(1), .rd-starter .rd-starter__sleep-bubble > :nth-child(1) { --n: 0; }, .rd-starter .rd-starter__trail > :nth-child(2), .rd-starter .rd-starter__sleep-bubble > :nth-child(2) { --n: 1; }, .rd-starter .rd-starter__trail > :nth-child(3), .rd-starter .rd-starter__sleep-bubble > :nth-child(3) { --n: 2; }, .rd-starter .rd-starter__trail > :nth-child(4), .rd-starter .rd-starter__sleep-bubble > :nth-child(4) { --n: 3; }, .rd-starter .rd-starter__trail > :nth-child(5), .rd-starter .rd-starter__sleep-bubble > :nth-child(5) { --n: 4; }, .rd-starter .rd-starter__trail > :nth-child(6), .rd-starter .rd-starter__sleep-bubble > :nth-child(6) { --n: 5; }, .rd-starter .rd-starter__trail > :nth-child(7), .rd-starter .rd-starter__sleep-bubble > :nth-child(7) { --n: 6; }, .rd-starter .rd-starter__trail > :nth-child(8), .rd-starter .rd-starter__sleep-bubble > :nth-child(8) { --n: 7; }, .rd-starter .rd-starter__trail > :nth-child(9), .rd-starter .rd-starter__sleep-bubble > :nth-child(9) { --n: 8; }, .rd-starter .rd-starter__trail > :nth-child(10), .rd-starter .rd-starter__sleep-bubble > :nth-child(10) { --n: 9; }, .rd-starter .rd-starter__trail > :nth-child(11), .rd-starter .rd-starter__sleep-bubble > :nth-child(11) { --n: 10; }, .rd-starter .rd-starter__trail > :nth-child(12), .rd-starter .rd-starter__sleep-bubble > :nth-child(12) { --n: 11; }, .rd-starter .rd-starter__trail > :nth-child(13), .rd-starter .rd-starter__sleep-bubble > :nth-child(13) { --n: 12; }, .rd-starter .rd-starter__trail > :nth-child(14), .rd-starter .rd-starter__sleep-bubble > :nth-child(14) { --n: 13; }, .rd-starter .rd-starter__trail > :nth-child(15), .rd-starter .rd-starter__sleep-bubble > :nth-child(15) { --n: 14; }, .rd-starter .rd-starter__trail > :nth-child(16), .rd-starter .rd-starter__sleep-bubble > :nth-child(16) { --n: 15; }, .rd-starter .rd-starter__trail > :nth-child(17), .rd-starter .rd-starter__sleep-bubble > :nth-child(17) { --n: 16; }, .rd-starter .rd-starter__trail > :nth-child(18), .rd-starter .rd-starter__sleep-bubble > :nth-child(18) { --n: 17; }, .rd-starter .rd-starter__trail > :nth-child(19), .rd-starter .rd-starter__sleep-bubble > :nth-child(19) { --n: 18; }, .rd-starter .rd-starter__trail > :nth-child(20), .rd-starter .rd-starter__sleep-bubble > :nth-child(20) { --n: 19; }
+.rd-starter .rd-starter__trail > :nth-child(1),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(1) { --n: 0; }
+
+.rd-starter .rd-starter__trail > :nth-child(2),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(2) { --n: 1; }
+
+.rd-starter .rd-starter__trail > :nth-child(3),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(3) { --n: 2; }
+
+.rd-starter .rd-starter__trail > :nth-child(4),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(4) { --n: 3; }
+
+.rd-starter .rd-starter__trail > :nth-child(5),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(5) { --n: 4; }
+
+.rd-starter .rd-starter__trail > :nth-child(6),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(6) { --n: 5; }
+
+.rd-starter .rd-starter__trail > :nth-child(7),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(7) { --n: 6; }
+
+.rd-starter .rd-starter__trail > :nth-child(8),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(8) { --n: 7; }
+
+.rd-starter .rd-starter__trail > :nth-child(9),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(9) { --n: 8; }
+
+.rd-starter .rd-starter__trail > :nth-child(10),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(10) { --n: 9; }
+
+.rd-starter .rd-starter__trail > :nth-child(11),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(11) { --n: 10; }
+
+.rd-starter .rd-starter__trail > :nth-child(12),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(12) { --n: 11; }
+
+.rd-starter .rd-starter__trail > :nth-child(13),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(13) { --n: 12; }
+
+.rd-starter .rd-starter__trail > :nth-child(14),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(14) { --n: 13; }
+
+.rd-starter .rd-starter__trail > :nth-child(15),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(15) { --n: 14; }
+
+.rd-starter .rd-starter__trail > :nth-child(16),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(16) { --n: 15; }
+
+.rd-starter .rd-starter__trail > :nth-child(17),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(17) { --n: 16; }
+
+.rd-starter .rd-starter__trail > :nth-child(18),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(18) { --n: 17; }
+
+.rd-starter .rd-starter__trail > :nth-child(19),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(19) { --n: 18; }
+
+.rd-starter .rd-starter__trail > :nth-child(20),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(20) { --n: 19; }
 
 .rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(1) { --d: 0s; }
 .rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(2) { --d: 1.1s; }
