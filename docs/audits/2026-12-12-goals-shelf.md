@@ -44,7 +44,7 @@ SUGGESTIONS:
 VERDICT: PASS
 
 ## Round 2 (fixes after the UI review)
-- Tip: wraps at `--shelf-tip-max` (240 px) and `shelf.js` shifts it inside the viewport (8 px edge, `--tip-shift`); loaf buttons start with `aria-expanded="false"`.
+- Tip: wraps at `--shelf-tip-max` (240 px) and `shelf.js` shifts it inside the viewport (8 px edge, `data-align` flip); loaf buttons start with `aria-expanded="false"`.
 - Empty shelf count reads `nothing baked yet` (exact test in `test_goals_shelf.py`).
 - Colourless loaves use a mix of `--color-ink` and `--color-ground`.
 - Re-audit on scratch DBs: empty at 1440/1024/375 light and dark, and a two-loaf shelf with a 60-character goal name on the first loaf, hovering each loaf: tip left edge 8 px and right edge 248 px at 375 and 1024 (viewport 375 and 1024), 54..294 at 1440; second loaf 106..318 at 375. No horizontal scroll, duplicate ids or console errors in 12 runs.

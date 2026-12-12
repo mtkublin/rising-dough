@@ -115,12 +115,9 @@
 
 .rd-shelf__tip {
   position: absolute;
-
-  --tip-shift: 0px;
-
   bottom: var(--shelf-tip-bottom);
   left: 50%;
-  transform: translateX(calc(-50% + var(--tip-shift)));
+  transform: translateX(-50%);
   inline-size: max-content;
   max-inline-size: var(--shelf-tip-max);
   text-align: center;
@@ -138,6 +135,18 @@
     opacity var(--duration-fast),
     display var(--duration-fast) allow-discrete;
   z-index: var(--z-raised);
+}
+
+/* shelf.js flips a tip that would leave the viewport to the loaf's left or right edge */
+.rd-shelf__tip[data-align="start"] {
+  left: 0;
+  transform: none;
+}
+
+.rd-shelf__tip[data-align="end"] {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .rd-shelf__loaf--tip .rd-shelf__tip,
