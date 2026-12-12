@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 from budget_planner.clock import HasDisplayTimezone
 from budget_planner.domain import starter_events as events, starter_tuning as t
 from budget_planner.domain.enums import Direction
+from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.periods import PeriodWindow, window_label_month
 from budget_planner.domain.starter import (
     FeedEvent,
@@ -542,3 +543,67 @@ def _unseen_undated(
 def mark_seen(conn: sqlite3.Connection, user_id: int, now: datetime) -> None:
     """Record that the user has seen the feeds up to ``now`` (``last_seen_feed_at``, S1.8)."""
     starter_repo.upsert_state(conn, user_id, last_seen_feed_at=now)
+
+
+# -- check-ins (requirements S1.3) ---------------------------------------------------------------
+# One contiguous block: the check-in write path and the control state it answers with.
+
+
+@dataclass(frozen=True, slots=True)
+class CheckinControl:
+    """What the Today check-in line shows (design spec starter-checkin-undo).
+
+    ``today_covered``: a live manual check-in or a ledger entry exists for today.
+    ``today_undo``: today's cover is a manual check-in, so ``undo`` is offered (a ledger-covered
+    day has nothing to undo). ``earlier`` is the earlier day just checked in from the card.
+    """
+
+    today: date
+    today_covered: bool
+    today_undo: bool
+    earlier: date | None
+    earlier_weekday: str
+    yesterday: date
+    yesterday_weekday: str
+
+
+def _weekday(day: date) -> str:
+    return day.strftime("%A").lower()
+
+
+def checkin_control(
+    conn: sqlite3.Connection, user_id: int, today: date, acted: date | None = None
+) -> CheckinControl:
+    """The control state for ``today``; ``acted`` shows an earlier day while checked in."""
+    since = min(today, acted) if acted is not None else today
+    manual = {c.day for c in starter_repo.list_checkins(conn, user_id, since)}
+    today_manual = today in manual
+    today_covered = today_manual or today in starter_repo.list_ledger_days(conn, user_id)
+    earlier = acted if acted is not None and acted < today and acted in manual else None
+    yesterday = today - timedelta(days=1)
+    return CheckinControl(
+        today=today,
+        today_covered=today_covered,
+        today_undo=today_manual,
+        earlier=earlier,
+        earlier_weekday=_weekday(earlier) if earlier is not None else "",
+        yesterday=yesterday,
+        yesterday_weekday=_weekday(yesterday),
+    )
+
+
+def check_in(conn: sqlite3.Connection, user_id: int, day: date, today: date) -> CheckinControl:
+    """Record a check-in for ``day`` (any ``day <= today``); a repeat is a no-op (S1.3)."""
+    if day > today:
+        raise ValidationError(fields={"day": "A check-in cannot be in the future."})
+    starter_repo.insert_checkin(conn, user_id, day)
+    return checkin_control(conn, user_id, today, day)
+
+
+def undo_check_in(conn: sqlite3.Connection, user_id: int, day: date, today: date) -> CheckinControl:
+    """Soft delete the live manual check-in of ``day``; ``NotFoundError`` when there is none."""
+    live = [c for c in starter_repo.list_checkins(conn, user_id, day) if c.day == day]
+    if not live:
+        raise NotFoundError(entity="check-in", entity_id=day.isoformat())
+    starter_repo.soft_delete_checkin(conn, user_id, live[0].id)
+    return checkin_control(conn, user_id, today)
