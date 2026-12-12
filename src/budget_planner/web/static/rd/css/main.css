@@ -26,7 +26,6 @@
 @import url("components/segmented.css") layer(components);
 @import url("components/shell.css") layer(components);
 @import url("components/shelf.css") layer(components);
-@import url("components/starter-motion.css") layer(components);
 @import url("components/starter.css") layer(components);
 @import url("components/upcoming.css") layer(components);
 @import url("components/year-grid.css") layer(components);
