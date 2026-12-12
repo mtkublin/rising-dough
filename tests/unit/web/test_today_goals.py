@@ -24,6 +24,7 @@ from tests.ui_map.mockup import today as mockup_today
 from tests.ui_map.mockup_routes import GOALS_ROOT
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db, settings
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 
 USER = 1
 OTHER = 2

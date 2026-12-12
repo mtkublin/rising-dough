@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
@@ -22,6 +23,7 @@ from tests.ui_map import _html, goals as ui
 from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 
 FORM = by_id("goal-form")
 KIND_RADIOS = role("radio", "envelope")
