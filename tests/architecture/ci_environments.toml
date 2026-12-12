@@ -67,3 +67,12 @@ gated = false
 main_only = true
 only_workflows = ["due-dates.yml"]
 secrets = ["NOTIFY_SCW_PROJECT_ID", "NOTIFY_SCW_SECRET_KEY", "NOTIFY_TO"]
+
+[environment.github-pages]
+# ADR draft project-dashboard-on-pages (T-PD01): Pages deploy of the project dashboard. Source GitHub Actions,
+# deployment branches `main` only, no secrets (the job uses the run's GITHUB_TOKEN). Not prod-grade.
+gated = false
+main_only = true
+prod_grade = false
+only_workflows = ["dashboard.yml"]
+secrets = []
