@@ -133,9 +133,3 @@ def test_triage_comment_lists_work() -> None:
         "<!-- feedback-triage -->\n"
         "Triaged: tracked in #630, #631. The status of this report follows that work."
     )
-
-
-def test_to_announce_covers_spawned_work() -> None:
-    assert ft.to_announce([640], [640, 641], untriaged=True) == [640]
-    assert ft.to_announce([], [634], untriaged=True) == [634]
-    assert ft.to_announce([], [634], untriaged=False) == []

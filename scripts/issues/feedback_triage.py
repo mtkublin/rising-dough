@@ -168,16 +168,6 @@ def derived_area(report_labels: Sequence[str]) -> str:
     return ""
 
 
-def to_announce(added: Sequence[int], works: Sequence[int], untriaged: bool) -> list[int]:
-    """Work to name in the triage comment: what this run linked, or all of it on first triage.
-
-    ``spawn`` writes the ``Reports:`` line at creation, so nothing is newly added then.
-    """
-    if added:
-        return list(added)
-    return list(works) if untriaged else []
-
-
 def triage_comment(works: Sequence[int]) -> str:
     links = ", ".join(f"#{n}" for n in works)
     return (
@@ -298,9 +288,8 @@ def triage(report_number: int, works: Sequence[int], repo: str, note: str) -> li
             )
             added.append(n)
     _remove_triage_label(report, repo)
-    announce = to_announce(added, works, NEEDS_TRIAGE in _labels(report))
-    if announce:
-        _comment(report_number, repo, triage_comment(announce))
+    if added:
+        _comment(report_number, repo, triage_comment(added))
     if note.strip():
         _comment(report_number, repo, f"{USER_NOTE} {note.strip()}")
     lines = [f"linked #{n} -> report #{report_number}" for n in added]
@@ -329,7 +318,7 @@ def spawn(
     area = derived_area(_labels(report))
     if kind == "Task" and area and not any(x.startswith("area:") for x in wanted):
         wanted.append(area)
-    body = add_reports(Path(body_file).read_text(), report_number)
+    body = Path(body_file).read_text()  # triage adds the Reports: line, so it is announced
     flag = ["--repo", repo] if repo else []
     label_args = [a for name in wanted for a in ("--label", name)]
     url = check_issue.gh(
