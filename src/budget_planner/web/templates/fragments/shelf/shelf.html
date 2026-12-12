@@ -1,0 +1,46 @@
+{# fragment: shelf/shelf. The bakery shelf on the goals tab (handoff pages/goals/list--loaf-baked.html, list--many.html).
+   Context: shelf (web.shelf_view.ShelfView). #}
+<section class="rd-stack rd-divided" aria-labelledby="shelf-h">
+  <div class="rd-title-row">
+    <h2 id="shelf-h" class="rd-title">Bakery shelf</h2>
+    <span class="rd-muted rd-body">{{ shelf.count_label }}</span>
+  </div>
+  {% for loaves in shelf.shelves %}
+    <div class="rd-shelf">
+      <ul class="rd-shelf__loaves" aria-label="Loaves">
+        {% for loaf in loaves %}
+          <li>
+            <button type="button"
+                    class="rd-shelf__loaf{% if loaf.is_new %} rd-shelf__loaf--new{% endif %}"
+                    data-shape="{{ loaf.shape }}"
+                    data-goal-color="{{ loaf.color }}"
+                    aria-expanded="false"
+                    aria-label="{{ loaf.label }}">
+              {% include "fragments/shelf/loaf-" ~ loaf.shape ~ ".html" %}
+              <span class="rd-shelf__tip" aria-hidden="true">{{ loaf.tip }}</span>
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="rd-shelf__plank" aria-hidden="true"></div>
+      <div class="rd-shelf__legs" aria-hidden="true">
+        <span class="rd-shelf__leg"></span>
+        <span class="rd-shelf__leg"></span>
+      </div>
+    </div>
+  {% else %}
+    <div class="rd-shelf">
+      <div class="rd-shelf__empty">
+        {% include "fragments/shelf/ghost.html" %}
+        <p class="rd-body">
+          The shelf is ready. <span class="rd-muted">Reach a goal and its loaf comes out here.</span>
+        </p>
+      </div>
+      <div class="rd-shelf__plank" aria-hidden="true"></div>
+      <div class="rd-shelf__legs" aria-hidden="true">
+        <span class="rd-shelf__leg"></span>
+        <span class="rd-shelf__leg"></span>
+      </div>
+    </div>
+  {% endfor %}
+</section>

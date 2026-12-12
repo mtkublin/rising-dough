@@ -1,8 +1,13 @@
 {# Plan · goals (T-GS06c, G1.9). Handoff: pages/goals/list.html, list--empty.html, list--one.html, list--many.html.
-   Context: goals (web.goal_views.GoalsTabView), tab. Rendered by GET /plan?tab=goals. #}
+   Context: goals (web.goal_views.GoalsTabView), shelf (web.shelf_view.ShelfView), tab.
+   The shelf: T-GS19, pages/goals/list--loaf-baked.html. Rendered by GET /plan?tab=goals. #}
 {% extends "layouts/base.html" %}
 {% block data_view %}plan.goals{% endblock %}
 {% block title %}Plan · goals · Rising Dough{% endblock %}
+{% block scripts %}
+  <script type="module"
+          src="{{ url_for('static', path='rd/js/shelf.js') | asset }}"></script>
+{% endblock %}
 {% block main %}
   {# A goal write (row menu move, bring back, dialogs) sends today-stale: reload #main. #}
   <span hidden
@@ -108,5 +113,6 @@
         </div>
       </details>
     {% endif %}
+    {% include "fragments/shelf/shelf.html" %}
   </section>
 {% endblock %}

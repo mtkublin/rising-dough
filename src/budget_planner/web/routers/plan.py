@@ -24,6 +24,7 @@ from budget_planner.services import (
     pay_periods,
     recurring as recurring_svc,
     recurring_rules as rules_svc,
+    shelf as shelf_svc,
     upcoming_ledger,
 )
 from budget_planner.services.recurring_formula import FormulaFx
@@ -32,6 +33,7 @@ from budget_planner.web import (
     plan_data,
     plan_rules_data,
     plan_rules_view,
+    shelf_view,
     upcoming_export,
     upcoming_params,
 )
@@ -124,6 +126,9 @@ def plan(
     if tab_norm == "goals":
         overview = goal_views.goals_overview(conn, user_id, today_d, settings)
         ctx["goals"] = goal_tab.goals_tab(overview)
+        ctx["shelf"] = shelf_view.shelf_view(
+            shelf_svc.shelf(conn, user_id, now=clock.utc_now(), tz=settings.display_timezone)
+        )
         return render(request, "pages/plan/goals.html", nav_current="plan", **ctx)
     ctx["analytics"] = plan_data.analytics_page_for(
         conn, user_id, picked, request.query_params, settings=settings
