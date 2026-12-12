@@ -8,14 +8,16 @@ States per viewport and theme: sleepy fresh (fed, no toast), milestone toast (fi
 
 | Viewport | Light | Dark |
 |----------|-------|------|
-| 1440, 1024, 375 | FINDINGS (2) | FINDINGS (2) |
+| 1440, 1024, 375 | before c115c1cb: FINDINGS (2); at c115c1cb: finding 2 fixed, finding 1 partly fixed, toast never dismisses (see UI review) | same as light |
 
 Diagnostics (24 captures: sleepy, rising, drawer open, hidden x 6 runs): horizontalScroll=false, overflowingElements=0, duplicateIds=0 in all 24. consoleErrors: 3 per run, all "Failed to load resource" for the 500 and two 404 I forced; none else. requestFailures=0.
 
 ## Findings (blocking)
 
-1. Toast loses its wrapper (all 6 runs). `badge.html` puts `hx-swap-oob="beforeend:#toast-root"` on the `.rd-toast` div itself; htmx unwraps the OOB element for a swap-style value, so only `<span>text</span>` lands in `#toast-root`: no `.rd-toast` card, no `role="status"`, no `data-js="toast"` (toast.js never arms it, so it never auto-dismisses; three milestone toasts stacked as bare text, see `1440-light-drawer-not-open.png`). Fix: wrap the loop body, `<div hx-swap-oob="beforeend:#toast-root"><div class="rd-toast" role="status" data-js="toast">..</div></div>`. Contract tests pass because the UI map finds the span.
-2. The drawer never opens on its own (all 6 runs). `GET /starter` returns `render(... drawer.html)` with a root `<dialog>`; `dialog.js` runs `querySelectorAll` on the swapped root, which never matches the root, so `data-ready` stays unset and the dialog stays closed (`open=False`, screenshot `1440-light-drawer-not-open.png`: only the badge focus ring). `web/dialogs.py::dialog_response` documents the wrapper `<div>` for this. Fix: wrap the dialog in a bare `<div>` (or use `dialog_response`) and keep the `starter-changed` trigger. With the page calling `RD.dialog.init(document)` as a workaround the rest passes.
+Re-verified by the UI review at c115c1cb, 1440/1024/375 x light/dark (6 runs, one fresh user each, no workaround).
+
+1. Toast. Fixed in part: the wrapper now lands a `.rd-toast` card with `role="status"` and `data-js="toast"` in `#toast-root` (`aria-live="polite"`), pill card in both themes, no bare span. Still open: the toast is never armed (`data-ready` unset) and is still there after 15 s; toast.js `init(e.target)` runs `querySelectorAll` on the inserted `.rd-toast`, which never matches the root. Base toasts (HX-Trigger `toast`, app-toast.js calls `RD.toast.arm`) dismiss after 8 s on the same page.
+2. Drawer. Fixed: `dialog_response` wraps the dialog; it opens from the badge (Enter) into `#modal-root` with no workaround, focus on Close inside it, Tab and Shift+Tab stay inside, Esc and Close close it and focus returns to `#starter-badge`.
 
 ## Step 3b
 
@@ -28,3 +30,15 @@ Diagnostics (24 captures: sleepy, rising, drawer open, hidden x 6 runs): horizon
 - Note: after hide, the 204 refetch leaves the already rendered badge in place until reload (no swap on 204); decide in T-GS18 whether the settings change should remove it.
 - Templates: no `float`, `/ 100`, `* 100`, `set` or literals in `badge.html` and `drawer.html`. `starter-changed` is emitted by the drawer, the check-in mutations and listened to by the badge slot and the check-in control.
 - Screenshots viewed (scratchpad `shots/{1440,1024,375}-{light,dark}-{sleepy,toast,rising,drawer-not-open,drawer,hidden}.png`): badge fits at 375 in both themes, drawer content (hero, feeds, setup, milestones) present; unstyled, it overlays the page at 375 (CSS pending T-GS18b); badge itself no overflow.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/starter/drawer.html,docs/design/specs/goals-starter.md
+CHECK-UI: PASS (HINT new-template badge.html, drawer.html: covered by the goals-starter handoff)
+ROUTES: /starter/badge[sleepy, milestone toast, second fetch, fed, hidden 204], /starter[open, Tab trap, Esc, close, 500, hidden 404] mounted in /today x 1440/1024/375 x light/dark
+FINDINGS:
+  - RETURN base-ui /starter/badge[milestone toast] @ 1440/1024/375 light+dark: the toast never auto-dismisses; `data-ready` unset, still shown after 15 s, stays over the drawer and stacks; base toasts dismiss after 8 s (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots/1440-light-toast.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uir-gs15b/shots/375-dark-hidden.png; src/budget_planner/web/templates/fragments/starter/badge.html:24, src/budget_planner/web/static/rd/js/toast.js:33,44). Fix: send it the base way (HX-Trigger `toast`, app-toast.js arms it) or arm it after the oob swap.
+SUGGESTIONS:
+  - After hiding the starter the 204 refetch leaves the old badge in place until reload (T-GS18).
+  - The badge `href="/starter"` without JS opens the bare fragment; a full-page fallback could come with T-GS18.
+  - Drawer shell, badge-btn CSS and named feed copy: T-GS18 / T-GS18b, as scoped.
+VERDICT: RETURN
