@@ -38,7 +38,6 @@
 
 .rd-hero--goal .rd-hero__body {
   gap: var(--space-3);
-  container-type: normal;
 }
 
 .rd-hero--goal .rd-hero__figure-row {
@@ -46,7 +45,12 @@
 }
 
 .rd-hero__figure--goal {
-  font-size: clamp(var(--font-size-hero-sm), 9vw, var(--font-size-hero-plan));
+  /* the base fit (digits in the container) caps the size so a long figure never clips (T-GS06c) */
+  --fig-size: clamp(var(--font-size-hero-sm), 9vw, var(--font-size-hero-plan));
+
+  /* the goals figure uses proportional digits: wider than the tabular estimate */
+  --fig-slack-em: 0.8;
+
   letter-spacing: var(--letter-spacing-mega);
   line-height: 0.9;
   font-variant-numeric: normal;
@@ -770,7 +774,7 @@
   }
 
   .rd-hero__figure--goal {
-    font-size: clamp(var(--font-size-error-title), 15vw, var(--font-size-hero-md));
+    --fig-size: clamp(var(--font-size-error-title), 15vw, var(--font-size-hero-md));
   }
 
   .rd-panel--goals {

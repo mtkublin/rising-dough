@@ -28,6 +28,7 @@ from budget_planner.services import (
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.web import (
+    goal_views as goal_tab,
     plan_data,
     plan_rules_data,
     plan_rules_view,
@@ -119,7 +120,8 @@ def plan(
         ctx |= plan_data.forecast_context(conn, user_id, settings, today_d, request.query_params)
         return render(request, "pages/plan/forecast.html", nav_current="plan", **ctx)
     if tab_norm == "goals":
-        ctx["goals"] = goal_views.goals_overview(conn, user_id, today_d, settings)
+        overview = goal_views.goals_overview(conn, user_id, today_d, settings)
+        ctx["goals"] = goal_tab.goals_tab(overview)
         return render(request, "pages/plan/goals.html", nav_current="plan", **ctx)
     ctx["analytics"] = plan_data.analytics_page_for(
         conn, user_id, picked, request.query_params, settings=settings
