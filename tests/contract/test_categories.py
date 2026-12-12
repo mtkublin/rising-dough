@@ -83,6 +83,7 @@ def test_create_persists_audits_and_flashes(client: TestClient, _migrated: Setti
     assert json.loads(r.headers["HX-Trigger"]) == {
         "budget-stale": True,
         "settings-categories-stale": True,
+        "starter-changed": True,
     }
     assert r.headers["HX-Reswap"] == "none"
     assert "HX-Refresh" not in r.headers

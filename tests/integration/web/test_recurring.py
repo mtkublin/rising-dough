@@ -140,6 +140,7 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert toast["message"] == "repeats \u00b7 Rent saved \u00b7 first on tue 01 dec"
     assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"

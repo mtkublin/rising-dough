@@ -52,7 +52,12 @@ def test_create_persists_audits_and_signals(
     assert r.status_code == 200
     events = hx_events(r)
     toast = events.pop("toast")
-    assert events == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    assert events == {
+        **FORECAST_LEDGER,
+        "today-stale": True,
+        "budget-stale": True,
+        "starter-changed": True,
+    }
     assert toast["message"] == "repeats \u00b7 contract rule saved \u00b7 first on tue 01 dec"
     assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
     assert "HX-Reswap" not in r.headers

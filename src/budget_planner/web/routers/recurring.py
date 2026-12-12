@@ -67,7 +67,9 @@ async def create_rule(
         )
     valid = draft.valid
     rule = recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
-    return form_responses.created_rule_response(request, conn, user_id, rule)
+    return add_events(
+        form_responses.created_rule_response(request, conn, user_id, rule), Event.STARTER_CHANGED
+    )
 
 
 # ADR-0056 §4 live formula preview. Registered BEFORE `/{rule_id}` so FastAPI's

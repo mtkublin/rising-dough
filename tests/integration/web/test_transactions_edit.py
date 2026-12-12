@@ -283,7 +283,7 @@ def test_save_updates_the_row_audits_it_and_closes_the_dialog(
     assert r.status_code == 200
     assert _row(db, txn_id) == (7725, ids["groc"], ids["pln"], "edited", "2026-11-02", None)
     assert _ops(db, txn_id) == ["create", "update"]
-    assert json.loads(r.headers["HX-Trigger"]) == STALE
+    assert json.loads(r.headers["HX-Trigger"]) == STALE | {"starter-changed": True}
     assert r.headers["HX-Reswap"] == "none"
     assert "HX-Refresh" not in r.headers
     assert _html.text_of(r.text, rd_shell.flash_saved) == "● transaction saved"
@@ -299,7 +299,7 @@ def test_save_off_the_ledger_keeps_the_flash_and_does_not_reload(
 
     assert r.status_code == 200
     assert "HX-Refresh" not in r.headers
-    assert json.loads(r.headers["HX-Trigger"]) == STALE
+    assert json.loads(r.headers["HX-Trigger"]) == STALE | {"starter-changed": True}
     assert _html.text_of(r.text, rd_shell.flash_saved) == "\u25cf transaction saved"
     assert _row(db, txn_id)[0] == 7725
 

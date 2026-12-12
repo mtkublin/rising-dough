@@ -290,7 +290,10 @@ def create_goal(
         color=color,
         note=note,
     )
-    return create_from_form(request, conn, user_id, parsed, today=today, settings=settings)
+    return add_events(
+        create_from_form(request, conn, user_id, parsed, today=today, settings=settings),
+        Event.STARTER_CHANGED,
+    )
 
 
 @router.get("/goals/{goal_id:int}", response_class=HTMLResponse)

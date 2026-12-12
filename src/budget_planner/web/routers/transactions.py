@@ -208,7 +208,7 @@ def update_txn(
             errors=entry_forms.pick_category_error(check.errors, chosen),
         )
     entry_forms.save_txn_update(conn, user_id, txn_id, check, description)
-    return form_responses.updated_txn_response(request)
+    return add_events(form_responses.updated_txn_response(request), Event.STARTER_CHANGED)
 
 
 @router.post("/{txn_id:int}/delete")
@@ -219,7 +219,7 @@ def delete_txn(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     transactions_service.soft_delete(conn, user_id, txn_id)
-    return form_responses.deleted_txn_response(request, txn_id)
+    return add_events(form_responses.deleted_txn_response(request, txn_id), Event.STARTER_CHANGED)
 
 
 @router.post("/{txn_id:int}/restore")
@@ -242,7 +242,7 @@ def restore_txn(
         Event.LEDGER_STALE,
         toast=toast_payload("success", "Transaction restored"),
     )
-    return resp
+    return add_events(resp, Event.STARTER_CHANGED)
 
 
 @router.get(EXPORT_PATH)
