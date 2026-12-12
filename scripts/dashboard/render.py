@@ -199,6 +199,24 @@ def render(data: dict[str, Any]) -> str:
     )
 
 
+def prod_version(data: dict[str, Any]) -> str | None:
+    """The bare prod tag from the release section, or None when it is missing or unavailable."""
+    sec = data.get("release")
+    if not isinstance(sec, dict) or sec.get("unavailable") or "items" not in sec:
+        return None
+    items = sec["items"]
+    ver = items.get("prod_version") if isinstance(items, dict) else None
+    return ver if isinstance(ver, str) and ver else None
+
+
+def prod_badge(data: dict[str, Any]) -> dict[str, str | int]:
+    """Shields endpoint JSON for the prod badge (T-PD07): the bare tag, or unavailable."""
+    ver = prod_version(data)
+    if ver is None:
+        return {"schemaVersion": 1, "label": "prod", "message": "unavailable", "color": "lightgrey"}
+    return {"schemaVersion": 1, "label": "prod", "message": ver, "color": "blue"}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--in", dest="src", required=True, type=Path)
@@ -207,6 +225,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     data = json.loads(args.src.read_text(encoding="utf-8"))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(render(data), encoding="utf-8")
+    badges = args.out.parent / "badges"
+    badges.mkdir(parents=True, exist_ok=True)
+    (badges / "prod.json").write_text(json.dumps(prod_badge(data)) + "\n", encoding="utf-8")
     return 0
 
 

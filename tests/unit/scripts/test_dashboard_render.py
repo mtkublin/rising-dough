@@ -190,3 +190,49 @@ def test_cli_writes_file(tmp_path: Path) -> None:
     dest = tmp_path / "site" / "index.html"
     assert ren.main(["--in", str(src), "--out", str(dest)]) == 0
     assert "#641 Add x" in dest.read_text()
+
+
+def test_prod_badge_for_tag() -> None:
+    assert ren.prod_badge(data()) == {
+        "schemaVersion": 1,
+        "label": "prod",
+        "message": "v3.7.1",
+        "color": "blue",
+    }
+
+
+def test_prod_badge_unavailable_release() -> None:
+    d = data()
+    d["release"] = {"unavailable": True, "error": "boom"}
+    assert ren.prod_badge(d) == {
+        "schemaVersion": 1,
+        "label": "prod",
+        "message": "unavailable",
+        "color": "lightgrey",
+    }
+
+
+def test_prod_badge_missing_release() -> None:
+    d = data()
+    del d["release"]
+    assert ren.prod_badge(d) == {
+        "schemaVersion": 1,
+        "label": "prod",
+        "message": "unavailable",
+        "color": "lightgrey",
+    }
+
+
+def test_prod_badge_null_version_is_unavailable() -> None:
+    d = data()
+    d["release"]["items"]["prod_version"] = None
+    assert ren.prod_badge(d)["message"] == "unavailable"
+
+
+def test_cli_writes_prod_badge_next_to_index(tmp_path: Path) -> None:
+    src = tmp_path / "d.json"
+    src.write_text(json.dumps(data()))
+    dest = tmp_path / "site" / "index.html"
+    assert ren.main(["--in", str(src), "--out", str(dest)]) == 0
+    badge = json.loads((tmp_path / "site" / "badges" / "prod.json").read_text())
+    assert badge == {"schemaVersion": 1, "label": "prod", "message": "v3.7.1", "color": "blue"}
