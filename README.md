@@ -137,9 +137,25 @@ Editorial / Swiss direction: serif display, sans body, mono for numbers, hairlin
 
 Not in v1. See [`docs/tasks.md`](docs/tasks.md) Phase 6 for the deferred list (Docker, hosting, auth).
 
-## License
+## Licence
 
-Personal project. All rights reserved.
+This project is **source-available** under the [Rising Dough Personal Use License 1.0](LICENSE). It is **not open source**.
+
+Allowed:
+
+- Run it for yourself and your household, on hardware you own and control.
+- Read and study the source code, and teach or research from it.
+- Change your own copy for that use, and keep the changes private.
+
+Not allowed:
+
+- Running it for a business, company, organisation or school, or any other commercial use.
+- Hosting it for anyone else, or on rented or third-party infrastructure.
+- Distributing it, in whole or in part, changed or unchanged (forks, images, archives, mirrors).
+- Copying parts of it into another project.
+- Using it to train, fine-tune, test or evaluate AI or machine learning models, or for text and data mining. The licensor reserves all rights against text and data mining (art. 4(3) of Directive (EU) 2019/790).
+
+Commercial licences: mtkublin@gmail.com. Third-party parts (fonts, vendored libraries) keep their own licences, listed in the file [NOTICE](NOTICE). Outside pull requests are not accepted: see [CONTRIBUTING.md](CONTRIBUTING.md). Who writes this project and how AI is used: [`docs/reference/authorship.md`](docs/reference/authorship.md). The LICENSE text is the only binding statement; this section is a summary.
 
 ## Status
 
