@@ -111,3 +111,26 @@ def _case_undo_check_in(conn: sqlite3.Connection, world: World) -> None:
     with pytest.raises(NotFoundError):
         starter.undo_check_in(conn, OWNER_ID, _DAY, _DAY)
     assert [c.user_id for c in starter_repo.list_checkins(conn, OTHER_ID, _DAY)] == [OTHER_ID]
+
+
+@covers("starter.badge")
+def _case_badge(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = starter.badge(conn, OWNER_ID, _NOW, _VIEW_SETTINGS)
+    assert mine.shown is True
+    assert starter_repo.get_state(conn, OTHER_ID) is None  # only the caller's state was written
+    assert {m.user_id for m in starter_repo.list_milestones(conn, OWNER_ID)} == {OWNER_ID}
+    assert all(m.announced_at == _NOW for m in starter_repo.list_milestones(conn, OWNER_ID))
+    assert starter_repo.list_milestones(conn, OTHER_ID) == []
+
+
+@covers("starter.drawer")
+def _case_drawer(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    theirs = starter.drawer(conn, OTHER_ID, _NOW, _VIEW_SETTINGS)
+    assert theirs is not None
+    unlocked = {r.milestone for r in (*theirs.setup, *theirs.achievements) if r.day is not None}
+    assert Milestone.FIRST_ACCOUNT in unlocked
+    state = starter_repo.get_state(conn, OTHER_ID)
+    assert state is not None and state.last_seen_feed_at == _NOW
+    assert starter_repo.get_state(conn, OWNER_ID) is None

@@ -150,5 +150,9 @@ claude_md_words = 2131
 # 2026-12-12 T-MT75 merge: +card fed/waking note, merged with T-MT76/T-GS19b/T-GS14c (measured 58140); -104 words (measured 58036), UI review round 2 replaces round 1
 # 2026-12-12 T-GS15: +342 words (measured 57058), starter check-in audit record; +196 (measured 57254) UI review section; -11 (measured 57243) re-review
 # 2026-12-12 merge T-MT76 into T-GS15: measured 58048
+# 2026-12-12 T-GS15b: +607 words (measured 58655), starter badge and drawer audit record (required by G31, deleted at release)
+# 2026-12-12 T-GS15b: +134 words (measured 58789), UI review section and re-verified findings
+# 2026-12-12 T-GS15b: -76 words (measured 58713), UI re-review compacted the record
 # 2026-12-12 T-MT75 merge feat/starter (T-GS15): measured 58589
-searchable_docs_words = 58589
+# 2026-12-12 T-GS15b merge feat/starter: measured 59254
+searchable_docs_words = 59254

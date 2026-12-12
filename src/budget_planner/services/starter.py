@@ -607,3 +607,112 @@ def undo_check_in(conn: sqlite3.Connection, user_id: int, day: date, today: date
         raise NotFoundError(entity="check-in", entity_id=day.isoformat())
     starter_repo.soft_delete_checkin(conn, user_id, live[0].id)
     return checkin_control(conn, user_id, today)
+
+
+# -- badge and drawer (requirements S1.8, S1.9) --------------------------------------------------
+# One contiguous block: the two read-mostly surfaces that sync milestones first.
+
+
+@dataclass(frozen=True, slots=True)
+class BadgeView:
+    """The header badge: hidden (``shown`` False), else state, name, fed flag, toasts to show."""
+
+    shown: bool
+    state: StarterState
+    name: str
+    fed: bool
+    announce: tuple[Milestone, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class DrawerFeed:
+    """One drawer feed row: ``days_ago`` is ``None`` for an ongoing signal."""
+
+    key: str
+    day: date | None
+    days_ago: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class MilestoneRow:
+    """One milestone of the drawer; ``day`` is its local unlock day, ``None`` while to try."""
+
+    milestone: Milestone
+    day: date | None
+
+
+@dataclass(frozen=True, slots=True)
+class DrawerView:
+    """The starter drawer: state, recent feeds, setup milestones and achievements (S1.8)."""
+
+    state: StarterState
+    name: str
+    feeds: tuple[DrawerFeed, ...]
+    setup: tuple[MilestoneRow, ...]
+    achievements: tuple[MilestoneRow, ...]
+
+
+def badge(
+    conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
+) -> BadgeView:
+    """Sync milestones, then the badge: ``fed`` when a feed is newer than the last look (S1.8).
+
+    Milestones never announced come back once in ``announce`` and get ``announced_at`` in the
+    same transaction; retroactive (launch) unlocks are stamped without a toast (S1.6). A hidden
+    starter still syncs (S1.9) but announces nothing.
+    """
+    with db_transaction(conn):
+        sync_milestones(
+            conn,
+            user_id,
+            now,
+            base_currency=settings.base_currency,
+            display_timezone=settings.display_timezone,
+        )
+        if not preferences_svc.get_show_starter(conn, user_id):
+            return BadgeView(False, StarterState.DORMANT, "", False, ())
+        pending = [m for m in starter_repo.list_milestones(conn, user_id) if m.announced_at is None]
+        for row in pending:
+            starter_repo.mark_announced(conn, user_id, row.milestone, now)
+        overview = view(conn, user_id, _local_day(now, settings.display_timezone), settings)
+    return BadgeView(
+        True,
+        overview.state,
+        overview.name,
+        overview.has_unseen_feed,
+        tuple(m.milestone for m in pending if not m.retro),
+    )
+
+
+def drawer(
+    conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
+) -> DrawerView | None:
+    """Sync, then the drawer content, and record the look (``last_seen_feed_at``); hidden: None."""
+    with db_transaction(conn):
+        if not preferences_svc.get_show_starter(conn, user_id):
+            return None
+        sync_milestones(
+            conn,
+            user_id,
+            now,
+            base_currency=settings.base_currency,
+            display_timezone=settings.display_timezone,
+        )
+        today = _local_day(now, settings.display_timezone)
+        overview = view(conn, user_id, today, settings)
+        unlocked = {
+            m.milestone: _local_day(m.unlocked_at, settings.display_timezone)
+            for m in starter_repo.list_milestones(conn, user_id)
+        }
+        mark_seen(conn, user_id, now)
+    rows = tuple(MilestoneRow(m, unlocked.get(m)) for m in Milestone)
+    return DrawerView(
+        state=overview.state,
+        name=overview.name,
+        feeds=tuple(
+            DrawerFeed(f.key, f.day, None if f.day is None else (today - f.day).days)
+            for f in overview.feeds
+        ),
+        setup=tuple(r for r in rows if r.milestone in _SETUP),
+        achievements=tuple(r for r in rows if r.milestone not in _SETUP),
+    )

@@ -96,6 +96,8 @@ NOT_PAGES: dict[str, str] = {
     "/ledger/recently-deleted/panel": "fragment (self-refetching deleted panel, T-UR10a)",
     "/ledger/table": "fragment",
     "/starter/checkins/control": "fragment (starter check-in control refetch, T-GS15)",
+    "/starter/badge": "fragment (header starter badge refetch, T-GS15b)",
+    "/starter": "dialog fragment (starter drawer, T-GS15b)",
     "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",
     "/planned/{planned_id}/edit": "dialog fragment",

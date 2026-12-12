@@ -1,0 +1,186 @@
+"""Starter badge and drawer routes: data-fed, data-state, milestone toast once, hidden, isolation.
+
+Bodies are read only through ``tests.ui_map`` locators; stored ``announced_at`` and
+``last_seen_feed_at`` pin the write effects. Another user's data never reaches the caller's
+drawer or badge (T-GS15b, S1.8, S1.9).
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+
+from bs4 import Tag
+from fastapi.testclient import TestClient
+from httpx2 import Response
+
+from budget_planner import clock
+from budget_planner.config import Settings
+from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    goals as goals_repo,
+    starter as starter_repo,
+)
+from budget_planner.services import preferences as preferences_svc
+from budget_planner.web.ledger_view import short_date
+from tests.contract.conftest import covers
+from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
+from tests.contract.web_helpers_t_ut04e import HX
+from tests.ui_map import _html, starter_badge as ui
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
+
+TOAST_FIRST_ACCOUNT = "Jar on the counter. First account, Levi's fed."
+
+
+def _span(html: str) -> Tag:
+    found = _html.resolve_one(html, ui.badge).find("span")
+    assert isinstance(found, Tag)
+    return found
+
+
+def _add_account(db: sqlite3.Connection, user_id: int = 1) -> None:
+    accounts_repo.create(db, user_id, NewAccount(name="Cash", currency="PLN", opening_balance=0))
+    db.commit()
+
+
+def _announced(db: sqlite3.Connection, user_id: int = 1) -> dict[str, bool]:
+    return {
+        m.milestone.value: m.announced_at is not None
+        for m in starter_repo.list_milestones(db, user_id)
+    }
+
+
+def _triggers(response: Response) -> dict[str, object]:
+    raw = response.headers.get("HX-Trigger")
+    return json.loads(raw) if raw else {}
+
+
+def _hide(db: sqlite3.Connection) -> None:
+    preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
+    db.commit()
+
+
+@covers("GET /starter/badge")
+def test_first_badge_launches_silently_and_shows_the_welcome_feed_as_fed(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _add_account(db)
+    r = client.get("/starter/badge", headers=HX)
+    assert r.status_code == 200
+    span = _span(r.text)
+    assert span.has_attr("data-fed")
+    assert span["data-state"] == "sleepy"  # the welcome feed alone wakes Levi to sleepy
+    assert _html.resolve_one(r.text, ui.badge)["aria-label"] == "Levi is sleepy. Open starter"
+    assert _triggers(r) == {}  # retroactive unlocks never toast (S1.6)
+    assert _announced(db) == {"first_account": True}
+
+
+@covers("GET /starter/badge")
+def test_badge_with_an_unseen_reached_goal_is_rising_and_fed(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch on an empty account
+    goal = goals_repo.insert_goal(
+        db, 1, NewGoal(kind=GoalKind.ENVELOPE, name="Laptop", target_amount=1000, currency="PLN")
+    )
+    goals_repo.stamp_first_reached(db, 1, goal.id)  # first reach: 40 pts (GOAL_FIRST_POINTS)
+    db.commit()
+    r = client.get("/starter/badge", headers=HX)
+    span = _span(r.text)
+    assert span["data-state"] == "rising"  # welcome 10 + goal 40 + first goal 10 >= 58
+    assert span.has_attr("data-fed")
+    assert _html.resolve_one(r.text, ui.badge)["aria-label"] == "Levi is rising. Open starter"
+
+
+@covers("GET /starter/badge")
+def test_new_milestone_toasts_once_and_stamps_announced_at(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch: nothing satisfied yet
+    assert _announced(db) == {}
+    _add_account(db)
+    first = client.get("/starter/badge", headers=HX)
+    assert _triggers(first) == {"toast": {"variant": "success", "message": TOAST_FIRST_ACCOUNT}}
+    assert _html.count(first.text, ui.toast) == 0  # no oob markup: app-toast.js builds and arms it
+    assert _announced(db) == {"first_account": True}
+    second = client.get("/starter/badge", headers=HX)
+    assert _triggers(second) == {}
+    assert _announced(db) == {"first_account": True}
+
+
+@covers("GET /starter/badge", "GET /starter")
+def test_opening_the_drawer_clears_data_fed(client: TestClient, db: sqlite3.Connection) -> None:
+    assert _span(client.get("/starter/badge", headers=HX).text).has_attr("data-fed")
+    drawer = client.get("/starter", headers=HX)
+    assert drawer.status_code == 200
+    state = starter_repo.get_state(db, 1)
+    assert state is not None and state.last_seen_feed_at is not None
+    assert not _span(client.get("/starter/badge", headers=HX).text).has_attr("data-fed")
+
+
+@covers("GET /starter/badge", "GET /starter")
+def test_hidden_starter_badge_is_204_without_toast_and_drawer_is_404(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)
+    _hide(db)
+    _add_account(db)
+    badge = client.get("/starter/badge", headers=HX)
+    assert badge.status_code == 204
+    assert badge.text == ""
+    assert _announced(db) == {"first_account": False}  # synced, never announced while hidden
+    assert client.get("/starter", headers=HX).status_code == 404
+    assert client.get("/starter").status_code == 404
+
+
+@covers("GET /starter")
+def test_drawer_lists_milestones_with_unlock_dates_and_to_try_rows(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    client.get("/starter/badge", headers=HX)
+    _add_account(db)
+    client.get("/starter/badge", headers=HX)
+    r = client.get("/starter", headers=HX)
+    assert r.status_code == 200
+    assert r.headers["HX-Trigger"] == '{"starter-changed": true}'
+    assert (r.headers["HX-Retarget"], r.headers["HX-Reswap"]) == ("#modal-root", "innerHTML")
+    root = _html.resolve_one(r.text, ui.drawer).parent
+    assert root is not None and root.name == "div"  # dialog.js needs a wrapper, not a root dialog
+    setup = _html.texts(r.text, ui.rows(ui.setup_list))
+    assert len(setup) == 10
+    today = short_date(clock.today_local(_migrated))
+    assert setup[0] == f"✓ Jar on the counter · first account {today}"
+    assert setup[1] == "○ Own flavour · first own category TO TRY"
+    assert setup[9] == "○ Lid locked · add a passkey in security TO TRY"
+    assert _html.texts(r.text, ui.rows(ui.achievements_list)) == [
+        "○ First loaf · first goal reached TO TRY",
+        "○ Within budget · first period within budget TO TRY",
+        "○ Nothing to log · first no-spend check-in TO TRY",
+        "○ Four good weeks · four healthy weeks in a row TO TRY",
+    ]
+    assert "GETTING SET UP · 1 OF 10" in _html.page_text(r.text)
+    assert "MILESTONES · 0 OF 4" in _html.page_text(r.text)
+    feeds = _html.texts(r.text, ui.rows(ui.feeds_list))
+    assert feeds[-1] == "+ Meet Levi. today"
+
+
+@covers("GET /starter", "GET /starter/badge")
+def test_other_users_data_never_reaches_the_drawer_or_the_badge(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    _add_account(db, OTHER_USER_ID)
+    client.get("/starter/badge", headers=HX)
+    badge = client.get("/starter/badge", headers=HX)
+    assert _triggers(badge) == {}
+    drawer = client.get("/starter", headers=HX)
+    setup = _html.texts(drawer.text, ui.rows(ui.setup_list))
+    assert setup[0] == "○ Jar on the counter · first account TO TRY"
+    assert all(row.startswith("○") for row in setup)
+    assert _announced(db, 1) == {}
+    assert (
+        starter_repo.get_state(db, OTHER_USER_ID) is None
+    )  # the caller's request never launched B
