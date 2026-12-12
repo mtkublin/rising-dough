@@ -8,7 +8,7 @@ the handoff pages and overlays (T-UR14).
 from __future__ import annotations
 
 from tests.ui_map import settings as _app
-from tests.ui_map.locator import Locator, by_id, role
+from tests.ui_map.locator import Locator, by_id, label, role
 
 nav = role("navigation", "Settings")
 tab_any = role("link").inside(nav)
@@ -192,3 +192,16 @@ def invite_menu_item(label_text: str, invite_id: int) -> Locator:
 
 def category_usage_link(text: str) -> Locator:
     return _app.category_usage_link(text)
+
+
+# --- starter card (goals-starter pages/settings/preferences, preferences--starter-off) ---
+starter_form = role("region", "Starter", exact=True)  # the handoff card is a labelled section
+starter_group = role("group", "Levi", exact=True)
+starter_name = label("name", exact=True)
+starter_status = _app.starter_status  # the handoff draws no save status or error
+starter_name_error = _app.starter_name_error
+
+
+def starter_option(value: str) -> Locator:
+    """The shown / hidden buttons of the handoff switch."""
+    return role("button", value, exact=True).inside(starter_group)

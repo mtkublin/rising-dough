@@ -223,6 +223,36 @@ def fx_rate_rows(rates: Sequence[FxRate]) -> tuple[FxRateRow, ...]:
     )
 
 
+STARTER_PREFS_PATH: Final = "/settings/preferences/starter"
+
+
+@dataclass(frozen=True, slots=True)
+class StarterPrefsView:
+    """The Starter card of Preferences (S1.9; handoff ``settings/preferences*``).
+
+    ``name`` is the stored name: an editable field while the starter is ``shown``, a hidden field
+    otherwise so a save keeps it. ``error`` is the field error text.
+    """
+
+    action: str
+    shown: bool
+    name: str
+    caption: str
+    error: str | None
+
+
+def starter_prefs_view(
+    context: Mapping[str, object], error: str | None = None
+) -> StarterPrefsView | None:
+    """The Starter card values from the prefs context; ``None`` on tabs that do not carry them."""
+    shown, name = context.get("show_starter"), context.get("starter_name")
+    if not isinstance(shown, bool) or not isinstance(name, str):
+        return None
+    return StarterPrefsView(
+        action=STARTER_PREFS_PATH, shown=shown, name=name, caption=name.lower(), error=error
+    )
+
+
 def settings_page_context(raw: Mapping[str, object]) -> dict[str, object]:
     """Template context of a settings page: the service context plus its view models."""
     context = {**raw, "nav_current": "settings"}
@@ -232,6 +262,10 @@ def settings_page_context(raw: Mapping[str, object]) -> dict[str, object]:
         context["color_rules"] = category_colors.color_rules(
             c.color for c in categories if isinstance(c, Category)
         )
+    starter_error = context.get("starter_error")
+    context["starter"] = starter_prefs_view(
+        context, starter_error if isinstance(starter_error, str) else None
+    )
     rates = context.get("fx_rates")
     if isinstance(rates, list):
         context["fx_rows"] = fx_rate_rows([r for r in rates if isinstance(r, FxRate)])
