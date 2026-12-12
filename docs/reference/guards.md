@@ -7,7 +7,7 @@ Current rules only. Why and history: [ADR-0130](../adr/0130-prevention-regime-an
 - Every principle in CLAUDE.md and `docs/requirements.md` §3 has an automated guard where feasible; the build fails on a violation (ADR-0130 §1.1).
 - Allowlists are `tests/architecture/allowlists/<guard>.toml`: one row per `path` with an exact `count` and a `finding`; `[[permanent]]` and `[[framework]]` rows carry a `reason`. The ratchet (`tests/architecture/_ratchet.py`) fails on more violations and on fewer, so a fixed violation deletes its row in the same commit. A new file has no allowance (ADR-0130 §1.2, §2).
 - No new allowlist entry or suppression without an ADR-0130 amendment naming it and the reason; guards that cannot be reliable (G8) say "low confidence" in their message (ADR-0130 §1.3, §1.4).
-- Closing gate (`test_closing_gate.py`): every allowlist except `template_logic.toml` has no `[[entry]]` rows and zero ceilings; each `[[permanent]]` / `[[framework]]` row has a `reason` and its path named in ADR-0130's amendment list (ADR-0130 amendment 2026-11-22 T-Q232). `template_logic.toml` must be empty once the redesign cleanup lands (amendment 2026-11-21).
+- Closing gate (`test_closing_gate.py`): every allowlist except `template_logic.toml` has no `[[entry]]` rows and zero ceilings; each `[[permanent]]` / `[[framework]]` row has a `reason` and its path named in the `## Kept allowlist rows (G32)` section of this file (ADR-0130 amendment 2026-11-22 T-Q232). `template_logic.toml` must be empty once the redesign cleanup lands (amendment 2026-11-21).
 - Fix the cause, never the guard: no call-form tricks, renames or wrappers to dodge a scan. A scan that keys on a name was changed to key on behaviour (`fx-def`, ADR-0130 amendment 2026-11-22 T-Q293).
 - Failure messages name the rule, the canonical module and the Q-id or ADR (ADR-0130 §2).
 
@@ -403,6 +403,56 @@ Follow-up findings and controls:
 | Frontend audit skipped twice (V1 ad-hoc Playwright, V2b nothing) | second occurrence, so a guard: G31 `test_frontend_audit_record.py` fails a diff against the base that touches `web/templates/**` or `web/static/*.css` without a complete `docs/audits/<date>-<slug>.md` (routes, 1440/1024/375, five diagnostics, screenshots; skips outside git or at the base); the skill gained Step 6 (write the record); the orchestrator merge step refuses such a branch without the audit result; CLAUDE.md "Frontend validation" names the record |
 
 P5 (`just ci`) stays pending in CI; T-Q16 is marked done in `tasks.md` with "P5 pending CI".
+
+## Kept allowlist rows (G32)
+
+G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires every `[[permanent]]` and `[[framework]]` row in `tests/architecture/allowlists/*.toml` to carry a `reason` and to be named in this section. A new permanent or framework row is named here in the same change; the gate reads only this section, so a mention elsewhere does not count. The former list lived in ADR-0130 (frozen).
+
+- `src/budget_planner/config.py [hidden-cache]` (permanent, `functional_first.toml`: reason in the row)
+- `src/budget_planner/clock.py [module-state]` (permanent, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/htmx.py [param-mutation:framework]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/accounts.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/auth.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/budget.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/categories.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/debug.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/dev_components.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/forecast.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/health.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/ledger.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/plan.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/planned.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/recurring.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/settings.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/settings_password.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/settings_security.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/settings_users.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/setup.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/today.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/transactions.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/middleware/asgi.py [param-mutation:framework]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/services/balance.py [money-round]` (permanent, `money_scope.toml`: reason in the row)
+- `src/budget_planner/services/rate_limit.py [money-round]` (permanent, `money_scope.toml`: reason in the row)
+- `src/budget_planner/web/charts.py [money-round]` (permanent, `money_scope.toml`: reason in the row)
+- `tests/auth_support.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `tests/conftest.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `tests/e2e/test_drill_passkey_check.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `tests/unit/deploy/test_prod_db_seed.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `tests/unit/web/test_production_assertions.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `tests/visual/conftest.py [-]` (permanent, `prod_db_refs.toml`: reason in the row)
+- `src/budget_planner/repositories/_unaudited.py [mutation-unaudited]` (permanent, `read_filters.toml`: reason in the row)
+- `src/budget_planner/repositories/sessions.py [read-no-user-filter]` (permanent, `read_filters.toml`: reason in the row)
+- `src/budget_planner/repositories/webauthn.py [read-no-user-filter]` (permanent, `read_filters.toml`: reason in the row)
+- `src/budget_planner/repositories/webauthn.py [mutation-unaudited]` (permanent, `read_filters.toml`: reason in the row)
+- `src/budget_planner/db/connection.py [sql-exec:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/db/connection.py [sql-literal:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/db/startup_migrate.py [sql-exec:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/db/startup_migrate.py [sql-literal:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/services/users.py [sql-exec:real]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/services/users.py [sql-literal:real]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/web/app.py [sql-exec:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/web/app.py [sql-literal:real]` (permanent, `sql_sites.toml`: reason in the row)
+- `src/budget_planner/web/routers/starter.py [module-singleton]` (framework, `functional_first.toml`: FastAPI APIRouter module singleton, T-GS15)
 
 ## Docs and issue rules
 
