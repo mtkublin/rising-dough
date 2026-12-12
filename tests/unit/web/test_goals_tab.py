@@ -184,3 +184,30 @@ def test_one_goal_with_nothing_set_aside(conn: sqlite3.Connection) -> None:
         "○ ready when you are",
         "allocate from an account to start",
     )
+
+
+def test_unbacked_goal_names_the_account_and_marks_the_bar(conn: sqlite3.Connection) -> None:
+    main = accounts.create(
+        conn, USER, NewAccount(name="mBank Savings", currency="PLN", opening_balance=300_000)
+    )
+    sofa = _goal(conn, "Sofa", 1_000_000)
+    desk = _goal(conn, "Desk", 400_000)
+    _allocate(conn, sofa, main.id, 600_000, TODAY)
+    _allocate(conn, desk, main.id, 0 + 100_000, TODAY)
+    view = goal_views.goals_tab(goal_service.goals_overview(conn, USER, TODAY, SETTINGS))
+    rows = {r.name: r for r in view.live}
+    # 7,000.00 allocated on 3,000.00: over-allocated by 4,000.00
+    assert rows["Sofa"].status_main == "▲ 4,000.00 unbacked ▒"
+    assert rows["Sofa"].status_detail == (
+        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+    )
+    assert (rows["Sofa"].bar_fill, rows["Sofa"].bar_warn, rows["Sofa"].bar_rest) == (
+        "██",
+        "▒▒▒▒",
+        "░" * 4,
+    )
+    assert rows["Sofa"].bar_label == "60 percent saved, 4,000.00 unbacked"
+    assert rows["Desk"].status_main == "▲ 1,000.00 unbacked ▒"
+    assert rows["Desk"].status_detail == (
+        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+    )

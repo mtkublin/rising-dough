@@ -152,3 +152,32 @@ def test_missing_fx_rate_is_left_out_not_a_500(conn: sqlite3.Connection) -> None
     assert (nw.progress, nw.projected, nw.monthly_gap) == (100_000, None, None)
     assert nw.unconverted_ccys == ("EUR",)
     assert goal_views.today_goals(conn, USER, TODAY, SETTINGS).set_aside_base == 60_000
+
+
+def test_goals_on_one_over_allocated_account_each_carry_the_overshoot(
+    conn: sqlite3.Connection,
+) -> None:
+    main = accounts.create(
+        conn, USER, NewAccount(name="mBank Savings", currency="PLN", opening_balance=100_000)
+    )
+    sofa = _goal(conn, "Sofa", 1_000_000)
+    desk = _goal(conn, "Desk", 200_000)
+    _allocate(conn, sofa, main.id, 80_000)
+    _allocate(conn, desk, main.id, 50_000)
+    live = {v.goal.name: v for v in goal_views.goals_overview(conn, USER, TODAY, SETTINGS).live}
+    for view in live.values():
+        assert view.unbacked is True
+        assert view.unbacked_amount == 30_000
+        assert [(o.name, o.currency, o.over_by) for o in view.over_accounts] == [
+            ("mBank Savings", "PLN", 30_000)
+        ]
+
+
+def test_a_backed_goal_has_no_unbacked_amount(conn: sqlite3.Connection) -> None:
+    main = accounts.create(
+        conn, USER, NewAccount(name="Main", currency="PLN", opening_balance=100_000)
+    )
+    sofa = _goal(conn, "Sofa", 1_000_000)
+    _allocate(conn, sofa, main.id, 80_000)
+    view = goal_views.goals_overview(conn, USER, TODAY, SETTINGS).live[0]
+    assert (view.unbacked, view.unbacked_amount, view.over_accounts) == (False, 0, ())

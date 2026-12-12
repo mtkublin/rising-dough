@@ -13,7 +13,7 @@
     <span class="rd-goal-row__kind">{{ row.kind_line }}</span>
   </a>
   <span class="rd-goal-row__bar">
-    <span class="rd-gbar" role="img" aria-label="{{ row.bar_label }}"><span class="rd-gbar__fill">{{ row.bar_fill }}</span><span class="rd-gbar__rest">{{ row.bar_rest }}</span></span>
+    <span class="rd-gbar" role="img" aria-label="{{ row.bar_label }}"><span class="rd-gbar__fill">{{ row.bar_fill }}</span><span class="rd-gbar__warn">{{ row.bar_warn }}</span><span class="rd-gbar__rest">{{ row.bar_rest }}</span></span>
   </span>
   <span class="rd-goal-row__amount rd-num">{{ row.saved }} <span class="rd-muted">/ {{ row.target }}</span><span class="rd-goal-row__pct">{{ row.percent }}</span></span>
   <span class="rd-gstatus rd-goal-row__status{% if row.reached %} rd-gstatus--reached{% endif %}">

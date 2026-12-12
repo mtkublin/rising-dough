@@ -12,7 +12,7 @@ from datetime import date
 
 from budget_planner.domain.goal_projection import ProjectionStatus
 from budget_planner.domain.goals import GoalKind
-from budget_planner.domain.money import format_figure, round_div
+from budget_planner.domain.money import format_figure, percent_of, round_div
 from budget_planner.services.goal_views import GoalProgressView, GoalsOverview
 from budget_planner.web import view_models
 
@@ -33,6 +33,7 @@ class GoalRow:
     url: str
     kind_line: str
     bar_fill: str
+    bar_warn: str
     bar_rest: str
     bar_label: str
     saved: str
@@ -75,9 +76,15 @@ def _month_year(day: date) -> str:
     return f"{view_models.MONTH_SHORT[day.month - 1].lower()} {day.year}"
 
 
-def _block_bar(percent: int) -> tuple[str, str]:
-    filled = round_div(min(percent, 100) * BAR_CELLS, 100)
-    return "█" * filled, "░" * (BAR_CELLS - filled)
+def _cells(percent: int) -> int:
+    return round_div(min(percent, 100) * BAR_CELLS, 100)
+
+
+def _block_bar(percent: int, unbacked_percent: int = 0) -> tuple[str, str, str]:
+    """Filled, unbacked (``▒``, part of the saved cells) and empty block cells of the bar."""
+    saved = _cells(percent)
+    fill = _cells(max(percent - unbacked_percent, 0))
+    return "█" * fill, "▒" * (saved - fill), "░" * (BAR_CELLS - saved)
 
 
 def _kind_line(view: GoalProgressView) -> str:
@@ -86,14 +93,23 @@ def _kind_line(view: GoalProgressView) -> str:
     return f"{_kind_word(goal.kind)} · {when}"
 
 
+def _over_detail(view: GoalProgressView) -> str:
+    """One account is named with its overshoot; several are counted (G1.5)."""
+    accounts = view.over_accounts
+    if len(accounts) == 1:
+        only = accounts[0]
+        return f"{only.name} is over-allocated by {format_figure(only.over_by, only.currency)}"
+    return f"{len(accounts)} accounts are over-allocated"
+
+
 def _status(view: GoalProgressView) -> tuple[str, str]:
     """Main and detail text of the status line."""
     goal = view.goal
     ccy = goal.currency
     if view.unbacked:
         return (
-            "▲ unbacked",
-            "an account holding it is over-allocated · release or top up",
+            f"▲ {format_figure(view.unbacked_amount, ccy)} unbacked ▒",
+            f"{_over_detail(view)} · release or top up",
         )
     if view.status is ProjectionStatus.REACHED:
         if goal.kind is GoalKind.NET_WORTH:
@@ -199,9 +215,12 @@ def _archived_menu(view: GoalProgressView) -> tuple[MenuItem, ...]:
 
 def _goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
     goal = view.goal
-    fill, rest = _block_bar(view.percent)
+    unbacked_pct = percent_of(view.unbacked_amount, goal.target_amount)
+    fill, warn, rest = _block_bar(view.percent, unbacked_pct)
     main, detail = _status(view)
     label = f"{view.percent} percent saved" + (", target reached" if view.is_reached else "")
+    if view.unbacked:
+        label += f", {format_figure(view.unbacked_amount, goal.currency)} unbacked"
     return GoalRow(
         id=goal.id,
         name=goal.name,
@@ -209,6 +228,7 @@ def _goal_row(view: GoalProgressView, menu: tuple[MenuItem, ...]) -> GoalRow:
         url=f"{GOALS_BASE}/{goal.id}",
         kind_line=_kind_line(view),
         bar_fill=fill,
+        bar_warn=warn,
         bar_rest=rest,
         bar_label=label,
         saved=format_figure(view.progress, goal.currency),

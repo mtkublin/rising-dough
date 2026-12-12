@@ -6096,15 +6096,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-size: var(--font-size-icon);
 }
 
-/* Goals list */
+/* Goals list: the columns fit the 928 px panel at 1024 so the row menu is never behind a sideways scroll (T-GS06c) */
 .rd-goal-list {
-  min-width: 960px;
+  min-width: 840px;
 }
 
 .rd-goal-row,
 .rd-goal-list__head {
   display: grid;
-  grid-template-columns: 44px minmax(200px,1.2fr) minmax(150px,1fr) 200px minmax(240px,1.3fr) 44px;
+  grid-template-columns: 44px minmax(160px,1.2fr) minmax(120px,1fr) 190px minmax(200px,1.3fr) 44px;
   gap: var(--space-4);
   align-items: center;
 }

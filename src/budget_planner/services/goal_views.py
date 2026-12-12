@@ -37,6 +37,15 @@ TODAY_GOAL_LIMIT = 3
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class OverAllocatedAccount:
+    """An account that holds this goal's money but is over-allocated: native currency and amount."""
+
+    name: str
+    currency: str
+    over_by: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class GoalProgressView:
     """One goal's progress and projection, amounts in the goal currency (minor units).
 
@@ -57,6 +66,8 @@ class GoalProgressView:
     monthly_gap: int | None
     unconverted_ccys: tuple[str, ...]
     unbacked: bool = False
+    unbacked_amount: int = 0
+    over_accounts: tuple[OverAllocatedAccount, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -107,7 +118,8 @@ class _Ctx:
     fx: fx_svc.FxConverter
     account_ccy: dict[int, str]
     net_base: int
-    over_allocated: frozenset[int]
+    over_allocated: dict[int, int]
+    account_names: dict[int, str]
     fortune_unconverted: tuple[str, ...]
 
 
@@ -124,11 +136,12 @@ def _context(
         fx=fx,
         account_ccy=fx_svc.currency_by_account(conn, user_id, include_deleted=True),
         net_base=totals.net_base,
-        over_allocated=frozenset(
-            account_id
+        over_allocated={
+            account_id: fig.over_allocated_by_minor
             for account_id, fig in accounts_svc.goal_figures(conn, user_id).items()
             if fig.over_allocated_by_minor > 0
-        ),
+        },
+        account_names={a.id: a.name for a in accounts_svc.list_all(conn, user_id)},
         fortune_unconverted=totals.unconverted_ccys,
     )
 
@@ -141,12 +154,29 @@ def _restate(ctx: _Ctx, amount: int, src: str, dst: str) -> tuple[int, str | Non
     return ctx.fx.to_currency(amount, src, dst), None
 
 
-def _unbacked(ctx: _Ctx, allocations: list[GoalAllocation]) -> bool:
-    """Whether the goal holds money on an over-allocated account (G1.5)."""
+def _unbacked(
+    ctx: _Ctx, allocations: list[GoalAllocation], goal_ccy: str
+) -> tuple[int, tuple[OverAllocatedAccount, ...]]:
+    """Money the goal holds on over-allocated accounts (G1.5), in the goal currency.
+
+    Per account the unbacked part is the goal's net there, capped at how far the account is
+    over-allocated; two goals on one account each show up to that overshoot.
+    """
     net: dict[int, int] = {}
     for a in allocations:
         net[a.account_id] = net.get(a.account_id, 0) + a.amount
-    return any(amount > 0 and acc in ctx.over_allocated for acc, amount in net.items())
+    total = 0
+    accounts: list[OverAllocatedAccount] = []
+    for acc, amount in sorted(net.items()):
+        over_by = ctx.over_allocated.get(acc)
+        if amount <= 0 or over_by is None:
+            continue
+        ccy = ctx.account_ccy.get(acc, goal_ccy)
+        total += _restate(ctx, min(amount, over_by), ccy, goal_ccy)[0]
+        accounts.append(
+            OverAllocatedAccount(name=ctx.account_names.get(acc, ""), currency=ccy, over_by=over_by)
+        )
+    return total, tuple(accounts)
 
 
 def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> GoalProgressView:
@@ -161,6 +191,7 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
 
     progress = envelope_progress(allocations, to_goal)
     remaining = max(goal.target_amount - progress, 0)
+    unbacked_amount, over_accounts = _unbacked(ctx, allocations, goal.currency)
     pace = trailing_pace([replace(a, amount=to_goal(a)) for a in allocations], ctx.today)
     deadline = goal.deadline
     return GoalProgressView(
@@ -178,7 +209,9 @@ def _envelope_view(ctx: _Ctx, goal: Goal, allocations: list[GoalAllocation]) -> 
         projected=None,
         monthly_gap=None,
         unconverted_ccys=tuple(sorted(missing)),
-        unbacked=_unbacked(ctx, allocations),
+        unbacked=bool(over_accounts),
+        unbacked_amount=unbacked_amount,
+        over_accounts=over_accounts,
     )
 
 
