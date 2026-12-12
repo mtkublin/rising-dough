@@ -292,21 +292,29 @@ def get_first_source_dates(
     return out
 
 
-def list_ledger_days(conn: sqlite3.Connection, user_id: int) -> frozenset[date]:
-    """Operation dates of the caller's live ledger entries, system adjustments excluded."""
+def _since_text(since: date | None) -> str:
+    """ISO text of the lower bound; no bound reads the whole history."""
+    return (since or date.min).isoformat()
+
+
+def list_ledger_days(
+    conn: sqlite3.Connection, user_id: int, since: date | None = None
+) -> frozenset[date]:
+    """Operation dates of the caller's live ledger entries (``>= since``), adjustments excluded."""
     rows = conn.execute(
         "SELECT DISTINCT t.operation_date FROM transactions t "
         "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
-        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment'",
-        (user_id,),
+        "WHERE t.user_id = ? AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
+        "AND t.operation_date >= ?",
+        (user_id, _since_text(since)),
     ).fetchall()
     return frozenset(date.fromisoformat(r[0]) for r in rows)
 
 
 def list_reconcile_rows(
-    conn: sqlite3.Connection, user_id: int, reconcile_note: str
+    conn: sqlite3.Connection, user_id: int, reconcile_note: str, since: date | None = None
 ) -> list[tuple[date, int, int]]:
-    """Each reconcile snapshot as ``(day, typed balance, absolute adjustment booked)``."""
+    """Each reconcile snapshot (day ``>= since``) as ``(day, typed balance, abs adjustment)``."""
     rows = conn.execute(
         "SELECT s.taken_at, s.balance, COALESCE(("
         "SELECT SUM(ABS(t.amount)) FROM transactions t "
@@ -314,19 +322,22 @@ def list_reconcile_rows(
         "WHERE t.user_id = ? AND t.account_id = s.account_id AND t.deleted_at IS NULL "
         "AND c.direction = 'adjustment' AND t.operation_date = substr(s.taken_at, 1, 10)), 0) "
         "FROM account_snapshots s JOIN accounts a ON a.id = s.account_id "
-        "WHERE a.user_id = ? AND s.note = ? ORDER BY s.taken_at, s.id",
-        (user_id, user_id, reconcile_note),
+        "WHERE a.user_id = ? AND s.note = ? AND substr(s.taken_at, 1, 10) >= ? "
+        "ORDER BY s.taken_at, s.id",
+        (user_id, user_id, reconcile_note, _since_text(since)),
     ).fetchall()
     return [(parse_dt_required(r[0]).date(), r[1], r[2]) for r in rows]
 
 
-def list_allocation_rows(conn: sqlite3.Connection, user_id: int) -> list[tuple[date, str, int]]:
-    """Live goal allocations as ``(op_date, account currency, signed amount)``."""
+def list_allocation_rows(
+    conn: sqlite3.Connection, user_id: int, since: date | None = None
+) -> list[tuple[date, str, int]]:
+    """Live goal allocations (``op_date >= since``) as ``(op_date, account currency, amount)``."""
     rows = conn.execute(
         "SELECT g.op_date, a.currency, g.amount FROM goal_allocations g "
         "JOIN accounts a ON a.id = g.account_id "
         "WHERE g.user_id = ? AND a.user_id = g.user_id AND g.deleted_at IS NULL "
-        "ORDER BY g.op_date, g.id",
-        (user_id,),
+        "AND g.op_date >= ? ORDER BY g.op_date, g.id",
+        (user_id, _since_text(since)),
     ).fetchall()
     return [(date.fromisoformat(r[0]), r[1], r[2]) for r in rows]
