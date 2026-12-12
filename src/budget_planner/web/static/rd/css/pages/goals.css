@@ -1,0 +1,1547 @@
+/* Goals (T-GS32): goals list, goal detail, set-aside hero. Ported from the canvas goals CSS onto the base package
+   (main.css): tokens only, both themes come from tokens.css. Class names differ from the canvas where the base owns the
+   name (rd-bar, rd-status, rd-row, rd-stats, rd-chart become rd-gbar, rd-gstatus, rd-grow, rd-gstats, rd-gchart). */
+
+/* The canvas page root is 14 px / 20 px; the base body is 13 px */
+.rd-app--goals {
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+}
+
+/* Dialog buttons: a disabled action is muted (first in the file: it sits below the header rule in specificity) */
+.rd-gdialog .rd-btn:disabled {
+  color: var(--color-ink-muted);
+  border-color: var(--color-rule);
+  background: none;
+  cursor: not-allowed;
+}
+
+/* Header: the canvas draws settings and sign out as rd-btn (44 px, 20 px padding) */
+.rd-app--goals .rd-topbar__actions > .rd-btn:not(.rd-btn--icon, .rd-topbar__new) {
+  padding: 0 var(--space-5);
+  font-size: var(--font-size-body);
+}
+
+.rd-app--goals .rd-topbar__settings {
+  color: var(--color-ink-muted);
+}
+
+/* Phone tab bar: the canvas + has no now-edge ring */
+.rd-app--goals .rd-tabbar__new {
+  box-shadow: none;
+}
+
+/* Hero: the canvas "bake" field, on the base rd-hero */
+.rd-hero--goal {
+  padding-bottom: var(--space-16);
+}
+
+.rd-hero--goal .rd-hero__body {
+  gap: var(--space-3);
+  container-type: normal;
+}
+
+.rd-hero--goal .rd-hero__figure-row {
+  gap: var(--space-1) var(--space-4);
+}
+
+.rd-hero__figure--goal {
+  font-size: clamp(var(--font-size-hero-sm), 9vw, var(--font-size-hero-plan));
+  letter-spacing: var(--letter-spacing-mega);
+  line-height: 0.9;
+  font-variant-numeric: normal;
+}
+
+.rd-hero__label--goal {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: var(--line-height-heading);
+}
+
+.rd-app--goals .rd-hero__back {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-control);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  margin-left: calc(-1 * var(--space-3));
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-app--goals .rd-hero__pill {
+  font-size: var(--font-size-data);
+  font-weight: 500;
+  border: var(--border-width-strong) solid var(--color-ink-deep);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Panel: the canvas rd-panel is a column with a 32 px gap */
+.rd-panel--goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rd-goals-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* Canvas buttons: primary carries one 1 px now-edge border, outline = ink border */
+.rd-panel--goals .rd-btn--primary,
+.rd-app--goals .rd-topbar .rd-btn--primary {
+  border-color: var(--color-now-edge);
+  box-shadow: none;
+  font-size: var(--font-size-heading);
+}
+
+.rd-panel--goals .rd-btn--primary.rd-btn--lg {
+  font-size: var(--font-size-heading);
+}
+
+.rd-app--goals .rd-btn--bare {
+  width: var(--size-control);
+  padding: 0;
+  border-color: transparent;
+  font-size: var(--font-size-icon);
+}
+
+/* Goals list */
+.rd-goal-list {
+  min-width: 960px;
+}
+
+.rd-goal-row,
+.rd-goal-list__head {
+  display: grid;
+  grid-template-columns: 44px minmax(200px,1.2fr) minmax(150px,1fr) 200px minmax(240px,1.3fr) 44px;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.rd-goal-row {
+  min-height: 76px;
+  padding: var(--space-2-5) 0;
+}
+
+.rd-goal-list--single .rd-goal-row,
+.rd-goal-list--single .rd-goal-list__head {
+  grid-template-columns: minmax(200px,1.2fr) minmax(150px,1fr) 200px minmax(240px,1.3fr) 44px;
+}
+
+.rd-goal-row__handle {
+  color: var(--color-ink-muted);
+  cursor: grab;
+}
+
+.rd-goal-row__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.rd-goal-row__kind {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-goal-row__amount {
+  text-align: right;
+  font-size: var(--font-size-body);
+}
+
+.rd-goal-row__pct {
+  display: block;
+  font-size: var(--font-size-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-goal-row--archived {
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-archived {
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-app--goals .rd-archived__summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-row-md);
+  cursor: pointer;
+  font-size: var(--font-size-data);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+  list-style: none;
+}
+
+.rd-app--goals .rd-archived__summary::-webkit-details-marker {
+  display: none;
+}
+
+.rd-app--goals .rd-archived__summary::before {
+  content: "▸ ";
+  white-space: pre;
+}
+
+.rd-app--goals .rd-archived[open] .rd-archived__summary::before {
+  content: "▾ ";
+}
+
+/* Rows, bars, status */
+.rd-app--goals .rd-scroll {
+  overflow-x: auto;
+}
+
+.rd-grows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rd-grow-head {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+  padding: var(--space-2) 0;
+}
+
+.rd-grow {
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-grow:hover {
+  background: var(--color-raised);
+}
+
+.rd-gtotal {
+  border-top: var(--border-width) solid var(--color-ink);
+}
+
+.rd-gbar {
+  font-size: var(--font-size-bar-xs);
+  line-height: 1;
+  letter-spacing: var(--letter-spacing-bar);
+  white-space: nowrap;
+}
+
+.rd-gbar__fill {
+  color: var(--bar-save);
+}
+
+.rd-gbar__rest {
+  color: var(--color-ink-muted);
+}
+
+.rd-gbar__warn {
+  color: var(--color-ink);
+}
+
+.rd-gbar--sm {
+  font-size: var(--font-size-heading);
+}
+
+.rd-gbar--lg {
+  font-size: var(--font-size-title-sm);
+}
+
+.rd-gstatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.rd-gstatus__main {
+  font-size: var(--font-size-body);
+  font-weight: 500;
+}
+
+.rd-gstatus__detail {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-gstatus--reached .rd-gstatus__main {
+  color: var(--color-now);
+}
+
+/* Type */
+.rd-app--goals .rd-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+.rd-app--goals .rd-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--font-size-display);
+  line-height: 0.95;
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.rd-gfigure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.rd-panel--goals .rd-link {
+  font-size: var(--font-size-data);
+}
+
+.rd-panel--goals .rd-caption {
+  text-transform: uppercase;
+}
+
+.rd-app--goals .rd-now {
+  color: var(--color-now);
+}
+
+.rd-app--goals .rd-unit {
+  font-size: var(--font-size-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Empty state */
+.rd-app--goals .rd-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-4);
+}
+
+.rd-app--goals .rd-kind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.rd-app--goals .rd-kind:hover {
+  background: var(--color-raised);
+}
+
+.rd-app--goals .rd-kind__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--font-size-title-sm);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+/* Goal detail */
+.rd-app--goals .rd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rd-app--goals .rd-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-8) var(--space-12);
+}
+
+.rd-app--goals .rd-split--chart {
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+}
+
+.rd-app--goals .rd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rd-app--goals .rd-stack--lg {
+  gap: var(--space-4);
+}
+
+.rd-app--goals .rd-table {
+  width: 100%;
+  min-width: 440px;
+  font-size: var(--font-size-body);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+.rd-app--goals .rd-table th {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+  font-weight: 400;
+  padding: var(--space-2) 0;
+}
+
+.rd-app--goals .rd-table td {
+  height: var(--size-row-md);
+  border-top: var(--border-width) solid var(--color-rule);
+  padding: var(--space-px);
+}
+
+.rd-app--goals .rd-table td:first-child {
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-app--goals .rd-table .rd-gtotal td {
+  border-top-color: var(--color-ink);
+  font-weight: 500;
+}
+
+.rd-app--goals .rd-table__r {
+  text-align: right;
+}
+
+.rd-gstats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  margin: 0;
+}
+
+.rd-gstats dt {
+  color: var(--color-ink-muted);
+}
+
+.rd-gstats dd {
+  font-size: var(--font-size-heading);
+  margin: 0;
+}
+
+.rd-app--goals .rd-dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: var(--space-2-5) var(--space-6);
+  font-size: var(--font-size-body);
+  font-variant-numeric: tabular-nums;
+  border-top: var(--border-width) solid var(--color-rule);
+  padding-top: var(--space-4);
+  margin: 0;
+}
+
+.rd-app--goals .rd-dl dt {
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-dl dd {
+  margin: 0;
+  text-align: right;
+}
+
+.rd-app--goals .rd-divided {
+  border-top: var(--border-width) solid var(--color-rule);
+  padding-top: var(--space-4);
+}
+
+.rd-app--goals .rd-acct__name {
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-app--goals .rd-acct__sub {
+  display: block;
+  font-size: var(--font-size-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-history {
+  min-width: 880px;
+}
+
+.rd-app--goals .rd-history__row,
+.rd-app--goals .rd-history__head {
+  display: grid;
+  grid-template-columns: 90px 130px minmax(0,1fr) 180px 150px 44px;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.rd-app--goals .rd-history__row {
+  min-height: var(--size-row-md);
+}
+
+.rd-app--goals .rd-history__date {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-history__in {
+  color: var(--color-now);
+  font-size: var(--font-size-body);
+}
+
+.rd-app--goals .rd-history__amt {
+  text-align: right;
+  font-size: var(--font-size-heading);
+}
+
+.rd-app--goals .rd-history__pln {
+  text-align: right;
+  font-size: var(--font-size-body);
+  color: var(--color-ink-muted);
+}
+
+.rd-app--goals .rd-history__head .rd-history__amt,
+.rd-app--goals .rd-history__head .rd-history__pln,
+.rd-goal-list__head .rd-goal-row__amount {
+  font-size: var(--font-size-caption);
+  color: var(--color-ink-muted);
+}
+
+/* Net-worth chart: server-rendered svg */
+.rd-gchart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rd-gchart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rd-gchart__svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  overflow: visible;
+}
+
+.rd-gchart__svg .rd-gchart__past {
+  fill: var(--color-past);
+}
+
+.rd-gchart__svg .rd-gchart__now {
+  fill: var(--color-now-fill);
+  stroke: var(--color-now-edge);
+}
+
+.rd-gchart__svg .rd-gchart__forecast {
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-dasharray: 3 3;
+}
+
+.rd-gchart__svg .rd-gchart__forecast.rd-gchart__forecast--end {
+  stroke: var(--color-ink);
+}
+
+.rd-gchart__svg .rd-gchart__target {
+  stroke: var(--color-ink);
+  stroke-dasharray: 4 4;
+}
+
+.rd-gchart__svg .rd-gchart__base {
+  stroke: var(--color-rule);
+}
+
+.rd-gchart__svg text {
+  fill: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+}
+
+.rd-gchart__svg text.rd-gchart__label--strong {
+  fill: var(--color-ink);
+}
+
+.rd-gchart__svg text.rd-gchart__label--now {
+  fill: var(--color-now);
+}
+
+/* Goal tag: a colour cell and the name in normal case, so a goal never reads as a category pill */
+.rd-goal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-goal-tag__cell {
+  flex: none;
+  width: var(--space-2-5);
+  height: var(--space-3);
+  border-radius: var(--space-half);
+  background: var(--cat);
+  box-shadow: inset 0 0 0 1px var(--cat-edge);
+}
+
+/* Goal colours: data-goal-color sets --cat; edge and tint follow the theme (canvas rule) */
+[data-goal-color] {
+  --cat-edge: color-mix(in srgb, var(--cat) var(--goal-edge-mix), var(--goal-edge-with));
+  --cat-tint: color-mix(in srgb, var(--cat) var(--goal-tint-mix), transparent);
+}
+
+[data-goal-color="teal"] {
+  --cat: var(--goal-teal);
+}
+
+[data-goal-color="peach"] {
+  --cat: var(--goal-peach);
+}
+
+[data-goal-color="purple"] {
+  --cat: var(--goal-purple);
+}
+
+[data-goal-color="blue"] {
+  --cat: var(--goal-blue);
+}
+
+[data-goal-color="pink"] {
+  --cat: var(--goal-pink);
+}
+
+[data-goal-color="yellow"] {
+  --cat: var(--goal-yellow);
+}
+
+[data-goal-color="green"] {
+  --cat: var(--goal-green);
+}
+
+[data-goal-color="sky"] {
+  --cat: var(--goal-sky);
+}
+
+[data-goal-color="coral"] {
+  --cat: var(--goal-coral);
+}
+
+[data-goal-color="lime"] {
+  --cat: var(--goal-lime);
+}
+
+[data-goal-color="rose"] {
+  --cat: var(--goal-rose);
+}
+
+[data-goal-color="orange"] {
+  --cat: var(--goal-orange);
+}
+
+[data-goal-color="mint"] {
+  --cat: var(--goal-mint);
+}
+
+[data-goal-color="slate"] {
+  --cat: var(--goal-slate);
+}
+
+[data-goal-color="indigo"] {
+  --cat: var(--goal-indigo);
+}
+
+[data-goal-color="red"] {
+  --cat: var(--goal-red);
+}
+
+[data-goal-color="default"] {
+  --cat: var(--color-ink-muted);
+}
+
+/* Toast (loaf baked): the canvas toast, ink on ground, with an outlined action */
+.rd-gtoast-region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  z-index: var(--z-toast);
+}
+
+.rd-gtoast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3-5);
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+}
+
+.rd-gtoast__action {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: var(--border-width-strong) solid var(--color-ground);
+  font-size: var(--font-size-body);
+  font-weight: 400;
+}
+
+.rd-gtoast .rd-shelf__art {
+  height: 30px;
+}
+
+/* components.html specimen */
+.rd-gtoast-region--static {
+  position: absolute;
+  bottom: var(--space-4);
+  z-index: auto;
+}
+
+/* Phone (< 768 px): the list collapses to cards, canvas phone block */
+
+@media (width < 48rem) {
+  /* the canvas draws the tab bar at the bottom of the page, over a 104 px gutter: a sticky bar at the end of the flow does the same and stays on screen while scrolling */
+  body.rd-app--goals {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    min-height: 100vh;
+  }
+
+  /* the canvas per-page height overrides (--page-min-height*, --stage-min*) are specimen-only: the app page fills the viewport */
+  .rd-app--goals .rd-frame {
+    align-self: stretch;
+    width: 100%;
+    flex: 1 0 auto;
+    margin-bottom: var(--space-8);
+  }
+
+  .rd-app--goals .rd-tabbar {
+    position: sticky;
+    flex: none;
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  .rd-app--goals .rd-topbar__start {
+    min-width: auto;
+  }
+
+  .rd-app--goals .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+
+  .rd-app--goals .rd-topbar__actions .rd-btn:not(.rd-btn--icon, .rd-topbar__new) {
+    padding: 0 var(--space-2-5);
+  }
+
+  .rd-goals-bar .rd-tabs__tab {
+    padding: 0 var(--space-4-5);
+  }
+
+  .rd-hero--goal {
+    padding: var(--space-6) var(--space-5) var(--space-14);
+  }
+
+  .rd-hero--goal .rd-hero__loaf {
+    display: none;
+  }
+
+  .rd-hero__figure--goal {
+    font-size: clamp(var(--font-size-error-title), 15vw, var(--font-size-hero-md));
+  }
+
+  .rd-panel--goals {
+    margin-top: calc(-1 * var(--space-7));
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .rd-goals-bar .rd-tabs {
+    flex-wrap: nowrap;
+  }
+
+  .rd-goal-list,
+  .rd-app--goals .rd-acct {
+    min-width: 0;
+  }
+
+  .rd-goal-list__head {
+    display: none;
+  }
+
+  .rd-goal-row,
+  .rd-goal-list--single .rd-goal-row {
+    grid-template-columns: minmax(0,1fr) auto 44px;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3-5) 0;
+  }
+
+  .rd-goal-row__handle {
+    display: none;
+  }
+
+  .rd-goal-row__name {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+
+  .rd-goal-row__menu {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .rd-goal-row__bar {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .rd-goal-row__bar .rd-gbar {
+    font-size: var(--font-size-caption);
+  }
+
+  .rd-goal-row__amount {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .rd-goal-row__status {
+    grid-column: 1 / -1;
+  }
+
+  .rd-gtoast-region {
+    bottom: 88px;
+    width: calc(100% - var(--space-8));
+  }
+
+  .rd-app--goals .rd-split--chart {
+    grid-template-columns: 1fr;
+  }
+
+  .rd-app--goals .rd-display {
+    font-size: var(--font-size-display-sm);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Dialogs, menus and accounts (T-GS33). Ported from the canvas goals CSS onto the base package, tokens only.
+   Canvas class names the base owns are renamed: rd-overlay, rd-dialog*, rd-field*, rd-fieldset, rd-choice, rd-swatch*,
+   rd-menu*, rd-notice, rd-acct* become rd-goverlay, rd-gdialog*, rd-gfield*, rd-gfieldset, rd-gchoice, rd-gswatch*,
+   rd-gmenu*, rd-gnotice, rd-gacct*.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Stage: the page behind a dialog, a menu or a toast */
+.rd-gstage {
+  position: relative;
+}
+
+.rd-gbackdrop {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.rd-app--staged {
+  padding: 0;
+}
+
+/* under the overlay and the sheet scrim, like the canvas bar */
+.rd-app--staged .rd-tabbar {
+  z-index: 5;
+}
+
+.rd-gstage > .rd-gbackdrop,
+.rd-gstage > .rd-gpage {
+  padding: var(--space-4) var(--space-6) var(--space-14);
+}
+
+/* Overlay and dialog (a dialog from 768 px, a sheet below) */
+.rd-goverlay {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-5);
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.rd-gdialog {
+  margin: auto;
+  width: var(--size-dialog-w);
+  max-width: 100%;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.rd-gdialog__head {
+  background: var(--color-bake);
+  color: var(--color-ink-deep);
+  padding: var(--space-4) var(--space-4) var(--space-9) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rd-gdialog__head :focus-visible {
+  outline-color: var(--color-ink-deep);
+}
+
+.rd-gdialog__title {
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-gdialog__body {
+  position: relative;
+  margin-top: calc(-1 * var(--space-5));
+  background: var(--color-panel);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rd-gdialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.rd-gdialog .rd-btn--primary.rd-btn--lg {
+  border-color: var(--color-now-edge);
+  box-shadow: none;
+}
+
+.rd-gdialog .rd-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+.rd-gdialog .rd-link {
+  font-size: var(--font-size-data);
+}
+
+/* Fields */
+.rd-gfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.rd-gfield__label {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  padding-left: var(--space-5);
+}
+
+.rd-gfield__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-control-lg);
+  padding: 0 var(--space-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+}
+
+.rd-gfield__control--area {
+  height: auto;
+  padding: var(--space-3-5) var(--space-5);
+  border-radius: var(--radius-period);
+  align-items: flex-start;
+}
+
+.rd-gfield__control input,
+.rd-gfield__control select,
+.rd-gfield__control textarea {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: var(--font-size-heading);
+  resize: none;
+}
+
+.rd-gfield__control:focus-within {
+  border-color: var(--color-ink);
+}
+
+/* the canvas keeps the browser's placeholder colour */
+.rd-gfield__control input::placeholder {
+  color: revert;
+  opacity: revert;
+}
+
+.rd-gdialog__head .rd-btn--icon {
+  font-size: var(--font-size-heading);
+}
+
+.rd-gfield__aside {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.rd-gfield--invalid .rd-gfield__control {
+  border: var(--border-width-strong) solid var(--color-ink);
+}
+
+.rd-gfield__error {
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  padding-left: var(--space-5);
+}
+
+.rd-gfield__right input {
+  text-align: right;
+}
+
+.rd-gfields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.rd-gfieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rd-gfieldset__legend {
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+  padding: 0 0 var(--space-2) var(--space-5);
+}
+
+.rd-gwarn {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+}
+
+.rd-gchoice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.rd-gchoice:has(input:checked) {
+  border-color: var(--color-ink);
+}
+
+.rd-gchoice input {
+  margin: var(--space-micro) 0 0;
+  width: var(--space-4);
+  height: var(--space-4);
+  accent-color: var(--color-now-fill);
+}
+
+.rd-gchoice__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rd-gchoice__title {
+  font-size: var(--font-size-heading);
+  font-weight: 500;
+}
+
+.rd-gchoice__desc {
+  font-size: var(--font-size-data);
+  line-height: var(--line-height-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-glistbox {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  background: var(--color-raised);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-period);
+}
+
+.rd-goption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control-lg);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+}
+
+.rd-goption[aria-selected="true"] {
+  background: var(--color-rule);
+}
+
+/* Design deviation (goals acceptance, AA): the package's muted unit fails 4.5:1 on the dark selected option, so it is ink there */
+.rd-goption[aria-selected="true"] .rd-unit {
+  color: var(--color-ink);
+}
+
+/* Colour picker: ten preset swatches, a default and a preview */
+.rd-gcolour {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rd-gcolour__default {
+  height: var(--size-control);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.rd-gcolour__default[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-color: var(--color-ink);
+  font-weight: 500;
+}
+
+.rd-gswatches {
+  display: grid;
+  grid-template-columns: repeat(10, 36px);
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.rd-gswatch {
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border-radius: var(--radius-pill);
+  background: var(--cat);
+  cursor: pointer;
+}
+
+.rd-gswatch[aria-pressed="true"] {
+  border: 0;
+  box-shadow: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink);
+}
+
+.rd-gcolour__preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-sheet-row);
+  padding: 0 var(--space-4);
+  border: var(--border-width) dashed var(--goal-rule-strong);
+  border-radius: var(--space-4);
+}
+
+/* Row menu: an anchored dropdown from 768 px, a bottom sheet below */
+.rd-gmenu-anchor {
+  position: relative;
+  display: inline-flex;
+  justify-self: end;
+}
+
+@media (width >= 48rem) {
+  .rd-app--goals .rd-scroll:has(.rd-gmenu-anchor) {
+    overflow: visible;
+  }
+}
+
+.rd-gmenu {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 12;
+  width: var(--size-menu);
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--goal-backdrop) 50%, transparent);
+}
+
+.rd-gmenu__grabber,
+.rd-gmenu__head,
+.rd-gmenu__cancel,
+.rd-gsheet-scrim {
+  display: none;
+}
+
+.rd-gmenu__title {
+  font-size: var(--font-size-kv);
+  font-weight: 500;
+}
+
+.rd-gmenu__sub {
+  margin-top: var(--space-half);
+  font-size: var(--font-size-data);
+  color: var(--color-ink-muted);
+}
+
+.rd-gmenu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--font-size-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.rd-gmenu__item:hover {
+  background: var(--color-rule);
+}
+
+.rd-gmenu__item--danger {
+  color: var(--color-over);
+}
+
+.rd-gmenu__item[aria-disabled="true"] {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.rd-gmenu__sep {
+  height: var(--space-px);
+  margin: var(--space-1) var(--space-2);
+  border: 0;
+  background: var(--color-rule);
+}
+
+/* Accounts: set aside for goals */
+.rd-gacct {
+  min-width: 1120px;
+}
+
+.rd-gacct__row,
+.rd-gacct__head {
+  display: grid;
+  grid-template-columns: minmax(200px,1.6fr) 100px 76px 52px minmax(170px,1.1fr) minmax(220px,1.3fr) 104px 44px;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.rd-gacct__row {
+  min-height: var(--size-row-xl);
+  padding: var(--space-2) 0;
+}
+
+.rd-gacct__type {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+
+.rd-gacct__date {
+  font-size: var(--font-size-data);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-gacct__bal {
+  text-align: right;
+  font-size: var(--font-size-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-gacct__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rd-gacct__txns {
+  text-align: right;
+  font-size: var(--font-size-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-gacct__credit {
+  display: block;
+  margin-top: var(--space-1-5);
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.rd-gacct__credit .rd-gbar {
+  font-size: var(--font-size-caption);
+}
+
+.rd-gacct__credit .rd-gbar__warn {
+  color: var(--color-ink);
+}
+
+.rd-gacct__row--flag {
+  box-shadow: -12px 0 0 -9px var(--color-over);
+}
+
+.rd-gover-text {
+  color: var(--color-over);
+  font-weight: 500;
+}
+
+.rd-gover {
+  color: var(--color-over);
+}
+
+.rd-gspark polyline {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.rd-gspark--neg polyline {
+  stroke: var(--color-over);
+}
+
+.rd-gacct__head .rd-gacct__bal,
+.rd-gacct__head .rd-gacct__txns {
+  font-size: var(--font-size-caption);
+  color: var(--color-ink-muted);
+}
+
+.rd-gacct__reconcile {
+  justify-self: end;
+}
+
+.rd-gpanel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.rd-gnotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--size-row-md);
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
+  border: var(--border-width) solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-body);
+}
+
+.rd-gpanel-top .rd-gnotice {
+  flex: 1 1 520px;
+}
+
+.rd-app--goals .rd-btn--ink {
+  background: var(--color-ink);
+  border-color: transparent;
+  color: var(--color-ground);
+  font-weight: 500;
+}
+
+.rd-app--goals .rd-btn--ink:hover {
+  background: var(--color-ink);
+}
+
+/* Phone (< 768 px): the dialog is a sheet, the row menu is an action sheet */
+
+@media (width < 48rem) {
+  .rd-gstage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rd-gstage > .rd-gbackdrop,
+  .rd-gstage > .rd-gpage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .rd-goverlay {
+    padding: var(--space-6) 0 0;
+  }
+
+  /* the glyphs the vendored font lacks (≈) come from the same system font on the phone sheet as on the canvas */
+  .rd-gdialog .rd-body {
+    font-family: "Geist Mono", Menlo, var(--font-mono);
+  }
+
+  .rd-gdialog {
+    margin: auto 0 0;
+    width: 100%;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .rd-gdialog__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .rd-gdialog__actions .rd-btn {
+    width: 100%;
+  }
+
+  .rd-gcolour .rd-gswatches {
+    grid-template-columns: repeat(5, 36px);
+    justify-content: start;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .rd-gacct {
+    min-width: 0;
+  }
+
+  .rd-gacct__head {
+    display: none;
+  }
+
+  .rd-gacct__row {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: var(--space-1-5) var(--space-3);
+  }
+
+  .rd-gacct__date,
+  .rd-gacct__row .rd-gspark,
+  .rd-gacct__txns {
+    display: none;
+  }
+
+  .rd-gacct__aside {
+    grid-column: 1 / -1;
+  }
+
+  .rd-gacct__reconcile {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .rd-gmenu-anchor {
+    display: contents;
+  }
+
+  /* the sheet is placed against the page, not the panel */
+  .rd-panel--goals:has(.rd-gmenu-anchor),
+  .rd-app--goals .rd-main:has(.rd-gmenu-anchor) .rd-hero--goal {
+    position: static;
+  }
+
+  .rd-gsheet-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    background: color-mix(in srgb, var(--goal-backdrop) 62%, transparent);
+  }
+
+  .rd-gmenu {
+    position: absolute;
+    inset: auto 0 0;
+    width: auto;
+    padding: var(--space-3) var(--space-4) var(--space-6);
+    border: 0;
+    border-top: var(--border-width) solid var(--color-rule);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--color-panel);
+    z-index: 12;
+  }
+
+  .rd-gmenu__grabber {
+    display: block;
+    width: var(--space-10);
+    height: var(--space-1);
+    margin: 0 auto var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-rule);
+  }
+
+  .rd-gmenu__head {
+    display: block;
+    padding: var(--space-1) var(--space-2) var(--space-3);
+  }
+
+  .rd-gmenu__item {
+    height: var(--size-sheet-row);
+    padding: 0 var(--space-2);
+    border-top: var(--border-width) solid var(--color-rule);
+    border-radius: 0;
+    font-size: var(--font-size-kv);
+  }
+
+  .rd-gmenu__cancel {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-2);
+    border: var(--border-width) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+  }
+
+  .rd-gmenu__sep {
+    display: none;
+  }
+}
