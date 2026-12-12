@@ -109,7 +109,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0182 | [User Feedback Goes Straight to GitHub Issues; Nothing Is Stored on the Host](0182-feedback-to-github-issues.md) (Accepted; §4, §6 amended by ADR-0184; relates to ADR-0021, ADR-0072, ADR-0099, ADR-0156) |
 | 0183 | [Feedback Page Snapshots Are Issue Comments, Not a Branch](0183-feedback-snapshots-as-issue-comments.md) (Accepted; supersedes ADR-0182 §8) |
 | 0184 | [User Reports Stay Reports; Their Status Mirrors the Linked Work](0184-feedback-triage-and-report-status-mirror.md) (Proposed; amends ADR-0182 §4, §6; relates to ADR-0156) |
-| NNNN | [Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0](NNNN-project-licence.md) (Proposed; relates to ADR-0156, ADR-0130) |
+| 0186 | [Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0](0186-project-licence.md) (Proposed; relates to ADR-0156, ADR-0130) |
 
 ## Historical
 

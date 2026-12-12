@@ -1,4 +1,4 @@
-# ADR-NNNN: Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0
+# ADR-0186: Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0
 
 - **Status**: Proposed 2026-12-12
 - **Date**: 2026-12-12
