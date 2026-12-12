@@ -1,6 +1,6 @@
 {# fragment: goals/row. One live goal row (handoff pages/goals/list.html).
    Context: row (web.goal_views.GoalRow), goals.single (true when it is the only live goal: no reorder handle). #}
-<li class="rd-goal-row rd-grow">
+<li class="rd-goal-row rd-grow" data-goal-id="{{ row.id }}">
   {% if not goals.single %}
     <button type="button"
             class="rd-btn rd-btn--bare rd-goal-row__handle"

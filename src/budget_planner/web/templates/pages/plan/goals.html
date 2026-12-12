@@ -7,6 +7,10 @@
 {% block scripts %}
   <script type="module"
           src="{{ url_for('static', path='rd/js/shelf.js') | asset }}"></script>
+  {% if goals.live and not goals.single %}
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/goals-reorder.js') | asset }}"></script>
+  {% endif %}
 {% endblock %}
 {% block main %}
   {# A goal write (row menu move, bring back, dialogs) sends today-stale: reload #main. #}
@@ -54,6 +58,11 @@
             <span>STATUS</span>
             <span></span>
           </div>
+          <p class="u-visually-hidden"
+             role="status"
+             aria-label="Goal order"
+             aria-live="polite"
+             data-goals-live></p>
           <ol class="rd-grows" aria-label="Goals, in your order">
             {% for row in goals.live %}
               {% include "fragments/goals/row.html" %}
