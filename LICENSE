@@ -1,0 +1,184 @@
+Rising Dough Personal Use License 1.0
+
+SPDX-style identifier: LicenseRef-Rising-Dough-Personal-Use-1.0
+
+Copyright (c) 2026 Mikołaj Kublin
+
+Contact for commercial licences: mtkublin@gmail.com
+
+This is a source-available licence. It is not an open source licence and does
+not meet the Open Source Definition.
+
+The wording of this licence is adapted from the PolyForm Strict License 1.0.0,
+published by the PolyForm Project (https://polyformproject.org/licenses/strict/1.0.0/),
+which is the source of much of the text below. This licence changes that text
+and is not a PolyForm licence. The PolyForm Project is not a party to it.
+
+## Acceptance
+
+In order to get any licence under these terms, you must agree to them as both
+strict obligations and conditions to all your licences.
+
+## Scope: all versions
+
+These terms apply to the whole repository and to every version of it, past and
+future: source code, documentation, decision records, design system, design
+handoff packages and every other file, in every commit and release, in source
+or built form (the "software"). Third-party parts that carry their own licence
+(for example fonts and vendored libraries) keep that licence and are listed in
+the file NOTICE. These terms do not change them.
+
+## Copyright License
+
+The licensor grants you a copyright licence for the software to do everything
+you might do with the software that would otherwise infringe the licensor's
+copyright in it for any permitted purpose. However, you may only do the
+following, and nothing else:
+
+1. Run the software for personal use, on hardware that you own and control, in
+   your home or on your private network, for yourself and the members of your
+   household.
+2. Read, study and learn from the source code.
+3. Make changes to your own copy of the software for the use in point 1, and
+   run those changes for that use.
+4. Teach from and research the source code, as set out in "Education and
+   Research" below.
+
+## Permitted Purposes
+
+A purpose is a permitted purpose only if it is one of the uses listed under
+"Copyright License" above. Every other purpose is not permitted, including any
+use by or for a business, company, organisation, government body or school,
+whether or not it makes a profit.
+
+## Education and Research
+
+You may read and study the source code for teaching, education and research
+about the code itself, and show it to students or colleagues for that
+purpose. You may not run the software for others, give them access to a
+running copy, or hand them a copy of it.
+
+## Household
+
+Your household means the people who live with you in the same home. You may
+let them use your own copy on your own hardware. You may not give anyone else
+access to it.
+
+## Private Changes
+
+You may change the software for your own copy. You keep those changes private.
+You may not publish, share, sell or distribute changed copies or any part of
+them to anyone.
+
+## Distribution Ban
+
+You may not distribute the software or any copy of it, in whole or in part,
+changed or unchanged, in source or built form. This includes publishing or
+sharing a fork, a patch set, a container image, an archive or a mirror, and
+any other form of redistribution. Forking on a platform to the extent that the
+platform's own terms of service require the licensor to allow it is not a
+grant of any further right.
+
+## No Hosting
+
+You may not host, serve or operate the software for anyone other than yourself
+and your household, on a public network or on a private network. You may not
+run the software on rented or third-party infrastructure, such as a virtual
+private server, a cloud virtual machine, a managed container service or any
+other hosting you do not own and control. You may not offer the software, or
+any service built on it, as a hosted or managed service.
+
+## No Reuse of Parts
+
+You may not copy any part of the software, however small, including code
+snippets, templates, styles, schemas, queries, documentation text, decision
+records or design material, into another project or work, or reuse such parts
+in any other way, except to the extent that the law allows the use despite
+this licence.
+
+## Commercial Use and Competing Products
+
+You may not use the software commercially. You may not use the software or any
+part of it to make, offer, sell or support a product or service that competes
+with the software or with any product or service the licensor offers.
+
+## No AI Training, No Text and Data Mining
+
+You may not use the software, or any part of it, to train, fine-tune, test,
+benchmark or evaluate any artificial intelligence or machine learning model or
+system, and you may not use it for any text and data mining, whether
+automated or not, whether by you or by someone else for you. You may not
+collect it in a dataset for any such use.
+
+The licensor expressly reserves all rights in the software against text and
+data mining, including the reservation of rights in an appropriate manner
+under art. 4(3) of Directive (EU) 2019/790 of the European Parliament and of
+the Council of 17 April 2019 on copyright and related rights in the Digital
+Single Market, and under art. 26(3) of the Polish Act of 4 February 1994 on
+Copyright and Related Rights (art. 26 with index 3, "art. 26 3 ustawy o prawie
+autorskim i prawach pokrewnych"). This reservation applies to all uses that
+this licence does not expressly permit. It does not restrict text and data
+mining that the law allows for scientific research under art. 3 of that
+Directive.
+
+## Patent License
+
+The licensor grants you a patent licence for the software that covers patent
+claims the licensor can license, or becomes able to license, that you would
+infringe by using the software in a way this licence permits.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do
+not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licences to
+anyone else, or prevent the licensor from granting licences to anyone else.
+These terms do not imply any other licences. The licensor keeps all rights not
+expressly granted, including the right to run its own paid service and to
+grant commercial licences. Commercial licences are available from the
+licensor: mtkublin@gmail.com.
+
+## Contributions
+
+The licensor does not accept outside contributions. Anything you send to the
+licensor without a separate written agreement gives you no rights in the
+software.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these
+terms, or done anything with the software not covered by your licence, your
+licences can nonetheless continue if you come into full compliance with these
+terms, and take practical steps to correct past violations, within 32 days of
+receiving notice. Otherwise, all your licences end immediately.
+
+## No Liability
+
+As far as the law allows, the software comes as is, without any warranty or
+condition, and the licensor will not be liable to you for any damages arising
+out of these terms or the use or nature of the software, under any kind of
+legal claim.
+
+## Definitions
+
+The licensor is Mikołaj Kublin, the individual or entity offering these terms.
+
+The software is the software and other works the licensor makes available
+under these terms, as described under "Scope: all versions".
+
+You refers to the individual or entity agreeing to these terms.
+
+Your company is any legal entity, sole proprietorship or other kind of
+organisation that you work for, plus all organisations that have control over,
+are under the control of, or are under common control with that organisation.
+Control means ownership of substantially all the assets of an entity, or the
+power to direct its management and policies by vote, contract or otherwise.
+Control can be direct or indirect.
+
+Your licences are all the licences granted to you for the software under these
+terms.
+
+Use means anything you do with the software requiring one of your licences.

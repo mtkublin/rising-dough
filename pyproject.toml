@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Local-first personal budget planning and fortune tracking web app."
 requires-python = ">=3.12,<3.13"
 readme = "README.md"
+license = "LicenseRef-Rising-Dough-Personal-Use-1.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Mikolaj Kublin" }]
 
 dependencies = [
@@ -57,7 +59,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
