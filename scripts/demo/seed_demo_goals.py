@@ -1,6 +1,6 @@
 """Seed the sample goals into a migrated DB (T-GS05c, #278).
 
-One definition of the handoff's goals (``docs/design/rising-dough-goals-starter/``) used by
+One definition of the handoff's goals (``docs/design/goals-starter/``) used by
 the visual seed (``tests/visual/handoff_seed.py``) and by this CLI for ``data/demo.sqlite``.
 Every figure is written through the goal services; no total is typed here.
 

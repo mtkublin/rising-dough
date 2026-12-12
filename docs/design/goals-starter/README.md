@@ -9,7 +9,7 @@ dialogs, menus and accounts pages (T-GS33, #315): Today with Levi and the goals 
 dialog, the milestone toast and Settings > Preferences.
 
 ## Source
-- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg (*Rising Dough · Goals & Starter*, live version `1797017673-084f`; R1 = goals, R2 = starter; agreed with the operator 2026-11-19, T-GS30 boards 2026-12-11).
+- Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg (*Rising Dough · Goals & Starter*, accepted version `1797018415-8412`; R1 = goals, R2 = starter; agreed with the operator 2026-11-19, T-GS30 boards 2026-12-11).
 - Spec: `docs/design/specs/goals-starter.md` (slice T-GS32); issue #314, plan #163.
 - Design system: Rising Dough · Sourdough (`docs/design/system/`). Delivered 2026-12-11.
 
@@ -37,6 +37,10 @@ dialog, the milestone toast and Settings > Preferences.
 - **Wiring.** The header badge and the Levi row open the drawer; `[ nothing to log today ]` plays the fed motion and goes to `today--covered` (dormant: the wake motion); `[ say hi ]` closes to Today and `hide it` goes to `preferences--starter-off`; the milestone toast's `milestones` opens the drawer; the goals card rows go to the goal pages, the empty slot to `goals/new`; `promote` opens the base promote pages and `promote all due` shows the base flash; the range switch and the theme switch are the base's. The Levi switch on Preferences goes to the page that shows the other state (`static/js/preferences.js`, a stand-in for the server).
 - **New CSS** in `static/css/starter.css`: `rd-starter*` (card, compact, badge), `rd-levi*`, `rd-gtoday`, `rd-gperiod`, `rd-gafford*`, `rd-gnetworth*`, `rd-gsummary`, `rd-gmini*`, `rd-gempty-slot`, `rd-gsection*`, `rd-gup-row*`, `rd-gcat`, `rd-sdrawer*`, `rd-feed*`, `rd-milestone*`, `rd-gbox`, `rd-gsetting*`; all on `components.html`. No new token.
 
+- **Accessibility fixes over the canvas markup, no visual change:** the read-only event input on `goals/allocation-edit` and `--error` carries its own `aria-labelledby`; the scrolling regions on the goal detail pages (`rd-scroll`) are focusable regions with a label.
+
+- **Slice 4 (T-GS35), references:** `components.html` now also shows the buttons, the 24 px badge slot and the new-token table (the `Ref-components` sections); `COPY-DECK.md` (67 rows, every string of `Ref-copy`) and `MOTION-SPEC.md` (13 rows, every row of `Ref-motion`) carry the boards' text and are linked from `index.html`. The token table adds `.rd-gtoken-*` to `starter.css`; no new colour. The old vendored standalone folder is deleted (the repository history is the archive).
+
 ## Deviations
 Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widens a parity tolerance (0.11 %, operator approval 2026-12-11); the rest stay at 0.1 %. Deviations 14 to 16 (slice 3) widen nothing: every slice 3 board matches the canvas within the strict 0.1 % and 52 px.
 
@@ -57,10 +61,11 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widen
 14. **Page names follow task #316**: `today/today`, `today/today--afford-goals`, `--no-goals`, `--covered`, `--dormant`, `--starter-hidden`, `--milestone-toast`, `--welcome` (the welcome dialog is a Today state, so it is not `starter/welcome`), `starter/drawer`, `settings/preferences`, `settings/preferences--starter-off`. The spec table said `today/main`, `afford-goals`, `starter/welcome` and `preferences--off` and is updated. `goals/list--loaf-baked` was delivered in slice 1.
 15. **One markup on the base chrome, renamed classes** (like deviation 1; page `today/today`): Today, the drawer and Preferences use the base top bar, hero, tabs, segmented control, tab bar and buttons with the canvas differences in `starter.css`. Canvas classes the base owns are renamed (`rd-today`, `rd-afford`, `rd-drawer`, `rd-setting`, `rd-box`, `rd-toast`, `rd-overlay`, `rd-dialog` become `rd-gtoday`, `rd-gafford`, `rd-sdrawer`, `rd-gsetting`, `rd-gbox`, `rd-gtoast`, `rd-goverlay`, `rd-gdialog`); the Upcoming range switch is the base `rd-segmented`; category chips take the goal colour tokens; the milestone toast is fixed at the bottom like deviation 6.
 16. **Stand-ins for the server** (page `settings/preferences`): `static/js/preferences.js` (the Levi switch goes to the page that shows the other state) and `static/js/starter-motion.js` (check-in, wake up, welcome flash, toast life). Delete both when the templates are wired.
+17. **Reference boards are not `[[board]]` rows** (T-GS35). `Ref-components`, `Ref-motion` and `Ref-copy` (light and dark) are catalogues in the old chrome, not screens; their content is `components.html`, `COPY-DECK.md` and `MOTION-SPEC.md` and they are not pixel-compared. `StarterDirections` is not delivered. The spec's `pages/reference/*` rows are replaced by these root files, which the template defines.
 
 ## Not in this package
 - **Row menus for the other goals and history rows:** the canvas draws one menu per list; the other row menus are inert samples. The reorder handles are inert too (no drag state is drawn). `bring back` and its toast (`Road bike is back`) and the delete toast are described in the T-GS30 spec but have no board.
 - **Badge art for sleepy, bubbly and overflowing:** the canvas draws the header badge in the rising and dormant states only; the other three badge states are not delivered (the card art for all five states is). The loaf-baked motion (`.is-new`) is in `starter-motion.css` but no page plays it. `nothing on monday?` (a quiet day) and the Upcoming row menus have no board and are inert.
-- **Reference boards and the starter directions board (T-GS35).**
+- **The starter directions board (`StarterDirections`)** is a design-exploration reference, not a screen; it is not delivered (deviation 17). The four check-in undo boards (`today-checkin-undo*`) are T-GS36.
 - **320 px boards of the other stems:** only `plan-goals` and `goal-laptop` have 320 boards in this slice; the other pages use their 390 board at 320 and do not scroll sideways.
 - The base package pages, scripts, fonts and icons: used from `../rising-dough-frontend/`.

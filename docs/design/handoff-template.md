@@ -2,7 +2,7 @@
 
 Every package made under [ADR-0155](../adr/0155-designer-skill-handoff-builder-and-package-template.md) has this shape. The `handoff-builder` agent writes it; `just check-handoff docs/design/<name> --render --parity <refs> --write-manifest` is its Definition of Done. Each rule names the check that enforces it (`scripts/ci/check_handoff.py`), or "reviewer" when no script can.
 
-`rising-dough-frontend/` and `rising-dough-goals-starter/` predate this template and are not checked against it (ADR-0155 §5).
+`rising-dough-frontend/` predates this template and is not checked against it (ADR-0155 §5).
 
 ## 1. Manifest: `handoff.toml` (check `manifest`)
 

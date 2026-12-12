@@ -18,7 +18,7 @@ How a new designer handoff page becomes a tested app page. Facts only; each has 
 ## Where handoffs live
 
 - `docs/design/rising-dough-frontend/` is the app UI handoff: `index.html`, `components.html`, `charts/`, `pages/**` (about 90 static pages, overlays under `pages/overlays/`), `static/` (CSS, JS, fonts), `README.md`, `CHANGES-edit-user.md`. Integrity hash: `docs/design/rising-dough-frontend.sha256`.
-- `docs/design/rising-dough-goals-starter/` is the goals and starter handoff (copy deck, motion spec, components). Docs-only, no code yet (D3).
+- `docs/design/goals-starter/` is the goals and starter handoff (copy deck, motion spec, components, pages).
 - Both are kept as the design source for new work (D2, D3). `.rgignore` hides their `html`, `css`, `js`, `woff2` files from ripgrep; use `rg --no-ignore` to search them. Markdown stays searchable.
 - The pre-sourdough handoff (`docs/application_redesign_handoff/`) is deleted; ADR-0107 superseded it.
 
