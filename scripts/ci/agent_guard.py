@@ -149,6 +149,10 @@ _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _REDIR = re.compile(r"^(?:\d*|&)(?:>>?|<)(?P<target>.*)$")
 _OUT_REDIR = re.compile(r"^(?:\d*|&)>>?(?P<target>.*)$")
 _LOOP_WAIT = re.compile(r"\b(until|while)\b.*?\bdo\b.*?\bsleep\b", re.S)
+_PROC_LOOP = re.compile(
+    r"\b(?:until|while)\b(?P<cond>(?:(?!\bdo\b).)*?\b(?:pgrep|pkill|ps)\b(?:(?!\bdo\b).)*)\bdo\b.*?\bsleep\b",
+    re.S,
+)
 _SLEEP = re.compile(r"\bsleep\s+(\d+)")
 _GH_WATCH = re.compile(r"\bgh\s+run\s+watch\b")
 _MESSAGE_OPT = re.compile(r"^(?:--message|--body|--title|-[A-Za-z]*[mbt])$")
@@ -191,6 +195,13 @@ WAIT_REASON = (
     "agent_guard: foreground waits are not allowed for role agents (ADR-0150 am. 2026-11-25 §2). "
     "Run the wait or watch with run_in_background: true; you are re-invoked "
     "when it exits. This avoids the 10-minute Bash cap and keeps the lock queue moving. "
+    "Allowed, with run_in_background: true: "
+    "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
+)
+PROC_WAIT_REASON = (
+    "agent_guard: a loop that waits on another process by pattern can match itself and never "
+    "end (licensing run, 76 stuck shells, #669). Run the command itself, in the foreground or "
+    "with run_in_background: true, and wait for its completion notification. "
     "Allowed, with run_in_background: true: "
     "`until gh run view <run-id> --json conclusion --jq .conclusion | grep -q .; do sleep 20; done`"
 )
@@ -703,6 +714,11 @@ def gh_alias_reason(text: str, depth: int = 0) -> str | None:
     return None
 
 
+def waits_on_process(text: str) -> bool:
+    """Whether an (unquoted, heredoc-free) command loops on a process-table poll."""
+    return bool(_PROC_LOOP.search(unquoted(text)))
+
+
 def foreground_wait(text: str) -> bool:
     plain = unquoted(text)
     if _LOOP_WAIT.search(plain) or python_sleep(plain):
@@ -956,6 +972,8 @@ def decide_pre(role: str | None, command: str, background: bool, state: AgentSta
     early = (
         CI_WATCH_REASON
         if watches_ci(text)
+        else PROC_WAIT_REASON
+        if waits_on_process(text)
         else gh_alias_reason(text)
         or lock_reason(text)
         or cd_git_reason(text, text != command)
