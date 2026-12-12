@@ -164,7 +164,7 @@ def test_new_form_requires_login(anon_client: TestClient) -> None:
 def test_create_persists_audits_and_flashes(client: TestClient, _migrated: Settings) -> None:
     r = client.post("/accounts", data=NEW_ACCOUNT, headers={"HX-Request": "true"})
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {"balance-stale": True}
+    assert json.loads(r.headers["HX-Trigger"]) == {"balance-stale": True, "starter-changed": True}
     assert r.headers["HX-Reswap"] == "none"
     assert "HX-Refresh" not in r.headers
     assert "Travel created" in _html.text_of(r.text, rd_shell.flash_saved)

@@ -318,7 +318,7 @@ def test_create_stores_the_goal_audits_it_and_signals_the_swap(
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     row = db.execute("SELECT * FROM goals").fetchone()
     assert (row["user_id"], row["kind"], row["name"]) == (1, "envelope", "Holiday")
     assert (row["target_amount"], row["currency"], row["deadline"]) == (150000, "PLN", FAR_DATE)
