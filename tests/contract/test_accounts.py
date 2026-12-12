@@ -579,7 +579,11 @@ def test_reconcile_records_signed_adjustment_and_row(
 ) -> None:
     r = client.post(f"/accounts/{acc_id}/reconcile", data={"actual_balance": "123.45"})
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {"balance-stale": True, "forecast-stale": True}
+    assert json.loads(r.headers["HX-Trigger"]) == {
+        "balance-stale": True,
+        "forecast-stale": True,
+        "starter-changed": True,
+    }
     assert _html.exists(r.text, accounts.row(acc_id))
     assert _adjustments(_migrated, acc_id) == [12_345]
     assert "create" in {op for op, _ in audit_ops(_migrated, "transaction")}

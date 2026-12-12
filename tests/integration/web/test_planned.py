@@ -459,6 +459,7 @@ def test_promote_submit(client: TestClient, ctx: dict[str, int]) -> None:
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Planned entry promoted")
 

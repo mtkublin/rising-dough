@@ -395,7 +395,7 @@ def test_edit_updates_the_goal_and_audits_it_keeping_kind_and_currency(
         headers=HX,
     )
     assert r.status_code == 200
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     row = _row(db, gid)
     assert (row["name"], row["target_amount"], row["deadline"]) == ("Trip", 200050, FAR_DATE)
     assert (row["kind"], row["currency"], row["color"], row["note"]) == (

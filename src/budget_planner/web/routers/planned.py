@@ -19,7 +19,7 @@ from budget_planner.web import entry_forms, form_responses, ledger_data
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
 from budget_planner.web.dialogs import removed_response, saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, refresh_unless_on, toast_payload, trigger
 from budget_planner.web.http_headers import (
     HTML_MEDIA_TYPE,
 )
@@ -33,6 +33,7 @@ _PROMOTE_EVENTS: Final = (
     Event.FORECAST_STALE,
     Event.BALANCE_STALE,
     Event.TODAY_STALE,
+    Event.STARTER_CHANGED,
 )
 
 
@@ -344,4 +345,4 @@ def promote_submit(
         events=(Event.BALANCE_STALE, Event.FORECAST_STALE, Event.LEDGER_STALE),
     )
     refresh_unless_on(request, html, LEDGER_PATH)
-    return html
+    return add_events(html, Event.STARTER_CHANGED)

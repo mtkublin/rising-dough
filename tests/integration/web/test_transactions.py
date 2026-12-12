@@ -133,6 +133,7 @@ def test_create_valid_persists_and_triggers(
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     conn = get_connection(_migrated)
     try:

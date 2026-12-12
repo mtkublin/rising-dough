@@ -21,7 +21,7 @@ from budget_planner.services.limit_preview import compute_limit_preview
 from budget_planner.web import entry_forms, form_responses, ledger_data
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, toast_payload, trigger
 from budget_planner.web.http_headers import (
     CONTENT_DISPOSITION,
     CSV_MEDIA_TYPE,
@@ -139,7 +139,7 @@ def create_txn(
             ),
         )
     entry_forms.save_txn(conn, user_id, check, description)
-    return form_responses.created_txn_response(request)
+    return add_events(form_responses.created_txn_response(request), Event.STARTER_CHANGED)
 
 
 @router.get("/{txn_id:int}/edit", response_class=HTMLResponse)

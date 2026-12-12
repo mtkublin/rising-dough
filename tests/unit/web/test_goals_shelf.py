@@ -182,7 +182,7 @@ def test_first_reach_bakes_a_loaf_once_with_the_loaf_baked_toast(
 
     below = _allocate(client, gid, acct, "5000.00")
     assert below.status_code == 200
-    assert _triggers(below) == {"today-stale": True}
+    assert _triggers(below) == {"today-stale": True, "starter-changed": True}
     assert "Allocated 5,000.00 PLN to Vacation from Main" in _html.page_text(below.text)
     assert _buttons(_tab(client)) == []
     assert _stamped(db, gid) is None
@@ -200,7 +200,7 @@ def test_first_reach_bakes_a_loaf_once_with_the_loaf_baked_toast(
     assert NEW_CLASS in _html.resolve_one(_tab(client), BAKED)["class"]
 
     again = _allocate(client, gid, acct, "100.00")
-    assert _triggers(again) == {"today-stale": True}
+    assert _triggers(again) == {"today-stale": True, "starter-changed": True}
     assert "Allocated 100.00 PLN to Vacation from Main" in _html.page_text(again.text)
     assert _stamped(db, gid) == stamped
 
