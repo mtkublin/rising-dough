@@ -6,7 +6,8 @@ the default suite); ``STARTER_SCENARIO_SEEDS=20`` or ``=100`` runs the simulator
 the strict xfails below are set from the default, so they can differ there. A target that misses
 with the rules as written is a strict xfail with scenario, target and actual (decision GS3: a
 retune is a requirements edit plus operator approval, never a constant change here; T-GS43
-retuned the constants so only the accepted h2 miss is left).
+retuned the constants so only the accepted h2 miss is left; T-GS44 re-measured at 2, 20 and 100
+seeds: 55 pass, only h2 bounces xfails).
 """
 
 from __future__ import annotations

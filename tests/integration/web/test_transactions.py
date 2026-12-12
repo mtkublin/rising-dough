@@ -291,6 +291,7 @@ def test_edit_and_update(client: TestClient, seeded: dict[str, int], _migrated: 
         "balance-stale": True,
         "forecast-stale": True,
         "ledger-stale": True,
+        "starter-changed": True,
     }
 
 

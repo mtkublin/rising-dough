@@ -36,7 +36,7 @@ from budget_planner.web.accounts_view import (
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
 from budget_planner.web.dialogs import dialog_response, saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, toast_payload, trigger
 from budget_planner.web.http_headers import HTML_MEDIA_TYPE, HX_RESWAP
 from budget_planner.web.paths import NEW_PATH
 from budget_planner.web.rendering import render
@@ -118,7 +118,7 @@ def create_account(
     )
     # The accounts panel and hero refetch on balance-stale; the flash is out of band.
     response.headers[HX_RESWAP] = "none"
-    return response
+    return add_events(response, Event.STARTER_CHANGED)
 
 
 @router.get("/{account_id:int}/edit", response_class=HTMLResponse)

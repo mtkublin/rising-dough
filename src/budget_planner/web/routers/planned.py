@@ -71,7 +71,7 @@ def planned_batch_promote_due(
             },
         ),
     )
-    return resp
+    return add_events(resp, Event.STARTER_CHANGED)
 
 
 @router.post("/batch/undo", response_class=HTMLResponse)
@@ -99,7 +99,7 @@ async def planned_batch_undo(
         message = f"Undone ({len(result.skipped_planned_ids)} row(s) changed since, left as is)"
     resp = Response(status_code=204)
     trigger(resp, *_PROMOTE_EVENTS, toast=toast_payload("info", message))
-    return resp
+    return add_events(resp, Event.STARTER_CHANGED)
 
 
 @router.get(TABLE_PATH, response_class=HTMLResponse)
@@ -163,7 +163,10 @@ def create_planned(
         )
     created = entry_forms.save_planned(conn, user_id, check, description)
     title = description.strip() or require_present(check.category, "validated category").name
-    return form_responses.created_planned_response(request, conn, user_id, created, title)
+    return add_events(
+        form_responses.created_planned_response(request, conn, user_id, created, title),
+        Event.STARTER_CHANGED,
+    )
 
 
 @router.get("/{planned_id:int}/edit", response_class=HTMLResponse)
