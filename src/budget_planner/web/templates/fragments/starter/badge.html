@@ -1,7 +1,7 @@
 {# fragments/starter/badge.html: the header starter badge (S1.8, handoff goals-starter pages/starter/drawer, COPY-DECK "badge label").
-   Context: state (dormant..overflowing), name, fed (a feed newer than the last look), toasts (milestone sentences).
+   Context: state (dormant..overflowing), name, fed (a feed newer than the last look).
    Refetches itself on starter-changed (swap outerHTML) and opens the drawer into #modal-root. Hooks: #starter-badge, data-state, data-fed.
-   Each toast is an out-of-band rd-toast appended to #toast-root. Components: rd-badge-btn, rd-starter--badge, rd-toast. #}
+   Milestone toasts travel in the HX-Trigger header (web.starter_view.badge_response). Components: rd-badge-btn, rd-starter--badge, rd-toast. #}
 <span id="starter-badge-slot"
       hx-get="/starter/badge"
       hx-trigger="starter-changed from:body"
@@ -18,11 +18,3 @@
           {% if fed %}data-fed{% endif %}>{% include "fragments/starter/badge-" ~ state ~ ".html" %}</span>
   </a>
 </span>
-{% for text in toasts %}
-  {# the wrapper carries the oob swap: htmx unwraps the oob element itself, so the toast sits inside it #}
-  <div hx-swap-oob="beforeend:#toast-root">
-    <div class="rd-toast" role="status" data-js="toast">
-      <span>{{ text }}</span>
-    </div>
-  </div>
-{% endfor %}

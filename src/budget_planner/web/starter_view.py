@@ -20,7 +20,7 @@ from budget_planner.services.starter import (
     DrawerView,
     MilestoneRow,
 )
-from budget_planner.web.htmx import Event, trigger
+from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.ledger_view import short_date
 from budget_planner.web.params import parse_date
 from budget_planner.web.rendering import render
@@ -178,18 +178,20 @@ def drawer_page(view: DrawerView) -> DrawerPage:
 
 
 def badge_response(request: Request, badge: BadgeView) -> Response:
-    """The header badge plus one out-of-band toast per newly announced milestone.
+    """The header badge; newly announced milestones ride the HX-Trigger ``toast`` payload.
 
     A hidden starter answers 204: no badge, no toast (S1.9).
     """
     if not badge.shown:
         return Response(status_code=204)
-    toasts = tuple(milestone_toast_text(m, badge.name) for m in badge.announce)
-    return render(
+    toasts = [milestone_toast_text(m, badge.name) for m in badge.announce]
+    response = render(
         request,
         "fragments/starter/badge.html",
         state=badge.state.value,
         name=badge.name,
         fed=badge.fed,
-        toasts=toasts,
     )
+    if toasts:
+        trigger(response, toast=toast_payload("success", " ".join(toasts)))
+    return response

@@ -7,10 +7,12 @@ drawer or badge (T-GS15b, S1.8, S1.9).
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 from bs4 import Tag
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
 from budget_planner import clock
 from budget_planner.config import Settings
@@ -51,6 +53,11 @@ def _announced(db: sqlite3.Connection, user_id: int = 1) -> dict[str, bool]:
     }
 
 
+def _triggers(response: Response) -> dict[str, object]:
+    raw = response.headers.get("HX-Trigger")
+    return json.loads(raw) if raw else {}
+
+
 def _hide(db: sqlite3.Connection) -> None:
     preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
     db.commit()
@@ -67,7 +74,7 @@ def test_first_badge_launches_silently_and_shows_the_welcome_feed_as_fed(
     assert span.has_attr("data-fed")
     assert span["data-state"] == "sleepy"  # the welcome feed alone wakes Levi to sleepy
     assert _html.resolve_one(r.text, ui.badge)["aria-label"] == "Levi is sleepy. Open starter"
-    assert _html.count(r.text, ui.toast) == 0  # retroactive unlocks never toast (S1.6)
+    assert _triggers(r) == {}  # retroactive unlocks never toast (S1.6)
     assert _announced(db) == {"first_account": True}
 
 
@@ -96,14 +103,11 @@ def test_new_milestone_toasts_once_and_stamps_announced_at(
     assert _announced(db) == {}
     _add_account(db)
     first = client.get("/starter/badge", headers=HX)
-    assert _html.texts(first.text, ui.toast) == [TOAST_FIRST_ACCOUNT]
-    card = _html.resolve_one(first.text, ui.toast)
-    assert (card.name, card["class"], card["data-js"]) == ("div", ["rd-toast"], "toast")
-    wrapper = card.parent
-    assert wrapper is not None and wrapper["hx-swap-oob"] == "beforeend:#toast-root"
+    assert _triggers(first) == {"toast": {"variant": "success", "message": TOAST_FIRST_ACCOUNT}}
+    assert _html.count(first.text, ui.toast) == 0  # no oob markup: app-toast.js builds and arms it
     assert _announced(db) == {"first_account": True}
     second = client.get("/starter/badge", headers=HX)
-    assert _html.count(second.text, ui.toast) == 0
+    assert _triggers(second) == {}
     assert _announced(db) == {"first_account": True}
 
 
@@ -171,7 +175,7 @@ def test_other_users_data_never_reaches_the_drawer_or_the_badge(
     _add_account(db, OTHER_USER_ID)
     client.get("/starter/badge", headers=HX)
     badge = client.get("/starter/badge", headers=HX)
-    assert _html.count(badge.text, ui.toast) == 0
+    assert _triggers(badge) == {}
     drawer = client.get("/starter", headers=HX)
     setup = _html.texts(drawer.text, ui.rows(ui.setup_list))
     assert setup[0] == "○ Jar on the counter · first account TO TRY"
