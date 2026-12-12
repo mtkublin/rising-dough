@@ -16,6 +16,9 @@ import subprocess
 import tomllib
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BUDGET_FILE = Path(__file__).resolve().parent / "data" / "docs_budget.toml"
@@ -155,6 +158,15 @@ def count_words(paths: Iterable[str], root: Path) -> int:
     return total
 
 
+def docs_budget(budget: dict[str, Any]) -> int:
+    """Searchable-docs budget: release baseline plus the signed per-item growth entries."""
+    growth = budget.get("growth", {})
+    for key, entry in growth.items():
+        assert isinstance(entry.get("words"), int), f"growth {key}: words must be an integer"
+        assert str(entry.get("reason", "")).strip(), f"growth {key}: a reason is required"
+    return int(budget["searchable_docs_baseline"]) + sum(int(e["words"]) for e in growth.values())
+
+
 def budget_verdict(name: str, current: int, baseline: int) -> str | None:
     if current > baseline:
         return f"{name} is {current} words, over the baseline {baseline}: shrink it."
@@ -220,7 +232,7 @@ def test_word_budgets() -> None:
         v
         for v in (
             budget_verdict("CLAUDE.md", claude, budget["claude_md_words"]),
-            budget_verdict("searchable docs", docs, budget["searchable_docs_words"]),
+            budget_verdict("searchable docs", docs, docs_budget(budget)),
         )
         if v
     ]
@@ -317,3 +329,15 @@ def test_count_words_and_budget_verdict(tmp_path: Path) -> None:
     assert budget_verdict("x", 100, 100) is None
     assert budget_verdict("x", 96, 100) is None
     assert "lower the baseline" in (budget_verdict("x", 94, 100) or "")
+
+
+def test_docs_budget_sums_growth_entries() -> None:
+    parsed = tomllib.loads(
+        "searchable_docs_baseline = 1000\n[growth]\n"
+        'T-A1 = { words = 50, reason = "audit record" }\n'
+        'T-B2 = { words = -20, reason = "record deleted" }\n'
+    )
+    assert docs_budget(parsed) == 1030
+    assert docs_budget({"searchable_docs_baseline": 7}) == 7
+    with pytest.raises(AssertionError, match="reason is required"):
+        docs_budget({"searchable_docs_baseline": 1, "growth": {"T-C": {"words": 1, "reason": " "}}})
