@@ -16,17 +16,16 @@ Each cell: horizontalScroll=0, overflowingElements=0, duplicateIds=0, consoleErr
 
 - Step 3b: no arithmetic, `float` or `set` in the starter partials or section; no form and no `hx-*` on the page, so no swap targets or saves to force.
 - Screenshots checked: 5 cards and 5 badges in both themes, no clipping at 375; 5 badges distinct per state in both themes; rest of the page unchanged.
-- Package (`docs/design/goals-starter/`) draws only the rising state; it matches. Badges match the drawn canvas art. Accepted: `rd-starter__*` names.
+- Package (`docs/design/goals-starter/components.html`) draws all 5 cards and 5 badges; the app matches. Accepted: `rd-starter__*` names.
 
 Findings: none.
 
 ## UI review
-LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/components.html
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter,docs/design/goals-starter/components.html
 CHECK-UI: PASS
-ROUTES: /dev/components[5 cards, 5 badges, idle motion, reduced motion] x 1440/1024/375 x light/dark, at 261125af
+ROUTES: /dev/components[5 cards, 5 badges, idle motion, reduced motion] x 1440/1024/375 x light/dark, at d44842fd
 FINDINGS:
-  - Closed: the RETURN for the `--n` rules (starter-motion.css). Every trail and sleep-bubble cell animates; none do with reduced motion.
-  - Closed: the ESCALATE for badges copied from rising. The orchestrator accepted them as placeholders under the no-stop rule; #605 stays open for the operator.
-SUGGESTIONS:
-  - At 30 px, bubbly and rising badges barely differ; give the #605 round a state cue beyond palette.
+  - Closed: the `--n` RETURN (starter-motion.css); every trail and sleep-bubble cell animates, none with reduced motion.
+  - Badges are the drawn handoff art (components.html header badges), matching in both themes; the five states read apart by dough level, lid and overflow.
+SUGGESTIONS: none
 VERDICT: PASS
