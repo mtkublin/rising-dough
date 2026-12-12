@@ -15,9 +15,9 @@ Each of the 9 states x 3 viewports x 2 themes: horizontalScroll=false, overflowi
 Step 3b:
 - `#starter-checkin` matches exactly 1 element before and after every swap (`hx-target="this"`, outerHTML); duplicate ids 0 after each swap.
 - Rendered values equal the service: weekday in "nothing on <weekday>?" and "✓ <weekday>'s covered" equal `starter.checkin_control` on the same DB; stored rows: 1 after check-in, 0 after undo (soft delete).
-- After undo `activeElement` is the open button; after a check-in the new `undo` carries `autofocus` (contract-tested; browser re-run pending, see fix commit).
+- After undo `activeElement` is the open button; after a check-in (today and earlier day) it is the new `undo` (browser re-run at 35f9729f, 1440/1024/375 light+dark).
 - `starter-changed` refetch keeps the earlier day (`?acted=`), the control stays "covered".
-- Failing saves are visible: 422 shows the flash "day must be a date like 2026-01-31" / "A check-in cannot be in the future."; 404 shows "Check-in not found" and sends `starter-changed` so the control refetches without the gone check-in (contract-tested); the control is not left looking saved.
+- Failing saves are visible: 422 shows the flash "day must be a date like 2026-01-31" / "A check-in cannot be in the future."; 404 shows "Check-in not found" and sends `starter-changed` so the control refetches to the open control, flash still visible (browser re-run at 35f9729f); the control is not left looking saved.
 - No arithmetic, `float`, `set` or literals in the template; dates go through `date_fmt`. No money on this fragment.
 - `HX-Trigger` `starter-changed` is emitted by the mutations and listened to by the fragment itself.
 - Screenshots checked (scratchpad `shots/`, 108 full-page and element PNGs): control fits at 375 in both themes, error flash visible above the control, states distinct. Unstyled by design until T-GS17.
@@ -27,11 +27,11 @@ Findings: none.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/starter-checkin-undo.md
 CHECK-UI: PASS (HINT new-template checkin-control.html, covered by the handoff spec)
-ROUTES: /starter/checkins/control mounted in /today [open, checked-today, after-undo, yesterday-covered, starter-changed refetch, 404, 422 garbage, 422 future, tab order] x 1440/1024/375 x light/dark (2ba5b869, scratch demo copy)
-Markup, classes, copy and accessible names match package pages `today/checkin-undo.html` and `checkin-undo--earlier.html` exactly (weekday lower case); system classes only; both themes legible; no overflow, one `#starter-checkin` after each swap, 422/404 flash visible; after undo focus is on `[ nothing to log today ]`. Card styling is T-GS17's.
+ROUTES: /starter/checkins/control mounted in /today [open, checked-today, after-undo, yesterday-covered, refetch, 404, 422 garbage, 422 future, tab order] x 1440/1024/375 x light/dark (35f9729f, scratch demo copy)
+Markup, classes, copy and accessible names match package pages `today/checkin-undo.html` and `checkin-undo--earlier.html` (weekday lower case); system classes only; both themes legible; no overflow, one `#starter-checkin` per swap; 422/404 flash visible. Card styling is T-GS17's.
 FINDINGS:
-  - RETURN UX /today[checked-today, yesterday-covered] @ 1440/1024/375 light+dark: after a check-in the focused button is swapped out and focus drops to `<body>` (activeElement=body in all 6 runs), so a keyboard user restarts at the skip link; undo gets focus back, check-in should too: autofocus the new `undo` (scratchpad shots/375-dark__checked-today__el.png, results.json; checkin-control.html:15-18 and :30-33, routers/starter.py:37)
+  - closed (was RETURN at 2ba5b869): focus after a check-in now lands on the new `undo` (today and earlier day, all 6 runs); a stale undo's 404 now refetches the open control with the flash shown.
 SUGGESTIONS:
-  - A 404 undo (check-in already gone) leaves the stale "✓ friday's covered · undo"; refresh the control or send `starter-changed` with the error flash.
-  - `role="status"` arrives inside the swapped content, so screen readers may not announce it; a persistent live region in the card (T-GS17) would.
-VERDICT: RETURN
+  - After the 404 refetch focus drops to `<body>`; could focus `[ nothing to log today ]`.
+  - `role="status"` arrives inside swapped content; a persistent live region in the card (T-GS17) would announce reliably.
+VERDICT: PASS
