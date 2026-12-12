@@ -47,9 +47,11 @@ following, and nothing else:
 ## Permitted Purposes
 
 A purpose is a permitted purpose only if it is one of the uses listed under
-"Copyright License" above. Every other purpose is not permitted, including any
-use by or for a business, company, organisation, government body or school,
-whether or not it makes a profit.
+"Copyright License" above. Every other purpose is not permitted, including
+running the software for a business, company, organisation, government body or
+school, or deploying it for institutional use, whether or not it makes a
+profit. Reading, studying and teaching from the source code is permitted for
+anyone, including schools, as set out in "Education and Research".
 
 ## Education and Research
 
@@ -114,9 +116,8 @@ The licensor expressly reserves all rights in the software against text and
 data mining, including the reservation of rights in an appropriate manner
 under art. 4(3) of Directive (EU) 2019/790 of the European Parliament and of
 the Council of 17 April 2019 on copyright and related rights in the Digital
-Single Market, and under art. 26(3) of the Polish Act of 4 February 1994 on
-Copyright and Related Rights (art. 26 with index 3, "art. 26 3 ustawy o prawie
-autorskim i prawach pokrewnych"). This reservation applies to all uses that
+Single Market, and under art. 26³ of the Polish Act of 4 February 1994 on
+Copyright and Related Rights. This reservation applies to all uses that
 this licence does not expressly permit. It does not restrict text and data
 mining that the law allows for scientific research under art. 3 of that
 Directive.
@@ -170,13 +171,6 @@ The software is the software and other works the licensor makes available
 under these terms, as described under "Scope: all versions".
 
 You refers to the individual or entity agreeing to these terms.
-
-Your company is any legal entity, sole proprietorship or other kind of
-organisation that you work for, plus all organisations that have control over,
-are under the control of, or are under common control with that organisation.
-Control means ownership of substantially all the assets of an entity, or the
-power to direct its management and policies by vote, contract or otherwise.
-Control can be direct or indirect.
 
 Your licences are all the licences granted to you for the software under these
 terms.
