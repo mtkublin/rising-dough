@@ -244,3 +244,29 @@ def test_second_users_goal_is_404_for_every_dialog_and_action(
         "SELECT archived_at, deleted_at FROM goals WHERE id = ?", (foreign,)
     ).fetchone()
     assert (row["archived_at"], row["deleted_at"]) == (None, None)
+
+
+def test_delete_from_the_detail_page_redirects_to_the_goals_tab(
+    client: TestClient, laptop: tuple[int, int], db: sqlite3.Connection
+) -> None:
+    gid = laptop[0]
+    r = client.post(
+        f"/goals/{gid}/delete", headers={**HX, "HX-Current-URL": f"http://testserver/goals/{gid}"}
+    )
+    assert r.status_code == 200
+    assert r.headers["HX-Redirect"] == "/plan?tab=goals"
+    assert db.execute("SELECT deleted_at FROM goals WHERE id = ?", (gid,)).fetchone()[0] is not None
+
+
+def test_delete_from_the_goals_tab_stays_in_place(
+    client: TestClient, laptop: tuple[int, int], db: sqlite3.Connection
+) -> None:
+    gid = laptop[0]
+    r = client.post(
+        f"/goals/{gid}/delete",
+        headers={**HX, "HX-Current-URL": "http://testserver/plan?tab=goals"},
+    )
+    assert r.status_code == 200
+    assert "HX-Redirect" not in r.headers
+    assert json.loads(r.headers["HX-Trigger"])["toast"]["message"] == "New laptop deleted."
+    assert db.execute("SELECT deleted_at FROM goals WHERE id = ?", (gid,)).fetchone()[0] is not None

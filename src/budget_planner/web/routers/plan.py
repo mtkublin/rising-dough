@@ -66,7 +66,7 @@ from budget_planner.web.goal_forms import (
     saved_goal_response,
     unarchive_toast,
 )
-from budget_planner.web.htmx import Event, toast_payload
+from budget_planner.web.htmx import Event, redirect_headers_from, toast_payload
 from budget_planner.web.http_headers import (
     CONTENT_DISPOSITION,
     CSV_MEDIA_TYPE,
@@ -449,7 +449,9 @@ def delete(
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
     message = f"{goal.name} deleted."
-    return saved_goal_response(request, message, toast=toast_payload("success", message))
+    response = saved_goal_response(request, message, toast=toast_payload("success", message))
+    response.headers.update(redirect_headers_from(request, f"/goals/{goal_id}", GOALS_TAB_URL))
+    return response
 
 
 # --- Plan > Goals allocations (T-GS05b): allocate, release, edit and delete events ---
