@@ -12,6 +12,9 @@ from tests.ui_map.locator import Locator, by_id, label, role
 heading = role("heading", "set aside for goals", level=1)
 goal_list = role("list", "Goals, in your order", exact=True)
 rows = role("listitem").inside(goal_list)
+reorder_live = role(
+    "status", "Goal order", exact=True
+)  # the polite live region: "Vacation, position 2 of 4"
 new_goal = role("link", "new goal")
 
 

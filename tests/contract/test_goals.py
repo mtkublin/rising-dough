@@ -166,6 +166,24 @@ def test_goals_tab_with_one_goal_has_no_reorder_handle(
 
 
 @covers("GET /plan")
+def test_goals_tab_rows_carry_ids_in_order_for_the_reorder_script(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    a = _seed(db, "A", sort_order=0)
+    b = _seed(db, "B", sort_order=1)
+    _seed(db, "Theirs", user_id=OTHER_USER_ID)
+    page = client.get("/plan?tab=goals").text
+    assert _html.count(page, goals_map.reorder_live) == 1
+    soup = BeautifulSoup(page, "html.parser")
+    rows = soup.select("ol[aria-label='Goals, in your order'] > li")
+    assert [row["data-goal-id"] for row in rows] == [str(a), str(b)]
+    assert len(soup.select("[data-goals-live][role=status][aria-live=polite]")) == 1
+    scripts = [str(s.get("src")) for s in soup.select("script[type=module]")]
+    assert any("rd/js/goals-reorder.js" in src for src in scripts)
+
+
+@covers("GET /plan")
 def test_goals_tab_empty_state_offers_new_goal(client: TestClient, db: sqlite3.Connection) -> None:
     r = client.get("/plan?tab=goals")
     assert _html.count(r.text, goals_map.rows) == 0
