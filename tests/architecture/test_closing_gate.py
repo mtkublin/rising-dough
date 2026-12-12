@@ -5,8 +5,8 @@
 Every allowlist under ``tests/architecture/allowlists/`` is empty of burn-down debt:
 
 * no file except ``template_logic.toml`` has an ``[[entry]]`` row, and every ``[ceilings]`` value is 0;
-* ``[[permanent]]`` and ``[[framework]]`` rows carry a non-empty ``reason`` and their path is named in ADR-0130
-  (the closing amendment lists them), so a new one cannot land without an amendment;
+* ``[[permanent]]`` and ``[[framework]]`` rows carry a non-empty ``reason`` and their path is named in the
+  "Kept allowlist rows (G32)" section of docs/reference/guards.md, so a new one cannot land without an amendment;
 * redesign carve-out: ``template_logic.toml`` holds at most ``CARVE_OUT_MAX`` (83 at the start, lowered by each surface task: the D3 entries of T-Q273) ``[[entry]]``
   rows, each with an ``owner`` that is a task id (``T-UR15`` style); it has no other
   table. The redesign's last task (T-UR15) burns it to zero and then deletes the carve-out from this guard.
@@ -24,14 +24,13 @@ from tests.architecture._ratchet import ALLOWLIST_DIR, REPO_ROOT
 
 CARVE_OUT_FILE = "template_logic.toml"
 CARVE_OUT_MAX = 59
-ADR_FILE = (
-    REPO_ROOT / "docs" / "adr" / "0130-prevention-regime-and-full-architectural-compliance.md"
-)
+KEPT_ROWS_FILE = REPO_ROOT / "docs" / "reference" / "guards.md"
+KEPT_ROWS_HEADING = "## Kept allowlist rows (G32)"
 OWNER = re.compile(r"^T-[A-Z]+\d+[a-z]?$")
 ALLOWED_KEYS = frozenset({"guard", "entry", "permanent", "framework", "ceilings"})
 
 
-def gate_problems(directory: Path, adr_text: str) -> list[str]:
+def gate_problems(directory: Path, kept_text: str) -> list[str]:
     """Return one message per closing-gate violation under ``directory``."""
     problems: list[str] = []
     for path in sorted(directory.glob("*.toml")):
@@ -48,7 +47,7 @@ def gate_problems(directory: Path, adr_text: str) -> list[str]:
         problems += _entry_problems(name, data.get("entry", []))
         for table in ("permanent", "framework"):
             for row in data.get(table, []):
-                problems += _kept_row_problems(name, table, row, adr_text)
+                problems += _kept_row_problems(name, table, row, kept_text)
     return problems
 
 
@@ -72,22 +71,36 @@ def _entry_problems(name: str, rows: list[dict[str, object]]) -> list[str]:
     return problems
 
 
-def _kept_row_problems(name: str, table: str, row: dict[str, object], adr_text: str) -> list[str]:
+def _kept_row_problems(name: str, table: str, row: dict[str, object], kept_text: str) -> list[str]:
     where = f"{name}: [[{table}]] {row.get('path')} [{row.get('rule', '')}]"
     if name == CARVE_OUT_FILE:
         return [f"{where}: the carve-out file takes [[entry]] rows only"]
     problems: list[str] = []
     if not str(row.get("reason", "")).strip():
         problems.append(f"{where}: no reason")
-    if str(row.get("path", "")) not in adr_text:
-        problems.append(f"{where}: path is not named in ADR-0130 (add it to the closing amendment)")
+    if str(row.get("path", "")) not in kept_text:
+        problems.append(
+            f"{where}: path is not named in the '{KEPT_ROWS_HEADING}' section of docs/reference/guards.md (add it there)"
+        )
     return problems
 
 
+def kept_rows_section(markdown: str) -> str:
+    """Return the text of the kept-rows section only (heading to the next ``## `` heading)."""
+    start = markdown.find(KEPT_ROWS_HEADING)
+    if start < 0:
+        return ""
+    body = markdown[start + len(KEPT_ROWS_HEADING) :]
+    end = body.find("\n## ")
+    return body if end < 0 else body[:end]
+
+
 def test_closing_gate_holds() -> None:
-    problems = gate_problems(ALLOWLIST_DIR, ADR_FILE.read_text(encoding="utf-8"))
+    problems = gate_problems(
+        ALLOWLIST_DIR, kept_rows_section(KEPT_ROWS_FILE.read_text(encoding="utf-8"))
+    )
     assert not problems, (
-        "\nG32 closing gate (ADR-0130 closing amendment 2026-11-22):\n"
+        "\nG32 closing gate (ADR-0130 closing amendment 2026-11-22; rows named in docs/reference/guards.md):\n"
         + "\n".join(f"  - {p}" for p in problems)
     )
 
@@ -120,7 +133,7 @@ def test_gate_flags_each_class_of_violation(tmp_path: Path) -> None:
         "a.toml: [[entry]] burn-down row src/x.py (); fix the code and delete it",
         "b.toml: ceiling PLC0415 = 1, must be 0",
         "c.toml: [[permanent]] src/p.py []: no reason",
-        "c.toml: [[permanent]] src/p.py []: path is not named in ADR-0130 (add it to the closing amendment)",
+        "c.toml: [[permanent]] src/p.py []: path is not named in the '## Kept allowlist rows (G32)' section of docs/reference/guards.md (add it there)",
         "e.toml: unknown top-level key 'mystery'",
         "template_logic.toml: t.html [] has owner '', need a task id like T-UR15",
         "template_logic.toml: u.html [] has owner 'bogus', need a task id like T-UR15",
@@ -143,3 +156,19 @@ def test_gate_caps_the_carve_out_at_the_tagged_entry_maximum(tmp_path: Path) -> 
     assert gate_problems(tmp_path, "") == [
         f"template_logic.toml: {CARVE_OUT_MAX + 1} entries, carve-out allows at most {CARVE_OUT_MAX}"
     ]
+
+
+def test_kept_rows_section_is_the_only_place_a_path_counts(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "d.toml",
+        '[[framework]]\npath = "src/f.py"\ncount = 1\nfinding = "f"\nreason = "why"\n',
+    )
+    doc = f"intro mentions src/f.py\n\n{KEPT_ROWS_HEADING}\n\n- `src/g.py [r]`\n\n## Other\n\nsrc/f.py\n"
+    section = kept_rows_section(doc)
+    assert "src/g.py" in section
+    assert "src/f.py" not in section
+    assert gate_problems(tmp_path, section) == [
+        "d.toml: [[framework]] src/f.py []: path is not named in the '## Kept allowlist rows (G32)' section of docs/reference/guards.md (add it there)"
+    ]
+    assert gate_problems(tmp_path, kept_rows_section(doc.replace("src/g.py", "src/f.py"))) == []
