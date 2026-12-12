@@ -1,8 +1,6 @@
 """Goal routes: status, HX headers, CSRF, auth, validation, DB, audit (T-GS05, ADR-0106, ADR-0152).
 
-The templates belong to later UI items (T-GS06c..g). Until they land, ``stubbed`` serves minimal
-stand-ins for exactly those template names behind the real loader (a real template wins), so the
-route contract (status, headers, view-model keys, DB effects) is pinned now. Bodies are read only
+Pins the route contract (status, headers, view-model keys, DB effects). Bodies are read only
 through ``tests.ui_map`` locators.
 """
 
@@ -10,12 +8,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator
 
 import pytest
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
-from jinja2 import ChoiceLoader, DictLoader
 
 from budget_planner.config import Settings
 from budget_planner.domain.goals import GoalKind, NewGoal
@@ -28,30 +24,12 @@ from tests.ui_map.locator import Locator, by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
-# Each entry MUST be deleted by the UI item that lands the real template (T-GS06g goal-archive
-# and goal-delete), so a missing template can never hide behind a stub.
-_STUBS = {
-    "fragments/dialogs/goal-archive.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
-    "fragments/dialogs/goal-delete.html": '<p id="stub-name">{{ detail.view.goal.name }}</p>',
-}
-STUB_NAME = by_id("stub-name")
 GOAL_FORM = by_id("goal-form")
 FAR_DATE = "2099-01-01"
 
 
 def _error(field: str) -> Locator:
     return by_id(f"field-{field}-error")
-
-
-@pytest.fixture
-def stubbed(client: TestClient) -> Iterator[TestClient]:
-    env = client.app.state.jinja_env  # type: ignore[attr-defined]  # Starlette app.state is untyped
-    original = env.loader
-    env.loader = ChoiceLoader([original, DictLoader(_STUBS)])
-    try:
-        yield client
-    finally:
-        env.loader = original
 
 
 def _seed(
@@ -106,14 +84,14 @@ def _form(**over: str) -> dict[str, str]:
 
 @covers("GET /plan")
 def test_goals_tab_lists_live_and_archived_of_this_user_only(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     _seed(db, "Vacation")
     archived = _seed(db, "Old bike", sort_order=1)
     db.execute("UPDATE goals SET archived_at = '2026-01-01 00:00:00' WHERE id = ?", (archived,))
     seed_other_user(_migrated)
     _seed(db, "Foreign", user_id=OTHER_USER_ID)
-    r = stubbed.get("/plan?tab=goals")
+    r = client.get("/plan?tab=goals")
     assert r.status_code == 200
     assert _html.count(r.text, goals_map.rows) == 1
     assert _html.count(r.text, goals_map.goal_link("Vacation")) == 1
@@ -204,19 +182,20 @@ def test_goals_tab_reloads_itself_on_a_goal_write(
 @covers("GET /goals/{goal_id}/archive", "GET /goals/{goal_id}/delete")
 @pytest.mark.parametrize("suffix", ["/archive", "/delete"])
 def test_confirm_dialogs_render_the_goal(
-    stubbed: TestClient, db: sqlite3.Connection, suffix: str
+    client: TestClient, db: sqlite3.Connection, suffix: str
 ) -> None:
     gid = _seed(db)
-    r = stubbed.get(f"/goals/{gid}{suffix}", headers=HX)
+    r = client.get(f"/goals/{gid}{suffix}", headers=HX)
     assert r.status_code == 200
-    assert _html.text_of(r.text, STUB_NAME).strip() == "Vacation"
+    title = {"/archive": "Set this goal down?", "/delete": "Delete Vacation?"}[suffix]
+    assert _html.text_of(r.text, role("heading", level=2)).strip() == title
     assert r.headers["HX-Retarget"] == "#modal-root"
     assert r.headers["HX-Reswap"] == "innerHTML"
 
 
 @covers("GET /goals/new")
-def test_new_dialog_defaults_to_an_envelope_in_base_currency(stubbed: TestClient) -> None:
-    r = stubbed.get("/goals/new", headers=HX)
+def test_new_dialog_defaults_to_an_envelope_in_base_currency(client: TestClient) -> None:
+    r = client.get("/goals/new", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
     form = _html.form_of(r.text, GOAL_FORM)
@@ -227,10 +206,10 @@ def test_new_dialog_defaults_to_an_envelope_in_base_currency(stubbed: TestClient
 
 @covers("GET /goals/{goal_id}/edit")
 def test_edit_dialog_carries_the_goal_id_and_values(
-    stubbed: TestClient, db: sqlite3.Connection
+    client: TestClient, db: sqlite3.Connection
 ) -> None:
     gid = _seed(db)
-    r = stubbed.get(f"/goals/{gid}/edit", headers=HX)
+    r = client.get(f"/goals/{gid}/edit", headers=HX)
     assert r.status_code == 200
     form = _html.form_of(r.text, GOAL_FORM)
     assert form.get("action") == f"/goals/{gid}"
@@ -314,9 +293,9 @@ def test_post_without_csrf_token_is_403_and_changes_nothing(
 
 @covers("POST /goals")
 def test_create_stores_the_goal_audits_it_and_signals_the_swap(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
-    r = stubbed.post(
+    r = client.post(
         "/goals", data=_form(deadline=FAR_DATE, color="green", note=" trip "), headers=HX
     )
     assert r.status_code == 200
@@ -330,11 +309,9 @@ def test_create_stores_the_goal_audits_it_and_signals_the_swap(
 
 
 @covers("POST /goals")
-def test_create_appends_at_the_end_of_the_order(
-    stubbed: TestClient, db: sqlite3.Connection
-) -> None:
+def test_create_appends_at_the_end_of_the_order(client: TestClient, db: sqlite3.Connection) -> None:
     _seed(db, "First", sort_order=4)
-    assert stubbed.post("/goals", data=_form(name="Second"), headers=HX).status_code == 200
+    assert client.post("/goals", data=_form(name="Second"), headers=HX).status_code == 200
     orders = {r["name"]: r["sort_order"] for r in db.execute("SELECT name, sort_order FROM goals")}
     assert orders == {"First": 4, "Second": 5}
 
@@ -360,7 +337,7 @@ def test_create_appends_at_the_end_of_the_order(
     ],
 )
 def test_create_validation_error_is_422_with_the_field_summary(
-    stubbed: TestClient,
+    client: TestClient,
     db: sqlite3.Connection,
     _migrated: Settings,
     over: dict[str, str],
@@ -368,7 +345,7 @@ def test_create_validation_error_is_422_with_the_field_summary(
     message: str,
 ) -> None:
     _seed(db, "Vacation")
-    r = stubbed.post("/goals", data=_form(**over), headers=HX)
+    r = client.post("/goals", data=_form(**over), headers=HX)
     assert r.status_code == 422
     assert r.headers["HX-Retarget"] == "#modal-root"
     assert _html.text_of(r.text, _error(field)).strip() == f"\u25b2 {message}"
@@ -383,10 +360,10 @@ def test_create_validation_error_is_422_with_the_field_summary(
 
 @covers("POST /goals/{goal_id}")
 def test_edit_updates_the_goal_and_audits_it_keeping_kind_and_currency(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     gid = _seed(db)
-    r = stubbed.post(
+    r = client.post(
         f"/goals/{gid}",
         data={
             "name": "Trip",
@@ -423,7 +400,7 @@ def test_edit_updates_the_goal_and_audits_it_keeping_kind_and_currency(
     ],
 )
 def test_edit_validation_error_is_422_and_changes_nothing(
-    stubbed: TestClient,
+    client: TestClient,
     db: sqlite3.Connection,
     _migrated: Settings,
     over: dict[str, str],
@@ -432,7 +409,7 @@ def test_edit_validation_error_is_422_and_changes_nothing(
 ) -> None:
     gid = _seed(db)
     _seed(db, "Other", sort_order=1)
-    r = stubbed.post(f"/goals/{gid}", data=_form(**over), headers=HX)
+    r = client.post(f"/goals/{gid}", data=_form(**over), headers=HX)
     assert r.status_code == 422
     assert _html.text_of(r.text, _error(field)).strip() == f"\u25b2 {message}"
     assert _html.form_of(r.text, GOAL_FORM).get("action") == f"/goals/{gid}"
@@ -446,14 +423,14 @@ def test_edit_validation_error_is_422_and_changes_nothing(
 
 @covers("POST /goals/order")
 def test_order_stores_the_new_positions_and_audits(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     a, b, c = (
         _seed(db, "A", sort_order=0),
         _seed(db, "B", sort_order=1),
         _seed(db, "C", sort_order=2),
     )
-    r = stubbed.post("/goals/order", data={"order": f"{c},{a},{b}"}, headers=HX)
+    r = client.post("/goals/order", data={"order": f"{c},{a},{b}"}, headers=HX)
     assert r.status_code == 200
     assert _triggers(r) == {"today-stale": True}
     stored = {r["id"]: r["sort_order"] for r in db.execute("SELECT id, sort_order FROM goals")}
@@ -463,10 +440,10 @@ def test_order_stores_the_new_positions_and_audits(
 
 @covers("POST /goals/order")
 def test_order_without_htmx_redirects_back_to_the_tab(
-    stubbed: TestClient, db: sqlite3.Connection
+    client: TestClient, db: sqlite3.Connection
 ) -> None:
     a, b = _seed(db, "A", sort_order=0), _seed(db, "B", sort_order=1)
-    r = stubbed.post("/goals/order", data={"order": f"{b},{a}"}, follow_redirects=False)
+    r = client.post("/goals/order", data={"order": f"{b},{a}"}, follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"] == "/plan?tab=goals"
     assert _row(db, b)["sort_order"] == 0
@@ -474,9 +451,9 @@ def test_order_without_htmx_redirects_back_to_the_tab(
 
 @covers("POST /goals/order")
 @pytest.mark.parametrize("order", ["", "1,x", "0"])
-def test_order_with_bad_ids_is_422(stubbed: TestClient, db: sqlite3.Connection, order: str) -> None:
+def test_order_with_bad_ids_is_422(client: TestClient, db: sqlite3.Connection, order: str) -> None:
     gid = _seed(db)
-    r = stubbed.post("/goals/order", data={"order": order}, headers=HX)
+    r = client.post("/goals/order", data={"order": order}, headers=HX)
     assert r.status_code == 422
     assert _row(db, gid)["sort_order"] == 0
 
@@ -486,15 +463,15 @@ def test_order_with_bad_ids_is_422(stubbed: TestClient, db: sqlite3.Connection, 
 
 @covers("POST /goals/{goal_id}/archive", "POST /goals/{goal_id}/unarchive")
 def test_archive_then_bring_back(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     gid = _seed(db)
     _seed(db, "Other", sort_order=3)
-    r = stubbed.post(f"/goals/{gid}/archive", headers=HX)
+    r = client.post(f"/goals/{gid}/archive", headers=HX)
     assert r.status_code == 200
     assert _triggers(r) == {"today-stale": True}
     assert _row(db, gid)["archived_at"] is not None
-    r = stubbed.post(f"/goals/{gid}/unarchive", headers=HX)
+    r = client.post(f"/goals/{gid}/unarchive", headers=HX)
     assert r.status_code == 200
     toast = _triggers(r)["toast"]
     assert toast == {
@@ -511,15 +488,15 @@ def test_archive_then_bring_back(
 
 @covers("POST /goals/{goal_id}/delete")
 def test_delete_soft_deletes_audits_and_toasts_without_undo(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     gid = _seed(db)
-    r = stubbed.post(f"/goals/{gid}/delete", headers=HX)
+    r = client.post(f"/goals/{gid}/delete", headers=HX)
     assert r.status_code == 200
     assert _triggers(r)["toast"] == {"variant": "success", "message": "Vacation deleted."}
     assert _row(db, gid)["deleted_at"] is not None
     assert audit_ops(_migrated, "goal")[-1] == ("delete", gid)
-    assert stubbed.get(f"/goals/{gid}", headers=HX).status_code == 404
+    assert client.get(f"/goals/{gid}", headers=HX).status_code == 404
 
 
 # --- another user's goal -----------------------------------------------------------------------
@@ -550,7 +527,7 @@ def test_delete_soft_deletes_audits_and_toasts_without_undo(
     ],
 )
 def test_another_users_goal_is_404_and_untouched(
-    stubbed: TestClient,
+    client: TestClient,
     db: sqlite3.Connection,
     _migrated: Settings,
     method: str,
@@ -560,7 +537,7 @@ def test_another_users_goal_is_404_and_untouched(
     foreign = _seed(db, "Foreign", user_id=OTHER_USER_ID)
     before = tuple(_row(db, foreign))
     audit_before = audit_ops(_migrated, "goal")
-    r = stubbed.request(
+    r = client.request(
         method.upper(), f"/goals/{foreign}{suffix}", data=_form(name="Hacked"), headers=HX
     )
     assert r.status_code == 404
@@ -570,12 +547,12 @@ def test_another_users_goal_is_404_and_untouched(
 
 @covers("POST /goals/order")
 def test_order_with_another_users_goal_is_404_and_changes_nothing(
-    stubbed: TestClient, db: sqlite3.Connection, _migrated: Settings
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
 ) -> None:
     mine = _seed(db, "Mine", sort_order=0)
     seed_other_user(_migrated)
     foreign = _seed(db, "Foreign", user_id=OTHER_USER_ID, sort_order=7)
-    r = stubbed.post("/goals/order", data={"order": f"{foreign},{mine}"}, headers=HX)
+    r = client.post("/goals/order", data={"order": f"{foreign},{mine}"}, headers=HX)
     assert r.status_code == 404
     assert (_row(db, mine)["sort_order"], _row(db, foreign)["sort_order"]) == (0, 7)
 

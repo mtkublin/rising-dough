@@ -1,0 +1,32 @@
+{# fragment: dialogs/goal-delete (T-GS06g, ADR-0107; handoff goals-starter pages/goals/delete, design spec goal-allocation-edit)
+   Context (web.routers.plan.delete_form): detail (services.goal_views.GoalDetail), field_count / field_errors (422).
+   Names what is released per account (from the service breakdown; none for an archived or empty goal), the loaf sentence only
+   when the goal ever reached its target (first_reached_at), and the archive alternative. The POST soft-deletes the goal and its
+   allocations in one transaction (services.goals.delete_goal) and answers with the "<name> deleted." toast. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-goal-delete",
+  "Delete " ~ detail.view.goal.name ~ "?",
+  variant="confirm",
+  action="/goals/" ~ detail.view.goal.id ~ "/delete",
+  hx_post="/goals/" ~ detail.view.goal.id ~ "/delete",
+  actions=[
+    {"tone": "cancel", "label": "keep it"},
+    {"tone": "danger", "label": "delete goal", "name": "delete", "value": "1"}
+  ],
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(())
+) %}
+  <p>
+    Deleting removes the goal and its allocation history
+    {%- if detail.breakdown %}, and releases {% for share in detail.breakdown %}{{ share.amount|money(share.currency) }} in {{ share.name }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %} back to free balance{% endif %}.
+    {%- if detail.view.goal.first_reached_at %}{{ " " }}Its loaf leaves the shelf.{% endif %}
+  </p>
+  {% if detail.view.goal.archived_at is none %}
+    <p class="rd-muted">To keep it in your record, <a class="rd-link"
+    href="/goals/{{ detail.view.goal.id }}/archive"
+    hx-get="/goals/{{ detail.view.goal.id }}/archive"
+    hx-target="#modal-root"
+    hx-swap="innerHTML">archive it</a> instead.</p>
+  {% endif %}
+{% endcall %}
