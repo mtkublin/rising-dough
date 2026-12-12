@@ -22,10 +22,10 @@ from budget_planner.config import Settings
 from budget_planner.domain.errors import NotFoundError
 from budget_planner.services import starter as starter_svc
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
+from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.params import parse_date
-from budget_planner.web.rendering import render
 from budget_planner.web.starter_view import (
     badge_response,
     control_response,
@@ -106,6 +106,8 @@ def drawer(
     shown = starter_svc.drawer(conn, user_id, clock.utc_now(), settings)
     if shown is None:
         return not_found_response(request, "starter", "drawer")
-    response = render(request, "fragments/starter/drawer.html", page=drawer_page(shown))
+    response = dialog_response(
+        request, "fragments/starter/drawer.html", {"page": drawer_page(shown)}
+    )
     trigger(response, Event.STARTER_CHANGED)  # the look cleared the unseen flag: refetch the badge
     return response

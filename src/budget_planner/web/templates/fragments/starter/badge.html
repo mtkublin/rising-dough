@@ -19,10 +19,10 @@
   </a>
 </span>
 {% for text in toasts %}
-  <div class="rd-toast"
-       role="status"
-       data-js="toast"
-       hx-swap-oob="beforeend:#toast-root">
-    <span>{{ text }}</span>
+  {# the wrapper carries the oob swap: htmx unwraps the oob element itself, so the toast sits inside it #}
+  <div hx-swap-oob="beforeend:#toast-root">
+    <div class="rd-toast" role="status" data-js="toast">
+      <span>{{ text }}</span>
+    </div>
   </div>
 {% endfor %}

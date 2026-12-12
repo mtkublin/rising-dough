@@ -97,6 +97,10 @@ def test_new_milestone_toasts_once_and_stamps_announced_at(
     _add_account(db)
     first = client.get("/starter/badge", headers=HX)
     assert _html.texts(first.text, ui.toast) == [TOAST_FIRST_ACCOUNT]
+    card = _html.resolve_one(first.text, ui.toast)
+    assert (card.name, card["class"], card["data-js"]) == ("div", ["rd-toast"], "toast")
+    wrapper = card.parent
+    assert wrapper is not None and wrapper["hx-swap-oob"] == "beforeend:#toast-root"
     assert _announced(db) == {"first_account": True}
     second = client.get("/starter/badge", headers=HX)
     assert _html.count(second.text, ui.toast) == 0
@@ -138,6 +142,9 @@ def test_drawer_lists_milestones_with_unlock_dates_and_to_try_rows(
     r = client.get("/starter", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Trigger"] == '{"starter-changed": true}'
+    assert (r.headers["HX-Retarget"], r.headers["HX-Reswap"]) == ("#modal-root", "innerHTML")
+    root = _html.resolve_one(r.text, ui.drawer).parent
+    assert root is not None and root.name == "div"  # dialog.js needs a wrapper, not a root dialog
     setup = _html.texts(r.text, ui.rows(ui.setup_list))
     assert len(setup) == 10
     today = short_date(clock.today_local(_migrated))
