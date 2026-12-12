@@ -23,6 +23,7 @@ def test_event_values_are_the_wire_names_templates_listen_for() -> None:
         "LEDGER_STALE": "ledger-stale",
         "TODAY_STALE": "today-stale",
         "SETTINGS_CATEGORIES_STALE": "settings-categories-stale",
+        "STARTER_CHANGED": "starter-changed",
         "TOAST": "toast",
     }
 
