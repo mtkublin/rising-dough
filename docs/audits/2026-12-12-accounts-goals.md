@@ -16,7 +16,8 @@ All 18 runs (3 seeds x 3 viewports x 2 themes) give the same zeros. The accounts
 Screenshots viewed (over-allocated 1440 light and dark, allocations 1440 light, 1024 light, 375 light, over-allocated 375 light, none 1440): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/T-GS07/final/ and /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/T-GS07/flag/. Checked: column heading, aside cell lines, dash for unallocated assets, blank for the credit card, notice pill with its link, hero sentence, phone rows (aside line under the row meta).
 
 ## Findings fixed during the audit
-- The service reports `over_allocated_by` for a negative-balance asset with nothing allocated (`over_allocation` is `allocated - balance`); the page showed a false notice for an overdrawn account. The view now shows over-allocation only when something is allocated (test `test_negative_asset_without_allocation_is_not_over_allocated`).
+- The service reports `over_allocated_by` for a negative-balance asset with nothing allocated (`over_allocation` is `allocated - balance`); the page showed a false notice for an overdrawn account. `over_allocation` now returns 0 when nothing is allocated (domain and service tests, plus `test_negative_asset_without_allocation_is_not_over_allocated`).
+- `release from goals` was unstyled outside `.rd-app--goals`; a `.rd-gnotice .rd-btn--ink` rule in `pages/accounts.css` makes it the filled ink button; column widths are named custom properties.
 - Aside track widened to 16rem after the first pass touched the reconcile link.
 
 ## Design deviations

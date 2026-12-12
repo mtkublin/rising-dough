@@ -66,6 +66,18 @@
   grid-area: aside;
 }
 
+/* the over-allocated notice button: filled ink, as the goals pages (scoped there to .rd-app--goals) */
+.rd-gnotice .rd-btn--ink {
+  background: var(--color-ink);
+  border-color: transparent;
+  color: var(--color-ground);
+  font-weight: 500;
+}
+
+.rd-gnotice .rd-btn--ink:hover {
+  background: var(--color-ink);
+}
+
 .rd-row--head .rd-account__aside {
   grid-area: auto;
 }
@@ -110,9 +122,11 @@
   }
 
   .rd-ledger--goals {
-    --ledger-cols: minmax(var(--track-min-md), 2fr) var(--track-trend) var(--track-checked) var(--track-txns) minmax(var(--track-min-sm), 1.4fr) minmax(16rem, 1.8fr) var(--track-reconcile) var(--track-icon);
+    --track-aside-min: 16rem; /* "10,000.00 allocated · Emergency fund" on one line */
+    --table-min-goals: calc(var(--table-min-lg) + 14rem); /* 1124px: the handoff set-aside table is 1120px */
+    --ledger-cols: minmax(var(--track-min-md), 2fr) var(--track-trend) var(--track-checked) var(--track-txns) minmax(var(--track-min-sm), 1.4fr) minmax(var(--track-aside-min), 1.8fr) var(--track-reconcile) var(--track-icon);
 
-    min-width: calc(var(--table-min-lg) + 14rem); /* 1124px: the handoff set-aside table is 1120px */
+    min-width: var(--table-min-goals);
   }
 
   .rd-row--account {
