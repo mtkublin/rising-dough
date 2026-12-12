@@ -15,13 +15,6 @@ mock_provider "age" {
   }
 }
 
-# T-MT57: the prod import block cannot import from a mock provider.
-override_resource {
-  target          = module.mail[0].scaleway_domain_record.mx_blackhole
-  override_during = plan
-  values          = {}
-}
-
 override_resource {
   target          = random_password.admin_initial_password
   override_during = plan
