@@ -37,17 +37,18 @@ Screenshots viewed: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budge
 - Sweep re-run for /goals/2, /goals/3, /goals/4 at 1440/1024/375 in both themes: 18 runs, horizontalScroll false, overflowingElements 0, duplicateIds 0, consoleErrors 0, requestFailures 0. Screenshots in the same shots folder (seed-3 dark 375 viewed).
 
 ## UI review
+Round 2 on 2b655eb4.
 LAYERS design-system=on base-ui=on handoff=docs/design/goals-starter/pages/goals/detail--behind.html,detail--envelope.html,detail--networth.html,detail--no-deadline.html
 CHECK-UI: PASS (HINT new-template x6, covered by the handoff)
-ROUTES: /goals/1[no deadline], /goals/2[reached, 2 accounts incl. EUR, row menu], /goals/3[net worth], /goals/4[behind], /goals/99[other user: 404] x 1440/1024/375 x light/dark
-Diagnostics: 0 horizontal scroll, overflow, duplicate ids, console errors, request failures; Tab order back, actions, scroll regions, row menus. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/ (boards rendered beside them).
+ROUTES: /goals/2[reached, 2 accounts], /goals/3[net worth], /goals/4[behind], /goals/99[other user: 404] x 1440/1024/375 x light/dark; round 1 also /goals/1[no deadline] and the row menu
+Diagnostics: 0 horizontal scroll, overflow, duplicate ids, console errors, request failures. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots2/
 FINDINGS:
-  - RETURN handoff /goals/2[reached] @ all widths, both themes: sentence is `Reached.`; the board says `Reached, seven months early.` and first_reached_at plus deadline give the count (here six). (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/multi-2-light-1440.png, src/budget_planner/web/goal_views.py:510)
-  - RETURN handoff /goals/4[behind] @ all widths, both themes: `At ~400.00 a month it lands later.`; the board names the month (`lands around october.`) and pace_eta is already shown as `about dec 2027`. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-4-light-1440.png, src/budget_planner/web/goal_views.py:503)
-  - RETURN handoff /goals/3[net worth] @ 1440/1024/375, both themes: bars stretch to the slot (about 110 px boxes, radius capped at 24) where the board draws narrow pill bars; not listed as a deviation. At 375 only three bars fit and the deadline bar and its label are off screen. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-3-light-1440.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uirev-GS06d/shots/seed-3-dark-375.png, src/budget_planner/web/goal_charts.py:70, :84)
+  - closed: /goals/2 reads `Reached, 6 months early.` (multi-2-light-375.png). Digits instead of the board's spelled-out number match the app's `5 months left`; accepted.
+  - closed: /goals/4 reads `lands around december.`, same month as the `about dec 2027` stat (seed-4-dark-1024.png).
+  - closed: /goals/3 draws pill bars with the base cap; all six fit at 375 (seed-3-light-1440.png, seed-3-dark-375.png).
 Accepted deviations: no past-month bars (no net-worth history), rate line only for base-currency goals, edit/delete history menu, `.rd-app--goals` on the sections.
 SUGGESTIONS:
-  - Restore the bars' base cap once the width matches the board.
+  - With six months the bars sit on the left half at 1440/1024 and MAY is not under the target label's end; right-aligning them would place the deadline where the board does.
   - `PLN projected` sits beside the figure at 1440 (board: below it).
   - `open the full forecast` is 20 px tall at 375 (same as the board).
-VERDICT: RETURN
+VERDICT: PASS
