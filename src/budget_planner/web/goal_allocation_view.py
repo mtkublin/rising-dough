@@ -66,6 +66,7 @@ class ResultLine:
 
     becomes: str
     detail: tuple[str, ...]
+    impossible: bool = False  # a release above what the account holds for the goal
 
 
 def verb(*, release: bool) -> str:
@@ -132,7 +133,7 @@ def result_line(
         f"{preview.goal_name} becomes {approx}{format_figure(preview.progress_after, goal_ccy)}"
         f" of {format_figure(preview.target, goal_ccy)}"
     )
-    if preview.reached_after:
+    if preview.reached_after and (release or preview.free_after >= 0):
         becomes += ", still reached" if release else ", goal reached"
     detail = _result_detail(conn, preview, settings=settings, today=today, release=release)
     return ResultLine(becomes, detail)
@@ -227,6 +228,15 @@ def preview_line(
     minor = parse_amount_minor(amount, account.currency) if account else None
     if account is None or not minor:
         return None
+    if release:
+        detail = goal_views.goal_detail(conn, user_id, goal_id, today, settings)
+        held = (
+            next((s.amount for s in detail.breakdown if s.account_id == account.id), 0)
+            if detail
+            else 0
+        )
+        if minor > held:
+            return ResultLine("more than is held", (), impossible=True)
     preview = goal_allocations.preview_allocation(
         conn,
         user_id,
@@ -254,7 +264,7 @@ def result_line_for_values(
     account = accounts_service.find_by_id(conn, user_id, account_id) if account_id else None
     if account is not None and account.is_liability:
         account = None
-    return preview_line(
+    line = preview_line(
         conn,
         user_id,
         goal_id,
@@ -264,6 +274,7 @@ def result_line_for_values(
         settings=settings,
         release=release,
     )
+    return None if line is not None and line.impossible else line
 
 
 def preview_response(

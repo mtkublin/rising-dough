@@ -49,3 +49,6 @@ SUGGESTIONS:
   - Hide or disable accounts with negative free in the allocate list.
   - Dark theme: the shared dialog backdrop barely dims the page (shell-wide).
 VERDICT: RETURN
+
+## UI review round 3
+Release above what the account holds: the 422 re-render shows no result line (field error and `use 9,300.00 · all it holds` only); the live preview reads `→ more than is held` (no negative goal, no impossible free figure). Over-free allocate drops `goal reached` (`→ New laptop becomes 100,002,299.00 of 6,000.00 · more than is free`). The allocate list hides accounts with negative free money (service: nothing can be allocated from them). Re-audit on a scratch DB at 1440/375, light and dark (12 captures): horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0, consoleErrors only the browser's 422 line. UI review: left for the reviewer.

@@ -436,7 +436,7 @@ def test_422_rerender_shows_the_result_line_of_the_over_limit_amount(
     )
     assert r.status_code == 422
     assert _html.text_of(r.text, RESULT).startswith(
-        "→ New laptop becomes 11,200.00 of 6,000.00, goal reached · more than is free"
+        "→ New laptop becomes 11,200.00 of 6,000.00 · more than is free"
     )
 
 
@@ -454,3 +454,36 @@ def test_release_preselects_the_only_account_that_holds_money(
     r = client.get(f"/goals/{seeded['vacation']}/release", headers=HX)
     assert _form(r.text)["account_id"] == str(seeded["mbank"])
     assert _html.text_of(r.text, by_id("allocation-unit")) == "· PLN"
+
+
+def test_release_over_held_has_no_result_line_on_422_and_is_marked_in_the_live_preview(
+    client: TestClient, db: sqlite3.Connection, seeded: _Seed
+) -> None:
+    before = _event_rows(db)
+    r = client.post(
+        f"/goals/{seeded['vacation']}/release",
+        data={"account_id": str(seeded["mbank"]), "amount": "99,999.00", "op_date": "2026-11-21"},
+        headers=HX,
+    )
+    assert r.status_code == 422
+    assert _html.text_of(r.text, RESULT) == ""
+    assert _event_rows(db) == before
+    live = client.get(
+        f"/goals/{seeded['vacation']}/release?account_id={seeded['mbank']}&amount=99,999.00",
+        headers=HX,
+    )
+    assert _html.page_text(live.text).startswith("\u2192 more than is held")
+    assert "-" not in _html.page_text(live.text).split("\u00b7")[0]
+
+
+def test_allocate_list_hides_an_account_with_negative_free_money(
+    client: TestClient, db: sqlite3.Connection, seeded: _Seed
+) -> None:
+    over = accounts_repo.create(
+        db, USER, NewAccount(name="Overdrawn", currency="PLN", opening_balance=100_000)
+    ).id
+    _alloc(db, seeded["laptop"], over, 150_000)
+    db.commit()
+    r = client.get(f"/goals/{seeded['laptop']}/allocate", headers=HX)
+    assert not any(o.startswith("Overdrawn") for o in _options(r.text))
+    assert "mBank Savings \u00b7 3,800.00 PLN free" in _options(r.text)

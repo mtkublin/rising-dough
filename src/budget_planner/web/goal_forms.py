@@ -553,7 +553,8 @@ def _limits(
 ) -> Limits:
     """Accounts the dialog offers with their limit: free to allocate, held to release."""
     if not release:
-        return tuple((o.account, o.free_minor) for o in account_options(conn, user_id))
+        options = account_options(conn, user_id)
+        return tuple((o.account, o.free_minor) for o in options if o.free_minor >= 0)
     held = {share.account_id: share.amount for share in detail.breakdown if share.amount > 0}
     return tuple((a, held[a.id]) for a in accounts_service.list_all(conn, user_id) if a.id in held)
 
