@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 
 from budget_planner.domain.budgets import (
     NewBudgetDefault,
@@ -15,7 +16,11 @@ from budget_planner.domain.budgets import (
     NewBudgetRecurringOverride,
 )
 from budget_planner.domain.enums import Direction
-from budget_planner.services import budget_overrides, categories as categories_service
+from budget_planner.services import (
+    budget_baselines,
+    budget_overrides,
+    categories as categories_service,
+)
 
 OverrideCommand = NewBudgetDefault | NewBudgetRecurringOverride | NewBudgetOneOffOverride
 
@@ -57,14 +62,16 @@ def rules_rows(conn: sqlite3.Connection, user_id: int) -> tuple[RulesRow, ...]:
     return tuple(rows)
 
 
-def apply_override(conn: sqlite3.Connection, user_id: int, command: OverrideCommand) -> None:
-    """Store one parsed default, recurring or one-off budget amount."""
+def apply_override(
+    conn: sqlite3.Connection, user_id: int, command: OverrideCommand, today: date
+) -> None:
+    """Store one parsed default, recurring or one-off amount (default, one-off: baseline too)."""
     if isinstance(command, NewBudgetDefault):
-        budget_overrides.set_default(conn, user_id, command)
+        budget_baselines.set_default_recording_baseline(conn, user_id, command, today)
     elif isinstance(command, NewBudgetRecurringOverride):
         budget_overrides.set_recurring(conn, user_id, command)
     else:
-        budget_overrides.set_one_off(conn, user_id, command)
+        budget_baselines.set_year_cell_recording_baseline(conn, user_id, command, today)
 
 
 def remove_override(
