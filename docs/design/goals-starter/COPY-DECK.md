@@ -1,5 +1,7 @@
 # Copy deck · goals & starter
 
+Source: canvas board `Ref-copy` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg, version `1797018415-8412`): "What Levi says. Every string in the goals and starter screens. English; warm, dry and short." All 67 rows of the board are here, in the board's order and wording; the pages carry these strings unchanged (the afford sentence is the spec's Decision 1). Strings of the goal menus, undo and delete toasts are in `docs/design/specs/goal-allocation-edit.md`.
+
 ## Voice
 
 | Where | String |
