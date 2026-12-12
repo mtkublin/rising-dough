@@ -1,0 +1,35 @@
+{# fragment: dialogs/goal-archive (T-GS06g, ADR-0107; handoff goals-starter pages/goals/archive--reached, archive--open)
+   Context (web.routers.plan.archive_form): detail (services.goal_views.GoalDetail), field_count / field_errors (422).
+   Reached (view.is_reached): "Archive <name>?" and the record sentence. Not reached: "Set this goal down?". Both name what is
+   released per account ("5,000.00 PLN in mBank Savings and 1,000.00 EUR in Revolut", every amount from the service breakdown);
+   a goal that holds nothing (net worth, or nothing allocated yet) gets no release line. The POST writes the release rows and
+   archived_at in one transaction (services.goals.archive_goal). Shell: dialog.html confirm variant (alertdialog). #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-goal-archive",
+  ("Archive " ~ detail.view.goal.name ~ "?") if detail.view.is_reached else "Set this goal down?",
+  variant="confirm",
+  action="/goals/" ~ detail.view.goal.id ~ "/archive",
+  hx_post="/goals/" ~ detail.view.goal.id ~ "/archive",
+  actions=[
+    {"tone": "cancel", "label": "keep it"},
+    {"tone": "primary", "label": "[ archive ]" if detail.view.is_reached else "archive and release", "name": "archive", "value": "1"}
+  ],
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(())
+) %}
+  <p>
+    {%- if detail.view.is_reached -%}
+      Archiving keeps {{ detail.view.goal.name }} in your record as reached
+      {%- if detail.breakdown %} and releases {% for share in detail.breakdown %}{{ share.amount|money(share.currency) }} in {{ share.name }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %} back to free balance{% endif %}.
+    {%- elif detail.breakdown -%}
+      {%- if detail.breakdown|length == 1 -%}
+        Archiving releases {{ detail.breakdown[0].amount|money(detail.breakdown[0].currency) }} back to free balance in {{ detail.breakdown[0].name }}. The goal and its history stay under archived; you can bring it back.
+      {%- else -%}
+        Archiving releases {% for share in detail.breakdown %}{{ share.amount|money(share.currency) }} in {{ share.name }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %} back to free balance. The goal and its history stay under archived; you can bring it back.
+      {%- endif -%}
+    {%- else -%}
+      The goal and its history stay under archived; you can bring it back.
+    {%- endif -%}
+  </p>
+{% endcall %}
