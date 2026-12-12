@@ -318,7 +318,7 @@ def spawn(
     area = derived_area(_labels(report))
     if kind == "Task" and area and not any(x.startswith("area:") for x in wanted):
         wanted.append(area)
-    body = add_reports(Path(body_file).read_text(), report_number)
+    body = Path(body_file).read_text()  # triage adds the Reports: line, so it is announced
     flag = ["--repo", repo] if repo else []
     label_args = [a for name in wanted for a in ("--label", name)]
     url = check_issue.gh(
