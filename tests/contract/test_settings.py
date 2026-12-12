@@ -282,16 +282,21 @@ def test_starter_preferences_default_then_saved_with_audit(
     assert svc.get_starter_name(db, 1) == "Levi"
     r = client.post(STARTER_URL, data={"starter_name": "  Bubbles  "})
     assert r.status_code == 200
-    assert r.headers["HX-Reswap"] == "none"
+    assert "HX-Reswap" not in r.headers
     assert json.loads(r.headers["HX-Trigger"]) == {
-        "toast": {"variant": "success", "message": "starter saved"}
+        "toast": {"variant": "success", "message": "Starter saved"}
     }
+    assert _html.count(r.text, ui.starter_name_error) == 0
+    assert _html.count(r.text, ui.starter_name) == 0  # hidden: the name row is gone at once
     assert _pref_rows(db, 1) == {"show_starter": "false", "starter_name": "Bubbles"}
     assert svc.get_show_starter(db, 1) is False
     assert svc.get_starter_name(db, 1) == "Bubbles"
     assert audit_count(db, "user_preference", "create") == 2
     r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": "Z"})
     assert r.status_code == 200
+    assert _html.resolve_one(r.text, ui.starter_name).get("value") == "Z"
+    assert _html.resolve_one(r.text, ui.starter_name).get("aria-invalid") is None
+    assert _html.count(r.text, ui.starter_name_error) == 0
     assert _pref_rows(db, 1) == {"show_starter": "true", "starter_name": "Z"}
     assert audit_count(db, "user_preference", "update") == 2
 

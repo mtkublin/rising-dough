@@ -27,7 +27,6 @@ from budget_planner.web.feedback_views import (
     your_reports_view,
 )
 from budget_planner.web.htmx import toast_payload, trigger
-from budget_planner.web.http_headers import HTML_MEDIA_TYPE, HX_RESWAP
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import render_context
@@ -71,7 +70,7 @@ def save_starter_preferences(
     """Store "Show the starter" and the starter's name (S1.9).
 
     A bad name is a 422 with the Starter form re-rendered under its field error; a save answers
-    with a "starter saved" toast and no swap (the form already shows what was posted).
+    with the clean form (error gone, name row added or removed) and a "Starter saved" toast.
     """
     show = show_starter.strip().lower() in {"on", "true", "1"}
     try:
@@ -86,9 +85,14 @@ def save_starter_preferences(
             posted_name=starter_name,
         )
         return render_context(request, STARTER_FORM_TEMPLATE, {"starter": view}, status_code=422)
-    response = Response(content="", media_type=HTML_MEDIA_TYPE)
-    response.headers[HX_RESWAP] = "none"
-    trigger(response, toast=toast_payload("success", "starter saved"))
+    saved = starter_prefs_view(
+        {
+            "show_starter": preferences_svc.get_show_starter(conn, user_id),
+            "starter_name": preferences_svc.get_starter_name(conn, user_id),
+        }
+    )
+    response = render_context(request, STARTER_FORM_TEMPLATE, {"starter": saved})
+    trigger(response, toast=toast_payload("success", "Starter saved"))
     return response
 
 
