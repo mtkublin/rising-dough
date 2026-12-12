@@ -430,3 +430,13 @@ finding = "T-GS19"
 epic = "GS"
 search = ["loaf_shape", "crc32"]
 banned = ["loaf_shape*"]
+
+[[row]]
+concept = "Starter health and state"
+module = "domain/starter.py"
+symbol = "starter_view"
+status = "exists"
+finding = "T-GS11"
+epic = "GS"
+search = ["starter_view", "starter_tuning", "hysteresis"]
+banned = ["starter_view*", "starter_health*"]
