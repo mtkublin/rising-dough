@@ -110,6 +110,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0183 | [Feedback Page Snapshots Are Issue Comments, Not a Branch](0183-feedback-snapshots-as-issue-comments.md) (Accepted; supersedes ADR-0182 §8) |
 | 0184 | [User Reports Stay Reports; Their Status Mirrors the Linked Work](0184-feedback-triage-and-report-status-mirror.md) (Proposed; amends ADR-0182 §4, §6; relates to ADR-0156) |
 | 0186 | [Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0](0186-project-licence.md) (Proposed; relates to ADR-0156, ADR-0130) |
+| 0185 | [Project Dashboard on Pages](0185-project-dashboard-on-pages.md) (Proposed) |
 
 ## Historical
 

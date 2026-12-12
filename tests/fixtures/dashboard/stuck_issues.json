@@ -1,0 +1,8 @@
+[
+  {"number": 20, "title": "stale exactly 3 days", "html_url": "https://github.com/mtkublin/rising-dough/issues/20", "status": {"id": 4}, "updated_at": "2027-01-06T23:59:59Z"},
+  {"number": 21, "title": "fresh 2 days", "html_url": "https://github.com/mtkublin/rising-dough/issues/21", "status": {"id": 4}, "updated_at": "2027-01-07T00:00:00Z"},
+  {"number": 22, "title": "todo failing", "html_url": "https://github.com/mtkublin/rising-dough/issues/22", "status": {"id": 3}, "updated_at": "2026-12-01T00:00:00Z"},
+  {"number": 23, "title": "todo fine", "html_url": "https://github.com/mtkublin/rising-dough/issues/23", "status": {"id": 3}, "updated_at": "2026-12-01T00:00:00Z"},
+  {"number": 24, "title": "backlog old", "html_url": "https://github.com/mtkublin/rising-dough/issues/24", "status": {"id": 2}, "updated_at": "2026-01-01T00:00:00Z"},
+  {"number": 25, "title": "no status", "html_url": "https://github.com/mtkublin/rising-dough/issues/25", "status": null, "updated_at": "2026-01-01T00:00:00Z"}
+]

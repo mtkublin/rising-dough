@@ -1,0 +1,11 @@
+[
+  {"number": 12, "title": "green", "url": "https://github.com/mtkublin/rising-dough/pull/12", "isDraft": false,
+   "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}, {"status": "COMPLETED", "conclusion": "SKIPPED"}, {"state": "SUCCESS"}]},
+  {"number": 10, "title": "green draft", "url": "https://github.com/mtkublin/rising-dough/pull/10", "isDraft": true,
+   "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]},
+  {"number": 11, "title": "red", "url": "https://github.com/mtkublin/rising-dough/pull/11", "isDraft": false,
+   "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}, {"status": "COMPLETED", "conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}]},
+  {"number": 13, "title": "running", "url": "https://github.com/mtkublin/rising-dough/pull/13", "isDraft": false,
+   "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}, {"status": "IN_PROGRESS", "conclusion": ""}]},
+  {"number": 14, "title": "no checks", "url": "https://github.com/mtkublin/rising-dough/pull/14", "isDraft": false, "statusCheckRollup": []}
+]
