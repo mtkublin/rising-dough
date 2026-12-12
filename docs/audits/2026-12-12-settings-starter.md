@@ -14,9 +14,12 @@ Each cell, states on / error (empty name saved) / off: horizontalScroll=0, overf
 Findings: none.
 
 ## UI review
-LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/settings/preferences--starter-off.html,docs/design/goals-starter/pages/settings/preferences.html
 CHECK-UI: PASS
-ROUTES: /settings?tab=prefs[on, error, off] x 1440/1024/375 x light/dark
-FINDINGS: pending ui-reviewer
+ROUTES: /settings?tab=prefs[on, invalid, saved, off] x 1440/1024/375 x light/dark
+FINDINGS:
+  - RETURN UX invalid @ all: 422 is muted `starter_name:` text, no ▲ or aria-invalid; want 422 form fragment with rd-field__error (settings.py:75)
+  - RETURN UX saved @ all: `ok`; want a "saved" toast (settings.py:76)
+  - RETURN handoff on @ all: note and name rows not laid out as drawn, undeclared (preferences.html:52-85)
 SUGGESTIONS: none
-VERDICT: pending
+VERDICT: RETURN
