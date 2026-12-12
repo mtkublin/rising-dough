@@ -83,18 +83,18 @@ Starter pages stay in this slice (operator).
 
 | Page | Canvas stem | Notes |
 |---|---|---|
-| `pages/today/main.html` | `today` | period, afford check, net worth, Levi and top-3 goals, Upcoming |
-| `pages/today/afford-goals.html` | `today-afford-goals` | afford dips into goals; copy per Decision 1 |
-| `pages/today/no-goals.html` | `today-no-goals` | goals slot invites creating one |
-| `pages/today/covered.html` | `today-covered` | check-in done |
-| `pages/today/dormant.html` | `today-dormant` | Levi dormant, wake up |
-| `pages/today/starter-hidden.html` | `today-starter-hidden` | `show_starter` off: no card, badge or toasts |
-| `pages/today/milestone-toast.html` | `today-milestone-toast` | milestone toast |
+| `pages/today/today.html` | `today` | period, afford check, net worth, Levi and top-3 goals, Upcoming |
+| `pages/today/today--afford-goals.html` | `today-afford-goals` | afford dips into goals; copy per Decision 1 |
+| `pages/today/today--no-goals.html` | `today-no-goals` | goals slot invites creating one |
+| `pages/today/today--covered.html` | `today-covered` | check-in done |
+| `pages/today/today--dormant.html` | `today-dormant` | Levi dormant, wake up |
+| `pages/today/today--starter-hidden.html` | `today-starter-hidden` | `show_starter` off: no card, badge or toasts |
+| `pages/today/today--milestone-toast.html` | `today-milestone-toast` | milestone toast |
 | `pages/starter/drawer.html` | `starter-drawer` | Levi drawer: large starter, recent feeds, milestones |
-| `pages/starter/welcome.html` | `today-welcome` | welcome dialog, meet Levi |
+| `pages/today/today--welcome.html` | `today-welcome` | welcome dialog, meet Levi |
 | `pages/goals/list--loaf-baked.html` | `goals-loaf-baked` | shelf with the new loaf (R2, G1.13); in this slice because it needs the starter and shelf art, although its base is the goals list from T-GS32 |
 | `pages/settings/preferences.html` | `settings-preferences` | show-starter toggle, starter name |
-| `pages/settings/preferences--off.html` | `settings-preferences-off` | Levi hidden |
+| `pages/settings/preferences--starter-off.html` | `settings-preferences-off` | Levi hidden |
 
 ### Slice T-GS35 — references
 
@@ -173,6 +173,8 @@ Colour literals in the vendored SVG fills become these tokens; the goal colour c
 5. `plan-goals-many` at 390 px (light, dark): The canvas board's goal-list and shelf rows have fixed min-widths that overflow its 390 px root to 402 px. The page does not scroll sideways, so parity compares the 390 px frame of the board (region [0, 0, 390, 3528]); the measured 0.1070 % (dark) and 0.1081 % (light) come from tab-bar and shelf sub-pixel anti-aliasing. Tolerance 0.11 % on this page (the checker sets it per page; only the two 390 boards need it, the 1440 boards pass at 0.1 %); operator approval 2026-12-11, goals run. The board is to be fixed in a later designer round. Operator approved 2026-12-12: ratio 0.11 % and cluster 300 px (largest differing region 285 px dark, 281 px light, the plus circle edge). Both are per page, so they also cover the page's 1440 boards, which measure 0.0113 % / 22 px (dark) and 0.0137 % / 29 px (light) against the strict limits (0.1 % / 52 px). Root cause: the canvas board overflows 390 to 402 px (plan-goals-many.p390.dc.html:591); the designer fix follows under #186 (#604, designer fix).
 
 6. `plan-goals-archived-menu` at 390 px (light, dark): the canvas board overflows its root to 402 px (same cause as item 5); parity compares the 390 px frame (region [0, 0, 390, 3528]) and passes the strict 0.1 % and 52 px limits. Handoff deviation 13.
+
+Slice T-GS34 (#316) names its pages as in the table above (handoff deviation 14; `goals/list--loaf-baked` was built in T-GS32) and adds handoff deviations 15 (base chrome, renamed classes) and 16 (stand-ins for the server); every slice 3 board passes the strict 0.1 % and 52 px.
 
 Only handoff deviation 4 (item 5 above) widens the parity tolerance (0.11 %, `list--many` page; operator approval 2026-12-12).
 
