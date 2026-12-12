@@ -41,6 +41,7 @@ SUGGESTIONS:
   - Colourless loaves now read clearly in dark, a mid grey against the plank (`seed-shelf-dark.png`); no further action.
   - A three-line tip keeps the pill radius and looks like a blob; a smaller radius for wrapped tips would look cleaner.
   - The toast still covers the shelf heading (listed deviation).
+ROUND 3 (32a5caee, tip flips via `data-align` instead of a CSSOM shift): long names on the first and last loaf of a row, hover/focus/tap on all 22 loaves at 1440/1024/375 light and dark: every tip inside the viewport (375: 44..284 start, 68..308 end; 1024: 60..300 start), anchored to the loaf edge, inside the panel, scrollWidth equals the viewport, no console errors (scratchpad `uir-gs19/r3/tip-10-dark-375.png`, `tip-0-light-1024.png`).
 VERDICT: PASS
 
 ## Round 2 (fixes after the UI review)
