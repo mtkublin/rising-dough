@@ -1,0 +1,55 @@
+# G36 policy file (ADR-0186 §10-11): permitted licences and per-package overrides.
+# Not a ratchet allowlist: it changes by ADR amendment. Never loosen `allowed` to fit one package;
+# use an `[overrides.*]` entry with a reason instead.
+
+# SPDX ids permitted for runtime Python dependencies and for npm devDependencies.
+allowed = [
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Apache-2.0",
+  "ISC",
+  "PSF-2.0",
+  "MPL-2.0",
+  "0BSD",
+  "Unlicense",
+]
+
+# Python runtime packages whose metadata has no usable SPDX id: the SPDX expression we accept.
+
+
+# npm devDependencies (dev-only, not distributed): ids or packages outside `allowed`, each with a reason.
+# A GPL-family id is only accepted through an entry here.
+
+
+[overrides.python.cffi]
+license = "MIT"
+reason = "Declares MIT-0 (MIT without the attribution clause): strictly more permissive than MIT."
+
+[overrides.python.numpy]
+license = "BSD-3-Clause"
+reason = "Declares BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 for bundled components; Zlib and CC0-1.0 are permissive and the full expression is in NOTICE."
+
+[overrides.python.pyasn1-modules]
+license = "BSD-2-Clause"
+reason = "Metadata uses the legacy string 'BSD'; the shipped licence text is BSD-2-Clause."
+
+[overrides.python.pyopenssl]
+license = "Apache-2.0"
+reason = "Metadata uses the legacy string 'Apache License, Version 2.0'; it is Apache-2.0."
+
+[overrides.python.python-dateutil]
+license = "BSD-3-Clause OR Apache-2.0"
+reason = "Metadata says 'Dual License'; upstream is BSD-3-Clause or Apache-2.0 at the user's choice."
+
+[overrides.npm.argparse]
+reason = "Python-2.0 (PSF-style, permissive); dev-only lint dependency, not distributed."
+
+[overrides.npm."@csstools/selector-specificity"]
+reason = "MIT-0 (MIT without attribution clause); dev-only, not distributed."
+
+[overrides.npm.mdn-data]
+reason = "CC0-1.0 public-domain dedication; dev-only data package, not distributed."
+
+[overrides.npm.svg-tags]
+reason = "package-lock.json carries no licence field; upstream svg-tags 1.0.0 declares MIT; dev-only, not distributed."

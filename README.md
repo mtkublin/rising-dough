@@ -155,7 +155,7 @@ Not allowed:
 - Copying parts of it into another project.
 - Using it to train, fine-tune, test or evaluate AI or machine learning models, or for text and data mining. The licensor reserves all rights against text and data mining (art. 4(3) of Directive (EU) 2019/790).
 
-Commercial licences: mtkublin@gmail.com. Third-party parts (fonts, vendored libraries) keep their own licences, listed in the file `NOTICE`. Outside pull requests are not accepted: see [CONTRIBUTING.md](CONTRIBUTING.md). Who writes this project and how AI is used: [`docs/reference/authorship.md`](docs/reference/authorship.md). The LICENSE text is the only binding statement; this section is a summary.
+Commercial licences: mtkublin@gmail.com. Third-party parts (fonts, vendored libraries) keep their own licences, listed in the file [NOTICE](NOTICE). Outside pull requests are not accepted: see [CONTRIBUTING.md](CONTRIBUTING.md). Who writes this project and how AI is used: [`docs/reference/authorship.md`](docs/reference/authorship.md). The LICENSE text is the only binding statement; this section is a summary.
 
 ## Status
 
