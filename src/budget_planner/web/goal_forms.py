@@ -20,19 +20,24 @@ from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account, currency_error
 from budget_planner.domain.errors import NotFoundError, ValidationError
 from budget_planner.domain.goals import Goal, GoalAllocation, GoalKind
-from budget_planner.domain.money import format_major, format_money, parse_amount_minor
+from budget_planner.domain.money import (
+    format_major,
+    format_money,
+    parse_amount_minor,
+)
 from budget_planner.services import (
     accounts as accounts_service,
     goal_allocations as allocations_service,
     goal_views,
     goals as goals_service,
 )
+from budget_planner.web import goal_allocation_view as view
 from budget_planner.web.dialogs import dialog_response, invalid_dialog_response, saved_response
+from budget_planner.web.goal_allocation_view import Limits
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
 from budget_planner.web.paths import GOALS_PATH, GOALS_TAB_URL, RESTORE_SEGMENT
-from budget_planner.web.rendering import render_context
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
 GOAL_ARCHIVE = "fragments/dialogs/goal-archive.html"
@@ -40,7 +45,6 @@ GOAL_DELETE = "fragments/dialogs/goal-delete.html"
 GOAL_ALLOCATE = "fragments/dialogs/goal-allocate.html"
 GOAL_RELEASE = "fragments/dialogs/goal-release.html"
 ALLOCATION_EDIT = "fragments/dialogs/goal-allocation-edit.html"
-ALLOCATION_RESULT = "fragments/goals/allocation-result.html"
 
 
 @dataclass(frozen=True)
@@ -531,7 +535,7 @@ def first_reach_toast(
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
     return _success_toast(
-        message, action_url=f"{GOALS_PATH}/{goal_id}/allocate", action_label="allocate"
+        message, action_url=view.dialog_url(goal_id, release=False), action_label="allocate"
     )
 
 
@@ -544,6 +548,54 @@ def _goal_context(
     return {"detail": detail, "accounts": account_options(conn, user_id), "goal_id": goal_id}
 
 
+def _limits(
+    conn: sqlite3.Connection, user_id: int, detail: goal_views.GoalDetail, *, release: bool
+) -> Limits:
+    """Accounts the dialog offers with their limit: free to allocate, held to release."""
+    if not release:
+        options = account_options(conn, user_id)
+        return tuple((o.account, o.free_minor) for o in options if o.free_minor >= 0)
+    held = {share.account_id: share.amount for share in detail.breakdown if share.amount > 0}
+    return tuple((a, held[a.id]) for a in accounts_service.list_all(conn, user_id) if a.id in held)
+
+
+def _allocation_context(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    today: date,
+    settings: Settings,
+    *,
+    release: bool,
+    values: dict[str, str],
+    parsed: ParsedAllocation | None = None,
+) -> dict[str, object]:
+    """Context of ``goal-allocate.html`` / ``goal-release.html``: goal line, accounts, quick fix."""
+    detail = goal_views.goal_detail(conn, user_id, goal_id, today, settings)
+    if detail is None:
+        raise NotFoundError("goal", goal_id)
+    limits = _limits(conn, user_id, detail, release=release)
+    if release and parsed is None and not values.get("account_id") and len(limits) == 1:
+        values = {**values, "account_id": str(limits[0][0].id)}
+    quick = (
+        view.quick_fix(
+            detail,
+            limits,
+            account_id=parsed.account_id,
+            amount=parsed.amount,
+            op_date=parsed.values.get("op_date", ""),
+            release=release,
+        )
+        if parsed
+        else None
+    )
+    fields = view.dialog_fields(detail, limits, release=release, values=values, quick=quick)
+    line = view.result_line_for_values(
+        conn, user_id, goal_id, values, today=today, settings=settings, release=release
+    )
+    return {"detail": detail, "goal_id": goal_id, "line": line, **fields}
+
+
 def allocation_dialog(
     request: Request,
     conn: sqlite3.Connection,
@@ -554,11 +606,20 @@ def allocation_dialog(
     today: date,
     settings: Settings,
     account_id: str = "",
+    amount: str = "",
+    op_date: str = "",
 ) -> Response:
-    """Open the allocate or release dialog for an owned goal (``NotFoundError`` otherwise)."""
-    context = _goal_context(conn, user_id, goal_id, today, settings)
-    context["values"] = allocation_values(today, account_id)
-    context["errors"] = {}
+    """Open the allocate or release dialog for an owned goal (``NotFoundError`` otherwise).
+
+    ``amount`` and ``op_date`` prefill the form: the quick fix of an over-limit amount reopens
+    the dialog with the limit in them.
+    """
+    values = allocation_values(today, account_id, amount)
+    if op_date.strip() and parse_date(op_date.strip()) is not None:
+        values["op_date"] = op_date.strip()
+    context = _allocation_context(
+        conn, user_id, goal_id, today, settings, release=template == GOAL_RELEASE, values=values
+    )
     return dialog_response(request, template, context)
 
 
@@ -576,31 +637,24 @@ def allocate_or_release(
     settings: Settings,
 ) -> Response:
     """Save an allocate or release event, or answer 422 with the dialog and its errors."""
-    context = _goal_context(conn, user_id, goal_id, today, settings)
     parsed = parse_allocation_form(
         conn, user_id, account_id=account_id, amount=amount, op_date=op_date, today=today
     )
+    context = _allocation_context(
+        conn,
+        user_id,
+        goal_id,
+        today,
+        settings,
+        release=release,
+        values=parsed.values,
+        parsed=parsed,
+    )
     template = GOAL_RELEASE if release else GOAL_ALLOCATE
-    write_row = allocations_service.release if release else allocations_service.allocate
 
     def write() -> str:
-        account_ref, when = _ready(parsed)
-        row = write_row(
-            conn,
-            user_id,
-            goal_id,
-            account_ref,
-            parsed.amount,
-            op_date=when,
-            settings=settings,
-            today=today,
-        )
-        account = accounts_service.find_by_id(conn, user_id, row.account_id)
-        if account is None:
-            raise NotFoundError("account", row.account_id)
-        goal = goals_service.owned_goal(conn, user_id, goal_id)
-        return allocation_message(
-            release=release, amount=parsed.amount, account=account, goal_name=goal.name
+        return _write_event(
+            conn, user_id, goal_id, parsed, release=release, today=today, cfg=settings
         )
 
     before = goals_service.owned_goal(conn, user_id, goal_id)
@@ -611,6 +665,31 @@ def allocate_or_release(
         parsed=parsed,
         write=write,
         toast=lambda: None if release else first_reach_toast(conn, user_id, before),
+    )
+
+
+def _write_event(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int,
+    parsed: ParsedAllocation,
+    *,
+    release: bool,
+    today: date,
+    cfg: Settings,
+) -> str:
+    """Write the parsed allocate or release event; returns the success message."""
+    write_row = allocations_service.release if release else allocations_service.allocate
+    account_ref, when = _ready(parsed)
+    row = write_row(
+        conn, user_id, goal_id, account_ref, parsed.amount, op_date=when, settings=cfg, today=today
+    )
+    account = accounts_service.find_by_id(conn, user_id, row.account_id)
+    if account is None:
+        raise NotFoundError("account", row.account_id)
+    goal = goals_service.owned_goal(conn, user_id, goal_id)
+    return allocation_message(
+        release=release, amount=parsed.amount, account=account, goal_name=goal.name
     )
 
 
@@ -701,33 +780,6 @@ def delete_allocation_response(
     )
     message, toast = deleted_allocation_toast(conn, user_id, row)
     return saved_goal_response(request, message, toast=toast)
-
-
-def preview_response(
-    request: Request,
-    conn: sqlite3.Connection,
-    user_id: int,
-    goal_id: int,
-    *,
-    account_id: str,
-    amount: str,
-    today: date,
-    settings: Settings,
-) -> Response:
-    """The live result line for the allocate dialog; empty values until both inputs parse."""
-    preview = None
-    parsed_id = parse_int(account_id.strip(), minimum=1)
-    account = accounts_service.find_by_id(conn, user_id, parsed_id) if parsed_id else None
-    if parsed_id is not None and account is None:
-        raise NotFoundError("account", parsed_id)
-    minor = parse_amount_minor(amount, account.currency) if account else None
-    if account is not None and minor:
-        preview = allocations_service.preview_allocation(
-            conn, user_id, goal_id, account.id, minor, settings=settings, today=today
-        )
-    else:
-        goals_service.owned_goal(conn, user_id, goal_id)
-    return render_context(request, ALLOCATION_RESULT, {"preview": preview})
 
 
 def restore_allocation_response(

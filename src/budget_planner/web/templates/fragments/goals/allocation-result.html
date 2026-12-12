@@ -1,0 +1,5 @@
+{# fragment: goals/allocation-result (T-GS06f). The live result line of the allocate dialog, swapped into
+   #allocation-result; the unit of the amount label is updated out of band.
+   Context: line (web.goal_forms.ResultLine or none), unit (currency of the chosen account or empty). #}
+{% include "fragments/goals/allocation-line.html" %}
+<span id="allocation-unit" hx-swap-oob="true">{% if unit %} · {{ unit }}{% endif %}</span>

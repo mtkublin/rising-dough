@@ -1,0 +1,101 @@
+{# fragment: dialogs/goal-allocate (T-GS06f, ADR-0107; handoff goals-starter pages/goals/allocate, allocate--error, allocate--eur, release, release--error)
+   The allocate dialog; goal-release.html includes this file with `release` true in the context (the two boards differ in copy only).
+   Context (web.goal_forms._allocation_context): goal_id, goal_label ("name · progress of target"), title, action, preview_url (the live line route),
+   choices (account options: id, label with the free or held figure, currency, selected), unit (currency of the chosen
+   account), values (account_id, amount, op_date strings), errors (field -> message), quick (the quick fix: label, url; an
+   amount above the limit), release (true for goal-release.html), verb, field_count / field_errors (422).
+   The account select and the amount input fetch the live result line from GET /goals/<id>/allocate (fragments/goals/
+   allocation-result.html, which also updates the unit in the amount label out of band). An over-limit save is a 422 with the
+   error and the quick fix link (the submit stays enabled; the server re-validates). No arithmetic: every figure is a string from the service. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-goal-" ~ verb,
+  title,
+  action=action,
+  hx_post=action,
+  form_id="allocation-form",
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(()),
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ " ~ verb ~ " ]"}]
+) %}
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+  <div class="rd-gfield">
+    <label class="rd-gfield__label" for="field-goal">goal</label>
+    <span class="rd-gfield__control">
+      <select id="field-goal"
+              disabled
+              title="{{ goal_label }}"
+              aria-label="goal: {{ goal_label }}">
+        <option>{{ goal_label }}</option>
+      </select>
+    </span>
+  </div>
+  <div class="rd-gfield{% if errors.account|default(none) %} rd-gfield--invalid{% endif %}">
+    <label class="rd-gfield__label"
+           for="field-account">{{ "back to account" if release|default(false) else "from account" }}</label>
+    <span class="rd-gfield__control">
+      <select id="field-account"
+              name="account_id"
+              required
+              hx-get="{{ preview_url }}"
+              hx-trigger="change"
+              hx-include="#field-amount"
+              hx-target="#allocation-result"
+              hx-swap="innerHTML"
+              {% if errors.account|default(none) %}aria-invalid="true" aria-describedby="field-account-error"{% endif %}>
+        <option value="">choose an account</option>
+        {% for c in choices %}
+          <option value="{{ c.id }}"{% if c.selected %} selected{% endif %}>{{ c.label }}</option>
+        {% endfor %}
+      </select>
+    </span>
+    {% if errors.account|default(none) %}<p class="rd-gfield__error"
+   id="field-account-error">▲ {{ errors.account }}.</p>{% endif %}
+  </div>
+  <div class="rd-gfields">
+    <div class="rd-gfield rd-gfield__right{% if errors.amount|default(none) %} rd-gfield--invalid{% endif %}">
+      <label class="rd-gfield__label"
+             for="field-amount">amount<span id="allocation-unit">{% if unit %} · {{ unit }}{% endif %}</span></label>
+      <span class="rd-gfield__control">
+        <input id="field-amount"
+               name="amount"
+               type="text"
+               inputmode="decimal"
+               autocomplete="off"
+               value="{{ values.amount|default('') }}"
+               required
+               hx-get="{{ preview_url }}"
+               hx-trigger="input changed delay:300ms"
+               hx-include="#field-account"
+               hx-target="#allocation-result"
+               hx-swap="innerHTML"
+               {% if errors.amount|default(none) %}aria-invalid="true" aria-describedby="field-amount-error"{% endif %}>
+      </span>
+      {% if errors.amount|default(none) %}<p class="rd-gfield__error"
+   id="field-amount-error">▲ {{ errors.amount }}.</p>{% endif %}
+    </div>
+    <div class="rd-gfield{% if errors.op_date|default(none) %} rd-gfield--invalid{% endif %}">
+      <label class="rd-gfield__label" for="field-op_date">date</label>
+      <span class="rd-gfield__control">
+        <input id="field-op_date"
+               name="op_date"
+               type="date"
+               autocomplete="off"
+               value="{{ values.op_date|default('') }}"
+               {% if errors.op_date|default(none) %}aria-invalid="true" aria-describedby="field-op_date-error"{% endif %}>
+      </span>
+      {% if errors.op_date|default(none) %}<p class="rd-gfield__error"
+   id="field-op_date-error">▲ {{ errors.op_date }}.</p>{% endif %}
+    </div>
+  </div>
+  {% if quick|default(none) %}
+    <div class="rd-actions">
+      <button type="button"
+              class="rd-btn"
+              hx-get="{{ quick.url }}"
+              hx-target="#modal-root"
+              hx-swap="innerHTML">{{ quick.label }}</button>
+    </div>
+  {% endif %}
+  <p class="rd-body" id="allocation-result" aria-live="polite">{% include "fragments/goals/allocation-line.html" %}</p>
+{% endcall %}
