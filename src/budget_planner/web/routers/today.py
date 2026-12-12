@@ -20,10 +20,9 @@ from budget_planner.services import (
     accounts as accounts_service,
     fortune as fortune_service,
     fx as fx_service,
-    pay_periods,
 )
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import entry_forms, form_responses, today_data, view_models
+from budget_planner.web import entry_forms, form_responses, today_data
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.auth_deps import rate_limit_now
 from budget_planner.web.deps import (
@@ -63,18 +62,11 @@ def today(
     # Fiscal cycle anchors the landing month so the hero never pulls a
     # future-cycle budget while spent is still on the previous paycheck
     # (ADR-0064).
-    year, month = pay_periods.fiscal_month_for(conn, user_id, today_d)
     base_ccy, tz = settings.base_currency, settings.display_timezone
     converter = fx_service.converter_for(conn, settings, today_d)
     account_rows, _ = today_data.collect_account_rows(conn, user_id, converter)
     fortune = fortune_service.compute_fortune(conn, user_id, converter, skip_unconvertible=True)
-    summary = today_data.budget_summary(
-        conn, user_id, year=year, month=month, today=today_d, settings=settings
-    )
-    pace = today_data.pace_tag(
-        summary.totals.spent_minor, summary.totals.budgeted_minor, today_d, year, month
-    )
-    budget = view_models.budget_view(summary, today_d)
+    budget, pace = today_data.budget_and_pace(conn, user_id, today_d, settings)
     afford_state = today_data.afford_state(
         conn, user_id, today_d, amount, base_currency=base_ccy, display_timezone=tz
     )
@@ -89,6 +81,7 @@ def today(
         "pages/today/index.html",
         nav_current="today",
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
+        goals=today_data.today_goals_view(conn, user_id, today_d, settings),
         afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,

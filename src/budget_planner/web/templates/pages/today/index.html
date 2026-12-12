@@ -50,7 +50,7 @@
       <p class="rd-figure-row">
         <span class="rd-figure">{{ view.net_total }}</span><span class="rd-caption">{{ base_ccy }}</span>
       </p>
-      <p class="rd-today__nw-note">assets {{ view.net_assets }} · liabilities {{ view.net_liabilities }}</p>
+      <p class="rd-today__nw-note">assets {{ view.net_assets }} · liabilities {{ view.net_liabilities }}{% if goals.set_aside %} · <span id="today-set-aside">{{ goals.set_aside }}</span>{% endif %}</p>
       <p class="rd-today__links">
         <a class="rd-link"
            href="/accounts">{{ view.accounts_link }}</a><a class="rd-link"
@@ -58,6 +58,7 @@
       </p>
     </div>
   </section>
+  {% include "fragments/today/goals-card.html" %}
   <section class="rd-panel-section rd-upcoming"
            id="upcoming"
            data-skeleton-busy
