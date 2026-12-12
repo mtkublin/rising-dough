@@ -24,6 +24,10 @@
   /* savings progress bar */
   --bar-save: #ff5a1f;
 
+  /* dialogs and menus: the canvas scrim colour and the dashed rule of the colour preview */
+  --goal-backdrop: #3a3530;
+  --goal-rule-strong: #d9cfc3;
+
   /* goal colour presets (same hue in both themes; the edge and tint follow the theme in goals.css) */
   --goal-teal: #14b8a6;
   --goal-peach: #fdba74;
@@ -62,6 +66,8 @@
     --shelf-leg: #2a2a26;
     --shelf-ink: #0d0d0b;
     --bar-save: #d7ff5c;
+    --goal-backdrop: #050504;
+    --goal-rule-strong: #3a3a34;
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
     --goal-tint-mix: 20%;
@@ -83,6 +89,8 @@
   --shelf-leg: #2a2a26;
   --shelf-ink: #0d0d0b;
   --bar-save: #d7ff5c;
+  --goal-backdrop: #050504;
+  --goal-rule-strong: #3a3a34;
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
   --goal-tint-mix: 20%;

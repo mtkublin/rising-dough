@@ -4,8 +4,9 @@ Static HTML and CSS for Plan › goals, goal detail and the bakery shelf. It ext
 `../rising-dough-frontend/` and links its `static/` by relative path; it copies none of it. Open **`index.html`**
 from disk (theme switch: system · light · dark); **`components.html`** shows the new pieces.
 
-This is the first slice (T-GS32, #314) of the package. The goal dialogs and accounts (T-GS33) and Today, the starter
-and settings (T-GS34) extend `handoff.toml` and `static/` in later slices.
+This is the second slice (T-GS33, #315) of the package, on top of the goals list and detail (T-GS32, #314): the goal
+dialogs, the row menus, the allocation edit pages and the accounts pages. Today, the starter and settings (T-GS34)
+extend `handoff.toml` and `static/` in a later slice.
 
 ## Source
 - Canvas: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg (*Rising Dough · Goals & Starter*, live version `1797017673-084f`; R1 = goals, R2 = starter; agreed with the operator 2026-11-19, T-GS30 boards 2026-12-11).
@@ -19,6 +20,14 @@ and settings (T-GS34) extend `handoff.toml` and `static/` in later slices.
 - **Art is inline SVG** with no `fill` attribute: the badge cells take `--starter-*` and the loaf cells take the goal colour (`--cat` from `data-goal-color`) through CSS classes.
 - Example figures are the canvas's, page by page (hero 25,000.00 = 14,500.00 + 9,300.00 + 1,200.00 = 25,000.00; net worth 71,400.00).
 
+- **Slice 2 (T-GS33), 19 new pages, 82 new `[[board]]` rows (1440, 390 and, for `goals/new`, `goals/allocate` and `accounts/accounts`, 320; light and dark):**
+  - dialogs over the goal pages: `goals/new`, `new--errors`, `edit`, `allocate` (account list open), `allocate--error`, `allocate--eur`, `release`, `release--error`, `archive--reached`, `archive--open`, `delete`, `allocation-edit`, `allocation-edit--error`;
+  - menus and a toast: `goals/list--menu`, `list--archived-menu`, `detail--history-menu`, `detail--allocation-deleted` (undo toast);
+  - `accounts/accounts` (allocated and free columns) and `accounts/accounts--over-allocated` (notice, flagged row).
+- **A dialog is a page.** The trigger on the goal pages links to the dialog page; `cancel`, the x, `keep it` and the primary go back to the goal page or on to the page the canvas names. The page behind a dialog is the goal page dimmed to 35 % (the delete confirm sits over the undimmed list, like the canvas). Below 768 px a dialog is a bottom sheet and a row menu an action sheet with a scrim; the markup is the same.
+- **Wiring.** The Vacation row menu on `goals/list`, the Road bike row on `list--many` and the 14 NOV history row on `detail--envelope` open the drawn menus; the other row menus stay inert samples (the canvas draws one menu per list). `static/js/goals.js` is a stand-in for the server (delete it when the templates are wired): the quick fix fills the permitted amount and enables the primary; typing above it brings the `▲` line back and disables the primary; the new goal's primary goes to `new--errors` when the name is empty; account options, colour swatches and the default colour toggle.
+- **New CSS** in `static/css/goals.css`: `rd-goverlay`, `rd-gdialog*`, `rd-gfield*`, `rd-gfields`, `rd-gfieldset*`, `rd-gchoice*`, `rd-glistbox`, `rd-goption`, `rd-gcolour*`, `rd-gswatch*`, `rd-gmenu*`, `rd-gsheet-scrim`, `rd-gacct*`, `rd-gnotice`, `rd-gpanel-top`, `rd-gspark`, `rd-gover*`, `rd-btn--ink`, the stage (`rd-gstage`, `rd-gbackdrop`); all on `components.html`. **New tokens** (`tokens.css`): `--goal-backdrop` (the canvas scrim colour) and `--goal-rule-strong` (dashed colour preview rule).
+
 ## Deviations
 Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widens a parity tolerance (0.11 %, operator approval 2026-12-11); the rest stay at 0.1 %.
 
@@ -30,9 +39,15 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widen
 6. **Toast:** the loaf-baked toast is `rd-gtoast` (ink pill with an outlined action, canvas design); the base `rd-toast` has a filled action pill. It is `position: fixed`, centred, 24 px (88 px on phone) above the bottom edge.
 7. **Starter badge is a still.** The header badge draws Levi's `rising` still; the idle loops and the other states are T-GS34.
 
+8. **Dialog, menu and accounts classes are `rd-g*`** (T-GS33). The canvas names (`rd-overlay`, `rd-dialog`, `rd-field`, `rd-menu`, `rd-acct`, `rd-swatch` and so on) are taken by the base with other sizes, so the canvas CSS is ported under new names instead of reusing the base components. The T-GS30 spec names the base `rd-menu`; the base menu is 1 px taller per row than the canvas piece, which the strict parity rules out. No visual change.
+9. **Two new tokens**, `--goal-backdrop` (#3a3530 light, #050504 dark) and `--goal-rule-strong`: the canvas scrim and dashed preview rule are not the base `--color-scrim` or `--color-annotation`. The spec lists no token for them.
+10. **Dialog states are pages and the server is a stand-in** (`static/js/goals.js`): see What changed. Where the canvas draws a link the page links; the error pages (`new--errors`, `allocate--error`, `release--error`, `allocation-edit--error`) are also reached from `index.html`.
+11. **Browser defaults the canvas keeps.** The placeholder colour is the browser's (`revert`), the disabled primary is the canvas's plain outlined text, and on the phone sheet the glyphs the vendored font lacks (`≈`) take the system font in the canvas (the stack `"Geist Mono", Menlo, …`; no effect off macOS). Pages: `goals/allocate--eur`, `allocation-edit`.
+12. **Account pages are named `accounts/accounts` and `accounts/accounts--over-allocated`** (task #315); the spec table said `allocated` and `over-allocated` and is updated.
+13. **`goals/list--archived-menu` at 390 px compares the 390 px frame** (region [0, 0, 390, 3528]): the canvas board overflows its root to 402 px, like `plan-goals-many.p390` (deviation 4, same cause). The page itself does not scroll sideways. The region is the only change: the board passes the strict 0.1 % and 52 px limits, no tolerance is widened.
+
 ## Not in this package
-- **Dialogs and menus (T-GS33):** new, edit, allocate, release, archive and delete dialogs, the goal-row and history-row menus (`list--menu`, `detail--history-menu`) and the allocation edit pages. The controls that open them are drawn and carry `data-handoff-inert` with the slice; the reorder handles are inert too (no drag state is drawn).
-- **Accounts allocated and over-allocated (T-GS33):** the links from `list--many` and `detail--no-deadline` to those pages are inert until the pages exist.
+- **Row menus for the other goals and history rows:** the canvas draws one menu per list; the other row menus are inert samples. The reorder handles are inert too (no drag state is drawn). `bring back` and its toast (`Road bike is back`) and the delete toast are described in the T-GS30 spec but have no board.
 - **Today, starter card, drawer, welcome, milestone toast, preferences (T-GS34):** the badge in the header is inert until the Levi drawer exists; Levi motion (MOTION-SPEC) and the reduced-motion stills are T-GS34.
 - **Reference boards and the starter directions board (T-GS35).**
 - **320 px boards of the other stems:** only `plan-goals` and `goal-laptop` have 320 boards in this slice; the other pages use their 390 board at 320 and do not scroll sideways.
