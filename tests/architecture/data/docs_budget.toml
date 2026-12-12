@@ -164,4 +164,4 @@ T-MT79 = { words = 78, reason = "orchestration.md merge-conflict note for the pe
 # 2026-12-12 T-LC02: +355 words (measured 67908), docs/reference/authorship.md (human authorship record, #633)
 # 2026-12-12 T-LC06: +49 words (measured 67957), G36 row in guards.md
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
-searchable_docs_words = 67967
+T-SYNC2 = { words = 446, reason = "licensing docs from main (#667) merged into feat/starter" }
