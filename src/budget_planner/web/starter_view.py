@@ -25,6 +25,7 @@ from budget_planner.services.starter import (
     FeedItem,
     MilestoneRow,
     StarterOverview,
+    ViewSettings,
 )
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.htmx import Event, toast_payload, trigger
@@ -42,11 +43,26 @@ def parse_checkin_day(value: str | None) -> date:
 
 
 def control_response(
-    request: Request, control: CheckinControl, *, mutated: bool, focus: str = ""
+    request: Request,
+    control: CheckinControl,
+    *,
+    mutated: bool,
+    focus: str = "",
+    card: TodayCard | None = None,
 ) -> HTMLResponse:
-    """The check-in control fragment; a mutation also sends ``starter-changed`` (never a toast)."""
+    """The check-in control fragment; a mutation also sends ``starter-changed`` (never a toast).
+
+    ``card`` (the Today card as stored now, ``None`` while hidden) rides along out of band: the
+    state label and line refresh without a second request.
+    """
     response = render(
-        request, "fragments/starter/checkin-control.html", control=control, focus=focus, oob=True
+        request,
+        "fragments/starter/checkin-control.html",
+        control=control,
+        focus=focus,
+        oob=True,
+        starter=card,
+        dormant=card is not None and card.state == StarterState.DORMANT.value,
     )
     if mutated:
         trigger(response, Event.STARTER_CHANGED)
@@ -259,6 +275,14 @@ def _last_fed(feeds: tuple[FeedItem, ...], today: date) -> str:
     key, day = live[0]
     when = _feed_when(DrawerFeed(key, day, (today - day).days))
     return f"Last fed: {_LAST_FED[key]}, {when}."
+
+
+def fresh_card(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> TodayCard | None:
+    """The card after a mutation: a new view (the request's memo predates the write)."""
+    overview = starter_svc.overview(conn, user_id, clock.utc_now(), settings)
+    return today_card(overview, conn, user_id, today)
 
 
 def today_card(

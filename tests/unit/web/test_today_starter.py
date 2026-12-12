@@ -203,3 +203,17 @@ def test_a_day_logged_in_the_ledger_is_covered_with_the_logged_line_and_no_undo(
     assert _html.exists(html, starter.checked_in)
     assert not _html.exists(html, starter.undo)
     assert "Logged, Levi's fed." in _html.text_of(html, CARD)
+
+
+def test_a_check_in_response_refreshes_the_card_out_of_band(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, _migrated: Settings
+) -> None:
+    _force_state(monkeypatch, StarterState.DORMANT)
+    day = _today(_migrated).isoformat()
+    r = client.post("/starter/checkins", data={"day": day}, headers=HX)
+    for ident in ("starter-art", "starter-label", "starter-line"):
+        assert _html.exists(r.text, by_id(ident))
+    assert _html.resolve_one(r.text, by_id("starter-label")).get("hx-swap-oob") == "true"
+    assert _html.text_of(r.text, by_id("starter-label")) == "○ dormant"
+    assert "Levi's napping." in _html.text_of(r.text, by_id("starter-line"))
+    assert _html.exists(r.text, role("img", "Levi the starter, dormant", exact=True))

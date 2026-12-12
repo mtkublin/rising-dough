@@ -6,27 +6,18 @@
 {% if starter %}
   <section class="rd-panel-section rd-levi-card" aria-labelledby="levi-title">
     <div class="rd-levi">
-      <div class="rd-starter rd-starter--compact"
-           data-state="{{ starter.state }}"
-           role="img"
-           aria-label="{{ starter.name }} the starter, {{ starter.state }}">
-        {% include "fragments/starter/art-" ~ starter.state ~ ".html" %}
-      </div>
+      {% include "fragments/today/starter-art.html" %}
       <div class="rd-levi__text">
         <div class="rd-levi__head">
           <h2 class="rd-title" id="levi-title">{{ starter.name }}</h2>
-          <span class="rd-levi__state">{{ starter.label }}</span>
+          {% include "fragments/today/starter-label.html" %}
           <a class="rd-link"
              href="/starter"
              hx-get="/starter"
              hx-target="#modal-root"
              hx-swap="innerHTML">open →</a>
         </div>
-        <p class="rd-body">
-          {{ starter.line }}
-          {% if starter.wake_hint %}<span class="rd-muted">{{ starter.wake_hint }}</span>{% endif %}
-          {% if starter.last_fed and not starter.control.today_covered %}<span class="rd-muted">{{ starter.last_fed }}</span>{% endif %}
-        </p>
+        {% include "fragments/today/starter-line.html" %}
         <div class="u-visually-hidden" id="starter-live" aria-live="polite"></div>
         {% include "fragments/starter/checkin-control.html" %}
       </div>

@@ -17,6 +17,7 @@ CLASSES = ("rd-starter--card", "rd-starter--compact")
 # fragment (relative to templates/) -> pages that include it, resolved by hand
 FRAGMENT_HOSTS: dict[str, tuple[str, ...]] = {
     "fragments/today/starter-card.html": ("pages/today/index.html",),
+    "fragments/today/starter-art.html": ("pages/today/index.html",),
 }
 
 

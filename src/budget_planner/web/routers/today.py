@@ -87,6 +87,7 @@ def today(
         goals=today_data.today_goals_view(conn, user_id, today_d, settings),
         starter=card,
         control=card.control if card is not None else None,
+        dormant=card is not None and card.state == "dormant",
         afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,

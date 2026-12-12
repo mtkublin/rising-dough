@@ -1,0 +1,10 @@
+{# fragments/today/starter-art.html: the Levi card's art, named by its state (T-GS17).
+   Context: starter (TodayCard), oob (true in a check-in response: swaps out of band so the art follows the state). #}
+<div class="rd-starter rd-starter--compact"
+     id="starter-art"
+     {% if oob|default(false) %}hx-swap-oob="true"{% endif %}
+     data-state="{{ starter.state }}"
+     role="img"
+     aria-label="{{ starter.name }} the starter, {{ starter.state }}">
+  {% include "fragments/starter/art-" ~ starter.state ~ ".html" %}
+</div>

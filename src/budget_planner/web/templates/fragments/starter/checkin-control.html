@@ -20,7 +20,7 @@
     {% endif %}
   {% else %}
     <button type="button"
-            class="rd-btn"
+            class="rd-btn{% if dormant|default(false) %} rd-btn--primary{% endif %}"
             name="day"
             value="{{ control.today|date_fmt }}"
             hx-post="/starter/checkins"
@@ -48,4 +48,9 @@
        aria-live="polite">
     {%- if control.today_covered %}Today's covered.{% elif control.earlier %}{{ control.earlier_weekday|capitalize }}'s covered.{% else %}Check-in undone.{% endif -%}
   </div>
+{% endif %}
+{% if oob|default(false) and starter|default(none) %}
+  {% include "fragments/today/starter-art.html" %}
+  {% include "fragments/today/starter-label.html" %}
+  {% include "fragments/today/starter-line.html" %}
 {% endif %}
