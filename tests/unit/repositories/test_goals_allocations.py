@@ -296,3 +296,37 @@ def test_restore_of_another_users_row_is_a_lookup_error(
     with pytest.raises(LookupError):
         goal_allocations.restore(conn, USER_B, row.id)
     assert goal_allocations.sums_by_goal_account(conn, USER_A) == {}
+
+
+@pytest.mark.usefixtures("two_users")
+def test_sums_with_goal_names_exact_values_and_isolation(
+    conn: sqlite3.Connection, acct_a: int
+) -> None:
+    trip = goals.insert_goal(conn, USER_A, _new_goal("Trip"))
+    gone = goals.insert_goal(conn, USER_A, _new_goal("Gone", sort_order=1))
+    acct_b = accounts.create(conn, USER_B, NewAccount(name="Theirs", currency="PLN")).id
+    theirs = goals.insert_goal(conn, USER_B, _new_goal("Secret"))
+
+    def hold(user: int, goal_id: int, account_id: int, amount: int) -> None:
+        goal_allocations.insert(
+            conn,
+            user,
+            NewGoalAllocation(
+                goal_id=goal_id, account_id=account_id, op_date=date(2026, 2, 1), amount=amount
+            ),
+        )
+
+    hold(USER_A, trip.id, acct_a, 500_000)
+    hold(USER_A, trip.id, acct_a, -50_000)
+    hold(USER_A, gone.id, acct_a, 70_000)
+    hold(USER_B, theirs.id, acct_b, 9_000)
+    goals.soft_delete_goal(conn, USER_A, gone.id)
+
+    rows = goal_allocations.sums_with_goal_names(conn, USER_A)
+
+    assert sorted(rows) == sorted(
+        [(trip.id, "Trip", acct_a, 450_000), (gone.id, None, acct_a, 70_000)]
+    )
+    assert goal_allocations.sums_with_goal_names(conn, USER_B) == [
+        (theirs.id, "Secret", acct_b, 9_000)
+    ]

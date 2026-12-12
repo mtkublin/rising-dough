@@ -31,7 +31,7 @@ from budget_planner.web.dialogs import dialog_response, invalid_dialog_response,
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.params import parse_date, parse_int
-from budget_planner.web.paths import RESTORE_SEGMENT
+from budget_planner.web.paths import GOALS_PATH, RESTORE_SEGMENT
 from budget_planner.web.rendering import render_context
 
 GOAL_FORM = "fragments/dialogs/goal-form.html"
@@ -166,7 +166,7 @@ def dialog_context(
         "goal": goal,
         "values": values,
         "title": f"edit \u00b7 {goal.name}" if goal else "new goal",
-        "action": f"/goals/{goal_id}" if goal else "/goals",
+        "action": f"{GOALS_PATH}/{goal_id}" if goal else GOALS_PATH,
         "net_worth": values.get("kind") == str(GoalKind.NET_WORTH),
         "kind_locked": goal is not None and goals_service.has_allocations(conn, user_id, goal.id),
         "net_worth_today": format_major(now, base, grouped=True) if now is not None else "",
@@ -501,13 +501,15 @@ def deleted_allocation_toast(
     money = format_money(abs(allocation.amount), ccy) if account else ""
     message = f"{kind} deleted \u00b7 {sign}{money}, {name}."
     return message, _success_toast(
-        message, undo_url=f"/goals/allocations/{allocation.id}/{RESTORE_SEGMENT}"
+        message, undo_url=f"{GOALS_PATH}/allocations/{allocation.id}/{RESTORE_SEGMENT}"
     )
 
 
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
-    return _success_toast(message, action_url=f"/goals/{goal_id}/allocate", action_label="allocate")
+    return _success_toast(
+        message, action_url=f"{GOALS_PATH}/{goal_id}/allocate", action_label="allocate"
+    )
 
 
 def _goal_context(

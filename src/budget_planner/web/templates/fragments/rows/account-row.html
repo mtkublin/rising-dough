@@ -1,5 +1,5 @@
 {# fragment: rows/account-row (one account in the accounts table, credit-limit line included)
-   Inputs: row (accounts_view.AccountRow). The row menu is the shared menus/row-menu fragment;
+   Inputs: row (accounts_view.AccountRow; row.aside is the set-aside cell, None without allocations). The row menu is the shared menus/row-menu fragment;
    its items open the account dialogs in #modal-root (T-UR08b). #}
 <tr class="rd-row rd-row--account" id="account-{{ row.id }}">
   <td class="rd-row__desc">
@@ -25,6 +25,21 @@
     <span class="rd-amount{% if row.negative %} rd-amount--negative{% endif %}">{{ row.balance_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
     {%- if row.after_text %}<span class="rd-amount__note">→ {{ row.after_text }} after planned</span>{% endif %}
   </td>
+  {% if row.aside %}
+    <td class="rd-account__aside" id="account-{{ row.id }}-aside">
+      <span class="rd-gacct__aside">
+        {%- if not row.aside.held %}
+          <span class="rd-muted">{{ row.aside.blank }}</span>
+        {%- elif row.aside.over_text %}
+          <span class="rd-gover-text">{{ row.aside.over_text }}</span>
+          <span class="rd-muted">{{ row.aside.allocated_text }} allocated · {% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
+        {%- else %}
+          <span>{{ row.aside.allocated_text }} allocated <span class="rd-muted">· {{ row.aside.free_text }} free</span></span>
+          <span class="rd-muted">{% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
+        {%- endif %}
+      </span>
+    </td>
+  {% endif %}
   <td class="rd-account__reconcile">
     <a class="rd-btn rd-btn--quiet rd-btn--sm rd-link"
        href="/accounts/{{ row.id }}/reconcile"
