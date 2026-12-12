@@ -33,4 +33,13 @@ Run on all 5 routes x 3 viewports x 2 themes: 0 serious, 0 critical. One moderat
 `a11y-perf.yml` dispatched on `feat/goals` (run 48941079280, advisory job, 3 runs per URL, median-run, 13 URLs, 39 runs). Budgets of §10.2 (`tests/perf/lighthouserc.json`): LCP <= 2500 ms, CLS <= 0.1, TBT <= 200 ms, script <= 307200 B, stylesheet <= 51200 B. `/today` and `/plan?tab=goals` raised no assertion failure, so every budget is met on both (lhci prints values only for failures). The run's only failure is `/settings/security` LCP 2506.79 ms against 2500, not a goals surface and 7 ms over.
 
 ## UI review
-(left for the ui-reviewer)
+LAYERS design-system=on: base-ui=on handoff=none (check-ui vs feat/goals); goals handoff docs/design/goals-starter/ used as the reference
+CHECK-UI: PASS
+ROUTES: /today[goals card, afford 2,000 and 20,000 dip line], /plan?tab=goals[list, shelf, archived], /goals/1[envelope, history], /goals/3[net worth], /accounts[set-aside column], dialogs new, edit, allocate, release, archive, delete, allocation edit x 1440/1024/375 x light/dark (dialogs 1440/375), scratch copy of data/demo.sqlite; 58 runs, 0 hscroll, overflow, dup ids, console errors, request failures
+Cross-surface figures agree: set aside 25,000.00 on Today, Plan and Accounts (13,800 + 10,000 + 1,200 by account; 14,500 + 9,300 + 1,200 by goal); net worth 34,439.69 everywhere; 72% / 116% reached / 34% behind on Today, Plan and detail; "1,454.91 more a month" on Plan and the net-worth detail; allocation edit "12,453.04 free with this row" = Savings balance. History has one region landmark (fc6b7dd7). Dark mode legible on every surface.
+FINDINGS: none
+SUGGESTIONS:
+  - Today card says "→ jan 2027" where Plan and the detail say "about jan 2027" (estimate qualifier dropped).
+  - /goals/1 at 375: held-in Total and IN PLN scroll out of view (as the handoff); the total could wrap below.
+  - Allocate/release goal select truncates "14,500.00 …" at 375.
+VERDICT: PASS
