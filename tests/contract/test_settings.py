@@ -12,7 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
+from budget_planner.services import preferences as svc
 from tests.auth_support import issue_session
+from tests.contract._audit import audit_count
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX, make_category
 from tests.ui_map import _html, settings as ui
@@ -256,3 +258,58 @@ def test_settings_landmarks_have_unique_names(admin_client: TestClient, path: st
     names = [_html.accessible_name(el) for el in _html.resolve(r.text, ui.any_region)]
     assert len(names) >= 2
     assert len(names) == len(set(names)), names
+
+
+# --- POST /settings/preferences/starter (S1.9) -----------------------------
+
+STARTER_URL = "/settings/preferences/starter"
+
+
+def _pref_rows(db: sqlite3.Connection, user_id: int) -> dict[str, str]:
+    rows = db.execute(
+        "SELECT key, value FROM user_preferences WHERE user_id = ? AND key LIKE '%starter%'",
+        (user_id,),
+    ).fetchall()
+    return {r["key"]: r["value"] for r in rows}
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_preferences_default_then_saved_with_audit(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert svc.get_show_starter(db, 1) is True
+    assert svc.get_starter_name(db, 1) == "Levi"
+    r = client.post(STARTER_URL, data={"starter_name": "  Bubbles  "})
+    assert r.status_code == 200
+    assert _pref_rows(db, 1) == {"show_starter": "false", "starter_name": "Bubbles"}
+    assert svc.get_show_starter(db, 1) is False
+    assert svc.get_starter_name(db, 1) == "Bubbles"
+    assert audit_count(db, "user_preference", "create") == 2
+    r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": "Z"})
+    assert r.status_code == 200
+    assert _pref_rows(db, 1) == {"show_starter": "true", "starter_name": "Z"}
+    assert audit_count(db, "user_preference", "update") == 2
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 25])
+@covers("POST /settings/preferences/starter")
+def test_starter_name_invalid_is_422_and_stores_nothing(
+    client: TestClient, db: sqlite3.Connection, name: str
+) -> None:
+    r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": name})
+    assert r.status_code == 422
+    assert r.text == "starter_name: starter name must be 1-24 characters"
+    assert _pref_rows(db, 1) == {}
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_name_24_chars_ok_and_other_user_unaffected(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other') ON CONFLICT(id) DO NOTHING")
+    db.commit()
+    assert client.post(STARTER_URL, data={"starter_name": "n" * 24}).status_code == 200
+    assert _pref_rows(db, 1)["starter_name"] == "n" * 24
+    assert _pref_rows(db, 2) == {}
+    assert svc.get_starter_name(db, 2) == "Levi"
+    assert svc.get_show_starter(db, 2) is True
