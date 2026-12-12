@@ -292,3 +292,10 @@ def test_chart_bars_are_fixed_pills_with_a_base_cap() -> None:
         ("120.000", "48.000", "24.000", "248.000", "12.000"),
     ]
     assert chart.note_x == "118.000"
+
+
+def test_allocation_history_is_one_landmark_not_two(client: TestClient, seeded: _Seed) -> None:
+    """axe landmark-unique: the section and its scroll region both named "Allocation history"."""
+    html = _page(client, seeded.ids["vacation"])
+    assert _html.count(html, ui.history) == 1
+    assert _html.count(html, ui.history_heading) == 1

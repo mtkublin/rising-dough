@@ -668,7 +668,7 @@ Two features in two releases: savings goals first (useful on their own), then a 
 
 ### 12.1 Savings goals (release 1, ADR-0124)
 
-**Status: not built.** `rg -i 'goal_allocations|starter' src` finds nothing; §12 is the specification for the post-redesign packages (ADR-0134 §7).
+**Status: built (goals release, v3.7.0)**, G1.1-G1.13 (bakery shelf included). The sourdough starter (§12.2) is not built.
 
 - **G1.1** Two goal kinds, strictly per user (no shared or household goals): **envelope** (progress = Σ live allocations converted to the goal currency) and **net worth** (progress = `services.fortune.compute_fortune(...).net_base` converted to the goal currency). Table `goals(id, user_id, kind, name, target_amount, currency, deadline NULL, color NULL, note NULL, sort_order, first_reached_at NULL, archived_at NULL, created_at, updated_at, deleted_at)`: currency (default base; immutable), colour from the category presets (ADR-0048, no icons), optional note, manual sort order. Kind is immutable. Goal name is unique among a user's live goals (a blind index `name_bidx` under v4, like accounts and categories).
 - **G1.2** Deadline optional for envelopes; **required** for net-worth goals and at most today + 60 months. A net-worth target at or below today's net worth is rejected (422: "You're already past X. Pick a target above Y."; checked on create and when the target is edited), and a net-worth goal is always in the base currency.

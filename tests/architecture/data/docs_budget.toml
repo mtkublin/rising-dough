@@ -134,4 +134,9 @@ claude_md_words = 2131
 # 2026-12-12 merge T-GS27 into feat/goals: measured 70293
 # 2026-12-12 merge T-GS27 into T-GS06f: measured 71422
 # 2026-12-12 T-GS28 + UI review round 2: +747 words (measured 72169), docs/audits/2026-12-12-goal-history.md (required by G31, deleted at release)
-searchable_docs_words = 72169
+# 2026-12-12 T-GS09: +333 words, docs/audits/2026-12-12-goals-release.md (required by G31, deleted at release) and the §12.1 status line
+# 2026-12-12 T-GS09: +47 words (measured 72549), landmark fix and axe re-run in the goals-release audit record
+# 2026-12-12 T-GS09: +66 words (measured 72615), Lighthouse result in the goals-release audit record
+# 2026-12-12 T-GS09 UI review: +187 words (measured 72802), ## UI review section in the goals-release audit record (deleted at release)
+# 2026-12-12 T-GS09: +45 words (measured 72847), Today estimate wording note in the goals-release record
+searchable_docs_words = 72847
