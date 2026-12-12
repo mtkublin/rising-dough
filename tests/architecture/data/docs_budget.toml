@@ -20,4 +20,4 @@ searchable_docs_baseline = 60500
 
 [growth]
 T-MT79 = { words = 78, reason = "orchestration.md merge-conflict note for the per-item budget lines" }
-T-GS17 = { words = 1261, reason = "Today starter card audit record and UI review" }
+T-GS17 = { words = 1259, reason = "Today starter card audit record and UI review" }
