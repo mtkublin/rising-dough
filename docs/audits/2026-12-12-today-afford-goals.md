@@ -24,4 +24,14 @@ Screenshots viewed (above dark 1440, above light 375): /private/tmp/claude-501/-
 - The input has no `aria-describedby` for the line: the field is not part of the swap and the line is inside the live output.
 
 ## UI review
-(left for the ui-reviewer)
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/today--afford-goals.html
+CHECK-UI: PASS
+ROUTES: /today[afford below free, above free within budget, above budget, invalid] x 1440/1024/375 x light/dark
+Scratch: handoff seed (frozen server); below with free 18,616.44, the other states after allocating all but 85.94 to a goal. 0 on all five signals in every capture. Below: no line. Within (800.00): `This is more than your free balance: it would dip into 714.06 ...`. Above (5,000.00): red per-day line, then `Over the budget by 4,012.07, and it would dip into 4,914.06 ...`. Line is `rd-gwarn` 13/20 px in ink, legible in both themes, wraps cleanly at 375; `1.2.3` keeps `#afford-error` with no goals line. Shots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uir/out/, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/5a7a342b-4c47-4276-998c-61e2c9b30756/scratchpad/uir/out-below/ (`*_panel.png`).
+Deviations: all four keep the board's intent (same sentence, figure and place under the result; announced by the live output).
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - Above budget the over amount is said twice (`· 4,012.07 over` and `Over the budget by 4,012.07`), a side effect of keeping the app per-day wording; ask the designer whether to drop one (above_1440_light_panel.png).
+  - The `today/today` board shows `Fits the budget. Goals stay untouched.` below the free balance; the app shows nothing (the issue's AC); candidate follow-up.
+VERDICT: PASS
