@@ -33,18 +33,15 @@ Route `/plan?tab=goals`, Chromium, a scratch e2e database (four envelope goals: 
 - The reorder script loads only when there are two or more live goals (one goal has no handle).
 
 ## UI review
+Round 2 on b3cb3530.
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/list.html
 CHECK-UI: PASS
-ROUTES: /plan?tab=goals[idle, keyboard lift, pointer drag, touch drag, Escape, Tab away, row menu with goals-reorder.js blocked] x 1440/1024/375 x light/dark (scratch copy of data/demo.sqlite, 4 live goals; screenshots in the reviewer's scratchpad `gs27/shots/`)
-Pointer drag verified: mouse at 1440 (light, dark) and touch at 1024 lift the row, reorder on move, one `POST /goals/order` per drop, the order holds after reload and in the DB. Keyboard: Space lifts (`aria-pressed=true`), three Up give `Vacation, position 1 of 4`, Space drops with one POST; Escape restores the order, posts nothing, refocuses the handle; Tab away cancels. Row menu: first `move up` and last `move down` disabled; `move down` posts once and shows `Order saved`. 375: no handle (phone rule), the menu reorders. All rows: horizontalScroll false, 0 overflow, 0 duplicate ids, 0 console errors, 0 failed requests.
+ROUTES: /plan?tab=goals[idle, keyboard lift/drop/Escape/Tab away, pointer drag, touch drag, row menu move] x 1440/1024/375 x light/dark (scratch copy of data/demo.sqlite)
+Round 1 verified pointer drag (mouse at 1440, touch at 1024): one `POST /goals/order` per drop, the order holds after reload. It also verified keyboard lift, the live region (`Vacation, position 1 of 4`), Escape (restores the order, posts nothing, refocuses the handle), and the row menu `move up` / `move down` (first and last disabled). No row had scroll, overflow, duplicate ids, console errors or failed requests. 375 has no handle (phone rule); the menu reorders there.
 FINDINGS:
-  - RETURN UX /plan?tab=goals[keyboard drop, pointer drop] @ 1440 light+dark: after a drop, focus lands on `<body>`, not the handle. The `htmx:afterSettle` refocus runs after the POST (swap none); then the `today-stale` reload of #main replaces the row and focus is lost. The listed deviation ("the handle is focused again after a drop and the today-stale reload") does not happen. (shots/kbd-after-drop-focus.png; activeElement BODY at 400, 1000 and 2500 ms; src/budget_planner/web/static/rd/js/goals-reorder.js:50-54, templates/pages/plan/goals.html:16-19)
-  - RETURN design-system /plan?tab=goals[lifted, pointer drag] @ 1440, 1024 dark: the lifted outline is `--color-ink-deep` (#0d0d0b, "text on bake and on now-fill") on the panel (#161613), so it is invisible in dark. The fill `--color-raised` matches the row hover (goals.css:240), so a dragged row in dark looks like a hovered row. Use a token that contrasts in both themes (for example `--color-ink`). (shots/drag-lifted-1440-dark.png vs drag-lifted-1440-light.png, lifted-kbd-1024-dark.png; src/budget_planner/web/static/rd/css/pages/goals.css:150-153)
+  - Closed (round 1 RETURN, UX focus after a drop): keyboard and pointer drops at 1440, light and dark, leave focus on the dropped goal's handle at 400, 1000 and 2500 ms, with one POST each (goals-reorder.js `htmx:afterSettle` on #main).
+  - Closed (round 1 RETURN, design system, lifted row in dark): `--color-ground` fill and a `--color-ink` outline at `--border-width-strong` are clearly visible and differ from the `--color-raised` hover in both themes at 1440 and 1024 (shots2/lifted-vs-hover-{1440,1024}-{light,dark}.png, drag-lifted-1440-dark.png).
 SUGGESTIONS:
-  - The handle's round focus ring overlaps the lifted row's inset outline at the left edge (lifted-kbd-1440-light.png); outline-offset 0, or a ring inside the row, would read cleaner.
-  - `outline: 2px` could use `--border-width-strong` as the system's own borders do (goals.css:81).
-VERDICT: RETURN
-
-## Round 2 (fixes after the UI review)
-- Focus after a drop: the handle is refocused when the `#main` reload settles (`htmx:afterSettle`, target `main`); the e2e test asserts the focused element is the dropped goal handle. That assertion could not be run locally (e2e budget spent); CI runs it.
-- Lifted row: fill `--color-ground`, outline `--color-ink` at `--border-width-strong`, visible in dark and distinct from the hover fill. UI review round 2 is left for the ui-reviewer.
+  - The handle's round focus ring overlaps the lifted row's inset outline at the left edge.
+  - During a pointer drag, the focus ring stays on the previously focused handle (pointerdown prevents focus), which shows two highlighted rows at once (drag-lifted-1440-dark.png).
+VERDICT: PASS
