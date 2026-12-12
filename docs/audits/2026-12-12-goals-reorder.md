@@ -33,4 +33,14 @@ Route `/plan?tab=goals`, Chromium, a scratch e2e database (four envelope goals: 
 - The reorder script loads only when there are two or more live goals (one goal has no handle).
 
 ## UI review
-Left for the ui-reviewer.
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/goals/list.html
+CHECK-UI: PASS
+ROUTES: /plan?tab=goals[idle, keyboard lift, pointer drag, touch drag, Escape, Tab away, row menu with goals-reorder.js blocked] x 1440/1024/375 x light/dark (scratch copy of data/demo.sqlite, 4 live goals; screenshots in the reviewer's scratchpad `gs27/shots/`)
+Pointer drag verified: mouse at 1440 (light, dark) and touch at 1024 lift the row, reorder on move, one `POST /goals/order` per drop, the order holds after reload and in the DB. Keyboard: Space lifts (`aria-pressed=true`), three Up give `Vacation, position 1 of 4`, Space drops with one POST; Escape restores the order, posts nothing, refocuses the handle; Tab away cancels. Row menu: first `move up` and last `move down` disabled; `move down` posts once and shows `Order saved`. 375: no handle (phone rule), the menu reorders. All rows: horizontalScroll false, 0 overflow, 0 duplicate ids, 0 console errors, 0 failed requests.
+FINDINGS:
+  - RETURN UX /plan?tab=goals[keyboard drop, pointer drop] @ 1440 light+dark: after a drop, focus lands on `<body>`, not the handle. The `htmx:afterSettle` refocus runs after the POST (swap none); then the `today-stale` reload of #main replaces the row and focus is lost. The listed deviation ("the handle is focused again after a drop and the today-stale reload") does not happen. (shots/kbd-after-drop-focus.png; activeElement BODY at 400, 1000 and 2500 ms; src/budget_planner/web/static/rd/js/goals-reorder.js:50-54, templates/pages/plan/goals.html:16-19)
+  - RETURN design-system /plan?tab=goals[lifted, pointer drag] @ 1440, 1024 dark: the lifted outline is `--color-ink-deep` (#0d0d0b, "text on bake and on now-fill") on the panel (#161613), so it is invisible in dark. The fill `--color-raised` matches the row hover (goals.css:240), so a dragged row in dark looks like a hovered row. Use a token that contrasts in both themes (for example `--color-ink`). (shots/drag-lifted-1440-dark.png vs drag-lifted-1440-light.png, lifted-kbd-1024-dark.png; src/budget_planner/web/static/rd/css/pages/goals.css:150-153)
+SUGGESTIONS:
+  - The handle's round focus ring overlaps the lifted row's inset outline at the left edge (lifted-kbd-1440-light.png); outline-offset 0, or a ring inside the row, would read cleaner.
+  - `outline: 2px` could use `--border-width-strong` as the system's own borders do (goals.css:81).
+VERDICT: RETURN
