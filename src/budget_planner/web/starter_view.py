@@ -1,15 +1,27 @@
-"""Starter check-in view helpers: day parsing and the control response (T-GS15, S1.3)."""
+"""Starter view helpers: check-in control (T-GS15, S1.3), badge and drawer (T-GS15b, S1.8)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
+from types import MappingProxyType
+from typing import Final
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from budget_planner.domain.errors import ValidationError
-from budget_planner.services.starter import CheckinControl
+from budget_planner.domain.starter import StarterState
+from budget_planner.domain.starter_types import Milestone
+from budget_planner.services.starter import (
+    BadgeView,
+    CheckinControl,
+    DrawerFeed,
+    DrawerView,
+    MilestoneRow,
+)
 from budget_planner.web.htmx import Event, trigger
+from budget_planner.web.ledger_view import short_date
 from budget_planner.web.params import parse_date
 from budget_planner.web.rendering import render
 
@@ -32,3 +44,152 @@ def control_response(
     if mutated:
         trigger(response, Event.STARTER_CHANGED)
     return response
+
+
+# -- badge and drawer (T-GS15b, S1.8; copy: docs/design/goals-starter/COPY-DECK.md) ---------------
+
+_STATE_LINE: Final = MappingProxyType(
+    {
+        StarterState.DORMANT: (
+            "\u25cb",
+            "{name}'s napping. Log something, or check in, to wake it up.",
+        ),
+        StarterState.SLEEPY: ("\u25d4", "Slow and sleepy."),
+        StarterState.BUBBLY: ("\u25d1", "Bubbling along."),
+        StarterState.RISING: ("\u25d5", "Rising nicely."),
+        StarterState.OVERFLOWING: ("\u25cf", "Over the rim. Steady hands."),
+    }
+)
+_FEED_COPY: Final = MappingProxyType(
+    {
+        "accounts_in_sync": "All accounts in sync",
+        "nothing_overdue": "Nothing overdue",
+        "checkin": "Checked in",
+        "reconcile": "Reconciled, balanced",
+        "saving_week": "Saved towards a goal",
+        "budget": "Stayed within budget",
+        "networth": "Net worth grew",
+        "setup": "Setup step done",
+        "achievement": "Achievement unlocked",
+        "goal_reached": "Goal reached. Loaf baked.",
+        "welcome": "Meet {name}.",
+    }
+)
+_MILESTONE_COPY: Final = MappingProxyType(
+    {
+        Milestone.FIRST_ACCOUNT: ("Jar on the counter", "first account"),
+        Milestone.FIRST_CATEGORY: ("Own flavour", "first own category"),
+        Milestone.FIRST_ENTRY: ("First entry", "first ledger entry"),
+        Milestone.FIRST_RECURRING_RULE: ("On repeat", "first recurring payment"),
+        Milestone.FIRST_PLANNED_PAYMENT: ("Planned ahead", "first planned payment"),
+        Milestone.FIRST_GOAL: ("Something to rise for", "first goal"),
+        Milestone.FIRST_ALLOCATION: ("Set aside", "first allocation"),
+        Milestone.FIRST_BUDGET: ("Budget set", "first budget"),
+        Milestone.FIRST_RECONCILIATION: ("Balanced", "first reconciliation"),
+        Milestone.FIRST_PASSKEY: ("Lid locked", "passkey added"),
+        Milestone.FIRST_GOAL_REACHED: ("First loaf", "first goal reached"),
+        Milestone.FIRST_PERIOD_WITHIN_BUDGET: ("Within budget", "first period within budget"),
+        Milestone.FIRST_NO_SPEND_CHECKIN: ("Nothing to log", "first no-spend check-in"),
+        Milestone.FOUR_HEALTHY_WEEKS: ("Four good weeks", "four healthy weeks in a row"),
+    }
+)
+_TODO_HINT: Final = MappingProxyType({Milestone.FIRST_PASSKEY: "add a passkey in security"})
+_YESTERDAY: Final = 1
+
+
+@dataclass(frozen=True, slots=True)
+class FeedLine:
+    """A drawer feed row: its sentence and when (``ongoing``, ``today``, ``16 nov``)."""
+
+    text: str
+    when: str
+
+
+@dataclass(frozen=True, slots=True)
+class MilestoneLine:
+    """A drawer milestone row: title, detail, the unlock date (``04 JUN``) or ``TO TRY``."""
+
+    title: str
+    detail: str
+    when: str
+    done: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DrawerPage:
+    """The drawer as the template shows it."""
+
+    state: str
+    name: str
+    label: str
+    line: str
+    feeds: tuple[FeedLine, ...]
+    setup: tuple[MilestoneLine, ...]
+    setup_caption: str
+    achievements: tuple[MilestoneLine, ...]
+    achievements_caption: str
+
+
+def milestone_toast_text(milestone: Milestone, name: str) -> str:
+    """``Jar on the counter. First account, Levi's fed.`` (COPY-DECK, milestones)."""
+    title, detail = _MILESTONE_COPY[milestone]
+    return f"{title}. {detail[:1].upper()}{detail[1:]}, {name}'s fed."
+
+
+def _feed_when(feed: DrawerFeed) -> str:
+    if feed.day is None or feed.days_ago is None:
+        return "ongoing"
+    if feed.days_ago <= 0:
+        return "today"
+    if feed.days_ago == _YESTERDAY:
+        return "yesterday"
+    return short_date(feed.day).lower()
+
+
+def _milestone_line(row: MilestoneRow) -> MilestoneLine:
+    title, detail = _MILESTONE_COPY[row.milestone]
+    if row.day is None:
+        return MilestoneLine(title, _TODO_HINT.get(row.milestone, detail), "TO TRY", done=False)
+    return MilestoneLine(title, detail, short_date(row.day), done=True)
+
+
+def _caption(label: str, lines: tuple[MilestoneLine, ...]) -> str:
+    return f"{label} \u00b7 {sum(1 for line in lines if line.done)} OF {len(lines)}"
+
+
+def drawer_page(view: DrawerView) -> DrawerPage:
+    """The drawer view model: copy-deck sentences, relative dates and the two captions."""
+    glyph, line = _STATE_LINE[view.state]
+    setup = tuple(_milestone_line(r) for r in view.setup)
+    achievements = tuple(_milestone_line(r) for r in view.achievements)
+    return DrawerPage(
+        state=view.state.value,
+        name=view.name,
+        label=f"{glyph} {view.state.value}",
+        line=line.format(name=view.name),
+        feeds=tuple(
+            FeedLine(_FEED_COPY[f.key].format(name=view.name), _feed_when(f)) for f in view.feeds
+        ),
+        setup=setup,
+        setup_caption=_caption("GETTING SET UP", setup),
+        achievements=achievements,
+        achievements_caption=_caption("MILESTONES", achievements),
+    )
+
+
+def badge_response(request: Request, badge: BadgeView) -> Response:
+    """The header badge plus one out-of-band toast per newly announced milestone.
+
+    A hidden starter answers 204: no badge, no toast (S1.9).
+    """
+    if not badge.shown:
+        return Response(status_code=204)
+    toasts = tuple(milestone_toast_text(m, badge.name) for m in badge.announce)
+    return render(
+        request,
+        "fragments/starter/badge.html",
+        state=badge.state.value,
+        name=badge.name,
+        fed=badge.fed,
+        toasts=toasts,
+    )

@@ -85,11 +85,11 @@ ROUTES: dict[str, str] = {
     "/settings/users/{user_id}/edit": "pages/overlays/edit-user.html",
     "/plan?tab=goals": "../goals-starter/pages/goals/list.html",
     "/goals/{goal_id}": "../goals-starter/pages/goals/detail--envelope.html",
+    "/starter": "../goals-starter/pages/starter/drawer.html",  # T-GS15b: the Levi drawer
 }
 
 # Goals pages of the parallel design items (T-GS33): mapped as soon as the file exists, so
-# the route table never points at a page that is absent. ``/starter`` -> pages/starter/
-# drawer.html is left out until the 3.8.0 starter work adds that page.
+# the route table never points at a page that is absent.
 _LATER_GOALS_PAGES: dict[str, str] = {
     "/goals/new": "pages/goals/new.html",
     "/goals/{goal_id}/allocate": "pages/goals/allocate.html",

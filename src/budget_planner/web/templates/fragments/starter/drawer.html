@@ -1,0 +1,56 @@
+{# fragments/starter/drawer.html: the starter drawer (S1.8, handoff goals-starter pages/starter/drawer, COPY-DECK).
+   Context: page (web.starter_view.DrawerPage). Opens into #modal-root as a modal dialog (dialog.js); the sheet below 768 px is the
+   handoff's. Sections: hero (art, name, state line), recent feeds, getting set up, milestones. Components: rd-sdrawer, rd-feed, rd-milestone. #}
+<dialog class="rd-sdrawer"
+        id="starter-drawer"
+        aria-labelledby="starter-drawer-name"
+        aria-modal="true"
+        data-js="modal">
+  <div class="rd-gdialog__head">
+    <span class="rd-gdialog__title">your starter</span>
+    <button type="button"
+            class="rd-btn rd-btn--icon rd-btn--on-bake"
+            aria-label="Close"
+            data-js="dialog-close">✕</button>
+  </div>
+  <div class="rd-sdrawer__body">
+    <div class="rd-sdrawer__hero">
+      <div class="rd-starter rd-starter--card"
+           data-state="{{ page.state }}"
+           role="img"
+           aria-label="{{ page.name }} the starter, {{ page.state }}">
+        {% include "fragments/starter/art-" ~ page.state ~ ".html" %}
+      </div>
+      <h2 class="rd-title rd-title--lg" id="starter-drawer-name">{{ page.name }}</h2>
+      <span class="rd-body">{{ page.label }} · {{ page.line }}</span>
+    </div>
+    <div class="rd-stack">
+      <span class="rd-caption">RECENT FEEDS</span>
+      <ul class="rd-feeds" aria-label="Recent feeds">
+        {% for feed in page.feeds %}
+          <li class="rd-feed">
+            <span><span class="rd-feed__plus" aria-hidden="true">+</span>{{ feed.text }}</span>
+            <span class="rd-feed__when">{{ feed.when }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% for caption, lines, label in (
+      (page.setup_caption, page.setup, "Getting set up"),
+      (page.achievements_caption, page.achievements, "Milestones")
+    ) %}
+      <div class="rd-stack">
+        <span class="rd-caption">{{ caption }}</span>
+        <ul class="rd-milestones" aria-label="{{ label }}">
+          {% for line in lines %}
+            <li class="rd-milestone{% if not line.done %} rd-milestone--todo{% endif %}">
+              <span class="rd-milestone__mark" aria-hidden="true">{{ "✓" if line.done else "○" }}</span>
+              <span>{{ line.title }} <span class="rd-muted">· {{ line.detail }}</span></span>
+              <span class="rd-milestone__date">{{ line.when }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+</dialog>
