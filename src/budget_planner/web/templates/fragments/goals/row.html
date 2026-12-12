@@ -8,8 +8,7 @@
   {% endif %}
   <a class="rd-goal-row__name" href="{{ row.url }}">
     <span class="rd-goal-tag"
-          data-goal-color="{{ row.color }}"><span class="rd-goal-tag__cell"
-      aria-hidden="true"></span>{{ row.name }}</span>
+          data-goal-color="{{ row.color }}">{% if row.color %}<span class="rd-goal-tag__cell" aria-hidden="true"></span>{% endif %}{{ row.name }}</span>
     <span class="rd-goal-row__kind">{{ row.kind_line }}</span>
   </a>
   <span class="rd-goal-row__bar">

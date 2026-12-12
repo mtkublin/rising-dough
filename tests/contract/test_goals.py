@@ -590,3 +590,15 @@ def test_order_with_another_users_goal_is_404_and_changes_nothing(
     r = stubbed.post("/goals/order", data={"order": f"{foreign},{mine}"}, headers=HX)
     assert r.status_code == 404
     assert (_row(db, mine)["sort_order"], _row(db, foreign)["sort_order"]) == (0, 7)
+
+
+@covers("GET /plan")
+def test_goal_without_a_colour_has_no_swatch(client: TestClient, db: sqlite3.Connection) -> None:
+    _seed(db, "Plain")
+    coloured = _seed(db, "Coloured", sort_order=1)
+    db.execute("UPDATE goals SET color = 'teal' WHERE id = ?", (coloured,))
+    db.commit()
+    soup = BeautifulSoup(client.get("/plan?tab=goals").text, "html.parser")
+    tags = {t.get_text(strip=True): t for t in soup.select(".rd-goal-tag")}
+    assert len(tags["Plain"].select(".rd-goal-tag__cell")) == 0
+    assert len(tags["Coloured"].select(".rd-goal-tag__cell")) == 1

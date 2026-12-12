@@ -6818,6 +6818,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
     grid-column: 1 / -1;
   }
 
+  .rd-goal-row--archived > .rd-gstatus {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .rd-goal-row--archived > span:first-child:empty {
+    display: none;
+  }
+
   .rd-gtoast-region {
     bottom: 88px;
     width: calc(100% - var(--space-8));
