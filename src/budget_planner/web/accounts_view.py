@@ -24,9 +24,10 @@ from budget_planner.domain.money import (
 )
 from budget_planner.domain.snapshots import AccountSnapshot
 from budget_planner.services.account_planned import AccountPlanned
+from budget_planner.services.accounts import AccountGoalFigures
 from budget_planner.services.balance import sparkline_points
 from budget_planner.web.ledger_upcoming_view import upcoming_url
-from budget_planner.web.paths import DELETE_PATH, EDIT_PATH, PLAN_RULES_PATH
+from budget_planner.web.paths import DELETE_PATH, EDIT_PATH, GOALS_TAB_URL, PLAN_RULES_PATH
 from budget_planner.web.view_models import ROW_BAR_CELLS, BarSpans, HeroFit, bar_spans, hero_fit
 
 _FULL_BAR_PCT = 100
@@ -151,6 +152,7 @@ class AccountRow:
     trend: TrendView
     credit: CreditLine | None
     after_text: str | None
+    aside: GoalAside | None
     menu_id: str
     menu_sub: str
     menu_items: tuple[dict[str, object], ...]
@@ -164,6 +166,72 @@ def type_label(account_type: str | None) -> str:
 def checked_label(checked_at: datetime | None) -> str:
     """Newest snapshot or reconciliation as ``01 APR``; ``never`` when the account has none."""
     return "never" if checked_at is None else checked_at.strftime("%d %b").upper()
+
+
+@dataclass(frozen=True, slots=True)
+class GoalAside:
+    """The ``set aside for goals`` cell of one row (T-GS07, G1.5); ``held`` is False for a dash.
+
+    ``over_text`` is set when the goals hold more than the balance. ``goals_href`` is empty
+    when the goal cannot be linked.
+    """
+
+    held: bool
+    blank: str
+    allocated_text: str
+    free_text: str
+    over_text: str | None
+    goals_label: str
+    goals_href: str
+
+
+@dataclass(frozen=True, slots=True)
+class OverNotice:
+    """Panel notice for one over-allocated account, with the link to release from its goals."""
+
+    text: str
+    release_href: str
+
+
+def _goal_href(figures: AccountGoalFigures, goal_ids: Mapping[str, int]) -> str:
+    """The one goal's page, else the goals tab (many goals, or a goal not found by name)."""
+    if len(figures.goal_names) == 1 and figures.goal_names[0] in goal_ids:
+        return f"/goals/{goal_ids[figures.goal_names[0]]}"
+    return GOALS_TAB_URL
+
+
+def _goals_label(figures: AccountGoalFigures) -> str:
+    count = len(figures.goal_names)
+    return figures.goal_names[0] if count == 1 else f"{count} goals"
+
+
+def goal_aside(
+    acc: Account, figures: AccountGoalFigures | None, goal_ids: Mapping[str, int]
+) -> GoalAside:
+    """Cell for one account once anything is allocated: dash for none, blank for a liability."""
+    blank = "" if acc.is_liability else "\u2014"
+    if figures is None or not (figures.allocated_minor or figures.goal_names):
+        return GoalAside(False, blank, "", "", None, "", "")
+    over = figures.over_allocated_by_minor
+    return GoalAside(
+        held=True,
+        blank=blank,
+        allocated_text=format_figure(figures.allocated_minor, acc.currency),
+        free_text=format_figure(figures.free_minor, acc.currency),
+        over_text=f"\u25b2 over by {format_figure(over, acc.currency)}" if over > 0 else None,
+        goals_label=_goals_label(figures),
+        goals_href=_goal_href(figures, goal_ids),
+    )
+
+
+def over_notice(
+    acc: Account, figures: AccountGoalFigures, goal_ids: Mapping[str, int]
+) -> OverNotice:
+    amount = format_figure(figures.over_allocated_by_minor, acc.currency)
+    return OverNotice(
+        text=f"\u25b2 {acc.name} is over-allocated by {amount} {acc.currency}.",
+        release_href=_goal_href(figures, goal_ids),
+    )
 
 
 def account_row(card: Mapping[str, object]) -> AccountRow:
@@ -195,6 +263,7 @@ def account_row(card: Mapping[str, object]) -> AccountRow:
             if planned is not None and shows_after
             else None
         ),
+        aside=cast("GoalAside | None", card.get("aside")),
         menu_id=f"account-menu-{acc.id}",
         menu_sub=f"{kind} · {format_figure(balance, acc.currency, with_currency=True)}",
         menu_items=(
@@ -219,6 +288,7 @@ class AccountsHero:
     assets_text: str
     liabilities_text: str
     planned_text: str
+    set_aside_text: str | None
 
 
 def accounts_hero(
@@ -229,8 +299,12 @@ def accounts_hero(
     liabilities_minor: int,
     planned_minor: int,
     currency: str,
+    set_aside_minor: int | None = None,
 ) -> AccountsHero:
-    """Hero values; ``liabilities_minor`` is the stored (positive) owed amount, shown negative."""
+    """Hero values; ``liabilities_minor`` is the stored (positive) owed amount, shown negative.
+
+    ``set_aside_minor`` (base currency) is given once anything is allocated (T-GS07).
+    """
     return AccountsHero(
         count=count,
         fit=hero_fit(net_minor, currency),
@@ -238,6 +312,11 @@ def accounts_hero(
         assets_text=format_figure(assets_minor, currency),
         liabilities_text=format_figure(-liabilities_minor, currency),
         planned_text=format_figure(planned_minor, currency, plus=True),
+        set_aside_text=(
+            None
+            if set_aside_minor is None
+            else f"set aside for goals {format_figure(set_aside_minor, currency)}"
+        ),
     )
 
 

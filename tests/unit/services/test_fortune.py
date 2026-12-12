@@ -169,3 +169,21 @@ def test_zero_balance_account_counted_as_zero(conn: sqlite3.Connection) -> None:
     assert totals.assets_base == 0
     assert totals.liabilities_base == 0
     assert totals.net_base == 0
+
+
+def test_loaded_accounts_and_balances_give_the_same_totals(
+    conn: sqlite3.Connection, cats: dict[str, int]
+) -> None:
+    bank = accounts.create(
+        conn, USER_ID, NewAccount(name="Bank", currency="PLN", opening_balance=100_000)
+    )
+    accounts.create(conn, USER_ID, NewAccount(name="Card", currency="PLN", is_liability=True))
+    _mk_expense(conn, account_id=bank.id, cat_id=cats["expense"], amount=30_000)
+    live = accounts.list_all(conn, USER_ID)
+    balances = {a.id: 70_000 if a.id == bank.id else 0 for a in live}
+
+    plain = fortune.compute_fortune(conn, USER_ID, _converter(conn))
+    loaded = fortune.compute_fortune(conn, USER_ID, _converter(conn), loaded=(live, balances))
+
+    assert loaded == plain
+    assert (loaded.assets_base, loaded.net_base) == (70_000, 70_000)
