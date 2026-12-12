@@ -68,7 +68,7 @@ Numbered like the `[[deviation]]` rows in `handoff.toml`. Only deviation 4 widen
 
 ## Not in this package
 - **Row menus for the other goals and history rows:** the canvas draws one menu per list; the other row menus are inert samples. The reorder handles are inert too (no drag state is drawn). `bring back` and its toast (`Road bike is back`) and the delete toast are described in the T-GS30 spec but have no board.
-- **Badge art for sleepy, bubbly and overflowing:** the canvas draws the header badge in the rising and dormant states only; the other three badge states are not delivered (the card art for all five states is). The loaf-baked motion (`.is-new`) is in `starter-motion.css` but no page plays it. `nothing on monday?` (a quiet day) and the Upcoming row menus have no board and are inert.
+- **Loaf-baked motion:** the loaf-baked motion (`.is-new`) is in `starter-motion.css` but no page plays it. `nothing on monday?` (a quiet day) and the Upcoming row menus have no board and are inert.
 - **The starter directions board (`StarterDirections`)** is a design-exploration reference, not a screen; it is not delivered (deviation 17). The check-in undo boards (`today-checkin-undo*`) are delivered by T-GS37 (below).
 - **320 px boards of the other stems:** only `plan-goals` and `goal-laptop` have 320 boards in this slice; the other pages use their 390 board at 320 and do not scroll sideways.
 - The base package pages, scripts, fonts and icons: used from `../rising-dough-frontend/`.
