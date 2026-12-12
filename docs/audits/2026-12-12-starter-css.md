@@ -34,3 +34,16 @@ docs/design/goals-starter/ draws only the rising state (pages/starter/drawer.htm
 ## Findings
 
 None.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/components.html
+CHECK-UI: PASS (colours, lengths, tokens; HINTs: new-component .rd-starter, 10 new-template starter partials, 14 --starter-* tokens and motion custom properties, all from the accepted goals-starter handoff)
+ROUTES: /dev/components[starter section: 5 card states, 5 badges; idle motion; prefers-reduced-motion] x 1440/1024/375 x light/dark (ui-reviewer run on 40551f61, scratch copy of data/demo.sqlite; screenshots and result.json in /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uirev/out)
+FINDINGS:
+  - RETURN handoff /dev/components[idle motion, all card states] @ 1440/1024/375 light+dark: the per-cell sequence index rule is broken by stray commas between rules (`{ --n: 0; }, .rd-starter .rd-starter__trail > :nth-child(2) ...`), so the browser drops every rule after nth-child(1). `--n` is unset on 8 of 9 sleep-bubble cells (dormant, sleepy), 12/13 (sleepy), 29/31 (bubbly), 40/43 (rising) and 7/9 (overflowing) trail cells, their `calc(var(--n) * ...)` animation is invalid and computes to `none`: the sleep bubble and rising-bubble trails show one blinking cell instead of the MOTION-SPEC sequence. The handoff static/css/starter-motion.css:21 has no commas. Evidence: computed style counts in /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uirev/out/result.json ("anim"), /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uirev/out/starter_desktop_light_no-preference_t0.png..t2.png. Code: src/budget_planner/web/static/rd/css/components/starter-motion.css:41 (and the same text in app.bundle.css).
+  - ESCALATE handoff /dev/components[badges] @ all widths light+dark: badge-sleepy, badge-bubbly and badge-overflowing are byte-identical to badge-rising (art and motion), so the badge does not show sleepy, bubbly or overflowing, against spec goals-starter.md §3 ("it shows the state"). Listed deviation (#605, open, needs-info, no operator answer yet). Acceptable as catalogue placeholders only if the operator agrees and #605 blocks the header badge task. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/04200268-02fc-4d6a-96c0-998213d3c976/scratchpad/uirev/out/starter_desktop_light_no-preference.png, src/budget_planner/web/templates/fragments/starter/badge-sleepy.html:1)
+SUGGESTIONS:
+  - Stills match the handoff cards (dormant, sleepy, bubbly, rising, overflowing) and the two drawn badges in both themes; dark is legible (ink face on light dough, jar walls visible). Reduced motion: 0 running animations, stills as drawn.
+  - The catalogue badges sit without the 32 px slot circle the handoff draws; fine for the art partials, the slot belongs to the header-badge task.
+  - Art is aria-hidden with focusable=false as the deviation states; no interactive control in this item, so keyboard and focus order are not in scope here.
+VERDICT: RETURN
