@@ -6,6 +6,9 @@
         aria-labelledby="starter-drawer-name"
         aria-modal="true"
         data-js="modal">
+  {# the card's motion CSS is page-scoped (stylesheet budget, T-MT75) and the drawer opens from any page: it links the sheet itself, after the bundle #}
+  <link rel="stylesheet"
+        href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
   <div class="rd-gdialog__head">
     <span class="rd-gdialog__title">your starter</span>
     <button type="button"
