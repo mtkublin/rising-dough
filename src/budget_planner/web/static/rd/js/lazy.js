@@ -42,6 +42,53 @@ function scan(root) {
 scan(document);
 document.addEventListener('htmx:load', (event) => scan(event.target));
 
+/*
+ * A first tap on a picker or formula amount that arrives before its module has wired it would be lost.
+ * It is held (capture phase), the module is ensured, and the same activation is replayed once, after
+ * the module marked the control data-ready. A failed import drops the held tap (the next one retries).
+ */
+const done = new Set(); // names whose import has resolved
+const held = new WeakSet(); // targets with a replay already queued
+const KEYS = ['Enter', ' '];
+const spaceDown = new WeakSet(); // targets whose Space keydown was held: its keyup must not click natively
+
+function holdTap(event, key) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  for (const [selector, name] of ON_PAGE) {
+    const control = target.closest(selector);
+    if (!control || control.hasAttribute('data-ready') || done.has(name)) continue;
+    if (key && !(KEYS.includes(event.key) && target.closest('button, [role="button"]'))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (key && event.key === ' ') spaceDown.add(target);
+    if (held.has(target)) return;
+    held.add(target);
+    load(name).then(
+      () => {
+        done.add(name);
+        held.delete(target);
+        if (target.isConnected) target.click();
+      },
+      () => held.delete(target),
+    );
+    return;
+  }
+}
+document.addEventListener('click', (event) => holdTap(event, false), true);
+document.addEventListener('keydown', (event) => holdTap(event, true), true);
+// Firefox clicks a button on the Space keyup: swallow it, the replay is the only activation.
+document.addEventListener(
+  'keyup',
+  (event) => {
+    if (event.key !== ' ' || !spaceDown.has(event.target)) return;
+    spaceDown.delete(event.target);
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  true,
+);
+
 const dialog = document.getElementById('feedback');
 const form = dialog?.querySelector('form') ?? null;
 const sendBtn = form?.querySelector('[data-js="fb-send"]') ?? null;

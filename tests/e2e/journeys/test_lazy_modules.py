@@ -14,7 +14,7 @@ import pytest
 from playwright.sync_api import Route, expect
 
 from tests.e2e.journeys._world import World
-from tests.e2e.ui_actions import choose_account, choose_category, open_new_entry
+from tests.e2e.ui_actions import choose_account, choose_category, open_new_entry, wait_lazy_ready
 from tests.ui_map import entries, feedback, rd_shell
 
 pytestmark = pytest.mark.e2e
@@ -60,6 +60,25 @@ def test_combobox_loads_with_the_category_picker_and_picks(world: World) -> None
     assert "combobox.js" in seen
 
 
+def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) -> None:
+    world.account("Checking")
+    world.category("Groceries", "expense")
+
+    def late(route: Route) -> None:
+        world.page.wait_for_timeout(1500)
+        route.continue_()
+
+    world.page.route("**/rd/js/combobox.js*", late)
+    world.goto(LEDGER)
+    open_new_entry(world.page)
+    world.find(entries.category_search).click()  # the module is still in flight: this tap is held
+    expect(world.find(entries.category_query)).to_be_visible(
+        timeout=15_000
+    )  # ... and replayed once
+    expect(world.find(entries.category_query)).to_be_focused()
+    wait_lazy_ready(world.page, "combobox")
+
+
 def test_formula_loads_with_the_formula_amount_and_adds_a_component(world: World) -> None:
     world.account("Checking")
     world.category("Savings", "expense")
@@ -70,6 +89,7 @@ def test_formula_loads_with_the_formula_amount_and_adds_a_component(world: World
     choose_category(world.page, "Savings")
     choose_account(world.page, "Checking")
     world.find(entries.amount_formula).check(force=True)
+    wait_lazy_ready(world.page, "formula")
     world.find(entries.formula_add_component).click()
     expect(world.find(entries.formula_percent)).to_have_count(2)
     assert "formula.js" not in at_load
