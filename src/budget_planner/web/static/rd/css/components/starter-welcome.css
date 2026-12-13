@@ -1,0 +1,53 @@
+/* The "Meet Levi" welcome dialog (S1.6, T-GS17b). Page-scoped: NOT in app.bundle.css (stylesheet budget).
+   Linked by fragments/starter/welcome.html only, so it loads when the dialog is shown. Motion per MOTION-SPEC "welcome":
+   fade + translateY 8px over 240 ms (UI, not artwork); reduced motion: fade only. */
+@layer components {
+  @keyframes rd-welcome-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes rd-welcome-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .rd-dialog--welcome[open] {
+    animation: rd-welcome-in 240ms var(--ease-out) backwards;
+  }
+
+  .rd-welcome {
+    align-items: center;
+    text-align: center;
+  }
+
+  .rd-welcome__title {
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-display-sm);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .rd-welcome__copy {
+    max-width: 24rem;
+  }
+
+  .rd-welcome__actions {
+    justify-content: center;
+  }
+
+  @media (width <= 47.99rem) {
+    .rd-welcome__actions {
+      flex-direction: column-reverse;
+      align-self: stretch;
+      align-items: stretch;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rd-dialog--welcome[open] {
+      animation-name: rd-welcome-fade;
+    }
+  }
+}

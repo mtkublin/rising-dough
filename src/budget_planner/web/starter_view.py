@@ -16,7 +16,7 @@ from budget_planner.config import Settings
 from budget_planner.domain.errors import ValidationError
 from budget_planner.domain.starter import StarterState
 from budget_planner.domain.starter_types import Milestone
-from budget_planner.services import starter as starter_svc
+from budget_planner.services import preferences as preferences_svc, starter as starter_svc
 from budget_planner.services.starter import (
     VIEW_LOOKBACK_DAYS,
     BadgeView,
@@ -251,6 +251,7 @@ class TodayCard:
     last_fed: str
     fed_today: bool
     control: CheckinControl
+    welcome: bool  # the Meet Levi dialog is still due (S1.6): Today opens it once
 
 
 def request_overview(
@@ -314,4 +315,5 @@ def today_card(
         ),
         fed_today=any(f.key == "checkin" and f.day == today for f in overview.feeds),
         control=starter_svc.checkin_control(conn, user_id, today),
+        welcome=preferences_svc.welcome_pending(conn, user_id),
     )
