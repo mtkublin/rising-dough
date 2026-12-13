@@ -4,7 +4,8 @@ The starter ``view`` runs on every full page (the badge). The bound is structura
 issues the same number of SQL statements for 1 000 and for 20 000 transactions, and no
 statement that reads event rows carries a lower date bound older than ``today - 45 days``.
 The timed check is a pathology ceiling (p95 over 20 runs, CPU time), not a render budget.
-A full-page ``/today`` render with the badge adds exactly one ``view`` call (T-GS18).
+A full-page ``/today`` render with the badge adds exactly one ``view`` call (T-GS18); other
+pages read the lighter ``badge_state`` (T-MT84).
 """
 
 from __future__ import annotations
@@ -234,16 +235,23 @@ def test_a_full_today_render_with_the_badge_makes_one_view_call(
     assert sum(calls) == 1
 
 
-def test_a_page_without_the_card_still_makes_one_view_call_for_the_badge(
+def test_a_page_without_the_card_reads_the_badge_state_and_never_the_view(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    calls: list[int] = []
-    real = starter_svc.view
+    views: list[int] = []
+    badges: list[int] = []
+    real_view = starter_svc.view
+    real_badge = starter_svc.badge_state
 
-    def counting(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
-        calls.append(1)
-        return real(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+    def counting_view(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+        views.append(1)
+        return real_view(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
 
-    monkeypatch.setattr(starter_svc, "view", counting)
+    def counting_badge(*args: object, **kwargs: object) -> starter_svc.BadgeView:
+        badges.append(1)
+        return real_badge(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+
+    monkeypatch.setattr(starter_svc, "view", counting_view)
+    monkeypatch.setattr(starter_svc, "badge_state", counting_badge)
     assert client.get("/ledger").status_code == 200
-    assert sum(calls) == 1
+    assert (sum(views), sum(badges)) == (0, 1)

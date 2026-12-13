@@ -13,6 +13,7 @@ from budget_planner.repositories._shared import (
     OwnedTable,
     find_owned,
     insert_owned,
+    list_owned,
     parse_dt_required,
     require_owned,
 )
@@ -45,6 +46,11 @@ def get(
 ) -> BudgetBaseline | None:
     key = {"year": year, "month": month, "category_id": category_id}
     return find_owned(conn, _BASELINE, user_id, key)
+
+
+def list_all(conn: sqlite3.Connection, user_id: int) -> list[BudgetBaseline]:
+    """Every baseline of the user in one read (the starter's closed-period walk)."""
+    return list_owned(conn, _BASELINE, user_id)
 
 
 def insert_once(
