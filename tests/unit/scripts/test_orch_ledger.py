@@ -182,3 +182,53 @@ def test_charter_set_round_trip(home: Path) -> None:
 def test_charter_set_rejects_unknown_class(home: Path) -> None:
     assert _run(["--run", "r1", "charter", "set", "auth", "bogus"])[0] == 1
     assert not (home / ".cache/budget-orch/r1/state.json").exists()
+
+
+def test_goal_and_phase_set_and_status(home: Path) -> None:
+    assert _run(["--run", "r1", "goal", "set", "live on prod"])[0] == 0
+    assert _run(["--run", "r1", "phase", "set", "release"])[0] == 0
+    data = _state(home)
+    assert data["goal"] == "live on prod" and data["phase"] == "release"
+    assert "finished" not in data
+    out = _run(["--run", "r1", "status"])[1]
+    assert out[1] == "goal: live on prod phase=release"
+
+
+def test_phase_set_rejects_unknown(home: Path) -> None:
+    with pytest.raises(SystemExit):
+        _run(["--run", "r1", "phase", "set", "later"])
+
+
+def test_legacy_file_loads_with_defaults(home: Path) -> None:
+    path = home / ".cache/budget-orch/old/state.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"items": [], "work_branch": "wb"}))
+    state = lg.load("old")
+    assert (state.goal, state.phase, state.work_branch) == ("", "items", "wb")
+    assert lg.run_active(state)
+
+
+def test_legacy_finished_true_loads_as_done(home: Path) -> None:
+    path = home / ".cache/budget-orch/old/state.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"finished": True}))
+    assert lg.load("old").phase == "done"
+    assert not lg.run_active(lg.load("old"))
+
+
+def test_finished_flag_is_alias_of_phase_done(home: Path) -> None:
+    _run(["--run", "r1", "run", "set", "--finished"])
+    assert _state(home)["phase"] == "done"
+    _run(["--run", "r1", "run", "set", "--work-branch", "wb"])
+    assert _state(home)["phase"] == "done"
+    assert not lg.run_active(lg.load("r1"))
+
+
+def test_run_active_true_after_all_items_merged_until_done(home: Path) -> None:
+    _run(["--run", "r1", "item", "add", "T-1", "--issue", "1"])
+    _run(["--run", "r1", "item", "move", "T-1", "merged"])
+    assert lg.run_active(lg.load("r1"))
+    _run(["--run", "r1", "phase", "set", "release"])
+    assert lg.run_active(lg.load("r1"))
+    _run(["--run", "r1", "phase", "set", "done"])
+    assert not lg.run_active(lg.load("r1"))

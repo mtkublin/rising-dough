@@ -4,9 +4,15 @@ Run state (items, deferred questions, decisions) lives outside the repo in
 ``$HOME/.cache/budget-orch/<run>/state.json``; every write is atomic. Stdlib only.
 The clock, the ``gh`` runner and the worktree lister are injected for tests.
 
-CLI: ``orch session-start`` (SessionStart hook, stdin payload) and
+CLI: ``orch session-start`` (SessionStart hook, stdin payload), ``orch precompact``
+(PreCompact hook, stdin payload; summarizer instructions) and
 ``just orch [--run NAME] item add|move ... | question add | decision add |
-charter set <class>... | status [--line]``.
+charter set <class>... | goal set <text> | phase set items|release|done | status [--line]``.
+
+Public helpers for other scripts (agent_guard loads this module): ``run_active(state) -> bool``
+(True unless ``phase == done``, so the release phase stays guarded after every item merged) and
+``active_run(env_run)``. ``run set --finished`` is an alias of ``phase set done``; the run has no
+separate finished flag, and a legacy state file with ``finished: true`` loads as ``phase=done``.
 """
 
 # Interpreter floor: the SessionStart hook runs under bare ``python3`` (3.9 on macOS), so this
@@ -27,6 +33,10 @@ from pathlib import Path
 from typing import Any
 
 STAGES = ("queued", "in-flight", "review", "merged", "blocked")
+PHASES = ("items", "release", "done")
+PRECEDENCE_SHORT = (
+    "No-stop run: decide, record, file a follow-up; only the prod approval click waits"
+)
 
 # ``datetime.UTC`` is 3.11+; the hook's python3 may be 3.9 (see the interpreter floor above).
 UTC_TZ = timezone(timedelta(0))
@@ -64,7 +74,8 @@ class Run:
     decisions: tuple[str, ...] = ()
     charter: tuple[str, ...] = field(default=())
     work_branch: str = ""
-    finished: bool = False
+    goal: str = ""
+    phase: str = "items"
 
 
 def state_path(run: str) -> Path:
@@ -82,7 +93,9 @@ def load(run: str) -> Run:
         decisions=tuple(raw.get("decisions", [])),
         charter=tuple(raw.get("charter", [])),
         work_branch=raw.get("work_branch", ""),
-        finished=bool(raw.get("finished", False)),
+        goal=str(raw.get("goal", "")),
+        # legacy files carry ``finished``; it maps onto phase=done (one source of truth)
+        phase="done" if raw.get("finished") else str(raw.get("phase", "items")),
     )
 
 
@@ -127,6 +140,11 @@ def git_worktrees() -> list[str]:
     return [ln.removeprefix("worktree ") for ln in out.splitlines() if ln.startswith("worktree ")]
 
 
+def run_active(state: Run) -> bool:
+    """True while the run is live: every phase except ``done`` (release stays guarded)."""
+    return state.phase != "done"
+
+
 def counts_line(state: Run) -> str:
     def n(stage: str) -> int:
         return sum(1 for i in state.items if i.stage == stage)
@@ -138,7 +156,7 @@ def counts_line(state: Run) -> str:
 
 
 def status_lines(state: Run, gh: GhRunner, worktrees: WorktreeLister) -> list[str]:
-    lines = [counts_line(state)]
+    lines = [counts_line(state), f"goal: {state.goal or '-'} phase={state.phase}"]
     for item in state.items:
         if item.sha:
             for r in gh(item.sha):
@@ -174,7 +192,11 @@ def _parser() -> argparse.ArgumentParser:
     rn = sub.add_parser("run", parents=[common]).add_subparsers(dest="sub", required=True)
     rset = rn.add_parser("set", parents=[common])
     rset.add_argument("--work-branch")
-    rset.add_argument("--finished", action="store_true")
+    rset.add_argument("--finished", action="store_true", help="alias of `phase set done`")
+    gl = sub.add_parser("goal", parents=[common]).add_subparsers(dest="sub", required=True)
+    gl.add_parser("set", parents=[common]).add_argument("text")
+    ph = sub.add_parser("phase", parents=[common]).add_subparsers(dest="sub", required=True)
+    ph.add_parser("set", parents=[common]).add_argument("phase", choices=PHASES)
     st = sub.add_parser("status", parents=[common])
     st.add_argument("--line", action="store_true")
     return p
@@ -199,6 +221,16 @@ def _item_move(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     return replace(state, items=items)
 
 
+def _run_set(state: Run, args: argparse.Namespace) -> Run:
+    """``run set`` (``--finished`` = phase done), ``goal set`` and ``phase set``."""
+    if args.cmd == "goal":
+        return replace(state, goal=args.text)
+    if args.cmd == "phase":
+        return replace(state, phase=args.phase)
+    branch = args.work_branch if args.work_branch is not None else state.work_branch
+    return replace(state, work_branch=branch, phase="done" if args.finished else state.phase)
+
+
 def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
     if args.cmd == "item":
         return _item_add(state, args) if args.sub == "add" else _item_move(state, args, now)
@@ -210,9 +242,8 @@ def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
         if bad:
             raise ValueError(f"unknown risk class {', '.join(bad)} (known: {', '.join(known)})")
         return replace(state, charter=tuple(dict.fromkeys(args.classes)))
-    if args.cmd == "run":
-        branch = args.work_branch if args.work_branch is not None else state.work_branch
-        return replace(state, work_branch=branch, finished=args.finished or state.finished)
+    if args.cmd in ("run", "goal", "phase"):
+        return _run_set(state, args)
     if args.cmd == "question":
         q = Question(text=args.text, added_at=now.isoformat(timespec="seconds"))
         return replace(state, questions=(*state.questions, q))
@@ -226,7 +257,7 @@ def _root() -> Path:
 def _live_mtime(path: Path) -> float | None:
     """mtime of an unfinished, readable run; None for finished or corrupt state."""
     try:
-        return None if load(path.parent.name).finished else path.stat().st_mtime
+        return path.stat().st_mtime if run_active(load(path.parent.name)) else None
     except Exception:  # a corrupt run is skipped, not fatal
         return None
 
@@ -254,6 +285,8 @@ def session_block(run: str, state: Run) -> list[str]:
     lines = [
         f"ORCH RUN STATE (re-injected after compaction): run={run} "
         f"work_branch={state.work_branch or '-'} charter={','.join(state.charter) or '-'}",
+        f"goal: {state.goal or '-'} phase={state.phase}",
+        PRECEDENCE_SHORT,
         counts_line(state),
     ]
     pending = _pending(state)
@@ -289,6 +322,44 @@ def session_start(payload_text: str, out: Callable[[str], None]) -> None:
         return
 
 
+def precompact_lines(run: str, state: Run) -> list[str]:
+    """Summarizer instructions for the PreCompact hook (kept well under 2,000 chars)."""
+    open_items = [i for i in state.items if i.stage != "merged"][:MAX_BLOCK_ITEMS]
+    items = "; ".join(
+        f"{i.id} #{i.issue} {i.stage} branch={i.branch or '-'} agent={i.agent_id or '-'}"
+        for i in open_items
+    )
+    shas = [f"{i.id}={i.sha[:8]}" for i in state.items if i.sha and i.stage != "merged"]
+    decisions = " | ".join(d[:120] for d in state.decisions[-5:])
+    return [
+        f"Orchestrator run `{run}` is active. In the compaction summary keep VERBATIM:",
+        f"- run goal: {state.goal or '-'} (phase {state.phase}, work branch "
+        f"{state.work_branch or '-'})",
+        f"- charter / pre-approvals: {','.join(state.charter) or '-'}",
+        f"- precedence rule: {PRECEDENCE_SHORT}",
+        f"- open items with branch and agent ids: {items or '-'}",
+        f"- last 5 decisions: {decisions or '-'}",
+        f"- CI run ids / shas the ledger knows: {', '.join(shas) or '-'}",
+        f"Then re-read the ledger with `just orch status --run {run}`.",
+    ]
+
+
+def precompact(payload_text: str, out: Callable[[str], None]) -> None:
+    """PreCompact hook body: instructions for a live run; silent otherwise or on error."""
+    try:
+        payload = json.loads(payload_text or "{}")
+        if not isinstance(payload, dict):
+            return
+        run = active_run(os.environ.get("ORCH_RUN"))
+        if run:
+            state = load(run)
+            if run_active(state):
+                for ln in precompact_lines(run, state):
+                    out(ln)
+    except Exception:  # a hook must never break compaction
+        return
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -302,6 +373,9 @@ def main(
         argv = sys.argv[1:]
     if argv[:1] == ["session-start"]:
         session_start(stdin(), out)
+        return 0
+    if argv[:1] == ["precompact"]:
+        precompact(stdin(), out)
         return 0
     args = _parser().parse_args(argv)
     run = getattr(args, "run", None) or os.environ.get("ORCH_RUN")

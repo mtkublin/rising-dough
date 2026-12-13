@@ -176,3 +176,21 @@ def test_module_parses_under_python39_grammar() -> None:
     ast.parse(src, feature_version=(3, 9))
     assert "datetime import UTC" not in src
     assert not any(ln.startswith("import tomllib") for ln in src.splitlines())
+
+
+def test_block_goal_and_precedence_lines(home: Path) -> None:
+    _seed()
+    _orch(["--run", "r1", "goal", "set", "live on prod"])
+    _orch(["--run", "r1", "phase", "set", "release"])
+    out = _hook("compact")[1]
+    assert len(out) <= 40
+    assert out[1] == "goal: live on prod phase=release"
+    assert out[2] == (
+        "No-stop run: decide, record, file a follow-up; only the prod approval click waits"
+    )
+
+
+def test_phase_done_run_not_reinjected(home: Path) -> None:
+    _seed()
+    _orch(["--run", "r1", "phase", "set", "done"])
+    assert _hook("compact") == (0, [])
