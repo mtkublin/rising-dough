@@ -14,7 +14,8 @@ shortcuts_dialog = by_id("shortcuts-dialog")
 
 primary_nav = role("navigation", "Primary navigation")
 skip_link = role("link", "Skip to content")
-sign_out = role("button", "Sign out")
+menu_button = role("button", "Menu", exact=True)  # the header ⋮ (T-MT82)
+sign_out = role("menuitem", "Sign out").inside(by_id("help-menu"))  # open menu_button first
 brand_link = role("link", "Rising Dough")
 nav_links = role("link").inside(primary_nav)
 dialog = role("dialog")

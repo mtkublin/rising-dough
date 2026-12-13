@@ -22,7 +22,7 @@ from budget_planner.web.auth_cookies import session_cookie_name
 from tests.auth_support import issue_session, seed_login_user
 from tests.contract.conftest import covers
 from tests.fakes.feedback_sink import RecordingFeedbackSink
-from tests.ui_map import _html, settings as ui
+from tests.ui_map import _html, rd_shell, settings as ui
 from tests.ui_map.locator import role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db
@@ -69,7 +69,8 @@ def _titles(html: str) -> list[str]:
 @covers("GET /settings/feedback")
 def test_header_settings_link_is_current(client: TestClient) -> None:
     r = client.get("/settings/feedback")
-    assert _html.resolve_one(r.text, role("link", "settings")).get("aria-current") == "page"
+    opened = rd_shell.with_menu_open(r.text)  # the menu opened
+    assert _html.resolve_one(opened, rd_shell.settings_link).get("aria-current") == "page"
 
 
 @covers("GET /settings/feedback")

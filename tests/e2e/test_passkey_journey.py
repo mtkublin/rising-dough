@@ -94,6 +94,7 @@ def test_register_then_sign_in_with_passkey(
         == 1
     )
 
+    to_playwright(page, shell.menu_button).click()
     to_playwright(page, shell.sign_out).first.click()
     page.wait_for_url("**/auth/login**")
 

@@ -167,3 +167,6 @@ searchable_docs_baseline = 64771
 T-GS47 = { words = 7, reason = "drill-gate --waivers usage" }
 T-OA02 = { words = 91, reason = "no-stop precedence rule in orchestration.md and CLAUDE.md, orchestration autonomy rewrite" }
 T-MT87 = { words = 735, reason = "T-MT87 audit record + UI review" }
+T-MT93 = { words = 945, reason = "T-MT93 audit record + UI reviews" }
+T-MT82 = { words = 1077, reason = "T-MT82 audit record + UI review" }
+T-MT88 = { words = 926, reason = "T-MT88 audit record + UI review" }

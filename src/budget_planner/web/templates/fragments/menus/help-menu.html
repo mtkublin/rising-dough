@@ -1,4 +1,4 @@
-{# fragment: menus/help-menu (T-FB20, requirements 17). The rows of the header ? menu (desktop) and the help sheet
+{# fragment: menus/help-menu (T-FB20, requirements 17). The rows of the header ⋮ menu (desktop) and the menu sheet
    (phone); layouts/base.html renders them through the named block help_menu_rows, which the guide extends with its
    own rows (T-UG17). Actions are buttons (help-menu.js and shortcuts.js wire them); "your reports" is a link.
    "send feedback" carries aria-keyshortcuts="f", which shortcuts.js reads. #}
@@ -16,3 +16,22 @@
   <span>send feedback</span><kbd class="rd-kbd">f</kbd>
 </button>
 <a class="rd-menu__item" role="menuitem" href="/settings/feedback"><span>your reports</span></a>
+<hr class="rd-menu__sep">
+<a class="rd-menu__item"
+   role="menuitem"
+   href="/settings"
+   aria-keyshortcuts="g s"
+   {% if nav_current | default("") == "settings" %}aria-current="page"{% endif %}><span>settings</span><kbd class="rd-kbd">g s</kbd></a>
+<form class="rd-topbar__form"
+      method="post"
+      action="/auth/logout"
+      role="none">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+  <button type="submit"
+          class="rd-menu__item"
+          role="menuitem"
+          name="sign_out"
+          value="1">
+    <span>sign out</span>
+  </button>
+</form>
