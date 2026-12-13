@@ -24,3 +24,13 @@ Routes: /today (new-entry dialog: category picker; repeats tab, formula amount, 
 None.
 
 Screenshots (viewed 375 dark formula; all captures checked by the diagnostics): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/T-MT99/out2/ (<width>-<theme>-<dialog|formula>.png), proof shots /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/T-MT99/out/proof-a.png and proof-b.png.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today[new-entry dialog, category picker: held tap by click / Enter / Space with combobox.js delayed 1.5 s; picker open + typed query; Esc; double tap while held] x 1440/1024/375 x light/dark (reviewer run on b17a6869, scratch DB, under the heavy lock; formula replay taken from the author's sweep, same code path)
+FINDINGS:
+  - none. Evidence: all 18 runs (3 widths x 2 themes x click/Enter/Space) opened the picker once after 1.35-1.87 s, query focused, aria-expanded=true, 1 query element, still open 800 ms later; Esc closed the picker, focus returned to the picker button, dialog stayed open; a second tap during the hold did not toggle it shut; horizontalScroll false, duplicateIds 0, consoleErrors 0, requestFailures 0 in every run. Unthrottled, the picker is already data-ready when the dialog opens (modules prefetch on idle and on swap), so the held window only exists on a slow network. Design system: no template, CSS or token change; base UI unchanged (screens identical to the base). Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/T-MT99-review/out/<width>-<theme>-click-holding.png and -open.png (viewed 1440 light holding, 1440 dark open, 375 dark holding, 375 light open).
+SUGGESTIONS:
+  - Pending feedback during a held tap: while the module is in flight the picker button shows no change (cursor pointer, no aria-busy; /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/T-MT99-review/out/1440-light-click-holding.png). The feedback send button (T-MT86, lazy.js pending()) sets aria-busy/aria-disabled for the same wait; setting aria-busy on the held control (src/budget_planner/web/static/rd/js/lazy.js holdTap) would be consistent and lets the existing busy styling show on a slow network. Not blocking: before this change the tap was silently lost, and on a normal connection the module is ready before the dialog opens.
+VERDICT: PASS
