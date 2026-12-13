@@ -2432,6 +2432,33 @@ form.htmx-request .rd-btn[type="submit"]::after {
   font-weight: var(--font-weight-medium);
 }
 
+/* narrow: a toast whose text outgrows the row drops its action below, end-aligned (one-line toasts stay as is) */
+@media (width <= 47.99rem) {
+  .rd-toast:has(> .rd-toast__text) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rd-toast__text {
+    flex: 1 1 auto;
+  }
+
+  /* the icon cell and the text fill the first row (end padding clears the rounded corner);
+     the action takes the second */
+  .rd-toast--icon {
+    padding-inline-end: var(--space-5);
+  }
+
+  .rd-toast--icon .rd-toast__text {
+    flex: 1 1 calc(100% - var(--size-control) - var(--space-4));
+  }
+
+  /* a wrapped plain toast keeps its text clear of the rounded corner (6 + 10 px) */
+  .rd-toast:not(.rd-toast--icon) .rd-toast__text {
+    padding-inline-end: var(--space-2-5);
+  }
+}
+
 .rd-toast__action:focus-visible {
   outline-color: var(--color-ground);
 }
