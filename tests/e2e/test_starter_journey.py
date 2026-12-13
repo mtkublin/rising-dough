@@ -101,13 +101,7 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
     expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
     assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
 
-    # a full page only reads the starter: the first badge sync (here, the closing drawer) launches
-    # it and the welcome feed wakes Levi, so the check-in line appears
-    to_playwright(page, starter.badge).click()
-    expect(to_playwright(page, starter.drawer)).to_be_visible()
-    to_playwright(page, starter.drawer_close).click()
-    expect(to_playwright(page, starter.drawer)).to_have_count(0)
-
+    # say hi emits starter-changed: the badge refetch launches Levi, so the check-in line appears
     # check in: the badge refetch shows the unseen feed
     to_playwright(page, starter.check_in).click()
     # a status role takes no name from content, so match it by role and text in the browser

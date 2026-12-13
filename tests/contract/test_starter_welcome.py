@@ -92,6 +92,7 @@ def test_first_today_shows_it_then_say_hi_hides_it_for_good(
     assert response.text == ""
     assert response.headers["HX-Retarget"] == "#modal-root"
     assert "HX-Refresh" not in response.headers
+    assert response.headers["HX-Trigger"] == '{"starter-changed": true}'
     assert _marker(db) == "true"
     assert _welcomed_at(db) == launched
     assert _show(db) is None  # still the default: shown

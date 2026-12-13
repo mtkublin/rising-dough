@@ -356,4 +356,6 @@ def welcome_close(*, refresh: bool) -> Response:
     response.headers[HX_RESWAP] = "innerHTML"
     if refresh:
         response.headers[HX_REFRESH] = "true"
+    else:
+        trigger(response, Event.STARTER_CHANGED)  # the badge refetches and launches Levi
     return response
