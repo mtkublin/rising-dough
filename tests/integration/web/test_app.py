@@ -145,6 +145,7 @@ _EXPECTED_ROUTER_MODULES = frozenset(
         "settings_security",
         "settings_users",
         "setup",
+        "starter",
         "today",
         "transactions",
     }

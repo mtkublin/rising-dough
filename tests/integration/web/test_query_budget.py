@@ -60,8 +60,10 @@ _USER = 1
 _CURRENCIES = ("PLN", "EUR", "USD")
 TODAY = date(2026, 11, 21)
 
-_ACCOUNTS_BUDGET = 25
-_FORECAST_BUDGET = 85
+# The header starter badge reads one starter view per full page: a constant, size-independent
+# cost (measured 50 on /accounts, 65 on /forecast; T-GS18), so the budgets carry it.
+_ACCOUNTS_BUDGET = 75
+_FORECAST_BUDGET = 140
 
 
 def seed_world(
@@ -174,9 +176,12 @@ def test_route_query_budget(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _seed(settings, *size)
-    assert_max_queries = make_assert_max_queries(client, monkeypatch)
-    assert_max_queries(route, budget)
+    # The starter badge walks the closed periods since the first budget, so the statement
+    # count follows the clock; pin it to the world's day (shifted-clock jobs, T-GS46).
+    with clock.frozen(datetime.combine(TODAY, time(12), tzinfo=UTC)):
+        _seed(settings, *size)
+        assert_max_queries = make_assert_max_queries(client, monkeypatch)
+        assert_max_queries(route, budget)
 
 
 # ---------------------------------------------------------------------------

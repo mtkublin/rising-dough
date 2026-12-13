@@ -53,11 +53,6 @@
   font-size: var(--font-size-data);
 }
 
-.rd-chart__label--now {
-  fill: var(--color-now);
-  font-weight: var(--font-weight-medium);
-}
-
 .rd-chart__sublabel {
   fill: var(--color-ink-muted);
   font-size: var(--font-size-chart-sub);
@@ -162,4 +157,3 @@
     padding: var(--space-6);
   }
 }
-.rd-chart-sample { max-width: var(--size-dialog-w); }

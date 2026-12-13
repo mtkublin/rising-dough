@@ -2,7 +2,7 @@
 
 Seeding goes through the app's own HTTP routes (the ``page`` fixture carries
 the session and CSRF header), so no journey writes SQL. The DB handle is
-opened read-only against the scratch database the ``live_server`` uses; it
+read-only (query_only) against the scratch database the ``live_server`` uses; it
 must never point at the production database.
 """
 
@@ -22,6 +22,9 @@ from tests.e2e import server_clock
 from tests.ui_map.locator import Locator, to_playwright
 
 SqlParams = Sequence[Any]
+
+# Same wait as the app connection (db/connection.py busy_timeout = 5000 ms).
+_BUSY_TIMEOUT_S = 5.0
 
 
 def today() -> date:
@@ -54,7 +57,14 @@ class World:
 
     # --- read-only DB ----------------------------------------------------
     def rows(self, sql: str, params: SqlParams = ()) -> list[sqlite3.Row]:
-        conn = sqlite3.connect(f"file:{self.db_path.as_posix()}?mode=ro", uri=True)
+        # Not ``mode=ro``: the app runs the scratch DB in WAL mode, and a
+        # read-only handle cannot run WAL-index recovery or create the -shm file,
+        # so it fails with SQLITE_BUSY at once (the busy handler is skipped) when
+        # it opens while the app connection is mid-checkpoint/close. A normal
+        # handle waits on busy_timeout like the app; query_only keeps it read-only.
+        conn = sqlite3.connect(self.db_path, timeout=_BUSY_TIMEOUT_S)
+        conn.execute(f"PRAGMA busy_timeout = {int(_BUSY_TIMEOUT_S * 1000)}")
+        conn.execute("PRAGMA query_only = ON")
         conn.row_factory = sqlite3.Row
         try:
             return conn.execute(sql, tuple(params)).fetchall()
@@ -63,7 +73,8 @@ class World:
 
     def write(self, sql: str, params: SqlParams = ()) -> None:
         """Seed the scratch DB directly where no route exists (FX cache only)."""
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=_BUSY_TIMEOUT_S)
+        conn.execute(f"PRAGMA busy_timeout = {int(_BUSY_TIMEOUT_S * 1000)}")
         try:
             conn.execute(sql, tuple(params))
             conn.commit()

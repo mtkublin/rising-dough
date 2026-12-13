@@ -9,7 +9,8 @@ is dispatched only with --yes; dispatch needs the operator's go (ADR-0099).
 Dispatchable modes: explore and upgrade (the upgrade-drill-dispatch amendment to ADR-0177);
 `--force-replace` (upgrade only) forces the VM-replacement path. The retired `gate` mode is refused.
 
-Usage: drill_gate.py <pr> [--repo o/r] [--mode explore|upgrade] [--force-replace] [--yes]
+Usage: drill_gate.py <pr> [--repo o/r] [--mode explore|upgrade] [--force-replace]
+       [--waivers PATH] [--yes]
 """
 
 from __future__ import annotations
@@ -125,13 +126,24 @@ def active_runs(runner: Runner, workflows: Sequence[str]) -> list[str]:
     return lines
 
 
-def green_verdict(runner: Runner, pr: int, sha: str, repo: str | None) -> tuple[int, str]:
-    argv = [sha, "--pr", str(pr), *(["--repo", repo] if repo else [])]
+def green_verdict(
+    runner: Runner, pr: int, sha: str, repo: str | None, waivers: Path | None = None
+) -> tuple[int, list[str]]:
+    """(exit code, pr_green lines); without --waivers only the verdict line is kept."""
+    argv = [
+        sha,
+        "--pr",
+        str(pr),
+        *(["--repo", repo] if repo else []),
+        *(["--waivers", str(waivers)] if waivers else []),
+    ]
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         code = _need_pr_green().main(argv, runner=lambda a: runner(["gh", *a]))
     lines = buf.getvalue().splitlines()
-    return code, lines[0] if lines else "PR-GREEN: FAIL"
+    if not lines:
+        return code, ["PR-GREEN: FAIL"]
+    return code, lines if waivers else lines[:1]
 
 
 def dispatch_command(branch: str, mode: str, force_replace: bool = False) -> list[str]:
@@ -140,19 +152,25 @@ def dispatch_command(branch: str, mode: str, force_replace: bool = False) -> lis
 
 
 def preflight(
-    runner: Runner, pr: int, repo: str | None, workflows: Sequence[str]
-) -> tuple[str, str | None]:
-    """(branch, refusal line or None)."""
+    runner: Runner,
+    pr: int,
+    repo: str | None,
+    workflows: Sequence[str],
+    waivers: Path | None = None,
+) -> tuple[str, str | None, list[str]]:
+    """(branch, refusal text or None, pr_green detail lines to show on PASS)."""
     busy = active_runs(runner, workflows)
     view = json.loads(runner(["gh", "pr", "view", str(pr), "--json", "headRefOid,headRefName"]))
     head, branch = view["headRefOid"], view["headRefName"]
     if busy:
-        return branch, "\n".join(busy)
+        return branch, "\n".join(busy), []
     tip = runner(["git", "rev-parse", f"origin/{branch}"]).strip()
     if head != tip:
-        return branch, f"REFUSED: PR head {head[:8]} != origin/{branch} tip {tip[:8]}"
-    code, verdict = green_verdict(runner, pr, head, repo)
-    return branch, f"REFUSED: {verdict}" if code != 0 else None
+        return branch, f"REFUSED: PR head {head[:8]} != origin/{branch} tip {tip[:8]}", []
+    code, lines = green_verdict(runner, pr, head, repo, waivers)
+    if code != 0:
+        return branch, "\n".join([f"REFUSED: {lines[0]}", *lines[1:]]), []
+    return branch, None, lines[1:]
 
 
 def main(
@@ -165,6 +183,7 @@ def main(
     ap.add_argument("--repo")
     ap.add_argument("--mode", choices=["explore", "gate", "upgrade"], default="explore")
     ap.add_argument("--force-replace", action="store_true", help="upgrade only: force replace")
+    ap.add_argument("--waivers", type=Path, help="pr-green waivers TOML (check + reason)")
     ap.add_argument("--yes", action="store_true", help="dispatch (operator go given)")
     args = ap.parse_args(argv)
 
@@ -181,7 +200,7 @@ def main(
         return 1
     try:
         wfs = workflows if workflows is not None else drill_workflows()
-        branch, refusal = preflight(runner, args.pr, args.repo, wfs)
+        branch, refusal, notes = preflight(runner, args.pr, args.repo, wfs, args.waivers)
     except (CommandError, OSError, ValueError, KeyError, ImportError) as exc:
         print(f"REFUSED: cannot decide: {exc}")
         return 1
@@ -190,6 +209,8 @@ def main(
         return 1
 
     cmd = dispatch_command(branch, args.mode, args.force_replace)
+    for note in notes:
+        print(note)
     if not args.yes:
         print(shlex.join(cmd))
         return 0

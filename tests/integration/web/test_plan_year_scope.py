@@ -8,18 +8,25 @@ preselects and the text of its ``every <month>`` chip.
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
+from budget_planner import clock
 from budget_planner.domain.budgets import (
     NewBudgetDefault,
     NewBudgetOneOffOverride,
     NewBudgetRecurringOverride,
 )
 from budget_planner.domain.categories import NewCategory
-from budget_planner.domain.enums import Direction
-from budget_planner.repositories import budgets as budgets_repo, categories as categories_repo
+from budget_planner.domain.enums import AuditOperation, Direction
+from budget_planner.repositories import (
+    audit as audit_repo,
+    budget_baselines as baselines_repo,
+    budgets as budgets_repo,
+    categories as categories_repo,
+)
 from tests.auth_support import seed_login_user
 from tests.contract.test_plan_support import audit_total
 from tests.ui_map import _html, plan_year
@@ -29,6 +36,7 @@ pytest_plugins = ("tests.contract.test_plan_support",)
 URL = "/plan?tab=year&year=2026"
 USER_ID = 1
 SAVED = 61_234
+BASE = 50_000  # April resolves to the default before the first write
 
 
 @pytest.fixture
@@ -97,14 +105,20 @@ def test_inline_save_every_month_default_writes_the_default(
     client: TestClient, db: sqlite3.Connection, groceries: int
 ) -> None:
     before = audit_total(db)
-    assert _post(client, groceries, tier="default") == 200
+    with clock.frozen(datetime(2026, 4, 15, 12, tzinfo=UTC)):
+        assert _post(client, groceries, tier="default") == 200
 
     default = budgets_repo.get_default(db, USER_ID, groceries)
     assert default is not None
     assert default.amount == SAVED
     assert budgets_repo.get_one_off(db, USER_ID, groceries, 2026, 4) is None
     assert budgets_repo.get_recurring(db, USER_ID, groceries, 4) is None
-    assert audit_total(db) == before + 1
+    baseline = baselines_repo.get(db, USER_ID, 2026, 4, groceries)
+    assert baseline is not None
+    assert baseline.amount == BASE
+    entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
+    assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
+    assert audit_total(db) == before + 2
 
 
 def test_inline_save_every_month_writes_the_recurring_tier(

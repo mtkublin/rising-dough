@@ -1,0 +1,44 @@
+/* The starter drawer (T-GS18b, S1.8; handoff goals-starter static/css/starter.css 82-94, 130). Page-scoped: NOT in app.bundle.css
+   (stylesheet budget). Linked by fragments/starter/drawer.html, which the badge opens from any page, and prefetched by the badge. Tokens only. */
+@layer components {
+.rd-sdrawer { width: min(30rem, 100%); max-width: 100%; margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; overflow: auto; overscroll-behavior: contain; background: var(--color-panel); color: var(--color-ink); border-radius: var(--radius-lg) 0 0 var(--radius-lg); box-shadow: var(--shadow-dialog); }
+
+.rd-sdrawer::backdrop { background: var(--color-scrim); }
+
+.rd-sdrawer[open] { animation: rd-sheet-in var(--duration-slow) var(--ease-out); }
+
+/* the page form (no-JS badge target): a plain panel in the main column */
+.rd-sdrawer:not(:modal) { height: auto; max-height: none; margin: 0 auto; border-radius: var(--radius-lg); box-shadow: none; animation: none; }
+
+.rd-sdrawer .rd-gdialog__head :focus-visible { outline-color: var(--color-ink-deep); }
+
+.rd-sdrawer__body { position: relative; margin-top: calc(var(--space-5) * -1); background: var(--color-panel); border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-7); }
+
+.rd-sdrawer__hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+
+.rd-sdrawer .rd-title--lg { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-display-sm); line-height: 1; letter-spacing: var(--letter-spacing-display); overflow-wrap: anywhere; }
+
+.rd-sdrawer .rd-stack { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
+.rd-feeds, .rd-milestones { list-style: none; margin: 0; padding: 0; }
+
+.rd-feed { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: var(--size-control); border-top: var(--border-width) solid var(--color-rule); font-size: var(--font-size-body); }
+
+.rd-feed__plus { color: var(--color-now); margin-right: var(--space-2); }
+
+.rd-feed__when { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); color: var(--color-ink-muted); white-space: nowrap; text-transform: uppercase; }
+
+.rd-milestone { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; min-height: var(--size-control); border-top: var(--border-width) solid var(--color-rule); font-size: var(--font-size-body); }
+
+.rd-milestone__mark { color: var(--color-now); }
+
+.rd-milestone--todo, .rd-milestone--todo .rd-milestone__mark { color: var(--color-ink-muted); }
+
+.rd-milestone__date { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); color: var(--color-ink-muted); }
+
+/* phone: a bottom sheet (components/dialog.css): rounded top corners, the scrim above it */
+@media (width < 48rem) {
+  .rd-sdrawer { width: 100%; height: auto; max-height: calc(100dvh - var(--space-6)); margin: auto 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .rd-sdrawer:not(:modal) { margin: 0; max-height: none; border-radius: var(--radius-lg); }
+}
+}

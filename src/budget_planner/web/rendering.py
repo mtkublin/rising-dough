@@ -6,12 +6,17 @@ Keeping this out of `templating.py` so filters remain pure and testable.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from http import HTTPStatus
+from typing import Any, cast
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
+from budget_planner.services.starter import StarterOverview
+from budget_planner.web.deps import header_badge
 from budget_planner.web.http_headers import HX_REQUEST
+
+HTTP_BAD_REQUEST = HTTPStatus.BAD_REQUEST
 
 
 def is_hx_request(request: Request) -> bool:
@@ -49,6 +54,12 @@ def render_context(
         "csp_nonce": getattr(request.state, "csp_nonce", ""),
         "csrf_token": getattr(request.state, "csrf_token", ""),
     }
+    if status_code < HTTP_BAD_REQUEST:  # an error page carries no badge (D-BADGE)
+        # lazy: only a template that extends the page shell calls it, once per render
+        known: tuple[StarterOverview | None] | None = None
+        if "starter_view" in context:
+            known = (cast("StarterOverview | None", context["starter_view"]),)
+        base_ctx["starter_badge"] = lambda: header_badge(request, known)
     base_ctx.update(context)
     html: str = env.get_template(template_name).render(**base_ctx)
     return HTMLResponse(html, status_code=status_code)

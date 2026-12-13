@@ -39,6 +39,7 @@ from tests.architecture._ratchet import REPO_ROOT, Violation, assert_ratchet, re
 from tests.formula_fx_support import TARGET_CCY, formula_fx_of
 from tests.unit.services import (  # noqa: F401 - importing registers the cases
     _isolation_account_cases,
+    _isolation_budget_baselines_cases,
     _isolation_crud_cases,
     _isolation_fb16_cases,
     _isolation_goal_allocations_cases,
@@ -53,6 +54,9 @@ from tests.unit.services import (  # noqa: F401 - importing registers the cases
     _isolation_mt51_cases,
     _isolation_read_cases,
     _isolation_shelf_cases,
+    _isolation_starter_cases,
+    _isolation_starter_prefs_cases,
+    _isolation_starter_service_cases,
     _isolation_t266_cases,
     _isolation_t267_cases,
     _isolation_ur11b_cases,

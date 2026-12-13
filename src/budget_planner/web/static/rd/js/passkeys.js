@@ -214,6 +214,8 @@
           if (!res.ok || !res.data.redirect) {
             throw new Error(res.data.error || "finish");
           }
+          /* A passkey added feeds the starter checklist (S1.8); the badge listens on body. */
+          document.body.dispatchEvent(new CustomEvent("starter-changed", { bubbles: true }));
           goTo(res.data.redirect);
         })
         .catch(function (err) {

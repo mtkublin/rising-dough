@@ -257,6 +257,10 @@ _OWNED_TABLES = frozenset(
         "budget_one_off_overrides",
         "goals",
         "goal_allocations",
+        "starter_milestones",
+        "starter_checkins",
+        "starter_state",
+        "budget_period_baselines",
     }
 )
 
@@ -277,12 +281,19 @@ class OwnedTable[R: AuditPayload]:
     columns: str
     hydrate: Callable[[sqlite3.Row], R]
     order_by: str = "id ASC"
+    # Table shape; the defaults are the standard soft-deleting table with both stamps.
+    id_column: str = "id"
+    created_at: bool = True
+    updated_at: bool = True
+    soft_deletes: bool = True
 
     def __post_init__(self) -> None:
         if self.table not in _OWNED_TABLES:
             raise ValueError(f"table {self.table!r} is not an allowlisted owned table")
         if not _COLUMN_LIST.fullmatch(self.columns):
             raise ValueError(f"invalid column list {self.columns!r}")
+        if self.id_column not in {"id", "user_id"}:
+            raise ValueError(f"invalid id_column {self.id_column!r}")
         if not _ORDER_BY.fullmatch(self.order_by):
             raise ValueError(f"invalid order_by {self.order_by!r}")
 
@@ -301,18 +312,28 @@ def _live_clause(include_deleted: bool) -> str:
 
 def find_sql(table: str, columns: str, keys: Iterable[str], *, include_deleted: bool) -> str:
     """``SELECT`` one owned row by equality on ``keys``, scoped by ``user_id`` (last parameter)."""
-    predicate = " AND ".join(f"{key} = ?" for key in _identifiers(keys))
+    predicates = [*(f"{key} = ?" for key in _identifiers(keys)), "user_id = ?"]
     return (
         f"SELECT {columns} FROM {table} "
-        f"WHERE {predicate} AND user_id = ?{_live_clause(include_deleted)}"
+        f"WHERE {' AND '.join(predicates)}{_live_clause(include_deleted)}"
     )
 
 
 def list_sql(
-    table: str, columns: str, keys: Iterable[str], order_by: str, *, include_deleted: bool
+    table: str,
+    columns: str,
+    keys: Iterable[str],
+    order_by: str,
+    *,
+    include_deleted: bool,
+    at_least: Iterable[str] = (),
 ) -> str:
-    """``SELECT`` the owner's rows (``user_id`` first, then ``keys`` equality) ordered."""
-    predicates = ["user_id = ?", *(f"{key} = ?" for key in _identifiers(keys))]
+    """``SELECT`` the owner's rows (``keys`` equality, ``at_least`` lower bounds), ordered."""
+    predicates = [
+        "user_id = ?",
+        *(f"{key} = ?" for key in _identifiers(keys)),
+        *(f"{key} >= ?" for key in _identifiers(at_least)),
+    ]
     return (
         f"SELECT {columns} FROM {table} WHERE {' AND '.join(predicates)}"
         f"{_live_clause(include_deleted)} ORDER BY {order_by}"
@@ -328,28 +349,30 @@ def recently_deleted_sql(table: str, columns: str) -> str:
     )
 
 
-def insert_sql(table: str, keys: Iterable[str]) -> str:
-    """``INSERT`` one row; ``user_id`` is first, ``created_at`` / ``updated_at`` (bound) last."""
-    columns = ["user_id", *_identifiers(keys), "created_at", "updated_at"]
+def insert_sql(
+    table: str, keys: Iterable[str], *, created_at: bool = True, updated_at: bool = True
+) -> str:
+    """``INSERT`` one row; ``user_id`` is first, then the bound ``created_at`` / ``updated_at``."""
+    stamps = [n for n, on in (("created_at", created_at), ("updated_at", updated_at)) if on]
+    columns = ["user_id", *_identifiers(keys), *stamps]
     marks = ", ".join("?" for _ in columns)
     return f"INSERT INTO {table}({', '.join(columns)}) VALUES ({marks})"
 
 
-def update_sql(table: str, keys: Iterable[str]) -> str:
-    """``UPDATE`` the owner's row by id (parameters: values, ``id``, ``user_id``)."""
+def update_sql(
+    table: str, keys: Iterable[str], *, updated_at: bool = True, id_column: str = "id"
+) -> str:
+    """``UPDATE`` the owner's row by id (values, optional stamp, ``id``, ``user_id``)."""
     sets = [f"{key} = ?" for key in _identifiers(keys)]
-    return (
-        f"UPDATE {table} SET {', '.join([*sets, f'updated_at = {_NOW_SQL}'])} "
-        "WHERE id = ? AND user_id = ?"
-    )
+    if updated_at:
+        sets.append(f"updated_at = {_NOW_SQL}")
+    return f"UPDATE {table} SET {', '.join(sets)} WHERE {id_column} = ? AND user_id = ?"
 
 
-def soft_delete_sql(table: str) -> str:
-    """``UPDATE`` stamping ``deleted_at`` on the owner's live row (``id``, ``user_id``)."""
-    return (
-        f"UPDATE {table} SET deleted_at = {_NOW_SQL}, updated_at = {_NOW_SQL} "
-        "WHERE id = ? AND user_id = ? AND deleted_at IS NULL"
-    )
+def soft_delete_sql(table: str, *, updated_at: bool = True) -> str:
+    """``UPDATE`` stamping ``deleted_at`` on the owner's live row (stamps, ``id``, ``user_id``)."""
+    sets = f"deleted_at = {_NOW_SQL}" + (f", updated_at = {_NOW_SQL}" if updated_at else "")
+    return f"UPDATE {table} SET {sets} WHERE id = ? AND user_id = ? AND deleted_at IS NULL"
 
 
 def undelete_sql(table: str) -> str:
@@ -369,7 +392,9 @@ def find_owned[R: AuditPayload](
     include_deleted: bool = False,
 ) -> R | None:
     """Return the caller's row matching every ``where`` column, or ``None``."""
-    sql = find_sql(spec.table, spec.columns, where, include_deleted=include_deleted)
+    sql = find_sql(
+        spec.table, spec.columns, where, include_deleted=include_deleted or not spec.soft_deletes
+    )
     row = conn.execute(sql, (*where.values(), user_id)).fetchone()
     return spec.hydrate(row) if row is not None else None
 
@@ -380,12 +405,21 @@ def list_owned[R: AuditPayload](
     user_id: int,
     *,
     where: Mapping[str, object] | None = None,
+    at_least: Mapping[str, object] | None = None,
     include_deleted: bool = False,
 ) -> list[R]:
-    """List the caller's rows (optionally filtered by equality) in ``spec.order_by``."""
+    """List the caller's rows (filtered by equality and lower bounds) in ``spec.order_by``."""
     extra = {} if where is None else dict(where)
-    sql = list_sql(spec.table, spec.columns, extra, spec.order_by, include_deleted=include_deleted)
-    rows = conn.execute(sql, (user_id, *extra.values())).fetchall()
+    bounds = {} if at_least is None else dict(at_least)
+    sql = list_sql(
+        spec.table,
+        spec.columns,
+        extra,
+        spec.order_by,
+        include_deleted=include_deleted or not spec.soft_deletes,
+        at_least=bounds,
+    )
+    rows = conn.execute(sql, (user_id, *extra.values(), *bounds.values())).fetchall()
     return [spec.hydrate(r) for r in rows]
 
 
@@ -411,13 +445,14 @@ def insert_owned[R: AuditPayload](
     values: Mapping[str, object],
 ) -> R:
     """Insert one row owned by ``user_id`` and write the ``create`` audit row."""
-    sql = insert_sql(spec.table, values)
+    sql = insert_sql(spec.table, values, created_at=spec.created_at, updated_at=spec.updated_at)
 
     def _insert_row(c: sqlite3.Connection) -> tuple[int, R]:
         stamp = clock.utc_now_iso()
-        cursor = c.execute(sql, (user_id, *values.values(), stamp, stamp))
+        stamps = (stamp,) * (int(spec.created_at) + int(spec.updated_at))
+        cursor = c.execute(sql, (user_id, *values.values(), *stamps))
         new_id = int(cursor.lastrowid or 0)
-        created = find_owned(c, spec, user_id, {"id": new_id})
+        created = find_owned(c, spec, user_id, {spec.id_column: new_id})
         if created is None:
             raise LookupError(f"{spec.entity_type} {new_id} vanished mid-mutation")
         return new_id, created
@@ -449,16 +484,21 @@ def update_owned[R: AuditPayload](
     after the row lookup. An empty ``changes`` still audits (``updated_at``
     is not bumped).
     """
-    prev = find_owned(conn, spec, user_id, {"id": row_id}, include_deleted=True)
+    prev = find_owned(conn, spec, user_id, {spec.id_column: row_id}, include_deleted=True)
     if prev is None:
         raise LookupError(f"{spec.entity_type} {row_id} not found")
     require_owned(conn, user_id, account_ids=account_ids, category_ids=category_ids)
-    sql = update_sql(spec.table, changes) if changes else None
+    sql = (
+        update_sql(spec.table, changes, updated_at=spec.updated_at, id_column=spec.id_column)
+        if changes
+        else None
+    )
 
     def _update_row(c: sqlite3.Connection) -> tuple[int, R]:
         if sql is not None:
-            c.execute(sql, (*changes.values(), clock.utc_now_iso(), row_id, user_id))
-        updated = find_owned(c, spec, user_id, {"id": row_id}, include_deleted=True)
+            stamps = (clock.utc_now_iso(),) if spec.updated_at else ()
+            c.execute(sql, (*changes.values(), *stamps, row_id, user_id))
+        updated = find_owned(c, spec, user_id, {spec.id_column: row_id}, include_deleted=True)
         if updated is None:
             raise LookupError(f"{spec.entity_type} {row_id} vanished mid-mutation")
         return row_id, updated
@@ -484,7 +524,9 @@ def soft_delete_found[R: AuditPayload](
 
     def _soft_delete_row(c: sqlite3.Connection) -> tuple[int, None]:
         stamp = clock.utc_now_iso()
-        c.execute(soft_delete_sql(spec.table), (stamp, stamp, row_id, user_id))
+        stamps = (stamp, stamp) if spec.updated_at else (stamp,)
+        sql = soft_delete_sql(spec.table, updated_at=spec.updated_at)
+        c.execute(sql, (*stamps, row_id, user_id))
         return row_id, None
 
     mutate(

@@ -7,6 +7,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "+ new account",
       "target": "/accounts/new"
     },
@@ -15,6 +21,11 @@
       "name": "Accounts",
       "skipped": "triggered by input or form event, not a click",
       "target": "/accounts"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -181,6 +192,18 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/add?when=happened&dialog={n}"
@@ -303,6 +326,17 @@
       "kind": "button",
       "name": "Help",
       "target": "#help-menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -534,6 +568,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "0 selected change category delete clear Transactions DESCRIP...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/table"
@@ -543,6 +583,11 @@
       "name": "Filter transactions",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/table"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -661,6 +706,17 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "Recently deleted items",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/recently-deleted/panel"
@@ -722,9 +778,20 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "Filter upcoming",
       "skipped": "triggered by input or form event, not a click",
       "target": "/ledger/table"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -1037,6 +1104,17 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "target": "/add?when=happened&dialog={n}"
     },
@@ -1232,6 +1310,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "+ new rule",
       "target": "/add?when=repeats&dialog={n}"
     },
@@ -1240,6 +1324,11 @@
       "name": "Filter recurring rules",
       "skipped": "triggered by input or form event, not a click",
       "target": "/plan/rules"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -1419,8 +1508,19 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "+ new goal",
       "target": "/goals/new"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -1595,6 +1695,17 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "target": "/add?when=happened&dialog={n}"
     },
@@ -1719,6 +1830,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "+ new category",
       "target": "/categories/new"
     },
@@ -1727,6 +1844,11 @@
       "name": "INCOME ANCHOR none Paycheck each period starts on its next d...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/settings?tab=categories"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -1935,6 +2057,17 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "target": "/add?when=happened&dialog={n}"
     },
@@ -2076,6 +2209,18 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "skipped": "off-screen or visually hidden (skip link, sr-only)",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "/add?when=happened&dialog={n}"
@@ -2201,6 +2346,17 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "[ new entry ]",
       "target": "/add?when=happened&dialog={n}"
     },
@@ -2313,6 +2469,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "+ add user",
       "target": "/settings/users/new"
     },
@@ -2320,6 +2482,11 @@
       "kind": "hx-get",
       "name": "+ invite by email",
       "target": "/settings/users/invites/new"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -2485,6 +2652,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge"
+    },
+    {
+      "kind": "hx-get",
       "name": "30 days",
       "target": "/today/upcoming?window={n}"
     },
@@ -2492,6 +2665,11 @@
       "kind": "hx-get",
       "name": "7 days",
       "target": "/today/upcoming?window={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi is bubbly. Open starter",
+      "target": "/starter"
     },
     {
       "kind": "hx-get",
@@ -2503,6 +2681,12 @@
       "kind": "hx-get",
       "name": "[ new entry ]",
       "target": "/add?when=happened&dialog={n}"
+    },
+    {
+      "kind": "hx-get",
+      "name": "[ nothing to log today ]",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/checkins/control"
     },
     {
       "kind": "hx-get",
@@ -2523,6 +2707,11 @@
     },
     {
       "kind": "hx-get",
+      "name": "open \u2192",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "promote",
       "target": "/planned/{id}/promote"
     },
@@ -2530,6 +2719,12 @@
       "kind": "hx-get",
       "name": "promote",
       "target": "/recurring/{id}/promote"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "[ nothing to log today ]",
+      "target": "/starter/checkins"
     },
     {
       "kind": "link",
@@ -2639,6 +2834,20 @@
     },
     {
       "kind": "hx-get",
+      "name": "\u2713 today's covered Last fed: checked in, just now. undo",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/checkins/control",
+      "via": "[ nothing to log today ]"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "Undo today's check-in",
+      "target": "/starter/checkins/{date}/delete",
+      "via": "[ nothing to log today ]"
+    },
+    {
+      "kind": "hx-get",
       "name": "LATER {day} planned shop \u00b7 Checking Groceries \u221280.00 PLN pr...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window=all",
@@ -2650,6 +2859,19 @@
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window={n}",
       "via": "all"
+    },
+    {
+      "kind": "hx-get",
+      "name": "Levi",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge",
+      "via": "open \u2192"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "open \u2192"
     },
     {
       "kind": "button",

@@ -1,0 +1,26 @@
+{# fragments/today/starter-card.html: the Today Levi card (S1.3, S1.8; handoff goals-starter pages/today/today, today--covered, today--dormant, today--starter-hidden).
+   Context: starter (web.starter_view.TodayCard), control (its check-in line), None while the starter is hidden: no markup at all).
+   States: rising/bubbly/sleepy/overflowing (state line + last fed), dormant (napping + wake hint), check-in open / covered (fragments/starter/checkin-control.html).
+   #starter-live is the persistent live region: it sits outside the check-in swap target and receives the announcement out of band.
+   Components: rd-levi, rd-starter--compact, rd-title, rd-link. #}
+{% if starter %}
+  <section class="rd-panel-section rd-levi-card" aria-labelledby="levi-title">
+    <div class="rd-levi">
+      {% include "fragments/today/starter-art.html" %}
+      <div class="rd-levi__text">
+        <div class="rd-levi__head">
+          <h2 class="rd-title" id="levi-title">{{ starter.name }}</h2>
+          {% include "fragments/today/starter-label.html" %}
+          <a class="rd-link"
+             href="/starter"
+             hx-get="/starter"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">open →</a>
+        </div>
+        {% include "fragments/today/starter-line.html" %}
+        <div class="u-visually-hidden" id="starter-live" aria-live="polite"></div>
+        {% include "fragments/starter/checkin-control.html" %}
+      </div>
+    </div>
+  </section>
+{% endif %}

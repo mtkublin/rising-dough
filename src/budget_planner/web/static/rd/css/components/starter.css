@@ -1,0 +1,105 @@
+/* Starter (Levi), ported from the handoff static/css/starter.css (T-GS17a): the art and the header badge only.
+   The SVG cells take their colour from tokens (no fill attribute), so both themes work.
+   The pages that carry Levi (Today card, drawer, settings) are ported with their own items.
+   The card and compact sizes and the idle loops are in starter-motion.css (page-scoped, not bundled). */
+.rd-starter {
+  display: inline-block;
+  line-height: 0;
+  flex: none;
+}
+
+.rd-starter__art,
+.rd-starter__badge-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  shape-rendering: crispedges;
+}
+
+/* 32 px slot, 3 px cells */
+.rd-starter--badge {
+  width: var(--starter-badge-w);
+}
+
+/* the header badge button, left of [ new entry ] (phone: left of settings) */
+.rd-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+}
+
+.rd-badge-btn:hover {
+  background: var(--color-rule);
+}
+
+/* 24 px slot, 2 px cells */
+.rd-starter--badge-sm {
+  width: var(--starter-badge-sm-w);
+}
+
+.rd-starter .rd-starter__c-dough {
+  fill: var(--starter-dough);
+}
+
+.rd-starter .rd-starter__c-light {
+  fill: var(--starter-light);
+}
+
+.rd-starter .rd-starter__c-crust {
+  fill: var(--starter-crust);
+}
+
+.rd-starter .rd-starter__c-caramel {
+  fill: var(--starter-caramel);
+}
+
+.rd-starter .rd-starter__c-crumb {
+  fill: var(--starter-crumb);
+}
+
+.rd-starter .rd-starter__c-ink {
+  fill: var(--color-ink-deep);
+}
+
+.rd-starter .rd-starter__c-bake {
+  fill: var(--starter-accent);
+}
+
+.rd-starter .rd-starter__c-glass {
+  fill: var(--starter-glass);
+}
+
+.rd-starter .rd-starter__c-glass-hi {
+  fill: var(--starter-glass-hi);
+}
+
+.rd-starter .rd-starter__c-wall {
+  fill: var(--starter-wall);
+}
+
+.rd-starter .rd-starter__c-wall-strong {
+  fill: var(--starter-wall-strong);
+}
+
+/* badge-sized motion (in the bundle: the header badge is on every page): cell bands, the fed and waking flashes (badge only; the card's are in starter-motion.css, after its idle shimmer) */
+@keyframes rd-starter-flash { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
+.rd-starter .rd-starter__b0 { --k: 0; }
+.rd-starter .rd-starter__b1 { --k: 1; }
+.rd-starter .rd-starter__b2 { --k: 2; }
+.rd-starter .rd-starter__b3 { --k: 3; }
+.rd-starter .rd-starter__b4 { --k: 4; }
+.rd-starter .rd-starter__b5 { --k: 5; }
+.rd-starter .rd-starter__b6 { --k: 6; }
+.rd-starter .rd-starter__b7 { --k: 7; }
+.rd-starter[data-state]:is(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
+.rd-starter[data-state]:is(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-starter * { animation: none !important; }
+  .rd-starter .rd-starter__sheen path { opacity: 0 !important; }
+}

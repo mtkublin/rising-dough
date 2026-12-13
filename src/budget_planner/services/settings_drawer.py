@@ -58,6 +58,8 @@ def _prefs_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
     return {
         "income_categories": _live_income(list(categories_service.list_all(conn, user_id))),
         "current_anchor_id": preferences_service.get_income_anchor_category_id(conn, user_id),
+        "show_starter": preferences_service.get_show_starter(conn, user_id),
+        "starter_name": preferences_service.get_starter_name(conn, user_id),
     }
 
 

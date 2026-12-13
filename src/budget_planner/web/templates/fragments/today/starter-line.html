@@ -1,0 +1,9 @@
+{# fragments/today/starter-line.html: the Levi card's state line (T-GS17).
+   Context: starter (TodayCard), oob (true in a check-in response: swaps out of band into the card). #}
+<p class="rd-body"
+   id="starter-line"
+   {% if oob|default(false) %}hx-swap-oob="true"{% endif %}>
+  {{ starter.line }}
+  {% if starter.wake_hint %}<span class="rd-muted">{{ starter.wake_hint }}</span>{% endif %}
+  {% if starter.last_fed and not starter.control.today_covered %}<span class="rd-muted">{{ starter.last_fed }}</span>{% endif %}
+</p>

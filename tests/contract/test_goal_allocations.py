@@ -145,7 +145,7 @@ def test_allocate_writes_one_positive_row_in_account_currency_and_audits_it(
     r = stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "300.00"), headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     assert _rows(db) == [(gid, acct, 30_000, "2026-12-01")]
     assert audit_ops(_migrated, "goal_allocation") == [("create", 1)]
 
@@ -343,7 +343,7 @@ def test_edit_changes_amount_and_date_and_audits_the_update(
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     assert _rows(db) == [(gid, acct, 40_000, "2026-11-14")]
     assert audit_ops(_migrated, "goal_allocation") == [("create", 1), ("update", 1)]
 
