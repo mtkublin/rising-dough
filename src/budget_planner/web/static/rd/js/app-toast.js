@@ -12,7 +12,18 @@
     toast.setAttribute('role', 'status');
     toast.dataset.js = 'toast';
     if (detail.variant) toast.dataset.variant = detail.variant;
+    if (detail.icon_html) {
+      /* server-rendered badge art (web/starter_view.py): parsed inert, then moved in */
+      const cell = document.createElement('span');
+      cell.className = 'rd-toast__icon';
+      cell.setAttribute('aria-hidden', 'true');
+      const parsed = new DOMParser().parseFromString(detail.icon_html, 'text/html');
+      cell.append(...Array.from(parsed.body.childNodes));
+      toast.classList.add('rd-toast--icon');
+      toast.append(cell);
+    }
     const text = document.createElement('span');
+    text.className = 'rd-toast__text';
     text.textContent = detail.message || '';
     toast.append(text);
     if (detail.undo_url) {
@@ -59,6 +70,10 @@
         link.addEventListener('click', (event) => {
           if (!window.htmx || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
           event.preventDefault();
+          /* The dialog hands focus back to the element focused when it opened (dialog.js): the header
+             Levi badge, else (no badge, the toast link gone) #main (T-MT89). */
+          const badge = document.getElementById('starter-badge');
+          if (badge) badge.focus({ preventScroll: true });
           window.htmx.ajax('GET', detail.action_url, { target: detail.action_target, swap: 'innerHTML' });
           toast.remove();
         });

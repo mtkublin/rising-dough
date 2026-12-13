@@ -127,11 +127,35 @@
   animation: rd-pop-in var(--duration-base) var(--ease-out);
 }
 
+/* the pill's end caps round a wrapped, tall toast: keep the text clear of them (never clipped) */
+.rd-toast__text {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+/* optional icon cell (milestone toast: the Levi badge art, current state) */
+.rd-toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+}
+
+.rd-toast--icon {
+  padding-inline-start: var(--space-1-5);
+}
+
 .rd-toast__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--size-control-sm);
+  flex: none;
+  height: var(--size-control);
   white-space: nowrap;
   text-decoration: none;
   padding: 0 var(--space-4);
