@@ -40,3 +40,23 @@ Findings:
 - At 375 the toast text wraps to three lines and the "milestones" action stays on one line inside the pill; it sits above the tab bar.
 
 Screenshots (viewed: 1440-light-3-toast.png, 1024-dark-4-drawer.png, 375-dark-3-toast.png, 375-light-4-drawer.png): scratchpad `T-GS18c/out`, named `<width>-<theme>[-reduced]-<n>-<state>.png`, 8 runs. The toast is a dark pill (light theme) and a light pill (dark theme) with the action in a contrasting pill; the drawer is a right-hand sheet at 1024 and a full-width sheet at 375, both themes legible.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/milestone-toast.html,docs/design/goals-starter/pages/today/today--milestone-toast.html
+CHECK-UI: PASS (base origin/wi/feat/starter/T-GS18b; colours, lengths, tokens; no HINT lines)
+ROUTES: /accounts[first reconcile -> toast], /accounts[toast action focused], /accounts[milestones -> drawer dialog], /accounts[drawer closed] x 1440/1024/375 x light/dark; handoff today--milestone-toast at the same widths and themes; toast auto-dismiss timing at 1440 light
+Scope: what this branch adds over T-GS18b (the toast's "milestones" action, `action_target` in `web/htmx.py`, the htmx click handler in `app-toast.js`). Screenshots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4e06ee9f-ee7e-4e25-938a-0861b36a44c8/scratchpad/uireview/out/<width>-<theme>-{toast-viewport,toast-clip,toast-focus,drawer}.png`, `handoff-<width>-<theme>-{viewport,toast-clip}.png`.
+Observed: one toast "Balanced. First reconciliation, Levi's fed." with the action "milestones" in every run. Light theme: ink pill, white action. Dark theme: light pill, dark action. Both legible. At 1440/1024 it sits bottom-left at 487x48. At 375 it is 343x72 and ends 16 px above the tab bar (y 652-724, tab bar from 740), with the text on 3 lines and the action on one line. The action is 110x36 at every width. Tab reaches the action (focus ring 2 px solid in the contrasting colour). Enter or click opens the starter drawer as a dialog in #modal-root: the URL stays /accounts, focus goes to the drawer's close button and the toast is removed. Escape closes the drawer. The toast leaves after 7.9 s and pauses on hover or focus (toast.js). No console errors.
+Handoff comparison: same copy (COPY-DECK Milestones "Balanced"), same action label and destination (the drawer), and the same flow (the toast's link opens the drawer). Differences:
+  1. Entry offset 4 px (design-system `--offset-enter-sm`) instead of MOTION-SPEC's 8 px: listed, an orchestrator decision, intent kept. Accepted.
+  2. No Levi badge art in the pill, and a filled action instead of an outlined one (the base `rd-toast`). Listed for the art. Accepted as a deviation: what the user sees first (the milestone line), what they can do (open milestones) and the flow are unchanged. Levi stays visible in the header badge, which this change refreshes at the same moment. Adding an icon slot would mean changing the shared design-system `rd-toast` component, and every app toast uses it. That needs a design-system proposal through /designer, not an in-branch restyle. The filled versus outlined action is the base toast's look, the same as on every other toast; the handoff README deviation 6 names the base filled-action toast.
+  3. Placement bottom-left (base `rd-toast-root`) versus centred in the mockup: this is the base toast region, not changed here, and consistent with the app's other toasts.
+  4. Reduced motion: the toast appears at once (the global 1 ms rule) instead of fading. It meets "no translate", and the global reduced-motion policy owns it. Accepted.
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - The toast is the last item in tab order: 26 Tabs at 1440, 21 at 375 from the top of /accounts. It pauses on focus, but a keyboard user rarely reaches it within 8 s. Acceptable because the header badge opens the same drawer. A shared-toast follow-up could offer a skip shortcut or announce the shortcut.
+  - After the drawer closes, focus falls to `main` because the toast that opened it is gone. A follow-up could return focus to the header badge, which is the same destination (`app-toast.js` click handler).
+  - The toast action is 36 px tall at 375, under 44 px. This is the base `rd-toast__action` size, the same on every toast, so it belongs in a design-system follow-up and not in this branch.
+  - A design-system follow-up via /designer: an optional leading icon or art slot on `rd-toast`, so milestone toasts can carry the Levi badge as drawn (handoff `.rd-gtoast--milestone`).
+VERDICT: PASS
