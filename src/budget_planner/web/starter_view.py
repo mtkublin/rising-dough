@@ -308,7 +308,8 @@ def fresh_card(
 
     The request's memo predates the write, and the badge refetch syncs milestones before it reads
     (``starter_svc.badge``): the card syncs first too, so both read one evaluated state. The sync
-    announces nothing; the badge still toasts new milestones once.
+    announces nothing; the badge still toasts new milestones once. The control GET refetch writes
+    through ``sync_milestones`` the same way the badge GET does (announce-once is preserved).
     """
     now = clock.utc_now()
     starter_svc.sync_milestones(

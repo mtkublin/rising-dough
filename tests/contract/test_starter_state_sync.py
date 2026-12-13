@@ -7,6 +7,7 @@ badge refetch (the milestone sync) ran first.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import date, timedelta
 
@@ -22,6 +23,7 @@ from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
+    starter as starter_repo,
     transactions as transactions_repo,
 )
 from tests.contract.web_helpers_t_ut04e import HX
@@ -88,3 +90,24 @@ def test_card_equals_badge_after_undo_and_refetch(
     badge = _badge_state(client)
     assert _card_state(undone.text) == badge
     assert _card_state(refetched.text) == badge
+
+
+def _announced_at(db: sqlite3.Connection) -> dict[str, object]:
+    return {m.milestone.value: m.announced_at for m in starter_repo.list_milestones(db, 1)}
+
+
+def test_badge_announces_a_milestone_the_card_sync_persisted_exactly_once(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch: nothing satisfied yet
+    _seed(db, entry_days_ago=None)  # a new account: the card refetch syncs first_account
+    client.post("/starter/checkins", data={"day": _today().isoformat()}, headers=HX)
+    assert _announced_at(db)["first_account"] is None  # persisted by the card sync, not announced
+    first = client.get("/starter/badge", headers=HX)
+    message = json.loads(first.headers["HX-Trigger"])["toast"]["message"]
+    assert "First account" in message
+    after = _announced_at(db)
+    assert after["first_account"] is not None
+    second = client.get("/starter/badge", headers=HX)
+    assert "HX-Trigger" not in second.headers
+    assert _announced_at(db) == after
