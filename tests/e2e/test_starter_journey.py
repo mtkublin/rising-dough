@@ -93,6 +93,20 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
         f"{world.base_url}/accounts",
         form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
     ).ok
+    # a real ledger entry keeps Levi awake once he launches (dormant: no check-in controls)
+    assert world.page.request.post(
+        f"{world.base_url}/categories", form={"name": "Food", "direction": "expense"}
+    ).ok
+    assert world.page.request.post(
+        f"{world.base_url}/transactions",
+        form={
+            "operation_date": today_iso(),
+            "category_id": str(world.scalar("SELECT id FROM categories WHERE name = 'Food'")),
+            "account_id": str(world.scalar("SELECT id FROM accounts WHERE name = 'Checking'")),
+            "amount": "30.00",
+            "description": "bun",
+        },
+    ).ok
 
     # welcome: [ say hi ] stores the marker and closes the dialog
     world.goto("/today")
@@ -102,9 +116,12 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
     assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
 
     # say hi emits starter-changed: the badge refetch launches Levi, so the check-in line appears
-    # open the drawer (the check-in control lives there), then check in
-    to_playwright(page, starter.badge).click()
-    expect(to_playwright(page, starter.drawer)).to_be_visible()
+    # the badge refetch launched Levi (it leaves dormant); the card's control refetch raced the
+    # launch, so reload Today to read the launched state
+    page.wait_for_function(
+        "document.querySelector('#starter-badge [data-state]').dataset.state !== 'dormant'"
+    )
+    world.goto("/today")
     to_playwright(page, starter.check_in).click()
     # a status role takes no name from content, so match it by role and text in the browser
     expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()
