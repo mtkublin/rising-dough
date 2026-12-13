@@ -25,11 +25,11 @@ Screenshots: scratchpad gs18d/out (`A1-initial` to `A5-ledger`, `B1-dormant`).
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/MOTION-SPEC.md,docs/design/goals-starter/pages/starter/drawer.html,docs/design/goals-starter/pages/today/milestone-toast.html,docs/design/goals-starter/pages/today/today--milestone-toast.html,docs/design/goals-starter/static/js/starter-motion.js
 CHECK-UI: PASS (HINT new-component .rd-sdrawer, .rd-feeds, .rd-feed, .rd-milestones, .rd-milestone: T-GS18b drawer, handoff drawer.html)
-ROUTES: /today[fed: check-in, card + badge] /today[dormant, real entry, wake] x motion off/on x 1440/1024/375 x light/dark (24 runs at d87e43bc)
-Evidence (scratchpad uireview: out/ fed, wake/ wake, probe/strip.png frames): fed on card and badge, wake on card and badge (dormant to sleepy together), one-shot classes gone after 2 s, one #starter-art; reduced motion: no class, 0 animations; only opacity on Levi (transform only on the milestone `.rd-toast`); five signals 0 on every run; dark legible.
+ROUTES: /today[fed: check-in, card + badge] /today[dormant, real entry, wake] x motion off/on x 1440/1024/375 x light/dark (24 runs at d87e43bc); wake re-run at 3e3f3577, 1440/375 light, motion off/on
+Evidence (scratchpad uireview: out/, wake/, wake2/, probe/strip.png): fed flash on card and badge; wake on card and badge (dormant to sleepy together); classes gone after 2 s; one #starter-art; reduced motion: no class, 0 animations; Levi animates opacity only; five signals 0 on every run; dark legible.
 FINDINGS:
-  - RETURN handoff /today[wake] @ 1440/1024/375 light+dark: MOTION-SPEC "wake up" blinks the lid out (500 ms) before the swap; "state change" crossfades two stills. HTMX has already replaced the dormant art at htmx:afterSwap; the awake art has no `.rd-starter__lid`, so starter-motion.css:128 never matches: the awake still fades in from blank, then the flash. Not in the run PR `## Design deviations` ("none yet"). (uireview/probe/strip.png; static/rd/js/starter-motion.js:28-38). Fix: list it there ("HTMX swaps the dormant art before the motion module sees it: no lid blink-out; the new still fades in over 300 ms; the flash climbs from 500 ms") and drop the dead lid rule, or play `.rd-starter--waking` on the outgoing node in htmx:beforeSwap and swap after 500 ms.
+  - CLOSED handoff /today[wake]: no lid blink-out, the new still fades in. Accepted by the orchestrator as the deviation above, follow-up #685 (T-MT85); dead lid rule removed (3e3f3577).
 SUGGESTIONS:
-  - Pre-existing: after the demo check-in the badge reads overflowing, the card bubbly (out/fed-*-3-after.png): the control refetch reads the card while the badge refetch syncs. Follow-up.
-  - On wake the badge gets fed and waking at once; skip fed when waking.
-VERDICT: RETURN
+  - Pre-existing: after the demo check-in the badge reads overflowing, the card bubbly (out/fed-*-3-after.png). Follow-up.
+  - Done in 3e3f3577: on wake the badge gets `--waking` only, no `--fed` (wake2/).
+VERDICT: PASS
