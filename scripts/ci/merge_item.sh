@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Gated merge of one finished work item into the current work branch
 # (orchestrator-mode skill section 5, ADR-0066). Usage: merge_item.sh <ID> <MSG>
+# <ID>: the issue number (703 or "#703": branch wi/<work>/703, subject merge(#703): ...) or a
+# legacy T-id (T-MT91: branch and subject carry it as is); forms in scripts/orch/ids.py.
 # Env: WORK_BRANCH overrides the target (default: the current branch; never main).
 # Merges skip the pre-commit hooks, so the checks run here before anything is pushed.
 set -euo pipefail
 
-id="${1:?usage: merge_item.sh <ID> <MSG>}"
+raw_id="${1:?usage: merge_item.sh <ID> <MSG>}"
 msg="${2:?usage: merge_item.sh <ID> <MSG> (the summary is required)}"
+ids_py="$(cd "$(dirname "${BASH_SOURCE[0]}")/../orch" && pwd)/ids.py"
+read -r id segment < <(python3 "$ids_py" "$raw_id") || { echo "refusing: bad work id ${raw_id}" >&2; exit 1; }
 
 current="$(git rev-parse --abbrev-ref HEAD)"
 work="${WORK_BRANCH:-$current}"
@@ -28,7 +32,7 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     exit 1
 fi
 
-branch="wi/${work}/${id}"
+branch="wi/${work}/${segment}"
 git rev-parse --verify --quiet "refs/heads/${branch}" >/dev/null \
     || { echo "no such branch: ${branch}" >&2; exit 1; }
 worktree="$(git worktree list --porcelain | awk -v b="refs/heads/${branch}" '

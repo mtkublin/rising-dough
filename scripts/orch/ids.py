@@ -14,6 +14,7 @@ scripts. Stdlib only; must import on Python 3.9 (the SessionStart hook loads the
 from __future__ import annotations
 
 import re
+import sys
 
 T_ID = re.compile(r"^T-[A-Za-z0-9]+$")
 ISSUE_ID = re.compile(r"^#?([1-9][0-9]*)$")
@@ -64,3 +65,23 @@ def subject_form(key: str) -> str:
     """The subject example for a key: ``<type>(#703): ...``."""
     token = item_key(key) if issue_number(key) is not None else key
     return f"'<type>({token}): ...'"
+
+
+def main(argv: list[str]) -> int:
+    """``ids.py <id>`` prints ``<key> <branch segment>`` (``#703 703``); exit 2 on a bad id.
+
+    Used by ``scripts/ci/merge_item.sh`` (a shell script cannot load this module)."""
+    if len(argv) != 1:
+        print("usage: ids.py <id>", file=sys.stderr)
+        return 2
+    try:
+        key = item_key(argv[0])
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    print(f"{key} {branch_segment(key)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

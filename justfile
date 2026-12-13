@@ -158,11 +158,13 @@ mutate-clean:
 
 # Gated merge of a finished item into the current work branch (T-Q304, ADR-0066):
 # merge --no-ff, guards + lint-imports + ruff + mypy, push, then prune.
+# ID: the issue number (703 or '#703' -> wi/<work>/703, merge(#703)) or a legacy T-id.
 merge-item ID MSG:
     bash scripts/ci/merge_item.sh "{{ID}}" "{{MSG}}"
 
 # Executable Definition of Done for an item branch wi/<current>/<ID> (ADR-0150 §4, T-Q326).
-# Pass the brief's owned globs (not expanded by the shell): just check-item T-1 'src/x.py' 'tests/unit/*'
+# ID as for merge-item. Pass the brief's owned globs (not expanded by the shell):
+# just check-item 703 'src/x.py' 'tests/unit/*'
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
@@ -206,13 +208,16 @@ issue-check N:
 prework MILESTONE:
     uv run python scripts/issues/prework_sweep.py "{{MILESTONE}}"
 
-# Orchestrator run ledger: item/question/decision/status (T-OR14).
+# Orchestrator run ledger: item/question/decision/status (T-OR14). Item ids: 703, '#703' or a
+# T-id; arguments are passed quoted, so '#703' and decision texts survive the recipe shell.
+[positional-arguments]
 orch *ARGS:
-    uv run python scripts/orch/ledger.py {{ARGS}}
+    uv run python scripts/orch/ledger.py "$@"
 
 # Run header for an item brief; fails when the issue fails the DoR (T-OR17).
+[positional-arguments]
 orch-brief *ARGS:
-    uv run python scripts/orch/brief.py {{ARGS}}
+    uv run python scripts/orch/brief.py "$@"
 
 # Orchestrator run watcher, the one wake source: CI change, gh error, silent agent, --until timer, 30 min tick (T-OR15, T-OA06).
 orch-watch *ARGS:
