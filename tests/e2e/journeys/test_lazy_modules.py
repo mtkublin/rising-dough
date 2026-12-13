@@ -74,15 +74,32 @@ def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) 
     world.account("Checking")
     world.category("Groceries", "expense")
 
+    parked: list[Route] = []
+    released: list[bool] = []
+
     def late(route: Route) -> None:
-        world.page.wait_for_timeout(4000)
-        route.continue_()
+        # parked until the test has tapped: a fixed delay raced the slow CI dialog open (tip run 49172912973)
+        if released:
+            route.continue_()
+        else:
+            parked.append(route)
 
     world.page.route("**/rd/js/combobox.js*", late)
-    world.goto(LEDGER)
+    world.page.goto(
+        f"{world.base_url}{LEDGER}"
+    )  # not world.goto: networkidle would wait for the parked module
+    world.page.wait_for_function("() => typeof window.htmx !== 'undefined'")
     open_new_entry(world.page)
     world.find(entries.category_group).evaluate(_WATCH_BUSY)
-    world.find(entries.category_search).click()  # the module is still in flight: this tap is held
+    world.find(entries.category_search).click()  # the module is still parked: this tap is held
+    expect(world.find(entries.category_group)).to_have_attribute("aria-busy", "true")
+    for _ in range(100):  # the idle prefetch (or this tap) requested the module
+        if parked:
+            break
+        world.page.wait_for_timeout(100)
+    released.append(True)
+    for route in parked:
+        route.continue_()
     expect(world.find(entries.category_query)).to_be_visible(
         timeout=15_000
     )  # ... and replayed once
