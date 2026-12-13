@@ -28,16 +28,22 @@
     }
   }
 
+  /* The opener and the role=combobox input both announce the panel state. */
+  function setExpanded(p, expanded) {
+    p.opener.setAttribute('aria-expanded', String(expanded));
+    p.input.setAttribute('aria-expanded', String(expanded));
+  }
+
   function open(p) {
     p.panel.hidden = false;
-    p.opener.setAttribute('aria-expanded', 'true');
+    setExpanded(p, true);
     p.input.focus();
     filter(p);
   }
 
   function close(p, focusOpener = true) {
     p.panel.hidden = true;
-    p.opener.setAttribute('aria-expanded', 'false');
+    setExpanded(p, false);
     if (focusOpener) p.opener.focus();
   }
 
