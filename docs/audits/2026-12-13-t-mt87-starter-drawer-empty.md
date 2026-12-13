@@ -37,5 +37,5 @@ FINDINGS:
 SUGGESTIONS:
   - The new rules in components/starter.css:108,112 scope by id (#starter-form); a modifier class on the card (as the handoff's .rd-gsetting does) would match the other component files, none of which use id selectors.
   - "log something →" is an inline text link 117x17 px at 375 (inline-link exemption applies; same pattern as the card's "open →"), so not a blocker.
-  - Settings at 375 (pre-existing, not this change): the invalid-name error sits under the label row, far from the input at 1440; leave as is unless the settings form pattern changes.
+  - Pre-existing, not this change: at 1440 the invalid-name error sits under the NAME label, far from the input on the right; worth a look if the settings form pattern is revisited.
 VERDICT: PASS
