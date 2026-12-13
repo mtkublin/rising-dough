@@ -176,6 +176,99 @@ def test_the_lid_blinks_out_on_the_dormant_art_before_the_swap(
     page.wait_for_function(_NO_ONE_SHOTS)
 
 
+# every animation frame across the wake-up swap: the highest opacity among the stills in the
+# card's slot (the art and the fading clone of the old one); an empty slot reads 0 (T-MT97)
+_SAMPLE_SLOT = """() => {
+  window.__slot = [];
+  window.__slot_done = false;
+  window.__two = 0;
+  let calm = 0;
+  const tick = () => {
+    const stills = [...document.querySelectorAll(
+      '.rd-levi #starter-art, .rd-levi .rd-starter__swap')];
+    const opacity = (el) => Number(getComputedStyle(el).opacity);
+    const top = stills.length ? Math.max(...stills.map(opacity)) : -1;
+    window.__slot.push(top);
+    if (stills.length > 1) window.__two += 1;
+    const art = document.getElementById('starter-art');
+    const awake = art && art.dataset.state !== 'dormant';
+    calm = awake && stills.length === 1 ? calm + 1 : 0;
+    if (calm > 30 || window.__slot.length > 600) window.__slot_done = true;
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_card_art_never_empties_across_the_wake_up_crossfade(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    page.evaluate(_SAMPLE_SLOT)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function("() => window.__slot_done", timeout=10000)
+    samples = page.evaluate("() => window.__slot")
+    assert page.evaluate(_ART_AWAKE)
+    assert min(samples) >= 0.95, samples
+    # the old still was really laid over the new one for a while: some frame had two stills
+    assert page.evaluate("() => window.__two") >= 5
+
+
+# the header badge on a page without starter-motion.css: every frame of the wake-up swap, the badge
+# box, the fading clone's box and the highest opacity of the two (T-MT97)
+_SAMPLE_BADGE = """() => {
+  const badge = () => document.querySelector('#starter-badge .rd-starter:not(.rd-starter__swap)');
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  };
+  window.__start = box(badge());
+  window.__frames = [];
+  window.__badge_done = false;
+  let calm = 0;
+  const tick = () => {
+    const now = badge();
+    const clones = [...document.querySelectorAll('#starter-badge .rd-starter__swap')];
+    const opacity = (el) => Number(getComputedStyle(el).opacity);
+    window.__frames.push({
+      awake: now.dataset.state !== 'dormant',
+      box: box(now),
+      clones: clones.map(box),
+      top: Math.max(opacity(now), ...clones.map(opacity)),
+    });
+    calm = now.dataset.state !== 'dormant' && !clones.length ? calm + 1 : 0;
+    if (calm > 20 || window.__frames.length > 600) window.__badge_done = true;
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_header_badge_crossfades_in_place_on_a_page_without_the_motion_css(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/ledger")
+    page.evaluate(_SAMPLE_BADGE)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function("() => window.__badge_done", timeout=10000)
+    start = page.evaluate("() => window.__start")
+    frames = page.evaluate("() => window.__frames")
+    assert any(f["awake"] for f in frames)
+    assert any(f["clones"] for f in frames), "the old badge was never laid over the new one"
+    for frame in frames:
+        assert frame["top"] >= 0.95, frame
+        # the new badge never moves, and the clone sits exactly on it
+        assert all(abs(a - b) <= 1 for a, b in zip(frame["box"], start, strict=True)), frame
+        for clone in frame["clones"]:
+            assert all(abs(a - b) <= 1 for a, b in zip(clone, frame["box"], strict=True)), frame
+
+
 def test_reduced_motion_swaps_the_wake_up_at_once_without_a_lid_blink(
     live_server: tuple[str, Path], page: Page
 ) -> None:

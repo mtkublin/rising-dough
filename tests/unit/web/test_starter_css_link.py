@@ -63,4 +63,4 @@ def test_starter_motion_js_is_one_small_csp_safe_module() -> None:
     js = (STATIC / "js/starter-motion.js").read_text(encoding="utf-8")
     assert "htmx:afterSwap" in js
     assert "setInterval" not in js
-    assert len(js.encode()) < 4096
+    assert len(js.encode()) < 6144  # 4096 + the two-still crossfade (T-MT97)
