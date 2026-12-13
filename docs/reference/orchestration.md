@@ -129,7 +129,7 @@ The skill holds the loop; the detail is here.
 
 ### Finish
 
-- The PR is reported green only from `just pr-green <head sha>` output; a drill only via `just drill-gate <pr>` (explore only, ADR-0177; operator go per ADR-0099; `--yes` only with that go). A green, done or GitHub-capability claim cites the command output it rests on.
+- The PR is reported green only from `just pr-green <head sha>` output; a drill only via `just drill-gate <pr> [--waivers <toml>]` (explore only, ADR-0177; `--waivers` passes pr-green waivers through; operator go per ADR-0099; `--yes` only with that go). A green, done or GitHub-capability claim cites the command output it rests on.
 - Done: all items merged, `pr-green` on the tip, no stray worktrees or branches. Before the operator marks the PR ready: `just adr-number`.
 - The run log is the parent issue's Status section plus the PR description (one row per agent run: item, role, model, attempt, wall time, verdict; wave tests, peak load, stops, escalations); the scribe invents no values. Run metrics: `uv run python scripts/orch/metrics.py <session id> --run <run>` (writes nothing); paste its table into the PR description.
 - Report: items (id, merge sha, role, model), wave results, audit summaries, escalations, stopped agents, deferred or blocked items, follow-ups, then the deferred questions.
