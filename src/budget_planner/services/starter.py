@@ -711,6 +711,17 @@ def overview(
     return view(conn, user_id, _local_day(now, settings.display_timezone), settings)
 
 
+def read_badge(overview: StarterOverview | None) -> BadgeView:
+    """The badge of a full-page render, from the request's overview (D-BADGE).
+
+    Writes nothing and announces nothing: no milestone sync, no ``announced_at``, no toast
+    (those stay in ``badge``, the HTMX refetch). ``None`` (a hidden starter) is the hidden badge.
+    """
+    if overview is None:
+        return BadgeView(False, StarterState.DORMANT, "", False, ())
+    return BadgeView(True, overview.state, overview.name, overview.has_unseen_feed, ())
+
+
 def drawer(
     conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
 ) -> DrawerView | None:

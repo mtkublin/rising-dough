@@ -6,7 +6,7 @@ when the day has no live manual check-in). Both answer with the check-in control
 ``HX-Trigger: starter-changed``; neither toasts (S1.8). ``GET /starter/badge`` syncs milestones
 and answers the badge (``data-fed`` for an unseen feed) with one out-of-band toast per new
 milestone; ``GET /starter`` is the drawer and records the look. A hidden starter (S1.9): the
-badge is 204, the drawer 404.
+badge is an empty 200, the drawer 404.
 
 ``GET /starter/welcome`` is the standalone "Meet Levi" dialog (S1.6, T-GS17b; 404 while hidden); it
 writes nothing. ``POST /starter/welcome`` (``[ say hi ]``) sets the acknowledged marker and closes
@@ -31,6 +31,7 @@ from budget_planner.web.dialogs import dialog_response, invalid_dialog_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.params import parse_date
+from budget_planner.web.rendering import is_hx_request, render
 from budget_planner.web.starter_view import (
     WELCOME_HIDE_URL,
     WELCOME_URL,
@@ -122,6 +123,8 @@ def drawer(
     shown = starter_svc.drawer(conn, user_id, clock.utc_now(), settings)
     if shown is None:
         return not_found_response(request, "starter", "drawer")
+    if not is_hx_request(request):  # the badge's no-JS target: the same drawer as a full page
+        return render(request, "pages/starter/index.html", page=drawer_page(shown), full_page=True)
     response = dialog_response(
         request, "fragments/starter/drawer.html", {"page": drawer_page(shown)}
     )

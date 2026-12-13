@@ -22,6 +22,7 @@ starter_status = _settings.starter_status
 
 # --- header badge and drawer ---
 badge = role("link", "Levi is rising. Open starter", exact=True)
+badge_slot = _app.badge_slot  # the handoff has no refetching wrapper; the app id stands
 drawer = role("dialog", "Rising nicely")  # the handoff drawer is named by its state line
 drawer_close = role("link", "Close", exact=True).inside(drawer)
 # The handoff lists have no accessible name: all three are plain lists inside the drawer.

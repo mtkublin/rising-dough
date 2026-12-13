@@ -27,8 +27,10 @@ from budget_planner.domain.ports import InviteMailRenderer, MailSender, Password
 from budget_planner.domain.request_ctx import RequestCtx
 from budget_planner.repositories import sessions as sessions_repo
 from budget_planner.repositories.sessions import session_handle
+from budget_planner.services import starter as starter_svc
 from budget_planner.services.connections import get_connection
 from budget_planner.services.recurring_formula import FormulaFx, formula_fx_for
+from budget_planner.services.starter import BadgeView, StarterOverview
 from budget_planner.web.auth_cookies import safe_next
 from budget_planner.web.http_headers import (
     HTML_MEDIA_TYPE,
@@ -167,6 +169,27 @@ def current_user(request: Request) -> CurrentUser:
 def current_user_id(request: Request) -> int:
     """Return the authenticated user's id (``request.state.user.id``); 401 when absent."""
     return current_user(request).id
+
+
+def header_badge(request: Request, known: tuple[StarterOverview | None] | None = None) -> BadgeView:
+    """The header badge of a full-page render: read-only, hidden without a signed-in user (D-BADGE).
+
+    ``known`` is the view the route already built (``request_overview``, one ``view`` per request,
+    D-VIEW); a page that never asked for it builds one here on a short-lived connection.
+    """
+    user = getattr(request.state, "user", None)
+    if not isinstance(user, CurrentUser):
+        return starter_svc.read_badge(None)
+    if known is not None:
+        return starter_svc.read_badge(known[0])
+    settings = get_settings_dep(request)
+    conn = get_connection(settings)
+    try:
+        return starter_svc.read_badge(
+            starter_svc.overview(conn, user.id, clock.utc_now(), settings)
+        )
+    finally:
+        conn.close()
 
 
 class ReauthRequired(Exception):  # noqa: N818  # control-flow signal, handled in web.errors

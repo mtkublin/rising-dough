@@ -5,6 +5,7 @@
         id="starter-drawer"
         aria-labelledby="starter-drawer-name"
         aria-modal="true"
+        {% if full_page | default(false) %}open{% endif %}
         data-js="modal">
   {# the card's motion CSS is page-scoped (stylesheet budget, T-MT75) and the drawer opens from any page: it links the sheet itself, after the bundle #}
   <link rel="stylesheet"

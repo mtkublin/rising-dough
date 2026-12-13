@@ -72,6 +72,14 @@
           </nav>
         </div>
         <div class="rd-topbar__actions">
+          {# the starter badge (S1.8): read-only on a full page (D-BADGE); hidden starter or error page: no markup #}
+          {% with sb = starter_badge() if starter_badge is defined else none %}
+            {% if sb %}
+              {% with state = sb.state.value if sb.shown else "", name = sb.name, fed = sb.fed %}
+                {% include "fragments/starter/badge.html" %}
+              {% endwith %}
+            {% endif %}
+          {% endwith %}
           {% block header_actions %}
             <a class="rd-btn rd-btn--primary rd-topbar__new"
                href="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"

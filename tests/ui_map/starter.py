@@ -24,6 +24,9 @@ starter_status = _settings.starter_status
 
 # --- header badge and drawer ---
 badge = by_id("starter-badge")
+badge_slot = by_id(
+    "starter-badge-slot"
+)  # the refetching wrapper; stays, empty, while the starter is hidden
 drawer = by_id("starter-drawer")
 drawer_close = role("button", "Close", exact=True).inside(drawer)
 feeds_list = role("list", "Recent feeds", exact=True).inside(drawer)
