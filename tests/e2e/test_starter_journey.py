@@ -102,7 +102,9 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
     assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
 
     # say hi emits starter-changed: the badge refetch launches Levi, so the check-in line appears
-    # check in: the badge refetch shows the unseen feed
+    # open the drawer (the check-in control lives there), then check in
+    to_playwright(page, starter.badge).click()
+    expect(to_playwright(page, starter.drawer)).to_be_visible()
     to_playwright(page, starter.check_in).click()
     # a status role takes no name from content, so match it by role and text in the browser
     expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()
