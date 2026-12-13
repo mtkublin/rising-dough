@@ -34,3 +34,18 @@ Findings:
 - None. No layout, overflow, duplicate-id, console or request findings. The failing-save line is inside the dialog; the 404/409/500 flash appears above it.
 
 Screenshots (viewed: 1440 dark dialog open, 375 light forced 500): scratchpad T-GS17b/out, 80 PNGs. The dialog is centred and legible in both themes; at 375 the actions stack with the primary last; the loaf art is crisp.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/today--welcome.html
+CHECK-UI: FAIL lengths: src/budget_planner/web/static/rd/css/components/starter-welcome.css:29 letter-spacing: 04em
+ROUTES: /today[welcome open, Tab order, failing save 422] x 1440/1024/375 x light/dark; handoff today--welcome rendered at 1440/375 light/dark for comparison
+FINDINGS:
+  - RETURN design-system /today[welcome open] @ all widths, both themes: literal `letter-spacing: -0.04em` on the title; the token exists. Fix: `letter-spacing: var(--letter-spacing-display);` (src/budget_planner/web/static/rd/css/components/starter-welcome.css:29)
+  - RETURN UX/handoff /today[welcome open, failing save] @ 375 light+dark: `[ say hi ]` renders 327x22 px (measured; the 1440/1024 button is 48 px tall), a squashed primary below the 44 px touch target and unlike the handoff's full-width lg button. Cause: dialog.css:322 gives `.rd-dialog__body .rd-dialog__actions .rd-btn--primary` `flex: 1` on phones, which collapses its height once starter-welcome.css:42 switches the row to `column-reverse`. Fix in the welcome sheet's mobile block: `.rd-dialog__body .rd-welcome__actions .rd-btn { flex: none; }` (same layer, same specificity, loads later). (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4e06ee9f-ee7e-4e25-938a-0861b36a44c8/scratchpad/uirev/out/375-light-open.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4e06ee9f-ee7e-4e25-938a-0861b36a44c8/scratchpad/uirev/out/375-dark-error.png; src/budget_planner/web/static/rd/css/components/starter-welcome.css:40-45)
+  - RETURN handoff /today[welcome open] @ all: the record's "## Design deviations" says "None found", but the build differs from today--welcome.html in two ways the brief names: (1) app `rd-dialog` shell (slim band, rd-dialog--md, light-theme pale band) instead of rd-goverlay/rd-gdialog; (2) ✕/Esc/backdrop close without the marker, so the dialog returns next visit (handoff ✕ links to plain Today). Both keep the intent (issue #297 AC names rd-dialog; dismiss is not acknowledge) and are accepted on content, but list them with reasons under `## Design deviations` in the record and the PR body.
+SUGGESTIONS:
+  - Initial focus lands on ✕ (all widths); `autofocus` on `[ say hi ]` would make Enter acknowledge, matching the single primary action.
+  - MOTION-SPEC welcome row asks for "one fed flash" after the fade; the card's `.rd-starter--fed` flash exists in starter-motion.css but the dialog art does not get it.
+  - Two h2 in one dialog and `aria-labelledby` names the band ("something new in the jar"); labelling by "Meet Levi." (or the band as a p) reads better to screen readers.
+  - Dark-theme backdrop leaves the orange hero bright behind the dialog at 1440 (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4e06ee9f-ee7e-4e25-938a-0861b36a44c8/scratchpad/uirev/out/1440-dark-open.png); base rd-dialog behaviour, the handoff dims harder. Designer note, not this item.
+VERDICT: RETURN
