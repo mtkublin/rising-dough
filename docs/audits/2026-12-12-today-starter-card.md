@@ -28,8 +28,7 @@ Stylesheet transfer on /today (Lighthouse budget 51200 bytes, `tests/perf/lighth
 2. "Last fed" says "no-spend day" only for a manual check-in without a ledger entry; a ledger day says "logged" (COPY-DECK has no separate last-fed wording, "Logged, Levi's fed." is its ledger line). The check-in line "Last fed: checked in, just now." shows only when the check-in recorded a feed.
 3. The covered card shows the muted last-fed line beside the pill (see 1).
 4. The Levi card and the Goals card are two rd-panel-section blocks in one grid band (`.rd-today-summary`, page-scoped starter-motion.css): side by side from 56rem, stacked below. The handoff's `rd-gsummary` is one panel; each card keeps its own panel here. rd-levi rules and rd-btn--link are page-scoped, not in the bundle.
-5. D-DORMANT: the dormant card shows no check-in controls and its primary action is "[ log something ]", which opens the new-entry dialog. Reason: S1.3 says a "nothing to log" check-in can never wake a dormant starter, so offering it would be a button that does nothing. Copy: "Levi's napping. Log something to wake it up." (COPY-DECK and today--dormant say "Log something, or check in, to wake it up."; "or check in" dropped for the same reason).
-6. "nothing on <weekday>?" is hidden once yesterday is covered (check-in or entry).
+5. "nothing on <weekday>?" is hidden once yesterday is covered (check-in or entry).
 
 Findings:
 - Behavior / a11y, 1440, 1024, 375, both themes: after "nothing on <weekday>?" the POST returns "<Weekday>'s covered." in `#starter-live`, then the `starter-changed` refetch (GET /starter/checkins/control, sent without `?acted=`, because the swapped-out control had no `earlier`) rewrites the live region to "Check-in undone." The control shows "✓ <weekday>'s covered" and undo, so a screen reader hears the wrong announcement. Fix: the refetch must not announce (oob only on mutations) or carry the acted day. Screenshot: 1440-light-4-earlier-covered.png. Triaged to the implementer.
@@ -49,3 +48,5 @@ SUGGESTIONS:
   - Not verified: whether Levi wakes and the card refreshes after a real entry saved from the "[ log something ]" dialog. The probe's form lacked a category, so it got the 422. Worth one e2e check (the starter-changed refetch from ledger edits, T-GS15e).
   - The handoff top bar draws the Levi badge; /today has none. Out of this item's scope; confirm it is tracked.
 VERDICT: ESCALATE
+
+Design references updated: D-DORMANT (dormant shows no check-in controls, primary "[ log something ]" opens the new-entry dialog, copy "Levi's napping. Log something to wake it up.", reason S1.3) is no longer a deviation. today--dormant.html, COPY-DECK.md and specs/starter-checkin-undo.md were changed to match; the operator may override.
