@@ -42,7 +42,7 @@ Every board has a light and a dark artboard at the same size: `<stem>-1440-{ligh
 | overlays | `tour-new-entry` | New entry dialog: kind, direction, add and new, amount | 1440 | `pages/tours/new-entry` |
 | overlays | `tour-feedback-dialog` | Send feedback dialog: type, where, attach this page | 1440 | `pages/tours/feedback-dialog` |
 | entry | `today-reoffer` | Today notice when the step catalogue changed | 1440, 390 | `pages/entry/today-reoffer` |
-| entry | `help-menu-guide` | `?` menu with `tour this page` and `take the guide` above the shipped rows | 1440, 390 | `pages/entry/help-menu-guide` |
+| entry | `help-menu-guide` | header ⋮ menu (the `?` menu until 3.8.1, [request](../requests/2026-12-13-one-header-menu.md)) with `tour this page` and `take the guide` above the shipped rows | 1440, 390 | `pages/entry/help-menu-guide` |
 
 The parts page holds `PartHeader` (the header with `ring` = none, new-entry or help). Pages that reuse a step tour as their page tour (sticky note on the tours page): `/today` (step 12), `/ledger` actual (step 7), `/accounts` (`tour-accounts`, replacing the step 3 pins of the base canvas), `/plan?tab=budget` and `?tab=forecast` (steps 6, 10, 11 of the base canvas), `/settings?tab=categories` (step 4), `/plan/rules` (step 9).
 
@@ -60,8 +60,8 @@ A page tour card differs from a step card only in its top row and actions: top `
 | Tour card `close` | Closes without marking seen; the tour opens again on the next visit while page tours on first visit is on. |
 | Tour card `take the guide` | Starts or resumes the setup guide at the first open step. |
 | Page tour auto-open | On the first visit to a page or tab that has a tour, when Settings › preferences › page tours on first visit = on and no guide step is running. |
-| `?` menu `tour this page` | Opens the tour for the current page and tab or view. Hidden when the page has no tour. |
-| `?` menu `take the guide` | Starts or resumes the guide; shows `· n of 12`; after finishing reads `take the guide again`. |
+| ⋮ menu `tour this page` | Opens the tour for the current page and tab or view. Hidden when the page has no tour. |
+| ⋮ menu `take the guide` | Starts or resumes the guide; shows `· n of 12`; after finishing reads `take the guide again`. |
 | Settings › Guide `take it again` | Restarts the guide from step 1 (data stays). |
 | Settings › Guide `page tours on first visit` | on/off for auto-open. |
 | Settings › Guide `reset tours` | Clears seen tours; `tours seen · n of N` counts the catalogue. |
