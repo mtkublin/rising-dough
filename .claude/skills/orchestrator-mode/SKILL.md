@@ -39,7 +39,7 @@ merging it, unless the run's goal names it; GitHub settings, rulesets, secrets, 
 split or parked with a follow-up issue. Not stops: a parity-passing handoff, `visual.yml`
 `update_baselines=true` on the work branch (ADR-0179). Else: `just orch question add`, asked at the end.
 
-**Precedence rule** (the no-stop goal runs ADR (draft)). While a run with a no-stop goal is active (the
+**Precedence rule.** While a run with a no-stop goal is active (the
 operator set a goal such as "green PR" or "live on prod" and the prework is done), the only operator
 waits are the GitHub `prod` approval click, `data/budget.sqlite`, and an action the harness denies with
 no allowed alternative. Every other decision, including a reviewer `ESCALATE`, an intent change, a
@@ -59,7 +59,7 @@ Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on
    (`just orch --run <r> charter set <class>...`), set `work_branch` in the ledger, set the goal and
    phase (`just orch --run <r> goal set "..."`, `phase set items`), start `just orch-watch --run <r>
    --branch <MAIN>` in the background and a 10-minute `CronCreate` heartbeat whose prompt is "apply
-   the precedence rule; act on finished reports and CI; never wait on the operator"; open the draft
+   the precedence rule; never wait on the operator"; open the draft
    PR after the first merge. [Detail](../../../docs/reference/orchestration.md#start-of-a-run)
 2. **Plan.** Docs first by the threshold table; items under ~1 h, Task issues with owned files,
    disjoint per wave; hotspots one owner; Haiku test for the model. Only Todo issues: `just issue-check N`, `just issue-move N in-progress --evidence "<branch>"`. Show the wave table.
@@ -81,7 +81,7 @@ Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on
    into the item branch, never rebase. Merge in bursts.
 7. **Verdict.** `just pr-green <tip sha>` is the only definition of green; red: an implementer per
    blamed item. One scribe per wave. [Detail](../../../docs/reference/orchestration.md#wave-verdict-and-bookkeeping)
-8. **Finish.** All items merged, `pr-green` on the tip, no stray worktrees. Metrics
+8. **Finish.** `phase set done`; all items merged, `pr-green` on the tip, no stray worktrees. Metrics
    (`scripts/orch/metrics.py <session id> --run <r>`) into the PR description. Report,
    then the deferred questions. [Detail](../../../docs/reference/orchestration.md#finish)
 
@@ -90,7 +90,7 @@ Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on
 End every turn of a run with one line: the state word, the counts exactly as
 `just orch status --line --run <r>` prints them, then free text:
 `RUN-STATE: waiting merged=3 in-flight=2 queued=5 blocked=0 questions=1 <agents and jobs>`.
-Words: `waiting`, `blocked <why>` (only a harness denial with no alternative), `paused`, `done`; `question <for the operator>` only at the finish; mid-run, deferred questions appear only as the count, never listed. At finish run `phase set done`. Keep two or more
+Words: `waiting`, `blocked <why>` (only a harness denial with no alternative), `paused`, `done`; `question <for the operator>` only at the finish; mid-run, deferred questions appear only as the count, never listed. Keep two or more
 agents in flight when load allows and work exists; never end a turn with only one agent waiting
 on its own background job. The stop hook refuses a turn without the counts.
 
