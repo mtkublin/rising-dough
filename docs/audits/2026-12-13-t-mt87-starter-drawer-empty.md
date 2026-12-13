@@ -26,3 +26,16 @@ Findings:
 - None.
 
 Screenshots viewed: 375 dark no-feeds drawer (empty line and link legible, no overflow), 1440 light prefs card (divider and hint alignment). All 42 PNGs under /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/out (names <width>-<theme>-<nofeeds|feeds>-<state>.png).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/starter-followups-3.8.1.md
+CHECK-UI: PASS (colours, lengths, tokens; no HINT)
+ROUTES: /today[drawer open, dormant no feeds], /today[drawer open, with feeds], /today[log something → entry dialog], /settings?tab=prefs[Starter card], /settings?tab=prefs[invalid name 422] x 1440/1024/375 x light/dark
+Independent capture at 78ed2889 (reviewer's own run, scratch DBs, 42 PNGs under /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/uir87/out): all five signals 0 except the provoked 422 console line on the invalid-name save. Checked: RECENT FEEDS caption kept, no empty ul, muted "Nothing fed lately." on a color-rule hairline plus rd-link "log something →" (same target as the card's [ log something ]: /add?when=happened&dialog=1 into #modal-root, opens the entry dialog in all 6 runs); with feeds the list is unchanged (2 rows); drawer Tab cycles Close ↔ link inside the dialog; Preferences card divider 1px color-rule between LEVI and NAME (matches goals-starter .rd-gsetting + .rd-gsetting), hint text x = label x (+20px, space-5) at all widths; invalid name shows "▲ Name must be 1–24 characters." with aria-invalid. Both themes legible. Matches the handoff page starter/drawer--dormant-empty (copy, order, hairline); drawer keeps the shipped 200 px art (package deviation 1).
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - The new rules in components/starter.css:108,112 scope by id (#starter-form); a modifier class on the card (as the handoff's .rd-gsetting does) would match the other component files, none of which use id selectors.
+  - "log something →" is an inline text link 117x17 px at 375 (inline-link exemption applies; same pattern as the card's "open →"), so not a blocker.
+  - Settings at 375 (pre-existing, not this change): the invalid-name error sits under the label row, far from the input at 1440; leave as is unless the settings form pattern changes.
+VERDICT: PASS
