@@ -6,14 +6,19 @@ sync, no ``announced_at``, no toast); only the HTMX refetch announces.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from budget_planner import clock
 from budget_planner.config import Settings
+from budget_planner.domain.starter import StarterState
+from budget_planner.domain.starter_types import Milestone
 from budget_planner.services import preferences as preferences_svc, starter as starter_svc
+from budget_planner.web import starter_view
 from tests.ui_map import _html, starter as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db, settings
@@ -23,6 +28,28 @@ FULL_PAGES = ("/today", "/ledger", "/plan", "/accounts", "/settings")
 
 def _label(body: str) -> str:
     return str(_html.resolve_one(body, ui.badge)["aria-label"])
+
+
+def _toast_message(client: TestClient, announce: tuple[Milestone, ...]) -> str:
+    scope = {"type": "http", "method": "GET", "headers": [], "app": client.app, "path": "/"}
+    badge = starter_svc.BadgeView(
+        shown=True, state=StarterState.DORMANT, name="Levi", fed=False, announce=announce
+    )
+    response = starter_view.badge_response(Request(scope), badge)
+    return str(json.loads(response.headers["HX-Trigger"])["toast"]["message"])
+
+
+def test_one_milestone_toast_keeps_the_full_sentence(client: TestClient) -> None:
+    message = _toast_message(client, (Milestone.FIRST_RECONCILIATION,))
+    assert message == "Balanced. First reconciliation, Levi's fed."
+
+
+def test_several_milestones_name_the_first_and_count_the_rest(client: TestClient) -> None:
+    message = _toast_message(
+        client,
+        (Milestone.FIRST_ACCOUNT, Milestone.FIRST_RECONCILIATION, Milestone.FIRST_NO_SPEND_CHECKIN),
+    )
+    assert message == "Jar on the counter. First account, Levi's fed. +2 more"
 
 
 def _row_counts(db: sqlite3.Connection) -> dict[str, int]:

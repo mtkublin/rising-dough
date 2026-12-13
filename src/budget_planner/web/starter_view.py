@@ -220,6 +220,8 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
     if not badge.shown:
         return render(request, "fragments/starter/badge.html", state="", name="", fed=False)
     toasts = [milestone_toast_text(m, badge.name) for m in badge.announce]
+    if len(toasts) > 1:  # name the first; the drawer link lists them all (a 3-line toast at 375)
+        toasts = [f"{toasts[0]} +{len(toasts) - 1} more"]
     response = render(
         request,
         "fragments/starter/badge.html",
