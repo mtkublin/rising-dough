@@ -98,8 +98,10 @@ def test_multi_milestone_toast_at_375_keeps_its_text_inside_the_box(
     assert toast["x"] >= 0 and toast["x"] + toast["width"] <= 375
     assert text["x"] >= toast["x"] and text["x"] + text["width"] <= toast["x"] + toast["width"]
     assert text["y"] >= toast["y"] and text["y"] + text["height"] <= toast["y"] + toast["height"]
-    # the first and last text lines clear the pill's rounded end caps
-    assert text["x"] - toast["x"] >= 32  # icon cell + padding sit before the text
+    # the text box corners clear the toast's 28 px (radius-lg) rounded corners: no letter is cut
+    corner = 28
+    assert text["x"] - toast["x"] >= corner  # icon cell sits before the text
+    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= corner  # action after it
     assert text["height"] > 80  # the long copy wraps; nothing is line-clamped away
     page.wait_for_timeout(100)
     shown = page.evaluate(

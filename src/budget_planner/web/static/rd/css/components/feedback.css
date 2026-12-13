@@ -119,7 +119,7 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
   color: var(--color-ground);
   font-size: var(--font-size-body);
@@ -127,10 +127,9 @@
   animation: rd-pop-in var(--duration-base) var(--ease-out);
 }
 
-/* the pill's end caps round a wrapped, tall toast: keep the text clear of them (never clipped) */
+/* a wrapped toast keeps all its text (radius-lg corners, no line-clamp) */
 .rd-toast__text {
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
   overflow-wrap: anywhere;
 }
 
