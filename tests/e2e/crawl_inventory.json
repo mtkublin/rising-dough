@@ -2,7 +2,7 @@
   "/accounts": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -70,11 +70,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -93,13 +88,6 @@
       "kind": "popover",
       "name": "Row menu",
       "target": "#account-menu-2"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -186,7 +174,7 @@
   "/auth/sessions": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#help-menu"
     },
@@ -277,12 +265,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -298,13 +280,6 @@
       "kind": "submit",
       "name": "change password",
       "target": "/settings/password"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": "/auth/logout"
     },
     {
       "kind": "submit-get",
@@ -324,7 +299,7 @@
   "/goals/{goal_id}": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -385,11 +360,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -408,13 +378,6 @@
       "kind": "popover",
       "name": "Row menu {day} Savings",
       "target": "#goal-alloc-menu-1"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "hx-get",
@@ -563,7 +526,7 @@
   "/ledger": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -626,11 +589,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -666,13 +624,6 @@
       "target": "#export-menu"
     },
     {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
-    },
-    {
       "kind": "hx-get",
       "name": "edit",
       "target": "/transactions/{id}/edit",
@@ -701,7 +652,7 @@
   "/ledger/recently-deleted": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -748,11 +699,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -761,19 +707,12 @@
       "kind": "link",
       "name": "today",
       "target": "/today"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     }
   ],
   "/ledger?view=upcoming": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -856,11 +795,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -894,13 +828,6 @@
       "kind": "popover",
       "name": "{day} dec \u2013 {day} \u25be",
       "target": "#rd-up-range-pick"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "hx-get",
@@ -1094,7 +1021,7 @@
   "/plan": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -1175,11 +1102,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -1198,13 +1120,6 @@
       "kind": "popover",
       "name": "{month} \u25be",
       "target": "#period-budget"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "hx-get",
@@ -1300,7 +1215,7 @@
   "/plan/rules": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -1387,11 +1302,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -1410,13 +1320,6 @@
       "kind": "popover",
       "name": "Row menu",
       "target": "#menu-rule-1"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -1503,7 +1406,7 @@
   "/plan?tab=goals": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -1579,11 +1482,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -1602,13 +1500,6 @@
       "kind": "popover",
       "name": "Holiday menu",
       "target": "#goal-menu-1"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -1685,7 +1576,7 @@
   "/plan?tab=year": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -1766,11 +1657,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -1789,13 +1675,6 @@
       "kind": "popover",
       "name": "{year} \u25be",
       "target": "#period-year"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "hx-get",
@@ -1825,7 +1704,7 @@
   "/settings": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -1924,11 +1803,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -1937,13 +1811,6 @@
       "kind": "link",
       "name": "today",
       "target": "/today"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -2052,7 +1919,7 @@
   "/settings/feedback": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -2148,11 +2015,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -2161,13 +2023,6 @@
       "kind": "link",
       "name": "today",
       "target": "/today"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -2203,7 +2058,7 @@
   "/settings/password": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#help-menu"
     },
@@ -2294,12 +2149,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -2315,13 +2164,6 @@
       "kind": "submit",
       "name": "change password",
       "target": "/settings/password"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "off-screen or visually hidden (skip link, sr-only)",
-      "target": "/auth/logout"
     },
     {
       "kind": "submit-get",
@@ -2341,7 +2183,7 @@
   "/settings/security": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -2419,11 +2261,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -2438,13 +2275,6 @@
       "kind": "submit",
       "name": "change password",
       "target": "/settings/password"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "submit-get",
@@ -2464,7 +2294,7 @@
   "/settings/users": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -2545,11 +2375,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -2563,13 +2388,6 @@
       "kind": "popover",
       "name": "Row menu",
       "target": "#user-menu-2"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "button",
@@ -2647,7 +2465,7 @@
   "/today": [
     {
       "kind": "button",
-      "name": "Help",
+      "name": "Menu",
       "target": "#help-menu"
     },
     {
@@ -2768,11 +2586,6 @@
     },
     {
       "kind": "link",
-      "name": "settings",
-      "target": "/settings"
-    },
-    {
-      "kind": "link",
       "name": "skip to content",
       "skipped": "off-screen or visually hidden (skip link, sr-only)",
       "target": "#main"
@@ -2791,13 +2604,6 @@
       "kind": "popover",
       "name": "Row menu",
       "target": "#menu-upcoming-recurring-1"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "sign out",
-      "skipped": "ends the crawler's own session",
-      "target": "/auth/logout"
     },
     {
       "kind": "hx-get",
@@ -2861,16 +2667,16 @@
       "via": "all"
     },
     {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "open \u2192"
+    },
+    {
       "kind": "hx-get",
       "name": "Levi",
       "skipped": "triggered by input or form event, not a click",
       "target": "/starter/badge",
-      "via": "open \u2192"
-    },
-    {
-      "kind": "button",
-      "name": "Close",
-      "target": "",
       "via": "open \u2192"
     },
     {
