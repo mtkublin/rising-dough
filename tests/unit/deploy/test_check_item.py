@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location("check_item", ROOT / "scripts/ci/check_item.py")
 assert _spec is not None and _spec.loader is not None
@@ -49,6 +51,40 @@ def test_subjects_must_carry_the_item_id() -> None:
     assert check_item.check_subjects(ok, "T-Q326").level == "PASS"
     bad = check_item.check_subjects(["feat(T-Q327): other item", "wip"], "T-Q326")
     assert bad.line() == "FAIL subjects: not '<type>(T-Q326): ...': feat(T-Q327): other item | wip"
+
+
+def test_subjects_accept_the_issue_number_form() -> None:
+    ok = ["feat(#703): accept issue ids", "fix(#703)!: tighten", "docs(#703, ADR-0150): note"]
+    assert check_item.check_subjects(ok, "#703").line() == "PASS subjects"
+    bad = check_item.check_subjects(
+        [
+            "feat(#7031): other issue",
+            "feat(#70): prefix",
+            "feat(T-MT91): legacy",
+            "feat(703): no hash",
+        ],
+        "#703",
+    )
+    assert bad.line() == (
+        "FAIL subjects: not '<type>(#703): ...': feat(#7031): other issue | feat(#70): prefix"
+        " | feat(T-MT91): legacy | feat(703): no hash"
+    )
+
+
+def test_t_id_item_with_issue_accepts_both_forms() -> None:
+    both = ["feat(T-MT91): legacy form", "feat(#703): issue form", "merge(#703): x"]
+    finding = check_item.check_subjects(both, "T-MT91", ("#703",))
+    assert finding.line() == (
+        "FAIL subjects: not '<type>(T-MT91): ...' or '<type>(#703): ...': merge(#703): x"
+    )
+    assert check_item.check_subjects(both[:2], "T-MT91", ("#703",)).line() == "PASS subjects"
+
+
+def test_main_rejects_a_malformed_item_id(capsys: pytest.CaptureFixture[str]) -> None:
+    for bad in ("#abc", "MT91", "#0", "wi/x/703", ""):
+        assert check_item.main(["--item", bad]) == 1
+        out = capsys.readouterr().out
+        assert out.startswith(f"FAIL item: bad work id {bad!r}: use the issue number"), out
 
 
 def test_allowlist_total_sums_counts_across_tables() -> None:
@@ -145,6 +181,12 @@ def test_work_branch_is_never_double_prefixed() -> None:
     assert check_item.resolve_work("ui/sourdough", "QCI1") == "ui/sourdough"
     assert check_item.resolve_work("main", "QCI1", "wi/main/QCI1") == "main"
     assert check_item.resolve_work("wi/x/OTHER", "QCI1") == "wi/x/OTHER"
+
+
+def test_work_branch_of_an_issue_item_drops_the_hash() -> None:
+    assert check_item.resolve_work("wi/feat/x/703", "#703") == "feat/x"
+    assert check_item.resolve_work("wi/feat/x/T-MT91", "T-MT91") == "feat/x"
+    assert check_item.resolve_work("wi/feat/x/7031", "#703") == "wi/feat/x/7031"
 
 
 def test_hotspots_flag_allows_listed_scribe_files_and_reports_them() -> None:
