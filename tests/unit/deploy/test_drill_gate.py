@@ -31,10 +31,12 @@ class FakeRunner:
         runs: dict[str, str] | None = None,
         tip: str = HEAD,
         checks: str = "all_green.json",
+        base_checks: str | None = None,
     ) -> None:
         self.runs = runs or {}
         self.tip = tip
         self.checks = checks
+        self.base_checks = base_checks or checks
         self.calls: list[list[str]] = []
 
     def __call__(self, argv: Sequence[str]) -> str:
@@ -57,7 +59,7 @@ class FakeRunner:
             "/pulls/": FIX / "pull.json",
             "/compare/": FIX / "compare.json",
             "/rules/branches/": PRG / "rules.json",
-            "/check-runs": PRG / self.checks,
+            "/check-runs": PRG / (self.base_checks if "/aaaaaaaa" in path else self.checks),
         }
         for needle, file in files.items():
             if needle in path:
@@ -189,3 +191,57 @@ def test_dispatch_command_upgrade_force_replace() -> None:
     base = ["gh", "workflow", "run", "drill.yml", "--ref", "b", "-f", "mode=upgrade"]
     assert drill_gate.dispatch_command("b", "upgrade", True) == [*base, "-f", "force_replace=true"]
     assert drill_gate.dispatch_command("b", "upgrade") == base
+
+
+WAIVED = "waived: e2e / webkit: WebKit flake tracked in #999"
+
+
+def test_waived_advisory_failure_prints_command_without_yes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runner = FakeRunner(checks="advisory_red.json", base_checks="advisory_red.json")
+    code, out = _run(runner, capsys, "--waivers", str(PRG / "waiver_reason.toml"))
+    assert code == 0
+    assert out == [WAIVED, EXPECTED]
+    assert runner.dispatches() == []
+
+
+def test_waived_advisory_failure_dispatches_with_yes(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(checks="advisory_red.json", base_checks="advisory_red.json")
+    code, out = _run(runner, capsys, "--yes", "--waivers", str(PRG / "waiver_reason.toml"))
+    assert code == 0
+    assert runner.dispatches() == [EXPECTED.split()]
+    assert out == [WAIVED, f"DISPATCHED: {EXPECTED}"]
+
+
+def test_unwaived_advisory_failure_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(checks="advisory_red.json")
+    code, out = _run(runner, capsys, "--yes")
+    assert code == 1
+    assert out == ["REFUSED: PR-GREEN: FAIL 01234567"]
+    assert runner.dispatches() == []
+
+
+def test_waiver_without_reason_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(checks="advisory_red.json")
+    code, out = _run(runner, capsys, "--yes", "--waivers", str(PRG / "waiver_no_reason.toml"))
+    assert code == 1
+    assert out == [
+        "REFUSED: PR-GREEN: FAIL 01234567",
+        "advisory failed: e2e / webkit (failure)",
+        "invalid waiver (no reason): e2e / webkit",
+    ]
+    assert runner.dispatches() == []
+
+
+def test_advisory_regressed_since_base_is_refused_despite_waiver(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runner = FakeRunner(checks="advisory_red.json", base_checks="all_green.json")
+    code, out = _run(runner, capsys, "--yes", "--waivers", str(PRG / "waiver_reason.toml"))
+    assert code == 1
+    assert out == [
+        "REFUSED: PR-GREEN: FAIL 01234567",
+        "regressed since base: e2e / webkit",
+    ]
+    assert runner.dispatches() == []
