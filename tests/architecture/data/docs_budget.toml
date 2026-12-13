@@ -170,3 +170,4 @@ T-GS18 = { words = 1266, reason = "starter badge audit record and UI review (G31
 T-GS17b = { words = 980, reason = "requirements S1.6 welcome marker sentence; welcome audit record and UI review" }
 T-GS18b = { words = 1308, reason = "starter drawer audit record and UI review (G31, deleted at release)" }
 T-GS18c = { words = 1349, reason = "starter toast audit record and UI review (G31, deleted at release)" }
+T-GS20 = { words = 1405, reason = "starter release audit" }
