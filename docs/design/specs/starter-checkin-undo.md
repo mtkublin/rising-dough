@@ -38,6 +38,7 @@ No new component, class or token. The line reuses:
 
 Rules for the app (T-GS17 #181):
 
+- A dormant starter shows no check-in controls (S1.3); its primary action is `[ log something ]`, which opens the new-entry dialog (D-DORMANT).
 - No undo when the day is covered by a ledger entry and has no manual check-in. Undo removes only the manual check-in, never the entry.
 - The card shows undo only for the day the card last checked in. Older check-ins are not listed on the card; the drawer has no undo (not drawn).
 - Undo sends `HX-Trigger: starter-changed` like the check-in itself (T-GS15c #294); it never toasts (S1.8: routine feeds do not toast).

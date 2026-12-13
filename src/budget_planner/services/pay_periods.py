@@ -53,6 +53,24 @@ def pay_period_windows(
     return following_windows(first, boundaries, count)
 
 
+def closed_pay_periods(
+    conn: sqlite3.Connection, user_id: int, today: date, since: date, *, limit: int
+) -> tuple[PeriodWindow, ...]:
+    """Return the closed pay-period windows from the one containing ``since`` (ADR-0176).
+
+    Same boundaries as :func:`current_period`; a window is closed once its exclusive ``end``
+    is ``<= today`` (its last day is past), so the open period is never returned. At most
+    ``limit`` windows; no anchor category gives calendar months.
+    """
+    boundaries = income_svc.anchor_boundaries(conn, user_id, today)
+    window = period_from_boundaries(boundaries, since)
+    out: list[PeriodWindow] = []
+    while window.end <= today and len(out) < limit:
+        out.append(window)
+        window = following_windows(window, boundaries, 2)[1]
+    return tuple(out)
+
+
 def resolve_anchor(
     conn: sqlite3.Connection,
     user_id: int,
@@ -180,6 +198,7 @@ def picked_month_window(
 __all__ = [
     "PickerMonth",
     "anchor_day_for_picker",
+    "closed_pay_periods",
     "current_period",
     "fiscal_month_for",
     "pay_period_windows",

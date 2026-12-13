@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import sqlite3
+
+import pytest
+
 from budget_planner.domain.errors import ConflictError, NotFoundError, ServiceError, ValidationError
+from budget_planner.repositories._shared import transaction as db_transaction
 
 
 def test_validation_error_joins_fields() -> None:
@@ -26,3 +31,25 @@ def test_conflict_error_str_is_message() -> None:
 def test_service_error_default_and_custom_message() -> None:
     assert str(ServiceError()) == "something went wrong"
     assert str(ServiceError("boom")) == "boom"
+
+
+def test_validation_error_survives_db_transaction(conn: sqlite3.Connection) -> None:
+    with pytest.raises(ValidationError) as caught, db_transaction(conn):
+        raise ValidationError(fields={"amount": "too big"})
+    assert caught.value.fields == {"amount": "too big"}
+    assert str(caught.value) == "amount: too big"
+
+
+def test_not_found_error_survives_db_transaction(conn: sqlite3.Connection) -> None:
+    with pytest.raises(NotFoundError) as caught, db_transaction(conn):
+        raise NotFoundError("goal", 5)
+    assert (caught.value.entity, caught.value.entity_id) == ("goal", 5)
+    assert str(caught.value) == "goal 5 not found"
+
+
+def test_error_data_fields_stay_read_only() -> None:
+    err = NotFoundError("goal", 5)
+    name = "entity"
+    with pytest.raises(AttributeError):
+        setattr(err, name, "other")
+    assert err.entity == "goal"

@@ -182,7 +182,11 @@ def test_submit_swaps_the_row_closes_the_dialog_and_flashes(
     acc = _asset(db)
     r = client.post(f"/accounts/{acc}/reconcile", data={"actual_balance": "70.00"})
     assert r.status_code == 200
-    assert json.loads(r.headers["HX-Trigger"]) == {"balance-stale": True, "forecast-stale": True}
+    assert json.loads(r.headers["HX-Trigger"]) == {
+        "balance-stale": True,
+        "forecast-stale": True,
+        "starter-changed": True,
+    }
     assert "70.00" in _html.text_of(r.text, accounts.row(acc))
     assert _html.text_of(r.text, shell.modal_root) == ""
     assert "Checking reconciled" in _html.text_of(r.text, shell.flash_region)

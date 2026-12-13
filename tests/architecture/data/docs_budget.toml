@@ -1,6 +1,24 @@
-# Word budgets (docs-diet ADR section 1 principle e). Ratchet: fails when current is over, or
-# more than 5% under (lower the baseline then). Counted with str.split().
+# Word budgets (docs-diet ADR section 1 principle e). Counted with str.split().
+# Ratchet: fails when current is over, or more than 5% under (lower the baseline then).
+# History of the earlier single-line mechanism: git log of this file (T-MT79).
+#
+# claude_md_words: edited in place (rare).
+#
+# searchable docs budget = searchable_docs_baseline + sum of the [growth] entries below.
+# - searchable_docs_baseline moves only at release bookkeeping: the scribe folds the [growth]
+#   entries into it (set it to the measured count, delete the entries). Items never edit it.
+# - An item that adds (or deletes) docs words appends ONE line at the very END of this file:
+#       T-XXNN = { words = 123, reason = "audit record x (G31, deleted at release)" }
+#   words is signed (a deleted record is negative). An item revises only its own line.
+#   .gitattributes sets merge=union for this file, so parallel items that each append a line
+#   merge without a conflict. Keep [growth] the last table and every entry a single line.
+# - Keys are unique per entry (TOML rejects a duplicate), the reason is required.
+# After a merge, if the guard says "over", an entry double-counts: fix the entry of the item
+# whose measured delta changed (the guard prints the measured count).
 claude_md_words = 2131
+searchable_docs_baseline = 64771
+
+[growth]
 # 2026-12-07 PR #59: +146 words, CLAUDE.md "Design gate" section, design workflow row and recipes (ADR-0155/0175)
 # 2026-12-03 T-DD11 DD11REF: +3770 words, living-policy rules extracted to reference/ (operator-approved deliberate raise)
 # 2026-12-03 T-DD11 CONFIG: +201 words, config choices folded into reference/release-and-environments.md
@@ -145,4 +163,5 @@ claude_md_words = 2131
 # 2026-12-12 T-LC02: +355 words (measured 67908), docs/reference/authorship.md (human authorship record, #633)
 # 2026-12-12 T-LC06: +49 words (measured 67957), G36 row in guards.md
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
-searchable_docs_words = 67967
+
+T-GS47 = { words = 7, reason = "drill-gate --waivers usage" }

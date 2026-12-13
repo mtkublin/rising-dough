@@ -148,6 +148,10 @@ def test_every_owned_table_spec_statement_is_user_scoped() -> None:
         "budget_one_off_overrides",
         "goals",
         "goal_allocations",
+        "starter_milestones",
+        "starter_checkins",
+        "starter_state",
+        "budget_period_baselines",
     }
     violations = check_owned_tables(repo_files, REPO_ROOT)
     assert not violations, "Unscoped OwnedTable statement:\n" + "\n".join(

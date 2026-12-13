@@ -15,7 +15,7 @@ Source: canvas board `Ref-copy` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQ
 | Where | String |
 |---|---|
 | default name | Levi (from levain). Users rename it in Settings → Preferences. |
-| ○ dormant | Levi's napping. · Log something, or check in, to wake it up. |
+| ○ dormant | Levi's napping. · Log something to wake it up. |
 | ◔ sleepy | Slow and sleepy. |
 | ◑ bubbly | Bubbling along. |
 | ◕ rising | Rising nicely. |
@@ -41,9 +41,14 @@ Source: canvas board `Ref-copy` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQ
 | Where | String |
 |---|---|
 | button | [ nothing to log today ] |
+| dormant button (primary, opens the new-entry dialog) | [ log something ] |
 | earlier day | nothing on monday? |
 | done | ✓ today's covered · Last fed: checked in, just now. |
 | done by logging | ✓ today's covered · Logged, Levi's fed. |
+| undo control | undo |
+| undo, accessible name (today) | Undo today's check-in |
+| undo, accessible name (earlier day) | Undo monday's check-in (weekday of the day, lower case) |
+| covered, earlier day | ✓ monday's covered |
 
 ## Milestones
 
@@ -113,3 +118,5 @@ Source: canvas board `Ref-copy` (https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQ
 | goals | reached · behind · no recent saving: plain finance words, never starter words |
 | starter | dormant · sleepy · bubbly · rising · overflowing · napping: only about Levi |
 | reconcile | feed says “balanced”; the milestone is “Balanced” (first reconciliation) |
+
+Note: dormant shows no check-in controls, only `[ log something ]` (S1.3: a "nothing to log" check-in cannot wake a dormant starter; D-DORMANT, applied by the orchestrator, operator may override).

@@ -140,6 +140,7 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert toast["message"] == "repeats \u00b7 Rent saved \u00b7 first on tue 01 dec"
     assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
@@ -652,6 +653,7 @@ def test_promote_submit_no_edits(
         "forecast-stale": True,
         "budget-stale": True,
         "today-stale": True,
+        "starter-changed": True,
     }
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Recurring occurrence promoted")
 
@@ -826,6 +828,7 @@ def test_recurring_promote_submit_advances_and_fires_triggers(
         "forecast-stale": True,
         "budget-stale": True,
         "today-stale": True,
+        "starter-changed": True,
     }
     after = _get_rule_next_due(_migrated, ctx["rule"])
     assert after > before

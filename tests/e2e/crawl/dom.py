@@ -144,6 +144,9 @@ _YEAR_PICKER = re.compile(r"\b(19|20)\d{2}\b(?= ▾)")
 _YEAR_PICKER_VALUE = re.compile(r"\b(?:19|20)\d{2}\b(?= ▾)")
 _YEAR_OPTION = re.compile(r"(19|20)\d{2}")
 # The redesigned pages upper-case dates ("29 NOV"), so match the month name case-insensitively.
+_CHECKIN_WEEKDAY = re.compile(
+    r"(nothing on |Undo |✓ )(monday|tuesday|wednesday|thursday|friday|saturday|sunday)",
+)  # the Today check-in line names yesterday's weekday (T-GS17): a placeholder keeps the inventory stable
 _DAY_MONTH = re.compile(rf"\b\d{{1,2}} {_MONTHS}\b|\b{_MONTHS} \d{{1,2}}\b", re.IGNORECASE)
 _HANDLE = re.compile(r"/sessions/[0-9a-f]{16}")
 _PATH_ID = re.compile(r"/\d+(?=/|$|\?)")
@@ -179,6 +182,7 @@ def normalise_name(name: str, *, year: int | None = None) -> str:
     out = _DATE.sub("{date}", name)
     out = _MONTH_YEAR.sub("{month}", out)
     out = _YEAR_PICKER.sub("{year}", out)
+    out = _CHECKIN_WEEKDAY.sub(r"\1{weekday}", out)
     return _DAY_MONTH.sub("{day}", out)
 
 

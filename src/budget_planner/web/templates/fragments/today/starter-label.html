@@ -1,0 +1,4 @@
+{# fragments/today/starter-label.html: the Levi card's state label (T-GS17). Context: starter (TodayCard), oob (true in a check-in response: swaps out of band). #}
+<span class="rd-levi__state"
+      id="starter-label"
+      {% if oob|default(false) %}hx-swap-oob="true"{% endif %}>{{ starter.label }}</span>

@@ -23,6 +23,7 @@ def test_event_values_are_the_wire_names_templates_listen_for() -> None:
         "LEDGER_STALE": "ledger-stale",
         "TODAY_STALE": "today-stale",
         "SETTINGS_CATEGORIES_STALE": "settings-categories-stale",
+        "STARTER_CHANGED": "starter-changed",
         "TOAST": "toast",
     }
 
@@ -66,3 +67,18 @@ def test_trigger_with_toast_only() -> None:
     resp = Response()
     trigger(resp, toast=toast_payload("error", "No"))
     assert _header(resp) == {"toast": {"variant": "error", "message": "No"}}
+
+
+def test_toast_payload_action_target_only_with_an_action_url() -> None:
+    payload = toast_payload(
+        "info", "Hi", action_url="/x", action_label="open", action_target="#modal-root"
+    )
+    assert payload == {
+        "variant": "info",
+        "message": "Hi",
+        "action_url": "/x",
+        "action_label": "open",
+        "action_target": "#modal-root",
+    }
+    assert "action_target" not in toast_payload("info", "Hi", action_url="/x")
+    assert "action_target" not in toast_payload("info", "Hi", action_target="#modal-root")

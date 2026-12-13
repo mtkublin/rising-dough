@@ -318,7 +318,7 @@ def test_create_stores_the_goal_audits_it_and_signals_the_swap(
     )
     assert r.status_code == 200
     assert r.headers["HX-Reswap"] == "none"
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     row = db.execute("SELECT * FROM goals").fetchone()
     assert (row["user_id"], row["kind"], row["name"]) == (1, "envelope", "Holiday")
     assert (row["target_amount"], row["currency"], row["deadline"]) == (150000, "PLN", FAR_DATE)
@@ -395,7 +395,7 @@ def test_edit_updates_the_goal_and_audits_it_keeping_kind_and_currency(
         headers=HX,
     )
     assert r.status_code == 200
-    assert _triggers(r) == {"today-stale": True}
+    assert _triggers(r) == {"today-stale": True, "starter-changed": True}
     row = _row(db, gid)
     assert (row["name"], row["target_amount"], row["deadline"]) == ("Trip", 200050, FAR_DATE)
     assert (row["kind"], row["currency"], row["color"], row["note"]) == (

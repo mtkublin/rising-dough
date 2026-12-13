@@ -52,7 +52,12 @@ def test_create_persists_audits_and_signals(
     assert r.status_code == 200
     events = hx_events(r)
     toast = events.pop("toast")
-    assert events == {**FORECAST_LEDGER, "today-stale": True, "budget-stale": True}
+    assert events == {
+        **FORECAST_LEDGER,
+        "today-stale": True,
+        "budget-stale": True,
+        "starter-changed": True,
+    }
     assert toast["message"] == "repeats \u00b7 contract rule saved \u00b7 first on tue 01 dec"
     assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
     assert "HX-Reswap" not in r.headers
@@ -316,7 +321,12 @@ def test_promote_creates_transaction_and_advances_rule(
         data={"operation_date": "2026-11-02", "amount": "33", "description": "promoted rule"},
     )
     assert r.status_code == 200
-    assert hx_events(r) == {**PROMOTE_EVENTS, "today-stale": True, "budget-stale": True}
+    assert hx_events(r) == {
+        **PROMOTE_EVENTS,
+        "today-stale": True,
+        "budget-stale": True,
+        "starter-changed": True,
+    }
     assert "HX-Reswap" not in r.headers
     assert scalar(_migrated, "SELECT COUNT(*) FROM transactions") == txns_before + 1
     assert _next_due(_migrated, rid) > due_before

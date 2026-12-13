@@ -123,6 +123,7 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert toast["message"] == "planned \u00b7 x saved for sun 01 nov"
     assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
@@ -459,6 +460,7 @@ def test_promote_submit(client: TestClient, ctx: dict[str, int]) -> None:
         "ledger-stale": True,
         "today-stale": True,
         "budget-stale": True,
+        "starter-changed": True,
     }
     assert _html.text_of(r.text, by_id("flash-region")).endswith("Planned entry promoted")
 

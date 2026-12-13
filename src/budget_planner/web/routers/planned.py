@@ -19,7 +19,7 @@ from budget_planner.web import entry_forms, form_responses, ledger_data
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
 from budget_planner.web.dialogs import removed_response, saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, refresh_unless_on, toast_payload, trigger
 from budget_planner.web.http_headers import (
     HTML_MEDIA_TYPE,
 )
@@ -33,6 +33,7 @@ _PROMOTE_EVENTS: Final = (
     Event.FORECAST_STALE,
     Event.BALANCE_STALE,
     Event.TODAY_STALE,
+    Event.STARTER_CHANGED,
 )
 
 
@@ -70,7 +71,7 @@ def planned_batch_promote_due(
             },
         ),
     )
-    return resp
+    return add_events(resp, Event.STARTER_CHANGED)
 
 
 @router.post("/batch/undo", response_class=HTMLResponse)
@@ -98,7 +99,7 @@ async def planned_batch_undo(
         message = f"Undone ({len(result.skipped_planned_ids)} row(s) changed since, left as is)"
     resp = Response(status_code=204)
     trigger(resp, *_PROMOTE_EVENTS, toast=toast_payload("info", message))
-    return resp
+    return add_events(resp, Event.STARTER_CHANGED)
 
 
 @router.get(TABLE_PATH, response_class=HTMLResponse)
@@ -162,7 +163,10 @@ def create_planned(
         )
     created = entry_forms.save_planned(conn, user_id, check, description)
     title = description.strip() or require_present(check.category, "validated category").name
-    return form_responses.created_planned_response(request, conn, user_id, created, title)
+    return add_events(
+        form_responses.created_planned_response(request, conn, user_id, created, title),
+        Event.STARTER_CHANGED,
+    )
 
 
 @router.get("/{planned_id:int}/edit", response_class=HTMLResponse)
@@ -344,4 +348,4 @@ def promote_submit(
         events=(Event.BALANCE_STALE, Event.FORECAST_STALE, Event.LEDGER_STALE),
     )
     refresh_unless_on(request, html, LEDGER_PATH)
-    return html
+    return add_events(html, Event.STARTER_CHANGED)

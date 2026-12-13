@@ -214,7 +214,7 @@ def test_reconcile_submit(client: TestClient, acc_id: int) -> None:
     r = client.post(f"/accounts/{acc_id}/reconcile", data={"actual_balance": "123.45"})
     assert r.status_code == 200
     hx = json.loads(r.headers["HX-Trigger"])
-    assert hx == {"balance-stale": True, "forecast-stale": True}
+    assert hx == {"balance-stale": True, "forecast-stale": True, "starter-changed": True}
 
 
 def test_reconcile_submit_bad_number(

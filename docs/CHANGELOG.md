@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2026-12-13 v3.8.0: Sourdough starter Levi (#512): welcome dialog, header badge and starter drawer, milestone toasts, motion, check-in, settings for the starter's name and hiding it; migration 0022 (starter).
 - 2026-12-12 v3.7.0: Goals: envelope and net-worth savings goals (#163): Goals tab with reorder, goal detail with history and forecast, allocate, release and edit allocation dialogs, set-aside on Accounts and Today, Today goals card and afford dip warning, bakery shelf; migration 0021 (goals).
 - 2026-12-11 v3.6.4: page snapshots keep the app's stylesheets (#585).
 - 2026-12-11 v3.6.3: page snapshots attach to the issue as comments, not a branch (#581).

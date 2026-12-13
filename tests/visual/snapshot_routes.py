@@ -116,7 +116,16 @@ FEEDBACK: Final = (
     # Report 3 of ``seeded_reports``: in progress, with a note from the team.
     SnapshotCase("feedback-report", _REPORTS, dialog_url=f"{_REPORTS}/3", reports=True),
 )
-CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK, *GOALS)}
+STARTER: Final = (
+    SnapshotCase("today-starter-dormant", SURFACE_ROUTES["today"], modifiers=("starter-dormant",)),
+    SnapshotCase("starter-drawer", "/today", dialog_url="/starter"),
+    SnapshotCase(
+        "settings-preferences-starter",
+        PAGE_ROUTES["pages/settings/preferences.html"],
+        modifiers=("starter-named",),
+    ),
+)
+CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK, *GOALS, *STARTER)}
 THEME_NAMES: Final = THEMES
 VIEWPORT_NAMES: Final = tuple(VIEWPORTS)
 CASE_VIEWPORTS: Final = tuple(
