@@ -71,9 +71,9 @@
           if (!window.htmx || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
           event.preventDefault();
           /* The dialog hands focus back to the element focused when it opened (dialog.js): the header
-             Levi badge, else (no badge, the toast link gone) #main (T-MT89). */
-          const badge = document.getElementById('starter-badge');
-          if (badge) badge.focus({ preventScroll: true });
+             Levi badge, else #main (the toast link is gone by then, and a body opener would defeat dialog.js's fallback) (T-MT89). */
+          const anchor = document.getElementById('starter-badge') || document.getElementById('main');
+          if (anchor) anchor.focus({ preventScroll: true });
           window.htmx.ajax('GET', detail.action_url, { target: detail.action_target, swap: 'innerHTML' });
           toast.remove();
         });
