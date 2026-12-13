@@ -18,7 +18,8 @@ Other events (T-OA06), each ONE line starting ``WATCH:``:
   ``WATCH: gh-error rate-limited`` is printed only if gh still fails at the 30-min exit.
 - ``WATCH: item <ID> new-commit <sha8>``: the branch ``wi/<work branch>/<ID>`` of an in-flight
   ledger item moved since the last look (the first look is the baseline, kept in ``agents.json``).
-- ``WATCH: item <ID> silent <minutes>m``: its last commit is older than 45 min (once per item).
+- ``WATCH: item <ID> silent <minutes>m``: its last commit is older than 45 min (once per item
+  and commit; the mark is persisted in ``agents.json`` as ``silent:<ID>``, so a restart is quiet).
 - ``WATCH: timer <iso>``: ``--until <ISO UTC>`` reached (external waits).
 
 State per run lives in ``~/.cache/budget-orch/<run>/``: ``watch.json`` (last seen state),
@@ -234,20 +235,20 @@ def watch(  # injected ports (gh, clock, sleep, pid) keep the loop testable
         pidfile.unlink(missing_ok=True)
 
 
-def _agent_line(
-    agents: Agents,
-    wall: Callable[[], float],
-    path: Path,
-    silent: set[str],
-) -> str | None:
-    tips: dict[str, str] | None = json.loads(path.read_text()) if path.exists() else None
-    events, new_tips = agent_events(tips, agents(), wall(), frozenset(silent))
-    path.write_text(json.dumps({**(tips or {}), **new_tips}, indent=2, sort_keys=True) + "\n")
-    if not events:
-        return None
-    if " silent " in events[0]:
-        silent.add(events[0].split()[2])
-    return events[0]
+def _agent_line(agents: Agents, wall: Callable[[], float], path: Path) -> str | None:
+    """First agent event; the once-only silent mark (``silent:<item>`` -> tip sha) is persisted."""
+    stored: dict[str, str] | None = json.loads(path.read_text()) if path.exists() else None
+    current = agents()
+    silent = frozenset(
+        item for item, (sha, _t) in current.items() if (stored or {}).get(f"silent:{item}") == sha
+    )
+    events, new_tips = agent_events(stored, current, wall(), silent)
+    merged = {**(stored or {}), **new_tips}
+    if events and " silent " in events[0]:
+        item = events[0].split()[2]
+        merged[f"silent:{item}"] = new_tips[item]
+    path.write_text(json.dumps(merged, indent=2, sort_keys=True) + "\n")
+    return events[0] if events else None
 
 
 def _loop(
@@ -270,9 +271,8 @@ def _loop(
     failures = 0
     interval: float = POLL_S
     rate_limited = False
-    silent: set[str] = set()
     while clock() - start < TICK_S:
-        line = timer_event(until, wall()) or _agent_line(agents, wall, agents_file, silent)
+        line = timer_event(until, wall()) or _agent_line(agents, wall, agents_file)
         if line:
             return line
         try:

@@ -780,6 +780,7 @@ _WORKTREES = "/.claude/worktrees/"
 _ITEM_WT = "/budget_planner-wt-"
 _CONFLICT = "<<<<<<<"
 _WATCH_START = re.compile(r"(?:\bjust\s+orch-watch\b|scripts/orch/watch\.py)")
+_WATCH_RUN = re.compile(r"--run[=\s]+([\w.-]+)")
 _HEARTBEAT = re.compile(r"\bsleep\s+\d+.*\becho\b.*heartbeat", re.I | re.S)
 _LOG_FLAGS = frozenset({"--log", "--log-failed"})
 
@@ -892,18 +893,14 @@ def _watch_module() -> Any:
     return module
 
 
-def watcher_running(base_dir: Path | None = None) -> bool:
-    """Whether a run's watcher pidfile (`watch.py` `pidfile_path`) names a live pid."""
+def watcher_running(run: str, base_dir: Path | None = None) -> bool:
+    """Whether the run's watcher pidfile (`watch.py` `pidfile_path`) names a live pid."""
     watch = _watch_module()
-    root = watch.pidfile_path("x", base_dir).parent.parent
-    for pidfile in root.glob("*/watch.pid"):
-        try:
-            pid = int(pidfile.read_text().strip())
-        except (OSError, ValueError):
-            continue
-        if watch.pid_alive(pid):
-            return True
-    return False
+    try:
+        pid = int(watch.pidfile_path(run, base_dir).read_text().strip())
+    except (OSError, ValueError):
+        return False
+    return bool(watch.pid_alive(pid))
 
 
 def agent_dispatch_reason(tool_input: Mapping[str, object]) -> str | None:
@@ -934,12 +931,17 @@ def full_log_reason(text: str) -> str | None:
     return None
 
 
-def second_watcher_reason(text: str, background: bool, base_dir: Path | None = None) -> str | None:
-    """Deny reason for a second background watcher or a heartbeat loop while one runs."""
+def second_watcher_reason(
+    text: str, background: bool, base_dir: Path | None = None, session: str = ""
+) -> str | None:
+    """Deny reason for a second watcher or heartbeat loop of the SAME run (`--run`, else the
+    session's run); another run's watcher does not count."""
     starts = background and _WATCH_START.search(unquoted(text)) is not None
-    if (starts or _HEARTBEAT.search(text)) and watcher_running(base_dir):
-        return WATCH_REASON
-    return None
+    if not (starts or _HEARTBEAT.search(text)):
+        return None
+    named = _WATCH_RUN.search(unquoted(text))
+    run = named.group(1) if named else session_run(session)
+    return WATCH_REASON if run and watcher_running(run, base_dir) else None
 
 
 def _ledger_module() -> Any:
@@ -954,22 +956,40 @@ def _ledger_module() -> Any:
     return module
 
 
-def run_in_progress() -> bool:
-    """Whether the active run (ledger) is live (phase not done); fails open on any error."""
+def session_run(session: str) -> str | None:
+    """The run a session is judged by (T-OA07): ``ORCH_RUN``, else the run it owns, else None.
+
+    No "most recent run" fallback: a session without a run is not mid-run. Fails open.
+    """
     try:
         ledger = _ledger_module()
-        run = ledger.active_run(os.environ.get("ORCH_RUN"))
+        env_run = os.environ.get("ORCH_RUN")
+        if env_run:
+            return str(ledger.active_run(env_run) or "") or None
+        owned = ledger.run_for_session(session)
+        return str(owned) if owned else None
+    except Exception:  # fail open: a broken ledger must not lock the operator out
+        return None
+
+
+def run_in_progress(session: str = "") -> bool:
+    """Whether the session's run (ledger) is live (phase not done); fails open on any error."""
+    try:
+        run = session_run(session)
         if not run:
             return False
+        ledger = _ledger_module()
         return bool(ledger.run_active(ledger.load(run)))
     except Exception:  # fail open: a broken ledger must not lock the operator out
         return False
 
 
-def main_thread_reason(tool: str, tool_input: Mapping[str, object]) -> str | None:
+def main_thread_reason(
+    tool: str, tool_input: Mapping[str, object], session: str = ""
+) -> str | None:
     """Orchestrator main-thread rules (T-OR09); the caller checks role and session."""
     if tool == "AskUserQuestion":
-        return ASK_REASON if run_in_progress() else None
+        return ASK_REASON if run_in_progress(session) else None
     if tool == "Agent":
         return agent_dispatch_reason(tool_input)
     if tool in WRITE_TOOLS:
@@ -977,7 +997,7 @@ def main_thread_reason(tool: str, tool_input: Mapping[str, object]) -> str | Non
     if tool == "Bash":
         text = strip_heredocs(str(tool_input.get("command", "")))
         return full_log_reason(text) or second_watcher_reason(
-            text, bool(tool_input.get("run_in_background"))
+            text, bool(tool_input.get("run_in_background")), None, session
         )
     return None
 
@@ -1233,7 +1253,7 @@ def _tool_reason(payload: Mapping[str, object], role: object) -> str | None:
     cwd = str(payload.get("cwd") or "")
     if not role and tool in MAIN_TOOLS:
         if _main_orchestrator(payload):
-            reason = main_thread_reason(tool, tool_input)
+            reason = main_thread_reason(tool, tool_input, str(payload.get("session_id", "")))
             if reason is not None:
                 return reason
         elif tool == "Agent" and tool_input.get("subagent_type") in ROLES:
@@ -1336,7 +1356,7 @@ def run_stop(payload: Mapping[str, object]) -> str | None:
         orchestrator,
         bool(payload.get("stop_hook_active")),
         str(message or ""),
-        orchestrator and run_in_progress(),
+        orchestrator and run_in_progress(str(payload.get("session_id", ""))),
         wake,
     )
 

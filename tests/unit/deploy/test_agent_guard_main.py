@@ -154,8 +154,14 @@ HEARTBEAT = {"command": "sleep 240; echo heartbeat", "run_in_background": True}
 def test_second_watcher_and_heartbeat_denied_when_running(tmp_path: Path) -> None:
     _pidfile(tmp_path, os.getpid())
     assert _tail(_pre(tmp_path, "Bash", WATCH)).startswith("cat ~/.cache/budget-orch/")
+    state = tmp_path / "home" / ".cache" / "budget-orch" / "run1" / "state.json"
+    state.write_text(json.dumps({"session": "s2", "phase": "items"}))
     assert _pre(tmp_path, "Bash", HEARTBEAT, session="s2") is not None
-    script = {"command": "uv run python scripts/orch/watch.py --run r", "run_in_background": True}
+    assert _pre(tmp_path, "Bash", HEARTBEAT, session="s9") is None  # owns no run
+    script = {
+        "command": "uv run python scripts/orch/watch.py --run run1",
+        "run_in_background": True,
+    }
     assert _pre(tmp_path, "Bash", script, session="s3") is not None
 
 
