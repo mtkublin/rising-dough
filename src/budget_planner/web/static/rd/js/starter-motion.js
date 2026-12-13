@@ -1,13 +1,15 @@
 /* Levi motion, the part JavaScript sequences (T-GS18d; MOTION-SPEC.md, handoff static/js/starter-motion.js). Idle loops
    are CSS alone (starter.css, starter-motion.css). After an HTMX swap this adds the one-shot classes:
-   .rd-starter--fed on [data-fed], .rd-starter--waking on dormant -> awake, and a 300 ms opacity crossfade (WAAPI) on a state
-   swap. Before a wake-up swap (htmx:beforeSwap) the outgoing dormant art plays .rd-starter--lid-out (lid cells blink out, 500 ms) and
+   .rd-starter--fed on [data-fed], .rd-starter--waking on dormant -> awake, and on a state swap a 300 ms two-still crossfade
+   (T-MT97): the new still is in place at full opacity, a clone of the old one (.rd-starter__swap) lies over it and fades 1 -> 0 (WAAPI),
+   so the slot is never empty. Before a wake-up swap (htmx:beforeSwap) the outgoing dormant art plays .rd-starter--lid-out (lid cells blink out, 500 ms) and
    the swap waits for it (swapOverride "swap:500ms"; the card art and badge are separate responses). A class leaves on animationend. No polling, no inline style; reduced motion adds nothing (final state at once).
    Loaded from base.html: the header badge is on every page, so the fed flash needs it everywhere (kept small). */
 const FADE_MS = 300;
 const LID_MS = 500;
 const seen = new Map();
 const flashed = new WeakSet();
+const outgoing = new Map(); // art key -> the still on the page when a swap starts: htmx detaches it, a clone of it is the old half of the crossfade
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const variant = (el) => (el.classList.contains('rd-starter--badge') ? 'badge' : 'card');
@@ -53,8 +55,27 @@ function lidOut(evt) {
   evt.detail.swapOverride = `${style} swap:${LID_MS}ms`;
 }
 
+function remember(evt) {
+  if (!evt.detail.shouldSwap) return;
+  document.querySelectorAll('.rd-starter[data-state]:not(.rd-starter__swap)').forEach((el) => outgoing.set(artKey(el), el));
+}
+
+// the old still, cloned over the new one in the same slot, fading out; gone when it has faded
+function crossfade(el, old) {
+  const ghost = old.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.classList.remove('rd-starter--lid-out', 'rd-starter--waking', 'rd-starter--fed');
+  ghost.classList.add('rd-starter__swap');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.left = `${el.offsetLeft}px`;
+  ghost.style.top = `${el.offsetTop}px`;
+  ghost.style.width = `${el.offsetWidth}px`;
+  el.after(ghost);
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease', fill: 'forwards' }).onfinish = () => ghost.remove();
+}
+
 function sequence() {
-  document.querySelectorAll('.rd-starter[data-state]').forEach((el) => {
+  document.querySelectorAll('.rd-starter[data-state]:not(.rd-starter__swap)').forEach((el) => {
     const key = artKey(el);
     const before = seen.get(key);
     const now = el.dataset.state;
@@ -64,7 +85,10 @@ function sequence() {
     if (before && before !== now) {
       waking = before === 'dormant';
       if (waking) play(el, 'rd-starter--waking');
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease' });
+      const was = outgoing.get(key);
+      outgoing.delete(key);
+      if (was && !was.isConnected) crossfade(el, was);
+      else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease' });
     }
     if (el.hasAttribute('data-fed') && !flashed.has(el)) {
       flashed.add(el);
@@ -77,5 +101,6 @@ document.querySelectorAll('.rd-starter[data-state]').forEach((el) => {
   seen.set(artKey(el), el.dataset.state);
   if (el.hasAttribute('data-fed')) flashed.add(el);
 });
+document.addEventListener('htmx:beforeSwap', remember);
 document.addEventListener('htmx:beforeSwap', lidOut);
 document.addEventListener('htmx:afterSwap', sequence);

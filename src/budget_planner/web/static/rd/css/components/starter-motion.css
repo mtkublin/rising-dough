@@ -110,6 +110,8 @@
 /* wake-up, step 1 (MOTION-SPEC): the lid cells of the outgoing dormant art blink out left to right over 500 ms, before the swap */
 @keyframes rd-starter-lid-out { from { opacity: 1; } to { opacity: 0; } }
 
+.rd-starter__swap .rd-starter__lid path { opacity: 0; } /* the outgoing dormant still has blinked its lid out already */
+
 .rd-starter--lid-out .rd-starter__lid path { animation: rd-starter-lid-out 140ms linear both; }
 
 .rd-starter--lid-out .rd-starter__lid path:nth-child(2) { animation-delay: 45ms; }
@@ -148,13 +150,14 @@
 /* the card's fed and waking flashes: equal specificity to the idle sheen rule above, so they sit after it */
 .rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
 .rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
-.rd-starter__swap { transition: opacity 300ms ease; }
+
+/* state change (MOTION-SPEC): the old still lies over the new one in the same slot and fades out (starter-motion.js) */
+.rd-starter.rd-starter.rd-starter__swap { position: absolute; grid-area: auto; margin: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .rd-starter * { animation: none !important; }
   .rd-starter .rd-starter__fringe path, .rd-starter .rd-starter__sheen path, .rd-starter .rd-starter__fold path, .rd-starter .rd-starter__blink, .rd-starter .rd-starter__trail rect, .rd-starter .rd-starter__pops rect, .rd-starter .rd-starter__sleep-bubble .rd-starter__sb { opacity: 0 !important; }
   .rd-starter .rd-starter__erode path, .rd-starter .rd-starter__lid path { opacity: 1 !important; }
-  .rd-starter__swap { transition-duration: 0s; }
 }
 
 /* Today: the Levi card (T-GS17; handoff starter.css 74-79, 127-129), tokens only */

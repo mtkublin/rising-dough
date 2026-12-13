@@ -176,6 +176,47 @@ def test_the_lid_blinks_out_on_the_dormant_art_before_the_swap(
     page.wait_for_function(_NO_ONE_SHOTS)
 
 
+# every animation frame across the wake-up swap: the highest opacity among the stills in the
+# card's slot (the art and the fading clone of the old one); an empty slot reads 0 (T-MT97)
+_SAMPLE_SLOT = """() => {
+  window.__slot = [];
+  window.__slot_done = false;
+  window.__two = 0;
+  let calm = 0;
+  const tick = () => {
+    const stills = [...document.querySelectorAll(
+      '.rd-levi #starter-art, .rd-levi .rd-starter__swap')];
+    const opacity = (el) => Number(getComputedStyle(el).opacity);
+    const top = stills.length ? Math.max(...stills.map(opacity)) : -1;
+    window.__slot.push(top);
+    if (stills.length > 1) window.__two += 1;
+    const art = document.getElementById('starter-art');
+    const awake = art && art.dataset.state !== 'dormant';
+    calm = awake && stills.length === 1 ? calm + 1 : 0;
+    if (calm > 30 || window.__slot.length > 600) window.__slot_done = true;
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_card_art_never_empties_across_the_wake_up_crossfade(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    page.evaluate(_SAMPLE_SLOT)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function("() => window.__slot_done", timeout=10000)
+    samples = page.evaluate("() => window.__slot")
+    assert page.evaluate(_ART_AWAKE)
+    assert min(samples) >= 0.95, samples
+    # the old still was really laid over the new one for a while: some frame had two stills
+    assert page.evaluate("() => window.__two") >= 5
+
+
 def test_reduced_motion_swaps_the_wake_up_at_once_without_a_lid_blink(
     live_server: tuple[str, Path], page: Page
 ) -> None:
