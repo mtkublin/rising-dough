@@ -63,6 +63,18 @@ class StarterStateRow:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StarterBadgeSnapshot:
+    """Derived header badge state, valid while ``fingerprint`` matches its sources (#721)."""
+
+    user_id: int
+    fingerprint: str
+    state: str
+    fed: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class BudgetBaseline:
     """Write-once resolved budget (minor units, 0 when none) before the first change (S1.4)."""
 
