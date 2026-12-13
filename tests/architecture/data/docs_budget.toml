@@ -177,3 +177,4 @@ T-MT89 = { words = 1129, reason = "T-MT89 audit record + UI review" }
 T-MT86 = { words = 894, reason = "T-MT86 audit record + UI review, requirements 10.2 JS budget line" }
 T-MT97 = { words = 1286, reason = "T-MT97 audit record + UI review" }
 "#725" = { words = 767, reason = "long-toast audit record + UI reviews" }
+T-MT99 = { words = 682, reason = "T-MT99 lazy-tap replay audit record + UI review (budget line missed at its merge)" }
