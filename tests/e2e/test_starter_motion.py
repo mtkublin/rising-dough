@@ -220,8 +220,18 @@ def test_the_card_art_never_blanks_after_the_drawer_closes(
 ) -> None:
     base_url, db_path = live_server
     _seed(base_url, db_path, page, entry_days_ago=1)
-    _sync_badge(base_url, page)
-    page.goto(f"{base_url}/today")
+    page.goto(f"{base_url}/today")  # the card art renders with the state of this moment
+    # more activity after the page render: the drawer opens on a newer state than the card shows
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Groceries")),
+            "account_id": str(db_probe.account_id(db_path, "Checking")),
+            "amount": "1.00",
+            "description": "more-activity",
+        },
+    ).ok
     to_playwright(page, starter_ui.badge).click()
     drawer = to_playwright(page, starter_ui.drawer)
     expect(drawer).to_be_visible()
@@ -229,7 +239,8 @@ def test_the_card_art_never_blanks_after_the_drawer_closes(
     to_playwright(page, starter_ui.drawer_close).click()
     expect(drawer).to_be_hidden()
     page.wait_for_function("() => window.__art.length >= 120", timeout=10000)
-    assert min(page.evaluate("() => window.__art")) == 1.0
+    samples = page.evaluate("() => window.__art")  # the drawer art and the card art differ here
+    assert min(samples) == 1.0
 
 
 _ANY_UNDO = role("button", "Undo")  # an earlier day's undo: its name carries the weekday
