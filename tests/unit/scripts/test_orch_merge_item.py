@@ -8,6 +8,7 @@ subject without running the real gates, pushing or pruning.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -15,16 +16,19 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts/ci/merge_item.sh"
+GIT = shutil.which("git") or "/usr/bin/git"
+BASH = shutil.which("bash") or "/bin/bash"
+
+
+def _run(argv: list[str], repo: Path) -> subprocess.CompletedProcess[str]:
+    """The one process call: git or the merge script, inside the scratch repo."""
+    env = _env(repo)
+    return subprocess.run(argv, capture_output=True, text=True, check=False, cwd=repo, env=env)  # noqa: S603  # argv is GIT or BASH + the repo's own merge_item.sh, scratch repo only
 
 
 def _git(repo: Path, *args: str) -> str:
-    proc = subprocess.run(  # noqa: S603  # fixed git argv in a scratch repo
-        ["git", "-C", str(repo), *args],  # noqa: S607  # git from PATH, as the script uses it
-        capture_output=True,
-        text=True,
-        check=True,
-        env=_env(repo),
-    )
+    proc = _run([GIT, *args], repo)
+    assert proc.returncode == 0, proc.stderr
     return proc.stdout.strip()
 
 
@@ -64,14 +68,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def _merge(repo: Path, item: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # noqa: S603  # fixed argv: the repo's own script
-        ["bash", str(SCRIPT), item, "the summary"],  # noqa: S607  # bash from PATH
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=repo,
-        env=_env(repo),
-    )
+    return _run([BASH, str(SCRIPT), item, "the summary"], repo)
 
 
 @pytest.mark.parametrize(
