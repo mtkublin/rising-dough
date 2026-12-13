@@ -1,4 +1,4 @@
-"""Starter milestone toasts: the first reconciliation toasts once, a check-in never (T-GS18c, S1.8).
+"""Starter milestone toasts: the first reconciliation and first check-in toast once (T-GS18c).
 
 App target only: the toast comes from the badge refetch (``HX-Trigger`` ``toast``), which the
 handoff mockup does not run. The toast carries a ``milestones`` link to the drawer.
@@ -21,6 +21,7 @@ from tests.ui_map.locator import to_playwright
 pytestmark = pytest.mark.e2e
 
 _BALANCED = "Balanced. First reconciliation, Levi's fed."
+_NO_SPEND = "Nothing to log. First no-spend check-in, Levi's fed."
 
 
 def _launch_levi(page: Page, base_url: str, db_path: Path) -> int:
@@ -49,7 +50,7 @@ def _launch_levi(page: Page, base_url: str, db_path: Path) -> int:
             "description": "bun",
         },
     ).ok
-    assert page.request.get(f"{base_url}/starter/badge").ok  # the launch
+    assert page.request.get(f"{base_url}/starter/badge", headers={"HX-Request": "true"}).ok
     return account_id
 
 
@@ -98,12 +99,21 @@ def test_first_reconciliation_toasts_once_with_a_drawer_link(
     assert announced == [("first_reconciliation",)]
 
 
-def test_a_check_in_shows_no_toast(live_server: tuple[str, Path], page: Page) -> None:
+def test_only_the_first_check_in_toasts_its_milestone(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    """The first no-spend check-in is a milestone (one toast); a routine one after it is not."""
     base_url, db_path = live_server
     _launch_levi(page, base_url, db_path)
     page.goto(f"{base_url}/today")
     wait_for_htmx(page)
+    toasts = to_playwright(page, shell.toast_root).get_by_role("status")
+    to_playwright(page, starter.check_in).click()
+    expect(toasts).to_have_count(1)
+    expect(toasts).to_contain_text(_NO_SPEND)
+    to_playwright(page, starter.undo).click()
+    expect(to_playwright(page, starter.check_in)).to_be_visible()
     to_playwright(page, starter.check_in).click()
     expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()
     page.wait_for_timeout(1500)  # the badge refetch has answered by now
-    expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(0)
+    expect(toasts).to_have_count(1)  # still only the milestone toast
