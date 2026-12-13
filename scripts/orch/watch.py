@@ -17,7 +17,8 @@ Other events (T-OA06), each ONE line starting ``WATCH:``:
   HTTP 403/429) is not counted: the poll interval doubles (max 10 min) and
   ``WATCH: gh-error rate-limited`` is printed only if gh still fails at the 30-min exit.
 - ``WATCH: item <ID> new-commit <sha8>``: the branch ``wi/<work branch>/<ID>`` of an in-flight
-  ledger item moved since the last look (the first look is the baseline, kept in ``agents.json``).
+  ledger item (``wi/<work branch>/703`` for item ``#703``, ``ids.branch_segment``) moved since
+  the last look (the first look is the baseline, kept in ``agents.json``).
 - ``WATCH: item <ID> silent <minutes>m``: its last commit is older than 45 min (once per item
   and commit; the mark is persisted in ``agents.json`` as ``silent:<ID>``, so a restart is quiet).
 - ``WATCH: timer <iso>``: ``--until <ISO UTC>`` reached (external waits).
@@ -321,17 +322,27 @@ def worktree_branches(porcelain: str) -> dict[str, str]:
 
 
 def ledger_agents(items: Sequence[str], work_branch: str) -> dict[str, tuple[str, float]]:
-    """Tip sha and commit time of ``wi/<work_branch>/<ID>`` for each in-flight item id."""
+    """Tip sha and commit time of ``wi/<work_branch>/<ID>`` for each in-flight item id
+    (``#703`` -> ``wi/<work_branch>/703``; a T-id is the branch segment as is)."""
     trees = worktree_branches(_git_out("worktree", "list", "--porcelain"))
+    ids = _ids()
     found: dict[str, tuple[str, float]] = {}
     for item in items:
-        path = trees.get(f"wi/{work_branch}/{item}")
+        path = trees.get(ids.item_branch(work_branch, item))
         if not path:
             continue
         tip, _, committed = _git_out("-C", path, "log", "-1", "--format=%H %ct").partition(" ")
         if tip and committed:
             found[item] = (tip, float(committed))
     return found
+
+
+def _ids() -> Any:
+    spec = importlib.util.spec_from_file_location("orch_ids", Path(__file__).with_name("ids.py"))
+    assert spec is not None and spec.loader is not None  # sibling file always exists
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _ledger(run: str) -> Any:

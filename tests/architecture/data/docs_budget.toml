@@ -7,8 +7,9 @@
 # searchable docs budget = searchable_docs_baseline + sum of the [growth] entries below.
 # - searchable_docs_baseline moves only at release bookkeeping: the scribe folds the [growth]
 #   entries into it (set it to the measured count, delete the entries). Items never edit it.
-# - An item that adds (or deletes) docs words appends ONE line at the very END of this file:
-#       T-XXNN = { words = 123, reason = "audit record x (G31, deleted at release)" }
+# - An item that adds (or deletes) docs words appends ONE line at the very END of this file,
+#   keyed by its issue number (quoted: TOML keys cannot start with #); older lines keep T-ids:
+#       "#703" = { words = 123, reason = "audit record x (G31, deleted at release)" }
 #   words is signed (a deleted record is negative). An item revises only its own line.
 #   .gitattributes sets merge=union for this file, so parallel items that each append a line
 #   merge without a conflict. Keep [growth] the last table and every entry a single line.

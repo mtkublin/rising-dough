@@ -1,6 +1,8 @@
 """Run header for an item brief (T-OR17): the DoR gate, then the header lines.
 
-``just orch-brief <issue> [--main B | --run R] [--base SHA] [--model M] [--role ROLE]``. Goal,
+``just orch-brief <issue> [--main B | --run R] [--base SHA] [--model M] [--role ROLE]``. The work
+id is the issue number (``#703``, branch ``wi/<main>/703``); a legacy title that starts with a
+T-id (``T-MT91 ...``) keeps that id and its branch (issue-number work-ids ADR). Goal,
 owned files and acceptance criteria stay in the issue; the agent reads them with
 ``gh issue view``. Exit 1 (stderr only) when the issue fails the Definition of Ready.
 Reuses ``scripts/issues/check_issue.py`` in-process; gh, git and the ledger are injected.
@@ -36,6 +38,18 @@ def plan_name(main: str) -> str:
     return slug if slug.startswith("orch-") else f"orch-{slug}"
 
 
+def work_id(issue: int, title: str) -> tuple[str, str]:
+    """(id, title without the id): a leading legacy T-id, else ``#<issue>`` and the title."""
+    match = T_ID.match(title)
+    return (match.group(1), match.group(2)) if match else (f"#{issue}", title)
+
+
+def branch_segment(task: str) -> str:
+    """``703`` for ``#703``, a T-id as is (``scripts/orch/ids.py``)."""
+    segment: str = _load("orch_ids", Path(__file__).with_name("ids.py")).branch_segment(task)
+    return segment
+
+
 def header(
     *, role: str, task: str, title: str, issue: int, main: str, base: str, model: str
 ) -> list[str]:
@@ -47,7 +61,7 @@ def header(
         "acceptance criteria are the spec).",
         f"MAIN={main}  BASE={base}  LOCK=/tmp/{plan}-heavy.lock "
         f"(heavy: `uv run python scripts/ci/heavy.py run --plan {plan} -- <cmd>`)",
-        f"Branch name: wi/{main}/{task}. Worktree: your isolation worktree.",
+        f"Branch name: wi/{main}/{branch_segment(task)}. Worktree: your isolation worktree.",
         "Autonomous run: never stop for confirmation except the prod-DB rule.",
         f"Model: {model}",
     ]
@@ -144,19 +158,15 @@ def main(
         if not main_branch:
             err("orch brief: no work branch: pass --main or --run (ledger work_branch)")
             return 2
-        issue_title = title(args.issue)
-        match = T_ID.match(issue_title)
-        if not match:
-            err(f"orch brief: issue #{args.issue} title has no T-id: {issue_title}")
-            return 1
+        task, item_title = work_id(args.issue, title(args.issue))
         base = args.base or rev(main_branch)
     except RuntimeError as exc:
         err(f"orch brief: {exc}")
         return 1
     for line in header(
         role=args.role,
-        task=match.group(1),
-        title=match.group(2),
+        task=task,
+        title=item_title,
         issue=args.issue,
         main=main_branch,
         base=base,

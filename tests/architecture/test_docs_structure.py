@@ -166,12 +166,12 @@ def docs_budget(budget: dict[str, Any]) -> int:
     unknown = sorted(set(budget) - BUDGET_KEYS)
     assert not unknown, (
         f"unknown key(s) in {BUDGET_FILE.name}: {unknown}: the old single-line format is gone, "
-        'move your delta into a [growth] line (T-XXNN = { words = N, reason = "..." })'
+        'move your delta into a [growth] line ("#<issue>" = { words = N, reason = "..." })'
     )
     growth = budget.get("growth", {})
     for key, entry in growth.items():
         assert isinstance(entry, dict), (
-            f'growth {key}: expected a table (T-XXNN = {{ words = N, reason = "..." }}), '
+            f'growth {key}: expected a table ("#<issue>" = {{ words = N, reason = "..." }}), '
             f"got {type(entry).__name__}; a top-level legacy key such as searchable_docs_words "
             "appended after [growth] lands here, delete it and add a measured growth line"
         )
@@ -349,8 +349,10 @@ def test_docs_budget_sums_growth_entries() -> None:
         "searchable_docs_baseline = 1000\n[growth]\n"
         'T-A1 = { words = 50, reason = "audit record" }\n'
         'T-B2 = { words = -20, reason = "record deleted" }\n'
+        '"#703" = { words = 7, reason = "issue-number key (T-ids stay valid)" }\n'
     )
-    assert docs_budget(parsed) == 1030
+    assert sorted(parsed["growth"]) == ["#703", "T-A1", "T-B2"]
+    assert docs_budget(parsed) == 1037
     assert docs_budget({"searchable_docs_baseline": 7}) == 7
     with pytest.raises(AssertionError) as exc:
         docs_budget({"searchable_docs_baseline": 1, "searchable_docs_words": 5})
@@ -361,7 +363,8 @@ def test_docs_budget_sums_growth_entries() -> None:
     with pytest.raises(AssertionError) as int_exc:
         docs_budget({"searchable_docs_baseline": 1, "growth": {"searchable_docs_words": 67967}})
     assert str(int_exc.value).startswith(
-        'growth searchable_docs_words: expected a table (T-XXNN = { words = N, reason = "..." }), '
+        "growth searchable_docs_words: expected a table "
+        '("#<issue>" = { words = N, reason = "..." }), '
         "got int; a top-level legacy key such as searchable_docs_words appended after [growth] "
         "lands here, delete it and add a measured growth line"
     )

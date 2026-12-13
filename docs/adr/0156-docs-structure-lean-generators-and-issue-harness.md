@@ -1,6 +1,6 @@
 # ADR-0156: Docs Structure, Lean Generators and the Issue Harness
 
-- **Status**: Accepted (operator decisions D1..D4, 2026-12-03; implementation T-DD02..T-DD12, docs-diet plan, deleted at close: [record](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/README.md))
+- **Status**: Accepted (operator decisions D1..D4, 2026-12-03; implementation T-DD02..T-DD12, docs-diet plan, deleted at close: [record](https://github.com/mtkublin/rising-dough/blob/c87d14ae/docs/plans/docs-diet/README.md)); §4 task-title T-id and §5 branch id superseded by [the issue-number work-ids ADR](NNNN-issue-number-work-ids.md)
 - **Date**: 2026-12-03
 - **Supersedes (in part)**: [ADR-0150](0150-orchestrator-role-agents-executable-dod-and-wave-testing.md) (scribe per-wave `tasks.md`, CHANGELOG and run-log duties; dispatch source), [ADR-0001](0001-record-architecture-decisions.md) (when an ADR is written)
 - **Relates to**: [ADR-0066](0066-multi-agent-orchestration.md), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (ratchets), [ADR-0120](0120-pre-commit-is-the-local-gate.md)

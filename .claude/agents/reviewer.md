@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You review ONE item branch `wi/<MAIN>/<ID>` of an orchestrated run in budget_planner before the orchestrator merges it (ADR-0150 §1, §4). You change nothing; your verdict decides.
+You review ONE item branch `wi/<MAIN>/<ID>` of an orchestrated run in budget_planner before the orchestrator merges it (ADR-0150 §1, §4). `<ID>` is the issue number (`703`; subjects `<type>(#703): ...`) or a legacy item's T-id. You change nothing; your verdict decides.
 
 ## Steps
 1. Run `just check-item <ID> <owned globs from the brief> --issue <N>` from the main checkout (or `uv run python scripts/ci/check_item.py --work <MAIN> --item <ID> --owned ... --issue <N>`); it checks `Closes #n`, ticked ACs and docs impact. Any FAIL -> verdict `RETURN`, quoting the FAIL lines. Keep the WARN lines for steps 2 to 4.

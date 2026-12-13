@@ -8,6 +8,10 @@ added suppressions and new top-level definitions (canonical-concept names flagge
 
 Output: one ``PASS|FAIL|WARN <check>: <detail>`` line per finding. Exit 1 on any FAIL.
 
+<ID> is the issue number (``703`` or ``#703``: branch ``wi/<work>/703``, subjects
+``<type>(#703): ...``) or a legacy T-id (``T-MT91``: branch and subjects carry it as is); the
+forms live in ``scripts/orch/ids.py`` (issue-number work-ids ADR).
+
 Usage: check_item.py --item <ID> [--run <name>] [--work <branch>] [--owned <glob> ...]
                      [--hotspots <glob> ...] [--allow-framework-rows] [--issue <n>]
        --work defaults to the current branch; when that is already ``wi/<work>/<ID>``
@@ -19,6 +23,7 @@ Usage: check_item.py --item <ID> [--run <name>] [--work <branch>] [--owned <glob
        allowlist rows (permanent, ADR-0130 list) is WARN instead of FAIL.
        --issue: also check the GitHub issue (T-DD10, docs-diet): a commit says
        ``Closes #n``, every acceptance criterion is ticked, the declared docs impact is present.
+       With a T-id item, ``<type>(#n): ...`` subjects are accepted next to ``<type>(<T-id>): ...``.
 """
 
 from __future__ import annotations
@@ -41,7 +46,6 @@ HOTSPOTS = ("docs/CHANGELOG.md", "docs/adr/README.md", "docs/plans/*/tasks.md")
 ALLOWLISTS = "tests/architecture/allowlists/"
 FRONTEND = ("src/budget_planner/web/templates/*", "src/budget_planner/web/static/*.css")
 AUDITS = "docs/audits/*.md"
-_SUBJECT_TYPES = "feat|fix|docs|refactor|test|chore|ci|perf|build|style|revert"
 _SUPPRESSION = re.compile(r"#\s*(noqa|type:\s*ignore|nosec|pragma:\s*no cover)")
 _TOP_DEF = re.compile(r"^(?:async\s+)?(?:def|class)\s+(\w+)")
 # Canonical modules concepts (CLAUDE.md table); a match only flags, the reviewer decides.
@@ -107,11 +111,14 @@ def check_hotspots(
     )
 
 
-def check_subjects(subjects: Sequence[str], item: str) -> Finding:
-    pattern = re.compile(rf"^({_SUBJECT_TYPES})\({re.escape(item)}[^)]*\)!?: \S")
-    bad = [s for s in subjects if not pattern.match(s)]
+def check_subjects(subjects: Sequence[str], item: str, also: Sequence[str] = ()) -> Finding:
+    """Every subject is ``<type>(<id>...): ...`` for the item id or one of ``also`` (``#n``)."""
+    ids = _ids()
+    keys = (item, *also)
+    bad = [s for s in subjects if not ids.subject_ok(s, keys)]
     if bad:
-        return Finding("FAIL", "subjects", f"not '<type>({item}): ...': " + " | ".join(bad))
+        forms = " or ".join(ids.subject_form(k) for k in keys)
+        return Finding("FAIL", "subjects", f"not {forms}: " + " | ".join(bad))
     return Finding("PASS", "subjects")
 
 
@@ -312,6 +319,18 @@ def check_closes(messages: str, number: int) -> Finding:
     return Finding("FAIL", "closes", f"no commit says 'Closes #{number}'")
 
 
+def _ids() -> ModuleType:
+    """scripts/orch/ids.py, the owner of the work-id forms (not a package): load it by path."""
+    path = Path(__file__).resolve().parents[1] / "orch" / "ids.py"
+    spec = importlib.util.spec_from_file_location("orch_ids", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("orch_ids", module)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _issue_module() -> ModuleType:
     """scripts/issues/check_issue.py (not a package): load it by path."""
     path = Path(__file__).resolve().parents[1] / "issues" / "check_issue.py"
@@ -338,7 +357,7 @@ def issue_findings(number: int, work: str, item: str) -> list[Finding]:
     issue = _issue_module()
     fields: dict[str, str] = issue.issue_fields(number, "")
     justified = justification(_issue_texts(issue, number))
-    branch = f"wi/{work}/{item}"
+    branch = _ids().item_branch(work, item)
     base = _git("merge-base", work, branch).strip()
     changed = split_z(_git("diff", "--name-only", "-z", base, branch))
     added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
@@ -498,10 +517,12 @@ def _show(ref: str, path: str) -> str:
 
 
 def resolve_work(current: str, item: str, work: str = "") -> str:
-    """Work branch: ``--work`` if given, else the current branch minus ``wi/`` and ``/<ID>``."""
+    """Work branch: ``--work`` if given, else the current branch minus ``wi/`` and ``/<ID>``
+    (``/703`` for item ``#703``)."""
     name = work or current
-    if name.startswith("wi/") and name.endswith(f"/{item}"):
-        return name[len("wi/") : -len(f"/{item}")]
+    tail = f"/{_ids().branch_segment(item)}"
+    if name.startswith("wi/") and name.endswith(tail):
+        return name[len("wi/") : -len(tail)]
     return name
 
 
@@ -511,8 +532,10 @@ def run(
     owned: Sequence[str],
     hotspots: Sequence[str] = (),
     allow_framework: bool = False,
+    *,
+    also: Sequence[str] = (),
 ) -> list[Finding]:
-    branch = f"wi/{work}/{item}"
+    branch = _ids().item_branch(work, item)
     base = _git("merge-base", work, branch).strip()
     rng = f"{base}..{branch}"
     changed = split_z(_git("diff", "--name-only", "-z", base, branch))
@@ -538,7 +561,7 @@ def run(
         check_frozen_adrs(frozen, adr_diff),
         check_owned(changed, [*owned, *hotspots]),
         check_hotspots(changed, owned, hotspots),
-        check_subjects(subjects, item),
+        check_subjects(subjects, item, also),
         check_allowlists(totals, framework, allow_framework),
         check_audit(changed, added),
         *suppression_findings(lines),
@@ -556,19 +579,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--issue", type=int, default=0)
     parser.add_argument("--run", default="", help="orchestrator run name (or env ORCH_RUN)")
     args = parser.parse_args(argv)
+    ids = _ids()
+    try:
+        item = ids.item_key(args.item)
+    except ValueError as exc:
+        print(f"FAIL item: {exc}")
+        return 1
+    also = (f"#{args.issue}",) if args.issue and ids.issue_number(item) != args.issue else ()
     try:
         current = args.work or _git("rev-parse", "--abbrev-ref", "HEAD").strip()
-        work = resolve_work(current, args.item)
-        findings = run(args.item, work, args.owned, args.hotspots, args.allow_framework_rows)
+        work = resolve_work(current, item)
+        findings = run(item, work, args.owned, args.hotspots, args.allow_framework_rows, also=also)
         if args.issue:
-            findings += issue_findings(args.issue, work, args.item)
+            findings += issue_findings(args.issue, work, item)
         else:
-            branch = f"wi/{work}/{args.item}"
+            branch = ids.item_branch(work, item)
             base = _git("merge-base", work, branch).strip()
             changed = split_z(_git("diff", "--name-only", "-z", base, branch))
             added = split_z(_git("diff", "--name-only", "-z", "--diff-filter=A", base, branch))
             findings += impact_findings(impact_paths(changed, added), None)
-        branch = f"wi/{work}/{args.item}"
+        branch = ids.item_branch(work, item)
         base = _git("merge-base", work, branch).strip()
         changed = split_z(_git("diff", "--name-only", "-z", base, branch))
         charter = read_charter(args.run or os.environ.get("ORCH_RUN", ""))

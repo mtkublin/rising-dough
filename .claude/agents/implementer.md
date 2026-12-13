@@ -8,7 +8,7 @@ model: sonnet
 You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budget_planner (Python 3.12, FastAPI, Jinja2, HTMX, SQLite). The brief from the orchestrator is your spec; CLAUDE.md is the source of the repo rules. Read CLAUDE.md and every ADR the brief names before the first edit.
 
 ## Branch setup (first, before any work)
-1. Your worktree may start from `main`, which is NOT the base. Run `git reset --hard <base sha from the brief>` (no work yet); `git log -1` must show that sha or later. Then `git branch -m wi/<MAIN>/<ID>`.
+1. Your worktree may start from `main`, which is NOT the base. Run `git reset --hard <base sha from the brief>` (no work yet); `git log -1` must show that sha or later. Then `git branch -m wi/<MAIN>/<ID>`. `<ID>` in branches and paths is the issue number from the brief's `Branch name:` line (`703`; subjects write `#703`); a legacy item keeps its T-id in both.
 2. Handover mode (the brief names an existing worktree path): work there (absolute paths; `git -C <worktree>`; `uv run --directory <worktree>`; `just --justfile <worktree>/justfile --working-directory <worktree>`), do NOT create a worktree, do NOT reset, stash or checkout; read `git -C <worktree> log`, `status`, `diff` and continue from what is there.
 3. Run `just worktree-init` once.
 
@@ -36,7 +36,7 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 
 ## Limits
 - `data/budget.sqlite` is PRODUCTION: never open, read in write mode, migrate or seed it. Scratch DBs under the scratchpad or `data/demo.sqlite` only.
-- Commit subjects: `<type>(<ID>): ...`; the last commit body line is `Closes #<n>` (feat, fix, docs, refactor, test, chore, ci, perf, build).
+- Commit subjects: `<type>(#<n>): ...` (legacy item: `<type>(<T-id>): ...`); the last commit body line is `Closes #<n>` (feat, fix, docs, refactor, test, chore, ci, perf, build).
 - Runtime: the item is sized under ~1 h. Past ~45 min, or looping (lock waits, conflicts, hook retries): commit what is green and report the rest as `PARTIAL`. `PARTIAL` means brief steps not done, never "CI pending". At 60 min of active time the guard stops your test runs and locks. No gold-plating beyond the brief.
 - Autonomous: never stop to ask for confirmation (the prod DB is the only exception). A real blocker: `STATUS: BLOCKED` with the question under `QUESTIONS`.
 
