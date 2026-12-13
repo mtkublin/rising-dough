@@ -20,7 +20,7 @@ searchable_docs_baseline = 60500
 
 [growth]
 T-MT79 = { words = 78, reason = "orchestration.md merge-conflict note for the per-item budget lines" }
-T-GS18d = { words = 567, reason = "starter motion audit record and UI review (G31, deleted at release)" }
+T-GS18d = { words = 514, reason = "starter motion audit record and UI review (G31, deleted at release)" }
 T-GS17 = { words = 1059, reason = "Today starter card audit record and UI review" }
 T-SYNC2 = { words = 446, reason = "licensing docs from main (#667: authorship.md, licences) merged into feat/starter, measured" }
 # 2026-12-07 PR #59: +146 words, CLAUDE.md "Design gate" section, design workflow row and recipes (ADR-0155/0175)

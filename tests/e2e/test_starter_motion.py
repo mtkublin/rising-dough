@@ -126,4 +126,7 @@ def test_the_badge_and_the_card_wake_when_activity_arrives_and_the_class_leaves(
     page.wait_for_function("() => window.__levi.has('rd-starter--badge:rd-starter--waking')")
     page.wait_for_function("() => window.__levi.has('starter-art:rd-starter--waking')")
     page.wait_for_function(_NO_ONE_SHOTS)
+    # the waking flash is the flash: --fed is skipped on the same element
+    assert not page.evaluate("() => window.__levi.has('rd-starter--badge:rd-starter--fed')")
+    page.wait_for_function(_NO_ONE_SHOTS)
     assert page.get_attribute("#starter-badge .rd-starter", "data-state") != "dormant"
