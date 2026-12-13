@@ -13,6 +13,12 @@ Public helpers for other scripts (agent_guard loads this module): ``run_active(s
 (True unless ``phase == done``, so the release phase stays guarded after every item merged) and
 ``active_run(env_run)``. ``run set --finished`` is an alias of ``phase set done``; the run has no
 separate finished flag, and a legacy state file with ``finished: true`` loads as ``phase=done``.
+
+Session scope (T-OA07): a run records the Claude session id that owns it (``run set --session``,
+or the first ledger write with ``CLAUDE_CODE_SESSION_ID`` in the environment). ``run_for_session``
+returns the live run owned by a session; agent_guard uses it so one orchestrator session is never
+judged by another session's run. A legacy run without an owner belongs to nobody: the guard
+ignores it (``ORCH_RUN`` still selects it explicitly).
 """
 
 # Interpreter floor: the SessionStart hook runs under bare ``python3`` (3.9 on macOS), so this
@@ -76,6 +82,7 @@ class Run:
     work_branch: str = ""
     goal: str = ""
     phase: str = "items"
+    session: str = ""
 
 
 def state_path(run: str) -> Path:
@@ -96,6 +103,7 @@ def load(run: str) -> Run:
         goal=str(raw.get("goal", "")),
         # legacy files carry ``finished``; it maps onto phase=done (one source of truth)
         phase="done" if raw.get("finished") else str(raw.get("phase", "items")),
+        session=str(raw.get("session", "")),
     )
 
 
@@ -192,6 +200,7 @@ def _parser() -> argparse.ArgumentParser:
     rn = sub.add_parser("run", parents=[common]).add_subparsers(dest="sub", required=True)
     rset = rn.add_parser("set", parents=[common])
     rset.add_argument("--work-branch")
+    rset.add_argument("--session", help="owning Claude session id")
     rset.add_argument("--finished", action="store_true", help="alias of `phase set done`")
     gl = sub.add_parser("goal", parents=[common]).add_subparsers(dest="sub", required=True)
     gl.add_parser("set", parents=[common]).add_argument("text")
@@ -228,7 +237,9 @@ def _run_set(state: Run, args: argparse.Namespace) -> Run:
     if args.cmd == "phase":
         return replace(state, phase=args.phase)
     branch = args.work_branch if args.work_branch is not None else state.work_branch
-    return replace(state, work_branch=branch, phase="done" if args.finished else state.phase)
+    session = args.session if args.session is not None else state.session
+    phase = "done" if args.finished else state.phase
+    return replace(state, work_branch=branch, phase=phase, session=session)
 
 
 def _apply(state: Run, args: argparse.Namespace, now: datetime) -> Run:
@@ -270,6 +281,29 @@ def active_run(env_run: str | None, now: datetime | None = None) -> str | None:
     best: tuple[float, str] | None = None
     for path in _root().glob("*/state.json"):
         mtime = _live_mtime(path)
+        if mtime is not None and mtime >= cutoff and (best is None or mtime > best[0]):
+            best = (mtime, path.parent.name)
+    return best[1] if best else None
+
+
+def _owned_mtime(path: Path, session_id: str) -> float | None:
+    """mtime of a live run owned by the session; None otherwise or for corrupt state."""
+    try:
+        state = load(path.parent.name)
+        owned = state.session == session_id and run_active(state)
+        return path.stat().st_mtime if owned else None
+    except Exception:  # a corrupt run is skipped, not fatal
+        return None
+
+
+def run_for_session(session_id: str, now: datetime | None = None) -> str | None:
+    """The live run owned by ``session_id`` (most recently updated, last 12 h); None if none."""
+    if not session_id:
+        return None
+    cutoff = (now or datetime.now(UTC_TZ)).timestamp() - STALE_AFTER.total_seconds()
+    best: tuple[float, str] | None = None
+    for path in _root().glob("*/state.json"):
+        mtime = _owned_mtime(path, session_id)
         if mtime is not None and mtime >= cutoff and (best is None or mtime > best[0]):
             best = (mtime, path.parent.name)
     return best[1] if best else None
@@ -390,7 +424,11 @@ def main(
         return 0
     stamp = now or datetime.now(UTC_TZ)
     try:
-        save(run, _apply(state, args, stamp))
+        new = _apply(state, args, stamp)
+        env_session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+        if not new.session and env_session:
+            new = replace(new, session=env_session)
+        save(run, new)
     except ValueError as exc:
         sys.stderr.write(f"orch: {exc}\n")
         return 1

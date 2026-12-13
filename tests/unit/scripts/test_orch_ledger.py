@@ -232,3 +232,33 @@ def test_run_active_true_after_all_items_merged_until_done(home: Path) -> None:
     assert lg.run_active(lg.load("r1"))
     _run(["--run", "r1", "phase", "set", "done"])
     assert not lg.run_active(lg.load("r1"))
+
+
+def test_first_write_records_session_from_env_and_keeps_it(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-A")
+    _run(["--run", "r1", "run", "set", "--work-branch", "wb"])
+    assert _state(home)["session"] == "sess-A"
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-B")
+    _run(["--run", "r1", "goal", "set", "g"])
+    assert _state(home)["session"] == "sess-A"
+    _run(["--run", "r1", "run", "set", "--session", "sess-C"])
+    assert _state(home)["session"] == "sess-C"
+
+
+def test_run_for_session_returns_only_its_own_live_run(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    _run(["--run", "ra", "run", "set", "--session", "sess-A"])
+    _run(["--run", "rb", "run", "set", "--session", "sess-B"])
+    _run(["--run", "legacy", "goal", "set", "g"])
+    _run(["--run", "rc", "run", "set", "--session", "sess-C"])
+    _run(["--run", "rc", "phase", "set", "done"])
+    assert lg.run_for_session("sess-A") == "ra"
+    assert lg.run_for_session("sess-B") == "rb"
+    assert lg.run_for_session("sess-C") is None
+    assert lg.run_for_session("sess-none") is None
+    assert lg.run_for_session("") is None
+    assert lg.load("legacy").session == ""

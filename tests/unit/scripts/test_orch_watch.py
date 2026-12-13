@@ -346,3 +346,22 @@ def test_worktree_branches_parses_porcelain() -> None:
         "worktree /b\nHEAD def\nbranch refs/heads/wi/feat/x/T-1\n\nworktree /c\nHEAD e\ndetached\n"
     )
     assert wt.worktree_branches(text) == {"main": "/a", "wi/feat/x/T-1": "/b"}
+
+
+def test_silent_event_not_refired_after_restart(tmp_path: Path) -> None:
+    agents = {"T-2": ("2" * 40, NOW - 50 * 60)}
+    first = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: agents, wall=lambda: NOW
+    )
+    assert first == (0, "WATCH: item T-2 silent 50m")
+    stored = json.loads((tmp_path / "r1" / "agents.json").read_text())
+    assert stored == {"T-2": "2" * 40, "silent:T-2": "2" * 40}
+    second = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: agents, wall=lambda: NOW
+    )
+    assert second == (0, "tick")
+    moved = {"T-2": ("3" * 40, NOW - 50 * 60)}
+    third = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: moved, wall=lambda: NOW
+    )
+    assert third == (0, "WATCH: item T-2 new-commit 33333333")
