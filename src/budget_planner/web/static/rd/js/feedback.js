@@ -59,6 +59,8 @@ window.RD = window.RD || {};
 window.RD.feedback = { open: openFeedback }; // help-menu.js and the `f` key call this
 
 if (dlg && form) wire(dlg, form);
+// lazy.js loads this module when the dialog opens, so it is already open here (T-MT86)
+if (dlg?.open) focusTitle();
 
 function wire(dialog, f) {
   const q = (sel) => f.querySelector(sel);

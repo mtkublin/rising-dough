@@ -173,3 +173,4 @@ T-MT88 = { words = 926, reason = "T-MT88 audit record + UI review" }
 T-MT81 = { words = 700, reason = "T-MT81 audit record + UI review" }
 T-MT96 = { words = 958, reason = "T-MT96 audit record + UI review" }
 T-MT89 = { words = 1129, reason = "T-MT89 audit record + UI review" }
+T-MT86 = { words = 894, reason = "T-MT86 audit record + UI review, requirements 10.2 JS budget line" }

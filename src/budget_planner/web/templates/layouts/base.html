@@ -186,8 +186,6 @@
     <script type="module"
             src="{{ url_for('static', path='rd/js/filters.js') | asset }}"></script>
     <script type="module"
-            src="{{ url_for('static', path='rd/js/formula.js') | asset }}"></script>
-    <script type="module"
             src="{{ url_for('static', path='rd/js/dialog.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/row-menu.js') | asset }}"></script>
@@ -197,8 +195,6 @@
             src="{{ url_for('static', path='rd/js/palette.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/shortcuts.js') | asset }}"></script>
-    <script type="module"
-            src="{{ url_for('static', path='rd/js/combobox.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/amount-input.js') | asset }}"></script>
     <script type="module"
@@ -225,6 +221,9 @@
             src="{{ url_for('static', path='rd/js/skeleton.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/app/color-rules.js') | asset }}"></script>
+    {# lazy.js loads feedback.js, combobox.js and formula.js on first use (T-MT86, requirements 10.2) #}
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/lazy.js') | asset }}"></script>
     {# starter-motion.js: the header badge is on every page, so its fed flash needs this small module everywhere (CSS stays page-scoped) #}
     <script type="module"
             src="{{ url_for('static', path='rd/js/starter-motion.js') | asset }}"></script>

@@ -622,7 +622,7 @@ The whole presentation layer is replaced by the designer's handoff "Rising Dough
 
 - Tailwind removed; plain CSS in `@layer`s bundled by `just css` (Python). The dev-only Node toolchain keeps `stylelint`, `pixelmatch` and Playwright. The §3 stack lines were updated at T-UR15.
 - WCAG 2.1 AA: axe 0 serious / critical on every page at 375 and 1440 in both themes; 44 px touch targets; reduced motion respected.
-- Budgets: CSS ≤ 50 kB gzipped, JS ≤ 30 kB gzipped plus htmx, fonts ≤ 250 kB; LCP < 2.5 s, CLS < 0.1, INP < 200 ms on `/today`, `/ledger`, `/plan`.
+- Budgets: CSS ≤ 50 kB gzipped, JS ≤ 40 kB gzipped plus htmx on every full page (first-paint scripts; feedback, combobox and formula load on first use through `rd/js/lazy.js`; `tests/architecture/test_js_budget.py`), fonts ≤ 250 kB; LCP < 2.5 s, CLS < 0.1, INP < 200 ms on `/today`, `/ledger`, `/plan`.
 - Chromium, Firefox and WebKit (latest two versions).
 
 ### 10.3 Constraints
