@@ -21,6 +21,11 @@ pytestmark = pytest.mark.e2e
 _BALANCED = "Balanced. First reconciliation, Levi's fed."
 
 
+def _launch_starter(page: Page, base_url: str) -> None:
+    """A page render syncs nothing (D-BADGE): the badge refetch launches the starter."""
+    assert page.request.get(f"{base_url}/starter/badge", headers={"HX-Request": "true"}).ok
+
+
 def _reconcile(page: Page, account_id: int, actual: str) -> None:
     to_playwright(page, accounts.reconcile_button(account_id)).click()
     expect(to_playwright(page, accounts.reconcile_dialog)).to_be_visible()
@@ -41,7 +46,8 @@ def test_first_reconciliation_toasts_once_with_a_drawer_link(
         form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
     ).ok
     account_id = db_probe.account_id(db_path, "Checking")
-    page.goto(f"{base_url}/accounts")  # the first look launches the starter silently
+    _launch_starter(page, base_url)
+    page.goto(f"{base_url}/accounts")
     wait_for_htmx(page)
     toasts = to_playwright(page, shell.toast_root).get_by_role("status")
 
@@ -72,7 +78,12 @@ def test_first_reconciliation_toasts_once_with_a_drawer_link(
 
 def test_a_check_in_shows_no_toast(live_server: tuple[str, Path], page: Page) -> None:
     base_url, _ = live_server
-    page.goto(f"{base_url}/today")  # the first look launches the starter silently
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
+    ).ok
+    _launch_starter(page, base_url)
+    page.goto(f"{base_url}/today")
     wait_for_htmx(page)
     to_playwright(page, starter.check_in).click()
     expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()

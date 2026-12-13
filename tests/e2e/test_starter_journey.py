@@ -158,18 +158,9 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
     # hide the starter in Preferences: stored, and the badge is gone
     world.goto("/settings?tab=prefs")
     expect(to_playwright(page, starter.badge)).to_be_visible()
-    expect(page.locator("#starter-form")).to_be_visible()
-    try:  # DIAG-TEMP: remove once CI is green
-        with page.expect_response(lambda r: r.url.endswith("/starter/badge")):
-            to_playwright(page, starter.starter_option("hidden")).check(force=True, timeout=10000)
-    except Exception:
-        print(
-            "DIAG",
-            page.url,
-            page.locator("#starter-form").count(),
-            page.locator("main").inner_html()[:3000],
-        )
-        raise
+    expect(to_playwright(page, starter.starter_form)).to_be_visible()
+    with page.expect_response(lambda r: r.url.endswith("/starter/badge")):
+        to_playwright(page, starter.starter_option("hidden")).check(force=True)
     world.wait_rows(
         "SELECT value FROM user_preferences WHERE user_id = 1 AND key = 'show_starter'"
         " AND value = 'false'"
