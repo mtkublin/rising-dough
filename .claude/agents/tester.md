@@ -19,7 +19,7 @@ You run the one test pass of a wave in budget_planner (ADR-0150 §5, ADR-0120 am
 - No edits, no commits, no `git reset`, `checkout`, `stash` or `revert` in the main checkout. No reruns beyond one rerun of a single failing test to tell flaky from real (`uv run pytest <nodeid> -q --no-cov -p no:xdist`).
 - Never `-n auto`, never `just ci`.
 - Runtime: the guard stops new runs and locks after 60 min of active time; report what ran as `BLOCKED`.
-- Never open `data/budget.sqlite`.
+- Never touch prod instance data (the prod VM DB and its bucket backups).
 - Your tools: Read, Grep, Glob, Bash.
 - Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 

@@ -19,7 +19,7 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
    - Check that every tool an AC names exists and runs here (`which`, `just --list`, a dry run). A tool that needs something missing (a container, a daemon, a paid service) becomes an AC rewrite to the repo's existing check, or an operator decision.
 
 4. **Read every issue body** (dump them to the scratchpad and read in full; do not skim titles). Look for:
-   - steps only the operator can do: "agreed in the PR", "operator approves / exports / checks", tolerance exceptions, prod or `data/budget.sqlite`, settings, secrets;
+   - steps only the operator can do: "agreed in the PR", "operator approves / exports / checks", tolerance exceptions, prod or its data, settings, secrets;
    - stale facts since the issues were written (renamed recipes, superseded ADRs, workflow changes, closed blockers, done-elsewhere work);
    - work for a later milestone, and later milestones that depend on this one (keep a shared package whole when they do).
 
@@ -44,6 +44,6 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
 ## Rules
 
 - Change policy holds: issue first, docs by the threshold table; design through `/designer` (CLAUDE.md design gate).
-- Never touch `data/budget.sqlite`, prod or GitHub settings; never change an existing claude.ai artifact without the operator's go in this session.
+- Never touch prod, its data or GitHub settings; never change an existing claude.ai artifact without the operator's go in this session.
 - Do not pre-approve on the operator's behalf; ask.
 - A release is a pipeline, not a task (ADR-0179 §2); calendar waits go to the maintenance Feature (§4).
