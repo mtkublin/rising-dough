@@ -113,7 +113,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0186 | [Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0](0186-project-licence.md) (Proposed; relates to ADR-0156, ADR-0130) |
 | 0187 | [No-Stop Goal Runs: Precedence Rule, Fact-Based Stop Hook, Prework Entry Gate](0187-no-stop-goal-runs.md) (amends ADR-0150 §4, ADR-0178, ADR-0175 §2, ADR-0179; relates to ADR-0066, ADR-0099) |
 | 0188 | [The Issue Number Is the Only Work Id](0188-issue-number-work-ids.md) (Proposed; supersedes in part ADR-0156 §4-5, ADR-0150 §4) |
-| NNNN | [Starter Badge State Is a Persisted Snapshot Keyed by a Source Fingerprint](NNNN-starter-badge-state-cache.md) (Proposed; relates to ADR-0019, ADR-0022) |
+| 0189 | [Starter Badge State Is a Persisted Snapshot Keyed by a Source Fingerprint](0189-starter-badge-state-cache.md) (Proposed; relates to ADR-0019, ADR-0022) |
 
 ## Historical
 
