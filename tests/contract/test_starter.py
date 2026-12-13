@@ -39,6 +39,7 @@ CONTROL = by_id("starter-checkin")
 OPEN_TODAY = role("button", "[ nothing to log today ]")
 COVERED_TODAY = role("status", "✓ today's covered")
 UNDO_TODAY = role("button", "Undo today's check-in")
+STARTER_ART = by_id("starter-art")
 
 
 @pytest.fixture(autouse=True)
@@ -105,6 +106,22 @@ def test_check_in_today_stores_one_row_audits_it_and_shows_covered_with_undo(
     assert not _html.exists(r.text, OPEN_TODAY)
     assert _rows(db) == [(today.isoformat(), False)]
     assert audit_ops(_migrated, "starter_checkin") == [("create", 1)]
+
+
+@covers("POST /starter/checkins")
+def test_check_in_that_feeds_marks_the_card_art_fed_and_one_that_does_not_leaves_it_plain(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    """A nothing-to-log day is a feed only with a real entry in the last 14 days (S1.3)."""
+    today = _today(_migrated)
+    plain = client.post("/starter/checkins", data={"day": today.isoformat()}, headers=HX)
+    assert not _html.resolve_one(plain.text, STARTER_ART).has_attr("data-fed")
+    client.post(f"/starter/checkins/{today.isoformat()}/delete", headers=HX)
+    _ledger_entry(db, today - timedelta(days=1))
+    fed = client.post("/starter/checkins", data={"day": today.isoformat()}, headers=HX)
+    art = _html.resolve_one(fed.text, STARTER_ART)
+    assert art.has_attr("data-fed")
+    assert art["data-state"] == "bubbly"
 
 
 @covers("POST /starter/checkins")

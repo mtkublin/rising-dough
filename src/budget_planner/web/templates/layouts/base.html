@@ -233,6 +233,9 @@
             src="{{ url_for('static', path='rd/js/skeleton.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/app/color-rules.js') | asset }}"></script>
+    {# starter-motion.js: the header badge is on every page, so its fed flash needs this small module everywhere (CSS stays page-scoped) #}
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/starter-motion.js') | asset }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

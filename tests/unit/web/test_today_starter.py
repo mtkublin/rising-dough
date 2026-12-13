@@ -60,6 +60,9 @@ def _ledger_entry(db: sqlite3.Connection, day: date) -> None:
     db.commit()
 
 
+REAL_VIEW = starter_svc.view  # before any test patches it
+
+
 @pytest.fixture(autouse=True)
 def _awake(monkeypatch: pytest.MonkeyPatch) -> None:
     """A user with no activity is dormant (no check-in controls): default to an awake starter."""
@@ -272,6 +275,22 @@ def test_last_fed_says_no_spend_day_for_a_manual_check_in_without_an_entry(
     )
     card = _html.text_of(client.get("/today").text, CARD)
     assert "Last fed: no-spend day, yesterday." in card
+
+
+def test_a_refetch_after_a_real_entry_returns_the_awake_card_art_out_of_band(
+    client: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch, _migrated: Settings
+) -> None:
+    """The card wakes without a reload: the starter-changed refetch carries the new art."""
+    monkeypatch.setattr(starter_svc, "view", REAL_VIEW)
+    art = by_id("starter-art")
+    before = client.get("/starter/checkins/control", headers=HX)
+    assert _html.resolve_one(before.text, art)["data-state"] == "dormant"
+    _ledger_entry(db, _today(_migrated))
+    after = client.get("/starter/checkins/control", headers=HX)
+    woken = _html.resolve_one(after.text, art)
+    assert woken.get("hx-swap-oob") == "true"
+    assert woken["data-state"] != "dormant"
+    assert len(_html.resolve(after.text, art)) == 1
 
 
 def test_a_dormant_refetch_keeps_log_something_and_no_check_in_controls(
