@@ -5380,6 +5380,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-starter * { animation: none !important; }
   .rd-starter .rd-starter__sheen path { opacity: 0 !important; }
 }
+
+/* Preferences starter card (#699): a divider between the LEVI and NAME rows; the hint lines up with its label (both 20 px in) */
+#starter-form .rd-setting-line + .rd-setting-line {
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+#starter-form .rd-setting-line .rd-field__hint {
+  padding-inline-start: var(--space-5);
+}
 }
 
 /* components/upcoming.css */

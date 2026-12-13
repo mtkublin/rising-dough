@@ -24,6 +24,9 @@
 
 .rd-feed { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: var(--size-control); border-top: var(--border-width) solid var(--color-rule); font-size: var(--font-size-body); }
 
+/* no feeds (#699): RECENT FEEDS keeps its heading; the list becomes one muted line and a link */
+.rd-feeds__empty { margin: 0; padding: var(--space-3) 0; border-top: var(--border-width) solid var(--color-rule); color: var(--color-ink-muted); }
+
 .rd-feed__plus { color: var(--color-now); margin-right: var(--space-2); }
 
 .rd-feed__when { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); color: var(--color-ink-muted); white-space: nowrap; text-transform: uppercase; }
