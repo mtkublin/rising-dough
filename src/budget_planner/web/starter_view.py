@@ -29,6 +29,7 @@ from budget_planner.services.starter import (
     ViewSettings,
 )
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
+from budget_planner.web.dialogs import MODAL_ROOT
 from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.ledger_view import short_date
 from budget_planner.web.params import parse_date
@@ -232,7 +233,7 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
                 " ".join(toasts),
                 action_url=DRAWER_URL,
                 action_label=TOAST_ACTION,
-                action_target="#modal-root",
+                action_target=MODAL_ROOT,
             ),
         )
     return response
