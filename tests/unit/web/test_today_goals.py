@@ -166,14 +166,14 @@ def test_no_goals_shows_the_invite(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("seeded", [False, True])
-def test_no_levi_markup_in_release_one(
+def test_levi_card_is_drawn_once_on_today(
     client: TestClient, db: sqlite3.Connection, seeded: bool
 ) -> None:
+    # T-GS17 draws the Levi card; release one's "no Levi" rule no longer holds.
     if seeded:
         _seed_sample(db)
     body = _today(client)
-    for loc in (role("heading", "Levi"), role("img", "Levi"), role("link", "nothing to log")):
-        assert _html.count(body, loc) == 0
+    assert _html.count(body, role("heading", "Levi")) == 1
 
 
 def test_other_users_goals_are_absent(client: TestClient, db: sqlite3.Connection) -> None:
