@@ -26,11 +26,15 @@ from tests.architecture._ratchet import REPO_ROOT
 RECORD = re.compile(r"^docs/audits/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$")
 REVIEW = re.compile(r"^## UI review\b(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 VERDICT = re.compile(r"^VERDICT:\s*(PASS|RETURN|ESCALATE)\b", re.MULTILINE)
+ESCALATE_FINDING = re.compile(r"^\s*-\s*ESCALATE\b", re.MULTILINE)
+DECISION = re.compile(
+    r"^\s*(?:-\s*)?Decision D-[A-Za-z0-9-]+: \S.*\(follow-up #\d+\)\s*$", re.MULTILINE
+)
 TEACH = (
     "G33 UI review (ADR-0175): a UI-facing change passes `just check-ui` (tokens only: no colour literal, no "
     "literal spacing/radius/type length, every var() defined, no new design-system token outside "
     "docs/design/system/) and its docs/audits/<date>-<slug>.md record carries the `ui-reviewer` agent's "
-    "'## UI review' section with 'VERDICT: PASS' (run /ui-review). RETURN means fix; ESCALATE means ask the operator."
+    "'## UI review' section with 'VERDICT: PASS' (run /ui-review). RETURN means fix; ESCALATE means ask the operator, or in a no-stop run record `Decision D-<n>: <choice> (follow-up #<N>)` per ESCALATE finding."
 )
 
 
@@ -45,6 +49,12 @@ def _check_ui() -> Any:
     return module
 
 
+def _escalates_closed(section: str) -> bool:
+    """True when each ESCALATE finding has its own `Decision D-<n>: <choice> (follow-up #<N>)` line."""
+    escalates = len(ESCALATE_FINDING.findall(section))
+    return escalates > 0 and len(DECISION.findall(section)) >= escalates
+
+
 def review_problems(ui_changed: list[str], records: dict[str, str]) -> list[str]:
     """Problems for a diff: UI files changed without a passing UI review in an audit record."""
     if not ui_changed:
@@ -55,7 +65,10 @@ def review_problems(ui_changed: list[str], records: dict[str, str]) -> list[str]
             continue
         section = REVIEW.search(text)
         found = VERDICT.search(section.group(1)) if section else None
-        verdicts.append((name, found.group(1) if found else None))
+        verdict = found.group(1) if found else None
+        if verdict == "ESCALATE" and section and _escalates_closed(section.group(1)):
+            verdict = "PASS"  # every ESCALATE finding carries an orchestrator decision line
+        verdicts.append((name, verdict))
     if any(v == "PASS" for _, v in verdicts):
         return []
     if not verdicts:
@@ -127,4 +140,25 @@ def test_review_check_needs_a_passing_verdict_in_a_record() -> None:
     elsewhere = "## Routes\nVERDICT: PASS\n\n## UI review\n\nVERDICT: RETURN\n"
     assert review_problems([template], {record: elsewhere}) == [
         f"{record}: UI review verdict is RETURN"
+    ]
+
+
+def test_escalate_closed_by_a_recorded_decision_line() -> None:
+    template = "src/budget_planner/web/templates/today.html"
+    record = "docs/audits/2026-12-13-today.md"
+    finding = "FINDINGS:\n  - ESCALATE base-ui /today @ 1440 light: new screen (s.png, t.html:1)\n"
+    ok = f"## UI review\n{finding}  Decision D-DORMANT: a (follow-up #681)\nVERDICT: ESCALATE\n"
+    assert review_problems([template], {record: ok}) == []
+    bare = f"## UI review\n{finding}VERDICT: ESCALATE\n"
+    assert review_problems([template], {record: bare}) == [
+        f"{record}: UI review verdict is ESCALATE"
+    ]
+    malformed = f"## UI review\n{finding}  Decision D-DORMANT: a\nVERDICT: ESCALATE\n"
+    assert review_problems([template], {record: malformed}) == [
+        f"{record}: UI review verdict is ESCALATE"
+    ]
+    two = finding + "  - ESCALATE base-ui /x @ 375 dark: y (s.png, t.html:2)\n"
+    short = f"## UI review\n{two}  Decision D-1: a (follow-up #2)\nVERDICT: ESCALATE\n"
+    assert review_problems([template], {record: short}) == [
+        f"{record}: UI review verdict is ESCALATE"
     ]
