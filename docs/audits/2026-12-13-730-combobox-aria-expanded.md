@@ -50,3 +50,13 @@ JS-only change, no template touched: no arithmetic or `float` added, no numbers 
 ## Findings
 
 None. STATUS CLEAN.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today[new-entry dialog, category picker closed/open/Escape/Enter pick] x 1440/1024/375 x light/dark (author's captures and pixel diff vs base; no visual change, JS attribute only)
+FINDINGS:
+  - none. AT semantics: `input[role=combobox]` (fragments/fields/category-picker.html:50-52, aria-controls the listbox) now reports aria-expanded true exactly while its listbox is shown, as the WAI-ARIA combobox pattern requires; the template already rendered both attributes from the same `open` flag, so server and JS states agree. The opener (category-picker.html:26-28, aria-haspopup + aria-controls the panel) is a disclosure-style popup button; carrying aria-expanded there is correct, and the two never disagree since setExpanded() writes both (combobox.js:32-35). Focus moves opener -> input on open and back on close, unchanged.
+SUGGESTIONS:
+  - Pre-existing, not this change: the opener says aria-haspopup="listbox" but the popup is a panel holding a search input plus the listbox; "dialog" (or dropping haspopup and keeping a plain disclosure) would describe it more exactly. Follow-up only if a screen-reader pass shows confusion.
+VERDICT: PASS
