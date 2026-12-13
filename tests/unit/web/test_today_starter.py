@@ -284,12 +284,13 @@ def test_a_refetch_after_a_real_entry_returns_the_awake_card_art_out_of_band(
     monkeypatch.setattr(starter_svc, "view", REAL_VIEW)
     art = by_id("starter-art")
     before = client.get("/starter/checkins/control", headers=HX)
-    assert _html.resolve_one(before.text, art)["data-state"] == "dormant"
+    # the refetch syncs like the badge: the welcome feed already lifts a fresh user to sleepy
+    assert _html.resolve_one(before.text, art)["data-state"] == "sleepy"
     _ledger_entry(db, _today(_migrated))
     after = client.get("/starter/checkins/control", headers=HX)
     woken = _html.resolve_one(after.text, art)
     assert woken.get("hx-swap-oob") == "true"
-    assert woken["data-state"] != "dormant"
+    assert woken["data-state"] == "bubbly"
     assert len(_html.resolve(after.text, art)) == 1
 
 
