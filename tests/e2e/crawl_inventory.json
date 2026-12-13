@@ -2861,6 +2861,13 @@
       "via": "all"
     },
     {
+      "kind": "hx-get",
+      "name": "Levi",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/badge",
+      "via": "open \u2192"
+    },
+    {
       "kind": "button",
       "name": "Close",
       "target": "",

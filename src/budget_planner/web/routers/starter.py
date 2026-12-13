@@ -125,11 +125,9 @@ def drawer(
         return not_found_response(request, "starter", "drawer")
     if not is_hx_request(request):  # the badge's no-JS target: the same drawer as a full page
         return render(request, "pages/starter/index.html", page=drawer_page(shown), full_page=True)
-    response = dialog_response(
-        request, "fragments/starter/drawer.html", {"page": drawer_page(shown)}
-    )
-    trigger(response, Event.STARTER_CHANGED)  # the look cleared the unseen flag: refetch the badge
-    return response
+    # the look cleared the unseen flag: the closing drawer refetches the badge (not now: that would
+    # replace the badge the dialog returns focus to)
+    return dialog_response(request, "fragments/starter/drawer.html", {"page": drawer_page(shown)})
 
 
 _WELCOME = "fragments/starter/welcome.html"

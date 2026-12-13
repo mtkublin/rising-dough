@@ -8,6 +8,10 @@
       hx-swap="outerHTML"
       {% if not state %}hidden{% endif %}>
   {% if state %}
+    {# prefetch (idle, cached, no unused-preload warning): the drawer sheet is in the HTTP cache by the time the badge is clicked #}
+    <link rel="prefetch"
+          as="style"
+          href="{{ url_for('static', path='rd/css/components/starter-drawer.css') | asset }}">
     <a class="rd-badge-btn"
        id="starter-badge"
        href="/starter"

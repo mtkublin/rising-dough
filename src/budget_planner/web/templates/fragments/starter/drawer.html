@@ -1,13 +1,15 @@
 {# fragments/starter/drawer.html: the starter drawer (S1.8, handoff goals-starter pages/starter/drawer, COPY-DECK).
-   Context: page (web.starter_view.DrawerPage). Opens into #modal-root as a modal dialog (dialog.js); the sheet below 768 px is the
-   handoff's. Sections: hero (art, name, state line), recent feeds, getting set up, milestones. Components: rd-sdrawer, rd-feed, rd-milestone. #}
+   Context: page (web.starter_view.DrawerPage). Opens into #modal-root as a modal dialog (dialog.js); closing it refetches the badge (the look cleared its unseen flag), after focus went back to the badge: refetching earlier would replace the opener; below 768 px it is a bottom sheet (handoff). Sections: hero (art, name, state line), recent feeds, getting set up, milestones. Components: rd-sdrawer, rd-feed, rd-milestone. #}
 <dialog class="rd-sdrawer"
         id="starter-drawer"
         aria-labelledby="starter-drawer-name"
         aria-modal="true"
-        {% if full_page | default(false) %}open{% endif %}
+        {% if full_page | default(false) %}open{% else %}hx-get="/starter/badge" hx-trigger="close" hx-target="#starter-badge-slot" hx-swap="outerHTML"{% endif %}
         data-js="modal">
-  {# the card's motion CSS is page-scoped (stylesheet budget, T-MT75) and the drawer opens from any page: it links the sheet itself, after the bundle #}
+  {# the drawer and card CSS is page-scoped (stylesheet budget, T-MT75) and the drawer opens from any page: it links its sheets itself, after the bundle.
+     The badge prefetches the drawer sheet, so the link below resolves from cache before the swap paints (no unstyled first frame). #}
+  <link rel="stylesheet"
+        href="{{ url_for('static', path='rd/css/components/starter-drawer.css') | asset }}">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
   <div class="rd-gdialog__head">

@@ -26,11 +26,11 @@ from budget_planner.repositories import (
     starter as starter_repo,
     transactions as transactions_repo,
 )
-from budget_planner.services import starter as starter_svc
+from budget_planner.services import preferences as preferences_svc, starter as starter_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX, audit_ops
-from tests.ui_map import _html
+from tests.ui_map import _html, starter as starter_ui
 from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
@@ -279,3 +279,22 @@ def test_stale_undo_404_makes_the_control_refetch_without_the_gone_check_in(
     assert not _html.exists(
         refetched.text, role("button", name=f"Undo {_weekday(earlier)}'s check-in")
     )
+
+
+@covers("GET /starter")
+def test_drawer_opens_into_the_modal_root_and_shows_the_renamed_starter(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    preferences_svc.set_starter_preferences(db, 1, show=True, name="Bob")
+    db.commit()
+    r = client.get("/starter", headers=HX)
+    assert r.status_code == 200
+    assert r.headers["HX-Retarget"] == "#modal-root"
+    assert _triggers(r) == {}
+    assert _html.resolve_one(r.text, starter_ui.drawer)["hx-trigger"] == "close"
+    assert _html.resolve_one(r.text, starter_ui.drawer)["hx-get"] == "/starter/badge"
+    assert _html.resolve_one(r.text, starter_ui.drawer)["aria-labelledby"] == "starter-drawer-name"
+    assert _html.exists(r.text, starter_ui.state_line("bubbly", name="Bob"))
+    assert _html.exists(r.text, role("heading", "Bob", level=2, exact=True))
+    assert _html.exists(r.text, starter_ui.drawer_close)
+    assert "Levi" not in _html.page_text(r.text)
