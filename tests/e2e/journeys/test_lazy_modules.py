@@ -60,6 +60,14 @@ def test_combobox_loads_with_the_category_picker_and_picks(world: World) -> None
     assert "combobox.js" in seen
 
 
+_WATCH_BUSY = """() => {
+  window.busySeen = false;
+  new MutationObserver((rows) => {
+    for (const r of rows) if (r.target.getAttribute('aria-busy') === 'true') window.busySeen = true;
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
+}"""
+
+
 def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) -> None:
     world.account("Checking")
     world.category("Groceries", "expense")
@@ -71,11 +79,14 @@ def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) 
     world.page.route("**/rd/js/combobox.js*", late)
     world.goto(LEDGER)
     open_new_entry(world.page)
+    world.page.evaluate(_WATCH_BUSY)
     world.find(entries.category_search).click()  # the module is still in flight: this tap is held
     expect(world.find(entries.category_query)).to_be_visible(
         timeout=15_000
     )  # ... and replayed once
     expect(world.find(entries.category_query)).to_be_focused()
+    expect(world.find(entries.category_search)).not_to_have_attribute("aria-busy", "true")
+    assert world.page.evaluate("() => window.busySeen") is True  # busy while the tap was held
     wait_lazy_ready(world.page, "combobox")
 
 
