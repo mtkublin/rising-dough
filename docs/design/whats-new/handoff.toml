@@ -1,0 +1,146 @@
+name = "whats-new"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/LxiU3hkd6EnF4rqv248PTM"
+spec = "docs/design/specs/whats-new.md"
+delivered = "2026-12-13"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-light.dc.html"
+page = "pages/today/banner.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-dark.dc.html"
+page = "pages/today/banner.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-open-light.dc.html"
+page = "pages/today/dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-open-dark.dc.html"
+page = "pages/today/dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-menu-light.dc.html"
+page = "pages/today/menu.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-menu-dark.dc.html"
+page = "pages/today/menu.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-menu-open-light.dc.html"
+page = "pages/today/dialog--from-menu.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-menu-open-dark.dc.html"
+page = "pages/today/dialog--from-menu.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-long-light.dc.html"
+page = "pages/today/dialog--long.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-1440-long-dark.dc.html"
+page = "pages/today/dialog--long.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-390-light.dc.html"
+page = "pages/today/banner--phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-390-dark.dc.html"
+page = "pages/today/banner--phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-390-open-light.dc.html"
+page = "pages/today/sheet--phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-390-open-dark.dc.html"
+page = "pages/today/sheet--phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-390-menu-light.dc.html"
+page = "pages/today/menu--phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-390-menu-dark.dc.html"
+page = "pages/today/menu--phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "WhatsNew--AC-390-single-light.dc.html"
+page = "pages/today/sheet--single.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "WhatsNew--AC-390-single-dark.dc.html"
+page = "pages/today/sheet--single.html"
+viewport = 390
+theme = "dark"
+
+# Deviations: numbered like the README "Deviations" section.
+
+[[deviation]]
+id = 1
+page = "pages/today/banner.html"
+reason = "Every page is one screen high like its artboard (the page behind is cut at the board height) and the tab bar is positioned in that screen instead of fixed to the window."
+
+[[deviation]]
+id = 2
+page = "pages/today/banner.html"
+reason = "The pages link the shipped app's stylesheet (app.css, app-tokens.css, app-overrides.css) and the 83 app tokens the base lacks (tokens.css), not the base main.css, because the app's CSS has diverged from the base package; no base token is redefined."
+
+[[deviation]]
+id = 3
+page = "pages/today/dialog.html"
+reason = "The dialog and the sheet are a static layer in #modal-root (div role=dialog, scrim), not a modal dialog in the top layer; the page behind is covered by the scrim and data-handoff-inert."
+
+[[deviation]]
+id = 4
+page = "pages/today/menu.html"
+reason = "Today's own controls (main) are data-handoff-inert, the header Levi badge, send feedback, your reports and show me are inert (other packages); the rest of the menu works."
+
+[[deviation]]
+id = 5
+page = "pages/today/banner--phone.html"
+reason = "The canvas draws no phone page for the seen state: the banner close, got it and the sheet close go to today/menu at phone width, and the menu sheet's what's new row goes to sheet--single."
+
+[[deviation]]
+id = 6
+page = "pages/today/menu.html"
+reason = "The command palette and feedback dialogs the captured Today page carries are left out (not on any artboard; the feedback is another package); the shortcuts dialog is kept."

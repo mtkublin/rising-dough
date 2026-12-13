@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Today, one release, member, phone · Rising Dough</title>
+<link rel="icon" href="../../../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../rising-dough-frontend/static/css/tokens.css">
+<link rel="stylesheet" href="../../static/css/tokens.css">
+<link rel="stylesheet" href="../../static/css/app.css">
+<link rel="stylesheet" href="../../static/css/app-tokens.css">
+<link rel="stylesheet" href="../../static/css/app-overrides.css">
+<link rel="stylesheet" href="../../static/css/whats-new.css">
+<script src="../../../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/dialog.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/shortcuts.js"></script>
+<script defer src="../../../rising-dough-frontend/static/js/stand-in.js"></script>
+<script defer src="../../static/js/app-menu.js"></script>
+<script defer src="../../static/js/overlay-close.js"></script>
+</head>
+<body>
+<div class="rd-app wn-board" data-view="today">
+<!-- icon sprite: inline copy of the base static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false" style="display:none">
+  <!-- Rising Dough icon sprite. 24×24 grid, strokes use currentColor (fill icons noted). -->
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+
+<a class="rd-skip" href="#main">skip to content</a>
+<div class="rd-frame" data-handoff-inert="covered by the open dialog">
+<header class="rd-topbar">
+<div class="rd-topbar__start">
+<a class="rd-brand" href="../../../rising-dough-frontend/pages/today.html">Rising Dough</a>
+<nav aria-label="Main" class="rd-mainnav">
+<a aria-current="page" aria-keyshortcuts="g t" class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/today.html">today</a>
+<a aria-keyshortcuts="g l" class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/ledger/actual.html">ledger</a>
+<a aria-keyshortcuts="g p" class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/plan/budget.html">plan</a>
+<a aria-keyshortcuts="g a" class="rd-mainnav__link" href="../../../rising-dough-frontend/pages/accounts.html">accounts</a>
+</nav>
+</div>
+<div class="rd-topbar__actions">
+<span id="starter-badge-slot">
+<a aria-label="Levi is sleepy. Open starter" class="rd-badge-btn" data-handoff-inert="the starter drawer is the starter-followups package's" href="#" id="starter-badge">
+<span class="rd-starter rd-starter--badge" data-fed="" data-state="sleepy"><svg aria-hidden="true" class="rd-starter__badge-art" focusable="false" shape-rendering="crispEdges" viewbox="0 0 50 60">
+<path class="rd-starter__c-wall-strong" d="M0 15h4v4h-4zM45 15h4v4h-4zM0 20h4v4h-4zM45 20h4v4h-4zM0 25h4v4h-4zM45 25h4v4h-4zM0 30h4v4h-4zM45 30h4v4h-4zM0 35h4v4h-4zM45 35h4v4h-4zM0 40h4v4h-4zM45 40h4v4h-4zM0 45h4v4h-4zM45 45h4v4h-4zM0 50h4v4h-4zM45 50h4v4h-4zM5 55h4v4h-4zM10 55h4v4h-4zM15 55h4v4h-4zM20 55h4v4h-4zM25 55h4v4h-4zM30 55h4v4h-4zM35 55h4v4h-4zM40 55h4v4h-4zM5 10h4v4h-4zM40 10h4v4h-4z"></path>
+<path class="rd-starter__c-glass" d="M5 15h4v4h-4zM5 20h4v4h-4zM5 25h4v4h-4zM5 30h4v4h-4zM5 35h4v4h-4zM10 15h4v4h-4zM10 20h4v4h-4zM10 25h4v4h-4zM10 30h4v4h-4zM10 35h4v4h-4zM15 15h4v4h-4zM15 20h4v4h-4zM15 25h4v4h-4zM15 30h4v4h-4zM15 35h4v4h-4zM20 15h4v4h-4zM20 20h4v4h-4zM20 25h4v4h-4zM20 30h4v4h-4zM20 35h4v4h-4zM25 15h4v4h-4zM25 20h4v4h-4zM25 25h4v4h-4zM25 30h4v4h-4zM25 35h4v4h-4zM30 15h4v4h-4zM30 20h4v4h-4zM30 25h4v4h-4zM30 30h4v4h-4zM30 35h4v4h-4zM35 15h4v4h-4zM35 20h4v4h-4zM35 25h4v4h-4zM35 30h4v4h-4zM35 35h4v4h-4zM40 15h4v4h-4zM40 20h4v4h-4zM40 25h4v4h-4zM40 30h4v4h-4zM40 35h4v4h-4z"></path>
+<path class="rd-starter__c-crust" d="M5 40h4v4h-4zM20 40h4v4h-4zM25 40h4v4h-4zM40 40h4v4h-4z"></path>
+<path class="rd-starter__c-dough" d="M5 45h4v4h-4zM5 50h4v4h-4zM10 50h4v4h-4zM15 50h4v4h-4zM20 45h4v4h-4zM25 45h4v4h-4zM30 50h4v4h-4zM35 50h4v4h-4zM40 45h4v4h-4zM40 50h4v4h-4z"></path>
+<path class="rd-starter__c-caramel" d="M10 40h4v4h-4zM15 40h4v4h-4zM30 40h4v4h-4zM35 40h4v4h-4z"></path>
+<path class="rd-starter__c-ink" d="M10 45h4v4h-4zM15 45h4v4h-4zM20 50h4v4h-4zM25 50h4v4h-4zM30 45h4v4h-4zM35 45h4v4h-4z"></path>
+<g class="rd-starter__flow">
+<g class="rd-starter__sheen">
+<path class="rd-starter__b0 rd-starter__c-light" d="M5 50h4v4h-4zM10 50h4v4h-4zM15 50h4v4h-4zM30 50h4v4h-4zM35 50h4v4h-4zM40 50h4v4h-4z" opacity="0"></path>
+<path class="rd-starter__b1 rd-starter__c-light" d="M5 45h4v4h-4zM20 45h4v4h-4zM25 45h4v4h-4zM40 45h4v4h-4z" opacity="0"></path>
+<path class="rd-starter__b2 rd-starter__c-light" d="M5 40h4v4h-4zM20 40h4v4h-4zM25 40h4v4h-4zM40 40h4v4h-4z" opacity="0"></path>
+</g>
+</g>
+</svg></span>
+</a>
+</span> <a aria-keyshortcuts="n" class="rd-btn rd-btn--primary rd-topbar__new" data-js="new-entry" href="../../../rising-dough-frontend/pages/overlays/new-entry--happened.html">[ new entry ]</a>
+<span class="rd-help rd-topbar__account"><button aria-controls="app-menu" aria-expanded="false" aria-haspopup="menu" aria-label="Menu" class="rd-btn rd-btn--icon rd-topbar__help" data-js="app-menu" data-wn-sheet="menu--phone.html" type="button"><svg aria-hidden="true" class="rd-icon" focusable="false"><use href="#icon-more"></use></svg></button><div aria-label="Menu" class="rd-help__menu" hidden="" id="app-menu" role="menu"><a class="rd-menu__item wn-menu-row" href="sheet--single.html" role="menuitem"><span>what's new</span><span class="rd-caption wn-menu-row__ver">3.10.0</span></a><button class="rd-menu__item" data-js="shortcuts-open" role="menuitem" type="button"><span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd></button><a class="rd-menu__item" data-handoff-inert="the feedback dialog is delivered by the feedback package" href="#" role="menuitem"><span>send feedback</span><kbd class="rd-kbd">f</kbd></a><a class="rd-menu__item" data-handoff-inert="your reports is delivered by the feedback package" href="#" role="menuitem"><span>your reports</span></a><hr class="rd-menu__sep"/><a aria-keyshortcuts="g s" class="rd-menu__item" href="../../../rising-dough-frontend/pages/settings/categories.html" role="menuitem"><span>settings</span><kbd class="rd-kbd">g s</kbd></a><form action="#" class="rd-topbar__form" data-demo-next="../../../rising-dough-frontend/pages/auth/login.html" method="post" role="none"><input name="_csrf_token" type="hidden" value="demo"/><button class="rd-menu__item" name="sign_out" role="menuitem" type="submit" value="1"><span>sign out</span></button></form></div></span></div>
+</header>
+<div aria-live="polite" class="rd-flash-region" id="flash-region" role="status"><div class="rd-flash wn-banner" role="status"><span>● 2 changes since you last looked.</span><a class="rd-flash__action" href="sheet--single.html">see</a><a aria-label="Dismiss" class="rd-btn rd-btn--icon rd-flash__close" href="menu.html"><svg aria-hidden="true" class="rd-icon" focusable="false"><use href="#icon-close"></use></svg></a></div></div>
+<main class="rd-main" id="main" tabindex="-1">
+<div hidden=""></div>
+<section aria-labelledby="hero-label" class="rd-hero rd-hero--tall" id="today-hero">
+<pre aria-hidden="true" class="rd-hero__loaf">          .:+*###%%%%###*+:.
+       .:*#%@@@@@@@@@@@@@@@%#*:.
+     .+#%@@@@@@@@@@@@@@@@@@@@@%#+.
+   .:*%@@@@@@@@@@@@@@@@@@@@@@@@@%*:.
+  :*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@%*:
+ :#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%#:
+  :+*##%%%%%%%%%%%%%%%%%%%%%%%%##*+:  </pre>
+<div class="rd-hero__body">
+<div class="rd-hero__head">
+<h1 class="rd-hero__label" id="hero-label">left to spend per day</h1>
+<span class="rd-status">● on track</span>
+</div>
+<p class="rd-hero__figure-row">
+<span class="rd-hero__figure rd-hero__figure--xl" data-digits="5" data-marks="1" data-signs="0" id="hero-per-day">121.87</span>
+<span class="rd-hero__unit">PLN / day</span>
+</p>
+<p class="rd-hero__note">
+<span class="u-hide-below-md">25 days until next income (Salary, 7 jan)</span><span class="u-hide-from-md">25 days until salary (7 jan)</span>
+</p>
+</div>
+</section> <section aria-label="Period and net worth" class="rd-panel rd-today">
+<div class="rd-today__period">
+<p class="rd-caption">PERIOD · 7 DEC → 7 JAN · DAY 7 OF 31</p>
+<p id="today-bar">
+<span aria-label="0 percent spent, 53 percent left" class="rd-bar rd-bar--lg" role="img">▒▒▒▒▒▒▒▒▒<span class="rd-bar__left" id="today-bar-remainder">░░░░░░░░░░░</span></span>
+</p>
+<dl class="rd-stats" data-bar="" id="today-stats">
+<div>
+<dt class="rd-stats__label">spent <span class="rd-stats__glyph" id="today-legend-spent">█</span></dt>
+<dd class="rd-stats__value">
+              0.00
+            </dd>
+</div>
+<div>
+<dt class="rd-stats__label">committed <span class="rd-stats__glyph" id="today-legend-committed">▒</span></dt>
+<dd class="rd-stats__value">
+              2,674.84
+            </dd>
+</div>
+<div>
+<dt class="rd-stats__label">left <span class="rd-bar__left" id="today-legend-left">░</span></dt>
+<dd class="rd-stats__value">
+              3,046.73
+            </dd>
+</div>
+<div>
+<dt class="rd-stats__label">of</dt>
+<dd class="rd-stats__value">
+              5,721.57
+            </dd>
+</div>
+</dl>
+<form action="#" class="rd-afford" method="get">
+<label class="rd-afford__label" for="afford">can i afford it?</label>
+<span class="rd-input rd-input--afford" id="afford-field"><input autocomplete="off" class="rd-input__control rd-input__control--end" data-js="amount-input" id="afford" inputmode="decimal" name="amount" value=""/><span class="rd-input__suffix">PLN</span></span><output aria-live="polite" class="rd-afford__output" for="afford" id="afford-result">
+</output>
+</form>
+</div>
+<div class="rd-today__networth" id="today-networth">
+<p class="rd-caption">NET WORTH · ALL ACCOUNTS</p>
+<p class="rd-figure-row">
+<span class="rd-figure">34,439.69</span><span class="rd-caption">PLN</span>
+</p>
+<p class="rd-today__nw-note">assets 36,895.43 · liabilities −2,455.74 · <span id="today-set-aside">25,000.00 set aside for goals</span></p>
+<p class="rd-today__links">
+<a class="rd-link" href="../../../rising-dough-frontend/pages/accounts.html">all 10 accounts →</a><a class="rd-link" href="#">forecast →</a>
+</p>
+</div>
+</section>
+<div class="rd-today-summary">
+<section aria-labelledby="levi-title" class="rd-panel-section rd-levi-card">
+<div class="rd-levi">
+<div aria-label="Levi the starter, sleepy" class="rd-starter rd-starter--compact" data-state="sleepy" id="starter-art" role="img">
+<svg aria-hidden="true" class="rd-starter__art" focusable="false" shape-rendering="crispEdges" viewbox="0 -14 200 274">
+<g class="rd-starter__starter">
+<path class="rd-starter__jar-glass rd-starter__c-glass" d="M35 66h4v5h-4zM35 150h4v5h-4zM35 156h4v5h-4zM35 162h4v5h-4zM35 168h4v5h-4zM40 60h4v5h-4zM40 66h4v5h-4zM40 72h4v5h-4zM40 78h4v5h-4zM40 84h4v5h-4zM40 90h4v5h-4zM40 96h4v5h-4zM40 102h4v5h-4zM40 108h4v5h-4zM40 114h4v5h-4zM40 120h4v5h-4zM40 126h4v5h-4zM40 132h4v5h-4zM40 138h4v5h-4zM40 144h4v5h-4zM40 150h4v5h-4zM40 156h4v5h-4zM40 162h4v5h-4zM40 168h4v5h-4zM45 60h4v5h-4zM45 66h4v5h-4zM45 72h4v5h-4zM45 78h4v5h-4zM45 84h4v5h-4zM45 90h4v5h-4zM45 96h4v5h-4zM45 102h4v5h-4zM45 108h4v5h-4zM45 114h4v5h-4zM45 120h4v5h-4zM45 126h4v5h-4zM45 132h4v5h-4zM45 138h4v5h-4zM45 144h4v5h-4zM45 150h4v5h-4zM45 156h4v5h-4zM45 162h4v5h-4zM45 168h4v5h-4zM50 42h4v5h-4zM50 54h4v5h-4zM50 60h4v5h-4zM50 66h4v5h-4zM50 72h4v5h-4zM50 78h4v5h-4zM50 84h4v5h-4zM50 90h4v5h-4zM50 96h4v5h-4zM50 102h4v5h-4zM50 108h4v5h-4zM50 114h4v5h-4zM50 120h4v5h-4zM50 126h4v5h-4zM50 132h4v5h-4zM50 138h4v5h-4zM50 144h4v5h-4zM50 150h4v5h-4zM50 156h4v5h-4zM50 162h4v5h-4zM50 168h4v5h-4zM50 234h4v5h-4zM55 42h4v5h-4zM55 54h4v5h-4zM55 60h4v5h-4zM55 66h4v5h-4zM55 72h4v5h-4zM55 78h4v5h-4zM55 84h4v5h-4zM55 90h4v5h-4zM55 96h4v5h-4zM55 102h4v5h-4zM55 108h4v5h-4zM55 114h4v5h-4zM55 120h4v5h-4zM55 126h4v5h-4zM55 132h4v5h-4zM55 138h4v5h-4zM55 144h4v5h-4zM55 150h4v5h-4zM55 156h4v5h-4zM55 162h4v5h-4zM55 168h4v5h-4zM60 42h4v5h-4zM60 54h4v5h-4zM60 60h4v5h-4zM60 66h4v5h-4zM60 72h4v5h-4zM60 78h4v5h-4zM60 84h4v5h-4zM60 90h4v5h-4zM60 96h4v5h-4zM60 102h4v5h-4zM60 108h4v5h-4zM60 114h4v5h-4zM60 120h4v5h-4zM60 126h4v5h-4zM60 132h4v5h-4zM60 138h4v5h-4zM60 144h4v5h-4zM60 150h4v5h-4zM60 156h4v5h-4zM60 162h4v5h-4zM60 168h4v5h-4zM65 42h4v5h-4zM65 54h4v5h-4zM65 60h4v5h-4zM65 66h4v5h-4zM65 72h4v5h-4zM65 78h4v5h-4zM65 84h4v5h-4zM65 90h4v5h-4zM65 96h4v5h-4zM65 102h4v5h-4zM65 108h4v5h-4zM65 114h4v5h-4zM65 120h4v5h-4zM65 126h4v5h-4zM65 132h4v5h-4zM65 138h4v5h-4zM65 144h4v5h-4zM65 150h4v5h-4zM65 156h4v5h-4zM65 162h4v5h-4zM65 168h4v5h-4zM65 174h4v5h-4zM70 42h4v5h-4zM70 54h4v5h-4zM70 60h4v5h-4zM70 66h4v5h-4zM70 72h4v5h-4zM70 78h4v5h-4zM70 84h4v5h-4zM70 90h4v5h-4zM70 96h4v5h-4zM70 102h4v5h-4zM70 108h4v5h-4zM70 114h4v5h-4zM70 120h4v5h-4zM70 126h4v5h-4zM70 132h4v5h-4zM70 138h4v5h-4zM70 144h4v5h-4zM70 150h4v5h-4zM70 156h4v5h-4zM70 162h4v5h-4zM70 168h4v5h-4zM75 42h4v5h-4zM75 54h4v5h-4zM75 60h4v5h-4zM75 66h4v5h-4zM75 72h4v5h-4zM75 78h4v5h-4zM75 84h4v5h-4zM75 90h4v5h-4zM75 96h4v5h-4zM75 102h4v5h-4zM75 108h4v5h-4zM75 114h4v5h-4zM75 120h4v5h-4zM75 126h4v5h-4zM75 132h4v5h-4zM75 138h4v5h-4zM75 144h4v5h-4zM75 150h4v5h-4zM75 156h4v5h-4zM75 162h4v5h-4zM75 168h4v5h-4zM80 42h4v5h-4zM80 54h4v5h-4zM80 60h4v5h-4zM80 66h4v5h-4zM80 72h4v5h-4zM80 78h4v5h-4zM80 84h4v5h-4zM80 90h4v5h-4zM80 96h4v5h-4zM80 102h4v5h-4zM80 108h4v5h-4zM80 114h4v5h-4zM80 120h4v5h-4zM80 126h4v5h-4zM80 132h4v5h-4zM80 138h4v5h-4zM80 144h4v5h-4zM80 150h4v5h-4zM80 156h4v5h-4zM80 162h4v5h-4zM85 42h4v5h-4zM85 54h4v5h-4zM85 60h4v5h-4zM85 66h4v5h-4zM85 72h4v5h-4zM85 78h4v5h-4zM85 84h4v5h-4zM85 90h4v5h-4zM85 96h4v5h-4zM85 102h4v5h-4zM85 108h4v5h-4zM85 114h4v5h-4zM85 120h4v5h-4zM85 126h4v5h-4zM85 132h4v5h-4zM85 138h4v5h-4zM85 144h4v5h-4zM85 150h4v5h-4zM85 156h4v5h-4zM85 162h4v5h-4zM85 168h4v5h-4zM90 42h4v5h-4zM90 54h4v5h-4zM90 60h4v5h-4zM90 66h4v5h-4zM90 72h4v5h-4zM90 78h4v5h-4zM90 84h4v5h-4zM90 90h4v5h-4zM90 96h4v5h-4zM90 102h4v5h-4zM90 108h4v5h-4zM90 114h4v5h-4zM90 120h4v5h-4zM90 126h4v5h-4zM90 132h4v5h-4zM90 138h4v5h-4zM90 144h4v5h-4zM90 150h4v5h-4zM90 156h4v5h-4zM90 162h4v5h-4zM90 168h4v5h-4zM95 42h4v5h-4zM95 54h4v5h-4zM95 60h4v5h-4zM95 66h4v5h-4zM95 72h4v5h-4zM95 78h4v5h-4zM95 84h4v5h-4zM95 90h4v5h-4zM95 96h4v5h-4zM95 102h4v5h-4zM95 108h4v5h-4zM95 114h4v5h-4zM95 120h4v5h-4zM95 126h4v5h-4zM95 132h4v5h-4zM95 138h4v5h-4zM95 144h4v5h-4zM95 150h4v5h-4zM95 156h4v5h-4zM95 162h4v5h-4zM95 168h4v5h-4zM100 42h4v5h-4zM100 54h4v5h-4zM100 60h4v5h-4zM100 66h4v5h-4zM100 72h4v5h-4zM100 78h4v5h-4zM100 84h4v5h-4zM100 90h4v5h-4zM100 96h4v5h-4zM100 102h4v5h-4zM100 108h4v5h-4zM100 114h4v5h-4zM100 120h4v5h-4zM100 126h4v5h-4zM100 132h4v5h-4zM100 138h4v5h-4zM100 144h4v5h-4zM100 150h4v5h-4zM100 156h4v5h-4zM100 162h4v5h-4zM105 42h4v5h-4zM105 54h4v5h-4zM105 60h4v5h-4zM105 66h4v5h-4zM105 72h4v5h-4zM105 78h4v5h-4zM105 84h4v5h-4zM105 90h4v5h-4zM105 96h4v5h-4zM105 102h4v5h-4zM105 108h4v5h-4zM105 114h4v5h-4zM105 120h4v5h-4zM105 126h4v5h-4zM105 132h4v5h-4zM105 138h4v5h-4zM105 144h4v5h-4zM105 150h4v5h-4zM105 156h4v5h-4zM105 162h4v5h-4zM105 168h4v5h-4zM110 42h4v5h-4zM110 54h4v5h-4zM110 60h4v5h-4zM110 66h4v5h-4zM110 72h4v5h-4zM110 78h4v5h-4zM110 84h4v5h-4zM110 90h4v5h-4zM110 96h4v5h-4zM110 102h4v5h-4zM110 108h4v5h-4zM110 114h4v5h-4zM110 120h4v5h-4zM110 126h4v5h-4zM110 132h4v5h-4zM110 138h4v5h-4zM110 144h4v5h-4zM110 150h4v5h-4zM110 156h4v5h-4zM110 162h4v5h-4zM110 168h4v5h-4zM115 42h4v5h-4zM115 54h4v5h-4zM115 60h4v5h-4zM115 66h4v5h-4zM115 72h4v5h-4zM115 78h4v5h-4zM115 84h4v5h-4zM115 90h4v5h-4zM115 96h4v5h-4zM115 102h4v5h-4zM115 108h4v5h-4zM115 114h4v5h-4zM115 120h4v5h-4zM115 126h4v5h-4zM115 132h4v5h-4zM115 138h4v5h-4zM115 144h4v5h-4zM115 150h4v5h-4zM115 156h4v5h-4zM115 162h4v5h-4zM115 168h4v5h-4zM120 42h4v5h-4zM120 54h4v5h-4zM120 60h4v5h-4zM120 66h4v5h-4zM120 72h4v5h-4zM120 78h4v5h-4zM120 84h4v5h-4zM120 90h4v5h-4zM120 96h4v5h-4zM120 102h4v5h-4zM120 108h4v5h-4zM120 114h4v5h-4zM120 120h4v5h-4zM120 126h4v5h-4zM120 132h4v5h-4zM120 138h4v5h-4zM120 144h4v5h-4zM120 150h4v5h-4zM120 156h4v5h-4zM120 162h4v5h-4zM120 168h4v5h-4zM125 42h4v5h-4zM125 54h4v5h-4zM125 60h4v5h-4zM125 66h4v5h-4zM125 72h4v5h-4zM125 78h4v5h-4zM125 84h4v5h-4zM125 90h4v5h-4zM125 96h4v5h-4zM125 102h4v5h-4zM125 108h4v5h-4zM125 114h4v5h-4zM125 120h4v5h-4zM125 126h4v5h-4zM125 132h4v5h-4zM125 138h4v5h-4zM125 144h4v5h-4zM125 150h4v5h-4zM125 156h4v5h-4zM125 162h4v5h-4zM125 168h4v5h-4zM130 42h4v5h-4zM130 54h4v5h-4zM130 60h4v5h-4zM130 66h4v5h-4zM130 72h4v5h-4zM130 78h4v5h-4zM130 84h4v5h-4zM130 90h4v5h-4zM130 96h4v5h-4zM130 102h4v5h-4zM130 108h4v5h-4zM130 114h4v5h-4zM130 120h4v5h-4zM130 126h4v5h-4zM130 132h4v5h-4zM130 138h4v5h-4zM130 144h4v5h-4zM130 150h4v5h-4zM130 156h4v5h-4zM130 162h4v5h-4zM130 168h4v5h-4zM135 42h4v5h-4zM135 54h4v5h-4zM135 60h4v5h-4zM135 66h4v5h-4zM135 72h4v5h-4zM135 78h4v5h-4zM135 84h4v5h-4zM135 90h4v5h-4zM135 96h4v5h-4zM135 102h4v5h-4zM135 108h4v5h-4zM135 114h4v5h-4zM135 120h4v5h-4zM135 126h4v5h-4zM135 132h4v5h-4zM135 138h4v5h-4zM135 144h4v5h-4zM135 150h4v5h-4zM135 156h4v5h-4zM135 162h4v5h-4zM135 168h4v5h-4zM140 42h4v5h-4zM140 54h4v5h-4zM140 60h4v5h-4zM140 66h4v5h-4zM140 72h4v5h-4zM140 78h4v5h-4zM140 84h4v5h-4zM140 90h4v5h-4zM140 96h4v5h-4zM140 102h4v5h-4zM140 108h4v5h-4zM140 114h4v5h-4zM140 120h4v5h-4zM140 126h4v5h-4zM140 132h4v5h-4zM140 138h4v5h-4zM140 144h4v5h-4zM140 150h4v5h-4zM140 156h4v5h-4zM140 162h4v5h-4zM140 168h4v5h-4zM145 42h4v5h-4zM145 54h4v5h-4zM145 60h4v5h-4zM145 66h4v5h-4zM145 72h4v5h-4zM145 78h4v5h-4zM145 84h4v5h-4zM145 90h4v5h-4zM145 96h4v5h-4zM145 102h4v5h-4zM145 108h4v5h-4zM145 114h4v5h-4zM145 120h4v5h-4zM145 126h4v5h-4zM145 132h4v5h-4zM145 138h4v5h-4zM145 144h4v5h-4zM145 150h4v5h-4zM145 156h4v5h-4zM145 162h4v5h-4zM145 168h4v5h-4zM145 234h4v5h-4zM150 60h4v5h-4zM150 66h4v5h-4zM150 72h4v5h-4zM150 78h4v5h-4zM150 84h4v5h-4zM150 90h4v5h-4zM150 96h4v5h-4zM150 102h4v5h-4zM150 108h4v5h-4zM150 114h4v5h-4zM150 120h4v5h-4zM150 126h4v5h-4zM150 132h4v5h-4zM150 138h4v5h-4zM150 144h4v5h-4zM150 150h4v5h-4zM150 156h4v5h-4zM150 162h4v5h-4zM150 168h4v5h-4zM155 60h4v5h-4zM155 66h4v5h-4zM155 72h4v5h-4zM155 78h4v5h-4zM155 84h4v5h-4zM155 90h4v5h-4zM155 96h4v5h-4zM155 102h4v5h-4zM155 108h4v5h-4zM155 114h4v5h-4zM155 120h4v5h-4zM155 126h4v5h-4zM155 132h4v5h-4zM155 138h4v5h-4zM155 144h4v5h-4zM155 150h4v5h-4zM155 156h4v5h-4zM155 162h4v5h-4zM155 168h4v5h-4zM160 66h4v5h-4zM160 72h4v5h-4zM160 78h4v5h-4zM160 84h4v5h-4zM160 90h4v5h-4zM160 96h4v5h-4zM160 102h4v5h-4zM160 108h4v5h-4zM160 114h4v5h-4zM160 120h4v5h-4zM160 126h4v5h-4zM160 132h4v5h-4zM160 138h4v5h-4zM160 144h4v5h-4zM160 150h4v5h-4zM160 156h4v5h-4zM160 162h4v5h-4zM160 168h4v5h-4zM160 174h4v5h-4z"></path>
+<path class="rd-starter__jar-glass rd-starter__c-glass-hi" d="M35 72h4v5h-4zM35 78h4v5h-4zM35 84h4v5h-4zM35 90h4v5h-4zM35 96h4v5h-4zM35 102h4v5h-4zM35 108h4v5h-4zM35 114h4v5h-4zM35 120h4v5h-4zM35 126h4v5h-4zM35 132h4v5h-4zM35 138h4v5h-4zM35 144h4v5h-4z"></path>
+<path class="rd-starter__jar rd-starter__c-wall" d="M30 60h4v5h-4zM30 66h4v5h-4zM30 72h4v5h-4zM30 78h4v5h-4zM30 84h4v5h-4zM30 90h4v5h-4zM30 96h4v5h-4zM30 102h4v5h-4zM30 108h4v5h-4zM30 114h4v5h-4zM30 120h4v5h-4zM30 126h4v5h-4zM30 132h4v5h-4zM30 138h4v5h-4zM30 144h4v5h-4zM30 150h4v5h-4zM30 156h4v5h-4zM30 162h4v5h-4zM30 168h4v5h-4zM30 174h4v5h-4zM30 180h4v5h-4zM30 186h4v5h-4zM30 192h4v5h-4zM30 198h4v5h-4zM30 204h4v5h-4zM30 210h4v5h-4zM30 216h4v5h-4zM30 222h4v5h-4zM30 228h4v5h-4zM35 54h4v5h-4zM35 60h4v5h-4zM35 228h4v5h-4zM35 234h4v5h-4zM40 54h4v5h-4zM40 234h4v5h-4zM45 36h4v5h-4zM45 42h4v5h-4zM45 48h4v5h-4zM45 54h4v5h-4zM45 234h4v5h-4zM45 240h4v5h-4zM50 36h4v5h-4zM50 48h4v5h-4zM50 240h4v5h-4zM55 36h4v5h-4zM55 48h4v5h-4zM55 240h4v5h-4zM60 36h4v5h-4zM60 48h4v5h-4zM60 240h4v5h-4zM65 36h4v5h-4zM65 48h4v5h-4zM65 240h4v5h-4zM70 36h4v5h-4zM70 48h4v5h-4zM70 240h4v5h-4zM75 36h4v5h-4zM75 48h4v5h-4zM75 240h4v5h-4zM80 36h4v5h-4zM80 48h4v5h-4zM80 240h4v5h-4zM85 36h4v5h-4zM85 48h4v5h-4zM85 240h4v5h-4zM90 36h4v5h-4zM90 48h4v5h-4zM90 240h4v5h-4zM95 36h4v5h-4zM95 48h4v5h-4zM95 240h4v5h-4zM100 36h4v5h-4zM100 48h4v5h-4zM100 240h4v5h-4zM105 36h4v5h-4zM105 48h4v5h-4zM105 240h4v5h-4zM110 36h4v5h-4zM110 48h4v5h-4zM110 240h4v5h-4zM115 36h4v5h-4zM115 48h4v5h-4zM115 240h4v5h-4zM120 36h4v5h-4zM120 48h4v5h-4zM120 240h4v5h-4zM125 36h4v5h-4zM125 48h4v5h-4zM125 240h4v5h-4zM130 36h4v5h-4zM130 48h4v5h-4zM130 240h4v5h-4zM135 36h4v5h-4zM135 48h4v5h-4zM135 240h4v5h-4zM140 36h4v5h-4zM140 48h4v5h-4zM140 240h4v5h-4zM145 36h4v5h-4zM145 48h4v5h-4zM145 240h4v5h-4zM150 36h4v5h-4zM150 42h4v5h-4zM150 48h4v5h-4zM150 54h4v5h-4zM150 234h4v5h-4zM150 240h4v5h-4zM155 54h4v5h-4zM155 234h4v5h-4zM160 54h4v5h-4zM160 60h4v5h-4zM160 228h4v5h-4zM160 234h4v5h-4zM165 60h4v5h-4zM165 66h4v5h-4zM165 72h4v5h-4zM165 78h4v5h-4zM165 84h4v5h-4zM165 90h4v5h-4zM165 96h4v5h-4zM165 102h4v5h-4zM165 108h4v5h-4zM165 114h4v5h-4zM165 120h4v5h-4zM165 126h4v5h-4zM165 132h4v5h-4zM165 138h4v5h-4zM165 144h4v5h-4zM165 150h4v5h-4zM165 156h4v5h-4zM165 162h4v5h-4zM165 168h4v5h-4zM165 174h4v5h-4zM165 180h4v5h-4zM165 186h4v5h-4zM165 192h4v5h-4zM165 198h4v5h-4zM165 204h4v5h-4zM165 210h4v5h-4zM165 216h4v5h-4zM165 222h4v5h-4zM165 228h4v5h-4z"></path>
+<g class="rd-starter__dough">
+<path class="rd-starter__c-light" d="M35 186h4v5h-4zM35 192h4v5h-4zM40 186h4v5h-4zM40 192h4v5h-4zM40 198h4v5h-4zM90 222h4v5h-4zM90 228h4v5h-4zM95 222h4v5h-4zM95 228h4v5h-4zM95 234h4v5h-4zM100 222h4v5h-4zM100 228h4v5h-4zM100 234h4v5h-4zM105 228h4v5h-4zM105 234h4v5h-4zM130 186h4v5h-4zM130 192h4v5h-4zM135 186h4v5h-4zM135 192h4v5h-4zM135 198h4v5h-4zM140 186h4v5h-4zM140 192h4v5h-4zM140 198h4v5h-4zM140 204h4v5h-4zM145 192h4v5h-4zM145 198h4v5h-4zM145 204h4v5h-4zM150 198h4v5h-4z"></path>
+<path class="rd-starter__c-dough" d="M35 180h4v5h-4zM35 198h4v5h-4zM35 204h4v5h-4zM35 210h4v5h-4zM35 216h4v5h-4zM35 222h4v5h-4zM40 204h4v5h-4zM40 210h4v5h-4zM45 186h4v5h-4zM45 204h4v5h-4zM45 210h4v5h-4zM50 186h4v5h-4zM50 204h4v5h-4zM50 210h4v5h-4zM50 216h4v5h-4zM55 180h4v5h-4zM55 186h4v5h-4zM55 192h4v5h-4zM55 198h4v5h-4zM55 204h4v5h-4zM55 210h4v5h-4zM55 216h4v5h-4zM60 186h4v5h-4zM60 192h4v5h-4zM60 198h4v5h-4zM60 204h4v5h-4zM60 210h4v5h-4zM60 216h4v5h-4zM60 222h4v5h-4zM60 228h4v5h-4zM60 234h4v5h-4zM65 186h4v5h-4zM65 192h4v5h-4zM65 198h4v5h-4zM65 204h4v5h-4zM65 210h4v5h-4zM65 216h4v5h-4zM65 222h4v5h-4zM65 228h4v5h-4zM65 234h4v5h-4zM70 180h4v5h-4zM70 186h4v5h-4zM70 192h4v5h-4zM70 198h4v5h-4zM70 204h4v5h-4zM70 210h4v5h-4zM70 216h4v5h-4zM70 222h4v5h-4zM70 228h4v5h-4zM70 234h4v5h-4zM75 180h4v5h-4zM75 186h4v5h-4zM75 192h4v5h-4zM75 198h4v5h-4zM75 204h4v5h-4zM75 210h4v5h-4zM75 216h4v5h-4zM75 222h4v5h-4zM75 228h4v5h-4zM75 234h4v5h-4zM80 180h4v5h-4zM80 186h4v5h-4zM80 204h4v5h-4zM80 210h4v5h-4zM80 216h4v5h-4zM80 222h4v5h-4zM80 228h4v5h-4zM80 234h4v5h-4zM85 180h4v5h-4zM85 186h4v5h-4zM85 204h4v5h-4zM85 210h4v5h-4zM85 216h4v5h-4zM85 222h4v5h-4zM85 228h4v5h-4zM85 234h4v5h-4zM90 180h4v5h-4zM90 186h4v5h-4zM90 192h4v5h-4zM90 198h4v5h-4zM90 204h4v5h-4zM90 210h4v5h-4zM90 216h4v5h-4zM90 234h4v5h-4zM95 180h4v5h-4zM95 186h4v5h-4zM95 192h4v5h-4zM95 198h4v5h-4zM95 204h4v5h-4zM100 180h4v5h-4zM100 186h4v5h-4zM100 192h4v5h-4zM100 198h4v5h-4zM100 204h4v5h-4zM105 180h4v5h-4zM105 186h4v5h-4zM105 192h4v5h-4zM105 198h4v5h-4zM105 204h4v5h-4zM105 210h4v5h-4zM105 216h4v5h-4zM105 222h4v5h-4zM110 186h4v5h-4zM110 204h4v5h-4zM110 210h4v5h-4zM110 216h4v5h-4zM110 222h4v5h-4zM110 228h4v5h-4zM110 234h4v5h-4zM115 186h4v5h-4zM115 204h4v5h-4zM115 210h4v5h-4zM115 216h4v5h-4zM115 222h4v5h-4zM115 228h4v5h-4zM115 234h4v5h-4zM120 180h4v5h-4zM120 186h4v5h-4zM120 192h4v5h-4zM120 198h4v5h-4zM120 204h4v5h-4zM120 210h4v5h-4zM120 216h4v5h-4zM120 222h4v5h-4zM120 228h4v5h-4zM120 234h4v5h-4zM125 180h4v5h-4zM125 186h4v5h-4zM125 192h4v5h-4zM125 198h4v5h-4zM125 204h4v5h-4zM125 210h4v5h-4zM125 216h4v5h-4zM125 222h4v5h-4zM125 228h4v5h-4zM125 234h4v5h-4zM130 180h4v5h-4zM130 198h4v5h-4zM130 204h4v5h-4zM130 210h4v5h-4zM130 216h4v5h-4zM130 222h4v5h-4zM130 228h4v5h-4zM130 234h4v5h-4zM135 180h4v5h-4zM135 204h4v5h-4zM135 210h4v5h-4zM135 216h4v5h-4zM135 222h4v5h-4zM135 228h4v5h-4zM135 234h4v5h-4zM140 180h4v5h-4zM140 210h4v5h-4zM140 216h4v5h-4zM140 222h4v5h-4zM140 228h4v5h-4zM140 234h4v5h-4zM145 180h4v5h-4zM145 186h4v5h-4zM145 222h4v5h-4zM150 180h4v5h-4zM150 186h4v5h-4zM150 192h4v5h-4zM150 204h4v5h-4zM150 222h4v5h-4zM155 186h4v5h-4zM155 192h4v5h-4zM155 198h4v5h-4zM155 204h4v5h-4zM155 210h4v5h-4zM155 216h4v5h-4zM155 222h4v5h-4zM155 228h4v5h-4zM160 186h4v5h-4zM160 192h4v5h-4zM160 198h4v5h-4zM160 204h4v5h-4zM160 210h4v5h-4zM160 216h4v5h-4zM160 222h4v5h-4z"></path>
+<path class="rd-starter__c-crust" d="M35 174h4v5h-4zM40 180h4v5h-4zM40 216h4v5h-4zM40 222h4v5h-4zM40 228h4v5h-4zM45 180h4v5h-4zM45 192h4v5h-4zM45 198h4v5h-4zM45 216h4v5h-4zM45 222h4v5h-4zM45 228h4v5h-4zM50 180h4v5h-4zM50 222h4v5h-4zM50 228h4v5h-4zM55 222h4v5h-4zM55 228h4v5h-4zM55 234h4v5h-4zM60 180h4v5h-4zM80 174h4v5h-4zM100 174h4v5h-4zM110 180h4v5h-4zM115 180h4v5h-4zM145 210h4v5h-4zM145 228h4v5h-4zM150 210h4v5h-4zM150 228h4v5h-4zM155 180h4v5h-4zM160 180h4v5h-4z"></path>
+<path class="rd-starter__c-caramel" d="M50 192h4v5h-4zM50 198h4v5h-4zM145 216h4v5h-4zM150 216h4v5h-4z"></path>
+<g class="rd-starter__dough-surface">
+<g class="rd-starter__erode">
+<path class="rd-starter__b0 rd-starter__c-crust" d="M40 174h4v5h-4zM45 174h4v5h-4zM50 174h4v5h-4z"></path>
+<path class="rd-starter__b1 rd-starter__c-crust" d="M55 174h4v5h-4zM60 174h4v5h-4zM65 180h4v5h-4z"></path>
+<path class="rd-starter__b2 rd-starter__c-crust" d="M70 174h4v5h-4zM75 174h4v5h-4zM80 168h4v5h-4z"></path>
+<path class="rd-starter__b3 rd-starter__c-crust" d="M90 174h4v5h-4zM95 174h4v5h-4zM85 174h4v5h-4z"></path>
+<path class="rd-starter__b4 rd-starter__c-crust" d="M100 168h4v5h-4zM105 174h4v5h-4zM110 174h4v5h-4z"></path>
+<path class="rd-starter__b5 rd-starter__c-crust" d="M115 174h4v5h-4zM120 174h4v5h-4zM125 174h4v5h-4z"></path>
+<path class="rd-starter__b6 rd-starter__c-crust" d="M130 174h4v5h-4zM135 174h4v5h-4zM140 174h4v5h-4z"></path>
+<path class="rd-starter__b7 rd-starter__c-crust" d="M145 174h4v5h-4zM150 174h4v5h-4zM155 174h4v5h-4z"></path>
+</g>
+<g class="rd-starter__fringe">
+<path class="rd-starter__b0 rd-starter__c-crust" d="M40 168h4v5h-4zM45 168h4v5h-4zM50 168h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b1 rd-starter__c-crust" d="M55 168h4v5h-4zM60 168h4v5h-4zM65 174h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b2 rd-starter__c-crust" d="M70 168h4v5h-4zM75 168h4v5h-4zM80 162h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b3 rd-starter__c-crust" d="M90 168h4v5h-4zM95 168h4v5h-4zM85 168h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b4 rd-starter__c-crust" d="M100 162h4v5h-4zM105 168h4v5h-4zM110 168h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b5 rd-starter__c-crust" d="M115 168h4v5h-4zM120 168h4v5h-4zM125 168h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b6 rd-starter__c-crust" d="M130 168h4v5h-4zM135 168h4v5h-4zM140 168h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b7 rd-starter__c-crust" d="M145 168h4v5h-4zM150 168h4v5h-4zM155 168h4v5h-4z" opacity="0"></path>
+</g>
+</g>
+<g class="rd-starter__flow">
+</g>
+<g class="rd-starter__flow">
+<g class="rd-starter__sheen">
+<path class="rd-starter__b0 rd-starter__c-light" d="M90 228h4v5h-4zM95 228h4v5h-4zM95 234h4v5h-4zM100 228h4v5h-4zM100 234h4v5h-4zM105 228h4v5h-4zM105 234h4v5h-4zM60 228h4v5h-4zM60 234h4v5h-4zM65 228h4v5h-4zM65 234h4v5h-4zM70 228h4v5h-4zM70 234h4v5h-4zM75 228h4v5h-4zM75 234h4v5h-4zM80 228h4v5h-4zM80 234h4v5h-4zM85 228h4v5h-4zM85 234h4v5h-4zM90 234h4v5h-4zM110 228h4v5h-4zM110 234h4v5h-4zM115 228h4v5h-4zM115 234h4v5h-4zM120 228h4v5h-4zM120 234h4v5h-4zM125 228h4v5h-4zM125 234h4v5h-4zM130 228h4v5h-4zM130 234h4v5h-4zM135 228h4v5h-4zM135 234h4v5h-4zM140 228h4v5h-4zM140 234h4v5h-4zM155 228h4v5h-4zM40 228h4v5h-4zM45 228h4v5h-4zM50 228h4v5h-4zM55 228h4v5h-4zM55 234h4v5h-4zM145 228h4v5h-4zM150 228h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b1 rd-starter__c-light" d="M90 222h4v5h-4zM95 222h4v5h-4zM100 222h4v5h-4zM35 222h4v5h-4zM60 222h4v5h-4zM65 222h4v5h-4zM70 222h4v5h-4zM75 222h4v5h-4zM80 222h4v5h-4zM85 222h4v5h-4zM105 222h4v5h-4zM110 222h4v5h-4zM115 222h4v5h-4zM120 222h4v5h-4zM125 222h4v5h-4zM130 222h4v5h-4zM135 222h4v5h-4zM140 222h4v5h-4zM145 222h4v5h-4zM150 222h4v5h-4zM155 222h4v5h-4zM160 222h4v5h-4zM40 222h4v5h-4zM45 222h4v5h-4zM50 222h4v5h-4zM55 222h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b2 rd-starter__c-light" d="M35 210h4v5h-4zM35 216h4v5h-4zM40 210h4v5h-4zM45 210h4v5h-4zM50 210h4v5h-4zM50 216h4v5h-4zM55 210h4v5h-4zM55 216h4v5h-4zM60 210h4v5h-4zM60 216h4v5h-4zM65 210h4v5h-4zM65 216h4v5h-4zM70 210h4v5h-4zM70 216h4v5h-4zM75 210h4v5h-4zM75 216h4v5h-4zM80 210h4v5h-4zM80 216h4v5h-4zM85 210h4v5h-4zM85 216h4v5h-4zM90 210h4v5h-4zM90 216h4v5h-4zM105 210h4v5h-4zM105 216h4v5h-4zM110 210h4v5h-4zM110 216h4v5h-4zM115 210h4v5h-4zM115 216h4v5h-4zM120 210h4v5h-4zM120 216h4v5h-4zM125 210h4v5h-4zM125 216h4v5h-4zM130 210h4v5h-4zM130 216h4v5h-4zM135 210h4v5h-4zM135 216h4v5h-4zM140 210h4v5h-4zM140 216h4v5h-4zM155 210h4v5h-4zM155 216h4v5h-4zM160 210h4v5h-4zM160 216h4v5h-4zM40 216h4v5h-4zM45 216h4v5h-4zM145 210h4v5h-4zM150 210h4v5h-4zM145 216h4v5h-4zM150 216h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b3 rd-starter__c-light" d="M140 204h4v5h-4zM145 204h4v5h-4zM35 204h4v5h-4zM40 204h4v5h-4zM45 204h4v5h-4zM50 204h4v5h-4zM55 204h4v5h-4zM60 204h4v5h-4zM65 204h4v5h-4zM70 204h4v5h-4zM75 204h4v5h-4zM80 204h4v5h-4zM85 204h4v5h-4zM90 204h4v5h-4zM95 204h4v5h-4zM100 204h4v5h-4zM105 204h4v5h-4zM110 204h4v5h-4zM115 204h4v5h-4zM120 204h4v5h-4zM125 204h4v5h-4zM130 204h4v5h-4zM135 204h4v5h-4zM150 204h4v5h-4zM155 204h4v5h-4zM160 204h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b4 rd-starter__c-light" d="M40 198h4v5h-4zM135 198h4v5h-4zM140 198h4v5h-4zM145 198h4v5h-4zM150 198h4v5h-4zM35 198h4v5h-4zM55 198h4v5h-4zM60 198h4v5h-4zM65 198h4v5h-4zM70 198h4v5h-4zM75 198h4v5h-4zM90 198h4v5h-4zM95 198h4v5h-4zM100 198h4v5h-4zM105 198h4v5h-4zM120 198h4v5h-4zM125 198h4v5h-4zM130 198h4v5h-4zM155 198h4v5h-4zM160 198h4v5h-4zM45 198h4v5h-4zM50 198h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b5 rd-starter__c-light" d="M35 186h4v5h-4zM35 192h4v5h-4zM40 186h4v5h-4zM40 192h4v5h-4zM130 186h4v5h-4zM130 192h4v5h-4zM135 186h4v5h-4zM135 192h4v5h-4zM140 186h4v5h-4zM140 192h4v5h-4zM145 192h4v5h-4zM45 186h4v5h-4zM50 186h4v5h-4zM55 186h4v5h-4zM55 192h4v5h-4zM60 186h4v5h-4zM60 192h4v5h-4zM65 186h4v5h-4zM65 192h4v5h-4zM70 186h4v5h-4zM70 192h4v5h-4zM75 186h4v5h-4zM75 192h4v5h-4zM80 186h4v5h-4zM85 186h4v5h-4zM90 186h4v5h-4zM90 192h4v5h-4zM95 186h4v5h-4zM95 192h4v5h-4zM100 186h4v5h-4zM100 192h4v5h-4zM105 186h4v5h-4zM105 192h4v5h-4zM110 186h4v5h-4zM115 186h4v5h-4zM120 186h4v5h-4zM120 192h4v5h-4zM125 186h4v5h-4zM125 192h4v5h-4zM145 186h4v5h-4zM150 186h4v5h-4zM150 192h4v5h-4zM155 186h4v5h-4zM155 192h4v5h-4zM160 186h4v5h-4zM160 192h4v5h-4zM45 192h4v5h-4zM50 192h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b6 rd-starter__c-light" d="M35 180h4v5h-4zM55 180h4v5h-4zM70 180h4v5h-4zM75 180h4v5h-4zM80 180h4v5h-4zM85 180h4v5h-4zM90 180h4v5h-4zM95 180h4v5h-4zM100 180h4v5h-4zM105 180h4v5h-4zM120 180h4v5h-4zM125 180h4v5h-4zM130 180h4v5h-4zM135 180h4v5h-4zM140 180h4v5h-4zM145 180h4v5h-4zM150 180h4v5h-4zM40 180h4v5h-4zM45 180h4v5h-4zM50 180h4v5h-4zM60 180h4v5h-4zM65 180h4v5h-4zM110 180h4v5h-4zM115 180h4v5h-4zM155 180h4v5h-4zM160 180h4v5h-4z" opacity="0"></path>
+<path class="rd-starter__b7 rd-starter__c-light" d="M35 174h4v5h-4zM40 174h4v5h-4zM45 174h4v5h-4zM50 174h4v5h-4zM55 174h4v5h-4zM60 174h4v5h-4zM70 174h4v5h-4zM75 174h4v5h-4zM80 168h4v5h-4zM80 174h4v5h-4zM85 174h4v5h-4zM90 174h4v5h-4zM95 174h4v5h-4zM100 168h4v5h-4zM100 174h4v5h-4zM105 174h4v5h-4zM110 174h4v5h-4zM115 174h4v5h-4zM120 174h4v5h-4zM125 174h4v5h-4zM130 174h4v5h-4zM135 174h4v5h-4zM140 174h4v5h-4zM145 174h4v5h-4zM150 174h4v5h-4zM155 174h4v5h-4z" opacity="0"></path>
+</g>
+</g>
+<g class="rd-starter__face">
+<path class="rd-starter__eyelids rd-starter__c-caramel" d="M80 192h4v5h-4zM85 192h4v5h-4zM110 192h4v5h-4zM115 192h4v5h-4z"></path>
+<path class="rd-starter__eyes rd-starter__c-ink" d="M80 198h4v5h-4zM85 198h4v5h-4zM110 198h4v5h-4zM115 198h4v5h-4z"></path>
+<path class="rd-starter__mouth rd-starter__c-ink" d="M95 210h4v5h-4zM100 210h4v5h-4zM95 216h4v5h-4zM100 216h4v5h-4z"></path>
+</g>
+</g>
+<g class="rd-starter__sleep-bubble">
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="216"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="216"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="216"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="210"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="210"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="204"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="210"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="216"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="204"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="216"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="204"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="210"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="216"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="210"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="192"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="198"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="204"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="192"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="204"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="192"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="198"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="204"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="198"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="180"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="186"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="192"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="180"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="192"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="180"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="186"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="192"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="186"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="168"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="174"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="180"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="168"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="180"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="168"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="174"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="180"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="174"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="156"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="162"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="168"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="156"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="168"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="156"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="162"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="168"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="162"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="105" y="144"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="150"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="156"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="144"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="156"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="144"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="150"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="156"></rect><rect class="rd-starter__c-light" height="5" width="4" x="110" y="150"></rect>
+</g>
+<g class="rd-starter__sb" opacity="0">
+<rect class="rd-starter__c-bake" height="5" width="4" x="100" y="132"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="120" y="132"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="105" y="120"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="115" y="120"></rect><rect class="rd-starter__c-bake" height="5" width="4" x="110" y="144"></rect>
+</g>
+</g>
+</g>
+<g class="rd-starter__bubbles">
+<g class="rd-starter__trail">
+<rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="228"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="222"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="216"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="210"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="204"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="198"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="192"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="186"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="180"></rect><rect class="rd-starter__c-caramel" height="5" opacity="0" width="4" x="150" y="174"></rect><rect class="rd-starter__c-crust" height="5" opacity="0" width="4" x="150" y="168"></rect><rect class="rd-starter__c-crust" height="5" opacity="0" width="4" x="150" y="162"></rect><rect class="rd-starter__c-crust" height="5" opacity="0" width="4" x="150" y="156"></rect>
+</g>
+</g>
+</svg></div> <div class="rd-levi__text">
+<div class="rd-levi__head">
+<h2 class="rd-title" id="levi-title">Levi</h2>
+<span class="rd-levi__state" id="starter-label">◔ sleepy</span> <a class="rd-link" href="#">open →</a>
+</div>
+<p class="rd-body" id="starter-line">
+  Slow and sleepy.
+<span class="rd-muted">Last fed: saved towards a goal, 11 dec.</span></p> <div aria-live="polite" class="u-visually-hidden" id="starter-live"></div>
+<div class="rd-levi__check" id="starter-checkin">
+<button class="rd-btn" name="day" type="button" value="2026-12-13">[ nothing to log today ]</button>
+<button class="rd-btn rd-btn--link" name="day" type="button" value="2026-12-12">nothing on saturday?</button>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="today-goals-title" class="rd-panel-section rd-today-goals" id="today-goals">
+<div class="rd-section-head">
+<h2 class="rd-section-title" data-snapshot-keep="" id="today-goals-title">Goals</h2>
+<a class="rd-link" href="#">all 4 →</a>
+</div>
+<ul class="rd-today-goals__list">
+<li>
+<a class="rd-today-goals__link" href="#">
+<span class="rd-goal-tag" data-goal-color="teal"><span aria-hidden="true" class="rd-goal-tag__cell"></span>Emergency fund</span>
+<span aria-label="72 percent saved" class="rd-gbar rd-gbar--sm" role="img"><span class="rd-gbar__fill">███████</span><span class="rd-gbar__rest">░░░</span></span>
+<span class="rd-today-goals__pct">72%</span>
+<span class="rd-today-goals__status">→ jan 2027</span>
+</a>
+</li>
+<li>
+<a class="rd-today-goals__link" href="#">
+<span class="rd-goal-tag" data-goal-color="teal"><span aria-hidden="true" class="rd-goal-tag__cell"></span>Vacation</span>
+<span aria-label="116 percent saved, target reached" class="rd-gbar rd-gbar--sm" role="img"><span class="rd-gbar__fill">██████████</span></span>
+<span class="rd-today-goals__pct">116%</span>
+<span class="rd-today-goals__status rd-now">✓ reached</span>
+</a>
+</li>
+<li>
+<a class="rd-today-goals__link" href="#">
+<span class="rd-goal-tag" data-goal-color="purple"><span aria-hidden="true" class="rd-goal-tag__cell"></span>100k net worth</span>
+<span aria-label="34 percent saved" class="rd-gbar rd-gbar--sm" role="img"><span class="rd-gbar__fill">███</span><span class="rd-gbar__rest">░░░░░░░</span></span>
+<span class="rd-today-goals__pct">34%</span>
+<span class="rd-today-goals__status">◐ behind</span>
+</a>
+</li>
+</ul>
+</section>
+</div>
+<section aria-labelledby="upcoming-title" class="rd-panel-section rd-upcoming" data-skeleton-busy="" id="upcoming">
+<div class="rd-section-head">
+<div class="rd-section-head__start">
+<h2 class="rd-section-title" data-snapshot-keep="" id="upcoming-title">Upcoming</h2>
+<div aria-label="Upcoming range" class="rd-segmented" role="group">
+<button aria-pressed="false" class="rd-segmented__option" data-skeleton="#upcoming-list" type="button">7 days</button>
+<button aria-pressed="true" class="rd-segmented__option" data-skeleton="#upcoming-list" type="button">30 days</button>
+<button aria-pressed="false" class="rd-segmented__option" data-skeleton="#upcoming-list" type="button">all</button>
+</div>
+</div>
+<form action="#" class="rd-upcoming__promote-all" method="post">
+<input name="_csrf_token" type="hidden" value="demo"/>
+<button class="rd-btn" name="promote_all" type="submit" value="due">promote all due</button>
+</form>
+</div>
+<div id="upcoming-root"><div class="rd-upcoming__body" id="upcoming-list">
+<span data-color-rules='[data-color="c-b611e4"]{--cat:#b611e4;--cat-edge:#b611e4}[data-color="c-dbb700"]{--cat:#dbb700;--cat-edge:#a98d00}[data-color="c-00b7db"]{--cat:#00b7db;--cat-edge:#009dbc}[data-color="c-3f16d4"]{--cat:#3f16d4;--cat-edge:#3f16d4}' hidden=""></span>
+<h3 class="rd-upcoming__group rd-caption">▲ OVERDUE · 23</h3>
+<ul class="rd-upcoming__list">
+<li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-21">
+<span class="rd-upcoming__date">01 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 42 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−277.94 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-21" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-21" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −277.94 PLN</p>
+<p class="rd-menu__sub">01 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-21" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-23">
+<span class="rd-upcoming__date">01 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 42 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−11.31 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-23" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-23" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −11.31 PLN</p>
+<p class="rd-menu__sub">01 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-23" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-17">
+<span class="rd-upcoming__date">05 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 38 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−23.29 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-17" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-17" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −23.29 PLN</p>
+<p class="rd-menu__sub">05 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-17" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-11">
+<span class="rd-upcoming__date">07 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 36 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−522.18 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-11" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-11" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −522.18 PLN</p>
+<p class="rd-menu__sub">07 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-11" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-10">
+<span class="rd-upcoming__date">07 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 36 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−2,296.87 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-10" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-10" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −2,296.87 PLN</p>
+<p class="rd-menu__sub">07 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-10" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-32">
+<span class="rd-upcoming__date">07 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Bank Fees #18</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 36 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-00b7db">Bank Fees #18</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−15.56 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-32" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-32" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Bank Fees #18 · −15.56 PLN</p>
+<p class="rd-menu__sub">07 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-32" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-27">
+<span class="rd-upcoming__date">07 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">VAT Refund</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 36 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">VAT Refund</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">+3,729.21 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-27" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-27" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">VAT Refund · +3,729.21 PLN</p>
+<p class="rd-menu__sub">07 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-27" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-28">
+<span class="rd-upcoming__date">07 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Salary</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 36 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Salary</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">+16,213.97 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-28" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-28" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Salary · +16,213.97 PLN</p>
+<p class="rd-menu__sub">07 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">remove override</a>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-28" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-24">
+<span class="rd-upcoming__date">09 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 34 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−71.96 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-24" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-24" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −71.96 PLN</p>
+<p class="rd-menu__sub">09 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-24" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-5">
+<span class="rd-upcoming__date">10 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Side Income</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 33 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Side Income</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">+764.75 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-5" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-5" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Side Income · +764.75 PLN</p>
+<p class="rd-menu__sub">10 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-5" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-16">
+<span class="rd-upcoming__date">10 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Other</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 33 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Other</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−40.38 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-16" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-16" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Other · −40.38 PLN</p>
+<p class="rd-menu__sub">10 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-16" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-7">
+<span class="rd-upcoming__date">12 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Taxes</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 31 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-3f16d4">Taxes</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−1,945.68 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-7" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-7" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Taxes · −1,945.68 PLN</p>
+<p class="rd-menu__sub">12 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-7" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-8">
+<span class="rd-upcoming__date">12 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Taxes</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 31 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-3f16d4">Taxes</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−1,836.93 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-8" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-8" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Taxes · −1,836.93 PLN</p>
+<p class="rd-menu__sub">12 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-8" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-18">
+<span class="rd-upcoming__date">12 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 31 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−26.93 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-18" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-18" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −26.93 PLN</p>
+<p class="rd-menu__sub">12 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-18" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-33">
+<span class="rd-upcoming__date">12 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Transit</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 31 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Transit</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">12,415.80 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-33" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-33" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Transit · 12,415.80 PLN</p>
+<p class="rd-menu__sub">12 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-33" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-31">
+<span class="rd-upcoming__date">12 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Taxes</span>
+<span class="rd-upcoming__account">· Checking EUR</span><span class="rd-upcoming__flag">▲ overdue 31 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-3f16d4">Taxes</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−3,729.21 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-31" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-31" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Taxes · −3,729.21 PLN</p>
+<p class="rd-menu__sub">12 NOV · Checking EUR</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-31" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-3">
+<span class="rd-upcoming__date">15 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Transit</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 28 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Transit</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">71.10 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-3" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-3" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Transit · 71.10 PLN</p>
+<p class="rd-menu__sub">15 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-3" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-12">
+<span class="rd-upcoming__date">15 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 28 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−113.73 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-12" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-12" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −113.73 PLN</p>
+<p class="rd-menu__sub">15 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-12" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-14">
+<span class="rd-upcoming__date">15 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 28 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−2,126.39 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-14" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-14" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −2,126.39 PLN</p>
+<p class="rd-menu__sub">15 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-14" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-13">
+<span class="rd-upcoming__date">18 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Checking</span><span class="rd-upcoming__flag">▲ overdue 25 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−68.96 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-13" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-13" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −68.96 PLN</p>
+<p class="rd-menu__sub">18 NOV · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-13" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-19">
+<span class="rd-upcoming__date">19 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 24 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−11.05 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-19" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-19" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −11.05 PLN</p>
+<p class="rd-menu__sub">19 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-19" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-20">
+<span class="rd-upcoming__date">19 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Fixed Costs</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 24 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-b611e4">Fixed Costs</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−63.41 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-20" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-20" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Fixed Costs · −63.41 PLN</p>
+<p class="rd-menu__sub">19 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-20" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li><li class="rd-upcoming__row rd-upcoming__row--overdue" data-status="overdue" id="upcoming-recurring-22">
+<span class="rd-upcoming__date">24 NOV</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Subscriptions</span>
+<span class="rd-upcoming__account">· Credit Card</span><span class="rd-upcoming__flag">▲ overdue 19 days</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip" data-color="c-dbb700">Subscriptions</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−15.30 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-recurring-22" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-recurring-22" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Subscriptions · −15.30 PLN</p>
+<p class="rd-menu__sub">24 NOV · Credit Card</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-recurring-22" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li> </ul>
+<h3 class="rd-upcoming__group rd-caption">NEXT 30 DAYS</h3>
+<ul class="rd-upcoming__list">
+<li class="rd-upcoming__row" data-status="upcoming" id="upcoming-planned-1">
+<span class="rd-upcoming__date">15 DEC</span>
+<span class="rd-upcoming__main"><span class="rd-upcoming__name">Car</span>
+<span class="rd-upcoming__account">· Checking</span> </span>
+<span class="rd-upcoming__cat">
+<span class="rd-chip">Car</span>
+</span>
+<span class="rd-upcoming__amount"><span class="rd-amount">−2,239.80 <span class="rd-amount__cur">PLN</span></span></span>
+<div class="rd-upcoming__actions">
+<a class="rd-btn" href="#">promote</a>
+<button aria-haspopup="menu" aria-label="Row menu" class="rd-btn rd-btn--icon" data-js="row-menu" popovertarget="menu-upcoming-planned-1" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-more"></use>
+</svg>
+</button>
+<div aria-label="Row actions" class="rd-menu" id="menu-upcoming-planned-1" popover="" role="menu">
+<span aria-hidden="true" class="rd-menu__grabber"></span>
+<div class="rd-menu__head" role="none">
+<p class="rd-menu__title">Car · −2,239.80 PLN</p>
+<p class="rd-menu__sub">15 DEC · Checking</p>
+</div>
+<button class="rd-menu__item" role="menuitem" type="button">skip</button>
+<a class="rd-menu__item" href="#" role="menuitem">override</a>
+<button class="rd-menu__item rd-menu__cancel" popovertarget="menu-upcoming-planned-1" popovertargetaction="hide" role="menuitem" type="button">cancel</button>
+</div>
+</div>
+</li> </ul>
+</div></div>
+</section>
+</main>
+</div>
+<nav aria-label="Main, phone" class="rd-tabbar" data-handoff-inert="covered by the open dialog">
+<a aria-current="page" class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/today.html">today</a>
+<a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/ledger/actual.html">ledger</a>
+<a aria-label="New entry" class="rd-tabbar__new" href="../../../rising-dough-frontend/pages/overlays/new-entry--happened.html">+</a>
+<a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/plan/budget.html">plan</a>
+<a class="rd-tabbar__link" href="../../../rising-dough-frontend/pages/accounts.html">accounts</a>
+</nav>
+<div data-wn-overlay="" id="modal-root"><div class="wn-scrim" data-wn-close=""></div><div class="wn-sheet"><div aria-labelledby="wn-title" aria-modal="true" class="rd-dialog" role="dialog"><header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="wn-title">what's new</h2><a aria-label="Close" class="rd-dialog__close" data-wn-close="" href="menu.html"><svg aria-hidden="true" class="rd-icon" focusable="false"><use href="#icon-close"></use></svg></a></div></header><div class="rd-dialog__body"><div class="wn-list"><section aria-labelledby="wn-v3100" class="wn-release"><h3 class="wn-release__head rd-caption" id="wn-v3100">3.10.0 <span class="wn-latest">· NEW</span></h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">Tours on every page</p><p class="wn-note__body rd-body">Open ⋮ and pick 'tour this page' to see what each part of a page does.</p><a class="rd-btn wn-note__tour" data-handoff-inert="the tour is delivered by the guide package" href="#">show me →</a></li><li class="wn-note"><p class="wn-note__title">Invite your household</p><p class="wn-note__body rd-body">Admins can invite people to share accounts from settings.</p></li></ul></section></div><div class="rd-dialog__actions"><a class="rd-btn rd-btn--lg rd-btn--primary" data-wn-close="" href="menu.html">[ got it ]</a></div></div></div></div></div>
+<div id="drawer-root"></div>
+<div aria-live="polite" class="rd-toast-root" id="toast-root"></div>
+<dialog aria-labelledby="shortcuts-title" class="rd-dialog" data-js="shortcuts" id="shortcuts">
+<header class="rd-dialog__band rd-dialog__band--slim">
+<div class="rd-dialog__band-head">
+<h2 class="rd-dialog__title" id="shortcuts-title">keyboard shortcuts</h2>
+<button aria-label="Close" class="rd-dialog__close" data-js="dialog-close" type="button">
+<svg aria-hidden="true" class="rd-icon" focusable="false">
+<use href="#icon-close"></use>
+</svg>
+</button>
+</div>
+</header>
+<div class="rd-dialog__body">
+<dl class="rd-keys">
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">g</kbd><kbd class="rd-key">t</kbd></dt>
+<dd>
+          Go to Today
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">g</kbd><kbd class="rd-key">l</kbd></dt>
+<dd>
+          Go to Ledger
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">g</kbd><kbd class="rd-key">p</kbd></dt>
+<dd>
+          Go to Plan
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">g</kbd><kbd class="rd-key">a</kbd></dt>
+<dd>
+          Go to Accounts
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">g</kbd><kbd class="rd-key">s</kbd></dt>
+<dd>
+          Open Settings
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">n</kbd></dt>
+<dd>
+          New entry
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">f</kbd></dt>
+<dd>
+          Send feedback
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">/</kbd></dt>
+<dd>
+          Focus the page’s search or filter
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">[</kbd><kbd class="rd-key">]</kbd></dt>
+<dd>
+          Cycle ledger tabs
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">?</kbd></dt>
+<dd>
+          Open this cheatsheet
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">⌘ K / Ctrl K</kbd></dt>
+<dd>
+          Open command palette
+        </dd>
+</div>
+<div class="rd-keys__row">
+<dt><kbd class="rd-key">Esc</kbd></dt>
+<dd>
+          Close the topmost overlay
+        </dd>
+</div>
+</dl>
+</div>
+</dialog> 
+
+
+
+
+</div>
+</body>
+</html>

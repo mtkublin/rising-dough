@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Components · Rising Dough</title>
+<link rel="icon" href="../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../rising-dough-frontend/static/css/tokens.css">
+<link rel="stylesheet" href="static/css/tokens.css">
+<link rel="stylesheet" href="static/css/app.css">
+<link rel="stylesheet" href="static/css/app-tokens.css">
+<link rel="stylesheet" href="static/css/app-overrides.css">
+<link rel="stylesheet" href="static/css/whats-new.css">
+<script src="../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../rising-dough-frontend/static/js/dialog.js"></script>
+<script defer src="../rising-dough-frontend/static/js/shortcuts.js"></script>
+</head>
+<body class="rd-app rd-app--bare">
+<!-- icon sprite: inline copy of the base static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false" style="display:none">
+  <!-- Rising Dough icon sprite. 24×24 grid, strokes use currentColor (fill icons noted). -->
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<main class="wn-doc" id="main">
+<section class="rd-hero rd-hero--band" aria-labelledby="ix-title"><div class="rd-hero__body"><h1 class="rd-hero__title" id="ix-title">Components · What's new 3.10.0</h1>
+<p class="rd-hero__note rd-hero__note--band">The pieces this release adds, as static samples. The phone layouts (the entry stacking under its text, the bottom sheet) follow the viewport: open the pages for them. Everything else on the pages is the shipped Today page and the 3.8.1 header.</p></div></section>
+<div class="rd-panel rd-panel--stack">
+<div class="wn-doc__themes"><span class="rd-caption">THEME FOR ALL PAGES (saved in this browser)</span><a class="rd-btn rd-btn--sm" href="?theme=system">system</a><a class="rd-btn rd-btn--sm" href="?theme=light">light</a><a class="rd-btn rd-btn--sm" href="?theme=dark">dark</a></div>
+<p class="rd-body"><a class="rd-link" href="index.html">index.html</a></p>
+
+<section class="rd-stack" aria-labelledby="c-banner"><h2 class="rd-card__title" id="c-banner">What's new banner</h2>
+<p class="rd-body rd-muted">The app's existing flash, <code>div.rd-flash.wn-banner[role=status]</code> inside <code>#flash-region</code>: <code>● text</code>, <code>a.rd-flash__action</code> and <code>rd-btn rd-btn--icon rd-flash__close</code> (aria-label Dismiss, sprite icon-close). Same look as the success flash; no new token. From 768 px: N changes with the number that have a tour; one change; no tour. Below 768 px always the short form and <code>see</code>.</p>
+<div class="wn-doc__sample" data-handoff-inert="specimen">
+<div class="rd-flash wn-banner" role="status"><span>● 4 changes since you last looked, 2 with a tour.</span><a class="rd-flash__action" href="pages/today/dialog.html">see what's new</a><a class="rd-btn rd-btn--icon rd-flash__close" href="pages/today/menu.html" aria-label="Dismiss"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></a></div>
+<div class="rd-flash wn-banner" role="status"><span>● 3 changes since you last looked.</span><a class="rd-flash__action" href="pages/today/dialog.html">see what's new</a><a class="rd-btn rd-btn--icon rd-flash__close" href="pages/today/menu.html" aria-label="Dismiss"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></a></div>
+<div class="rd-flash wn-banner" role="status"><span>● 1 change since you last looked.</span><a class="rd-flash__action" href="pages/today/dialog.html">see what's new</a><a class="rd-btn rd-btn--icon rd-flash__close" href="pages/today/menu.html" aria-label="Dismiss"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></a></div>
+<div class="rd-flash wn-banner" role="status"><span>● 4 changes since you last looked.</span><a class="rd-flash__action" href="pages/today/dialog.html">see</a><a class="rd-btn rd-btn--icon rd-flash__close" href="pages/today/menu.html" aria-label="Dismiss"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></a></div>
+</div></section>
+
+<section class="rd-stack" aria-labelledby="c-list"><h2 class="rd-card__title" id="c-list">Notes list</h2>
+<p class="rd-body rd-muted"><code>.wn-list</code> of <code>section.wn-release</code>: heading <code>h3.wn-release__head.rd-caption</code> with the version, a pending release adds <code>span.wn-latest</code> <code>· NEW</code> (<code>color-now</code>). <code>ul.wn-notes</code> of <code>li.wn-note</code>: <code>p.wn-note__title</code> (heading size, medium), <code>p.wn-note__body.rd-body</code> (muted) and an optional <code>a.rd-btn.wn-note__tour</code> <code>show me →</code>, right of the text from 768 px and under it below. Rows are divided by a <code>color-rule</code> hairline. <code>.wn-list--scroll</code> caps the list at 32rem with its own scroll from 768 px.</p>
+<div class="wn-doc__sample" data-handoff-inert="specimen">
+<div class="wn-list"><section class="wn-release" aria-labelledby="cx-v3100n"><h3 class="wn-release__head rd-caption" id="cx-v3100n">3.10.0 <span class="wn-latest">· NEW</span></h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">Tours on every page</p><p class="wn-note__body rd-body">Open ⋮ and pick 'tour this page' to see what each part of a page does.</p><a class="rd-btn wn-note__tour" href="#" data-handoff-inert="specimen">show me →</a></li><li class="wn-note"><p class="wn-note__title">What's new</p><p class="wn-note__body rd-body">After an update a line under the header says what changed. It is also in ⋮ any time.</p></li></ul></section><section class="wn-release" aria-labelledby="cx-v390"><h3 class="wn-release__head rd-caption" id="cx-v390">3.9.0</h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">The guide</p><p class="wn-note__body rd-body">Twelve short steps to set up with your own money. Take it from ⋮ any time.</p><a class="rd-btn wn-note__tour" href="#" data-handoff-inert="specimen">show me →</a></li></ul></section></div>
+<div class="wn-list"><section class="wn-release" aria-labelledby="cx-v390"><h3 class="wn-release__head rd-caption" id="cx-v390">3.9.0</h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">The guide</p><p class="wn-note__body rd-body">Twelve short steps to set up with your own money. Take it from ⋮ any time.</p><a class="rd-btn wn-note__tour" href="#" data-handoff-inert="specimen">show me →</a></li></ul></section></div>
+</div></section>
+
+<section class="rd-stack" aria-labelledby="c-dialog"><h2 class="rd-card__title" id="c-dialog">Release-notes dialog</h2>
+<p class="rd-body rd-muted">The shared dialog shell: <code>rd-dialog rd-dialog--md</code>, slim band (title <code>what's new</code>, <code>rd-dialog__close</code>), body with the notes list and <code>rd-dialog__actions</code> with <code>[ got it ]</code> (<code>rd-btn--lg rd-btn--primary</code>). Below 768 px it is the bottom-sheet form of the same dialog.</p>
+<div class="wn-doc__sample" data-handoff-inert="specimen">
+<div class="rd-dialog rd-dialog--md" role="dialog" aria-labelledby="cx-title"><header class="rd-dialog__band rd-dialog__band--slim"><div class="rd-dialog__band-head"><h2 class="rd-dialog__title" id="cx-title">what's new</h2><span class="rd-dialog__close"><svg class="rd-icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></span></div></header><div class="rd-dialog__body"><div class="wn-list"><section class="wn-release" aria-labelledby="cx-v3100n"><h3 class="wn-release__head rd-caption" id="cx-v3100n">3.10.0 <span class="wn-latest">· NEW</span></h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">Tours on every page</p><p class="wn-note__body rd-body">Open ⋮ and pick 'tour this page' to see what each part of a page does.</p><a class="rd-btn wn-note__tour" href="#" data-handoff-inert="specimen">show me →</a></li><li class="wn-note"><p class="wn-note__title">What's new</p><p class="wn-note__body rd-body">After an update a line under the header says what changed. It is also in ⋮ any time.</p></li></ul></section><section class="wn-release" aria-labelledby="cx-v390"><h3 class="wn-release__head rd-caption" id="cx-v390">3.9.0</h3><ul class="wn-notes"><li class="wn-note"><p class="wn-note__title">The guide</p><p class="wn-note__body rd-body">Twelve short steps to set up with your own money. Take it from ⋮ any time.</p><a class="rd-btn wn-note__tour" href="#" data-handoff-inert="specimen">show me →</a></li></ul></section></div><div class="rd-dialog__actions"><span class="rd-btn rd-btn--lg rd-btn--primary">[ got it ]</span></div></div></div>
+</div></section>
+
+<section class="rd-stack" aria-labelledby="c-row"><h2 class="rd-card__title" id="c-row">⋮ menu row</h2>
+<p class="rd-body rd-muted"><code>a.rd-menu__item.wn-menu-row</code>, first in <code>.rd-help__menu</code> and in the phone <code>.rd-menu--sheet</code>: label <code>what's new</code>, right side <code>span.rd-caption.wn-menu-row__ver</code> with the running version (muted). The rest of the 3.8.1 menu is unchanged.</p>
+<div class="wn-doc__sample" data-handoff-inert="specimen">
+<div class="rd-help__menu" role="menu" aria-label="Menu">
+<a class="rd-menu__item wn-menu-row" href="#" role="menuitem"><span>what's new</span><span class="rd-caption wn-menu-row__ver">3.10.0</span></a>
+<button type="button" class="rd-menu__item" role="menuitem"><span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd></button>
+<a class="rd-menu__item" role="menuitem" href="#"><span>send feedback</span><kbd class="rd-kbd">f</kbd></a>
+<a class="rd-menu__item" role="menuitem" href="#"><span>your reports</span></a>
+<hr class="rd-menu__sep">
+<a class="rd-menu__item" role="menuitem" href="#"><span>settings</span><kbd class="rd-kbd">g s</kbd></a>
+<button type="button" class="rd-menu__item" role="menuitem"><span>sign out</span></button>
+</div>
+<div class="rd-menu--sheet" role="menu" aria-label="Menu (phone sheet)">
+<a class="rd-menu__item wn-menu-row" href="#" role="menuitem"><span>what's new</span><span class="rd-caption wn-menu-row__ver">3.10.0</span></a>
+<button type="button" class="rd-menu__item" role="menuitem"><span>keyboard shortcuts</span></button>
+</div>
+</div></section>
+</div>
+</main>
+</body>
+</html>
