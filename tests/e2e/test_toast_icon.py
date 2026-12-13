@@ -165,7 +165,12 @@ def test_wrapped_plain_toast_at_375_keeps_its_text_clear_of_the_corner(
     expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(1)
     boxes = page.evaluate(_BOXES)
     toast, text = boxes["toast"], boxes["text"]
-    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= 16
+    end_padding = page.evaluate(
+        "() => parseFloat(getComputedStyle("
+        "document.querySelector('.rd-toast__text')).paddingInlineEnd)"
+    )
+    content_right = text["x"] + text["width"] - end_padding  # the border box includes the padding
+    assert toast["x"] + toast["width"] - content_right >= 16
     assert text["x"] - toast["x"] <= 24
 
 
