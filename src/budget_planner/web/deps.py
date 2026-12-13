@@ -185,9 +185,7 @@ def header_badge(request: Request, known: tuple[StarterOverview | None] | None =
     settings = get_settings_dep(request)
     conn = get_connection(settings)
     try:
-        return starter_svc.read_badge(
-            starter_svc.overview(conn, user.id, clock.utc_now(), settings)
-        )
+        return starter_svc.badge_state(conn, user.id, clock.utc_now(), settings)
     finally:
         conn.close()
 
