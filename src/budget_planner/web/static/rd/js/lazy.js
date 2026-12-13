@@ -1,19 +1,29 @@
 /*
- * Lazy modules (T-MT86, requirements 10.2): the modules a page needs only on first use load here,
- * once, with this file's ?v= query so a release never reuses a cached copy.
+ * Lazy modules (T-MT86, requirements 10.2): the modules a page needs only on first use stay out of the
+ * first-paint scripts. They are fetched when the browser is idle after `load` (so a dialog works at its
+ * first tap) and, as the fallback, on first use. Each loads once, with this file's ?v= query so a release
+ * never reuses a cached copy; a failed import is retried on the next use.
  *
- * - feedback.js    when #feedback is opened (the help menu, the settings link or any showModal());
- *                  until it has wired the form, Enter must not post the dialog natively.
- * - combobox.js    when a category picker ([data-js="combobox"]) is on the page or arrives by a swap.
- * - formula.js     when a formula amount ([data-js="formula"]) is on the page or arrives by a swap.
+ * - feedback.js    on idle, or when #feedback opens (help menu, settings link, any showModal()). Until it
+ *                  has wired the form, send shows its pending state and Enter does not post natively.
+ * - combobox.js    on idle, or when a category picker ([data-js="combobox"]) is on the page or arrives by a swap.
+ * - formula.js     on idle, or when a formula amount ([data-js="formula"]) is on the page or arrives by a swap.
  */
 const VERSION = new URL(import.meta.url).search;
-const loaded = new Set();
+const LAZY = ['combobox.js', 'formula.js', 'feedback.js'];
+const loaded = new Map(); // name -> the import promise (in flight or done); dropped when it fails
 
 function load(name) {
-  if (loaded.has(name)) return;
-  loaded.add(name);
-  import(`./${name}${VERSION}`).catch(() => loaded.delete(name));
+  if (!loaded.has(name)) {
+    loaded.set(
+      name,
+      import(`./${name}${VERSION}`).catch((error) => {
+        loaded.delete(name);
+        throw error;
+      }),
+    );
+  }
+  return loaded.get(name);
 }
 
 const ON_PAGE = [
@@ -23,7 +33,9 @@ const ON_PAGE = [
 
 function scan(root) {
   for (const [selector, name] of ON_PAGE) {
-    if (!loaded.has(name) && (root.matches?.(selector) || root.querySelector?.(selector))) load(name);
+    if (!loaded.has(name) && (root.matches?.(selector) || root.querySelector?.(selector))) {
+      load(name).catch(() => {});
+    }
   }
 }
 
@@ -31,18 +43,50 @@ scan(document);
 document.addEventListener('htmx:load', (event) => scan(event.target));
 
 const dialog = document.getElementById('feedback');
-if (dialog) {
-  const form = dialog.querySelector('form');
-  const hold = (e) => e.preventDefault(); // no native post while feedback.js is not wired
-  const watch = new MutationObserver(() => {
-    if (!dialog.open) return;
-    watch.disconnect();
+const form = dialog?.querySelector('form') ?? null;
+const sendBtn = form?.querySelector('[data-js="fb-send"]') ?? null;
+const hold = (e) => e.preventDefault(); // no native post while feedback.js is not wired
+
+function pending(on) {
+  if (on) {
     form?.addEventListener('submit', hold);
-    import(`./feedback.js${VERSION}`).catch(() => {
-      // the module failed to load: the form posts natively (it has a real action) and the next open retries
-      form?.removeEventListener('submit', hold);
-      watch.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    });
-  });
-  watch.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    sendBtn?.setAttribute('aria-disabled', 'true');
+    sendBtn?.setAttribute('aria-busy', 'true');
+  } else {
+    form?.removeEventListener('submit', hold);
+    sendBtn?.removeAttribute('aria-disabled');
+    sendBtn?.removeAttribute('aria-busy');
+  }
 }
+
+let feedbackReady = false;
+
+function openFeedbackModule() {
+  if (feedbackReady) return;
+  pending(true);
+  // on failure the form posts natively (it has a real action) and the next open retries
+  load('feedback.js').then(
+    () => {
+      feedbackReady = true;
+      pending(false);
+    },
+    () => pending(false),
+  );
+}
+
+if (dialog) {
+  new MutationObserver(() => {
+    if (dialog.open) openFeedbackModule();
+  }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+}
+
+// after first paint: the dialogs' modules are ready before anyone opens one
+function prefetch() {
+  for (const name of LAZY) load(name).catch(() => {});
+}
+function whenIdle() {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 3000 });
+  else setTimeout(prefetch, 1000);
+}
+if (document.readyState === 'complete') whenIdle();
+else window.addEventListener('load', whenIdle, { once: true });

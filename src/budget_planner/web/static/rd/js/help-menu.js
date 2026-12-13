@@ -56,6 +56,7 @@
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();
       if (event.target.closest('[data-js="feedback-open"]')) {
+        event.preventDefault(); // the settings link is href="#feedback": focus goes to the title, not the dialog
         // feedback.js opens it with the focus on the title; a bare showModal() is the fallback
         const feedback = document.getElementById('feedback');
         if (window.RD && window.RD.feedback) window.RD.feedback.open();
