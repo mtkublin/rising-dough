@@ -112,6 +112,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0185 | [Project Dashboard on Pages](0185-project-dashboard-on-pages.md) (Proposed) |
 | 0186 | [Project Licence: Source-Available, Custom Text Based on PolyForm Strict 1.0.0](0186-project-licence.md) (Proposed; relates to ADR-0156, ADR-0130) |
 | 0187 | [No-Stop Goal Runs: Precedence Rule, Fact-Based Stop Hook, Prework Entry Gate](0187-no-stop-goal-runs.md) (amends ADR-0150 §4, ADR-0178, ADR-0175 §2, ADR-0179; relates to ADR-0066, ADR-0099) |
+| NNNN | [What's New: Release Notes in the Repo, a Per-User Seen Version, Tours Checked Into the Notes](NNNN-whats-new-release-notes.md) (relates to ADR-0109, ADR-0177, ADR-0021, ADR-0022, ADR-0160) |
 
 ## Historical
 

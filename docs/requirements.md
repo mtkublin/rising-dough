@@ -838,3 +838,32 @@ A signed-in user sends a bug report or a feature request from any page and sees 
 ### Non-goals
 
 - Screenshots; an admin inbox in the app; storing reports, snapshots or a retry queue on the host; editing, deleting or commenting on a sent report from the app; severity; a contact e-mail; a link to Levi; GitHub Projects or parent containers for reports; data-protection encryption work (nothing to encrypt).
+
+## 18. What's new (added 2026-12-13)
+
+> Plan: `plan:notifications` ([#385](https://github.com/mtkublin/rising-dough/issues/385)), milestone 3.10.0, after the user guide (3.9.0, [#225](https://github.com/mtkublin/rising-dough/issues/225)). ADR: [what's-new release notes](adr/NNNN-whats-new-release-notes.md) (T-WN02). Design: spec `docs/design/specs/whats-new.md` (T-WN03).
+
+After an upgrade, each signed-in user sees a short what's-new dialog once, with the notes of every release they have not seen. When a release adds or changes a page tour of the user guide, the dialog offers that tour, so a new feature can be seen in place instead of only read about.
+
+### Scope
+
+- **W1.1 Who and when.** Every signed-in user, on their first full-page load after the app runs a version they have not seen and that has notes. It is a dialog over the page, never a page of its own. An HTMX swap never opens it.
+- **W1.2 Several versions.** A user who missed several versions with notes sees all of them in one dialog, newest first. Versions above the running one are never shown.
+- **W1.3 New users.** A user created on version X (setup page, invite, admin add) starts with X as seen: they never see notes for X or older.
+- **W1.4 Seen.** `got it`, `✕`, Esc and `show me` each mark every version shown as seen (the running version is stored). There is no per-entry dismiss. The dialog does not come back for those versions.
+- **W1.5 Notes.** Notes are short user-facing entries per version (title and a plain-text body of at most 200 characters), written in the feature PR in `src/budget_planner/release_notes.toml`, which ships in the image; the GitHub release body is not used. A minor release (`X.Y.0`) must have an entry. A patch shows the dialog only when it has one; a patch without notes stays silent.
+- **W1.6 Tours.** An entry may name one or more page tours of the user guide's tour catalogue. The dialog then shows `show me` on that entry, which marks the notes seen and opens the tour on its page (`/guide/tour`). A tour the user cannot open (an admin-only page for a member, a starter tour while Levi is hidden) is not offered; the entry still shows.
+- **W1.7 Every new tour is announced.** A new UI-facing page, tab, view or overlay ships with its tour (guide impact rules, #600, #601). Every tour added or changed in a release is named by that release's notes. A PR check fails a PR that adds or changes a tour without an entry for the next release naming it, and the release check fails a release whose notes miss one (ADR, T-WN02).
+- **W1.8 Coexistence.** The dialog never opens on top of Meet Levi or the guide welcome: on that page load those show, and what's new waits for the next full-page load. The guide's re-offer notice on Today is unchanged and independent.
+- **W1.9 Builds without a release version.** When the app version is not a release tag (`dev` locally, `sha-*` builds from `main`), the dialog is never shown and nothing is written.
+
+### Non-functional
+
+- WCAG 2.1 AA: focus moves into the dialog and stays there, Esc closes it (counts as `got it`), focus returns to the page; touch targets 44 px on a phone.
+- Motion transform and opacity only; reduced motion shows it instantly.
+- Seen state is per user, user-scoped and audited like any other row; a second user's state is never read or written.
+- New design goes through the design gate (§16).
+
+### Non-goals
+
+- Reading old notes again later (the notification centre, #386); email or push announcements; per-entry dismiss; notes in more than one language before the Polish interface milestone; telemetry of who opened which tour.
