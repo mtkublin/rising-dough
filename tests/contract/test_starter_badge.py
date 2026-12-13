@@ -32,6 +32,12 @@ from tests.ui_map import _html, starter as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
+LINK = {
+    "action_url": "/starter",
+    "action_label": "milestones",
+    "action_target": "#modal-root",
+}
+TOAST_BALANCED = "Balanced. First reconciliation, Levi's fed."
 TOAST_FIRST_ACCOUNT = "Jar on the counter. First account, Levi's fed."
 
 
@@ -114,12 +120,46 @@ def test_new_milestone_toasts_once_and_stamps_announced_at(
     assert _announced(db) == {}
     _add_account(db)
     first = client.get("/starter/badge", headers=HX)
-    assert _triggers(first) == {"toast": {"variant": "success", "message": TOAST_FIRST_ACCOUNT}}
+    assert _triggers(first) == {
+        "toast": {"variant": "success", "message": TOAST_FIRST_ACCOUNT, **LINK}
+    }
     assert _html.count(first.text, ui.toast) == 0  # no oob markup: app-toast.js builds and arms it
     assert _announced(db) == {"first_account": True}
     second = client.get("/starter/badge", headers=HX)
     assert _triggers(second) == {}
     assert _announced(db) == {"first_account": True}
+
+
+@covers("GET /starter/badge", "POST /accounts/{account_id}/reconcile")
+def test_first_reconciliation_toasts_once_and_a_second_does_not(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch
+    acct = accounts_repo.create(db, 1, NewAccount(name="Cash", currency="PLN", opening_balance=0))
+    db.commit()
+    client.get("/starter/badge", headers=HX)  # announces the account milestone
+    assert client.post(
+        f"/accounts/{acct.id}/reconcile", data={"actual_balance": "10.00"}
+    ).is_success
+    first = client.get("/starter/badge", headers=HX)
+    assert _triggers(first) == {"toast": {"variant": "success", "message": TOAST_BALANCED, **LINK}}
+    assert _announced(db)["first_reconciliation"] is True
+    assert client.post(
+        f"/accounts/{acct.id}/reconcile", data={"actual_balance": "20.00"}
+    ).is_success
+    assert _triggers(client.get("/starter/badge", headers=HX)) == {}
+
+
+@covers("GET /starter/badge", "POST /starter/checkins")
+def test_routine_check_in_feeds_the_badge_without_a_toast(
+    client: TestClient, _migrated: Settings
+) -> None:
+    client.get("/starter/badge", headers=HX)
+    day = clock.today_local(_migrated).isoformat()
+    assert client.post("/starter/checkins", data={"day": day}, headers=HX).is_success
+    r = client.get("/starter/badge", headers=HX)
+    assert _span(r.text).has_attr("data-fed")
+    assert "toast" not in _triggers(r)
 
 
 @covers("GET /starter/badge", "GET /starter")

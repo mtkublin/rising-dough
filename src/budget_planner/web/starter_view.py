@@ -158,6 +158,10 @@ class DrawerPage:
     achievements_caption: str
 
 
+DRAWER_URL: Final = "/starter"
+TOAST_ACTION: Final = "milestones"  # the toast's link to the drawer (COPY-DECK, milestone toast)
+
+
 def milestone_toast_text(milestone: Milestone, name: str) -> str:
     """``Jar on the counter. First account, Levi's fed.`` (COPY-DECK, milestones)."""
     title, detail = _MILESTONE_COPY[milestone]
@@ -206,7 +210,8 @@ def drawer_page(view: DrawerView) -> DrawerPage:
 
 
 def badge_response(request: Request, badge: BadgeView) -> Response:
-    """The header badge; newly announced milestones ride the HX-Trigger ``toast`` payload.
+    """The header badge; newly announced milestones ride the HX-Trigger ``toast`` payload
+    with a ``milestones`` link to the drawer (the full page without JS).
 
     A hidden starter answers 200 with the empty slot (S1.9): htmx swaps the old badge away, no
     toast, and the slot still listens for ``starter-changed`` so the badge returns when shown
@@ -223,7 +228,16 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
         fed=badge.fed,
     )
     if toasts:
-        trigger(response, toast=toast_payload("success", " ".join(toasts)))
+        trigger(
+            response,
+            toast=toast_payload(
+                "success",
+                " ".join(toasts),
+                action_url=DRAWER_URL,
+                action_label=TOAST_ACTION,
+                action_target=MODAL_ROOT,
+            ),
+        )
     return response
 
 

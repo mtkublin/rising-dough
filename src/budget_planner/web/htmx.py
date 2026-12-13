@@ -49,6 +49,7 @@ def toast_payload(
     undo_payload: Mapping[str, object] | None = None,
     action_url: str | None = None,
     action_label: str = "view \N{RIGHTWARDS ARROW}",
+    action_target: str | None = None,
 ) -> dict[str, object]:
     """Build the one toast payload shape the client (``app-init.js``) reads."""
     payload: dict[str, object] = {"variant": variant, "message": message}
@@ -59,6 +60,8 @@ def toast_payload(
     if action_url is not None:
         payload["action_url"] = action_url
         payload["action_label"] = action_label
+        if action_target is not None:  # the action link loads into this selector (a dialog host)
+            payload["action_target"] = action_target
     return payload
 
 
