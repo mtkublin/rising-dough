@@ -7,7 +7,7 @@
 
 ## Context
 
-Users do not notice new features unless the app tells them (#385). From 3.9.0 the user guide gives every signed-in page, tab, view and registered overlay a page tour, and the guide-impact rules (#600, #601) make new UI ship with its tour. The operator decided on 2026-12-13 that a release which adds or changes a tour must offer it from the what's-new dialog, and settled three choices: notes live in a repo file shipped in the image, any release with a notes entry shows the dialog (a minor release must have one), and existing milestones move one minor up to make 3.10.0 this feature.
+Users do not notice new features unless the app tells them (#385). From 3.9.0 the user guide gives every signed-in page, tab, view and registered overlay a page tour, and the guide-impact rules (#600, #601) make new UI ship with its tour. The operator decided on 2026-12-13 that a release which adds or changes a tour must offer it from the what's-new dialog, and settled three choices: notes live in a repo file shipped in the image, any release with a notes entry shows the dialog (a minor release must have one), and existing milestones move one minor up to make 3.10.0 this feature. In the design round (T-WN03, canvas options A dialog, B Levi pager, C banner and drawer) the operator chose a banner first and the release-notes dialog on request (A+C), `✕` on the banner counting as seen, a `what's new` row in the ⋮ menu, and no opt-out.
 
 Facts this builds on:
 
@@ -47,11 +47,11 @@ Table `whats_new_state(user_id PK → users, seen_version TEXT NULL, seen_at, cr
 - The migration inserts a row with `seen_version = '3.9.0'` for every existing user, so they see the 3.10.0 notes once.
 - A new user (setup page, invite accept, admin add) gets the running version in the same transaction as the user row, or NULL when the running version is not a release version.
 - A user without a row (created between the migration and the deploy, or by a path missed above) is treated as having seen the running version, and the row is written on that read.
-- Dismiss and `show me` set `seen_version` to the running version.
+- Opening the dialog while versions are pending, `✕` on the banner, and `got it` / `✕` / Esc / `show me` in the dialog set `seen_version` to the running version.
 
 ### 3. Display rule
 
-`running = parse_app_version(settings.app_version)`; `None` for anything but `vX.Y.Z`, and then nothing is shown or written. Otherwise `pending = [r for r in notes if seen < r.version <= running]`, newest first; a NULL `seen` shows nothing. Tours are filtered per user by the catalogue's role and starter conditions (an entry whose tours are all filtered out still shows, without `show me`). The dialog is a fragment `GET /whats-new` loaded once per full-page load from `layouts/base.html`, not on HTMX swaps, and skipped on a page that renders Meet Levi or the guide welcome.
+`running = parse_app_version(settings.app_version)`; `None` for anything but `vX.Y.Z`, and then nothing is shown or written. Otherwise `pending = [r for r in notes if seen < r.version <= running]`, newest first; a NULL `seen` shows nothing. Tours are filtered per user by the catalogue's role and starter conditions (an entry whose tours are all filtered out still shows, without `show me`). `layouts/base.html` renders the banner into `#flash-region` on a full-page load when `pending` is not empty (never on an HTMX swap); the count is the number of pending entries and of those with a tour the user can open. `GET /whats-new` returns the dialog fragment into `#modal-root`: pending releases tagged NEW, then earlier releases, up to the five newest with notes (all pending when more). Opening it with pending versions and `POST /whats-new/seen` (the banner's `✕`, `got it`, `show me`) mark them seen. The ⋮ menu's `what's new` row loads the same fragment and is hidden when `running` is `None`. The banner shows alongside Meet Levi and the guide welcome; nothing opens by itself.
 
 ### 4. Every new or changed tour reaches the notes
 
@@ -65,7 +65,7 @@ The PR check catches the omission where it is cheap; the release check catches w
 
 ### 5. The dialog is a notice, not a toured overlay
 
-The what's-new dialog is transient, like the guide's re-offer notice: it is not added to `GUIDE_OVERLAYS` and has no tour of its own. Its issues carry Guide impact `none` with this ADR as the reason.
+The banner and the what's-new dialog are transient, like the guide's re-offer notice: it is not added to `GUIDE_OVERLAYS` and has no tour of its own. Its issues carry Guide impact `none` with this ADR as the reason.
 
 ## Consequences
 
@@ -79,6 +79,10 @@ The what's-new dialog is transient, like the guide's re-offer notice: it is not 
 
 - **GitHub release body as the notes.** Rejected: the app would call the GitHub API at runtime (token in prod, private repo, network failure on page load) or a build step would have to copy it in; notes would be written after the code is final, so the tour check could only run at release time.
 - **A `whats_new_seen_version` column on `users`.** Rejected: `users` is the auth table and is under the data-protection migration (ADR-0081); a separate per-feature table matches `guide_state` and `starter_state` and keeps the migration independent.
+- **A dialog that opens by itself on the first load after a release** (canvas option A alone). Rejected by the operator: releases come several times a week, and a pop-up each time annoys; the banner costs nothing to ignore.
+- **A side drawer for the notes** (option C). Rejected: the dialog is the shared shell and reads better than a drawer for a short list.
+- **A Levi-styled pager, one change per card** (option B). Rejected by the operator: Levi on release notes suggests every feature is about Levi.
+- **An opt-out preference.** Rejected: the banner is non-modal and patches without notes stay silent; an opt-out would also hide behaviour changes, with no archive (#386) to read them later.
 - **Show only minor releases.** Rejected by the operator: a user-visible patch fix may deserve a line; silence is opt-in by writing no entry.
 - **Seen per entry instead of per version.** Rejected: more state for no user value; notes are short and read together.
 - **Only a release-time check.** Rejected: it fails late, after merge to `main`, when the PR author is gone.
