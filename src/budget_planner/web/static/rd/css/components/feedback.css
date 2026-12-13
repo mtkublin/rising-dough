@@ -166,6 +166,28 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* narrow: a toast whose text outgrows the row drops its action below, end-aligned (one-line toasts stay as is) */
+@media (width <= 47.99rem) {
+  .rd-toast {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rd-toast__text {
+    flex: 1 1 auto;
+  }
+
+  /* the icon cell and the text fill the first row (end padding clears the rounded corner);
+     the action takes the second */
+  .rd-toast--icon {
+    padding-inline-end: var(--space-5);
+  }
+
+  .rd-toast--icon .rd-toast__text {
+    flex: 1 1 calc(100% - var(--size-control) - var(--space-4));
+  }
+}
+
 .rd-toast__action:focus-visible {
   outline-color: var(--color-ground);
 }

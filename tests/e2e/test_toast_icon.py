@@ -101,13 +101,57 @@ def test_multi_milestone_toast_at_375_keeps_its_text_inside_the_box(
     # the text box corners clear the toast's 28 px (radius-lg) rounded corners: no letter is cut
     corner = 28
     assert text["x"] - toast["x"] >= corner  # icon cell sits before the text
-    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= corner  # action after it
+    # the action sits on the row below, so the text only clears the corner curve at the end
+    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= 20
     assert text["height"] > 80  # the long copy wraps; nothing is line-clamped away
+    assert boxes["action"]["y"] >= text["y"] + text["height"]  # the action drops below it
     page.wait_for_timeout(100)
     shown = page.evaluate(
         "() => document.querySelector('#toast-root [role=status] > .rd-toast__text').textContent"
     )
     assert shown == _LONG
+
+
+_SERVER_TEXT = "Jar on the counter. First account, Levi's fed. +2 more"
+
+
+def test_three_milestone_toast_at_375_reads_in_four_lines_with_a_reachable_action(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    """The text the badge response sends for 3 milestones (synthetic event: the app announces
+    them through the same payload), at 375 and at 1440."""
+    base_url, _ = live_server
+    detail = {
+        "variant": "success",
+        "message": _SERVER_TEXT,
+        "action_url": "/starter",
+        "action_label": "milestones",
+        "icon_html": _ICON,
+    }
+    lines = {}
+    for width in (375, 1440):
+        page.set_viewport_size({"width": width, "height": 812})
+        page.goto(f"{base_url}/today")
+        wait_for_htmx(page)
+        page.evaluate(_FIRE, detail)
+        expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(1)
+        boxes = page.evaluate(_BOXES)
+        line_height = page.evaluate(
+            "() => parseFloat(getComputedStyle("
+            "document.querySelector('.rd-toast__text')).lineHeight)"
+        )
+        lines[width] = round(boxes["text"]["height"] / line_height)
+        action, toast = boxes["action"], boxes["toast"]
+        assert action["height"] == pytest.approx(44, abs=0.1)
+        assert (
+            action["x"] >= toast["x"]
+            and action["x"] + action["width"] <= toast["x"] + toast["width"]
+        )
+        link = to_playwright(page, starter.toast_milestones)
+        link.focus()
+        assert page.evaluate("() => document.activeElement.textContent.trim()") == "milestones"
+    assert lines[375] <= 4
+    assert lines[1440] == 1
 
 
 def test_focus_returns_to_the_header_badge_after_the_toast_drawer_closes(
