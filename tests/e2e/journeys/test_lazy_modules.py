@@ -62,9 +62,11 @@ def test_combobox_loads_with_the_category_picker_and_picks(world: World) -> None
 
 _WATCH_BUSY = """(fieldset) => {
   window.busySeen = false;
-  new MutationObserver(() => {
-    if (fieldset.getAttribute('aria-busy') === 'true') window.busySeen = true;
-  }).observe(fieldset, { attributes: true, attributeFilter: ['aria-busy'] });
+  new MutationObserver((rows) => {
+    // oldValue 'true' also catches a set and clear that land in one task
+    if (fieldset.getAttribute('aria-busy') === 'true' || rows.some((r) => r.oldValue === 'true'))
+      window.busySeen = true;
+  }).observe(fieldset, { attributes: true, attributeOldValue: true, attributeFilter: ['aria-busy'] });
 }"""  # observes the picker fieldset (it carries aria-busy), nothing else
 
 
@@ -73,7 +75,7 @@ def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) 
     world.category("Groceries", "expense")
 
     def late(route: Route) -> None:
-        world.page.wait_for_timeout(1500)
+        world.page.wait_for_timeout(4000)
         route.continue_()
 
     world.page.route("**/rd/js/combobox.js*", late)
