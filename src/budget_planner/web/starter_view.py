@@ -206,10 +206,11 @@ def drawer_page(view: DrawerView) -> DrawerPage:
 def badge_response(request: Request, badge: BadgeView) -> Response:
     """The header badge; newly announced milestones ride the HX-Trigger ``toast`` payload.
 
-    A hidden starter answers 204: no badge, no toast (S1.9).
+    A hidden starter answers 200 with an empty body (S1.9): htmx swaps the old badge away, no
+    toast. (A 204 would leave it in place until reload.)
     """
     if not badge.shown:
-        return Response(status_code=204)
+        return HTMLResponse("")
     toasts = [milestone_toast_text(m, badge.name) for m in badge.announce]
     response = render(
         request,

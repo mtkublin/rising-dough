@@ -1,0 +1,95 @@
+"""The header starter badge on every full page: read-only, hidden, never on an error page (T-GS18).
+
+Bodies are read through ``tests.ui_map``. D-BADGE: a full-page render writes no row (no milestone
+sync, no ``announced_at``, no toast); only the HTMX refetch announces.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from budget_planner import clock
+from budget_planner.config import Settings
+from budget_planner.services import preferences as preferences_svc, starter as starter_svc
+from tests.ui_map import _html, starter as ui
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db, settings
+
+FULL_PAGES = ("/today", "/ledger", "/plan", "/accounts", "/settings")
+
+
+def _label(body: str) -> str:
+    return str(_html.resolve_one(body, ui.badge)["aria-label"])
+
+
+def _row_counts(db: sqlite3.Connection) -> dict[str, int]:
+    tables = [
+        r[0]
+        for r in db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        )
+    ]
+    return {t: db.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in tables}  # noqa: S608  # table names read from sqlite_master, no user input
+
+
+@pytest.mark.parametrize("path", FULL_PAGES)
+def test_every_full_page_carries_the_badge_with_the_state_from_the_service(
+    client: TestClient, db: sqlite3.Connection, settings: Settings, path: str
+) -> None:
+    overview = starter_svc.overview(db, 1, clock.utc_now(), settings)
+    assert overview is not None
+    response = client.get(path)
+    assert response.status_code == 200
+    assert _html.count(response.text, ui.badge) == 1
+    assert _label(response.text) == f"Levi is {overview.state.value}. Open starter"
+
+
+@pytest.mark.parametrize("path", FULL_PAGES)
+def test_a_full_page_render_writes_nothing(
+    client: TestClient, db: sqlite3.Connection, path: str
+) -> None:
+    before = _row_counts(db)
+    assert client.get(path).status_code == 200
+    assert _row_counts(db) == before
+    assert before["starter_milestones"] == 0  # the HTMX refetch syncs, never a page
+
+
+def test_a_rename_reaches_the_badge_label(client: TestClient, db: sqlite3.Connection) -> None:
+    preferences_svc.set_starter_preferences(db, 1, show=True, name="Bob")
+    db.commit()
+    body = client.get("/ledger").text
+    assert _label(body).startswith("Bob is ")
+    assert _label(body).endswith(". Open starter")
+
+
+@pytest.mark.parametrize("path", FULL_PAGES)
+def test_hidden_starter_leaves_no_badge(
+    client: TestClient, db: sqlite3.Connection, path: str
+) -> None:
+    preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
+    db.commit()
+    assert _html.count(client.get(path).text, ui.badge) == 0
+
+
+def test_error_page_has_no_badge(client: TestClient) -> None:
+    response = client.get("/no-such-page", headers={"accept": "text/html"})
+    assert response.status_code == 404
+    assert _html.count(response.text, ui.badge) == 0
+
+
+def test_signed_out_page_has_no_badge(anon_client: TestClient) -> None:
+    response = anon_client.get("/auth/login")
+    assert response.status_code == 200
+    assert _html.count(response.text, ui.badge) == 0
+
+
+def test_badge_links_to_a_full_page_drawer_without_javascript(client: TestClient) -> None:
+    body = client.get("/today").text
+    assert _html.resolve_one(body, ui.badge)["href"] == "/starter"
+    drawer = client.get("/starter")  # no HX-Request: the full page, not the bare fragment
+    assert drawer.status_code == 200
+    assert _html.count(drawer.text, ui.drawer) == 1
+    assert _html.count(drawer.text, ui.badge) == 1

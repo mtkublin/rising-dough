@@ -22,6 +22,21 @@
   width: var(--starter-badge-w);
 }
 
+/* the header badge button, left of [ new entry ] (phone: left of settings) */
+.rd-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+}
+
+.rd-badge-btn:hover {
+  background: var(--color-rule);
+}
+
 /* 24 px slot, 2 px cells */
 .rd-starter--badge-sm {
   width: var(--starter-badge-sm-w);

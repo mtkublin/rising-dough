@@ -4,7 +4,7 @@ The starter ``view`` runs on every full page (the badge). The bound is structura
 issues the same number of SQL statements for 1 000 and for 20 000 transactions, and no
 statement that reads event rows carries a lower date bound older than ``today - 45 days``.
 The timed check is a pathology ceiling (p95 over 20 runs, CPU time), not a render budget.
-The one-``view``-call-per-``/today`` check waits for the badge wiring (T-GS15b, #293).
+A full-page ``/today`` render with the badge adds exactly one ``view`` call (T-GS18).
 """
 
 from __future__ import annotations
@@ -16,6 +16,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
@@ -31,6 +34,9 @@ from budget_planner.repositories import (
 )
 from budget_planner.services import starter as starter_svc
 from tests.db_template import copy_template, sqlite_url
+from tests.ui_map import _html, starter as ui
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db, settings
 
 USER_ID = 1
 TODAY = date(2026, 6, 30)
@@ -209,3 +215,35 @@ def test_view_p95_is_under_the_pathology_ceiling(migrated_template: Path, tmp_pa
             times.append(time.process_time() - start)
     p95 = sorted(times)[int(RUNS * 0.95) - 1]
     assert p95 <= P95_CEILING_S, f"p95 {p95:.3f}s over {RUNS} runs"
+
+
+def test_a_full_today_render_with_the_badge_makes_one_view_call(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[int] = []
+    real = starter_svc.view
+
+    def counting(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+        calls.append(1)
+        return real(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+
+    monkeypatch.setattr(starter_svc, "view", counting)
+    response = client.get("/today")
+    assert response.status_code == 200
+    assert _html.count(response.text, ui.badge) == 1  # the badge is on the page that was counted
+    assert sum(calls) == 1
+
+
+def test_a_page_without_the_card_still_makes_one_view_call_for_the_badge(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[int] = []
+    real = starter_svc.view
+
+    def counting(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+        calls.append(1)
+        return real(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+
+    monkeypatch.setattr(starter_svc, "view", counting)
+    assert client.get("/ledger").status_code == 200
+    assert sum(calls) == 1

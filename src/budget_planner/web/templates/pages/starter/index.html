@@ -1,0 +1,7 @@
+{# Starter, full page: the no-JS target of the header badge (S1.8). HTMX opens the drawer fragment instead.
+   Context: page (web.starter_view.DrawerPage), full_page. #}
+{% extends "layouts/base.html" %}
+{% block title %}Your starter · Rising Dough{% endblock %}
+{% block main %}
+  {% include "fragments/starter/drawer.html" %}
+{% endblock %}
