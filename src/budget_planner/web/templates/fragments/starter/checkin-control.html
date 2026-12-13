@@ -1,5 +1,5 @@
 {# fragments/starter/checkin-control.html: the Today check-in line (S1.3, design spec starter-checkin-undo).
-   Context: control (CheckinControl), focus ("open" after an undo, "undo" after a check-in: the swapped-out button's focus moves on).
+   Context: control (CheckinControl), dormant (no check-in controls, [ log something ] instead), fed (the check-in recorded a feed), oob (true on an HTMX response), announce (true after a mutation only: the announcement goes out of band to the card's persistent #starter-live; a refetch never announces), focus ("open" after an undo, "undo" after a check-in: the swapped-out button's focus moves on).
    States: open (button + "nothing on <weekday>?"), covered today (pill + undo only for a manual check-in),
    earlier day covered (open button + "covered" + undo). Components: rd-levi__check, rd-levi__done, rd-btn. #}
 <div class="rd-levi__check"
@@ -8,13 +8,22 @@
      hx-trigger="starter-changed from:body"
      hx-target="this"
      hx-swap="outerHTML">
-  {% if control.today_covered %}
+  {% if dormant|default(false) %}
+    {# dormant (D-DORMANT, S1.3): a "nothing to log" check-in cannot wake the starter, so no check-in controls; log something instead #}
+    <a class="rd-btn rd-btn--primary"
+       href="/add?when=happened&dialog=1"
+       hx-get="/add?when=happened&dialog=1"
+       hx-target="#modal-root"
+       hx-swap="innerHTML"
+       {% if focus|default("") == "open" %}autofocus{% endif %}>[ log something ]</a>
+  {% elif control.today_covered %}
     <span class="rd-levi__done" role="status">✓ today's covered</span>
+    <span class="rd-muted">{% if control.today_undo %}{% if fed|default(false) %}Last fed: checked in, just now.{% endif %}{% else %}Logged, {{ control.name }}'s fed.{% endif %}</span>
     {% if control.today_undo %}
       <button type="button"
               class="rd-btn rd-btn--link"
               hx-post="/starter/checkins/{{ control.today|date_fmt }}/delete"
-              {% if focus == "undo" %}autofocus{% endif %}
+              {% if focus|default("") == "undo" %}autofocus{% endif %}
               aria-label="Undo today's check-in">undo</button>
     {% endif %}
   {% else %}
@@ -23,15 +32,15 @@
             name="day"
             value="{{ control.today|date_fmt }}"
             hx-post="/starter/checkins"
-            {% if focus == "open" %}autofocus{% endif %}>[ nothing to log today ]</button>
+            {% if focus|default("") == "open" %}autofocus{% endif %}>[ nothing to log today ]</button>
     {% if control.earlier %}
       <span class="rd-muted" role="status">✓ {{ control.earlier_weekday }}'s covered</span>
       <button type="button"
               class="rd-btn rd-btn--link"
               hx-post="/starter/checkins/{{ control.earlier|date_fmt }}/delete"
-              {% if focus == "undo" %}autofocus{% endif %}
+              {% if focus|default("") == "undo" %}autofocus{% endif %}
               aria-label="Undo {{ control.earlier_weekday }}'s check-in">undo</button>
-    {% else %}
+    {% elif not control.yesterday_covered %}
       <button type="button"
               class="rd-btn rd-btn--link"
               name="day"
@@ -40,3 +49,16 @@
     {% endif %}
   {% endif %}
 </div>
+{% if oob|default(false) and announce|default(false) %}
+  <div id="starter-live"
+       hx-swap-oob="true"
+       class="u-visually-hidden"
+       aria-live="polite">
+    {%- if control.today_covered %}Today's covered.{% elif control.earlier %}{{ control.earlier_weekday|capitalize }}'s covered.{% else %}Check-in undone.{% endif -%}
+  </div>
+{% endif %}
+{% if oob|default(false) and starter|default(none) %}
+  {% include "fragments/today/starter-art.html" %}
+  {% include "fragments/today/starter-label.html" %}
+  {% include "fragments/today/starter-line.html" %}
+{% endif %}

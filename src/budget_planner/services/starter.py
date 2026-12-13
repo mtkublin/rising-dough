@@ -554,6 +554,7 @@ class CheckinControl:
     """What the Today check-in line shows (design spec starter-checkin-undo).
 
     ``today_covered``: a live manual check-in or a ledger entry exists for today.
+    ``yesterday_covered``: yesterday has a check-in or an entry: "nothing on <weekday>?" hides.
     ``today_undo``: today's cover is a manual check-in, so ``undo`` is offered (a ledger-covered
     day has nothing to undo). ``earlier`` is the earlier day just checked in from the card.
     """
@@ -565,22 +566,33 @@ class CheckinControl:
     earlier_weekday: str
     yesterday: date
     yesterday_weekday: str
+    yesterday_covered: bool
+    name: str
 
 
 def _weekday(day: date) -> str:
     return day.strftime("%A").lower()
 
 
+def no_spend_days(conn: sqlite3.Connection, user_id: int, since: date) -> frozenset[date]:
+    """Days since ``since`` covered by a manual check-in and no ledger entry (no-spend days)."""
+    manual = frozenset(c.day for c in starter_repo.list_checkins(conn, user_id, since))
+    return manual - starter_repo.list_ledger_days(conn, user_id, since)
+
+
 def checkin_control(
     conn: sqlite3.Connection, user_id: int, today: date, acted: date | None = None
 ) -> CheckinControl:
     """The control state for ``today``; ``acted`` shows an earlier day while checked in."""
-    since = min(today, acted) if acted is not None else today
+    yesterday = today - timedelta(days=1)
+    since = min(yesterday, acted) if acted is not None else yesterday
     manual = {c.day for c in starter_repo.list_checkins(conn, user_id, since)}
     today_manual = today in manual
     today_covered = today_manual or today in starter_repo.list_ledger_days(conn, user_id)
     earlier = acted if acted is not None and acted < today and acted in manual else None
-    yesterday = today - timedelta(days=1)
+    yesterday_covered = yesterday in manual or yesterday in starter_repo.list_ledger_days(
+        conn, user_id, yesterday
+    )
     return CheckinControl(
         today=today,
         today_covered=today_covered,
@@ -589,6 +601,8 @@ def checkin_control(
         earlier_weekday=_weekday(earlier) if earlier is not None else "",
         yesterday=yesterday,
         yesterday_weekday=_weekday(yesterday),
+        yesterday_covered=yesterday_covered,
+        name=preferences_svc.get_starter_name(conn, user_id),
     )
 
 
@@ -682,6 +696,19 @@ def badge(
         overview.has_unseen_feed,
         tuple(m.milestone for m in pending if not m.retro),
     )
+
+
+def overview(
+    conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
+) -> StarterOverview | None:
+    """The view for a read-only surface (Today); ``None`` while the starter is hidden (S1.9).
+
+    Writes nothing: milestones are synced by the badge request that every page loads. One call
+    per request: the web layer memoises it (``web.starter_view.request_overview``).
+    """
+    if not preferences_svc.get_show_starter(conn, user_id):
+        return None
+    return view(conn, user_id, _local_day(now, settings.display_timezone), settings)
 
 
 def drawer(

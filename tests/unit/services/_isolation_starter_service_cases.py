@@ -134,3 +134,30 @@ def _case_drawer(conn: sqlite3.Connection, world: World) -> None:
     state = starter_repo.get_state(conn, OTHER_ID)
     assert state is not None and state.last_seen_feed_at == _NOW
     assert starter_repo.get_state(conn, OWNER_ID) is None
+
+
+@covers("starter.overview")
+def _case_overview(conn: sqlite3.Connection, world: World) -> None:
+    conn.execute(
+        "INSERT INTO account_snapshots (account_id, taken_at, balance, note) VALUES (?, ?, 5, ?)",
+        (world.other.account_id, "2026-11-11T10:00:00.000Z", RECONCILE_SNAPSHOT_NOTE),
+    )
+    now = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)  # WORLD_TODAY
+
+    def feeds(user_id: int) -> list[tuple[str, date | None]]:
+        shown = starter.overview(conn, user_id, now, _VIEW_SETTINGS)
+        assert shown is not None
+        return [(f.key, f.day) for f in shown.feeds if not f.ongoing]
+
+    assert feeds(OWNER_ID) == [("checkin", WORLD_DAY)]
+    assert feeds(OTHER_ID) == [("reconcile", date(2026, 11, 11)), ("checkin", WORLD_DAY)]
+
+
+@covers("starter.no_spend_days")
+def _case_no_spend_days(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    quiet = date(2026, 10, 1)  # no ledger entry of either user
+    starter.check_in(conn, OTHER_ID, quiet, WORLD_TODAY)
+    starter.check_in(conn, OTHER_ID, WORLD_DAY, WORLD_TODAY)  # covered by an entry: not no-spend
+    assert starter.no_spend_days(conn, OWNER_ID, quiet) == frozenset()
+    assert starter.no_spend_days(conn, OTHER_ID, quiet) == frozenset({quiet})

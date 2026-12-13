@@ -460,3 +460,13 @@ finding = "T-GS11b"
 epic = "GS"
 search = ["healthy_week", "saving_week_events", "within_budget_event"]
 banned = ["healthy_week*", "starter_event_builder*"]
+
+[[row]]
+concept = "Per-request starter overview (one view per request; Today card and header badge share it)"
+module = "web/starter_view.py"
+symbol = "request_overview"
+status = "exists"
+finding = "T-GS17"
+epic = "GS"
+search = ["request_overview", "starter_overview", "starter_svc.overview", "starter_svc.view"]
+banned = ["request_overview*", "starter_overview*"]

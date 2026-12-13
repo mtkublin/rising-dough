@@ -2506,6 +2506,12 @@
     },
     {
       "kind": "hx-get",
+      "name": "[ nothing to log today ]",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/checkins/control"
+    },
+    {
+      "kind": "hx-get",
       "name": "all",
       "target": "/today/upcoming?window=all"
     },
@@ -2523,6 +2529,11 @@
     },
     {
       "kind": "hx-get",
+      "name": "open \u2192",
+      "target": "/starter"
+    },
+    {
+      "kind": "hx-get",
       "name": "promote",
       "target": "/planned/{id}/promote"
     },
@@ -2530,6 +2541,12 @@
       "kind": "hx-get",
       "name": "promote",
       "target": "/recurring/{id}/promote"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "[ nothing to log today ]",
+      "target": "/starter/checkins"
     },
     {
       "kind": "link",
@@ -2639,6 +2656,20 @@
     },
     {
       "kind": "hx-get",
+      "name": "\u2713 today's covered Last fed: checked in, just now. undo",
+      "skipped": "triggered by input or form event, not a click",
+      "target": "/starter/checkins/control",
+      "via": "[ nothing to log today ]"
+    },
+    {
+      "destructive": true,
+      "kind": "hx-post",
+      "name": "Undo today's check-in",
+      "target": "/starter/checkins/{date}/delete",
+      "via": "[ nothing to log today ]"
+    },
+    {
+      "kind": "hx-get",
       "name": "LATER {day} planned shop \u00b7 Checking Groceries \u221280.00 PLN pr...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window=all",
@@ -2650,6 +2681,12 @@
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window={n}",
       "via": "all"
+    },
+    {
+      "kind": "button",
+      "name": "Close",
+      "target": "",
+      "via": "open \u2192"
     },
     {
       "kind": "button",

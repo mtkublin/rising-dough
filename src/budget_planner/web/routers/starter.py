@@ -30,6 +30,7 @@ from budget_planner.web.starter_view import (
     badge_response,
     control_response,
     drawer_page,
+    fresh_card,
     parse_checkin_day,
 )
 
@@ -43,10 +44,12 @@ def create_checkin(
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
+    settings: Settings = Depends(get_settings_dep),
     today: date = Depends(get_today),
 ) -> Response:
     control = starter_svc.check_in(conn, user_id, parse_checkin_day(day), today)
-    return control_response(request, control, mutated=True, focus="undo")
+    card = fresh_card(conn, user_id, today, settings)
+    return control_response(request, control, mutated=True, focus="undo", card=card)
 
 
 @router.post("/starter/checkins/{day}/delete")
@@ -56,6 +59,7 @@ def undo_checkin(
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
+    settings: Settings = Depends(get_settings_dep),
     today: date = Depends(get_today),
 ) -> Response:
     parsed = parse_checkin_day(day)
@@ -65,7 +69,8 @@ def undo_checkin(
         gone = not_found_response(request, "check-in", parsed.isoformat())
         trigger(gone, Event.STARTER_CHANGED)  # the control refetches and drops the stale undo
         return gone
-    return control_response(request, control, mutated=True, focus="open")
+    card = fresh_card(conn, user_id, today, settings)
+    return control_response(request, control, mutated=True, focus="open", card=card)
 
 
 @router.get("/starter/checkins/control", response_class=HTMLResponse)
@@ -75,11 +80,13 @@ def checkin_control(
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
+    settings: Settings = Depends(get_settings_dep),
     today: date = Depends(get_today),
 ) -> HTMLResponse:
     """The control as stored now: the refetch when another mutation fed the starter."""
     control = starter_svc.checkin_control(conn, user_id, today, parse_date(acted))
-    return control_response(request, control, mutated=False)
+    card = fresh_card(conn, user_id, today, settings)
+    return control_response(request, control, mutated=False, card=card)
 
 
 @router.get("/starter/badge")

@@ -1,4 +1,4 @@
-46fd7223e60f1763ac6b3630cddabf3b1f85c30a1f755ae0a265b255ec585c6f  ./COPY-DECK.md
+810f9d4a383f5cebe8cd2b354b2f36afec4faafab7c9e43482ce3934522a9a20  ./COPY-DECK.md
 c674c08e764895ec50dffef950685478002a3ba11eea8abca414102777e84bf1  ./MOTION-SPEC.md
 b1cfa42992f32917b1d97144548e81fb291aa3fdf6a38949eda87b063d605bd8  ./README.md
 141e202fcb08631eada1801eba3b9b595cc0fa78ef0dd6c87fcaae5353d151ae  ./components.html
@@ -39,7 +39,7 @@ c643cbb763c48a8b740cca62f5d39200ef26881db28415b67c47d7004895edf5  ./pages/goals/
 8d221cef1c110bc54d0edb30e358462ebdccfda0f65be36cd67be8cf37a47d0a  ./pages/today/checkin-undo.html
 dc859d5919bd3f29c4229ce5d230a7d8e7dac9c2860ceb66b91d73fd3f92d1f2  ./pages/today/today--afford-goals.html
 525f5dcef6ed14804e61acb46445e2d2b5cefb9679eb0bbab60dbba3d0cec641  ./pages/today/today--covered.html
-53b720e5435fba6860c741893c0fd177efca2e2337d5b6c1c3f98e43fb82f7d2  ./pages/today/today--dormant.html
+1eff3ab917b1e90f9cf5f79b63dd05cc24e616d7a3247065e1759a275fc49b22  ./pages/today/today--dormant.html
 8436c06020664971c286c24f4d195881f2c16918c0b93d7a7061f0bba9475dab  ./pages/today/today--milestone-toast.html
 f7201931aa93ddaabf6c35dbea94baae612c81dc207cae844cb17d5d55beb4c1  ./pages/today/today--no-goals.html
 cff2098525cd9f98c3594bbb6308f52fedbc281434a8af9b218336a214700cac  ./pages/today/today--starter-hidden.html

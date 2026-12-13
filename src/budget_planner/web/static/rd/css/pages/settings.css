@@ -283,3 +283,16 @@
     min-height: 0;
   }
 }
+
+/* shared small rules that lived in the auth sheet (now page-scoped): the auth form errors and uppercase captions */
+.rd-caption--upper {
+  text-transform: uppercase;
+}
+
+.rd-alert {
+  padding: var(--space-3-5) var(--space-4);
+  border: var(--border-width) solid var(--color-over);
+  border-radius: var(--radius-menu);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
