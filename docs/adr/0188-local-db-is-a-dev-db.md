@@ -1,4 +1,4 @@
-# ADR-0189: The Local `data/budget.sqlite` Is a Dev DB; Prod Data on the Instance Stays Untouchable
+# ADR-0188: The Local `data/budget.sqlite` Is a Dev DB; Prod Data on the Instance Stays Untouchable
 
 - **Status**: Accepted (operator decision 2026-12-13)
 - **Date**: 2026-12-13

@@ -144,7 +144,7 @@ Follow-up for the agent (Terraform risk, verify before T-D25). **Status 2026-11-
 ### D3. Other operator decisions
 
 - [ ] Bootstrap admin email (`admin_email`).
-- [x] **How existing data reaches prod.** (Done: one-time seed, `prod-db-seed` runbook; the local file is now the dev DB, ADR-0189.) `data/budget.sqlite` holds the real data and no v3 task covers moving it. Choose one:
+- [x] **How existing data reaches prod.** (Done: one-time seed, `prod-db-seed` runbook; the local file is now the dev DB, ADR-0188.) `data/budget.sqlite` holds the real data and no v3 task covers moving it. Choose one:
   - start fresh;
   - upload a migrated copy once before first boot (migrations 0012/0013 run on a copy, then a Litestream replicate);
   - re-enter the data by hand.

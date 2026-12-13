@@ -1,6 +1,6 @@
 # Runbook: one-time prod DB seed (T-D93)
 
-> **Historical.** The seed is done; `data/budget.sqlite` is now the local dev DB and the prod VM DB is the source of truth (ADR-0189). Kept as a record.
+> **Historical.** The seed is done; `data/budget.sqlite` is now the local dev DB and the prod VM DB is the source of truth (ADR-0188). Kept as a record.
 
 **One-time exception (d) of ADR-0099.** Copies the operator's local
 `data/budget.sqlite` onto the freshly provisioned prod VM, once. Do not use it

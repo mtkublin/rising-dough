@@ -121,7 +121,7 @@ Policy: `docs/reference/release-and-environments.md`.
 
 ### Prod data is on the prod instance — HANDS OFF (MANDATORY)
 
-The only canonical user data is the prod DB on the prod VM (`/data/budget.db`), replicated continuously to the prod bucket by Litestream (ADR-0034). Treat it like a live customer database ([ADR-0189](docs/adr/0189-local-db-is-a-dev-db.md)).
+The only canonical user data is the prod DB on the prod VM (`/data/budget.db`), replicated continuously to the prod bucket by Litestream (ADR-0034). Treat it like a live customer database ([ADR-0188](docs/adr/0188-local-db-is-a-dev-db.md)).
 
 - **No agent — human-driven or autonomous — connects to, copies, restores, queries or edits the prod DB or its bucket backups** outside the release pipeline (GitHub Actions from `main`) and the logged runbooks (`docs/reference/runbooks/`), each with the operator go its runbook names. There is no SSH path; do not add one.
 - The no-stop precedence rule's data exception is this prod instance data.
