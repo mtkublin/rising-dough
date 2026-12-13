@@ -60,10 +60,11 @@ _USER = 1
 _CURRENCIES = ("PLN", "EUR", "USD")
 TODAY = date(2026, 11, 21)
 
-# The header starter badge reads one starter view per full page: a constant, size-independent
-# cost (measured 50 on /accounts, 65 on /forecast; T-GS18), so the budgets carry it.
-_ACCOUNTS_BUDGET = 75
-_FORECAST_BUDGET = 140
+# The header starter badge runs the starter state evaluation per full page (``badge_state``): a
+# constant cost independent of size and of the closed periods (measured 61 on /accounts, 121 on
+# /forecast with it; the badge is about 42 of them, T-MT84), so the budgets carry it.
+_ACCOUNTS_BUDGET = 64
+_FORECAST_BUDGET = 125
 
 
 def seed_world(
