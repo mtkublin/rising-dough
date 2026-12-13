@@ -4860,7 +4860,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: none;
 }
 
-/* the ? is shown on every viewport (T-FB20): a menu from md, a sheet below */
+/* the ⋮ is shown on every viewport (T-MT82): a menu from md, a sheet below; it replaced ?, settings and sign out */
 .rd-help {
   position: relative;
   display: inline-flex;
@@ -4871,13 +4871,18 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border-color: var(--color-rule);
 }
 
+.rd-topbar__help .rd-icon {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
 .rd-topbar__help[aria-expanded="true"] {
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-ground);
 }
 
-/* < md: the brand never wraps and keeps its package size; below 24rem (320 board) it takes its own line, from 24rem (390 board) the header is one line */
+/* < md: the brand never wraps and keeps its package size; below 20rem (narrower than the 320 board) it takes its own line, from 20rem the header is one line: with the ⋮ menu the actions are only the badge and the button (T-MT82) */
 @media (width < 48rem) {
   .rd-topbar {
     gap: var(--space-1);
@@ -4890,13 +4895,9 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-topbar__actions {
     gap: var(--space-1);
   }
-
-  .rd-topbar__actions .rd-topbar__link {
-    padding: 0 var(--space-1-5);
-  }
 }
 
-@media (width < 24rem) {
+@media (width < 20rem) {
   .rd-topbar {
     flex-wrap: wrap;
     row-gap: 0;
@@ -4911,33 +4912,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     flex-wrap: wrap;
     margin-inline-start: auto;
   }
-}
-
-.rd-topbar__link {
-  display: flex;
-  white-space: nowrap;
-  align-items: center;
-  height: var(--size-control);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-pill);
-  background: none;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
-.rd-topbar__link:hover {
-  background: var(--color-rule);
-}
-
-.rd-topbar__link--muted {
-  color: var(--color-ink-muted);
-}
-
-.rd-topbar__link[aria-current="page"] {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  font-weight: var(--font-weight-medium);
 }
 
 .rd-topbar__form {
@@ -5042,15 +5016,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-topbar__help {
     font-size: var(--font-size-heading);
-  }
-
-  .rd-topbar__link {
-    padding: 0 var(--space-4);
-    font-size: var(--font-size-heading);
-  }
-
-  .rd-topbar__link--outline {
-    border-color: var(--color-rule);
   }
 
   .rd-tabbar {

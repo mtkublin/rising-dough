@@ -92,16 +92,19 @@
           <span class="rd-help">
             <button type="button"
                     class="rd-btn rd-btn--icon rd-topbar__help"
-                    aria-label="Help"
+                    aria-label="Menu"
                     aria-haspopup="menu"
                     aria-expanded="false"
                     aria-controls="help-menu"
-                    aria-keyshortcuts="?"
-                    data-js="help-menu">?</button>
+                    data-js="help-menu">
+              <svg class="rd-icon" aria-hidden="true" focusable="false">
+                <use href="/static/rd/icons/sprite.svg#icon-more"></use>
+              </svg>
+            </button>
             <div class="rd-help__menu"
                  id="help-menu"
                  role="menu"
-                 aria-label="Help"
+                 aria-label="Menu"
                  hidden>
               {# One named block for the rows: shared by the desktop menu and the phone sheet; the guide extends it (T-UG17). #}
               {% block help_menu_rows %}
@@ -109,17 +112,6 @@
               {% endblock %}
             </div>
           </span>
-          <a class="rd-topbar__link rd-topbar__link--muted"
-             href="/settings"
-             aria-keyshortcuts="g s"
-             {% if nav_current | default("") == "settings" %}aria-current="page"{% endif %}>settings</a>
-          <form class="rd-topbar__form" method="post" action="/auth/logout">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-            <button type="submit"
-                    class="rd-topbar__link rd-topbar__link--outline"
-                    name="sign_out"
-                    value="1">sign out</button>
-          </form>
         </div>
       </header>
       <div id="flash-region"
@@ -171,7 +163,7 @@
       <div class="rd-help-sheet__body">
         <div class="rd-help-sheet__grip" aria-hidden="true"></div>
         <div class="rd-help-sheet__head">
-          <h2 id="help-h" class="rd-caption">HELP</h2>
+          <h2 id="help-h" class="rd-caption">MENU</h2>
           <button type="button"
                   class="rd-btn rd-btn--icon rd-btn--icon-outline"
                   aria-label="Close"

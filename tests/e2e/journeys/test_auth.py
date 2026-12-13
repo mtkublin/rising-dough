@@ -49,6 +49,7 @@ def test_logout_revokes_the_session_and_blocks_the_back_button(anon_world: World
     _sign_in(anon_world, TEST_PASSWORD)
     expect(anon_world.find(today.heading)).to_be_visible()
     anon_world.settle()
+    anon_world.find(shell.menu_button).click()
     anon_world.find(shell.sign_out).first.click()
 
     expect(anon_world.find(auth.login_heading)).to_be_visible()
@@ -115,6 +116,7 @@ def test_change_secret_then_sign_in_with_the_new_one(world: World) -> None:
 
     world.wait_rows("SELECT 1 FROM users WHERE id = 1 AND password_hash <> ?", (before,))
     expect(world.find(settings.security_heading)).to_be_visible()
+    world.find(shell.menu_button).click()
     world.find(shell.sign_out).first.click()
     expect(world.find(auth.login_heading)).to_be_visible()
 
