@@ -1,16 +1,6 @@
 # Known broken relative doc links (T-DD12). Entries only shrink; T-DD11 cleanup deletes them.
 
 [[link]]
-file = "README.md"
-target = "docs/implementation_plan.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
-file = "README.md"
-target = "docs/tasks.md"
-reason = "pre-existing, T-DD11 cleanup"
-
-[[link]]
 file = "docs/adr/0091-bucket-policy-allow-list-per-env-isolation.md"
 target = "0032-v3-hosting-scaleway-poland.md"
 reason = "pre-existing, T-DD11 cleanup"

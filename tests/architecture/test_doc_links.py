@@ -1,9 +1,10 @@
 """Doc link guard (T-DD12): relative markdown links in the docs point at files that exist.
 
-Scans tracked ``*.md`` under ``docs/`` (not ``docs/design/**``), ``README.md``, ``CLAUDE.md`` and
-``.claude/**/*.md`` for ``](path)`` / ``](path#anchor)`` links. A link whose target file is
-missing is a violation. Debt lives in ``data/known_broken_links.toml`` and ratchets exactly: a new
-broken link fails, and a listed link that no longer breaks fails (delete its entry).
+Scans tracked ``*.md`` under ``docs/`` (not ``docs/design/**``), root-level ``*.md``
+(README, CLAUDE, CONTRIBUTING) and ``.claude/**/*.md`` for ``](path)`` / ``](path#anchor)``
+links. A link whose target file is missing is a violation. Debt lives in
+``data/known_broken_links.toml`` and ratchets exactly: a new broken link fails, and a listed
+link that no longer breaks fails (delete its entry).
 """
 
 from __future__ import annotations
@@ -30,7 +31,9 @@ def in_scope(path: str) -> bool:
         return False
     if path.startswith("docs/"):
         return not path.startswith("docs/design/")
-    return path in ("README.md", "CLAUDE.md") or path.startswith(".claude/")
+    if "/" not in path:
+        return True  # every root-level *.md (README, CLAUDE, CONTRIBUTING, ...)
+    return path.startswith(".claude/")
 
 
 def broken_links(files: Mapping[str, str], exists: Callable[[str], bool]) -> list[tuple[str, str]]:
@@ -106,6 +109,7 @@ def test_broken_links_values() -> None:
 def test_scope() -> None:
     assert in_scope("docs/adr/0001-x.md")
     assert in_scope("README.md")
+    assert in_scope("CONTRIBUTING.md")
     assert in_scope(".claude/skills/s/SKILL.md")
     assert not in_scope("docs/design/x.md")
     assert not in_scope("docs/x.txt")
