@@ -124,3 +124,20 @@ def test_focus_returns_to_the_header_badge_after_the_toast_drawer_closes(
         page.evaluate("() => document.activeElement && document.activeElement.id")
         == "starter-badge"
     )
+
+
+def test_focus_falls_back_to_main_when_the_header_has_no_badge(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    account_id = _launch_levi(page, base_url, db_path)
+    page.goto(f"{base_url}/accounts")
+    wait_for_htmx(page)
+    _reconcile(page, account_id, "70.00")
+    expect(to_playwright(page, starter.toast_milestones)).to_be_visible()
+    page.evaluate("() => document.getElementById('starter-badge').remove()")
+    to_playwright(page, starter.toast_milestones).click()
+    expect(to_playwright(page, starter.drawer)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(to_playwright(page, starter.drawer)).to_be_hidden()
+    assert page.evaluate("() => document.activeElement && document.activeElement.id") == "main"
