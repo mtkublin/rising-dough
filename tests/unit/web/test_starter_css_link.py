@@ -8,6 +8,7 @@ a fragment here when you add one that draws the card; the test fails for an unli
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "src/budget_planner/web/templates"
@@ -39,3 +40,27 @@ def test_templates_drawing_the_levi_card_link_the_motion_css() -> None:
         elif LINK not in _text(rel):
             missing.append(rel)
     assert missing == []
+
+
+STATIC = Path(__file__).resolve().parents[3] / "src/budget_planner/web/static/rd"
+ANIMATED = {"opacity", "transform"}
+KEYFRAMES = re.compile(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})+)\s*\}")
+
+
+def test_starter_keyframes_animate_only_transform_and_opacity() -> None:
+    """ADR-0123: the ported Levi keyframes touch compositor properties only."""
+    seen = 0
+    for sheet in ("starter.css", "starter-motion.css"):
+        text = (STATIC / "css/components" / sheet).read_text(encoding="utf-8")
+        for name, body in KEYFRAMES.findall(text):
+            props = set(re.findall(r"([\w-]+)\s*:", body))
+            assert props <= ANIMATED, f"{name} animates {sorted(props - ANIMATED)}"
+            seen += 1
+    assert seen >= 10
+
+
+def test_starter_motion_js_is_one_small_csp_safe_module() -> None:
+    js = (STATIC / "js/starter-motion.js").read_text(encoding="utf-8")
+    assert "htmx:afterSwap" in js
+    assert "setInterval" not in js
+    assert len(js.encode()) < 4096

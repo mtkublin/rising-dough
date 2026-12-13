@@ -4,6 +4,7 @@
      id="starter-art"
      {% if oob|default(false) %}hx-swap-oob="true"{% endif %}
      data-state="{{ starter.state }}"
+     {% if oob|default(false) and fed|default(false) %}data-fed{% endif %}
      role="img"
      aria-label="{{ starter.name }} the starter, {{ starter.state }}">
   {% include "fragments/starter/art-" ~ starter.state ~ ".html" %}
