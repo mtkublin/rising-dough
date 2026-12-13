@@ -203,6 +203,46 @@ def test_card_and_badge_show_one_state_after_a_check_in(
     assert card == page.get_attribute("#starter-badge .rd-starter", "data-state")
 
 
+# every animation frame: the Today card art's opacity (a blank frame reads 0)
+_SAMPLE_CARD_ART = """() => {
+  window.__art = [];
+  const tick = () => {
+    const el = document.getElementById('starter-art');
+    window.__art.push(el ? Number(getComputedStyle(el).opacity) : -1);
+    if (window.__art.length < 120) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_card_art_never_blanks_after_the_drawer_closes(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    _seed(base_url, db_path, page, entry_days_ago=1)
+    page.goto(f"{base_url}/today")  # the card art renders with the state of this moment
+    # more activity after the page render: the drawer opens on a newer state than the card shows
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Groceries")),
+            "account_id": str(db_probe.account_id(db_path, "Checking")),
+            "amount": "1.00",
+            "description": "more-activity",
+        },
+    ).ok
+    to_playwright(page, starter_ui.badge).click()
+    drawer = to_playwright(page, starter_ui.drawer)
+    expect(drawer).to_be_visible()
+    page.evaluate(_SAMPLE_CARD_ART)
+    to_playwright(page, starter_ui.drawer_close).click()
+    expect(drawer).to_be_hidden()
+    page.wait_for_function("() => window.__art.length >= 120", timeout=10000)
+    samples = page.evaluate("() => window.__art")  # the drawer art and the card art differ here
+    assert min(samples) == 1.0
+
+
 _ANY_UNDO = role("button", "Undo")  # an earlier day's undo: its name carries the weekday
 
 # every check-in button of the Levi card: one line, 44 px tall, inside the card (T-MT93)
