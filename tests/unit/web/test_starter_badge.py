@@ -71,7 +71,11 @@ def test_hidden_starter_leaves_no_badge(
 ) -> None:
     preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
     db.commit()
-    assert _html.count(client.get(path).text, ui.badge) == 0
+    body = client.get(path).text
+    assert _html.count(body, ui.badge) == 0
+    assert (
+        _html.count(body, ui.badge_slot) == 1
+    )  # still listening: showing it again needs no reload
 
 
 def test_error_page_has_no_badge(client: TestClient) -> None:
