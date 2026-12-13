@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -224,9 +225,9 @@ def test_a_full_today_render_with_the_badge_makes_one_view_call(
     calls: list[int] = []
     real = starter_svc.view
 
-    def counting(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+    def counting(*args: Any, **kwargs: Any) -> starter_svc.StarterOverview:
         calls.append(1)
-        return real(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+        return real(*args, **kwargs)
 
     monkeypatch.setattr(starter_svc, "view", counting)
     response = client.get("/today")
@@ -243,13 +244,13 @@ def test_a_page_without_the_card_reads_the_badge_state_and_never_the_view(
     real_view = starter_svc.view
     real_badge = starter_svc.badge_state
 
-    def counting_view(*args: object, **kwargs: object) -> starter_svc.StarterOverview:
+    def counting_view(*args: Any, **kwargs: Any) -> starter_svc.StarterOverview:
         views.append(1)
-        return real_view(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+        return real_view(*args, **kwargs)
 
-    def counting_badge(*args: object, **kwargs: object) -> starter_svc.BadgeView:
+    def counting_badge(*args: Any, **kwargs: Any) -> starter_svc.BadgeView:
         badges.append(1)
-        return real_badge(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+        return real_badge(*args, **kwargs)
 
     monkeypatch.setattr(starter_svc, "view", counting_view)
     monkeypatch.setattr(starter_svc, "badge_state", counting_badge)

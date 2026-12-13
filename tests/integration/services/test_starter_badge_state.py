@@ -7,10 +7,11 @@ budgets, baselines and expenses in a constant number of statements.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -74,11 +75,11 @@ def _world(
         conn.close()
 
 
-def _count(conn: sqlite3.Connection, run: object) -> int:
+def _count(conn: sqlite3.Connection, run: Callable[[], object]) -> int:
     log: list[str] = []
     conn.set_trace_callback(log.append)
     try:
-        run()  # type: ignore[operator]  # the callers pass a no-argument closure
+        run()
     finally:
         conn.set_trace_callback(None)
     return len(log)
@@ -90,8 +91,8 @@ def test_badge_state_equals_view_for_every_state(
 ) -> None:
     real = starter_domain.starter_view
 
-    def forced(*args: object, **kwargs: object) -> StarterView:
-        result = real(*args, **kwargs)  # type: ignore[arg-type]  # forwards the call unchanged
+    def forced(*args: Any, **kwargs: Any) -> StarterView:
+        result = real(*args, **kwargs)
         return StarterView(health=result.health, state=state, recent_feeds=result.recent_feeds)
 
     monkeypatch.setattr(starter_svc, "starter_view", forced)
@@ -124,7 +125,7 @@ def test_badge_state_statement_count_ignores_closed_periods(
     for periods in (1, 12):
         with _world(migrated_template, tmp_path, periods) as conn:
             counts.append(
-                _count(conn, lambda c=conn: starter_svc.badge_state(c, USER_ID, NOW, SETTINGS))
+                _count(conn, lambda: starter_svc.badge_state(conn, USER_ID, NOW, SETTINGS))
             )
     assert counts[0] == counts[1]
 
@@ -138,8 +139,8 @@ def test_milestone_sync_statement_count_ignores_closed_periods(
             counts.append(
                 _count(
                     conn,
-                    lambda c=conn: starter_svc.sync_milestones(
-                        c, USER_ID, LATER, base_currency="PLN", display_timezone="Europe/Warsaw"
+                    lambda: starter_svc.sync_milestones(
+                        conn, USER_ID, LATER, base_currency="PLN", display_timezone="Europe/Warsaw"
                     ),
                 )
             )
