@@ -7,6 +7,8 @@ and hear the milestone, hide the starter; and a dormant Levi woken by a real ent
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from playwright.sync_api import expect
 
@@ -93,14 +95,14 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
         f"{world.base_url}/accounts",
         form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
     ).ok
-    # a real ledger entry keeps Levi awake once he launches (dormant: no check-in controls)
+    # a real ledger entry (not today: that would cover today) keeps Levi awake once he launches
     assert world.page.request.post(
         f"{world.base_url}/categories", form={"name": "Food", "direction": "expense"}
     ).ok
     assert world.page.request.post(
         f"{world.base_url}/transactions",
         form={
-            "operation_date": today_iso(),
+            "operation_date": (_world.today() - timedelta(days=3)).isoformat(),
             "category_id": str(world.scalar("SELECT id FROM categories WHERE name = 'Food'")),
             "account_id": str(world.scalar("SELECT id FROM accounts WHERE name = 'Checking'")),
             "amount": "30.00",
