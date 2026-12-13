@@ -38,6 +38,7 @@ def rows(scope: Locator) -> Locator:
 
 # --- Today card ---
 card_name = _app.card_name
+log_something = _app.log_something  # no handoff page shows the dormant control
 
 
 def state_line(state: str, *, name: str = "Levi") -> Locator:

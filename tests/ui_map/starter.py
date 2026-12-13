@@ -49,6 +49,7 @@ def state_line(state: str, *, name: str = "Levi") -> Locator:
 
 check_in = role("button", "[ nothing to log today ]", exact=True)
 earlier_day = role("button", "nothing on")
+log_something = role("link", "[ log something ]", exact=True)  # dormant: opens the new-entry dialog
 checked_in = role("status", "✓ today's covered", exact=True)
 undo = role("button", "Undo today's check-in", exact=True)
 
