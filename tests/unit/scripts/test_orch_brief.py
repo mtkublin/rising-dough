@@ -83,20 +83,32 @@ def test_no_main_anywhere_is_an_error() -> None:
     assert err == ["orch brief: no work branch: pass --main or --run (ledger work_branch)"]
 
 
-def test_title_without_a_task_id_is_an_error() -> None:
+def test_title_without_a_task_id_uses_the_issue_number() -> None:
     out: list[str] = []
     err: list[str] = []
     rc = br.main(
-        ["9", "--main", "m"],
+        ["703", "--main", "feat/x"],
         out=out.append,
         err=err.append,
         dor=lambda _n: [],
-        title=lambda _n: "Fix the thing",
+        title=lambda _n: "Issue numbers replace custom work ids",
         rev=lambda _ref: SHA,
         work_branch=lambda _run: "",
     )
-    assert (rc, out) == (1, [])
-    assert err == ["orch brief: issue #9 title has no T-id: Fix the thing"]
+    assert (rc, err) == (0, [])
+    assert out[1:3] == [
+        "Item #703: Issue numbers replace custom work ids",
+        "Task: #703. Issue: #703 (`gh issue view 703`: goal, owned files and acceptance "
+        "criteria are the spec).",
+    ]
+    assert out[4] == "Branch name: wi/feat/x/703. Worktree: your isolation worktree."
+
+
+def test_work_id_keeps_a_legacy_t_id_title() -> None:
+    assert br.work_id(703, "T-MT91 Issue numbers") == ("T-MT91", "Issue numbers")
+    assert br.work_id(703, "Issue numbers") == ("#703", "Issue numbers")
+    assert br.branch_segment("#703") == "703"
+    assert br.branch_segment("T-MT91") == "T-MT91"
 
 
 @pytest.mark.parametrize(("main", "plan"), [("orch-x", "orch-x"), ("a/b", "orch-a-b")])

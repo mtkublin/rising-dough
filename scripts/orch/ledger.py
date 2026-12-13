@@ -9,6 +9,11 @@ CLI: ``orch session-start`` (SessionStart hook, stdin payload), ``orch precompac
 ``just orch [--run NAME] item add|move ... | question add | decision add |
 charter set <class>... | goal set <text> | phase set items|release|done | status [--line]``.
 
+Item ids (issue-number work-ids ADR): ``item add 703`` (or ``#703``) keys the item ``#703`` and
+takes its issue from the id; a legacy ``item add T-MT91 --issue 703`` keys it ``T-MT91``. A run
+may hold both forms. ``item move`` takes the key, ``703`` or ``#703``; a number that is no key
+finds the one item with that issue (so a T-keyed item moves by its issue number too).
+
 Public helpers for other scripts (agent_guard loads this module): ``run_active(state) -> bool``
 (True unless ``phase == done``, so the release phase stays guarded after every item merged) and
 ``active_run(env_run)``. ``run set --finished`` is an alias of ``phase set done``; the run has no
@@ -27,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -50,6 +56,7 @@ MAX_BLOCK_ITEMS = 20
 MAX_BLOCK_LINES = 40
 STALE_AFTER = timedelta(hours=12)
 RISK_CLASSES = Path(__file__).resolve().parents[1] / "ci" / "risk_classes.toml"
+IDS = Path(__file__).with_name("ids.py")
 GhRunner = Callable[[str], list[dict[str, Any]]]
 WorktreeLister = Callable[[], list[str]]
 
@@ -185,7 +192,7 @@ def _parser() -> argparse.ArgumentParser:
     item = sub.add_parser("item", parents=[common]).add_subparsers(dest="sub", required=True)
     add = item.add_parser("add", parents=[common])
     add.add_argument("id")
-    add.add_argument("--issue", type=int, required=True)
+    add.add_argument("--issue", type=int, help="required for a T-id; a #<n> id is issue n")
     add.add_argument("--branch")
     move = item.add_parser("move", parents=[common])
     move.add_argument("id")
@@ -211,22 +218,54 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
+def _ids() -> Any:
+    """``ids.py`` (the work-id forms) by path: this module is itself loaded by path."""
+    spec = importlib.util.spec_from_file_location("orch_ids", IDS)
+    if spec is None or spec.loader is None:
+        raise ImportError(str(IDS))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _item_add(state: Run, args: argparse.Namespace) -> Run:
-    if any(i.id == args.id for i in state.items):
-        raise ValueError(f"item {args.id} exists")
-    item = Item(id=args.id, issue=args.issue, branch=args.branch)
+    ids = _ids()
+    key = ids.item_key(args.id)
+    number = ids.issue_number(key)
+    if number is None and args.issue is None:
+        raise ValueError(f"item {key}: a T-id needs --issue <n>")
+    if number is not None and args.issue is not None and args.issue != number:
+        raise ValueError(f"item {key}: --issue {args.issue} differs from the id")
+    if any(i.id == key for i in state.items):
+        raise ValueError(f"item {key} exists")
+    item = Item(id=key, issue=number if number is not None else args.issue, branch=args.branch)
     return replace(state, items=(*state.items, item))
 
 
+def find_item(state: Run, raw: str) -> Item:
+    """The item keyed ``raw`` (``703`` -> ``#703``); else the one item whose issue is ``raw``."""
+    ids = _ids()
+    key = ids.item_key(raw)
+    for item in state.items:
+        if item.id == key:
+            return item
+    number = ids.issue_number(key)
+    hits = [i for i in state.items if number is not None and i.issue == number]
+    if len(hits) == 1:
+        return hits[0]
+    raise ValueError(
+        f"unknown item {raw}" + (f" (issue #{number}: {len(hits)} items)" if hits else "")
+    )
+
+
 def _item_move(state: Run, args: argparse.Namespace, now: datetime) -> Run:
-    if all(i.id != args.id for i in state.items):
-        raise ValueError(f"unknown item {args.id}")
+    target = find_item(state, args.id).id
     opts = {"sha": args.sha, "agent_id": args.agent, "verdict": args.verdict, "tier": args.tier}
     changes: dict[str, Any] = {"stage": args.stage}
     if args.stage == "merged":
         changes["merged_at"] = now.isoformat(timespec="seconds")
     changes.update({k: v for k, v in opts.items() if v is not None})
-    items = tuple(replace(i, **changes) if i.id == args.id else i for i in state.items)
+    items = tuple(replace(i, **changes) if i.id == target else i for i in state.items)
     return replace(state, items=items)
 
 
