@@ -172,7 +172,10 @@ def current_user_id(request: Request) -> int:
 
 
 def header_badge(request: Request, known: tuple[StarterOverview | None] | None = None) -> BadgeView:
-    """The header badge of a full-page render: read-only, hidden without a signed-in user (D-BADGE).
+    """The header badge of a full-page render, hidden without a signed-in user (D-BADGE).
+
+    Announces nothing; it may upsert the user's audited badge snapshot when its fingerprint
+    no longer matches (#721, ``starter_svc.badge_state``).
 
     ``known`` is the view the route already built (``request_overview``, one ``view`` per request,
     D-VIEW); a page that never asked for it builds one here on a short-lived connection.
