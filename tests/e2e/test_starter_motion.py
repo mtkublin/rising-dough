@@ -203,6 +203,35 @@ def test_card_and_badge_show_one_state_after_a_check_in(
     assert card == page.get_attribute("#starter-badge .rd-starter", "data-state")
 
 
+# every animation frame: the Today card art's opacity (a blank frame reads 0)
+_SAMPLE_CARD_ART = """() => {
+  window.__art = [];
+  const tick = () => {
+    const el = document.getElementById('starter-art');
+    window.__art.push(el ? Number(getComputedStyle(el).opacity) : -1);
+    if (window.__art.length < 120) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_card_art_never_blanks_after_the_drawer_closes(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    _seed(base_url, db_path, page, entry_days_ago=1)
+    _sync_badge(base_url, page)
+    page.goto(f"{base_url}/today")
+    to_playwright(page, starter_ui.badge).click()
+    drawer = to_playwright(page, starter_ui.drawer)
+    expect(drawer).to_be_visible()
+    page.evaluate(_SAMPLE_CARD_ART)
+    to_playwright(page, starter_ui.drawer_close).click()
+    expect(drawer).to_be_hidden()
+    page.wait_for_function("() => window.__art.length >= 120", timeout=10000)
+    assert min(page.evaluate("() => window.__art")) == 1.0
+
+
 _ANY_UNDO = role("button", "Undo")  # an earlier day's undo: its name carries the weekday
 
 # every check-in button of the Levi card: one line, 44 px tall, inside the card (T-MT93)

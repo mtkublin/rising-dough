@@ -11,6 +11,8 @@ const flashed = new WeakSet();
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const variant = (el) => (el.classList.contains('rd-starter--badge') ? 'badge' : 'card');
+// one art = one element id (card, drawer, badge each their own); an art without an id falls back to its variant
+const artKey = (el) => el.id || variant(el);
 
 function play(el, cls) {
   el.classList.add(cls);
@@ -53,7 +55,7 @@ function lidOut(evt) {
 
 function sequence() {
   document.querySelectorAll('.rd-starter[data-state]').forEach((el) => {
-    const key = variant(el);
+    const key = artKey(el);
     const before = seen.get(key);
     const now = el.dataset.state;
     seen.set(key, now);
@@ -72,7 +74,7 @@ function sequence() {
 }
 
 document.querySelectorAll('.rd-starter[data-state]').forEach((el) => {
-  seen.set(variant(el), el.dataset.state);
+  seen.set(artKey(el), el.dataset.state);
   if (el.hasAttribute('data-fed')) flashed.add(el);
 });
 document.addEventListener('htmx:beforeSwap', lidOut);
