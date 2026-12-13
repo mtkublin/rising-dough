@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Response, expect
 
 from tests.e2e import db_probe
 from tests.e2e.mockup_target import Journey
@@ -47,6 +47,17 @@ def _post_ok(journey: Journey, path: str, form: dict[str, str]) -> None:
     assert resp.ok, f"{path}: {resp.status}"
 
 
+_UNIT_SETTLED = (
+    "() => document.querySelector('#allocation-unit')?.textContent.includes('PLN') === true "
+    "&& !document.querySelector('.htmx-request')"
+)
+
+
+def _is_preview(response: Response) -> bool:
+    """The live result-line fetch: a GET of the allocate or release dialog URL with an amount."""
+    return response.request.method == "GET" and "amount=" in response.url
+
+
 def _move(
     journey: Journey,
     opener: Locator,
@@ -60,8 +71,15 @@ def _move(
     page = journey.page
     to_playwright(page, opener).click()
     expect(to_playwright(page, dialog)).to_be_visible()
-    to_playwright(page, account_field).select_option(account)
-    to_playwright(page, amount_field).fill(amount)
+    # The account change and the debounced amount input each fetch the live result line, whose
+    # response swaps #allocation-unit out of band. Submit only after both responses are applied,
+    # else a late one lands after the dialog is gone (htmx:oobErrorNoTarget; WebKit flake, T-MT71).
+    with page.expect_response(_is_preview):
+        to_playwright(page, account_field).select_option(account)
+    page.wait_for_function(_UNIT_SETTLED)
+    with page.expect_response(_is_preview):
+        to_playwright(page, amount_field).fill(amount)
+    page.wait_for_function(_UNIT_SETTLED)
     to_playwright(page, submit).click()
     expect(to_playwright(page, dialog)).to_be_hidden()
 

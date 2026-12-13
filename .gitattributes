@@ -1,0 +1,2 @@
+# T-MT79: append-only per-item growth lines, parallel appends merge without a conflict.
+tests/architecture/data/docs_budget.toml merge=union

@@ -6,13 +6,16 @@ Bodies are inspected only through the UI map. Password change lives in
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
+from budget_planner.services import preferences as svc
 from tests.auth_support import issue_session
+from tests.contract._audit import audit_count
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX, make_category
 from tests.ui_map import _html, settings as ui
@@ -256,3 +259,97 @@ def test_settings_landmarks_have_unique_names(admin_client: TestClient, path: st
     names = [_html.accessible_name(el) for el in _html.resolve(r.text, ui.any_region)]
     assert len(names) >= 2
     assert len(names) == len(set(names)), names
+
+
+# --- POST /settings/preferences/starter (S1.9) -----------------------------
+
+STARTER_URL = "/settings/preferences/starter"
+
+
+def _pref_rows(db: sqlite3.Connection, user_id: int) -> dict[str, str]:
+    rows = db.execute(
+        "SELECT key, value FROM user_preferences WHERE user_id = ? AND key LIKE '%starter%'",
+        (user_id,),
+    ).fetchall()
+    return {r["key"]: r["value"] for r in rows}
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_preferences_default_then_saved_with_audit(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert svc.get_show_starter(db, 1) is True
+    assert svc.get_starter_name(db, 1) == "Levi"
+    r = client.post(STARTER_URL, data={"starter_name": "  Bubbles  "}, headers=HX)
+    assert r.status_code == 200
+    assert "HX-Reswap" not in r.headers
+    assert json.loads(r.headers["HX-Trigger"]) == {
+        "starter-changed": True,
+        "toast": {"variant": "success", "message": "Starter saved"},
+    }
+    assert _html.count(r.text, ui.starter_name_error) == 0
+    assert _html.count(r.text, ui.starter_name) == 0  # hidden: the name row is gone at once
+    assert _pref_rows(db, 1) == {"show_starter": "false", "starter_name": "Bubbles"}
+    assert svc.get_show_starter(db, 1) is False
+    assert svc.get_starter_name(db, 1) == "Bubbles"
+    assert audit_count(db, "user_preference", "create") == 2
+    r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": "Z"}, headers=HX)
+    assert r.status_code == 200
+    assert _html.resolve_one(r.text, ui.starter_name).get("value") == "Z"
+    assert _html.resolve_one(r.text, ui.starter_name).get("aria-invalid") is None
+    assert _html.count(r.text, ui.starter_name_error) == 0
+    assert _pref_rows(db, 1) == {"show_starter": "true", "starter_name": "Z"}
+    assert audit_count(db, "user_preference", "update") == 2
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 25])
+@covers("POST /settings/preferences/starter")
+def test_starter_name_invalid_is_422_and_stores_nothing(
+    client: TestClient, db: sqlite3.Connection, name: str
+) -> None:
+    r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": name}, headers=HX)
+    assert r.status_code == 422
+    assert _html.text_of(r.text, ui.starter_name_error) == "▲ Name must be 1\u201324 characters."
+    field = _html.resolve_one(r.text, ui.starter_name)
+    assert field.get("aria-invalid") == "true"
+    assert field.get("value") == name
+    assert _pref_rows(db, 1) == {}
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_name_24_chars_ok_and_other_user_unaffected(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other') ON CONFLICT(id) DO NOTHING")
+    db.commit()
+    assert client.post(STARTER_URL, data={"starter_name": "n" * 24}, headers=HX).status_code == 200
+    assert _pref_rows(db, 1)["starter_name"] == "n" * 24
+    assert _pref_rows(db, 2) == {}
+    assert svc.get_starter_name(db, 2) == "Levi"
+    assert svc.get_show_starter(db, 2) is True
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_nojs_post_redirects_to_the_page(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    r = client.post(
+        STARTER_URL,
+        data={"show_starter": "on", "starter_name": "Bob"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert r.headers["Location"] == "/settings?tab=prefs"
+    assert _pref_rows(db, 1) == {"show_starter": "true", "starter_name": "Bob"}
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_nojs_invalid_renders_the_page_with_the_error(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    r = client.post(STARTER_URL, data={"show_starter": "on", "starter_name": ""})
+    assert r.status_code == 422
+    assert _html.count(r.text, ui.preferences_heading) == 1
+    assert _html.text_of(r.text, ui.starter_name_error) == "▲ Name must be 1\u201324 characters."
+    assert _html.resolve_one(r.text, ui.starter_name).get("aria-invalid") == "true"
+    assert _pref_rows(db, 1) == {}

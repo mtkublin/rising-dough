@@ -22,7 +22,8 @@ from budget_planner.services import (
     fx as fx_service,
 )
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import entry_forms, form_responses, today_data
+from budget_planner.services.starter import StarterOverview
+from budget_planner.web import entry_forms, form_responses, starter_view, today_data
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.auth_deps import rate_limit_now
 from budget_planner.web.deps import (
@@ -57,11 +58,10 @@ def today(
     settings: Settings = Depends(get_settings_dep),
     user_id: int = Depends(current_user_id),
     fx: FormulaFx = Depends(get_formula_fx),
+    overview: StarterOverview | None = Depends(starter_view.request_overview),
 ) -> HTMLResponse:
     today_d = clock.today_local(settings)
-    # Fiscal cycle anchors the landing month so the hero never pulls a
-    # future-cycle budget while spent is still on the previous paycheck
-    # (ADR-0064).
+    # The fiscal cycle anchors the landing month: no future-cycle budget before payday (ADR-0064).
     base_ccy, tz = settings.base_currency, settings.display_timezone
     converter = fx_service.converter_for(conn, settings, today_d)
     account_rows, _ = today_data.collect_account_rows(conn, user_id, converter)
@@ -76,12 +76,18 @@ def today(
     categories_by_id = today_data.categories_with_archived(conn, user_id)
     accounts_by_id = {a.id: a for a in accounts_service.list_all(conn, user_id)}
 
+    card = starter_view.today_card(overview, conn, user_id, today_d)
     return render(
         request,
         "pages/today/index.html",
         nav_current="today",
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
         goals=today_data.today_goals_view(conn, user_id, today_d, settings),
+        starter=card,
+        starter_view=overview,  # the header badge reuses it: one view per render (D-VIEW)
+        control=card.control if card is not None else None,
+        dormant=card is not None and card.state == "dormant",
+        fed=card is not None and card.fed_today,
         afford=today_data.afford_panel(afford_state, base_ccy, typed=amount),
         upcoming=today_data.today_upcoming(
             upcoming,

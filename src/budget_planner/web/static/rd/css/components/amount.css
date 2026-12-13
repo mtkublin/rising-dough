@@ -15,14 +15,6 @@
   color: var(--color-over);
 }
 
-.rd-amount--now {
-  color: var(--color-now);
-}
-
-.rd-amount--sm {
-  font-size: var(--font-size-body);
-}
-
 .rd-amount--data {
   font-size: var(--font-size-data);
 }

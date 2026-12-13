@@ -22,7 +22,7 @@ from budget_planner.web.dialogs import (
     saved_response,
 )
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, toast_payload, trigger
 from budget_planner.web.http_headers import HTML_MEDIA_TYPE, HX_RESWAP
 from budget_planner.web.paths import NEW_PATH
 from budget_planner.web.settings_view import (
@@ -87,7 +87,7 @@ def create_category(
     )
     # The category list refetches on settings-categories-stale; the flash is out of band.
     response.headers[HX_RESWAP] = "none"
-    return response
+    return add_events(response, Event.STARTER_CHANGED)
 
 
 @router.post("/picker")
@@ -99,7 +99,7 @@ def create_category_from_picker(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     """T-UR68: create an expense category from the entry dialog's picker (fragment, no dialog)."""
-    return create_from_picker(request, conn, user_id, name=name)
+    return add_events(create_from_picker(request, conn, user_id, name=name), Event.STARTER_CHANGED)
 
 
 @router.get("/{category_id:int}/edit", response_class=HTMLResponse)

@@ -7,6 +7,7 @@ other user's one-off or recurring override.
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 from budget_planner.domain.budgets import NewBudgetOneOffOverride, NewBudgetRecurringOverride
 from budget_planner.services import budget_overrides, budget_rules
@@ -14,6 +15,7 @@ from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
 _YEAR = 2026
+_TODAY = date(2026, 6, 15)
 _MONTH = 3
 _OWNER_AMOUNT = 90
 _OTHER_AMOUNT = 170
@@ -103,14 +105,14 @@ def _case_remove_override(conn: sqlite3.Connection, world: World) -> None:
     _seed_one_off(conn, world)
     _seed_recurring(conn, world)
     cat = world.owner.category_id
-    budget_rules.remove_override(conn, OTHER_ID, cat, month=_MONTH, year=_YEAR)
-    budget_rules.remove_override(conn, OTHER_ID, cat, month=_MONTH, year=None)
+    budget_rules.remove_override(conn, OTHER_ID, cat, month=_MONTH, year=_YEAR, today=_TODAY)
+    budget_rules.remove_override(conn, OTHER_ID, cat, month=_MONTH, year=None, today=_TODAY)
     assert budget_overrides.get_one_off(conn, OWNER_ID, cat, _YEAR, _MONTH) is not None
     assert budget_overrides.get_recurring(conn, OWNER_ID, cat, _MONTH) is not None
-    budget_rules.remove_override(conn, OWNER_ID, cat, month=_MONTH, year=_YEAR)
+    budget_rules.remove_override(conn, OWNER_ID, cat, month=_MONTH, year=_YEAR, today=_TODAY)
     assert budget_overrides.get_one_off(conn, OWNER_ID, cat, _YEAR, _MONTH) is None
     assert budget_overrides.get_recurring(conn, OWNER_ID, cat, _MONTH) is not None
-    budget_rules.remove_override(conn, OWNER_ID, cat, month=_MONTH, year=None)
+    budget_rules.remove_override(conn, OWNER_ID, cat, month=_MONTH, year=None, today=_TODAY)
     assert budget_overrides.get_recurring(conn, OWNER_ID, cat, _MONTH) is None
     other_cat = world.other.category_id
     assert budget_overrides.get_one_off(conn, OTHER_ID, other_cat, _YEAR, _MONTH) is not None

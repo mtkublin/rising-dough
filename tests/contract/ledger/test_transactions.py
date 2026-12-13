@@ -61,7 +61,12 @@ def test_create_persists_audits_and_signals(
 ) -> None:
     r = client.post("/transactions", data=txn_form(seeded))
     assert r.status_code == 200
-    assert hx_events(r) == {**STALE, "today-stale": True, "budget-stale": True}
+    assert hx_events(r) == {
+        **STALE,
+        "today-stale": True,
+        "budget-stale": True,
+        "starter-changed": True,
+    }
     assert "HX-Reswap" not in r.headers
     assert "HX-Refresh" not in r.headers  # off the ledger: events refetch, the flash stays
     new_id = scalar(_migrated, "SELECT MAX(id) FROM transactions")
@@ -142,7 +147,7 @@ def test_update_persists_audits_and_signals(
         f"/transactions/{seeded['txn']}", data=txn_form(seeded, amount="77", description="edited")
     )
     assert r.status_code == 200
-    assert hx_events(r) == STALE
+    assert hx_events(r) == STALE | {"starter-changed": True}
     assert r.headers["HX-Reswap"] == "none"
     assert (
         scalar(_migrated, "SELECT amount FROM transactions WHERE id = ?", (seeded["txn"],)) == 7700
@@ -170,7 +175,7 @@ def test_delete_then_restore_round_trip(
     assert deleted.status_code == 200
     assert deleted.headers["HX-Reswap"] == "delete"
     assert _html.count(deleted.text, entries.toast_undo) == 1
-    assert hx_events(deleted) == STALE
+    assert hx_events(deleted) == STALE | {"starter-changed": True}
     assert (
         scalar(
             _migrated,
@@ -183,6 +188,7 @@ def test_delete_then_restore_round_trip(
     assert restored.status_code == 200
     assert hx_events(restored) == {
         **STALE,
+        "starter-changed": True,
         "toast": {"variant": "success", "message": "Transaction restored"},
     }
     assert (

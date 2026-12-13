@@ -13,11 +13,11 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import get_args
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from budget_planner.config import Settings
-from budget_planner.services import settings_drawer
+from budget_planner.services import preferences as preferences_svc, settings_drawer
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.feedback_views import (
@@ -26,10 +26,11 @@ from budget_planner.web.feedback_views import (
     report_detail_view,
     your_reports_view,
 )
+from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
-from budget_planner.web.rendering import render_context
-from budget_planner.web.settings_view import settings_page_context
+from budget_planner.web.rendering import is_hx_request, render_context
+from budget_planner.web.settings_view import settings_page_context, starter_prefs_view
 
 _PAGES: Mapping[str, str] = MappingProxyType(
     {
@@ -38,6 +39,9 @@ _PAGES: Mapping[str, str] = MappingProxyType(
         "prefs": "pages/settings/preferences.html",
     }
 )
+
+STARTER_FORM_TEMPLATE = "fragments/forms/starter-form.html"
+STARTER_NAME_ERROR = "Name must be 1\u201324 characters."
 
 router = APIRouter(prefix=SETTINGS_PATH, tags=["settings"])
 
@@ -53,6 +57,53 @@ def drawer(
     picked = query_choice("tab", tab, get_args(settings_drawer.TabKind))
     context = settings_page_context(settings_drawer.drawer_context(conn, user_id, picked))
     return render_context(request, _PAGES[settings_drawer.coerce_tab(picked)], context)
+
+
+@router.post("/preferences/starter")
+def save_starter_preferences(
+    request: Request,
+    show_starter: str = Form(""),
+    starter_name: str = Form(""),
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Store "Show the starter" and the starter's name (S1.9).
+
+    A bad name is a 422 with the Starter form re-rendered under its field error; a save answers
+    with the clean form (error gone, name row added or removed) and a "Starter saved" toast.
+    """
+    show = show_starter.strip().lower() in {"on", "true", "1"}
+    try:
+        preferences_svc.set_starter_preferences(conn, user_id, show=show, name=starter_name)
+    except preferences_svc.InvalidStarterNameError:
+        stored = preferences_svc.get_starter_name(conn, user_id)
+        if not is_hx_request(request):  # no JS (Enter without htmx): the full page, error in place
+            context = settings_drawer.drawer_context(conn, user_id, "prefs")
+            context.update(
+                show_starter=show,
+                starter_error=STARTER_NAME_ERROR,
+                starter_posted_name=starter_name,
+            )
+            return render_context(
+                request, _PAGES["prefs"], settings_page_context(context), status_code=422
+            )
+        view = starter_prefs_view(
+            {"show_starter": show, "starter_name": stored},
+            STARTER_NAME_ERROR,
+            posted_name=starter_name,
+        )
+        return render_context(request, STARTER_FORM_TEMPLATE, {"starter": view}, status_code=422)
+    if not is_hx_request(request):
+        return RedirectResponse(f"{SETTINGS_PATH}?tab=prefs", status_code=303)
+    saved = starter_prefs_view(
+        {
+            "show_starter": preferences_svc.get_show_starter(conn, user_id),
+            "starter_name": preferences_svc.get_starter_name(conn, user_id),
+        }
+    )
+    response = render_context(request, STARTER_FORM_TEMPLATE, {"starter": saved})
+    trigger(response, Event.STARTER_CHANGED, toast=toast_payload("success", "Starter saved"))
+    return response
 
 
 @router.get("/close", response_class=HTMLResponse)

@@ -23,7 +23,7 @@ from budget_planner.web import form_responses, recurring_forms as forms, recurri
 from budget_planner.web.deps import current_user_id, get_db, get_formula_fx, today_for
 from budget_planner.web.dialogs import saved_response
 from budget_planner.web.errors import not_found_response
-from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.htmx import Event, add_events, toast_payload, trigger
 from budget_planner.web.http_headers import HTML_MEDIA_TYPE
 from budget_planner.web.params import (
     ParamError,
@@ -67,7 +67,9 @@ async def create_rule(
         )
     valid = draft.valid
     rule = recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
-    return form_responses.created_rule_response(request, conn, user_id, rule)
+    return add_events(
+        form_responses.created_rule_response(request, conn, user_id, rule), Event.STARTER_CHANGED
+    )
 
 
 # ADR-0056 §4 live formula preview. Registered BEFORE `/{rule_id}` so FastAPI's
@@ -369,7 +371,7 @@ def promote_submit(
         return views.render_promote_modal(
             request, conn, user_id, rule_id, fx, errors=errors, posted=posted
         )
-    return views.promoted_response(request)
+    return add_events(views.promoted_response(request), Event.STARTER_CHANGED)
 
 
 @router.post("/{rule_id:int}/skip-next")

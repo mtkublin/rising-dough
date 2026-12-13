@@ -1,0 +1,54 @@
+{# fragment: forms/starter-form (T-GS19b, S1.9). Handoff: goals-starter pages/settings/preferences, preferences--starter-off.
+   The Starter card form; the Preferences page includes it and the HTMX 422 re-render swaps it as outerHTML.
+   Inputs: starter (web.settings_view.StarterPrefsView), csrf_token. #}
+<form class="rd-card__body"
+      id="starter-form"
+      method="post"
+      action="{{ starter.action }}"
+      hx-post="{{ starter.action }}"
+      hx-trigger="change, submit"
+      hx-target="this"
+      hx-swap="outerHTML">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+  <div class="rd-setting-line">
+    <div>
+      <span class="rd-field__label" id="starter-label">{{ starter.caption }}</span>
+      <p class="rd-field__hint">Goals and the bakery shelf stay either way.</p>
+    </div>
+    <div class="rd-segmented"
+         role="radiogroup"
+         aria-labelledby="starter-label">
+      <label class="rd-segmented__option">
+      <input type="radio"
+             id="starter-show-on"
+             name="show_starter"
+             value="on"
+             {% if starter.shown %}checked{% endif %}>shown</label>
+      <label class="rd-segmented__option">
+      <input type="radio"
+             id="starter-show-off"
+             name="show_starter"
+             value="off"
+             {% if not starter.shown %}checked{% endif %}>hidden</label>
+    </div>
+  </div>
+  {% if starter.shown %}
+    <div class="rd-setting-line">
+      <label class="rd-field__label" for="starter-name">name</label>
+      <span class="rd-input">
+        <input class="rd-input__control"
+               id="starter-name"
+               name="starter_name"
+               value="{{ starter.name }}"
+               maxlength="24"
+               autocomplete="off"
+               {% if starter.error %}aria-invalid="true" aria-describedby="starter-name-error"{% endif %}>
+      </span>
+    </div>
+    {% if starter.error %}
+      <p class="rd-field__error" id="starter-name-error">▲ {{ starter.error }}</p>
+    {% endif %}
+  {% else %}
+    <input type="hidden" name="starter_name" value="{{ starter.name }}">
+  {% endif %}
+</form>
