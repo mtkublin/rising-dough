@@ -36,6 +36,7 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
 7. **Write it down.**
    - Edit each affected issue (`gh issue edit --body-file`), re-run `just issue-check` on it.
    - Parent Feature `### Status`: a dated **run charter** block: goal, pre-approvals, what is left to the operator (the prod approval click), parity policy, design decisions with spec and PR, the rule for undrawn states found mid-run (reuse an existing pattern, list under `## Design deviations`, add a question, keep going), and any entry condition still open.
+   - DoR line: no planned item waits on a human after dispatch; legal, secret and settings steps are done before the run or split into a `T-xxNb` operator task outside it; no charter stops.
    - Memory: one project memory with the decisions and a pointer to the charter.
 
 8. **Finish.** `just prework "<milestone>"` again; every remaining finding is intentional and listed. Report: what was fixed, what was decided, the PRs the operator must merge before the run (design docs), and the exact prompt for the next session (`/orchestrator-mode` on the milestone, goal: all issues closed and the release live on prod, charter in #<parent> Status).
