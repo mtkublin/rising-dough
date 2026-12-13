@@ -328,9 +328,9 @@ def ledger_agents(items: Sequence[str], work_branch: str) -> dict[str, tuple[str
         path = trees.get(f"wi/{work_branch}/{item}")
         if not path:
             continue
-        match _git_out("-C", path, "log", "-1", "--format=%H %ct").split():
-            case [tip, committed]:
-                found[item] = (tip, float(committed))
+        tip, _, committed = _git_out("-C", path, "log", "-1", "--format=%H %ct").partition(" ")
+        if tip and committed:
+            found[item] = (tip, float(committed))
     return found
 
 
