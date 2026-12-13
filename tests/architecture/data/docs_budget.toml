@@ -166,4 +166,4 @@ T-SYNC2 = { words = 446, reason = "licensing docs from main (#667: authorship.md
 # 2026-12-12 T-LC02: +355 words (measured 67908), docs/reference/authorship.md (human authorship record, #633)
 # 2026-12-12 T-LC06: +49 words (measured 67957), G36 row in guards.md
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
-T-GS18 = { words = 722, reason = "starter badge audit record and UI review (G31, deleted at release)" }
+T-GS18 = { words = 1266, reason = "starter badge audit record and UI review (G31, deleted at release)" }

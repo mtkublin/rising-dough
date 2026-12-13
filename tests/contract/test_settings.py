@@ -284,7 +284,8 @@ def test_starter_preferences_default_then_saved_with_audit(
     assert r.status_code == 200
     assert "HX-Reswap" not in r.headers
     assert json.loads(r.headers["HX-Trigger"]) == {
-        "toast": {"variant": "success", "message": "Starter saved"}
+        "starter-changed": True,
+        "toast": {"variant": "success", "message": "Starter saved"},
     }
     assert _html.count(r.text, ui.starter_name_error) == 0
     assert _html.count(r.text, ui.starter_name) == 0  # hidden: the name row is gone at once

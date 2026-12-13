@@ -64,5 +64,7 @@ def test_hiding_the_starter_in_settings_removes_the_badge_without_a_reload(
     journey.goto("/settings?tab=prefs")
     expect(to_playwright(page, starter.badge)).to_be_visible()
     with page.expect_response(lambda r: r.url.endswith(_BADGE_PATH)):
-        to_playwright(page, starter.starter_option("hidden")).check()
+        to_playwright(page, starter.starter_option("hidden")).check(
+            force=True
+        )  # the radio sits under its label
     expect(to_playwright(page, starter.badge)).to_have_count(0)
