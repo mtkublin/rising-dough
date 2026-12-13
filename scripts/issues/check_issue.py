@@ -59,7 +59,9 @@ TRACKS = ("product", "platform", "devex", "ops")
 NEEDS_TRIAGE = "needs-triage"
 USER_REPORT = "user-report"
 WAITING = "waiting"
-TASK_TITLE = re.compile(r"^T-[A-Z]+\d+[a-z]? \S")
+# The issue number is the work id (issue-number work-ids ADR): a task title is an imperative with
+# no id. A legacy ``T-<plan><n> `` prefix stays valid; a bare or broken ``T-`` prefix does not.
+TASK_TITLE = re.compile(r"^(?:T-[A-Z]+\d+[a-z]? \S|(?!T-)\S)")
 NO_RESPONSE = "_No response_"
 _HEADING = re.compile(r"^###\s+(.+?)\s*$")
 _AC_LINE = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+\S", re.MULTILINE)
@@ -235,7 +237,7 @@ def dor_problems(
         problems.append(f"docs impact must be one of {', '.join(DOCS_IMPACT)}: got {docs}")
     if kind == "Task":
         if not TASK_TITLE.match(title):
-            problems.append(f"task title must match T-<plan><n> <imperative>: {title}")
+            problems.append(f"task title must be an imperative, no T- prefix needed: {title!r}")
         if parent is None:
             problems.append("task has no parent issue")
     if labels is not None:
