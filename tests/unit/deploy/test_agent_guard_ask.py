@@ -31,12 +31,7 @@ ASK = (
     "`just orch decision add` and in the PR's 'Decisions and questions', keep dispatching, and ask "
     "once at the finish. Park the question with `just orch question add`"
 )
-STATE = (
-    "agent_guard: no-interruption lock: a turn mid-run must not end on RUN-STATE `question`. "
-    "Use `waiting` or `blocked <why>`, record the open decision with `just orch decision add` "
-    "(the most defensible option), keep dispatching, and ask once at the finish. Park the "
-    "question with `just orch question add`"
-)
+STATE = "must not wait on the operator"
 COUNTS = "merged=1 in-flight=0 queued=0 blocked=0 questions=1"
 
 
@@ -47,11 +42,11 @@ def _env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ORCH_RUN", "r1")
 
 
-def _run(tmp_path: Path, stages: list[str]) -> None:
+def _run(tmp_path: Path, stages: list[str], phase: str = "items") -> None:
     folder = tmp_path / "home" / ".cache" / "budget-orch" / "r1"
     folder.mkdir(parents=True)
     items = [{"id": f"T-{n}", "issue": n, "stage": s} for n, s in enumerate(stages)]
-    (folder / "state.json").write_text(json.dumps({"items": items}))
+    (folder / "state.json").write_text(json.dumps({"items": items, "phase": phase}))
 
 
 def _ask(tmp_path: Path, orchestrator: bool = True) -> str | None:
@@ -77,8 +72,13 @@ def test_ask_refused_mid_run(tmp_path: Path) -> None:
 
 
 def test_ask_allowed_at_finish(tmp_path: Path) -> None:
-    _run(tmp_path, ["merged", "merged"])
+    _run(tmp_path, ["merged", "merged"], phase="done")
     assert _ask(tmp_path) is None
+
+
+def test_ask_refused_in_release_phase_with_all_merged(tmp_path: Path) -> None:
+    _run(tmp_path, ["merged", "merged"], phase="release")
+    assert _ask(tmp_path) == ASK
 
 
 def test_ask_allowed_without_run(tmp_path: Path) -> None:
@@ -92,13 +92,14 @@ def test_ask_untouched_outside_orchestrator_session(tmp_path: Path) -> None:
 
 def test_question_state_refused_mid_run() -> None:
     msg = f"RUN-STATE: question {COUNTS} which canvas?"
-    assert guard.decide_stop(True, False, msg, mid_run=True) == STATE
+    assert STATE in guard.decide_stop(True, False, msg, mid_run=True)
 
 
 def test_question_state_allowed_at_finish_and_other_words_mid_run() -> None:
     msg = f"RUN-STATE: question {COUNTS} which canvas?"
     assert guard.decide_stop(True, False, msg, mid_run=False) is None
     assert guard.decide_stop(True, False, f"RUN-STATE: waiting {COUNTS}", mid_run=True) is None
+    assert guard.decide_stop(True, False, f"RUN-STATE: waiting {COUNTS}", True, True) is None
 
 
 def test_run_stop_reads_ledger(tmp_path: Path) -> None:
@@ -110,4 +111,4 @@ def test_run_stop_reads_ledger(tmp_path: Path) -> None:
         "transcript_path": str(transcript),
         "last_assistant_message": f"RUN-STATE: question {COUNTS} x",
     }
-    assert guard.run_stop(payload) == STATE
+    assert STATE in guard.run_stop(payload)
