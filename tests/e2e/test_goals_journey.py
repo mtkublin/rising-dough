@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Response, expect
+from playwright.sync_api import Page, Response, expect
 
 from tests.e2e import db_probe
 from tests.e2e.mockup_target import Journey
@@ -58,6 +58,20 @@ def _is_preview(response: Response) -> bool:
     return response.request.method == "GET" and "amount=" in response.url
 
 
+def _watch_oob_errors(page: Page) -> None:
+    """Record every htmx:oobErrorNoTarget on the pages the journey opens (T-MT92)."""
+    page.add_init_script(
+        "window.__oobErrors = [];"
+        "document.addEventListener('htmx:oobErrorNoTarget', "
+        "e => window.__oobErrors.push(e.detail.content?.id ?? 'unknown'));"
+    )
+
+
+def _assert_no_oob_error(page: Page) -> None:
+    """No htmx out-of-band swap found its target missing on this page (T-MT92)."""
+    assert page.evaluate("window.__oobErrors") == []
+
+
 def _move(
     journey: Journey,
     opener: Locator,
@@ -82,6 +96,7 @@ def _move(
     page.wait_for_function(_UNIT_SETTLED)
     to_playwright(page, submit).click()
     expect(to_playwright(page, dialog)).to_be_hidden()
+    _assert_no_oob_error(page)
 
 
 def test_envelope_lifecycle(journey: Journey, request: pytest.FixtureRequest) -> None:
@@ -91,11 +106,7 @@ def test_envelope_lifecycle(journey: Journey, request: pytest.FixtureRequest) ->
     _base, db_path = request.getfixturevalue("live_server")
     goals = journey.ui("goals")
     page = journey.page
-    page.add_init_script(
-        "window.__oobErrors = [];"
-        "document.addEventListener('htmx:oobErrorNoTarget', "
-        "e => window.__oobErrors.push(e.detail.content?.id ?? 'unknown'));"
-    )
+    _watch_oob_errors(page)
     _post_ok(
         journey,
         "/accounts",
