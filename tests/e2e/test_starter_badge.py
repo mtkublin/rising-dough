@@ -52,3 +52,17 @@ def test_check_in_refetches_the_badge_once_and_feeds_it(journey: Journey) -> Non
 
     page.wait_for_function(_BADGE_IS_FED)
     assert len(fetched) == 1
+
+
+def test_hiding_the_starter_in_settings_removes_the_badge_without_a_reload(
+    journey: Journey,
+) -> None:
+    if journey.target == "mockup":
+        pytest.skip("the handoff mockup has no server to save the preference")
+    starter = journey.ui("starter")
+    page = journey.page
+    journey.goto("/settings?tab=prefs")
+    expect(to_playwright(page, starter.badge)).to_be_visible()
+    with page.expect_response(lambda r: r.url.endswith(_BADGE_PATH)):
+        to_playwright(page, starter.starter_option("hidden")).check()
+    expect(to_playwright(page, starter.badge)).to_have_count(0)

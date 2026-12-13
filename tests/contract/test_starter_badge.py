@@ -212,3 +212,14 @@ def test_renaming_the_starter_to_bob_renames_the_badge_label(client: TestClient)
     label = str(_html.resolve_one(refetch.text, ui.badge)["aria-label"])
     assert label.startswith("Bob is ")
     assert label.endswith(". Open starter")
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_save_sends_the_toast_and_starter_changed_together(client: TestClient) -> None:
+    saved = client.post(
+        STARTER_PREFS, data={"show_starter": "on", "starter_name": "Bob"}, headers=HX
+    )
+    assert saved.status_code == 200
+    triggers = _triggers(saved)
+    assert triggers["starter-changed"] is True
+    assert triggers["toast"] == {"variant": "success", "message": "Starter saved"}
