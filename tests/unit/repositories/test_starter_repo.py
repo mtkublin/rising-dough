@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import warnings
 from datetime import UTC, date, datetime
 
 import pytest
@@ -214,3 +215,37 @@ def test_detection_reads_are_user_scoped_and_live_only(
     assert starter.list_ledger_days(conn, USER_A) == frozenset()
     assert starter.list_reconcile_rows(conn, USER_B, "reconcile snapshot") == []
     assert starter.list_allocation_rows(conn, USER_B) == []
+
+
+def test_first_no_spend_milestone_binds_without_deprecation_warning(
+    conn: sqlite3.Connection, two_users: None, account_id: int, category_id: int
+) -> None:
+    other_cat = conn.execute(
+        "INSERT INTO categories(user_id, name, direction) VALUES (2, 'Food', 'expense')"
+    ).lastrowid
+    other_acc = conn.execute(
+        "INSERT INTO accounts(user_id, name, currency) VALUES (2, 'b', 'PLN')"
+    ).lastrowid
+    # User B has a check-in with a real entry; user A has a bare check-in first.
+    with clock.frozen(_T1):
+        starter.insert_checkin(conn, USER_A, date(2026, 12, 10))
+    with clock.frozen(_T2):
+        starter.insert_checkin(conn, USER_B, date(2026, 12, 10))
+    conn.execute(
+        "INSERT INTO transactions(user_id, operation_date, category_id, account_id, amount) "
+        "VALUES (2, '2026-12-09', ?, ?, 500)",
+        (other_cat, other_acc),
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        bare = starter.get_first_source_dates(conn, USER_A, "reconcile snapshot")
+        assert Milestone.FIRST_NO_SPEND_CHECKIN not in bare
+        conn.execute(
+            "INSERT INTO transactions(user_id, operation_date, category_id, account_id, amount) "
+            "VALUES (1, '2026-12-05', ?, ?, 1200)",
+            (category_id, account_id),
+        )
+        firsts = starter.get_first_source_dates(conn, USER_A, "reconcile snapshot")
+        theirs = starter.get_first_source_dates(conn, USER_B, "reconcile snapshot")
+    assert firsts[Milestone.FIRST_NO_SPEND_CHECKIN] == _T1
+    assert theirs[Milestone.FIRST_NO_SPEND_CHECKIN] == _T2

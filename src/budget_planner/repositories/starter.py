@@ -220,11 +220,11 @@ _FIRST_SQL: tuple[tuple[Milestone, str], ...] = (
         Milestone.FIRST_BUDGET,
         (
             "SELECT MIN(created_at) FROM ("
-            "SELECT created_at FROM budget_defaults WHERE user_id = ?1 AND deleted_at IS NULL "
+            "SELECT created_at FROM budget_defaults WHERE user_id = ? AND deleted_at IS NULL "
             "UNION ALL SELECT created_at FROM budget_recurring_overrides "
-            "WHERE user_id = ?1 AND deleted_at IS NULL "
+            "WHERE user_id = ? AND deleted_at IS NULL "
             "UNION ALL SELECT created_at FROM budget_one_off_overrides "
-            "WHERE user_id = ?1 AND deleted_at IS NULL)"
+            "WHERE user_id = ? AND deleted_at IS NULL)"
         ),
     ),
     (
@@ -255,11 +255,11 @@ _FIRST_RECONCILIATION_SQL = (
 # milestone needs a live check-in with such an entry; the window length comes from the tuning.
 _FIRST_NO_SPEND_SQL = (
     "SELECT MIN(k.created_at) FROM starter_checkins k "
-    "WHERE k.user_id = ?1 AND k.deleted_at IS NULL "
+    "WHERE k.user_id = ? AND k.deleted_at IS NULL "
     "AND EXISTS (SELECT 1 FROM transactions t "
     "JOIN categories c ON c.id = t.category_id AND c.user_id = t.user_id "
     "WHERE t.user_id = k.user_id AND t.deleted_at IS NULL AND c.direction <> 'adjustment' "
-    "AND t.operation_date BETWEEN date(k.day, '-' || ?2 || ' days') AND k.day)"
+    "AND t.operation_date BETWEEN date(k.day, '-' || ? || ' days') AND k.day)"
 )
 
 
@@ -273,7 +273,7 @@ def get_first_source_dates(
     """
     out: dict[Milestone, datetime] = {}
     queries: list[tuple[Milestone, str, tuple[int | str, ...]]] = [
-        (m, sql, (user_id,)) for m, sql in _FIRST_SQL
+        (m, sql, (user_id,) * sql.count("?")) for m, sql in _FIRST_SQL
     ]
     queries.append(
         (Milestone.FIRST_RECONCILIATION, _FIRST_RECONCILIATION_SQL, (user_id, reconcile_note))
