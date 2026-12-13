@@ -91,6 +91,11 @@ def test_envelope_lifecycle(journey: Journey, request: pytest.FixtureRequest) ->
     _base, db_path = request.getfixturevalue("live_server")
     goals = journey.ui("goals")
     page = journey.page
+    page.add_init_script(
+        "window.__oobErrors = [];"
+        "document.addEventListener('htmx:oobErrorNoTarget', "
+        "e => window.__oobErrors.push(e.detail.content?.id ?? 'unknown'));"
+    )
     _post_ok(
         journey,
         "/accounts",
