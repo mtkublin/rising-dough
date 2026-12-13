@@ -228,7 +228,11 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
         trigger(
             response,
             toast=toast_payload(
-                "success", " ".join(toasts), action_url=DRAWER_URL, action_label=TOAST_ACTION
+                "success",
+                " ".join(toasts),
+                action_url=DRAWER_URL,
+                action_label=TOAST_ACTION,
+                action_target="#modal-root",
             ),
         )
     return response

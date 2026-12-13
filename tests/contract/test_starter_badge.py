@@ -32,7 +32,11 @@ from tests.ui_map import _html, starter as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
 
-LINK = {"action_url": "/starter", "action_label": "milestones"}
+LINK = {
+    "action_url": "/starter",
+    "action_label": "milestones",
+    "action_target": "#modal-root",
+}
 TOAST_BALANCED = "Balanced. First reconciliation, Levi's fed."
 TOAST_FIRST_ACCOUNT = "Jar on the counter. First account, Levi's fed."
 

@@ -52,6 +52,10 @@ def test_first_reconciliation_toasts_once_with_a_drawer_link(
     expect(link).to_have_attribute("href", "/starter")
     link.click()
     expect(to_playwright(page, starter.drawer)).to_be_visible()
+    assert page.url == f"{base_url}/accounts"  # opened as the dialog, not the full page
+    expect(page.locator("#modal-root #starter-drawer")).to_have_count(1)
+    expect(toasts).to_have_count(0)
+    page.keyboard.press("Escape")
 
     page.goto(f"{base_url}/accounts")
     wait_for_htmx(page)

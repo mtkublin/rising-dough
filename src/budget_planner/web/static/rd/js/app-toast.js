@@ -53,6 +53,16 @@
       link.className = 'rd-toast__action';
       link.href = detail.action_url;
       link.textContent = detail.action_label || 'view \u2192';
+      /* action_target: load the link into that element (a dialog host such as #modal-root) instead of
+         navigating; the plain href stays the no-JS fallback. */
+      if (detail.action_target) {
+        link.addEventListener('click', (event) => {
+          if (!window.htmx || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+          event.preventDefault();
+          window.htmx.ajax('GET', detail.action_url, { target: detail.action_target, swap: 'innerHTML' });
+          toast.remove();
+        });
+      }
       toast.append(link);
     }
     return toast;
