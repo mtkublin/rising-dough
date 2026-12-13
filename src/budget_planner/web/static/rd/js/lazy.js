@@ -32,12 +32,17 @@ document.addEventListener('htmx:load', (event) => scan(event.target));
 
 const dialog = document.getElementById('feedback');
 if (dialog) {
-  dialog.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
+  const form = dialog.querySelector('form');
+  const hold = (e) => e.preventDefault(); // no native post while feedback.js is not wired
   const watch = new MutationObserver(() => {
     if (!dialog.open) return;
     watch.disconnect();
-    load('feedback.js');
+    form?.addEventListener('submit', hold);
+    import(`./feedback.js${VERSION}`).catch(() => {
+      // the module failed to load: the form posts natively (it has a real action) and the next open retries
+      form?.removeEventListener('submit', hold);
+      watch.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    });
   });
   watch.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-  if (dialog.open) load('feedback.js');
 }

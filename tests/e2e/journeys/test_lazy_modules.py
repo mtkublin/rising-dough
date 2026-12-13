@@ -10,7 +10,7 @@ module is absent at first paint, present after first use, and the control it own
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Route, expect
 
 from tests.e2e.journeys._world import World
 from tests.e2e.ui_actions import choose_account, choose_category, open_new_entry
@@ -69,3 +69,33 @@ def test_formula_loads_with_the_formula_amount_and_adds_a_component(world: World
     world.find(entries.formula_add_component).click()
     expect(world.find(entries.formula_percent)).to_have_count(2)
     assert "formula.js" in seen
+
+
+def test_feedback_dialog_survives_a_failed_module_load(world: World) -> None:
+    world.account("Checking")
+    attempts: list[str] = []
+
+    def abort(route: Route) -> None:
+        attempts.append(route.request.url)
+        route.abort()
+
+    world.page.route("**/rd/js/feedback.js*", abort)
+    world.goto(LEDGER)
+    world.page.evaluate("document.getElementById('feedback').showModal()")
+    world.page.wait_for_timeout(500)
+    assert len(attempts) == 1
+    # nothing blocks the form's native post (it has a real action), so the dialog is not dead
+    prevented = world.page.evaluate(
+        """() => {
+            const form = document.querySelector('#feedback form');
+            const event = new Event('submit', {cancelable: true});
+            form.dispatchEvent(event);
+            return event.defaultPrevented;
+        }"""
+    )
+    assert prevented is False
+    # the next open tries the module again
+    world.page.evaluate("document.getElementById('feedback').close()")
+    world.page.evaluate("document.getElementById('feedback').showModal()")
+    world.page.wait_for_timeout(500)
+    assert len(attempts) == 2
