@@ -1,6 +1,6 @@
-# ADR-NNNN: The Local `data/budget.sqlite` Is a Dev DB; Prod Data on the Instance Stays Untouchable
+# ADR-0189: The Local `data/budget.sqlite` Is a Dev DB; Prod Data on the Instance Stays Untouchable
 
-- **Status**: Proposed (draft; numbered at merge with `just adr-number`)
+- **Status**: Accepted (operator decision 2026-12-13)
 - **Date**: 2026-12-13
 - **Supersedes**: the local-file parts of [ADR-0099](0099-release-and-environment-policy.md) §1d ("the CLAUDE.md prod-DB rule still applies") and the CLAUDE.md rule "`data/budget.sqlite` = prod. Hands off."
 - **Amends**: [ADR-0187](0187-no-stop-goal-runs.md) §1 (the precedence rule's data exception)
