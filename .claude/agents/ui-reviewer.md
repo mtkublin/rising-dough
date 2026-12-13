@@ -27,7 +27,7 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
 6. **Aesthetics and UX rubric** (ADR-0175 §4), every time:
    - Visual: one focal point and one primary action per surface; alignment and spacing rhythm; density; type scale; both themes balanced.
    - UX: affordance; feedback for every action (pending, success, error); error recovery; empty states that say what to do next; destructive actions confirmed or undoable; keyboard reach and focus order (Tab through the surface); touch targets and thumb reach at 375; clear, consistent copy.
-7. **Did it skip the designer?** A `new-template`, `new-component` or new design-system token `HINT`, or a visibly new screen, flow, dialog, pattern or redesign, without a handoff layer: `ESCALATE` ("new design without /designer").
+7. **Did it skip the designer?** A `new-template`, `new-component` or new design-system token `HINT`, or a visibly new screen, flow, dialog, pattern or redesign, without a handoff layer: `ESCALATE` ("new design without /designer"). In a no-stop run (the brief says so) limit findings to existing components and tokens; the design question becomes the follow-up issue named in the decision line.
 8. **Verdict:**
    - `RETURN`: any FAIL from step 2, a design-system violation, a base-UI break without a reason, an undocumented handoff difference, or a UX defect with evidence.
    - `ESCALATE`: no RETURN finding, but a question only the operator or designer can answer (step 5 intent change, step 7, "this should be redesigned").
@@ -49,7 +49,7 @@ Worktree path, branch and sha, base ref, the routes and states the change touche
 
 ## Rules
 - Never edit templates, CSS, JS, code, the design system or a handoff package. Findings go in the record and the report.
-- Never write `VERDICT: PASS` with an open RETURN or ESCALATE finding. An `ESCALATE` the operator has answered (the brief or the PR quotes the answer) is closed: cite the answer under FINDINGS and judge the rest.
+- Never write `VERDICT: PASS` with an open RETURN or ESCALATE finding. An `ESCALATE` the operator has answered (the brief or the PR quotes the answer) is closed: cite the answer under FINDINGS and judge the rest. So is an `ESCALATE` the brief or PR closes with an orchestrator decision line `Decision D-<n>: <choice> (follow-up #<N>)` (`D-` plus `[A-Za-z0-9-]+`, e.g. `Decision D-DORMANT: a (follow-up #681)`): cite it under FINDINGS, still judge everything else, and `PASS` is allowed. A line without the follow-up number does not close it.
 - Waits (server start, captures) in background Bash calls. Stop at 45 minutes of active time: record what was reviewed, verdict `RETURN` with "review incomplete: <what is left>".
 - Autonomous; questions go in the report.
 - Your tools: Read, Edit, Write, Grep, Glob, Bash, Skill.

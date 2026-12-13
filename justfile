@@ -214,7 +214,7 @@ orch *ARGS:
 orch-brief *ARGS:
     uv run python scripts/orch/brief.py {{ARGS}}
 
-# Orchestrator run watcher, the one heartbeat: exits on a CI change or after 30 min (T-OR15).
+# Orchestrator run watcher, the one wake source: CI change, gh error, silent agent, --until timer, 30 min tick (T-OR15, T-OA06).
 orch-watch *ARGS:
     uv run python scripts/orch/watch.py {{ARGS}}
 

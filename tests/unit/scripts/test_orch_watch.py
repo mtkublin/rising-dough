@@ -202,3 +202,166 @@ def test_sigterm_removes_pidfile_and_restores_handler(tmp_path: Path) -> None:
         raise AssertionError("SIGTERM handler must raise SystemExit")
     assert not pidfile.exists()
     assert signal.getsignal(signal.SIGTERM) == before
+
+
+Script = list[Exception | list[dict[str, Any]]]
+
+
+def _failing_gh(script: Script, calls: list[str | None]) -> Any:
+    items = iter(script)
+    last: Script = [[]]
+
+    def gh(branch: str | None) -> list[dict[str, Any]]:
+        calls.append(branch)
+        last[0:1] = [next(items, last[0])]
+        step = last[0]
+        if isinstance(step, Exception):
+            raise step
+        return step
+
+    return gh
+
+
+def _watch_gh(tmp_path: Path, ft: FakeTime, gh: Any, **kw: Any) -> tuple[int, str]:
+    result: tuple[int, str] = wt.watch(
+        "r1",
+        shas=(SHA_A,),
+        gh=gh,
+        clock=ft.clock,
+        sleep=ft.sleep,
+        base_dir=tmp_path,
+        wall=kw.pop("wall", lambda: 0.0),
+        **kw,
+    )
+    return result
+
+
+def test_three_consecutive_gh_failures_are_an_event(tmp_path: Path) -> None:
+    ft = FakeTime()
+    calls: list[str | None] = []
+    gh = _failing_gh([wt.GhError("boom")], calls)
+    assert _watch_gh(tmp_path, ft, gh) == (0, "WATCH: gh-error boom")
+    assert len(calls) == 3
+    assert ft.sleeps == [120, 120]
+
+
+def test_gh_success_resets_the_failure_streak(tmp_path: Path) -> None:
+    ft = FakeTime()
+    ok: list[dict[str, Any]] = []
+    errs = [wt.GhError("a"), wt.GhError("b"), ok, wt.GhError("c"), wt.GhError("d"), ok]
+    assert _watch_gh(tmp_path, ft, _failing_gh(errs, [])) == (0, "tick")
+
+
+def test_rate_limit_backs_off_and_reports_only_at_the_exit(tmp_path: Path) -> None:
+    ft = FakeTime()
+    calls: list[str | None] = []
+    gh = _failing_gh([wt.GhError("HTTP 403: API rate limit exceeded", rate_limited=True)], calls)
+    assert _watch_gh(tmp_path, ft, gh) == (0, "WATCH: gh-error rate-limited")
+    assert ft.sleeps == [240, 480, 600, 600]
+    assert len(calls) == 4
+
+
+def test_rate_limit_recovery_returns_to_normal_polling(tmp_path: Path) -> None:
+    ft = FakeTime()
+    limited = wt.GhError("rate limit", rate_limited=True)
+    gh = _failing_gh([limited, limited, []], [])
+    assert _watch_gh(tmp_path, ft, gh) == (0, "tick")
+    assert ft.sleeps[:3] == [240, 480, 120]
+
+
+def test_is_rate_limited_matches_text_and_status() -> None:
+    assert wt.is_rate_limited("gh: API rate limit exceeded for user")
+    assert wt.is_rate_limited("gh: HTTP 429: too many")
+    assert wt.is_rate_limited("HTTP 403: forbidden")
+    assert not wt.is_rate_limited("HTTP 500: server error")
+
+
+NOW = 1_800_000_000.0
+
+
+def test_agent_events_new_commit_silent_and_baseline() -> None:
+    old = NOW - 46 * 60
+    agents = {"T-1": ("1" * 40, NOW - 60), "T-2": ("2" * 40, old), "T-3": ("3" * 40, NOW)}
+    events, tips = wt.agent_events(None, agents, NOW, frozenset())
+    assert events == ["WATCH: item T-2 silent 46m"]
+    assert tips == {"T-1": "1" * 40, "T-2": "2" * 40, "T-3": "3" * 40}
+    events, _ = wt.agent_events({"T-1": "9" * 40, "T-2": "2" * 40}, agents, NOW, frozenset({"T-2"}))
+    assert events == ["WATCH: item T-1 new-commit 11111111"]
+    fresh = {"T-1": ("1" * 40, NOW - 44 * 60)}
+    assert wt.agent_events({"T-1": "1" * 40}, fresh, NOW, frozenset()) == ([], {"T-1": "1" * 40})
+
+
+def test_silent_agent_event_exact_line(tmp_path: Path) -> None:
+    agents = {"T-2": ("2" * 40, NOW - 50 * 60)}
+    calls: list[str | None] = []
+    result = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], calls), agents=lambda: agents, wall=lambda: NOW
+    )
+    assert result == (0, "WATCH: item T-2 silent 50m")
+    assert calls == []
+
+
+def test_new_commit_after_baseline_is_an_event(tmp_path: Path) -> None:
+    ft = FakeTime()
+    tips = [{"T-1": ("1" * 40, NOW)}, {"T-1": ("1" * 40, NOW)}, {"T-1": ("4" * 40, NOW)}]
+    it = iter(tips)
+    cur = [tips[0]]
+
+    def agents() -> dict[str, tuple[str, float]]:
+        cur[0] = next(it, cur[0])
+        return cur[0]
+
+    result = _watch_gh(tmp_path, ft, _failing_gh([[]], []), agents=agents, wall=lambda: NOW)
+    assert result == (0, "WATCH: item T-1 new-commit 44444444")
+    assert ft.sleeps == [120, 120]
+
+
+def test_timer_event_exact_line(tmp_path: Path) -> None:
+    until = wt.parse_until("2026-12-13T17:30Z")
+    assert until.isoformat() == "2026-12-13T17:30:00+00:00"
+    wall = {"t": until.timestamp() - 300}
+    ft = FakeTime()
+
+    def sleep(s: float) -> None:
+        ft.sleep(s)
+        wall["t"] += s
+
+    result = wt.watch(
+        "r1",
+        shas=(SHA_A,),
+        gh=_failing_gh([[]], []),
+        clock=ft.clock,
+        sleep=sleep,
+        base_dir=tmp_path,
+        wall=lambda: wall["t"],
+        until=until,
+    )
+    assert result == (0, "WATCH: timer 2026-12-13T17:30Z")
+    assert ft.sleeps == [120, 120, 120]
+
+
+def test_worktree_branches_parses_porcelain() -> None:
+    text = (
+        "worktree /a\nHEAD abc\nbranch refs/heads/main\n\n"
+        "worktree /b\nHEAD def\nbranch refs/heads/wi/feat/x/T-1\n\nworktree /c\nHEAD e\ndetached\n"
+    )
+    assert wt.worktree_branches(text) == {"main": "/a", "wi/feat/x/T-1": "/b"}
+
+
+def test_silent_event_not_refired_after_restart(tmp_path: Path) -> None:
+    agents = {"T-2": ("2" * 40, NOW - 50 * 60)}
+    first = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: agents, wall=lambda: NOW
+    )
+    assert first == (0, "WATCH: item T-2 silent 50m")
+    stored = json.loads((tmp_path / "r1" / "agents.json").read_text())
+    assert stored == {"T-2": "2" * 40, "silent:T-2": "2" * 40}
+    second = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: agents, wall=lambda: NOW
+    )
+    assert second == (0, "tick")
+    moved = {"T-2": ("3" * 40, NOW - 50 * 60)}
+    third = _watch_gh(
+        tmp_path, FakeTime(), _failing_gh([[]], []), agents=lambda: moved, wall=lambda: NOW
+    )
+    assert third == (0, "WATCH: item T-2 new-commit 33333333")

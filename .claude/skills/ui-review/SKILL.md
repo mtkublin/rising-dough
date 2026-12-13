@@ -20,4 +20,4 @@ Every UI-facing change (templates, CSS, static JS, user-visible copy, layout, HT
 5. **Relay** its report block:
    - `PASS`: the record is committed; G33 is satisfied.
    - `RETURN`: list the findings; they go back to whoever made the change, then run `/ui-review` again.
-   - `ESCALATE`: put each question to the operator. "New design without /designer" means: run `/designer` for it, or the operator accepts it as is; record the operator's answer in the PR, then re-run `/ui-review` (the reviewer records `PASS` only once nothing is open).
+   - `ESCALATE`: put each question to the operator. "New design without /designer" means: run `/designer` for it, or the operator accepts it as is; record the operator's answer in the PR, then re-run `/ui-review` (the reviewer records `PASS` only once nothing is open; in a no-stop run a `Decision D-<n>: <choice> (follow-up #<N>)` line closes it).

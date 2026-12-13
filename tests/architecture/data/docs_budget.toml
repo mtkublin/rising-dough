@@ -165,3 +165,4 @@ searchable_docs_baseline = 64771
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
 
 T-GS47 = { words = 7, reason = "drill-gate --waivers usage" }
+T-OA02 = { words = 91, reason = "no-stop precedence rule in orchestration.md and CLAUDE.md, orchestration autonomy rewrite" }
