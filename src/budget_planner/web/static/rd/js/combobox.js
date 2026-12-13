@@ -193,4 +193,12 @@
       if (!field.contains(document.activeElement) && !p.panel.hidden) close(p, false);
     }, 0);
   });
+
+  /* The controls this module wires carry data-ready (lazy.js replays a first tap that came before it). */
+  function markReady(root) {
+    if (root.matches && root.matches('[data-js="combobox"]')) root.setAttribute('data-ready', '');
+    if (root.querySelectorAll) root.querySelectorAll('[data-js="combobox"]').forEach((el) => el.setAttribute('data-ready', ''));
+  }
+  markReady(document);
+  document.addEventListener('htmx:load', (event) => markReady(event.target));
 })();

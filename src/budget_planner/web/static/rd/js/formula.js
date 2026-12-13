@@ -155,4 +155,12 @@
       result.hidden = true;
     }
   });
+
+  /* The controls this module wires carry data-ready (lazy.js replays a first tap that came before it). */
+  function markReady(root) {
+    if (root.matches && root.matches('[data-js="formula"]')) root.setAttribute('data-ready', '');
+    if (root.querySelectorAll) root.querySelectorAll('[data-js="formula"]').forEach((el) => el.setAttribute('data-ready', ''));
+  }
+  markReady(document);
+  document.addEventListener('htmx:load', (event) => markReady(event.target));
 })();
