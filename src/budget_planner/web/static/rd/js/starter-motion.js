@@ -3,7 +3,7 @@
    .rd-starter--fed on [data-fed], .rd-starter--waking on dormant -> awake, and on a state swap a 300 ms two-still crossfade
    (T-MT97): the new still is in place at full opacity, a clone of the old one (.rd-starter__swap) lies over it and fades 1 -> 0 (WAAPI),
    so the slot is never empty. Before a wake-up swap (htmx:beforeSwap) the outgoing dormant art plays .rd-starter--lid-out (lid cells blink out, 500 ms) and
-   the swap waits for it (swapOverride "swap:500ms"; the card art and badge are separate responses). A class leaves on animationend. No polling, no inline style attributes (the crossfade clone is positioned through CSSOM, el.style.prop); reduced motion adds nothing (final state at once).
+   the swap waits for it (swapOverride "swap:500ms"; the card art and badge are separate responses). A class leaves on animationend. No polling, no inline style (the crossfade clone is positioned by its WAAPI keyframes); reduced motion adds nothing (final state at once).
    Loaded from base.html: the header badge is on every page, so the fed flash needs it everywhere (kept small). */
 const FADE_MS = 300;
 const LID_MS = 500;
@@ -67,11 +67,10 @@ function crossfade(el, old) {
   ghost.classList.remove('rd-starter--lid-out', 'rd-starter--waking', 'rd-starter--fed');
   ghost.classList.add('rd-starter__swap');
   ghost.setAttribute('aria-hidden', 'true');
-  ghost.style.left = `${el.offsetLeft}px`;
-  ghost.style.top = `${el.offsetTop}px`;
-  ghost.style.width = `${el.offsetWidth}px`;
   el.after(ghost);
-  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease', fill: 'forwards' }).onfinish = () => ghost.remove();
+  // the position rides in the animation keyframes (WAAPI), never in a style attribute or el.style
+  const box = { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px` };
+  ghost.animate([{ ...box, opacity: 1 }, { ...box, opacity: 0 }], { duration: FADE_MS, easing: 'ease', fill: 'forwards' }).onfinish = () => ghost.remove();
 }
 
 function sequence() {
