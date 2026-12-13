@@ -154,7 +154,7 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
     to_playwright(page, starter.drawer_close).click()
 
     # hide the starter in Preferences: stored, and the badge is gone
-    world.goto("/settings?tab=preferences")
+    world.goto("/settings?tab=prefs")
     to_playwright(page, starter.starter_option("hidden")).check(force=True)
     world.wait_rows(
         "SELECT value FROM user_preferences WHERE user_id = 1 AND key = 'show_starter'"
