@@ -1,10 +1,10 @@
 # Guard docstrings and teaching messages are prose; long lines are intentional.
 # ruff: noqa: E501
-"""G10: tests never reference the production database (CLAUDE.md "data/budget.sqlite is production").
+"""G10: tests never reference a real database file (the local dev DB ``data/budget.sqlite``; CLAUDE.md "Databases", ADR-NNNN).
 
 * no ``budget.sqlite`` in ``tests/`` outside an allowlist of tmp-path text assertions
   (``allowlists/prod_db_refs.toml``);
-* the autouse session tripwire in ``tests/conftest.py`` makes ``sqlite3.connect`` raise for the prod path and the
+* the autouse session tripwire in ``tests/conftest.py`` makes ``sqlite3.connect`` raise for that path and the
   suite pins ``BUDGET_ENV=test`` unconditionally.
 """
 
@@ -24,7 +24,7 @@ HEADER = "G10 prod_db_refs: tests mentioning budget.sqlite (tmp_path file names 
 NEEDLE = re.compile(r"budget\.sqlite")
 TESTS = REPO_ROOT / "tests"
 TEACH = (
-    "G10 prod DB: tests must use tmp_path databases or the migrated template; never name data/budget.sqlite "
+    "G10 real DB: tests must use tmp_path databases or the migrated template; never name data/budget.sqlite "
     "(CLAUDE.md Databases; Q-060)."
 )
 
@@ -69,9 +69,9 @@ def test_budget_env_is_pinned_to_test() -> None:
 
 
 def test_tripwire_blocks_the_production_database() -> None:
-    with pytest.raises(RuntimeError, match="production database"):
+    with pytest.raises(RuntimeError, match="local dev DB"):
         sqlite3.connect(REPO_ROOT / "data" / "budget.sqlite")
-    with pytest.raises(RuntimeError, match="production database"):
+    with pytest.raises(RuntimeError, match="local dev DB"):
         sqlite3.connect(REPO_ROOT / "data" / ".." / "data" / "budget.sqlite")
 
 

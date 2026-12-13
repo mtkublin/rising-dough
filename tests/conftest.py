@@ -70,7 +70,7 @@ def _guarded_connect(database: Any, *args: Any, **kwargs: Any) -> sqlite3.Connec
     """G10 tripwire: refuse ``<repo>/data/budget.sqlite`` (cwd-independent, any spelling)."""
     if _is_prod_db(database):
         raise RuntimeError(
-            "tests must never open the production database data/budget.sqlite "
+            "tests must never open the local dev DB data/budget.sqlite "
             "(CLAUDE.md Databases, ADR-0130 G10)"
         )
     connection: sqlite3.Connection = _REAL_CONNECT(database, *args, **kwargs)

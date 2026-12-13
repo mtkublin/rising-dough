@@ -42,7 +42,7 @@ just set-password --db=<path> --user-id=1 --set-email=me@example.com --make-admi
 
 Every change writes an `audit_log` row (`entity_type='users'`, `operation='update'`, password redacted).
 
-**Dev**: with `BUDGET_ENV=dev` and no env vars, the bootstrap uses `admin@local.test` / `admin` (no forced rotation), but only on a DB whose legacy row owns no accounts. On a DB with real data (`data/budget.sqlite`, `data/demo.sqlite`) it logs `reason="legacy_data_present"`, writes nothing, and startup continues; use the CLI.
+**Dev**: with `BUDGET_ENV=dev` and no env vars, the bootstrap uses `admin@local.test` / `admin` (no forced rotation), but only on a DB whose legacy row owns no accounts. On a DB with real data (the local dev DB `data/budget.sqlite`, `data/demo.sqlite`) it logs `reason="legacy_data_present"`, writes nothing, and startup continues; use the CLI.
 
 ## Preconditions
 

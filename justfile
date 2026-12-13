@@ -25,9 +25,9 @@ install-hooks:
 # Run FastAPI with hot reload. Binds 127.0.0.1 per ADR-0005.
 #
 # Optional flag: --db=<path> switches BUDGET_DATABASE_URL to the given
-# SQLite file. Default is data/budget.sqlite (treated as prod — see
+# SQLite file. Default is data/budget.sqlite, the local dev DB (see
 # CLAUDE.md "Databases"). Examples:
-#   just dev                              # prod DB
+#   just dev                              # local dev DB
 #   just dev --db=data/demo.sqlite        # demo DB
 #   just dev --db=/tmp/scratch.sqlite     # ad-hoc throwaway
 dev *args:
@@ -44,7 +44,7 @@ dev *args:
       export BUDGET_DATABASE_URL="sqlite:///$DB_PATH"
       echo "[dev] BUDGET_DATABASE_URL=$BUDGET_DATABASE_URL"
     else
-      echo "[dev] using default DB (data/budget.sqlite — prod)"
+      echo "[dev] using default DB (data/budget.sqlite — local dev DB)"
     fi
     echo "[dev] open http://localhost:8000 (passkeys do not work on an IP address)"
     uv run uvicorn budget_planner.web.app:app \
@@ -54,11 +54,11 @@ dev *args:
 dev-demo:
     just dev --db=data/demo.sqlite
 
-# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
+# ONE-TIME prod DB seed, done; kept as a record (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
 prod-db-seed *args:
     @echo "################################################################"
-    @echo "# WARNING: copies your LOCAL PROD DB onto the PRODUCTION VM.   #"
+    @echo "# WARNING: copies your LOCAL DB onto the PRODUCTION VM.        #"
     @echo "# One-time operation. Requires explicit in-session user go.    #"
     @echo "################################################################"
     bash scripts/prod_db_seed.sh {{args}}
@@ -331,7 +331,7 @@ db-reset:
     just seed
 
 # Set a user's password (operator tool, ADR-0069 §4). `--db=<path>` is
-# REQUIRED — there is no default DB, so this never hits prod by accident.
+# REQUIRED — there is no default DB, so this never hits the wrong DB by accident.
 # Prompts for the password twice. Examples:
 #   just set-password --db=/tmp/scratch.sqlite --email=admin@local.test
 #   just set-password --db=data/budget.sqlite --user-id=1 --set-email=me@example.com --make-admin

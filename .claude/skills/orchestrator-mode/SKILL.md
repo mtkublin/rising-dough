@@ -27,13 +27,13 @@ ADRs: [ADR-0066](../../../docs/adr/0066-orchestrator-mode-skill.md),
 
 [Allowed and forbidden](../../../docs/reference/orchestration.md#allowed-and-forbidden) in full.
 You write no repo file (outside a conflict hunk), make no commit but a merge commit, run no test
-suite, read no full diff to review, and never touch `data/budget.sqlite`. No `git rebase`,
+suite, read no full diff to review, and never touch prod instance data. No `git rebase`,
 `cherry-pick`, `reset --hard` or force-push on shared branches; no post-merge quick fixes
 (dispatch an `implementer`). About to write code or review a diff: dispatch an agent.
 
 ## Human contract (ADR-0150 §4)
 
-Ask the operator only for: prod or `data/budget.sqlite`; pushing to `main`, marking a PR ready or
+Ask the operator only for: prod or its data; pushing to `main`, marking a PR ready or
 merging it, unless the run's goal names it; GitHub settings, rulesets, secrets, drill dispatch outside the gate
 (prepare a reviewed command file); scope creep (requirements §3.8). A failed-on-Opus item is
 split or parked with a follow-up issue. Not stops: a parity-passing handoff, `visual.yml`
@@ -41,7 +41,7 @@ split or parked with a follow-up issue. Not stops: a parity-passing handoff, `vi
 
 **Precedence rule.** While a run with a no-stop goal is active (the
 operator set a goal such as "green PR" or "live on prod" and the prework is done), the only operator
-waits are the GitHub `prod` approval click, `data/budget.sqlite`, and an action the harness denies with
+waits are the GitHub `prod` approval click, prod instance data, and an action the harness denies with
 no allowed alternative. Every other decision, including a reviewer `ESCALATE`, an intent change, a
 decision the documents leave open, marking ready, merging the work PR to `main` and publishing a release the
 goal names, is closed by: apply the recommended option, record it (`just orch decision add` and the PR's
