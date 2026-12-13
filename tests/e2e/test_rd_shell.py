@@ -275,13 +275,18 @@ def test_help_menu_rows_arrows_and_escape_returns_focus(journey: Journey) -> Non
     button = _loc(journey, shell.help_button)
     button.click()
     texts = [" ".join(t.split()) for t in _loc(journey, shell.help_menu_rows).all_inner_texts()]
-    assert texts == ["keyboard shortcuts ?", "send feedback f", "your reports"]
+    assert texts == [
+        "keyboard shortcuts ?",
+        "send feedback f",
+        "your reports",
+        "settings g s",
+        "sign out",
+    ]
     assert button.get_attribute("aria-expanded") == "true"
     assert _loc(journey, shell.help_menu_shortcuts).evaluate("el => el === document.activeElement")
     page.keyboard.press("ArrowDown")
     assert _loc(journey, shell.help_menu_feedback).evaluate("el => el === document.activeElement")
-    page.keyboard.press("ArrowUp")
-    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowDown")
     assert _loc(journey, shell.help_menu_reports).evaluate("el => el === document.activeElement")
     assert _loc(journey, shell.help_menu_reports).get_attribute("href") == "/settings/feedback"
     page.keyboard.press("Escape")
@@ -331,7 +336,8 @@ def test_phone_help_sheet_swaps_to_feedback_and_closes_with_focus_return(journey
     button = _loc(journey, shell.help_button)
     button.click()
     assert _loc(journey, shell.help_sheet).is_visible()
-    assert _loc(journey, shell.help_sheet_rows).count() == 3
+    assert _loc(journey, shell.help_sheet_rows).count() == 5
+    assert _loc(journey, shell.help_sheet_caption).inner_text() == "MENU"
     _loc(journey, shell.help_sheet_close).click()
     assert _loc(journey, shell.help_sheet).is_visible() is False
     assert button.evaluate("el => el === document.activeElement")
@@ -356,3 +362,46 @@ def test_theme_switch_sets_and_persists_theme(journey: Journey) -> None:
     _loc(journey, shell.theme_option("light")).click()
     assert page.evaluate("document.documentElement.dataset.theme") == "light"
     assert page.evaluate("window.localStorage.getItem('rd-theme')") == "light"
+
+
+@pytest.mark.parametrize("width", [320, 375, 390, 1024, 1440])
+def test_header_is_one_row_and_the_brand_is_never_covered(journey: Journey, width: int) -> None:
+    """T-MT82: one header row; no action overlaps the brand."""
+    if journey.target == "mockup":
+        pytest.skip("app-only: the one-menu header is the starter follow-up (T-MT82)")
+    page: Any = journey.page
+    page.set_viewport_size({"width": width, "height": 800})
+    journey.goto("/today")
+    boxes = page.evaluate(
+        """() => {
+          const rect = (el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left, r.top, r.right, r.bottom];
+          };
+          const brand = rect(document.querySelector('.rd-brand'));
+          const actions = [...document.querySelectorAll('.rd-topbar__actions > *')]
+            .filter((el) => el.getClientRects().length).map(rect);
+          return { brand, actions };
+        }"""
+    )
+    left, top, right, bottom = boxes["brand"]
+    assert boxes["actions"], "the header has actions"
+    for a_left, a_top, a_right, a_bottom in boxes["actions"]:
+        overlap = a_left < right and a_right > left and a_top < bottom and a_bottom > top
+        assert not overlap, (width, boxes)
+    if width >= 375:
+        tops = {round(t) for _, t, _, _ in boxes["actions"]}
+        assert max(tops) - min(tops) <= 12, (width, "actions on more than one row", boxes)
+        assert boxes["actions"][-1][1] < bottom and boxes["actions"][-1][3] > top, (width, boxes)
+    assert page.evaluate(
+        "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+    )
+
+
+def test_menu_sign_out_posts_logout_and_lands_on_login(journey: Journey) -> None:
+    if journey.target == "mockup":
+        pytest.skip("app-only: the one-menu header is the starter follow-up (T-MT82)")
+    journey.goto("/today")
+    _loc(journey, shell.help_button).click()
+    _loc(journey, shell.sign_out).click()
+    journey.page.wait_for_url(re.compile(r"/auth/login"))

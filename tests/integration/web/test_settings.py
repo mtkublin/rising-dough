@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
-from tests.ui_map import _html, settings as ui
+from tests.ui_map import _html, rd_shell, settings as ui
 
 
 @pytest.fixture
@@ -117,5 +117,5 @@ def test_archived_category_is_not_listed(client: TestClient, db: sqlite3.Connect
 def test_settings_nav_links_to_the_page_not_a_drawer(client: TestClient) -> None:
     """Rising Dough v2 -- Settings is a page link (no drawer) per ADR-0051 section 1."""
     response = client.get("/today")
-    hrefs = {a.get("href") for a in _html.resolve(response.text, ui.any_link)}
-    assert "/settings" in hrefs
+    opened = rd_shell.with_menu_open(response.text)  # the settings row sits in the header menu
+    assert _html.resolve_one(opened, rd_shell.settings_link)["href"] == "/settings"

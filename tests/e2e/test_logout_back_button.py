@@ -20,6 +20,7 @@ def test_back_button_after_logout_does_not_show_ledger(
     base_url, _ = live_server
     page.goto(f"{base_url}/ledger")
     expect(page).to_have_url(f"{base_url}/ledger")
+    to_playwright(page, shell.menu_button).click()
     to_playwright(page, shell.sign_out).first.click()
     expect(page).to_have_url(re.compile(r"/auth/login"))
 

@@ -136,6 +136,7 @@ def _journey(page: Page, username: str, creds: Credentials, label: str, steps: l
     expect(page.locator("#passkeys")).to_contain_text(label)
     steps.append("passkey registered")
 
+    page.locator('[data-js="help-menu"]').click()  # sign out sits in the header menu (T-MT82)
     page.locator('form[action="/auth/logout"] button').first.click()
     page.wait_for_url("**/auth/login**")
     steps.append("signed out")

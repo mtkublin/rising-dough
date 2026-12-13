@@ -41,19 +41,21 @@ def test_nav_links_present(client: TestClient) -> None:
     """
     r = client.get("/today")
     assert r.status_code == 200
+    opened = rd_shell.with_menu_open(r.text)  # the ⋮ menu opened
     hrefs = {a["href"] for a in _html.resolve(r.text, rd_shell.nav_links)}
     assert hrefs == {"/today", "/ledger", "/plan", "/accounts"}
-    assert _html.resolve_one(r.text, rd_shell.settings_link)["href"] == "/settings"
+    assert _html.resolve_one(opened, rd_shell.settings_link)["href"] == "/settings"
 
 
 def test_nav_has_four_primary_items_plus_settings(client: TestClient) -> None:
     html = client.get("/today").text
+    opened = rd_shell.with_menu_open(html)  # the ⋮ menu opened
     for name in ("today", "ledger", "plan", "accounts"):
         assert _html.count(html, rd_shell.nav_link(name)) == 1, name
         assert _html.count(html, rd_shell.tab_link(name)) == 1, name
     assert _html.count(html, rd_shell.nav_links) == 4, "4 primary items; Settings is in the header"
     # T-D47: account block = Sign out form posting to /auth/logout.
-    sign_outs = _html.resolve(html, rd_shell.sign_out)
+    sign_outs = _html.resolve(opened, rd_shell.sign_out)
     assert len(sign_outs) == 1
     form = sign_outs[0].find_parent("form")
     assert form is not None
