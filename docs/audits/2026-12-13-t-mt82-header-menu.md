@@ -35,3 +35,22 @@ Screenshots viewed (scratch, /private/tmp/claude-501/-Users-mikolajkublin-worksp
 
 Findings:
 - None in the app. 10 failures in my first sweep were my own route error (GET /goals answers Method Not Allowed); the goals page was audited at /plan?tab=goals instead (98 checks, 0 failed).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/starter-followups-3.8.1.md
+CHECK-UI: PASS
+ROUTES: /today, /accounts, /settings, /plan?tab=forecast, /plan?tab=goals [closed, starter badge visible], /today and /settings [menu open @1440/1024/800, sheet MENU @390/375/320, Escape focus return, outside click, ? key, Tab order], /auth/login [after sign out] x 1440/1024/390/375 (+800, 320) x light/dark
+Reviewer run at e0c7540c on a scratch copy of demo.sqlite under the heavy lock; 52 page renders, every one 0/0/0/0/0 (horizontalScroll / overflowingElements / duplicateIds / consoleErrors / requestFailures). Package pages header, header--menu, header--phone, header--sheet rendered in both themes and compared side by side.
+- Header geometry: one 62 px row at 1440, 1024, 390, 375 and 320 on every route and theme; at 390 the brand spans 16..156 px and the Levi badge starts at 282 (320: badge at 212), so the operator's 390 overlap is fixed. 800 (768-1023) wraps to two rows as the package's `--start` rule expects; the popover then opens left-aligned inside the viewport.
+- Menu: rows keyboard shortcuts ?, send feedback f, your reports, separator, settings g s, sign out; arrow keys wrap; Escape and outside click close; focus returns to the ⋮. Sheet: caption MENU, five 56 px rows (touch targets fine at 375 and 320), ⋮ and badge 44 px. `?` key opens the shortcuts dialog; sign out lands on /auth/login (light and dark, 1440 and 375).
+- Design system: tokens only (check-ui), no restyled component; ⋮ uses the existing icon button and sprite `icon-more`; expanded state inverts in both themes, legible in dark.
+- Base UI: same chrome, pill rhythm and lower-case copy as the sibling header; Tab order brand, nav, badge, [ new entry ], Menu, then main.
+- Handoff: layout, rows, separator, kbd hints and the sheet match the boards at 1024 and 390 in both themes. Declared deviations accepted, intent kept: (1) wrap below 20rem instead of 24rem: the package's 24rem (384 px) would wrap at 375, which the issue's one-row AC forbids; the brand is still never covered (verified at 320); (2) ⋮ icon var(--space-5) = 20 px, same size as the package's 20px.
+FINDINGS:
+  - none
+SUGGESTIONS:
+  - The settings row keeps aria-current="page" on /settings with no visual state (spec: styling dropped). Harmless for screen readers; drop or keep consciously.
+  - 768-1023 the header still wraps (badge, new entry, ⋮ on a second row); out of this issue's widths, but a candidate for a later designer pass.
+  - Tab past the last sheet row leaves the modal to the document before cycling back to Close (native showModal behaviour, pre-existing).
+Screenshots (scratch, viewed): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/c817cef2-609f-4860-955e-b62975364af4/scratchpad/uirev82/out/ light_1024_today_open.png, dark_1024_settings_open.png, light_390_today.png, dark_375_today_sheet.png, dark_320_settings.png, dark_1440_plan_tab_goals.png, dark_800_today_open.png, light_375_plan_tab_forecast.png, light_375_login.png, pkg_*.png.
+VERDICT: PASS
