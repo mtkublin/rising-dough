@@ -61,6 +61,7 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
     sessions as sessions_repo,
     snapshots as snapshots_repo,
+    starter as starter_repo,
     transactions as transactions_repo,
     users as users_repo,
 )
@@ -188,6 +189,8 @@ class SeedData:
     archive_after: tuple[str, ...] = ()  # live categories archived once everything is written
     goals: bool = True  # the sample goals (T-GS05c); `goals-empty` drops them
     goals_over_allocated: bool = False  # a spend leaves Savings below what goals hold
+    starter_launched: str | None = None  # day the starter launched (state row); None = lazily
+    starter_name: str | None = None  # the starter's stored name; None keeps the default
 
 
 # value-inventory 2.2 (balances in PLN as the handoff prints them; the two EUR-named
@@ -582,6 +585,19 @@ def _goals_over_allocated(d: SeedData) -> SeedData:
     return replace(d, goals_over_allocated=True)
 
 
+# The starter is dormant after DORMANT_AFTER_DAYS (14) without a feed: no ledger entries, no
+# goals, and a launch (welcome feed) well before the window, so nothing is live at 31 Oct.
+_STARTER_LAUNCH_DAY: Final = "2026-09-01"
+
+
+def _starter_dormant(d: SeedData) -> SeedData:
+    return replace(d, transactions=(), goals=False, starter_launched=_STARTER_LAUNCH_DAY)
+
+
+def _starter_named(d: SeedData) -> SeedData:
+    return replace(d, starter_name="Rye")
+
+
 def _empty_ledger(d: SeedData) -> SeedData:
     return replace(d, transactions=())
 
@@ -717,6 +733,16 @@ _MODIFIERS: Final = (
         "Ledger recurring: the board's 12 rules (the 3 Today-only rules dropped)",
     ),
     ("long", _long, "Ledger actual --long: 1,234,567.89 amounts, long descriptions"),
+    (
+        "starter-dormant",
+        _starter_dormant,
+        "Today starter card: no ledger activity for 14+ days, so the starter is dormant",
+    ),
+    (
+        "starter-named",
+        _starter_named,
+        "Settings preferences: the starter carries a stored name (Rye) in its section",
+    ),
     ("goals-empty", _goals_empty, "Plan goals --empty: no goals at all"),
     (
         "over-allocated",
@@ -1077,6 +1103,15 @@ def build_seed(db_path: Path, *, modifiers: Iterable[str] = ()) -> SeedResult:
             preferences_service.acknowledge_welcome(
                 conn, OWNER_ID
             )  # Today shows no Meet Levi dialog
+            if data.starter_launched is not None:
+                launched = _at(data.starter_launched, 10)
+                starter_repo.upsert_state(
+                    conn, OWNER_ID, launched_at=launched, welcomed_at=launched
+                )
+            if data.starter_name is not None:
+                preferences_service.set_starter_preferences(
+                    conn, OWNER_ID, show=True, name=data.starter_name
+                )
             invite_token = _write_users(conn, data)
             session = sessions_repo.create_session(
                 conn, OWNER_ID, ip="83.24.117.9", user_agent=OWNER_USER_AGENT, now=frozen_now
