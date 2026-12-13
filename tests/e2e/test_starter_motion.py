@@ -102,7 +102,7 @@ def test_a_feeding_check_in_flashes_the_card_and_the_class_leaves(
     page.wait_for_function(_NO_ONE_SHOTS)  # animationend took the classes off again
 
 
-def test_the_badge_wakes_when_activity_arrives_and_the_class_leaves(
+def test_the_badge_and_the_card_wake_when_activity_arrives_and_the_class_leaves(
     live_server: tuple[str, Path], page: Page
 ) -> None:
     base_url, db_path = live_server
@@ -124,5 +124,6 @@ def test_the_badge_wakes_when_activity_arrives_and_the_class_leaves(
     ).ok
     page.evaluate("() => window.htmx.trigger(document.body, 'starter-changed')")
     page.wait_for_function("() => window.__levi.has('rd-starter--badge:rd-starter--waking')")
+    page.wait_for_function("() => window.__levi.has('starter-art:rd-starter--waking')")
     page.wait_for_function(_NO_ONE_SHOTS)
     assert page.get_attribute("#starter-badge .rd-starter", "data-state") != "dormant"
