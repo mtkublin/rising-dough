@@ -1,0 +1,145 @@
+"""Shared toast (T-MT89, spec starter-followups-3.8.1): icon cell, 44 px action, focus return.
+
+The milestone toast carries the Levi badge art in a 44 px cell; other toasts do not. The action is
+44 px tall at every width, a long multi-milestone toast keeps all its text inside the box, and the
+drawer opened from the toast hands focus back to the header badge when it closes.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.forms import wait_for_htmx
+from tests.e2e.test_starter_toast import _BALANCED, _launch_levi, _reconcile
+from tests.ui_map import shell, starter
+from tests.ui_map.locator import to_playwright
+
+pytestmark = pytest.mark.e2e
+
+_ICON = "<span class='rd-starter rd-starter--badge' data-state='dormant'></span>"
+_LONG = " ".join(
+    [
+        "Jar on the counter. First account, Levi's fed.",
+        "Balanced. First reconciliation, Levi's fed.",
+        "Nothing to log. First no-spend check-in, Levi's fed.",
+    ]
+)
+
+_FIRE = """(detail) => document.dispatchEvent(new CustomEvent('toast', { detail }))"""
+_BOXES = """() => {
+  const toast = document.querySelector('#toast-root [role="status"]');
+  const text = toast.querySelector(':scope > span:not([aria-hidden])');
+  const action = toast.querySelector('a');
+  const box = (el) => el.getBoundingClientRect().toJSON();
+  const cell = toast.querySelector(':scope > [aria-hidden] svg') !== null;
+  return { toast: box(toast), text: box(text), action: box(action), cell };
+}"""
+
+
+def test_milestone_toast_has_the_levi_icon_cell_and_a_44px_action(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    account_id = _launch_levi(page, base_url, db_path)
+    page.goto(f"{base_url}/accounts")
+    wait_for_htmx(page)
+    _reconcile(page, account_id, "70.00")
+    toast = to_playwright(page, shell.toast_root).get_by_role("status")
+    expect(toast).to_contain_text(_BALANCED)
+    cell = page.evaluate(_BOXES)
+    assert cell["cell"] is True
+    link = to_playwright(page, starter.toast_milestones)
+    assert link.bounding_box()["height"] == pytest.approx(44, abs=0.1)
+
+
+@pytest.mark.parametrize("width", [375, 1440])
+def test_action_is_44px_and_a_plain_toast_has_no_icon(
+    live_server: tuple[str, Path], page: Page, width: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": 812})
+    page.goto(f"{base_url}/today")
+    wait_for_htmx(page)
+    page.evaluate(
+        _FIRE,
+        {"variant": "info", "message": "Saved", "action_url": "/starter", "action_label": "view"},
+    )
+    toast = to_playwright(page, shell.toast_root).get_by_role("status")
+    expect(toast).to_have_count(1)
+    assert page.evaluate(_BOXES)["cell"] is False
+    assert toast.get_by_role("link", name="view").bounding_box()["height"] == pytest.approx(
+        44, abs=0.1
+    )
+
+
+def test_multi_milestone_toast_at_375_keeps_its_text_inside_the_box(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(f"{base_url}/today")
+    wait_for_htmx(page)
+    page.evaluate(
+        _FIRE,
+        {
+            "variant": "success",
+            "message": _LONG,
+            "action_url": "/starter",
+            "action_label": "milestones",
+            "icon_html": _ICON,
+        },
+    )
+    expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(1)
+    boxes = page.evaluate(_BOXES)
+    toast, text = boxes["toast"], boxes["text"]
+    assert toast["x"] >= 0 and toast["x"] + toast["width"] <= 375
+    assert text["x"] >= toast["x"] and text["x"] + text["width"] <= toast["x"] + toast["width"]
+    assert text["y"] >= toast["y"] and text["y"] + text["height"] <= toast["y"] + toast["height"]
+    # the text box corners clear the toast's 28 px (radius-lg) rounded corners: no letter is cut
+    corner = 28
+    assert text["x"] - toast["x"] >= corner  # icon cell sits before the text
+    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= corner  # action after it
+    assert text["height"] > 80  # the long copy wraps; nothing is line-clamped away
+    page.wait_for_timeout(100)
+    shown = page.evaluate(
+        "() => document.querySelector('#toast-root [role=status] > .rd-toast__text').textContent"
+    )
+    assert shown == _LONG
+
+
+def test_focus_returns_to_the_header_badge_after_the_toast_drawer_closes(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    account_id = _launch_levi(page, base_url, db_path)
+    page.goto(f"{base_url}/accounts")
+    wait_for_htmx(page)
+    _reconcile(page, account_id, "70.00")
+    to_playwright(page, starter.toast_milestones).click()
+    expect(to_playwright(page, starter.drawer)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(to_playwright(page, starter.drawer)).to_be_hidden()
+    assert (
+        page.evaluate("() => document.activeElement && document.activeElement.id")
+        == "starter-badge"
+    )
+
+
+def test_focus_falls_back_to_main_when_the_header_has_no_badge(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    account_id = _launch_levi(page, base_url, db_path)
+    page.goto(f"{base_url}/accounts")
+    wait_for_htmx(page)
+    _reconcile(page, account_id, "70.00")
+    expect(to_playwright(page, starter.toast_milestones)).to_be_visible()
+    page.evaluate("() => document.getElementById('starter-badge').remove()")
+    to_playwright(page, starter.toast_milestones).click()
+    expect(to_playwright(page, starter.drawer)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(to_playwright(page, starter.drawer)).to_be_hidden()
+    assert page.evaluate("() => document.activeElement && document.activeElement.id") == "main"

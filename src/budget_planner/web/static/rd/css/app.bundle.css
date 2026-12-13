@@ -2385,7 +2385,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
   color: var(--color-ground);
   font-size: var(--font-size-body);
@@ -2393,11 +2393,34 @@ form.htmx-request .rd-btn[type="submit"]::after {
   animation: rd-pop-in var(--duration-base) var(--ease-out);
 }
 
+/* a wrapped toast keeps all its text (radius-lg corners, no line-clamp) */
+.rd-toast__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* optional icon cell (milestone toast: the Levi badge art, current state) */
+.rd-toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+}
+
+.rd-toast--icon {
+  padding-inline-start: var(--space-1-5);
+}
+
 .rd-toast__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--size-control-sm);
+  flex: none;
+  height: var(--size-control);
   white-space: nowrap;
   text-decoration: none;
   padding: 0 var(--space-4);

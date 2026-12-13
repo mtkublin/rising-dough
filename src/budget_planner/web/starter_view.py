@@ -228,6 +228,7 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
         fed=badge.fed,
     )
     if toasts:
+        icon = request.app.state.jinja_env.get_template("fragments/starter/toast-icon.html")
         trigger(
             response,
             toast=toast_payload(
@@ -236,6 +237,7 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
                 action_url=DRAWER_URL,
                 action_label=TOAST_ACTION,
                 action_target=MODAL_ROOT,
+                icon_html=icon.render(state=badge.state.value).strip(),
             ),
         )
     return response
