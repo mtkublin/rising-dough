@@ -61,6 +61,7 @@ from budget_planner.repositories import (
     recurring as recurring_repo,
     sessions as sessions_repo,
     snapshots as snapshots_repo,
+    starter as starter_repo,
     transactions as transactions_repo,
     users as users_repo,
 )
@@ -70,7 +71,6 @@ from budget_planner.services import (
     categories as categories_service,
     invites as invites_service,
     preferences as preferences_service,
-    starter as starter_service,
 )
 from tests.auth_support import FAST_HASHER, TEST_PASSWORD, seed_login_user
 from tests.visual.frozen_server import HANDOFF_FIXTURE_DATE
@@ -189,9 +189,7 @@ class SeedData:
     archive_after: tuple[str, ...] = ()  # live categories archived once everything is written
     goals: bool = True  # the sample goals (T-GS05c); `goals-empty` drops them
     goals_over_allocated: bool = False  # a spend leaves Savings below what goals hold
-    starter_launched: str | None = (
-        None  # day the starter launched (retro milestones); None = lazily
-    )
+    starter_launched: str | None = None  # day the starter launched (state row); None = lazily
     starter_name: str | None = None  # the starter's stored name; None keeps the default
 
 
@@ -1106,14 +1104,10 @@ def build_seed(db_path: Path, *, modifiers: Iterable[str] = ()) -> SeedResult:
                 conn, OWNER_ID
             )  # Today shows no Meet Levi dialog
             if data.starter_launched is not None:
-                with clock.frozen(_at(data.starter_launched, 10)):
-                    starter_service.sync_milestones(
-                        conn,
-                        OWNER_ID,
-                        clock.utc_now(),
-                        base_currency=settings.base_currency,
-                        display_timezone=settings.display_timezone,
-                    )
+                launched = _at(data.starter_launched, 10)
+                starter_repo.upsert_state(
+                    conn, OWNER_ID, launched_at=launched, welcomed_at=launched
+                )
             if data.starter_name is not None:
                 preferences_service.set_starter_preferences(
                     conn, OWNER_ID, show=True, name=data.starter_name
