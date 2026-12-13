@@ -86,8 +86,6 @@ Phase 6 ([ADR-0023](docs/adr/historical/0023-ux-redesign-information-architectur
 ## Project docs
 
 - [`docs/requirements.md`](docs/requirements.md) — canonical requirements. Scope guard in §3.8.
-- [`docs/tasks.md`](docs/tasks.md) — task breakdown by phase.
-- [`docs/implementation_plan.md`](docs/implementation_plan.md) — phased plan + Definition of Done.
 - [`docs/adr/`](docs/adr/README.md) — architecture decisions. Start at the index.
 - [GitHub issues](https://github.com/mtkublin/rising-dough/issues) — plans and tasks (parent Feature issue per plan). Agents read these first.
 - [`CLAUDE.md`](CLAUDE.md) — agent handoff rules; docs-first policy.
@@ -135,7 +133,7 @@ Editorial / Swiss direction: serif display, sans body, mono for numbers, hairlin
 
 ## Deployment
 
-Not in v1. See [`docs/tasks.md`](docs/tasks.md) Phase 6 for the deferred list (Docker, hosting, auth).
+Deployment is described in [`docs/reference/release-and-environments.md`](docs/reference/release-and-environments.md); deferred scope is listed in [`docs/requirements.md`](docs/requirements.md) §3.8.
 
 ## Licence
 
