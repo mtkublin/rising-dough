@@ -145,4 +145,5 @@ claude_md_words = 2131
 # 2026-12-12 T-LC02: +355 words (measured 67908), docs/reference/authorship.md (human authorship record, #633)
 # 2026-12-12 T-LC06: +49 words (measured 67957), G36 row in guards.md
 # 2026-12-12 T-MT78: +10 words (measured 67967 after the merge into feat/licensing), process-poll wait-loop deny in orchestration.md
-searchable_docs_words = 67967
+# 2026-12-13 T-OA02: +99 words (measured 68066), no-stop precedence rule in orchestration.md and CLAUDE.md
+searchable_docs_words = 68066
