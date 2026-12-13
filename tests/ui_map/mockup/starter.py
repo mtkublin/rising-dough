@@ -22,6 +22,7 @@ starter_status = _settings.starter_status
 
 # --- header badge and drawer ---
 badge = role("link", "Levi is rising. Open starter", exact=True)
+badge_slot = _app.badge_slot  # the handoff has no refetching wrapper; the app id stands
 drawer = role("dialog", "Rising nicely")  # the handoff drawer is named by its state line
 drawer_close = role("link", "Close", exact=True).inside(drawer)
 # The handoff lists have no accessible name: all three are plain lists inside the drawer.
@@ -55,7 +56,10 @@ def undo_earlier(weekday: str) -> Locator:
 
 
 # --- welcome dialog ---
-welcome_dialog = _app.welcome_dialog
+welcome_loader = _app.welcome_loader  # the app's Today loader; the handoff pages have none
+welcome_dialog = role(
+    "dialog", "something new in the jar", exact=True
+)  # the handoff names it by its band
 welcome_title = _app.welcome_title
 say_hi = role("link", "[ say hi ]", exact=True).inside(welcome_dialog)
 hide_it = role("link", "hide it", exact=True).inside(welcome_dialog)

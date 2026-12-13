@@ -58,6 +58,17 @@ def _triggers(response: Response) -> dict[str, object]:
     return json.loads(raw) if raw else {}
 
 
+def _assert_empty_listening_slot(response: Response) -> None:
+    """Hidden: no badge and no accessible name, but the slot still hears ``starter-changed``."""
+    assert _html.count(response.text, ui.badge) == 0
+    slot = _html.resolve_one(response.text, ui.badge_slot)
+    assert slot.get_text(strip=True) == ""
+    assert slot["hx-get"] == "/starter/badge"
+    assert slot["hx-trigger"] == "starter-changed from:body"
+    assert slot.has_attr("hidden")
+    assert not slot.has_attr("aria-label")
+
+
 def _hide(db: sqlite3.Connection) -> None:
     preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
     db.commit()
@@ -130,7 +141,7 @@ def test_hidden_starter_badge_is_an_empty_200_without_toast_and_drawer_is_404(
     _add_account(db)
     badge = client.get("/starter/badge", headers=HX)
     assert badge.status_code == 200  # not 204: htmx must swap the old badge away
-    assert badge.text == ""
+    _assert_empty_listening_slot(badge)
     assert "HX-Trigger" not in badge.headers
     assert _announced(db) == {"first_account": False}  # synced, never announced while hidden
     assert client.get("/starter", headers=HX).status_code == 404
@@ -200,7 +211,8 @@ def test_switching_the_starter_off_empties_the_badge_refetch_and_the_page(
     saved = client.post(STARTER_PREFS, data={"starter_name": "Levi"}, headers=HX)  # box unchecked
     assert saved.status_code == 200
     refetch = client.get("/starter/badge", headers=HX)
-    assert (refetch.status_code, refetch.text) == (200, "")
+    assert refetch.status_code == 200
+    _assert_empty_listening_slot(refetch)
     assert _html.count(client.get("/today").text, ui.badge) == 0
 
 
@@ -214,3 +226,14 @@ def test_renaming_the_starter_to_bob_renames_the_badge_label(client: TestClient)
     label = str(_html.resolve_one(refetch.text, ui.badge)["aria-label"])
     assert label.startswith("Bob is ")
     assert label.endswith(". Open starter")
+
+
+@covers("POST /settings/preferences/starter")
+def test_starter_save_sends_the_toast_and_starter_changed_together(client: TestClient) -> None:
+    saved = client.post(
+        STARTER_PREFS, data={"show_starter": "on", "starter_name": "Bob"}, headers=HX
+    )
+    assert saved.status_code == 200
+    triggers = _triggers(saved)
+    assert triggers["starter-changed"] is True
+    assert triggers["toast"] == {"variant": "success", "message": "Starter saved"}

@@ -24,6 +24,7 @@ import pytest
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.db.migrate import apply_migrations
+from budget_planner.services import preferences as preferences_svc
 from budget_planner.web.auth_cookies import SESSION_DEV_COOKIE_NAME
 from budget_planner.web.middleware.csrf import (
     CSRF_DEV_COOKIE_NAME,
@@ -179,6 +180,9 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
     try:
         apply_migrations(conn)
         seed_login_user(conn)
+        # The Meet Levi dialog opens over Today for a user who has not met Levi (T-GS17b): the
+        # suite's user already has, so it does not block clicks (journey #307 clears it).
+        preferences_svc.acknowledge_welcome(conn, 1)
     finally:
         conn.close()
 

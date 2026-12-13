@@ -2,6 +2,7 @@
    Context: nav_current, view (TodayView), starter (TodayCard, None while hidden), afford (AffordPanel), upcoming (TodayUpcoming), window_label.
    One hidden refresher fetches /today on ledger-stale / today-stale and swaps the bar, stats and net worth out of band (the hero refetches itself)
    (an edit or delete moves them); the afford form and the upcoming list (own URL) are left alone.
+   The Meet Levi dialog (fragments/starter/welcome.html, S1.6) opens once: while starter.welcome is set a hidden loader fetches GET /starter/welcome into #modal-root.
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
@@ -18,6 +19,13 @@
        hx-trigger="today-stale from:body, ledger-stale from:body"
        hx-swap="none"
        hx-select-oob="#today-bar,#today-stats,#today-networth"></div>
+  {% if starter and starter.welcome %}
+    <div hidden
+         id="starter-welcome-loader"
+         hx-get="/starter/welcome"
+         hx-trigger="load"
+         hx-swap="none"></div>
+  {% endif %}
   {% include "fragments/today/hero.html" %}
   <section class="rd-panel rd-today" aria-label="Period and net worth">
     <div class="rd-today__period">
