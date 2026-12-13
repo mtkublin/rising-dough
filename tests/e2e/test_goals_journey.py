@@ -53,6 +53,9 @@ _UNIT_SETTLED = (
 )
 
 
+_HTMX_IDLE = "() => !document.querySelector('.htmx-request')"
+
+
 def _is_preview(response: Response) -> bool:
     """The live result-line fetch: a GET of the allocate or release dialog URL with an amount."""
     return response.request.method == "GET" and "amount=" in response.url
@@ -94,8 +97,10 @@ def _move(
     with page.expect_response(_is_preview):
         to_playwright(page, amount_field).fill(amount)
     page.wait_for_function(_UNIT_SETTLED)
+    page.wait_for_function(_HTMX_IDLE)
     to_playwright(page, submit).click()
     expect(to_playwright(page, dialog)).to_be_hidden()
+    page.wait_for_function(_HTMX_IDLE)
     _assert_no_oob_error(page)
 
 
