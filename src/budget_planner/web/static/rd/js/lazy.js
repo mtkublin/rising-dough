@@ -52,6 +52,12 @@ const held = new WeakSet(); // targets with a replay already queued
 const KEYS = ['Enter', ' '];
 const spaceDown = new WeakSet(); // targets whose Space keydown was held: its keyup must not click natively
 
+// one busy mark for every control waiting on a lazy module (held tap, feedback send)
+function setBusy(el, on) {
+  if (on) el?.setAttribute('aria-busy', 'true');
+  else el?.removeAttribute('aria-busy');
+}
+
 function holdTap(event, key) {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -64,13 +70,18 @@ function holdTap(event, key) {
     if (key && event.key === ' ') spaceDown.add(target);
     if (held.has(target)) return;
     held.add(target);
+    setBusy(control, true);
     load(name).then(
       () => {
         done.add(name);
         held.delete(target);
+        setBusy(control, false);
         if (target.isConnected) target.click();
       },
-      () => held.delete(target),
+      () => {
+        held.delete(target);
+        setBusy(control, false);
+      },
     );
     return;
   }
@@ -98,11 +109,11 @@ function pending(on) {
   if (on) {
     form?.addEventListener('submit', hold);
     sendBtn?.setAttribute('aria-disabled', 'true');
-    sendBtn?.setAttribute('aria-busy', 'true');
+    setBusy(sendBtn, true);
   } else {
     form?.removeEventListener('submit', hold);
     sendBtn?.removeAttribute('aria-disabled');
-    sendBtn?.removeAttribute('aria-busy');
+    setBusy(sendBtn, false);
   }
 }
 

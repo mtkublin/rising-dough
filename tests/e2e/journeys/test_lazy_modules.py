@@ -60,22 +60,35 @@ def test_combobox_loads_with_the_category_picker_and_picks(world: World) -> None
     assert "combobox.js" in seen
 
 
+_WATCH_BUSY = """(fieldset) => {
+  window.busySeen = false;
+  new MutationObserver((rows) => {
+    // oldValue 'true' also catches a set and clear that land in one task
+    if (fieldset.getAttribute('aria-busy') === 'true' || rows.some((r) => r.oldValue === 'true'))
+      window.busySeen = true;
+  }).observe(fieldset, { attributes: true, attributeOldValue: true, attributeFilter: ['aria-busy'] });
+}"""  # observes the picker fieldset (it carries aria-busy), nothing else
+
+
 def test_first_tap_before_the_combobox_module_arrives_is_replayed(world: World) -> None:
     world.account("Checking")
     world.category("Groceries", "expense")
 
     def late(route: Route) -> None:
-        world.page.wait_for_timeout(1500)
+        world.page.wait_for_timeout(4000)
         route.continue_()
 
     world.page.route("**/rd/js/combobox.js*", late)
     world.goto(LEDGER)
     open_new_entry(world.page)
+    world.find(entries.category_group).evaluate(_WATCH_BUSY)
     world.find(entries.category_search).click()  # the module is still in flight: this tap is held
     expect(world.find(entries.category_query)).to_be_visible(
         timeout=15_000
     )  # ... and replayed once
     expect(world.find(entries.category_query)).to_be_focused()
+    expect(world.find(entries.category_group)).not_to_have_attribute("aria-busy", "true")
+    assert world.page.evaluate("() => window.busySeen") is True  # busy while the tap was held
     wait_lazy_ready(world.page, "combobox")
 
 
