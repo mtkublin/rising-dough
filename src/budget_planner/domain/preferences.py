@@ -30,6 +30,7 @@ class NewUserPreference:
 PREF_INCOME_ANCHOR_CATEGORY_ID: Final[str] = "income_anchor_category_id"
 PREF_SHOW_STARTER: Final[str] = "show_starter"
 PREF_STARTER_NAME: Final[str] = "starter_name"
+PREF_STARTER_WELCOMED: Final[str] = "starter_welcomed"  # welcome dialog acknowledged (S1.6)
 
 DEFAULT_SHOW_STARTER: Final[bool] = True
 DEFAULT_STARTER_NAME: Final[str] = "Levi"
@@ -50,6 +51,7 @@ __all__ = [
     "PREF_INCOME_ANCHOR_CATEGORY_ID",
     "PREF_SHOW_STARTER",
     "PREF_STARTER_NAME",
+    "PREF_STARTER_WELCOMED",
     "STARTER_NAME_MAX_LENGTH",
     "NewUserPreference",
     "UserPreference",

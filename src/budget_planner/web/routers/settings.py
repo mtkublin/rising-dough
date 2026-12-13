@@ -26,7 +26,7 @@ from budget_planner.web.feedback_views import (
     report_detail_view,
     your_reports_view,
 )
-from budget_planner.web.htmx import toast_payload, trigger
+from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import SETTINGS_PATH
 from budget_planner.web.rendering import is_hx_request, render_context
@@ -102,7 +102,7 @@ def save_starter_preferences(
         }
     )
     response = render_context(request, STARTER_FORM_TEMPLATE, {"starter": saved})
-    trigger(response, toast=toast_payload("success", "Starter saved"))
+    trigger(response, Event.STARTER_CHANGED, toast=toast_payload("success", "Starter saved"))
     return response
 
 

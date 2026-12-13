@@ -36,10 +36,9 @@
 
 .rd-milestone__date { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); color: var(--color-ink-muted); }
 
-/* phone: a full-height sheet */
+/* phone: a bottom sheet (components/dialog.css): rounded top corners, the scrim above it */
 @media (width < 48rem) {
-  .rd-sdrawer { width: 100%; border-radius: 0; }
-  .rd-sdrawer:not(:modal) { border-radius: 0; }
-  .rd-sdrawer__body { padding: var(--space-5) var(--space-4); }
+  .rd-sdrawer { width: 100%; height: auto; max-height: calc(100dvh - var(--space-6)); margin: auto 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .rd-sdrawer:not(:modal) { margin: 0; max-height: none; border-radius: var(--radius-lg); }
 }
 }
