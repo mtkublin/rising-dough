@@ -16,7 +16,7 @@ from budget_planner.config import Settings
 from budget_planner.domain.errors import ValidationError
 from budget_planner.domain.starter import StarterState
 from budget_planner.domain.starter_types import Milestone
-from budget_planner.services import starter as starter_svc
+from budget_planner.services import preferences as preferences_svc, starter as starter_svc
 from budget_planner.services.starter import (
     VIEW_LOOKBACK_DAYS,
     BadgeView,
@@ -31,6 +31,7 @@ from budget_planner.services.starter import (
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import MODAL_ROOT
 from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.http_headers import HX_REFRESH, HX_RESWAP, HX_RETARGET
 from budget_planner.web.ledger_view import short_date
 from budget_planner.web.params import parse_date
 from budget_planner.web.rendering import render
@@ -267,6 +268,7 @@ class TodayCard:
     last_fed: str
     fed_today: bool
     control: CheckinControl
+    welcome: bool  # the Meet Levi dialog is still due (S1.6): Today opens it once
 
 
 def request_overview(
@@ -330,4 +332,28 @@ def today_card(
         ),
         fed_today=any(f.key == "checkin" and f.day == today for f in overview.feeds),
         control=starter_svc.checkin_control(conn, user_id, today),
+        welcome=preferences_svc.welcome_pending(conn, user_id),
     )
+
+
+WELCOME_URL: Final = "/starter/welcome"
+WELCOME_HIDE_URL: Final = f"{WELCOME_URL}/hide"
+
+
+def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
+    """The welcome partial's context dict (fragments/starter/welcome.html header)."""
+    return {
+        "name": preferences_svc.get_starter_name(conn, user_id),
+        "ack_url": WELCOME_URL,
+        "hide_url": WELCOME_HIDE_URL,
+    }
+
+
+def welcome_close(*, refresh: bool) -> Response:
+    """Empty ``#modal-root``; ``refresh`` reloads the page (the starter is gone from it)."""
+    response = HTMLResponse("")
+    response.headers[HX_RETARGET] = MODAL_ROOT
+    response.headers[HX_RESWAP] = "innerHTML"
+    if refresh:
+        response.headers[HX_REFRESH] = "true"
+    return response
