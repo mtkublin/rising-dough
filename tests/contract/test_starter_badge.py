@@ -146,7 +146,9 @@ def test_drawer_lists_milestones_with_unlock_dates_and_to_try_rows(
     client.get("/starter/badge", headers=HX)
     r = client.get("/starter", headers=HX)
     assert r.status_code == 200
-    assert r.headers["HX-Trigger"] == '{"starter-changed": true}'
+    assert (
+        "HX-Trigger" not in r.headers
+    )  # the closing drawer refetches the badge (hx-trigger=close)
     assert (r.headers["HX-Retarget"], r.headers["HX-Reswap"]) == ("#modal-root", "innerHTML")
     root = _html.resolve_one(r.text, ui.drawer).parent
     assert root is not None and root.name == "div"  # dialog.js needs a wrapper, not a root dialog
