@@ -1,0 +1,76 @@
+"""Starter milestone toasts: the first reconciliation toasts once, a check-in never (T-GS18c, S1.8).
+
+App target only: the toast comes from the badge refetch (``HX-Trigger`` ``toast``), which the
+handoff mockup does not run. The toast carries a ``milestones`` link to the drawer.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e import db_probe
+from tests.e2e.forms import wait_for_htmx
+from tests.ui_map import accounts, shell, starter
+from tests.ui_map.locator import to_playwright
+
+pytestmark = pytest.mark.e2e
+
+_BALANCED = "Balanced. First reconciliation, Levi's fed."
+
+
+def _reconcile(page: Page, account_id: int, actual: str) -> None:
+    to_playwright(page, accounts.reconcile_button(account_id)).click()
+    expect(to_playwright(page, accounts.reconcile_dialog)).to_be_visible()
+    to_playwright(page, accounts.reconcile_actual).fill(actual)
+    with page.expect_response(
+        lambda r: r.url.endswith("/reconcile") and r.request.method == "POST"
+    ) as resp:
+        to_playwright(page, accounts.reconcile_record).click()
+    assert resp.value.ok, resp.value.text()
+
+
+def test_first_reconciliation_toasts_once_with_a_drawer_link(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
+    ).ok
+    account_id = db_probe.account_id(db_path, "Checking")
+    page.goto(f"{base_url}/accounts")  # the first look launches the starter silently
+    wait_for_htmx(page)
+    toasts = to_playwright(page, shell.toast_root).get_by_role("status")
+
+    _reconcile(page, account_id, "70.00")
+    expect(toasts).to_have_count(1)
+    expect(toasts).to_contain_text(_BALANCED)
+    link = to_playwright(page, starter.toast_milestones)
+    expect(link).to_have_attribute("href", "/starter")
+    link.click()
+    expect(to_playwright(page, starter.drawer)).to_be_visible()
+
+    page.goto(f"{base_url}/accounts")
+    wait_for_htmx(page)
+    _reconcile(page, account_id, "80.00")
+    page.wait_for_timeout(1500)  # the badge refetch has answered by now
+    expect(toasts).to_have_count(0)
+    announced = db_probe.rows(
+        db_path,
+        "SELECT milestone FROM starter_milestones WHERE announced_at IS NOT NULL"
+        " AND milestone = 'first_reconciliation'",
+    )
+    assert announced == [("first_reconciliation",)]
+
+
+def test_a_check_in_shows_no_toast(live_server: tuple[str, Path], page: Page) -> None:
+    base_url, _ = live_server
+    page.goto(f"{base_url}/today")  # the first look launches the starter silently
+    wait_for_htmx(page)
+    to_playwright(page, starter.check_in).click()
+    expect(page.get_by_role("status").filter(has_text="✓ today's covered")).to_be_visible()
+    page.wait_for_timeout(1500)  # the badge refetch has answered by now
+    expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(0)
