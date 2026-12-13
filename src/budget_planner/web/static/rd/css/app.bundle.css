@@ -2434,7 +2434,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
 /* narrow: a toast whose text outgrows the row drops its action below, end-aligned (one-line toasts stay as is) */
 @media (width <= 47.99rem) {
-  .rd-toast {
+  .rd-toast:has(> .rd-toast__text) {
     flex-wrap: wrap;
     justify-content: flex-end;
   }
@@ -2451,6 +2451,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-toast--icon .rd-toast__text {
     flex: 1 1 calc(100% - var(--size-control) - var(--space-4));
+  }
+
+  /* a wrapped plain toast keeps its text clear of the rounded corner (6 + 10 px) */
+  .rd-toast:not(.rd-toast--icon) .rd-toast__text {
+    padding-inline-end: var(--space-2-5);
   }
 }
 

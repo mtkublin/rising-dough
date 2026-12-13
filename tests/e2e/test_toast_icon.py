@@ -114,6 +114,60 @@ def test_multi_milestone_toast_at_375_keeps_its_text_inside_the_box(
 
 _SERVER_TEXT = "Jar on the counter. First account, Levi's fed. +2 more"
 
+# the feedback "sent" toast (feedback.js sentToast): a bare span, no .rd-toast__text
+_SENT = """() => {
+  const toast = document.createElement('div');
+  toast.className = 'rd-toast rd-toast--action';
+  toast.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = 'Thanks, your report is on its way';
+  const view = document.createElement('a');
+  view.className = 'rd-toast__action';
+  view.href = '/feedback';
+  view.textContent = 'view';
+  toast.append(text, view);
+  document.getElementById('toast-root').append(toast);
+  const box = (el) => el.getBoundingClientRect().toJSON();
+  return { toast: box(toast), text: box(text), action: box(view) };
+}"""
+
+
+def test_feedback_sent_toast_at_320_stays_one_row_with_its_text_at_the_start(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 320, "height": 812})
+    page.goto(f"{base_url}/today")
+    wait_for_htmx(page)
+    boxes = page.evaluate(_SENT)
+    toast, text, action = boxes["toast"], boxes["text"], boxes["action"]
+    assert text["x"] - toast["x"] <= 24
+    assert toast["height"] <= 64
+    assert action["y"] < text["y"] + text["height"]  # "view" sits beside the text
+
+
+def test_wrapped_plain_toast_at_375_keeps_its_text_clear_of_the_corner(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(f"{base_url}/today")
+    wait_for_htmx(page)
+    page.evaluate(
+        _FIRE,
+        {
+            "variant": "success",
+            "message": "Repeating entry saved, first on 15 DEC, then every month after it",
+            "action_url": "/starter",
+            "action_label": "view",
+        },
+    )
+    expect(to_playwright(page, shell.toast_root).get_by_role("status")).to_have_count(1)
+    boxes = page.evaluate(_BOXES)
+    toast, text = boxes["toast"], boxes["text"]
+    assert toast["x"] + toast["width"] - (text["x"] + text["width"]) >= 16
+    assert text["x"] - toast["x"] <= 24
+
 
 def test_three_milestone_toast_at_375_reads_in_four_lines_with_a_reachable_action(
     live_server: tuple[str, Path], page: Page
