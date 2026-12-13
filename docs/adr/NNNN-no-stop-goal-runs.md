@@ -54,7 +54,7 @@ The refusal never suggests `blocked`: it says to apply the rule or start a wake 
 
 ### 3. Liveness: `orch-watch` is the one wake source
 
-`orch-watch` reports a failing `gh` call after N failures and backs off on rate limits, reports a silent agent (new commit or report file, or no commit for 45 min), and takes `--until <UTC>` for external timers. Start step: `orch-watch` plus a 10-minute cron heartbeat whose prompt applies the rule.
+`orch-watch` exits with an event line for each of: `gh-error` (3 failures in a row; a rate limit backs off instead), `item <ID> new-commit`, `item <ID> silent` (no commit for 45 min), and `timer` (`--until <UTC>`, for external waits). Start step: `orch-watch` plus a 10-minute cron heartbeat whose prompt applies the rule.
 
 ### 4. Compaction: steer, re-inject, do not split
 
