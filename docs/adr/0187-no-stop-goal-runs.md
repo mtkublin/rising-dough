@@ -1,4 +1,4 @@
-# ADR-NNNN: No-Stop Goal Runs: Precedence Rule, Fact-Based Stop Hook, Prework Entry Gate
+# ADR-0187: No-Stop Goal Runs: Precedence Rule, Fact-Based Stop Hook, Prework Entry Gate
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`)
 - **Date**: 2026-12-13
