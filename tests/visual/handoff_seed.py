@@ -1074,6 +1074,9 @@ def build_seed(db_path: Path, *, modifiers: Iterable[str] = ()) -> SeedResult:
             preferences_service.set_income_anchor_category_id(
                 conn, OWNER_ID, cat[data.income_anchor]
             )
+            preferences_service.acknowledge_welcome(
+                conn, OWNER_ID
+            )  # Today shows no Meet Levi dialog
             invite_token = _write_users(conn, data)
             session = sessions_repo.create_session(
                 conn, OWNER_ID, ip="83.24.117.9", user_agent=OWNER_USER_AGENT, now=frozen_now
