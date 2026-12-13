@@ -1,14 +1,18 @@
-"""Levi motion respects prefers-reduced-motion (T-GS18d, ADR-0123).
+"""Levi motion: one-shot classes with motion on, none with reduced motion (T-GS18d, ADR-0123).
 
 App target only: the handoff mockup has no server to answer the check-in.
 """
 
 from __future__ import annotations
 
-import pytest
-from playwright.sync_api import expect
+from datetime import timedelta
+from pathlib import Path
 
-from tests.e2e.mockup_target import Journey
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e import db_probe, server_clock
+from tests.ui_map import starter as starter_ui
 from tests.ui_map.locator import to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -16,29 +20,110 @@ pytestmark = pytest.mark.e2e
 _BADGE_IS_FED = (
     "() => document.getElementById('starter-badge').firstElementChild.hasAttribute('data-fed')"
 )
+# records every class a Levi ever gets: the one-shot classes are gone again by the time we look
+_WATCH = """() => {
+  window.__levi = new Set();
+  const note = (el) => {
+    if (!el.classList || !el.classList.contains('rd-starter')) return;
+    const who = el.id || el.classList[1];
+    el.classList.forEach((c) => window.__levi.add(`${who}:${c}`));
+  };
+  new MutationObserver((rows) => rows.forEach((r) => {
+    note(r.target);
+    r.addedNodes.forEach((n) => {
+      if (n.querySelectorAll) n.querySelectorAll('.rd-starter').forEach(note);
+    });
+  })).observe(document.body, {subtree: true, childList: true, attributes: true});
+}"""
+_NO_ONE_SHOTS = "() => !document.querySelector('.rd-starter--fed, .rd-starter--waking')"
 
 
-def test_reduced_motion_runs_no_animation_after_a_feed(journey: Journey) -> None:
-    if journey.target == "mockup":
-        pytest.skip("the handoff mockup has no server to answer the check-in")
-    starter = journey.ui("starter")
-    page = journey.page
-    page.emulate_media(reduced_motion="reduce")
-    resp = page.request.post(
-        f"{journey.base_url}/accounts",
+def _seed(base_url: str, db_path: Path, page: Page, *, entry_days_ago: int | None) -> None:
+    assert page.request.post(
+        f"{base_url}/accounts",
         form={"name": "Checking", "currency": "PLN", "opening_balance": "100.00"},
-    )
-    assert resp.ok, resp.status
-    synced = page.request.get(f"{journey.base_url}/starter/badge", headers={"HX-Request": "true"})
-    assert synced.ok, synced.status
-    journey.goto("/today")
+    ).ok
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Groceries", "direction": "expense"}
+    ).ok
+    if entry_days_ago is not None:
+        day = server_clock.today() - timedelta(days=entry_days_ago)
+        assert page.request.post(
+            f"{base_url}/transactions",
+            form={
+                "operation_date": day.isoformat(),
+                "category_id": str(db_probe.category_id(db_path, "Groceries")),
+                "account_id": str(db_probe.account_id(db_path, "Checking")),
+                "amount": "12.34",
+                "description": "motion-seed",
+            },
+        ).ok
+
+
+def _sync_badge(base_url: str, page: Page) -> None:
+    """A page render syncs nothing (D-BADGE): the badge refetch does, and wakes the starter."""
+    assert page.request.get(f"{base_url}/starter/badge", headers={"HX-Request": "true"}).ok
+
+
+def _check_in(page: Page) -> None:
     with page.expect_response(lambda r: r.url.endswith("/starter/badge")):
-        to_playwright(page, starter.check_in).click()
+        to_playwright(page, starter_ui.check_in).click()
+
+
+def test_reduced_motion_runs_no_animation_after_a_feed(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="reduce")
+    _seed(base_url, db_path, page, entry_days_ago=1)
+    _sync_badge(base_url, page)
+    page.goto(f"{base_url}/today")
+    _check_in(page)
     page.wait_for_function(_BADGE_IS_FED)
     # the fed state is shown at once: no class, no running animation
-    expect(to_playwright(page, starter.badge)).to_be_visible()
-    assert page.evaluate("() => document.getAnimations().length") == 0
-    assert (
-        page.evaluate("() => document.querySelector('.rd-starter--fed, .rd-starter--waking')")
-        is None
-    )
+    expect(to_playwright(page, starter_ui.badge)).to_be_visible()
+    # htmx's own settle transition may still be ending: what must hold is that nothing keeps running
+    page.wait_for_function("() => document.getAnimations().length === 0", timeout=2000)
+    assert page.evaluate(_NO_ONE_SHOTS)
+
+
+def test_a_feeding_check_in_flashes_the_card_and_the_class_leaves(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=1)
+    _sync_badge(base_url, page)
+    page.goto(f"{base_url}/today")
+    page.evaluate(_WATCH)
+    _check_in(page)
+    page.wait_for_function("() => window.__levi.has('starter-art:rd-starter--fed')")
+    page.wait_for_function("() => window.__levi.has('rd-starter--badge:rd-starter--fed')")
+    page.wait_for_function(_NO_ONE_SHOTS)  # animationend took the classes off again
+
+
+def test_the_badge_and_the_card_wake_when_activity_arrives_and_the_class_leaves(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    assert page.get_attribute("#starter-badge .rd-starter", "data-state") == "dormant"
+    page.evaluate(_WATCH)
+    # a real entry through the service, then the event the app fires after a save
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Groceries")),
+            "account_id": str(db_probe.account_id(db_path, "Checking")),
+            "amount": "12.34",
+            "description": "wake-seed",
+        },
+    ).ok
+    page.evaluate("() => window.htmx.trigger(document.body, 'starter-changed')")
+    page.wait_for_function("() => window.__levi.has('rd-starter--badge:rd-starter--waking')")
+    page.wait_for_function("() => window.__levi.has('starter-art:rd-starter--waking')")
+    page.wait_for_function(_NO_ONE_SHOTS)
+    assert page.get_attribute("#starter-badge .rd-starter", "data-state") != "dormant"

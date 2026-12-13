@@ -1,6 +1,5 @@
 {# fragments/starter/drawer.html: the starter drawer (S1.8, handoff goals-starter pages/starter/drawer, COPY-DECK).
-   Context: page (web.starter_view.DrawerPage). Opens into #modal-root as a modal dialog (dialog.js); closing it refetches the badge (the look cleared its unseen flag), after focus went back to the badge: refetching earlier would replace the opener; the sheet below 768 px is the
-   handoff's. Sections: hero (art, name, state line), recent feeds, getting set up, milestones. Components: rd-sdrawer, rd-feed, rd-milestone. #}
+   Context: page (web.starter_view.DrawerPage). Opens into #modal-root as a modal dialog (dialog.js); closing it refetches the badge (the look cleared its unseen flag), after focus went back to the badge: refetching earlier would replace the opener; below 768 px it is a bottom sheet (handoff). Sections: hero (art, name, state line), recent feeds, getting set up, milestones. Components: rd-sdrawer, rd-feed, rd-milestone. #}
 <dialog class="rd-sdrawer"
         id="starter-drawer"
         aria-labelledby="starter-drawer-name"
