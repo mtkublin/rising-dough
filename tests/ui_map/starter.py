@@ -60,7 +60,7 @@ def undo_earlier(weekday: str) -> Locator:
 
 # --- welcome dialog (Today state) ---
 welcome_loader = by_id("starter-welcome-loader")  # Today: the hidden hx-get that opens it once
-welcome_dialog = role("dialog", "something new in the jar", exact=True)
+welcome_dialog = role("dialog", "Meet Levi.", exact=True)  # named by its heading
 welcome_title = role("heading", "Meet Levi.", level=2, exact=True)
 say_hi = role("button", "[ say hi ]", exact=True).inside(welcome_dialog)
 hide_it = role("button", "hide it", exact=True).inside(welcome_dialog)

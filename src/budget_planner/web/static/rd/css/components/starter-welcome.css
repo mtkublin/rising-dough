@@ -26,7 +26,7 @@
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-display-sm);
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: var(--letter-spacing-display);
   }
 
   .rd-welcome__copy {
@@ -42,6 +42,10 @@
       flex-direction: column-reverse;
       align-self: stretch;
       align-items: stretch;
+    }
+
+    .rd-dialog__body .rd-welcome__actions .rd-btn {
+      flex: none;
     }
   }
 

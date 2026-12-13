@@ -11,7 +11,7 @@
    The sheet and the Levi motion sheet are linked here, so they load only when the dialog is shown (stylesheet budget). Components: rd-dialog, rd-btn, rd-starter--card. #}
 <dialog class="rd-dialog rd-dialog--md rd-dialog--welcome"
         id="starter-welcome"
-        aria-labelledby="starter-welcome-title"
+        aria-labelledby="starter-welcome-name"
         aria-modal="true"
         data-js="modal">
   <link rel="stylesheet"
@@ -43,7 +43,7 @@
            data-state="bubbly"
            role="img"
            aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/art-bubbly.html" %}</div>
-      <h2 class="rd-welcome__title">Meet {{ name }}.</h2>
+      <h2 class="rd-welcome__title" id="starter-welcome-name">Meet {{ name }}.</h2>
       <p class="rd-body rd-welcome__copy">A sourdough starter that feeds on good money habits. Check in, reconcile, save a little, and it rises. Leave it be and it naps. Nothing's lost.</p>
       {% for _field, _label, message in field_errors|default(()) %}
         <p class="rd-dialog__error" role="alert">▲ {{ message }}</p>
@@ -53,7 +53,7 @@
                 class="rd-btn rd-btn--lg rd-btn--quiet"
                 formaction="{{ hide_url }}"
                 hx-post="{{ hide_url }}">hide it</button>
-        <button type="submit" class="rd-btn rd-btn--lg rd-btn--primary">[ say hi ]</button>
+        <button type="submit" class="rd-btn rd-btn--lg rd-btn--primary" autofocus>[ say hi ]</button>
       </div>
     </div>
   </form>

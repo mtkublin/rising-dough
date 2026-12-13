@@ -27,17 +27,20 @@ from budget_planner.config import Settings
 from budget_planner.domain.errors import NotFoundError
 from budget_planner.services import preferences as preferences_svc, starter as starter_svc
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep, get_today
-from budget_planner.web.dialogs import MODAL_ROOT, dialog_response, invalid_dialog_response
+from budget_planner.web.dialogs import dialog_response, invalid_dialog_response
 from budget_planner.web.errors import not_found_response
 from budget_planner.web.htmx import Event, trigger
-from budget_planner.web.http_headers import HX_REFRESH, HX_RESWAP, HX_RETARGET
 from budget_planner.web.params import parse_date
 from budget_planner.web.starter_view import (
+    WELCOME_HIDE_URL,
+    WELCOME_URL,
     badge_response,
     control_response,
     drawer_page,
     fresh_card,
     parse_checkin_day,
+    welcome_close,
+    welcome_context,
 )
 
 router = APIRouter(tags=["starter"])
@@ -130,25 +133,7 @@ _WELCOME = "fragments/starter/welcome.html"
 _WELCOME_ERROR = "Couldn't save that. Try again."
 
 
-def _welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
-    return {
-        "name": preferences_svc.get_starter_name(conn, user_id),
-        "ack_url": "/starter/welcome",
-        "hide_url": "/starter/welcome/hide",
-    }
-
-
-def _welcome_close(*, refresh: bool) -> Response:
-    """Empty ``#modal-root``; ``refresh`` reloads the page (the starter is gone from it)."""
-    response = HTMLResponse("")
-    response.headers[HX_RETARGET] = MODAL_ROOT
-    response.headers[HX_RESWAP] = "innerHTML"
-    if refresh:
-        response.headers[HX_REFRESH] = "true"
-    return response
-
-
-@router.get("/starter/welcome", response_class=HTMLResponse)
+@router.get(WELCOME_URL, response_class=HTMLResponse)
 def welcome(
     request: Request,
     *,
@@ -158,10 +143,10 @@ def welcome(
     """The Meet Levi dialog, standalone (the walkthrough opens it too); 404 while hidden."""
     if not preferences_svc.get_show_starter(conn, user_id):
         return not_found_response(request, "starter", "welcome")
-    return dialog_response(request, _WELCOME, _welcome_context(conn, user_id))
+    return dialog_response(request, _WELCOME, welcome_context(conn, user_id))
 
 
-@router.post("/starter/welcome")
+@router.post(WELCOME_URL)
 def welcome_say_hi(
     request: Request,
     *,
@@ -173,12 +158,12 @@ def welcome_say_hi(
         preferences_svc.acknowledge_welcome(conn, user_id)
     except preferences_svc.WelcomeSaveError:
         return invalid_dialog_response(
-            request, _WELCOME, _welcome_context(conn, user_id), {"welcome": _WELCOME_ERROR}
+            request, _WELCOME, welcome_context(conn, user_id), {"welcome": _WELCOME_ERROR}
         )
-    return _welcome_close(refresh=False)
+    return welcome_close(refresh=False)
 
 
-@router.post("/starter/welcome/hide")
+@router.post(WELCOME_HIDE_URL)
 def welcome_hide(
     request: Request,
     *,
@@ -190,6 +175,6 @@ def welcome_hide(
         preferences_svc.hide_starter_from_welcome(conn, user_id)
     except preferences_svc.WelcomeSaveError:
         return invalid_dialog_response(
-            request, _WELCOME, _welcome_context(conn, user_id), {"welcome": _WELCOME_ERROR}
+            request, _WELCOME, welcome_context(conn, user_id), {"welcome": _WELCOME_ERROR}
         )
-    return _welcome_close(refresh=True)
+    return welcome_close(refresh=True)

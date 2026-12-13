@@ -28,7 +28,9 @@ Stylesheet transfer on /today (Lighthouse budget 51200 bytes, gzip level 6, the 
 - Shown: adds starter-welcome.css 1311 / 628. Total 219289 raw, 43764 gzip (7436 under the budget). starter-motion.css is already on /today.
 
 ## Design deviations
-None found against `docs/design/goals-starter/pages/today/today--welcome.html` (pages/starter/welcome.html does not exist).
+Against `docs/design/goals-starter/pages/today/today--welcome.html` (pages/starter/welcome.html does not exist):
+- The app's `rd-dialog` shell (slim band, `rd-dialog--md`) instead of the handoff's `rd-goverlay`/`rd-gdialog`: the issue ACs name `rd-dialog`, and `rd-gdialog` is not in the bundle.
+- The close button, Esc and the backdrop close without setting the marker (the handoff close link goes to plain Today): dismissing is not acknowledging, so the dialog returns on the next visit.
 
 Findings:
 - None. No layout, overflow, duplicate-id, console or request findings. The failing-save line is inside the dialog; the 404/409/500 flash appears above it.
