@@ -130,3 +130,74 @@ def test_the_badge_and_the_card_wake_when_activity_arrives_and_the_class_leaves(
     assert not page.evaluate("() => window.__levi.has('rd-starter--badge:rd-starter--fed')")
     page.wait_for_function(_NO_ONE_SHOTS)
     assert page.get_attribute("#starter-badge .rd-starter", "data-state") != "dormant"
+
+
+# the state each Levi still shows the moment its lid-out class first appears (T-MT88)
+_WATCH_LID = """() => {
+  window.__lid = {};
+  new MutationObserver((rows) => rows.forEach((r) => {
+    const el = r.target;
+    if (el.classList && el.classList.contains('rd-starter--lid-out')) {
+      const who = el.id || el.classList[1];
+      if (!(who in window.__lid)) window.__lid[who] = el.dataset.state;
+    }
+  })).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class']});
+}"""
+_ART_AWAKE = "() => document.getElementById('starter-art').dataset.state !== 'dormant'"
+
+
+def _wake_with_entry(base_url: str, db_path: Path, page: Page) -> None:
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Groceries")),
+            "account_id": str(db_probe.account_id(db_path, "Checking")),
+            "amount": "12.34",
+            "description": "lid-seed",
+        },
+    ).ok
+    page.evaluate("() => window.htmx.trigger(document.body, 'starter-changed')")
+
+
+def test_the_lid_blinks_out_on_the_dormant_art_before_the_swap(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    page.evaluate(_WATCH_LID)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function("() => 'starter-art' in window.__lid")
+    # the outgoing art was still the dormant one when the lid started to blink out
+    assert page.evaluate("() => window.__lid['starter-art']") == "dormant"
+    page.wait_for_function(_ART_AWAKE)
+    page.wait_for_function(_NO_ONE_SHOTS)
+
+
+def test_reduced_motion_swaps_the_wake_up_at_once_without_a_lid_blink(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="reduce")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    page.evaluate(_WATCH_LID)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function(_ART_AWAKE, timeout=1000)
+    assert page.evaluate("() => window.__lid") == {}
+
+
+def test_card_and_badge_show_one_state_after_a_check_in(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="reduce")
+    _seed(base_url, db_path, page, entry_days_ago=1)
+    _sync_badge(base_url, page)
+    page.goto(f"{base_url}/today")
+    _check_in(page)
+    page.wait_for_function(_BADGE_IS_FED)
+    card = page.get_attribute("#starter-art", "data-state")
+    assert card == page.get_attribute("#starter-badge .rd-starter", "data-state")

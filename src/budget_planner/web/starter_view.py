@@ -304,8 +304,21 @@ def _last_fed(feeds: tuple[FeedItem, ...], today: date, no_spend: frozenset[date
 def fresh_card(
     conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
 ) -> TodayCard | None:
-    """The card after a mutation: a new view (the request's memo predates the write)."""
-    overview = starter_svc.overview(conn, user_id, clock.utc_now(), settings)
+    """The card after a mutation, from the state the badge refetch will evaluate.
+
+    The request's memo predates the write, and the badge refetch syncs milestones before it reads
+    (``starter_svc.badge``): the card syncs first too, so both read one evaluated state. The sync
+    announces nothing; the badge still toasts new milestones once.
+    """
+    now = clock.utc_now()
+    starter_svc.sync_milestones(
+        conn,
+        user_id,
+        now,
+        base_currency=settings.base_currency,
+        display_timezone=settings.display_timezone,
+    )
+    overview = starter_svc.overview(conn, user_id, now, settings)
     return today_card(overview, conn, user_id, today)
 
 
