@@ -176,9 +176,12 @@ def test_route_query_budget(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _seed(settings, *size)
-    assert_max_queries = make_assert_max_queries(client, monkeypatch)
-    assert_max_queries(route, budget)
+    # The starter badge walks the closed periods since the first budget, so the statement
+    # count follows the clock; pin it to the world's day (shifted-clock jobs, T-GS46).
+    with clock.frozen(datetime.combine(TODAY, time(12), tzinfo=UTC)):
+        _seed(settings, *size)
+        assert_max_queries = make_assert_max_queries(client, monkeypatch)
+        assert_max_queries(route, budget)
 
 
 # ---------------------------------------------------------------------------
