@@ -36,17 +36,17 @@ Findings:
 
 Screenshots (viewed 1440 light dormant, 375 dark earlier-covered): scratchpad T-GS17/out, 126 PNGs. Card reads cleanly at 375, undo and open button wrap without overflow; dormant primary button is distinct; both themes legible.
 
-## UI review
-LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/today/today--dormant.html,docs/design/goals-starter/pages/today/today.html (also read: today--covered, checkin-undo, checkin-undo--earlier, specs/starter-checkin-undo.md, COPY-DECK.md)
-CHECK-UI: PASS (re-run at 662a00a1; HINT new-component .rd-levi and 4 new templates are covered by the goals-starter handoff)
-ROUTES: /today[open, covered, covered-fed, undone, earlier-day, earlier-reload, ledger-covered, ledger-yesterday, dormant, dormant-log-dialog] x 1440/1024/375 x light/dark. Re-review at ccd3c077, band re-check at 662a00a1: 0 horizontal scroll, 0 overflow, 0 duplicate ids, 0 request failures; the only console line is a 422 from the probe's incomplete new-entry form ("Pick a category" shows). Screenshots: scratchpad uirev2/out (band crops `*-band.png`).
-Fixed since the first review (6782360e): the band puts Levi beside Goals at 1440 and 1024 (at ccd3c077: cards 616/616 px and 464/464 px, Levi text 437 and 296 px wide, enough for the line and both controls) and stacks them at 375; "nothing on <weekday>?" and "undo" are 12 px underlined links (still 44 px tall); the dormant card has no check-in controls; "Last fed: checked in, just now." shows only when the check-in fed (5c-covered-fed) and not otherwise (2-covered); "nothing on <weekday>?" hides once yesterday is covered (4a-earlier-reload, 5b-ledger-yesterday). The refetch still never announces.
-FINDINGS:
-  - closed (662a00a1): the band is one panel surface (background, top rule and padding on `.rd-today-summary`, card chrome dropped). Rendered open, covered and dormant at 1440/1024/375 light/dark: one continuous panel, no strip between or under the cards, items centred, 592/592 px columns at 1440 and 440/440 px at 1024 (the handoff's 440 px minimum), stacked at 375 with space-6/space-4 padding; 0 overflow, 0 duplicate ids, 0 console errors (uirev3/out/*-band.png).
-  - ESCALATE handoff /today[dormant] @ all widths and themes: deviation 5 (D-DORMANT) replaces the handoff's dormant action "[ nothing to log today ]" with "[ log something ]", which opens the new-entry dialog, and drops "or check in" from the copy. The S1.3 reason is sound, but this changes what the user can do on the card, so it is the operator's or designer's call. The orchestrator decided it; no operator answer is quoted yet. The operator has been asked (a/b) and has not answered yet. Question: accept D-DORMANT (and update today--dormant and COPY-DECK), or redesign the dormant card? (uirev2/out/1440-light-6-dormant.png, 375-dark-6-dormant.png; fragments/starter/checkin-control.html:11-18)
-SUGGESTIONS:
-  - Not verified: whether Levi wakes and the card refreshes after a real entry saved from the "[ log something ]" dialog. The probe's form lacked a category, so it got the 422. Worth one e2e check (the starter-changed refetch from ledger edits, T-GS15e).
-  - The handoff top bar draws the Levi badge; /today has none. Out of this item's scope; confirm it is tracked.
-VERDICT: ESCALATE
-
 Design references updated: D-DORMANT (dormant shows no check-in controls, primary "[ log something ]" opens the new-entry dialog, copy "Levi's napping. Log something to wake it up.", reason S1.3) is no longer a deviation. today--dormant.html, COPY-DECK.md and specs/starter-checkin-undo.md were changed to match; the operator may override.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter,docs/design/goals-starter/pages/today/today--dormant.html,docs/design/goals-starter/pages/today/today.html,docs/design/specs/starter-checkin-undo.md (also COPY-DECK.md)
+CHECK-UI: PASS (at f84f27c1; HINTs: .rd-levi, .rd-today-summary and 4 templates covered by the handoff; .rd-auth, .rd-or, .rd-alert are moved, not new)
+ROUTES: /today[open, covered, covered-fed, undone, earlier-day, earlier-reload, ledger-covered, ledger-yesterday, dormant, dormant-log-dialog] x 1440/1024/375 x light/dark (rounds at 64952d0e, ccd3c077, 662a00a1); final round at f84f27c1: /today[dormant] and /auth/login x 1440/375 x light/dark. 0 horizontal scroll, 0 overflow, 0 duplicate ids, 0 console errors, 0 request failures. Screenshots: scratchpad uirev2, uirev3, uirev4 /out.
+Closed: band (one panel surface, 592/592 px at 1440, 440/440 px at 1024, stacked at 375); link buttons; "Last fed" only when fed; "nothing on <weekday>?" hidden once yesterday is covered; refetch never announces. /auth/login loads pages/auth.css and renders as before (login visual baselines unchanged on the branch). .rd-alert still reaches the login and the paid-by dialog through the bundle (pages/settings.css is imported in main.css).
+FINDINGS:
+  - ESCALATE handoff /today[dormant] @ all widths and themes: the dormant card renders exactly the updated reference ("Levi's napping. Log something to wake it up." and a primary "[ log something ]", uirev4/out/1440-light-6-dormant-band.png, 375-dark-6-dormant-band.png). But the reference was changed by the orchestrator to match the implementation (f84f27c1), not by an operator or designer answer. The design-intent change (the dormant card's action becomes logging an entry instead of a check-in) is still unanswered, so it stays ESCALATE. A standing "do not stop" directive is not an answer to this question. Question for the operator: confirm D-DORMANT, option (a), and the reference edit, or choose (b). With that answer quoted, the verdict is PASS; there is no other open finding.
+SUGGESTIONS:
+  - Not verified: whether Levi wakes and the card refreshes after a real entry saved from the "[ log something ]" dialog. Worth one e2e check.
+  - The handoff top bar draws the Levi badge; /today has none. Out of this item's scope; confirm it is tracked.
+  - /auth/login at 375: the ASCII loaf overlaps "again." in the header. This predates the branch (baselines unchanged), so it is not a finding here.
+VERDICT: ESCALATE
