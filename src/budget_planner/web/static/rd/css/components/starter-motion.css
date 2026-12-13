@@ -38,7 +38,6 @@
 
 @keyframes rd-starter-sleep { 0%,7.9% { opacity: 1; } 8%,100% { opacity: 0; } }
 
-@keyframes rd-starter-cell-out { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
 
 .rd-starter .rd-starter__trail > :nth-child(1),
 .rd-starter .rd-starter__sleep-bubble > :nth-child(1) { --n: 0; }
@@ -125,7 +124,6 @@
 .rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(3) { animation: rd-starter-pop 2.8s linear 1.3s infinite; }
 .rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(4) { animation: rd-starter-pop 2.8s linear .3s infinite; }
 .rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(5) { animation: rd-starter-pop 2.8s linear 1.9s infinite; }
-.rd-starter[data-state].rd-starter--waking .rd-starter__lid path { animation: rd-starter-cell-out 500ms linear calc(var(--k) * 62ms) 1 both; }
 
 /* the card's fed and waking flashes: equal specificity to the idle sheen rule above, so they sit after it */
 .rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }

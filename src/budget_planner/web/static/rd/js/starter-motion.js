@@ -31,13 +31,15 @@ function sequence() {
     const now = el.dataset.state;
     seen.set(key, now);
     if (reduced()) return;
+    let waking = false;
     if (before && before !== now) {
-      if (before === 'dormant') play(el, 'rd-starter--waking');
+      waking = before === 'dormant';
+      if (waking) play(el, 'rd-starter--waking');
       el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease' });
     }
     if (el.hasAttribute('data-fed') && !flashed.has(el)) {
       flashed.add(el);
-      play(el, 'rd-starter--fed');
+      if (!waking) play(el, 'rd-starter--fed'); // the waking flash already is the flash
     }
   });
 }
