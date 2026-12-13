@@ -50,6 +50,7 @@ document.addEventListener('htmx:load', (event) => scan(event.target));
 const done = new Set(); // names whose import has resolved
 const held = new WeakSet(); // targets with a replay already queued
 const KEYS = ['Enter', ' '];
+const spaceDown = new WeakSet(); // targets whose Space keydown was held: its keyup must not click natively
 
 function holdTap(event, key) {
   const target = event.target;
@@ -60,6 +61,7 @@ function holdTap(event, key) {
     if (key && !(KEYS.includes(event.key) && target.closest('button, [role="button"]'))) return;
     event.preventDefault();
     event.stopPropagation();
+    if (key && event.key === ' ') spaceDown.add(target);
     if (held.has(target)) return;
     held.add(target);
     load(name).then(
@@ -75,6 +77,17 @@ function holdTap(event, key) {
 }
 document.addEventListener('click', (event) => holdTap(event, false), true);
 document.addEventListener('keydown', (event) => holdTap(event, true), true);
+// Firefox clicks a button on the Space keyup: swallow it, the replay is the only activation.
+document.addEventListener(
+  'keyup',
+  (event) => {
+    if (event.key !== ' ' || !spaceDown.has(event.target)) return;
+    spaceDown.delete(event.target);
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  true,
+);
 
 const dialog = document.getElementById('feedback');
 const form = dialog?.querySelector('form') ?? null;
