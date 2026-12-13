@@ -86,6 +86,11 @@
   fill: var(--starter-wall-strong);
 }
 
+/* state change (MOTION-SPEC): starter-motion.js lays a clone of the old still over the new one and fades it out; here because the header badge is on every page */
+.rd-starter.rd-starter.rd-starter__swap { position: absolute; grid-area: auto; margin: 0; pointer-events: none; }
+.rd-starter__swap, .rd-starter__swap * { animation: none !important; }
+.rd-starter__swap .rd-starter__lid path { opacity: 0; } /* the outgoing dormant still has blinked its lid out already */
+
 /* badge-sized motion (in the bundle: the header badge is on every page): cell bands, the fed and waking flashes (badge only; the card's are in starter-motion.css, after its idle shimmer) */
 @keyframes rd-starter-flash { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
 .rd-starter .rd-starter__b0 { --k: 0; }

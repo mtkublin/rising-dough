@@ -44,11 +44,16 @@ function lidOut(evt) {
     const next = incoming(el, doc);
     return next && next.dataset.state !== 'dormant';
   });
-  if (!waking.length) return;
-  waking.forEach((el) => {
+  // only an art with a lid layer whose blink-out CSS is loaded (Today, drawer) is worth the 500 ms wait
+  const blinking = waking.filter((el) => {
     el.classList.add('rd-starter--lid-out');
-    setTimeout(() => el.classList.remove('rd-starter--lid-out'), LID_MS * 3); // swap failed: the lid returns
+    const lid = el.querySelector('.rd-starter__lid path');
+    if (lid && getComputedStyle(lid).animationName !== 'none') return true;
+    el.classList.remove('rd-starter--lid-out');
+    return false;
   });
+  if (!blinking.length) return;
+  blinking.forEach((el) => setTimeout(() => el.classList.remove('rd-starter--lid-out'), LID_MS * 3)); // swap failed: the lid returns
   if (evt.detail.swapOverride) return; // an explicit server swap keeps its own timing
   const source = evt.detail.requestConfig.elt;
   const style = source.closest('[hx-swap]')?.getAttribute('hx-swap') || htmx.config.defaultSwapStyle;
@@ -68,6 +73,7 @@ function crossfade(el, old) {
   ghost.classList.add('rd-starter__swap');
   ghost.setAttribute('aria-hidden', 'true');
   el.after(ghost);
+  if (getComputedStyle(ghost).position !== 'absolute') return ghost.remove(); // no swap layer CSS: never two stills side by side
   // the position rides in the animation keyframes (WAAPI), never in a style attribute or el.style
   const box = { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px` };
   ghost.animate([{ ...box, opacity: 1 }, { ...box, opacity: 0 }], { duration: FADE_MS, easing: 'ease', fill: 'forwards' }).onfinish = () => ghost.remove();

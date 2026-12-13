@@ -217,6 +217,58 @@ def test_the_card_art_never_empties_across_the_wake_up_crossfade(
     assert page.evaluate("() => window.__two") >= 5
 
 
+# the header badge on a page without starter-motion.css: every frame of the wake-up swap, the badge
+# box, the fading clone's box and the highest opacity of the two (T-MT97)
+_SAMPLE_BADGE = """() => {
+  const badge = () => document.querySelector('#starter-badge .rd-starter:not(.rd-starter__swap)');
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height];
+  };
+  window.__start = box(badge());
+  window.__frames = [];
+  window.__badge_done = false;
+  let calm = 0;
+  const tick = () => {
+    const now = badge();
+    const clones = [...document.querySelectorAll('#starter-badge .rd-starter__swap')];
+    const opacity = (el) => Number(getComputedStyle(el).opacity);
+    window.__frames.push({
+      awake: now.dataset.state !== 'dormant',
+      box: box(now),
+      clones: clones.map(box),
+      top: Math.max(opacity(now), ...clones.map(opacity)),
+    });
+    calm = now.dataset.state !== 'dormant' && !clones.length ? calm + 1 : 0;
+    if (calm > 20 || window.__frames.length > 600) window.__badge_done = true;
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}"""
+
+
+def test_the_header_badge_crossfades_in_place_on_a_page_without_the_motion_css(
+    live_server: tuple[str, Path], page: Page
+) -> None:
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="no-preference")
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/ledger")
+    page.evaluate(_SAMPLE_BADGE)
+    _wake_with_entry(base_url, db_path, page)
+    page.wait_for_function("() => window.__badge_done", timeout=10000)
+    start = page.evaluate("() => window.__start")
+    frames = page.evaluate("() => window.__frames")
+    assert any(f["awake"] for f in frames)
+    assert any(f["clones"] for f in frames), "the old badge was never laid over the new one"
+    for frame in frames:
+        assert frame["top"] >= 0.95, frame
+        # the new badge never moves, and the clone sits exactly on it
+        assert all(abs(a - b) <= 1 for a, b in zip(frame["box"], start, strict=True)), frame
+        for clone in frame["clones"]:
+            assert all(abs(a - b) <= 1 for a, b in zip(clone, frame["box"], strict=True)), frame
+
+
 def test_reduced_motion_swaps_the_wake_up_at_once_without_a_lid_blink(
     live_server: tuple[str, Path], page: Page
 ) -> None:
