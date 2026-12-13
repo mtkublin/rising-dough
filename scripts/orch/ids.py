@@ -1,9 +1,9 @@
 """Work-item ids (issue-number work ids ADR, #703): the one owner of the id forms.
 
 The issue number is the work id: key ``#703``, commit subject ``feat(#703): ...``, branch
-``wi/<work>/703`` (no ``#`` in a branch name). Legacy ``T-XXnn`` ids (``T-MT91``) stay valid
-everywhere for history and for runs that started with them: key, subject token and branch
-segment are the id itself.
+``wi/<work>/703`` (no ``#`` in a branch name). Legacy ``T-XXnn`` ids (``T-MT91``) and the ad-hoc
+ids older runs used for bookkeeping items (``MERGEMAIN``, ``T-MT98-baselines``) stay valid
+everywhere: key, subject token and branch segment are the id itself.
 
 ``item_key`` normalizes user input (``703``, ``#703``, ``T-MT91``); ``branch_segment`` is the
 last part of ``wi/<work>/<segment>``; ``subject_ok`` checks a commit subject. Loaded by path from
@@ -16,18 +16,20 @@ from __future__ import annotations
 import re
 import sys
 
-T_ID = re.compile(r"^T-[A-Za-z0-9]+$")
+# A legacy id starts with a letter (``T-MT91``, ``SCRIBE8``, ``T-MT98-baselines``); digits only
+# would be an issue number.
+LEGACY_ID = re.compile(r"^[A-Za-z][A-Za-z0-9._-]*$")
 ISSUE_ID = re.compile(r"^#?([1-9][0-9]*)$")
 SUBJECT_TYPES = "feat|fix|docs|refactor|test|chore|ci|perf|build|style|revert"
 
 
 def item_key(raw: str) -> str:
-    """``#<n>`` for ``<n>`` or ``#<n>``; a ``T-...`` id unchanged; ValueError otherwise."""
+    """``#<n>`` for ``<n>`` or ``#<n>``; a legacy id (``T-MT91``) unchanged; else ValueError."""
     value = raw.strip()
     found = ISSUE_ID.match(value)
     if found:
         return f"#{found.group(1)}"
-    if T_ID.match(value):
+    if LEGACY_ID.match(value):
         return value
     raise ValueError(f"bad work id {raw!r}: use the issue number (#703 or 703) or a T-id")
 

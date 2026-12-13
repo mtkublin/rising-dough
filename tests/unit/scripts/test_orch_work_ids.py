@@ -80,6 +80,8 @@ def _items(home: Path) -> dict[str, dict[str, Any]]:
         ("703", "#703", "703", 703),
         ("#703", "#703", "703", 703),
         ("T-MT91", "T-MT91", "T-MT91", None),
+        ("T-MT98-baselines", "T-MT98-baselines", "T-MT98-baselines", None),  # run 381 merge id
+        ("MERGEMAIN", "MERGEMAIN", "MERGEMAIN", None),  # older bookkeeping id
     ],
 )
 def test_id_forms(raw: str, key: str, segment: str, number: int | None) -> None:
@@ -89,7 +91,9 @@ def test_id_forms(raw: str, key: str, segment: str, number: int | None) -> None:
     assert ids.item_branch("feat/x", key) == f"wi/feat/x/{segment}"
 
 
-@pytest.mark.parametrize("bad", ["", "#", "#0", "0703", "#7a", "MT91", "T-", "wi/x/703", "T-MT 91"])
+@pytest.mark.parametrize(
+    "bad", ["", "#", "#0", "0703", "#7a", "7a", "-x", "T-MT#91", "wi/x/703", "T-MT 91"]
+)
 def test_malformed_ids_are_rejected(bad: str) -> None:
     with pytest.raises(ValueError, match="bad work id"):
         ids.item_key(bad)

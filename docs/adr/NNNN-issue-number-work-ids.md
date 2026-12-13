@@ -27,7 +27,7 @@ Two ids for one thing went wrong in the 3.8.0 run. Parallel sessions picked the 
 
 2. **One owner for the forms.** `scripts/orch/ids.py` normalizes input (`703`, `#703`, `T-MT91`), builds the branch segment and checks subjects. `check_item`, `merge-item`, the ledger, brief and watcher load it. No other script parses ids.
 
-3. **`T-` ids stay valid.** Git history, ADRs, issue titles and the ledgers of runs started before this ADR hold `T-XXnn`. Every tool accepts both forms: subject `<type>(T-XXnn): ...`, branch `wi/<work>/T-XXnn`, ledger key `T-XXnn`, docs-budget key `T-XXnn`. `check-item --issue <n>` accepts `(#<n>)` subjects next to the T-id, and the ledger finds a T-keyed item by its issue number. History is never rewritten or re-checked: the subject rule reads only the commits of the item branch being checked.
+3. **`T-` ids stay valid.** Git history, ADRs, issue titles and the ledgers of runs started before this ADR hold `T-XXnn` (and ad-hoc ids such as `MERGEMAIN` or `T-MT98-baselines`; any id that starts with a letter is a legacy id). Every tool accepts both forms: subject `<type>(T-XXnn): ...`, branch `wi/<work>/T-XXnn`, ledger key `T-XXnn`, docs-budget key `T-XXnn`. `check-item --issue <n>` accepts `(#<n>)` subjects next to the T-id, and the ledger finds a T-keyed item by its issue number. History is never rewritten or re-checked: the subject rule reads only the commits of the item branch being checked.
 
 ## Consequences
 

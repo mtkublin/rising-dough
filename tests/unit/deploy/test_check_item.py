@@ -81,7 +81,7 @@ def test_t_id_item_with_issue_accepts_both_forms() -> None:
 
 
 def test_main_rejects_a_malformed_item_id(capsys: pytest.CaptureFixture[str]) -> None:
-    for bad in ("#abc", "MT91", "#0", "wi/x/703", ""):
+    for bad in ("#abc", "7a", "#0", "wi/x/703", ""):
         assert check_item.main(["--item", bad]) == 1
         out = capsys.readouterr().out
         assert out.startswith(f"FAIL item: bad work id {bad!r}: use the issue number"), out
