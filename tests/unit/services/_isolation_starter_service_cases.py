@@ -185,6 +185,23 @@ def _case_badge_state(conn: sqlite3.Connection, world: World) -> None:
     assert (mine.shown, mine.fed, mine.announce) == (True, False, ())
     assert (theirs.shown, theirs.fed, theirs.announce) == (True, True, ())
     assert starter_repo.get_state(conn, OTHER_ID) is None  # reads only: nothing written for B
+    mine_snap = starter_repo.get_badge_snapshot(conn, OWNER_ID)
+    theirs_snap = starter_repo.get_badge_snapshot(conn, OTHER_ID)
+    assert mine_snap is not None
+    assert theirs_snap is not None
+    assert (mine_snap.user_id, mine_snap.fed) == (OWNER_ID, False)
+    assert (theirs_snap.user_id, theirs_snap.fed) == (OTHER_ID, True)
+
+
+@covers("starter.badge_fingerprint")
+def _case_badge_fingerprint(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = starter.badge_fingerprint(conn, OWNER_ID, WORLD_TODAY, _VIEW_SETTINGS)
+    theirs = starter.badge_fingerprint(conn, OTHER_ID, WORLD_TODAY, _VIEW_SETTINGS)
+    starter_repo.insert_checkin(conn, OTHER_ID, _DAY)
+    assert starter.badge_fingerprint(conn, OWNER_ID, WORLD_TODAY, _VIEW_SETTINGS) == mine
+    assert starter.badge_fingerprint(conn, OTHER_ID, WORLD_TODAY, _VIEW_SETTINGS) != theirs
+    assert mine != theirs
 
 
 @covers("starter_budget.budget_data")

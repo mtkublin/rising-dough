@@ -13,8 +13,8 @@ Statements per request measured BEFORE T-Q234 (``assert_max_queries`` counter, s
     /plan?tab=forecast            772            1138
 
 AFTER T-Q234 (merged with the FX-converting spent of T-Q213): /accounts 19 and /forecast 64
-(/plan 65) at both sizes. Budgets below
-carry headroom (about +30 percent) so unrelated small changes do not flap the test.
+(/plan 65) at both sizes. Since #721 the budgets below are exact counts: a change that moves
+them updates the number here.
 """
 
 from __future__ import annotations
@@ -60,11 +60,12 @@ _USER = 1
 _CURRENCIES = ("PLN", "EUR", "USD")
 TODAY = date(2026, 11, 21)
 
-# The header starter badge runs the starter state evaluation per full page (``badge_state``): a
-# constant cost independent of size and of the closed periods (measured 61 on /accounts, 121 on
-# /forecast with it; the badge is about 42 of them, T-MT84), so the budgets carry it.
-_ACCOUNTS_BUDGET = 64
-_FORECAST_BUDGET = 125
+# The header starter badge reads its persisted snapshot on a warm full page (``badge_state``,
+# #721): 4 statements (show preference, fingerprint, snapshot, name). Before #721 it ran the
+# whole starter evaluation on every page (61 on /accounts, 121 on /forecast, T-MT84). Exact
+# counts, measured after a warm-up request that writes the snapshot, at both sizes.
+_ACCOUNTS_BUDGET = 28
+_FORECAST_BUDGET = 88
 
 
 def seed_world(
@@ -181,8 +182,9 @@ def test_route_query_budget(
     # count follows the clock; pin it to the world's day (shifted-clock jobs, T-GS46).
     with clock.frozen(datetime.combine(TODAY, time(12), tzinfo=UTC)):
         _seed(settings, *size)
+        assert client.get(route).status_code == 200  # writes the badge snapshot (#721)
         assert_max_queries = make_assert_max_queries(client, monkeypatch)
-        assert_max_queries(route, budget)
+        assert assert_max_queries(route, budget) == budget
 
 
 # ---------------------------------------------------------------------------
