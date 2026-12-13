@@ -35,3 +35,23 @@ Dev server is uncompressed. Sizes of the three sheets: app.bundle.css 198181 B, 
 
 ## Screenshots
 Under the audit scratchpad `gs18/out/{rising,fed,hidden}_{light,dark}_{1440,1024,375}_{today,ledger,plan,accounts,settings,starter}.png` and `live_hide_settings.png`. Viewed: rising light 1440 and 375 /today (badge left of new entry / settings, no overflow), rising dark 375 /starter (drawer content, header intact).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/goals-starter/pages/starter/drawer.html,docs/design/goals-starter/pages/today/today.html
+CHECK-UI: PASS (HINT new-component .rd-badge-btn and HINT new-template pages/starter/index.html are both drawn by the handoff: `.rd-badge-btn` in the package's `static/css/starter.css:26`, the full-page drawer is `pages/starter/drawer.html`; not a skipped designer)
+ROUTES: /today[badge sleepy, bubbly (real), rising, overflowing, dormant (injected fragment), focus, drawer open], /ledger[badge, drawer open], /settings?tab=prefs[badge, live hide], /starter[full page] x 1440/1024/375 x light/dark
+Reviewer run: bc4b5e3f, copy of data/demo.sqlite migrated + one login user, uvicorn on 127.0.0.1:8741, Chromium under the heavy lock; screenshots in the reviewer scratchpad `gs18rev/out/` (demo_*, state_*, nobadge_*, focus_*, drawer2_*, starterpage_*, handoff_today_*, hide_live_dark_375.png). All 18 route x width x theme rows: horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0.
+
+Checked:
+- Design system: `.rd-badge-btn` uses `--size-control` (44 px), `--color-rule`, `--radius-pill` only; same rules as the handoff's `starter.css:26-27`. Badge art legible in both themes for all five states (state_*_{light,dark}_*.png); dormant and sleepy still read on the dark ground.
+- Handoff: order in `.rd-topbar__actions` is badge, [ new entry ], ?, settings, sign out, as in `pages/today/today.html:55-59`. At 1024 the actions wrap to a second row with the badge first (topbar 120 px vs 60 px without the badge, nobadge_light_1024.png); the handoff page wraps identically at 1024 (handoff_today_1024.png), so this matches the design. At 375 the badge sits left of "?" (the base app's help button, which the handoff page predates) and settings; settings at x 202-279, 44 px tall, no horizontal scroll.
+- Accessible name "Levi is sleepy. Open starter" / "Levi is bubbly. Open starter" read from the live badge; rising name rendered from the fragment ("Levi is rising. Open starter"), injected into /today and captured at every width and theme (state_rising_*.png). The seeded demo copy reaches sleepy, then bubbly after the drawer launch; rising itself was not reached from data (it needs health >= 58).
+- Keyboard: Tab order skip link, brand, main nav (desktop/tablet), badge, [ new entry ]; focus ring is the global 2 px solid outline (ink in light, ground in dark), visible (focus_*.png). Enter on the badge opens the drawer as a modal dialog labelled by `starter-drawer-name`.
+- The bc4b5e3f fix: on /settings?tab=prefs at 375 dark, switching "Show the starter" to hidden removes `#starter-badge` without a reload (hide_live_dark_375.png).
+FINDINGS:
+  - none for this branch.
+SUGGESTIONS:
+  - Cross-item, not this branch's scope: the drawer the badge opens is unstyled (no `.rd-sdrawer*` rule anywhere in `static/`; the dialog background is transparent, page content shows through and the /starter full page runs flush to the screen edge; drawer2_badge-click_ledger_light_1440.png, starterpage_light_375.png). The same happens from the Today card's "open" link on feat/starter, and the drawer styling is T-GS18b (#298, open). Because the badge now opens that drawer from every page, #298 must merge before 3.8.0 is released.
+  - Re-show after hide: the hidden refetch swaps the whole `#starter-badge-slot` out, so switching "Show the starter" back to shown on the same Settings page leaves no listener and the badge only returns on the next navigation (hide.py: restored count 0). Return an empty slot span (same id, hx-get, hx-trigger) instead of an empty body so the badge reappears in place.
+  - 1024: the badge pushes the actions to a second row on every page. This matches the handoff, but a designer pass could keep a one-row header at tablet width (for example, settings as an icon).
+VERDICT: PASS
