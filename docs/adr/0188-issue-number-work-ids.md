@@ -1,4 +1,4 @@
-# ADR-NNNN: The Issue Number Is the Only Work Id
+# ADR-0188: The Issue Number Is the Only Work Id
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`)
 - **Date**: 2026-12-13
