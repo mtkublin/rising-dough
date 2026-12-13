@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Response, expect
+from playwright.sync_api import Page, Response, expect
 
 from tests.e2e import db_probe
 from tests.e2e.mockup_target import Journey
@@ -53,9 +53,26 @@ _UNIT_SETTLED = (
 )
 
 
+_HTMX_IDLE = "() => !document.querySelector('.htmx-request')"
+
+
 def _is_preview(response: Response) -> bool:
     """The live result-line fetch: a GET of the allocate or release dialog URL with an amount."""
     return response.request.method == "GET" and "amount=" in response.url
+
+
+def _watch_oob_errors(page: Page) -> None:
+    """Record every htmx:oobErrorNoTarget on the pages the journey opens (T-MT92)."""
+    page.add_init_script(
+        "window.__oobErrors = [];"
+        "document.addEventListener('htmx:oobErrorNoTarget', "
+        "e => window.__oobErrors.push(e.detail.content?.id ?? 'unknown'));"
+    )
+
+
+def _assert_no_oob_error(page: Page) -> None:
+    """No htmx out-of-band swap found its target missing on this page (T-MT92)."""
+    assert page.evaluate("window.__oobErrors") == []
 
 
 def _move(
@@ -80,8 +97,11 @@ def _move(
     with page.expect_response(_is_preview):
         to_playwright(page, amount_field).fill(amount)
     page.wait_for_function(_UNIT_SETTLED)
+    page.wait_for_function(_HTMX_IDLE)
     to_playwright(page, submit).click()
     expect(to_playwright(page, dialog)).to_be_hidden()
+    page.wait_for_function(_HTMX_IDLE)
+    _assert_no_oob_error(page)
 
 
 def test_envelope_lifecycle(journey: Journey, request: pytest.FixtureRequest) -> None:
@@ -91,6 +111,7 @@ def test_envelope_lifecycle(journey: Journey, request: pytest.FixtureRequest) ->
     _base, db_path = request.getfixturevalue("live_server")
     goals = journey.ui("goals")
     page = journey.page
+    _watch_oob_errors(page)
     _post_ok(
         journey,
         "/accounts",

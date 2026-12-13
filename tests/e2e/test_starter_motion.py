@@ -13,7 +13,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
 from tests.ui_map import starter as starter_ui
-from tests.ui_map.locator import to_playwright
+from tests.ui_map.locator import role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -130,3 +130,56 @@ def test_the_badge_and_the_card_wake_when_activity_arrives_and_the_class_leaves(
     assert not page.evaluate("() => window.__levi.has('rd-starter--badge:rd-starter--fed')")
     page.wait_for_function(_NO_ONE_SHOTS)
     assert page.get_attribute("#starter-badge .rd-starter", "data-state") != "dormant"
+
+
+_ANY_UNDO = role("button", "Undo")  # an earlier day's undo: its name carries the weekday
+
+# every check-in button of the Levi card: one line, 44 px tall, inside the card (T-MT93)
+_CHECK_BUTTONS = """() => [...document.querySelectorAll('.rd-levi__check .rd-btn')].map((b) => {
+  const r = b.getBoundingClientRect();
+  const box = document.querySelector('.rd-levi').getBoundingClientRect();
+  const height = Math.round(r.height);
+  return {text: b.textContent.trim(), height, inside: r.right <= box.right + 1};
+})"""
+
+
+def _assert_buttons_one_line(page: Page, expected: set[str]) -> None:
+    rows = page.evaluate(_CHECK_BUTTONS)
+    assert {row["text"] for row in rows} >= expected
+    for row in rows:
+        assert row["height"] == 44, row
+        assert row["inside"], row
+
+
+@pytest.mark.parametrize("width", [375, 390])
+def test_check_in_buttons_stay_one_line_44px_on_a_phone(
+    live_server: tuple[str, Path], page: Page, width: int
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": 800})
+    _seed(base_url, db_path, page, entry_days_ago=2)  # yesterday uncovered: the earlier-day link
+    _sync_badge(base_url, page)
+    page.goto(f"{base_url}/today")
+    # open: the check-in button and the earlier-day link
+    expect(to_playwright(page, starter_ui.check_in)).to_be_visible()
+    _assert_buttons_one_line(page, {"[ nothing to log today ]"})
+    # earlier day covered: open button, covered line, undo
+    to_playwright(page, starter_ui.earlier_day).click()
+    expect(to_playwright(page, _ANY_UNDO)).to_be_visible()
+    _assert_buttons_one_line(page, {"[ nothing to log today ]", "undo"})
+    # covered today with undo
+    to_playwright(page, starter_ui.check_in).click()
+    expect(to_playwright(page, starter_ui.undo)).to_be_visible()
+    _assert_buttons_one_line(page, {"undo"})
+
+
+@pytest.mark.parametrize("width", [375, 390])
+def test_dormant_log_something_stays_one_line_44px_on_a_phone(
+    live_server: tuple[str, Path], page: Page, width: int
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": 800})
+    _seed(base_url, db_path, page, entry_days_ago=None)
+    page.goto(f"{base_url}/today")
+    expect(to_playwright(page, starter_ui.log_something)).to_be_visible()
+    _assert_buttons_one_line(page, {"[ log something ]"})
