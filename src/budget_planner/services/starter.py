@@ -498,18 +498,46 @@ def badge_state(
     """The header badge of a full-page render without the feed rows (state, fed, name; D-BADGE).
 
     Same ``_evaluate`` as ``view`` (state and unseen flag cannot drift); builds no feed items.
-    Writes and announces nothing; a hidden starter is the hidden badge (S1.9).
+    The result is kept in the user's badge snapshot while ``badge_fingerprint`` is unchanged
+    (#721): a warm render reads 4 statements. Announces nothing and writes only the snapshot;
+    a hidden starter is the hidden badge (S1.9).
     """
     if not preferences_svc.get_show_starter(conn, user_id):
         return BadgeView(False, StarterState.DORMANT, "", False, ())
-    ev = _evaluate(conn, user_id, _local_day(now, settings.display_timezone), settings)
-    return BadgeView(
-        True,
-        ev.result.state,
-        preferences_svc.get_starter_name(conn, user_id),
-        _has_unseen(ev.ctx, ev.row, ev.result.recent_feeds),
-        (),
+    state, fed = _snapshot_badge(
+        conn, user_id, _local_day(now, settings.display_timezone), settings
     )
+    return BadgeView(True, state, preferences_svc.get_starter_name(conn, user_id), fed, ())
+
+
+def badge_fingerprint(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> str:
+    """The badge snapshot key: the local day and settings (the evaluation's time and settings
+    inputs) plus the digest of the user's starter source rows."""
+    digest = starter_repo.source_fingerprint(conn, user_id)
+    return f"{today.isoformat()}|{settings.base_currency}|{settings.display_timezone}|{digest}"
+
+
+def _snapshot_badge(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> tuple[StarterState, bool]:
+    """State and fed flag from the snapshot, or evaluated and stored when the key moved.
+
+    The key is read before the evaluation: a write landing during it leaves a key that no
+    longer matches, so the next render evaluates again.
+    """
+    key = badge_fingerprint(conn, user_id, today, settings)
+    snapshot = starter_repo.get_badge_snapshot(conn, user_id)
+    if snapshot is not None and snapshot.fingerprint == key:
+        return StarterState(snapshot.state), snapshot.fed
+    ev = _evaluate(conn, user_id, today, settings)
+    fed = _has_unseen(ev.ctx, ev.row, ev.result.recent_feeds)
+    with db_transaction(conn):
+        starter_repo.upsert_badge_snapshot(
+            conn, user_id, fingerprint=key, state=ev.result.state.value, fed=fed
+        )
+    return ev.result.state, fed
 
 
 def _has_unseen(ctx: _Ctx, state: StarterStateRow | None, recent: tuple[FeedEvent, ...]) -> bool:

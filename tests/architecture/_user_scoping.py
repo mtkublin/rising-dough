@@ -54,6 +54,7 @@ USER_OWNED_TABLES: frozenset[str] = frozenset(
         "starter_milestones",
         "starter_checkins",
         "starter_state",
+        "starter_badge_snapshots",
         "budget_period_baselines",
         "user_preferences",
         "sessions",
