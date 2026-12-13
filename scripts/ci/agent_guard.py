@@ -9,9 +9,11 @@ role's runtime budget. For every session, raw ``gh run cancel`` and drill dispat
 (T-OR12); otherwise the main thread and other agents pass untouched.
 
 ``stop`` (Stop): acts only in a session that loaded the ``orchestrator-mode`` skill. Refuses, once,
-a stop whose last message has no ``RUN-STATE:`` line, or whose RUN-STATE word is ``question``
-while the active run has items not merged (T-GS40, no-interruption lock). In the same state
-``pre-tool`` denies the session's ``AskUserQuestion`` calls; both are allowed at the finish.
+a stop whose last message has no ``RUN-STATE:`` line. While the ledger run is active (phase not
+``done``, T-OA05) it also refuses, on every try, a stop with no live wake source (the payload's
+``background_tasks`` and ``session_crons`` both empty), RUN-STATE ``question``/``blocked`` and
+operator-waiting text, except a prod-approval wait with a live wake source. In the same state
+``pre-tool`` denies the session's ``AskUserQuestion`` calls; all are allowed once the run is done.
 
 The decisions are pure functions; ``main`` does the I/O. Any error allows the call (fail open):
 a broken guard must never stop every agent. Command matching is a guardrail, not a security
@@ -177,19 +179,36 @@ RUN_STATE = re.compile(
     re.M,
 )
 
-RUN_STATE_QUESTION = re.compile(r"^RUN-STATE: question\b", re.M)
 ASK_REASON = (
     "agent_guard: no-interruption lock: during a run the orchestrator never calls AskUserQuestion "
     "(SKILL.md Human contract). Take the option you would recommend, record it with "
     "`just orch decision add` and in the PR's 'Decisions and questions', keep dispatching, and ask "
     "once at the finish. Park the question with `just orch question add`"
 )
-QUESTION_STATE_REASON = (
-    "agent_guard: no-interruption lock: a turn mid-run must not end on RUN-STATE `question`. "
-    "Use `waiting` or `blocked <why>`, record the open decision with `just orch decision add` "
-    "(the most defensible option), keep dispatching, and ask once at the finish. Park the "
-    "question with `just orch question add`"
+_PRECEDENCE = (
+    "apply the precedence rule: decide the recommended option, record it with "
+    "`just orch decision add` and in the PR's 'Decisions and questions', file a follow-up issue "
+    "the operator can use to override it, and keep dispatching"
 )
+QUESTION_STATE_REASON = (
+    "agent_guard: no-interruption lock: a turn mid-run must not wait on the operator "
+    "(RUN-STATE `question`/`blocked` or text asking for an answer). Only the GitHub `prod` "
+    "approval click, data/budget.sqlite and a denied action with no allowed alternative may wait, "
+    "and then only with a live wake source. Otherwise " + _PRECEDENCE + ". Allowed: "
+    "`just orch decision add`"
+)
+NO_WAKE_REASON = (
+    "agent_guard: no live wake source: no background task and no session cron will re-invoke you, "
+    "so ending the turn stalls the run. Do the next step now, " + _PRECEDENCE + ", or start a "
+    "wake source (a recurring session cron, or in the background): "
+    "`just orch-watch --run <run> --branch <work branch>`"
+)
+OPERATOR_WAIT = re.compile(
+    r"your (?:a|b|go|answer|choice|call)\b|awaiting operator|needs your|waits on your",
+    re.I,
+)
+PROD_APPROVAL = re.compile(r"\bprod\b.{0,40}approv|approv\w*.{0,40}\bprod\b", re.I | re.S)
+RUN_STATE_WAITS = re.compile(r"^RUN-STATE: (?:question|blocked)\b", re.M)
 
 WAIT_REASON = (
     "agent_guard: foreground waits are not allowed for role agents (ADR-0150 am. 2026-11-25 §2). "
@@ -936,13 +955,13 @@ def _ledger_module() -> Any:
 
 
 def run_in_progress() -> bool:
-    """Whether the active run (ledger) has any item not merged; fails open on any error."""
+    """Whether the active run (ledger) is live (phase not done); fails open on any error."""
     try:
         ledger = _ledger_module()
         run = ledger.active_run(os.environ.get("ORCH_RUN"))
         if not run:
             return False
-        return any(i.stage != "merged" for i in ledger.load(run).items)
+        return bool(ledger.run_active(ledger.load(run)))
     except Exception:  # fail open: a broken ledger must not lock the operator out
         return False
 
@@ -1133,14 +1152,27 @@ def last_assistant_text(lines: Iterable[str]) -> str:
 
 
 def decide_stop(
-    orchestrator: bool, stop_hook_active: bool, last_message: str, mid_run: bool = False
+    orchestrator: bool,
+    stop_hook_active: bool,
+    last_message: str,
+    mid_run: bool = False,
+    wake: bool | None = None,
 ) -> str | None:
-    """Stop decision: a reason blocks the stop once; None allows it."""
-    if not orchestrator or stop_hook_active:
+    """Stop decision: a reason blocks the stop; None allows it.
+
+    ``wake``: a live background task or cron exists; None = the payload did not say (unknown).
+    A missing RUN-STATE line is refused once; the mid-run refusals repeat on every try.
+    """
+    if not orchestrator:
         return None
-    if mid_run and RUN_STATE_QUESTION.search(last_message):
+    if not RUN_STATE.search(last_message) and not stop_hook_active:
+        return STOP_REASON
+    if not mid_run:
+        return None
+    waits = RUN_STATE_WAITS.search(last_message) or OPERATOR_WAIT.search(last_message)
+    if waits and not (PROD_APPROVAL.search(last_message) and wake is not False):
         return QUESTION_STATE_REASON
-    return None if RUN_STATE.search(last_message) else STOP_REASON
+    return NO_WAKE_REASON if wake is False else None
 
 
 # --- I/O -------------------------------------------------------------------------------------
@@ -1298,11 +1330,14 @@ def run_stop(payload: Mapping[str, object]) -> str | None:
     message = payload.get("last_assistant_message")
     if not isinstance(message, str) and orchestrator:
         message = last_assistant_text(_tail_lines(transcript))
+    tasks, crons = payload.get("background_tasks"), payload.get("session_crons")
+    wake = None if tasks is None and crons is None else bool(tasks) or bool(crons)
     return decide_stop(
         orchestrator,
         bool(payload.get("stop_hook_active")),
         str(message or ""),
         orchestrator and run_in_progress(),
+        wake,
     )
 
 

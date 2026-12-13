@@ -49,5 +49,5 @@ def test_reason_ends_with_copy_ready_command() -> None:
 
 
 def test_second_stop_and_non_orchestrator_allowed() -> None:
-    assert guard.decide_stop(True, True, "nothing") is None
+    assert guard.decide_stop(True, True, "nothing") is None  # format refusal: once only
     assert guard.decide_stop(False, False, "nothing") is None
