@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import importlib.util
 import shutil
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -157,3 +160,85 @@ def test_round_trip_up_down_up(tmp_path: Path) -> None:
         assert _tables(conn) >= GUIDE_TABLES
     finally:
         conn.close()
+
+
+MIGRATION_SQL = MIGRATIONS_DIR / "0024_guide.sql"
+FROZEN_SHA256 = (
+    "965be6707745f3c6b4a742ec87872ada324ee60e40a98e7c344f9d11f399cb5f"  # pragma: allowlist secret
+)
+DEMO_DB = Path(__file__).resolve().parents[2] / "data" / "demo.sqlite"
+SEED_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "demo" / "seed_demo_guide.py"
+
+
+def test_checksum_frozen_and_recorded(tmp_path: Path) -> None:
+    assert hashlib.sha256(MIGRATION_SQL.read_bytes()).hexdigest() == FROZEN_SHA256
+    conn = _open(tmp_path / "ck.sqlite")
+    try:
+        apply_migrations(conn)
+        row = conn.execute(
+            "SELECT filename, checksum FROM schema_migrations WHERE version = 24"
+        ).fetchone()
+        assert (row["filename"], row["checksum"]) == ("0024_guide.sql", FROZEN_SHA256)
+    finally:
+        conn.close()
+
+
+def test_rehearsal_on_demo_copy(tmp_path: Path) -> None:
+    db = tmp_path / "demo-copy.sqlite"
+    shutil.copy(DEMO_DB, db)
+    conn = _open(db)
+    try:
+        users = [r["id"] for r in conn.execute("SELECT id FROM users ORDER BY id")]
+        apply_migrations(conn)
+        rows = conn.execute(
+            "SELECT user_id, status, version, welcome_seen_at FROM guide_state ORDER BY user_id"
+        ).fetchall()
+        assert [r["user_id"] for r in rows] == users
+        assert [(r["status"], r["version"]) for r in rows] == [("not_started", 1)] * len(users)
+        assert all(r["welcome_seen_at"] is not None for r in rows)
+    finally:
+        conn.close()
+
+
+def _seed_main() -> Callable[[list[str]], int]:
+    spec = importlib.util.spec_from_file_location("seed_demo_guide", SEED_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    main: Callable[[list[str]], int] = module.main
+    return main
+
+
+def _guide_rows(db: Path) -> list[tuple[object, ...]]:
+    conn = _open(db)
+    try:
+        rows = conn.execute(
+            "SELECT user_id, status, version, welcome_seen_at, finished_at FROM guide_state"
+            " ORDER BY user_id"
+        ).fetchall()
+        return [tuple(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def test_demo_seed_finishes_guide_and_is_idempotent(tmp_path: Path) -> None:
+    db = tmp_path / "seeded.sqlite"
+    shutil.copy(DEMO_DB, db)
+    main = _seed_main()
+    assert main(["--db", str(db)]) == 0
+    first = _guide_rows(db)
+    assert len(first) >= 1
+    user_id, status, version, welcome, finished = first[0]
+    assert (user_id, status, version) == (1, "finished", 1)
+    assert welcome is not None
+    assert finished is not None
+    assert main(["--db", str(db)]) == 0
+    assert _guide_rows(db) == first
+
+
+def test_demo_seed_refuses_prod_basename(tmp_path: Path) -> None:
+    db = tmp_path / "budget.sqlite"
+    db.write_bytes(b"")
+    assert _seed_main()(["--db", str(db)]) == 2
+    assert db.read_bytes() == b""
