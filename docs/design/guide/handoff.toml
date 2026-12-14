@@ -4,7 +4,7 @@ base = "rising-dough-frontend"
 canvas = "https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb"
 spec = "docs/design/specs/guide.md"
 delivered = "2026-12-14"
-links_to = ["goals-starter"]
+links_to = ["goals-starter", "starter-followups"]
 
 [[board]]
 artboard = "Ref-components.dc.html"
@@ -436,18 +436,6 @@ theme = "dark"
 artboard = "guide-02-account-done.p390.light.dc.html"
 page = "pages/steps/02-account-done.html"
 viewport = 390
-theme = "light"
-
-[[board]]
-artboard = "tour-accounts-1440-dark.dc.html"
-page = "pages/steps/03-accounts-tour.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "tour-accounts-1440-light.dc.html"
-page = "pages/steps/03-accounts-tour.html"
-viewport = 1440
 theme = "light"
 
 [[board]]
@@ -1390,33 +1378,8 @@ theme = "light"
 
 [[deviation]]
 id = 1
-page = "pages/entry/guide-meet-levi.html"
-reason = "Levi art is a labelled placeholder (g-levi): the links check forbids a link into the goals-starter package and the brief forbids a copy. The app uses the shipped rd-starter art."
-
-[[deviation]]
-id = 1
-page = "pages/entry/guide-meet-levi-rollout.html"
-reason = "Levi art placeholder, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/entry/guide-welcome.html"
-reason = "Levi art placeholder, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/entry/today-guide-later.html"
-reason = "Levi art placeholder in the notice and the header badge, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/entry/today-guide-paused.html"
-reason = "Levi art placeholder in the notice and the header badge, see deviation 1."
-
-[[deviation]]
-id = 1
 page = "components.html"
-reason = "Levi art placeholder in the fed lines, the pill and the notice, see deviation 1."
+reason = "components.html (outside slice f) still draws the labelled Levi placeholder (g-levi) in the fed lines, the pill and the notice; the entry pages and the steps use the linked goals-starter art."
 
 [[deviation]]
 id = 2
@@ -1559,7 +1522,8 @@ reason = "The board draws the retired password task; removed per UG2 (operator d
 [[deviation]]
 id = 8
 page = "pages/steps/03-accounts-tour.html"
-reason = "Built under pages/steps as the step 3 page from the tours board tour-accounts; the page tour pages/tours/accounts (#328) will link here. take the guide leads to step 4; got it and close remove the card."
+no_board = true
+reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of on the base chrome. take the guide leads to step 4; got it and close remove the card."
 
 [[deviation]]
 id = 9
@@ -1673,3 +1637,318 @@ reason = "Base scrim instead of the board backdrop, see deviation 2."
 [[deviation]]
 id = 14
 reason = "Retired boards have no page: guide-err-password (no temporary password, UG2). The other retired boards (guide-01-invited, guide-04-categories-cant) are listed in the spec."
+
+[[board]]
+artboard = "tour-accounts-1440-dark.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-accounts-1440-light.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-upcoming-1440-dark.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-upcoming-1440-light.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-upcoming-390-dark.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-upcoming-390-light.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-recently-deleted-1440-dark.dc.html"
+page = "pages/tours/ledger-recently-deleted.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-recently-deleted-1440-light.dc.html"
+page = "pages/tours/ledger-recently-deleted.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-year-1440-dark.dc.html"
+page = "pages/tours/plan-year.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-year-1440-light.dc.html"
+page = "pages/tours/plan-year.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-analytics-1440-dark.dc.html"
+page = "pages/tours/plan-analytics.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-analytics-1440-light.dc.html"
+page = "pages/tours/plan-analytics.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-goals-1440-dark.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-goals-1440-light.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-goals-390-dark.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-goals-390-light.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-goal-detail-1440-dark.dc.html"
+page = "pages/tours/goal-detail.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-goal-detail-1440-light.dc.html"
+page = "pages/tours/goal-detail.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-prefs-1440-dark.dc.html"
+page = "pages/tours/settings-prefs.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-prefs-1440-light.dc.html"
+page = "pages/tours/settings-prefs.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-fx-1440-dark.dc.html"
+page = "pages/tours/settings-fx.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-fx-1440-light.dc.html"
+page = "pages/tours/settings-fx.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-security-1440-dark.dc.html"
+page = "pages/tours/settings-security.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-security-1440-light.dc.html"
+page = "pages/tours/settings-security.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--admin-1440-dark.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--admin-1440-light.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--admin-390-dark.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--admin-390-light.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--member-1440-dark.dc.html"
+page = "pages/tours/settings-member.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--member-1440-light.dc.html"
+page = "pages/tours/settings-member.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-feedback-1440-dark.dc.html"
+page = "pages/tours/settings-feedback.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-feedback-1440-light.dc.html"
+page = "pages/tours/settings-feedback.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-starter-drawer-1440-dark.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-starter-drawer-1440-light.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-starter-drawer-390-dark.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-starter-drawer-390-light.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-paid-by-1440-dark.dc.html"
+page = "pages/tours/paid-by.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-paid-by-1440-light.dc.html"
+page = "pages/tours/paid-by.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-new-entry-1440-dark.dc.html"
+page = "pages/tours/new-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-new-entry-1440-light.dc.html"
+page = "pages/tours/new-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-feedback-dialog-1440-dark.dc.html"
+page = "pages/tours/feedback-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-feedback-dialog-1440-light.dc.html"
+page = "pages/tours/feedback-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-reoffer-1440-dark.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-reoffer-1440-light.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-reoffer-390-dark.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-reoffer-390-light.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "help-menu-guide-1440-dark.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "help-menu-guide-1440-light.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "help-menu-guide-390-dark.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "help-menu-guide-390-light.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 390
+theme = "light"
+
+[[deviation]]
+id = 15
+reason = "Board PartHeader (the parts page of the tours canvas, 1440 x 90) is the header part every tour board imports, not a screen: no page draws it alone. Every tours and entry page draws it as the board does (brand, nav, Levi badge, [ new entry ], ?, settings, sign out)."
+
+[[deviation]]
+id = 16
+page = "pages/entry/help-menu-guide--menu.html"
+no_board = true
+reason = "Header and help menu follow 3.8.1 header D (docs/design/specs/starter-followups-3.8.1.md, #682); the guide boards predate it and are not redrawn. The page draws the guide rows tour this page and take the guide above the shipped rows of the ⋮ menu (popover, and the phone sheet); the boards draw the ? menu."
+
+[[deviation]]
+id = 17
+page = "pages/tours/starter-drawer.html"
+reason = "The board draws the Levi art as an empty 120 x 96 box (its placeholder renders nothing); the page keeps that box empty so pins and spacing match. The app draws the drawer's own art (goals-starter pages/starter/drawer.html)."

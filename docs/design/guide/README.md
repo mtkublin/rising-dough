@@ -1,13 +1,13 @@
-# Guide: handoff package (slices a to d: entry points, steps 1 to 12, spotlight, states, errors, variants)
+# Guide: handoff package (slices a to d and f: entry points, steps 1 to 12, spotlight, states, errors, variants, page tours, re-offer notice, help rows)
 
-An extension package on top of `../rising-dough-frontend/` (kind `extension`). It is built in slices on one branch (#324..#329, T-UG04a..f); this is slice d (spotlight, states, errors and variants) on top of slices a to c. Open `index.html`.
+An extension package on top of `../rising-dough-frontend/` (kind `extension`). It is built in slices on one branch (#324..#329, T-UG04a..f); this is slice f (page tours, overlay tours, the Today re-offer notice and the help menu rows, #328) on top of slices a to d. Open `index.html`.
 
 ## Source
 
-- Canvas: <https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb> (`Rising Dough · Guide`, read only). The tours and changes canvas <https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3> supplies steps 1, 3, 4, 5, 7, 8, 9 and 12 (and the page tours of #328).
+- Canvas: <https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb> (`Rising Dough · Guide`, read only). The tours and changes canvas <https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3> supplies steps 1, 3, 4, 5, 7, 8, 9 and 12 (and the page tours of slice f).
 - Spec: [`docs/design/specs/guide.md`](../specs/guide.md) (and [`guide-tours.md`](../specs/guide-tours.md) for the second canvas).
 - Design system: Rising Dough — Sourdough ([`docs/design/system/`](../system/)); base package `../rising-dough-frontend/`.
-- Delivered: 2026-12-14 (slice a). Later slices extend this package whole.
+- Delivered: 2026-12-14 (slice a), extended in slice f. Later slices extend this package whole.
 
 Canvas page index, boards built in this slice (every board is drawn dark and light; `.pNNN` boards are the phone widths):
 
@@ -79,6 +79,33 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 | guide-variant-tablet-768 | `pages/states/guide-variant-tablet-768.html` | 768 |
 | guide-variant-tablet-768-dialog | `pages/states/guide-variant-tablet-768-dialog.html` | 768 |
 
+Slice f boards (tours canvas <https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3>, dark and light; 390 only where the canvas draws one, the other pages' phone layout is derived from the 1440 board on the shipped phone chrome, spec guide-tours D1):
+
+| Canvas board | Package page | Widths |
+|---|---|---|
+| tour-accounts | `pages/tours/accounts.html` | 1440 |
+| tour-ledger-upcoming | `pages/tours/ledger-upcoming.html` | 1440, 390 |
+| tour-ledger-recently-deleted | `pages/tours/ledger-recently-deleted.html` | 1440 |
+| tour-plan-year | `pages/tours/plan-year.html` | 1440 |
+| tour-plan-analytics | `pages/tours/plan-analytics.html` | 1440 |
+| tour-plan-goals | `pages/tours/plan-goals.html` | 1440, 390 |
+| tour-goal-detail | `pages/tours/goal-detail.html` | 1440 |
+| tour-settings-prefs | `pages/tours/settings-prefs.html` | 1440 |
+| tour-settings-fx | `pages/tours/settings-fx.html` | 1440 |
+| tour-settings-security | `pages/tours/settings-security.html` | 1440 |
+| tour-settings-users--admin | `pages/tours/settings-users.html` | 1440, 390 |
+| tour-settings-users--member | `pages/tours/settings-member.html` | 1440 |
+| tour-settings-feedback | `pages/tours/settings-feedback.html` | 1440 |
+| tour-starter-drawer | `pages/tours/starter-drawer.html` | 1440, 390 |
+| tour-paid-by | `pages/tours/paid-by.html` | 1440 |
+| tour-new-entry | `pages/tours/new-entry.html` | 1440 |
+| tour-feedback-dialog | `pages/tours/feedback-dialog.html` | 1440 |
+| today-reoffer | `pages/entry/today-reoffer.html` | 1440, 390 |
+| help-menu-guide | `pages/entry/help-menu-guide.html` | 1440, 390 |
+| (no board) | `pages/entry/help-menu-guide--menu.html` | deviation 16 |
+
+The parts board `PartHeader` is the header every tour board imports (deviation 15); the tour-accounts boards moved from `pages/steps/03-accounts-tour.html` to `pages/tours/accounts.html` (deviation 8).
+
 ## What changed
 
 - **Tokens** (`static/css/tokens.css`, new only): `--ring` (light `#c9400c`, dark `#d7ff5c`), `--gap-c` (the surface under a ringed control, ground by default), `--guide-card-w` (380 px; 440 px for the finish card), and the spotlight dim tokens `--guide-dim` (dark 0.8, light 0.7), `--guide-hole`, `--guide-veil`. No base token is redefined.
@@ -110,17 +137,27 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 - **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. Strict pixel parity is measured in #329.
 - **Wiring**: card `back`, `skip`, `next` lead to the neighbouring step pages, `take me back` to the step, `done for now` to Today, `next chapter` to step 7, dialog close and cancel to the step's do page, the tablet dialogs' save to the done page. Sample controls the board draws without a target (period arrows, row menus) are `data-handoff-inert`.
 
+## What changed (slice f)
+
+- **Page tours and overlay tours** (`pages/tours/`, 17 pages): every board of the tours, overlays pages of the tours canvas as its own page, drawn in the board chrome (`pages/steps/board.css`, the header with `?`, settings and sign out as the boards draw it, the page, the phone tab bar and the tour card: `tour · <page>`, `close`, `take the guide`, `got it`). `data-guide-pin="n"` is on the element each card line explains, matching the pin number. The tour pages are menu-open or dialog-open states as the boards draw them: the Ledger upcoming row menu, the goals row menu, the paid by existing, new entry and send feedback dialogs and Levi's drawer.
+- **Today re-offer and help rows** (`pages/entry/today-reoffer.html`, `help-menu-guide.html`, `help-menu-guide--menu.html`): the notice with `show me what's new` and `not now`; the `?` menu of the board with the rows `tour this page` and `take the guide · 9 of 12` above the shipped rows; and, after 3.8.1 (#682, operator decision 2026-12-13: the guide boards are not redrawn), the same rows at the top of the shipped ⋮ menu (popover and phone sheet) on the starter-followups header, deviation 16. The app build (#342) uses the shipped ⋮ header, never the board header.
+- **Board chrome additions** (`pages/steps/board.css`, additive): the tours canvas's own pieces (`t-menu`, `t-kv`, `t-section`, `t-cand`, `t-shelf`, `t-drawer`, the year grid), boxes and setting rows, category chips and goal tags as the canvas mixes them (base category colours), the canvas rule and backdrop colours as the goals-starter's `--goal-rule-strong` and `--goal-backdrop` (scoped to `.b-tour`, so the tours pages draw the exact overlay), and the link underline for a card link. No colour literal.
+- **Parity**: the 50 artboards of the slice f pages (19 boards, dark and light, 1440 and the six 390 boards) were rendered offline from the tours canvas and compared with the pages: 0 differing pixels on every one, with no tolerance row. #329 repeats this with the full reference set.
+- **Wiring**: tabs lead to the neighbouring tour or step pages (the Ledger actual and Plan budget tabs to the step 7 and step 10 tour pages, Settings categories to step 4), row menu items to the base overlays or tour pages (`paid by existing…` to the paid by existing tour, `override this month`, `edit rule`, promote, reconcile, new account, add user and invite to the base overlay pages), `restore` and the passkey `remove` take the row away, the segmented and radio controls select, `got it` and `close` close the card, `not now` hides the notice, the Levi badge opens the drawer tour. Controls the goals-starter package owns (new goal, allocate, release, the goal menu) stay `data-handoff-inert` with that reason, as do sample controls the board draws closed under the card.
+- **Entry and state pages (wiring only)**: `start the guide`, `resume`, `resume at step 4` and `start over` lead to step 1 or step 4, the chapter `take` and `again` controls to the first step of their chapter (1, 2, 4, 7, 10, 12), and the shortcuts sheet rows `tour this page` and `take the guide` to the tour of the page (Today, Ledger, Plan, Accounts, Settings) and to step 4.
+- **Levi art on the entry pages (#736)**: the entry pages link `../../../goals-starter/static/css/{tokens,starter}.css` and draw the shipped `rd-starter` art (badge art in the header, notices and the pill; the compact card art in Meet Levi and the welcome); deviation 1 is narrowed to `components.html`.
+
 ## Deviations
 
-1. Levi art (`[[deviation]]` id 1, six entry-point pages): the entry pages and `components.html` use a labelled placeholder (`g-levi`); the step pages use the linked goals-starter art. The entry pages swap in #328.
+1. Levi art (`[[deviation]]` id 1, `components.html` only): `components.html` still draws the labelled placeholder (`g-levi`) in its fed lines, pill and notice; the entry pages (since #328) and the step pages use the linked goals-starter art. `components.html` is outside slice f.
 2. Overlays (id 2, five pages): the overlay uses the base scrim (`--color-scrim`); the boards mix their own backdrop colour at 80 % over the page dimmed to 35 %. The package adds no backdrop token (the issue limits `tokens.css`).
-3. `help-guide-entry` (id 3): the spec maps it to `pages/entry/help-menu-guide`, the tours canvas board with the header ⋮ menu, which #328 builds. This slice draws the base canvas board of the same name, the shortcuts sheet, as `pages/entry/help-guide-entry.html`; #328 adds `help-menu-guide` and `help-menu-guide--menu` (no_board).
+3. `help-guide-entry` (id 3): the spec maps the name `help-menu-guide` to the tours canvas board with the header menu (built in slice f as `pages/entry/help-menu-guide.html` and `help-menu-guide--menu.html`). The base canvas board `help-guide-entry`, the shortcuts sheet, stays its own page, `pages/entry/help-guide-entry.html`.
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
 6. Chrome (id 6, step pages 1 to 6): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329. Steps 7 to 12 draw the board chrome and need no such row.
 7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2.
-8. `03-accounts-tour` (id 8): the step 3 page from the tours board `tour-accounts`, under `pages/steps`; `pages/tours/accounts` (#328) will link to it. `take the guide` leads to step 4, `got it` and `close` remove the card.
+8. `03-accounts-tour` (id 8, no board): the step 3 page on the base chrome, under `pages/steps`. The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.
 
 10. Replaced base boards, steps 7 to 9 and 12 (id 10, no page): `guide-07-ledger-tour`, `guide-08-*`, `guide-09-*` and `guide-12-today-tour` are replaced by the tours canvas boards (spec `guide.md` Changes).
@@ -129,14 +166,19 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 13. Older base boards (id 13, `guide-spot-*`, `guide-state-existing-data`, `guide-state-renamed`, `guide-variant-tablet-768`): the boards draw the Ledger with the tabs actual, planned and recurring and date filters, and Today with four pins; the tours canvas (steps 7 and 12) replaced both. The pages follow the boards they are measured against; the current Ledger and Today are the step 7 and step 12 pages.
 14. `guide-err-password` (id 14, no page): retired with the temporary-password task (UG2).
 
+15. Parts board `PartHeader` (id 15, no page): the header part every tours board imports (1440 x 90), not a screen. Every tours and entry page draws it as the board does.
+16. `help-menu-guide--menu` (id 16, no board): header and help menu follow 3.8.1 header D (`docs/design/specs/starter-followups-3.8.1.md`, #682); the guide boards predate it and are not redrawn. The page is the starter-followups header with the menu open and the guide rows `tour this page` and `take the guide · 9 of 12` above the shipped rows (the popover; the phone sheet has them too), as the 3.8.1 spec says the 3.9.0 guide adds them. It is rendered at 1440 and the phone sheet follows below 48 rem.
+17. `tour-starter-drawer` (id 17, `pages/tours/starter-drawer.html`): the board draws the Levi art as an empty 120 x 96 box (its placeholder renders nothing); the page keeps that box empty so that the pins and spacing match. The app draws the drawer's own art there (goals-starter `pages/starter/drawer.html`).
+
 The error dialog pages and the two tablet dialog pages (`guide-err-*`, `guide-variant-tablet-dialog`, `-768-dialog`) also use deviation 2. Dialog pages (steps 2, 5, 6, 7, 8 and 9: `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`, `07-entry-dialog`, `08-upcoming--dialog`, `09-rules--dialog`) also use deviation 2 (base scrim). No ratio or cluster tolerance is set yet; parity runs in the closing slice and any tolerance is then recorded here.
 
 ## Not in this package
 
-- The controls that start the guide (`start the guide`, `take`, `again`, `resume`, `start over`) stay `data-handoff-inert`: the app opens the guide at the first open step.
-- Tours, the Today re-offer and the header ⋮ menu rows (`help-menu-guide`, `help-menu-guide--menu`, the `tour this page` row): #328.
+- The controls that start the guide (`start the guide`, `take`, `again`, `resume`, `start over`) lead to the step pages; the app opens the guide at the first open step.
+- The goals-starter dialogs a tour points at (new goal, allocate, release, the goal menu items): that package; the goal detail page is `pages/tours/goal-detail.html` (the tour) only.
+- A page tour on every page: the 17 tours of the spec's table are built; `/today`, `/ledger`, `/plan?tab=budget` and `?tab=forecast`, `/settings?tab=categories` and `/plan/rules` reuse the step tours.
 - `COPY-DECK.md`, `MOTION-SPEC.md`, `CONTRACT.md` (Ref-copy, Ref-motion, Ref-contract): #329. The motion figures read off the canvas are in `docs/design/specs/guide.md` § Motion.
 - Retired boards (`guide-01-invited` (UG2), `guide-err-password` (UG2, deviation 14), `guide-04-categories-cant` (UG6)) and the boards the tours canvas replaces: see the spec.
-- Levi art on the entry pages and `components.html`: see deviation 1.
+- Levi art on `components.html`: see deviation 1.
 - Base canvas boards replaced by the tours canvas (`guide-07-ledger-tour`, `guide-08-*`, `guide-09-*`, `guide-12-today-tour`): deviation 10.
 - A new goal dialog and the starter drawer: the goals-starter package.
