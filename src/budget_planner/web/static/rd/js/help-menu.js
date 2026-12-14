@@ -1,8 +1,8 @@
 /*
- * Header ? help menu (T-FB20, requirements 17).
- * >= 768 px: menu button pattern. Click opens the menu under the ?, focus goes to the first row, arrows wrap,
- * Home/End jump, Esc or an outside click closes and returns focus to the ?.
- * < 768 px: the ? opens the help sheet (a bottom dialog with the same rows).
+ * Header ⋮ menu (T-FB20, T-MT82, requirements 17). The ? key still opens the shortcut sheet (shortcuts.js).
+ * >= 768 px: menu button pattern. Click opens the menu under the ⋮, focus goes to the first row, arrows wrap,
+ * Home/End jump, Esc or an outside click closes and returns focus to the ⋮.
+ * < 768 px: the ⋮ opens the menu sheet (a bottom dialog, caption MENU, same rows).
  * "send feedback" [data-js="feedback-open"] closes the menu or sheet and opens #feedback; "keyboard shortcuts"
  * is opened by shortcuts.js. The f key reaches the same row through aria-keyshortcuts (shortcuts.js).
  */
@@ -30,8 +30,8 @@
     const pop = menu();
     if (!btn || !pop) return;
     pop.hidden = !open;
-    // right-aligned under the ?; when the header wraps (768-1023) the ? sits near the left edge and the menu
-    // would leave the viewport, so it aligns to the ?'s left edge instead (T-FB30)
+    // right-aligned under the ⋮; when the header wraps (768-1023) the ⋮ sits near the left edge and the menu
+    // would leave the viewport, so it aligns to the ⋮ left edge instead (T-FB30)
     if (open) anchor();
     btn.setAttribute('aria-expanded', String(open));
     btn.classList.toggle('is-open', open);
@@ -56,6 +56,7 @@
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();
       if (event.target.closest('[data-js="feedback-open"]')) {
+        event.preventDefault(); // the settings link is href="#feedback": focus goes to the title, not the dialog
         // feedback.js opens it with the focus on the title; a bare showModal() is the fallback
         const feedback = document.getElementById('feedback');
         if (window.RD && window.RD.feedback) window.RD.feedback.open();

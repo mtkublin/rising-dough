@@ -8,6 +8,8 @@ re-exports these names and one journey runs on both targets. The old shell
 
 from __future__ import annotations
 
+import re
+
 from tests.ui_map.locator import Locator, by_id, by_testid, role
 
 skip_link = role("link", "skip to content")
@@ -23,8 +25,8 @@ nav_links = role("link").inside(nav_desktop)  # the four primary destinations
 
 new_entry = role("link", "[ new entry ]").inside(header)
 tabbar_new_entry = role("link", "New entry", exact=True).inside(nav_phone)
-help_button = role("button", "Help", exact=True).inside(header)  # the header ? (T-FB20)
-help_menu = by_id("help-menu")  # desktop menu under the ?, hidden until opened
+help_button = role("button", "Menu", exact=True).inside(header)  # the header ⋮ (T-FB20, T-MT82)
+help_menu = by_id("help-menu")  # desktop menu under the ⋮, hidden until opened
 help_menu_rows = role("menuitem").inside(help_menu)
 help_menu_shortcuts = role("menuitem", "keyboard shortcuts").inside(help_menu)
 help_menu_feedback = role("menuitem", "send feedback").inside(help_menu)
@@ -32,11 +34,14 @@ help_menu_reports = role("menuitem", "your reports").inside(help_menu)
 help_sheet = by_id("help-sheet")  # phone bottom sheet with the same rows
 help_sheet_rows = role("menuitem").inside(help_sheet)
 help_sheet_feedback = role("menuitem", "send feedback").inside(help_sheet)
+help_sheet_caption = by_id("help-h")  # the sheet caption, MENU
 help_sheet_close = role("button", "Close").inside(help_sheet)
 feedback_dialog = by_id("feedback")
-shortcuts_button = help_button  # re-exported by ui_map.mockup.shell; the ? now opens the help menu
-settings_link = role("link", "settings").inside(header)
-sign_out = role("button", "sign out")
+shortcuts_button = help_button  # re-exported by ui_map.mockup.shell; the ⋮ opens the menu
+help_menu_settings = role("menuitem", "settings").inside(help_menu)  # below the separator
+settings_link = help_menu_settings
+sign_out = role("menuitem", "sign out").inside(help_menu)  # POST /auth/logout form button
+sheet_sign_out = role("menuitem", "sign out").inside(help_sheet)
 
 # Page-level roots, present on every page.
 flash_region = by_id("flash-region")
@@ -97,3 +102,8 @@ offline_card_title = role("heading", "You\u2019re offline", level=1, exact=True)
     offline_card
 )
 offline_card_retry = role("button", "retry now").inside(offline_card)
+
+
+def with_menu_open(html: str) -> str:
+    """The page with the header menu un-hidden, so its rows resolve like after a click on the ⋮."""
+    return re.sub(r'(id="help-menu"[^>]*?)\s+hidden', r"\1", html)

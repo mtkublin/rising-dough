@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Index · Rising Dough</title>
+<link rel="icon" href="../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../rising-dough-frontend/static/css/main.css">
+<link rel="stylesheet" href="static/css/tokens.css">
+<link rel="stylesheet" href="static/css/starter-followups.css">
+<script src="../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../rising-dough-frontend/static/js/dialog.js"></script>
+<script defer src="../rising-dough-frontend/static/js/shortcuts.js"></script>
+</head>
+<body class="rd-app rd-app--bare">
+<!-- icon sprite: inline copy of the base static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false">
+  <!-- Rising Dough icon sprite. 24×24 grid, strokes use currentColor (fill icons noted). -->
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<section class="rd-hero rd-hero--band" aria-labelledby="ix-title"><div class="rd-hero__body"><h1 class="rd-hero__title" id="ix-title">Rising Dough · Starter follow-ups 3.8.1</h1>
+<p class="rd-hero__note rd-hero__note--band">Extension of the frontend handoff for #682 (one header menu, also the phone overlap), #683 (milestone toast), #705 (check-in row) and #699 (empty drawer). Only the agreed options are built. Open any file from disk; no build step.</p></div></section>
+<div class="rd-panel rd-panel--stack">
+<div class="rd-index__themes"><span class="rd-caption">THEME FOR ALL PAGES (saved in this browser)</span><a class="rd-btn rd-btn--sm" href="?theme=system">system</a><a class="rd-btn rd-btn--sm" href="?theme=light">light</a><a class="rd-btn rd-btn--sm" href="?theme=dark">dark</a></div>
+<p class="rd-body"><a class="rd-link" href="components.html">components.html</a> · README.md · base package <a class="rd-link" href="../rising-dough-frontend/index.html">rising-dough-frontend</a></p>
+<div class="rd-index__groups">
+<section class="rd-card rd-card--outline" aria-labelledby="ix-0"><h2 class="rd-card__title" id="ix-0">Header <span class="rd-deleted__count">· 4</span></h2><ul class="rd-index__list"><li><a href="pages/header/header.html">Header · one menu</a> <span class="rd-muted">· 1024 px: brand, nav, Levi badge, [ new entry ] and one ⋮ button in one row; the ⋮ opens the menu</span></li><li><a href="pages/header/header--menu.html">Header · menu open</a> <span class="rd-muted">· 1024 px: keyboard shortcuts, send feedback, your reports, a line, settings, sign out</span></li><li><a href="pages/header/header--phone.html">Header · phone</a> <span class="rd-muted">· 390 px: one row, brand and badge and ⋮, the brand never covered; the ⋮ opens the sheet</span></li><li><a href="pages/header/header--sheet.html">Header · phone menu sheet</a> <span class="rd-muted">· 390 px: the same rows as a bottom sheet, caption MENU; close goes back to the phone header</span></li></ul></section>
+<section class="rd-card rd-card--outline" aria-labelledby="ix-1"><h2 class="rd-card__title" id="ix-1">Milestone toast <span class="rd-deleted__count">· 1</span></h2><ul class="rd-index__list"><li><a href="pages/toast/milestone.html">Milestone toast</a> <span class="rd-muted">· 390 and 1440 px: Levi in an icon cell, 44 px milestones action; milestones opens the drawer</span></li></ul></section>
+<section class="rd-card rd-card--outline" aria-labelledby="ix-2"><h2 class="rd-card__title" id="ix-2">Levi card <span class="rd-deleted__count">· 1</span></h2><ul class="rd-index__list"><li><a href="pages/today/levi-card--phone.html">Levi card · check-in row</a> <span class="rd-muted">· 390 px: the check-in row spans the card under the jar; one line, the day link wraps under it</span></li></ul></section>
+<section class="rd-card rd-card--outline" aria-labelledby="ix-3"><h2 class="rd-card__title" id="ix-3">Starter drawer <span class="rd-deleted__count">· 1</span></h2><ul class="rd-index__list"><li><a href="pages/starter/drawer--dormant-empty.html">Starter drawer · dormant, no feeds</a> <span class="rd-muted">· 390 px: RECENT FEEDS keeps its heading, one muted line and a log something link</span></li></ul></section>
+</div>
+</div>
+</body>
+</html>

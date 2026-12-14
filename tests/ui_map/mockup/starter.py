@@ -29,6 +29,7 @@ drawer_close = role("link", "Close", exact=True).inside(drawer)
 feeds_list = role("list").inside(drawer)
 setup_list = role("list").inside(drawer)
 achievements_list = role("list").inside(drawer)
+feeds_empty_link = _app.feeds_empty_link  # the goals-starter drawer always lists feeds
 toast = role("status", "Levi's fed")  # the handoff toast text; the page has another status
 toast_milestones = role("link", "milestones", exact=True).inside(toast)
 

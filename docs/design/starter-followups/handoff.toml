@@ -1,0 +1,207 @@
+name = "starter-followups"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/4NmhwLcuHAJJUmKH21sd3U"
+spec = "docs/design/specs/starter-followups-3.8.1.md"
+delivered = "2026-12-13"
+
+[[board]]
+artboard = "Header--D-1024-light.dc.html"
+page = "pages/header/header.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "Header--D-1024-dark.dc.html"
+page = "pages/header/header.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "Header--D-1024-open-light.dc.html"
+page = "pages/header/header--menu.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "Header--D-1024-open-dark.dc.html"
+page = "pages/header/header--menu.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "Header--D-390-light.dc.html"
+page = "pages/header/header--phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Header--D-390-dark.dc.html"
+page = "pages/header/header--phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Header--D-390-sheet-light.dc.html"
+page = "pages/header/header--sheet.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Header--D-390-sheet-dark.dc.html"
+page = "pages/header/header--sheet.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Toast--A-390-light.dc.html"
+page = "pages/toast/milestone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Toast--A-390-dark.dc.html"
+page = "pages/toast/milestone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Toast--A-1440-light.dc.html"
+page = "pages/toast/milestone.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Toast--A-1440-dark.dc.html"
+page = "pages/toast/milestone.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Checkin--A-390-light.dc.html"
+page = "pages/today/levi-card--phone.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Checkin--A-390-dark.dc.html"
+page = "pages/today/levi-card--phone.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Drawer--A-390-light.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "light"
+region = [24, 52]
+selector = ".rd-gdialog__title"
+
+[[board]]
+artboard = "Drawer--A-390-light.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "light"
+region = [330, 40]
+selector = ".rd-gdialog__head .rd-btn"
+
+[[board]]
+artboard = "Drawer--A-390-light.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "light"
+region = [24, 591]
+selector = ".rd-sdrawer__hero > .rd-body"
+
+[[board]]
+artboard = "Drawer--A-390-light.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "light"
+region = [24, 659]
+selector = "#recent-feeds"
+
+[[board]]
+artboard = "Drawer--A-390-light.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "light"
+region = [24, 760]
+selector = "#getting-set-up"
+
+[[board]]
+artboard = "Drawer--A-390-dark.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "dark"
+region = [24, 52]
+selector = ".rd-gdialog__title"
+
+[[board]]
+artboard = "Drawer--A-390-dark.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "dark"
+region = [330, 40]
+selector = ".rd-gdialog__head .rd-btn"
+
+[[board]]
+artboard = "Drawer--A-390-dark.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "dark"
+region = [24, 591]
+selector = ".rd-sdrawer__hero > .rd-body"
+
+[[board]]
+artboard = "Drawer--A-390-dark.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "dark"
+region = [24, 659]
+selector = "#recent-feeds"
+
+[[board]]
+artboard = "Drawer--A-390-dark.dc.html"
+page = "pages/starter/drawer--dormant-empty.html"
+viewport = 390
+theme = "dark"
+region = [24, 760]
+selector = "#getting-set-up"
+
+# Deviations: numbered like the README "Deviations" section.
+
+[[deviation]]
+id = 1
+page = "pages/starter/drawer--dormant-empty.html"
+reason = "The board draws Levi 300 px wide and the phone sheet without a shadow (starter-motion.css, which sets the card to 200 px, is not linked on the board, and the sheet is a non-modal div); the package keeps the shipped 200 px card and the modal's shadow. Parity compares the pieces that carry this change (title, close button, state line, RECENT FEEDS block, GETTING SET UP block), not the whole board."
+
+[[deviation]]
+id = 2
+page = "pages/header/header.html"
+reason = "An extension may link only the base package, so the Levi art colours (--starter-* tokens and the c-* cell classes) and the header menu, sheet, card and drawer rules are repeated here from the goals-starter and feedback packages and the shipped app, same values. The canvas's bubbly art is the goals-starter's rising cells."
+
+[[deviation]]
+id = 3
+page = "pages/header/header.html"
+reason = "The page behind the header, the toast and the card is the canvas's stand-in (left to spend per day 121.87), not Today's real hero; every page is one screen high like its artboard, and the toast root, modal and backdrop are positioned in that screen instead of fixed to the viewport (same place on screen)."
+
+[[deviation]]
+id = 4
+page = "pages/toast/milestone.html"
+reason = "The toast root sits level with the phone tab bar (z-index) so the bar is drawn over the toast's shadow, like the canvas; the shipped toast root is above the bar. The toast does not leave after 8 s here (toast.js is not loaded) so the state stays on screen."
+
+[[deviation]]
+id = 5
+page = "pages/header/header--menu.html"
+reason = "send feedback and your reports are inert (data-handoff-inert): the feedback dialog and the reports pages are the feedback package's. keyboard shortcuts, settings (base page) and sign out (stand-in to the base sign in) work."
+
+[[deviation]]
+id = 6
+page = "pages/today/levi-card--phone.html"
+reason = "The check-in buttons are a static stand-in (static/js/levi-checkin.js): the row becomes the covered line with undo; the covered Today page is the goals-starter package's. open and the header badge go to this package's drawer page; its close goes back to the card page."
+
+[[deviation]]
+id = 7
+page = "pages/starter/drawer--dormant-empty.html"
+reason = "Levi is a still: the idle loops and one-shot flashes (starter-motion) are not in this package; the art is the goals-starter package's layered inline SVG with token classes, its hidden layers (sheen, trails, pops, blink) stay hidden."

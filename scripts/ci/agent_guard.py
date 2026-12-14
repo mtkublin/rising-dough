@@ -193,7 +193,7 @@ _PRECEDENCE = (
 QUESTION_STATE_REASON = (
     "agent_guard: no-interruption lock: a turn mid-run must not wait on the operator "
     "(RUN-STATE `question`/`blocked` or text asking for an answer). Only the GitHub `prod` "
-    "approval click, data/budget.sqlite and a denied action with no allowed alternative may wait, "
+    "approval click, prod instance data and a denied action with no allowed alternative may wait, "
     "and then only with a live wake source. Otherwise " + _PRECEDENCE + ". Allowed: "
     "`just orch decision add`"
 )

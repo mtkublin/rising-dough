@@ -25,9 +25,9 @@ install-hooks:
 # Run FastAPI with hot reload. Binds 127.0.0.1 per ADR-0005.
 #
 # Optional flag: --db=<path> switches BUDGET_DATABASE_URL to the given
-# SQLite file. Default is data/budget.sqlite (treated as prod — see
+# SQLite file. Default is data/budget.sqlite, the local dev DB (see
 # CLAUDE.md "Databases"). Examples:
-#   just dev                              # prod DB
+#   just dev                              # local dev DB
 #   just dev --db=data/demo.sqlite        # demo DB
 #   just dev --db=/tmp/scratch.sqlite     # ad-hoc throwaway
 dev *args:
@@ -44,7 +44,7 @@ dev *args:
       export BUDGET_DATABASE_URL="sqlite:///$DB_PATH"
       echo "[dev] BUDGET_DATABASE_URL=$BUDGET_DATABASE_URL"
     else
-      echo "[dev] using default DB (data/budget.sqlite — prod)"
+      echo "[dev] using default DB (data/budget.sqlite — local dev DB)"
     fi
     echo "[dev] open http://localhost:8000 (passkeys do not work on an IP address)"
     uv run uvicorn budget_planner.web.app:app \
@@ -54,11 +54,11 @@ dev *args:
 dev-demo:
     just dev --db=data/demo.sqlite
 
-# ONE-TIME prod DB seed (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
+# ONE-TIME prod DB seed, done; kept as a record (ADR-0099 exception d; runbook docs/reference/runbooks/prod-db-seed.md).
 # Reads data/budget.sqlite (read-only snapshot) and overwrites the prod VM DB. Needs --yes-i-own-prod-data.
 prod-db-seed *args:
     @echo "################################################################"
-    @echo "# WARNING: copies your LOCAL PROD DB onto the PRODUCTION VM.   #"
+    @echo "# WARNING: copies your LOCAL DB onto the PRODUCTION VM.        #"
     @echo "# One-time operation. Requires explicit in-session user go.    #"
     @echo "################################################################"
     bash scripts/prod_db_seed.sh {{args}}
@@ -158,11 +158,13 @@ mutate-clean:
 
 # Gated merge of a finished item into the current work branch (T-Q304, ADR-0066):
 # merge --no-ff, guards + lint-imports + ruff + mypy, push, then prune.
+# ID: the issue number (703 or '#703' -> wi/<work>/703, merge(#703)) or a legacy T-id.
 merge-item ID MSG:
     bash scripts/ci/merge_item.sh "{{ID}}" "{{MSG}}"
 
 # Executable Definition of Done for an item branch wi/<current>/<ID> (ADR-0150 §4, T-Q326).
-# Pass the brief's owned globs (not expanded by the shell): just check-item T-1 'src/x.py' 'tests/unit/*'
+# ID as for merge-item. Pass the brief's owned globs (not expanded by the shell):
+# just check-item 703 'src/x.py' 'tests/unit/*'
 check-item ID *OWNED:
     set -f; uv run python scripts/ci/check_item.py --item "{{ID}}" --owned {{OWNED}}
 
@@ -206,13 +208,16 @@ issue-check N:
 prework MILESTONE:
     uv run python scripts/issues/prework_sweep.py "{{MILESTONE}}"
 
-# Orchestrator run ledger: item/question/decision/status (T-OR14).
+# Orchestrator run ledger: item/question/decision/status (T-OR14). Item ids: 703, '#703' or a
+# T-id; arguments are passed quoted, so '#703' and decision texts survive the recipe shell.
+[positional-arguments]
 orch *ARGS:
-    uv run python scripts/orch/ledger.py {{ARGS}}
+    uv run python scripts/orch/ledger.py "$@"
 
 # Run header for an item brief; fails when the issue fails the DoR (T-OR17).
+[positional-arguments]
 orch-brief *ARGS:
-    uv run python scripts/orch/brief.py {{ARGS}}
+    uv run python scripts/orch/brief.py "$@"
 
 # Orchestrator run watcher, the one wake source: CI change, gh error, silent agent, --until timer, 30 min tick (T-OR15, T-OA06).
 orch-watch *ARGS:
@@ -331,7 +336,7 @@ db-reset:
     just seed
 
 # Set a user's password (operator tool, ADR-0069 §4). `--db=<path>` is
-# REQUIRED — there is no default DB, so this never hits prod by accident.
+# REQUIRED — there is no default DB, so this never hits the wrong DB by accident.
 # Prompts for the password twice. Examples:
 #   just set-password --db=/tmp/scratch.sqlite --email=admin@local.test
 #   just set-password --db=data/budget.sqlite --user-id=1 --set-email=me@example.com --make-admin

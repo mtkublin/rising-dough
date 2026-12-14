@@ -220,6 +220,8 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
     if not badge.shown:
         return render(request, "fragments/starter/badge.html", state="", name="", fed=False)
     toasts = [milestone_toast_text(m, badge.name) for m in badge.announce]
+    if len(toasts) > 1:  # name the first; the drawer link lists them all (a 3-line toast at 375)
+        toasts = [f"{toasts[0]} +{len(toasts) - 1} more"]
     response = render(
         request,
         "fragments/starter/badge.html",
@@ -228,6 +230,7 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
         fed=badge.fed,
     )
     if toasts:
+        icon = request.app.state.jinja_env.get_template("fragments/starter/toast-icon.html")
         trigger(
             response,
             toast=toast_payload(
@@ -236,6 +239,7 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
                 action_url=DRAWER_URL,
                 action_label=TOAST_ACTION,
                 action_target=MODAL_ROOT,
+                icon_html=icon.render(state=badge.state.value).strip(),
             ),
         )
     return response
@@ -304,8 +308,22 @@ def _last_fed(feeds: tuple[FeedItem, ...], today: date, no_spend: frozenset[date
 def fresh_card(
     conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
 ) -> TodayCard | None:
-    """The card after a mutation: a new view (the request's memo predates the write)."""
-    overview = starter_svc.overview(conn, user_id, clock.utc_now(), settings)
+    """The card after a mutation, from the state the badge refetch will evaluate.
+
+    The request's memo predates the write, and the badge refetch syncs milestones before it reads
+    (``starter_svc.badge``): the card syncs first too, so both read one evaluated state. The sync
+    announces nothing; the badge still toasts new milestones once. The control GET refetch writes
+    through ``sync_milestones`` the same way the badge GET does (announce-once is preserved).
+    """
+    now = clock.utc_now()
+    starter_svc.sync_milestones(
+        conn,
+        user_id,
+        now,
+        base_currency=settings.base_currency,
+        display_timezone=settings.display_timezone,
+    )
+    overview = starter_svc.overview(conn, user_id, now, settings)
     return today_card(overview, conn, user_id, today)
 
 

@@ -19,7 +19,7 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
    - Check that every tool an AC names exists and runs here (`which`, `just --list`, a dry run). A tool that needs something missing (a container, a daemon, a paid service) becomes an AC rewrite to the repo's existing check, or an operator decision.
 
 4. **Read every issue body** (dump them to the scratchpad and read in full; do not skim titles). Look for:
-   - steps only the operator can do: "agreed in the PR", "operator approves / exports / checks", tolerance exceptions, prod or `data/budget.sqlite`, settings, secrets;
+   - steps only the operator can do: "agreed in the PR", "operator approves / exports / checks", tolerance exceptions, prod or its data, settings, secrets;
    - stale facts since the issues were written (renamed recipes, superseded ADRs, workflow changes, closed blockers, done-elsewhere work);
    - work for a later milestone, and later milestones that depend on this one (keep a shared package whole when they do).
 
@@ -36,7 +36,8 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
 7. **Write it down.**
    - Edit each affected issue (`gh issue edit --body-file`), re-run `just issue-check` on it.
    - Parent Feature `### Status`: a dated **run charter** block: goal, pre-approvals, what is left to the operator (the prod approval click), parity policy, design decisions with spec and PR, the rule for undrawn states found mid-run (reuse an existing pattern, list under `## Design deviations`, add a question, keep going), and any entry condition still open.
-   - DoR line: no planned item waits on a human after dispatch; legal, secret and settings steps are done before the run or split into a `T-xxNb` operator task outside it; no charter stops.
+   - Ids: name items by issue number (`#<n>`, the work id); new task titles carry no T- prefix and nothing is renumbered (existing T-ids stay valid).
+   - DoR line: no planned item waits on a human after dispatch; legal, secret and settings steps are done before the run or split into a separate `operator` task outside it; no charter stops.
    - Memory: one project memory with the decisions and a pointer to the charter.
 
 8. **Finish.** `just prework "<milestone>"` again; every remaining finding is intentional and listed. Report: what was fixed, what was decided, the PRs the operator must merge before the run (design docs), and the exact prompt for the next session (`/orchestrator-mode` on the milestone, goal: all issues closed and the release live on prod, charter in #<parent> Status).
@@ -44,6 +45,6 @@ Operator-attended session before an orchestrated feature run. Goal: the run that
 ## Rules
 
 - Change policy holds: issue first, docs by the threshold table; design through `/designer` (CLAUDE.md design gate).
-- Never touch `data/budget.sqlite`, prod or GitHub settings; never change an existing claude.ai artifact without the operator's go in this session.
+- Never touch prod, its data or GitHub settings; never change an existing claude.ai artifact without the operator's go in this session.
 - Do not pre-approve on the operator's behalf; ask.
 - A release is a pipeline, not a task (ADR-0179 §2); calendar waits go to the maintenance Feature (§4).

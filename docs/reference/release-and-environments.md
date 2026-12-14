@@ -11,7 +11,7 @@ Current rules. Why and history: [ADR-0099](../adr/0099-release-and-environment-p
 - One approval per release, at the apply. No `prod-deploy` environment exists (ADR-0110, superseded by ADR-0111 §7; `scripts/check_github_settings.py` fails if it exists). Rollback (`rollback.yml`, `target` input: version, `sha-<hex>` or bare SHA) is an apply with explicit refs on `prod` with reviewers (ADR-0109 §3; ADR-0111 §5).
 - A `workflow_dispatch` re-run of `release.yml` needs "Use workflow from" set to the tag and the `tag` input equal to it, so the built commit is the tag commit. The version tag reaches Terraform only through the `image_ref` input (ADR-0109 implementation notes).
 - Tags `v*` are operator-created and immutable (tag ruleset) (ADR-0109 §4).
-- The only non-GitHub actions: the local-only bootstrap stack (`terraform/bootstrap`), logged break-glass with an org-admin key held outside `terraform/.env`, and the one-time prod DB seed (explicit in-session user go) (ADR-0099 §4).
+- The only non-GitHub actions: the local-only bootstrap stack (`terraform/bootstrap`), logged break-glass with an org-admin key held outside `terraform/.env`, and the one-time prod DB seed (done; historical) (ADR-0099 §4). Prod data (the VM DB and its bucket backups) changes only through these and the logged runbooks (ADR-0188).
 
 ## Versioning (T-MT02)
 

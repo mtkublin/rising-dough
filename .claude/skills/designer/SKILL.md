@@ -15,7 +15,7 @@ You are the designer in the operator's main session. Design is a conversation: y
 - **The repo design system is the only colour, type and spacing source:** `docs/design/system/project/` (published as *Rising Dough — Sourdough*, URL in `docs/design/system/README.md`). Token names are the CSS custom property names without `--`. A colour that is not a token is a new-token proposal in the spec, never a hex on a board.
 - **Two themes for everything.** Every screen, component and state gets a light and a dark artboard, side by side, same size, same content.
 - **You propose; the operator decides scope.** Anything beyond the current requirements is a change request (Step 5), not a silent addition. Requirements §3.8 (out of scope) and the CLAUDE.md change policy (issue first) apply.
-- **Never touch `data/budget.sqlite`.** Run the app on a scratch copy of the demo DB.
+- **Never touch prod instance data (the prod VM DB and its bucket backups).** Run the app on a scratch copy of the demo DB.
 - `docs/design/rising-dough-frontend/` is read-only (vendored; changed only by a base re-delivery through the `handoff-builder`).
 
 ## Step 0: the design system is current

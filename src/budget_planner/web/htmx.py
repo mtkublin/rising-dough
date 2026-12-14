@@ -50,6 +50,7 @@ def toast_payload(
     action_url: str | None = None,
     action_label: str = "view \N{RIGHTWARDS ARROW}",
     action_target: str | None = None,
+    icon_html: str | None = None,
 ) -> dict[str, object]:
     """Build the one toast payload shape the client (``app-init.js``) reads."""
     payload: dict[str, object] = {"variant": variant, "message": message}
@@ -62,6 +63,8 @@ def toast_payload(
         payload["action_label"] = action_label
         if action_target is not None:  # the action link loads into this selector (a dialog host)
             payload["action_target"] = action_target
+    if icon_html is not None:  # server-rendered art for the toast's .rd-toast__icon cell
+        payload["icon_html"] = icon_html
     return payload
 
 

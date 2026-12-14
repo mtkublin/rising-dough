@@ -30,6 +30,7 @@ badge_slot = by_id(
 drawer = by_id("starter-drawer")
 drawer_close = role("button", "Close", exact=True).inside(drawer)
 feeds_list = role("list", "Recent feeds", exact=True).inside(drawer)
+feeds_empty_link = role("link", "log something →", exact=True).inside(drawer)
 setup_list = role("list", "Getting set up", exact=True).inside(drawer)
 achievements_list = role("list", "Milestones", exact=True).inside(drawer)
 toast = role("status")

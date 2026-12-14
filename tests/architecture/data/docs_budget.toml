@@ -7,8 +7,9 @@
 # searchable docs budget = searchable_docs_baseline + sum of the [growth] entries below.
 # - searchable_docs_baseline moves only at release bookkeeping: the scribe folds the [growth]
 #   entries into it (set it to the measured count, delete the entries). Items never edit it.
-# - An item that adds (or deletes) docs words appends ONE line at the very END of this file:
-#       T-XXNN = { words = 123, reason = "audit record x (G31, deleted at release)" }
+# - An item that adds (or deletes) docs words appends ONE line at the very END of this file,
+#   keyed by its issue number (quoted: TOML keys cannot start with #); older lines keep T-ids:
+#       "#703" = { words = 123, reason = "audit record x (G31, deleted at release)" }
 #   words is signed (a deleted record is negative). An item revises only its own line.
 #   .gitattributes sets merge=union for this file, so parallel items that each append a line
 #   merge without a conflict. Keep [growth] the last table and every entry a single line.
@@ -166,3 +167,18 @@ searchable_docs_baseline = 64771
 
 T-GS47 = { words = 7, reason = "drill-gate --waivers usage" }
 T-OA02 = { words = 91, reason = "no-stop precedence rule in orchestration.md and CLAUDE.md, orchestration autonomy rewrite" }
+T-MT87 = { words = 735, reason = "T-MT87 audit record + UI review" }
+T-MT93 = { words = 945, reason = "T-MT93 audit record + UI reviews" }
+T-MT82 = { words = 1077, reason = "T-MT82 audit record + UI review" }
+T-MT88 = { words = 926, reason = "T-MT88 audit record + UI review" }
+T-MT81 = { words = 700, reason = "T-MT81 audit record + UI review" }
+T-MT96 = { words = 958, reason = "T-MT96 audit record + UI review" }
+T-MT89 = { words = 1129, reason = "T-MT89 audit record + UI review" }
+T-MT86 = { words = 894, reason = "T-MT86 audit record + UI review, requirements 10.2 JS budget line" }
+T-MT97 = { words = 1286, reason = "T-MT97 audit record + UI review" }
+"#725" = { words = 767, reason = "long-toast audit record + UI reviews" }
+T-MT99 = { words = 682, reason = "T-MT99 lazy-tap replay audit record + UI review (budget line missed at its merge)" }
+"#730" = { words = 628, reason = "combobox aria audit record + UI review" }
+"#721" = { words = 504, reason = "ADR draft starter-badge-state-cache (adr-new)" }
+"#729" = { words = 697, reason = "held-tap busy audit record + UI review" }
+T-MT94 = { words = 96, reason = "ADR draft: local data/budget.sqlite is a dev DB, prod instance data hands-off (#719)" }

@@ -45,14 +45,14 @@ def test_tab_reaches_primary_nav(page: Page, live_server: tuple[str, object]) ->
         if href is not None:
             seen.append(href)
     # Rising Dough v2 IA (ADR-0051 §1): /today + /ledger + /plan + /accounts
-    # primary; /settings in footer. Legacy /budget, /forecast, /analytics
+    # primary; /settings is a row of the header menu (T-MT82), not a Tab stop.
+    # Legacy /budget, /forecast, /analytics
     # collapsed under /plan tabs.
     expected_order = [
         "/today",
         "/ledger",
         "/plan",
         "/accounts",
-        "/settings",
     ]
     for href in expected_order:
         assert href in seen, f"nav target {href!r} not reached by Tab; got {seen!r}"

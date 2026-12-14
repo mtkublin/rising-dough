@@ -28,16 +28,22 @@
     }
   }
 
+  /* The opener and the role=combobox input both announce the panel state. */
+  function setExpanded(p, expanded) {
+    p.opener.setAttribute('aria-expanded', String(expanded));
+    p.input.setAttribute('aria-expanded', String(expanded));
+  }
+
   function open(p) {
     p.panel.hidden = false;
-    p.opener.setAttribute('aria-expanded', 'true');
+    setExpanded(p, true);
     p.input.focus();
     filter(p);
   }
 
   function close(p, focusOpener = true) {
     p.panel.hidden = true;
-    p.opener.setAttribute('aria-expanded', 'false');
+    setExpanded(p, false);
     if (focusOpener) p.opener.focus();
   }
 
@@ -193,4 +199,12 @@
       if (!field.contains(document.activeElement) && !p.panel.hidden) close(p, false);
     }, 0);
   });
+
+  /* The controls this module wires carry data-ready (lazy.js replays a first tap that came before it). */
+  function markReady(root) {
+    if (root.matches && root.matches('[data-js="combobox"]')) root.setAttribute('data-ready', '');
+    if (root.querySelectorAll) root.querySelectorAll('[data-js="combobox"]').forEach((el) => el.setAttribute('data-ready', ''));
+  }
+  markReady(document);
+  document.addEventListener('htmx:load', (event) => markReady(event.target));
 })();

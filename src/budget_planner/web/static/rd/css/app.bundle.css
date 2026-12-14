@@ -2385,7 +2385,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
   color: var(--color-ground);
   font-size: var(--font-size-body);
@@ -2393,11 +2393,34 @@ form.htmx-request .rd-btn[type="submit"]::after {
   animation: rd-pop-in var(--duration-base) var(--ease-out);
 }
 
+/* a wrapped toast keeps all its text (radius-lg corners, no line-clamp) */
+.rd-toast__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* optional icon cell (milestone toast: the Levi badge art, current state) */
+.rd-toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+}
+
+.rd-toast--icon {
+  padding-inline-start: var(--space-1-5);
+}
+
 .rd-toast__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--size-control-sm);
+  flex: none;
+  height: var(--size-control);
   white-space: nowrap;
   text-decoration: none;
   padding: 0 var(--space-4);
@@ -2407,6 +2430,33 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
+}
+
+/* narrow: a toast whose text outgrows the row drops its action below, end-aligned (one-line toasts stay as is) */
+@media (width <= 47.99rem) {
+  .rd-toast:has(> .rd-toast__text) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rd-toast__text {
+    flex: 1 1 auto;
+  }
+
+  /* the icon cell and the text fill the first row (end padding clears the rounded corner);
+     the action takes the second */
+  .rd-toast--icon {
+    padding-inline-end: var(--space-5);
+  }
+
+  .rd-toast--icon .rd-toast__text {
+    flex: 1 1 calc(100% - var(--size-control) - var(--space-4));
+  }
+
+  /* a wrapped plain toast keeps its text clear of the rounded corner (6 + 10 px) */
+  .rd-toast:not(.rd-toast--icon) .rd-toast__text {
+    padding-inline-end: var(--space-2-5);
+  }
 }
 
 .rd-toast__action:focus-visible {
@@ -4860,7 +4910,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: none;
 }
 
-/* the ? is shown on every viewport (T-FB20): a menu from md, a sheet below */
+/* the ⋮ is shown on every viewport (T-MT82): a menu from md, a sheet below; it replaced ?, settings and sign out */
 .rd-help {
   position: relative;
   display: inline-flex;
@@ -4871,13 +4921,18 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border-color: var(--color-rule);
 }
 
+.rd-topbar__help .rd-icon {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
 .rd-topbar__help[aria-expanded="true"] {
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-ground);
 }
 
-/* < md: the brand never wraps and keeps its package size; below 24rem (320 board) it takes its own line, from 24rem (390 board) the header is one line */
+/* < md: the brand never wraps and keeps its package size; below 20rem (narrower than the 320 board) it takes its own line, from 20rem the header is one line: with the ⋮ menu the actions are only the badge and the button (T-MT82) */
 @media (width < 48rem) {
   .rd-topbar {
     gap: var(--space-1);
@@ -4890,13 +4945,9 @@ form.htmx-request .rd-btn[type="submit"]::after {
   .rd-topbar__actions {
     gap: var(--space-1);
   }
-
-  .rd-topbar__actions .rd-topbar__link {
-    padding: 0 var(--space-1-5);
-  }
 }
 
-@media (width < 24rem) {
+@media (width < 20rem) {
   .rd-topbar {
     flex-wrap: wrap;
     row-gap: 0;
@@ -4911,33 +4962,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
     flex-wrap: wrap;
     margin-inline-start: auto;
   }
-}
-
-.rd-topbar__link {
-  display: flex;
-  white-space: nowrap;
-  align-items: center;
-  height: var(--size-control);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-pill);
-  background: none;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
-.rd-topbar__link:hover {
-  background: var(--color-rule);
-}
-
-.rd-topbar__link--muted {
-  color: var(--color-ink-muted);
-}
-
-.rd-topbar__link[aria-current="page"] {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  font-weight: var(--font-weight-medium);
 }
 
 .rd-topbar__form {
@@ -5042,15 +5066,6 @@ form.htmx-request .rd-btn[type="submit"]::after {
 
   .rd-topbar__help {
     font-size: var(--font-size-heading);
-  }
-
-  .rd-topbar__link {
-    padding: 0 var(--space-4);
-    font-size: var(--font-size-heading);
-  }
-
-  .rd-topbar__link--outline {
-    border-color: var(--color-rule);
   }
 
   .rd-tabbar {
@@ -5363,6 +5378,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   fill: var(--starter-wall-strong);
 }
 
+/* state change (MOTION-SPEC): starter-motion.js lays a clone of the old still over the new one and fades it out; here because the header badge is on every page */
+.rd-starter.rd-starter.rd-starter__swap { position: absolute; grid-area: auto; margin: 0; pointer-events: none; }
+.rd-starter__swap, .rd-starter__swap * { animation: none !important; }
+.rd-starter__swap .rd-starter__lid path { opacity: 0; } /* the outgoing dormant still has blinked its lid out already */
+
 /* badge-sized motion (in the bundle: the header badge is on every page): cell bands, the fed and waking flashes (badge only; the card's are in starter-motion.css, after its idle shimmer) */
 @keyframes rd-starter-flash { 0% { opacity: 0; } 25% { opacity: .95; } 100% { opacity: 0; } }
 .rd-starter .rd-starter__b0 { --k: 0; }
@@ -5379,6 +5399,15 @@ form.htmx-request .rd-btn[type="submit"]::after {
 @media (prefers-reduced-motion: reduce) {
   .rd-starter * { animation: none !important; }
   .rd-starter .rd-starter__sheen path { opacity: 0 !important; }
+}
+
+/* Preferences starter card (#699): a divider between the LEVI and NAME rows; the hint lines up with its label (both 20 px in) */
+#starter-form .rd-setting-line + .rd-setting-line {
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+#starter-form .rd-setting-line .rd-field__hint {
+  padding-inline-start: var(--space-5);
 }
 }
 

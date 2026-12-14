@@ -1,0 +1,590 @@
+/* Starter follow-ups 3.8.1 (#682 header menu, #683 toast, #705 check-in row, #699 empty drawer).
+   Feature CSS on top of the base package (main.css), tokens only. The pieces the base package does not have
+   (the header menu and its phone sheet, the Levi art, the card and the drawer) are the shipped app's rules,
+   written with the base tokens; the changes of this round are marked "NEW". */
+
+/* ── board pages: one screen high, like the canvas artboard ── */
+.sf-board {
+  position: relative;
+  box-sizing: border-box;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* the page behind (the canvas draws a stand-in for Today's hero) */
+.sf-stub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-bake);
+  color: var(--color-ink-deep);
+}
+
+.sf-stub__fig {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--letter-spacing-title);
+}
+
+/* ── Levi art: the cells take their colour from tokens, stills only (no idle loops in a static package) ── */
+.rd-starter {
+  display: inline-block;
+  line-height: 0;
+  flex: none;
+}
+
+.rd-starter__art,
+.rd-starter__badge-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  shape-rendering: crispedges;
+}
+
+.rd-starter--card {
+  width: var(--starter-card-w);
+}
+
+.rd-starter--compact {
+  width: var(--starter-compact-w);
+}
+
+.rd-starter--badge {
+  width: var(--starter-badge-w);
+}
+
+.rd-starter .pops rect,
+.rd-starter .fringe path,
+.rd-starter .sheen path,
+.rd-starter .fold path,
+.rd-starter .blink,
+.rd-starter .trail rect,
+.rd-starter .sleep-bubble .sb {
+  opacity: 0;
+}
+
+.rd-starter .c-dough { fill: var(--starter-dough); }
+.rd-starter .c-light { fill: var(--starter-light); }
+.rd-starter .c-crust { fill: var(--starter-crust); }
+.rd-starter .c-caramel { fill: var(--starter-caramel); }
+.rd-starter .c-crumb { fill: var(--starter-crumb); }
+.rd-starter .c-ink { fill: var(--color-ink-deep); }
+.rd-starter .c-bake { fill: var(--starter-accent); }
+.rd-starter .c-glass { fill: var(--starter-glass); }
+.rd-starter .c-glass-hi { fill: var(--starter-glass-hi); }
+.rd-starter .c-wall { fill: var(--starter-wall); }
+.rd-starter .c-wall-strong { fill: var(--starter-wall-strong); }
+
+/* the header badge button, left of [ new entry ] (phone: left of the menu) */
+.rd-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+}
+
+.rd-badge-btn:hover {
+  background: var(--color-rule);
+}
+
+/* ── header: the ⋮ menu, NEW (#682) ──
+   One 44 px button (icon-more) replaces the ? button, the settings link and the sign out button. It is shown on every
+   viewport: a menu from md, the help sheet below. */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+}
+
+.rd-topbar__help .rd-icon,
+.rd-help-sheet__head .rd-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.rd-topbar__help[aria-expanded="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+/* < md: the brand never wraps; below 24rem the brand takes its own line, from 24rem the header is one line */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-brand {
+    white-space: nowrap;
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+}
+
+@media (width < 24rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+}
+
+.rd-help__menu {
+  position: absolute;
+  inset: var(--space-13) 0 auto auto;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--size-menu) + var(--space-10));
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-menu);
+}
+
+/* 768-1023: the wrapped header leaves no room to the left of the button; align to its left edge (app-menu.js) */
+.rd-help__menu--start {
+  inset: var(--space-13) auto auto 0;
+}
+
+.rd-help__menu[hidden] {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: none;
+  color: inherit;
+  font-size: var(--font-size-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.rd-help__menu .rd-menu__item:hover,
+.rd-help__menu .rd-menu__item:focus-visible {
+  background: var(--color-rule);
+}
+
+/* the sign out row is a POST form button (the same CSRF form as before) */
+.rd-help__menu .rd-topbar__form,
+.rd-menu--sheet .rd-topbar__form {
+  display: contents;
+}
+
+/* the phone sheet */
+.rd-help-sheet {
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
+
+.rd-help-sheet__head .rd-caption {
+  margin: 0;
+}
+
+.rd-help-sheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-menu--sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-menu--sheet .rd-menu__item {
+  height: var(--space-14);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-top: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--font-size-heading);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* the sheet shows no key hints */
+.rd-menu--sheet .rd-kbd {
+  display: none;
+}
+
+/* < md: the button opens the sheet, never the menu; from md the sheet is not shown */
+@media (width < 48rem) {
+  .rd-help__menu {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .rd-help-sheet {
+    display: none;
+  }
+}
+
+/* ── toast, NEW (#683) ── the milestone toast gets an icon cell; the action is 44 px at every width ── */
+.rd-toast__action {
+  height: var(--size-control);
+  text-decoration: none;
+}
+
+.rd-toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+}
+
+.rd-toast--icon {
+  padding-inline-start: var(--space-1-5);
+}
+
+/* ── Levi card on Today ── */
+.rd-levi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.rd-levi__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rd-levi__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5) var(--space-3);
+}
+
+.rd-levi__state {
+  font-size: var(--font-size-data);
+}
+
+.rd-levi__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.rd-levi__done {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-control);
+  padding: 0 var(--space-4-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-body);
+  color: var(--color-now);
+  align-self: flex-start;
+}
+
+.rd-levi__check .rd-btn--link {
+  border-color: transparent;
+  padding: 0 var(--space-2-5);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-data);
+  text-decoration: underline;
+  text-underline-offset: var(--space-micro);
+}
+
+.rd-levi__check .rd-btn--link:hover {
+  background: var(--color-rule);
+}
+
+/* NEW (#705): below md the card is a two-column grid (art | text); the art spans the head and the line, the check-in
+   row spans both columns under them. The button never wraps; the `nothing on <day>?` link wraps under it. */
+@media (width < 48rem) {
+  .rd-levi {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: var(--space-2);
+    align-items: start;
+  }
+
+  .rd-levi__text {
+    display: contents;
+  }
+
+  .rd-levi > .rd-starter {
+    grid-row: span 2;
+  }
+
+  .rd-levi__check {
+    grid-column: 1 / -1;
+    padding-top: var(--space-2);
+  }
+
+  .rd-levi__check .rd-btn {
+    white-space: normal;
+    height: auto;
+    min-height: var(--size-control);
+    padding: var(--space-2-5) var(--space-4-5);
+    text-align: start;
+  }
+
+  .rd-levi__check .rd-btn:not(.rd-btn--link) {
+    white-space: nowrap;
+    height: var(--size-control);
+    padding-block: 0;
+  }
+}
+
+/* ── starter drawer ── */
+.rd-sdrawer {
+  width: min(30rem, 100%);
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  padding: 0;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+}
+
+.rd-sdrawer::backdrop {
+  background: var(--color-scrim);
+}
+
+.rd-sdrawer[open] {
+  animation: rd-sheet-in var(--duration-slow) var(--ease-out);
+}
+
+@media (width < 48rem) {
+  .rd-sdrawer {
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - var(--space-6));
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+.rd-gdialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-9) var(--space-6);
+  background: var(--color-bake);
+  color: var(--color-ink-deep);
+}
+
+.rd-gdialog__head :focus-visible,
+.rd-sdrawer .rd-gdialog__head :focus-visible {
+  outline-color: var(--color-ink-deep);
+}
+
+.rd-gdialog__title {
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-gdialog__head .rd-btn--icon {
+  font-size: var(--font-size-heading);
+}
+
+.rd-sdrawer__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  margin-top: calc(var(--space-5) * -1);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-panel);
+}
+
+.rd-sdrawer__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.rd-sdrawer .rd-title--lg {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-display-sm);
+  line-height: 1;
+  letter-spacing: var(--letter-spacing-display);
+  overflow-wrap: anywhere;
+}
+
+.rd-sdrawer .rd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rd-milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rd-milestone {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control);
+  border-top: var(--border-width) solid var(--color-rule);
+  font-size: var(--font-size-body);
+}
+
+.rd-milestone__mark {
+  color: var(--color-now);
+}
+
+.rd-milestone--todo,
+.rd-milestone--todo .rd-milestone__mark {
+  color: var(--color-ink-muted);
+}
+
+.rd-milestone__date {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  color: var(--color-ink-muted);
+}
+
+/* NEW (#699): RECENT FEEDS keeps its heading; with no feeds the list is one muted line and a link */
+.rd-feeds__empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+  color: var(--color-ink-muted);
+}
+
+/* ── package pages: index and components ── */
+.sf-doc {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.sf-doc__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-doc__sample {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+}
+
+.sf-doc__sample .rd-help__menu {
+  position: static;
+}
+
+.sf-card {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+}
+
+/* a sheet or drawer opened by the page takes focus on its body (no ring), like the canvas still */
+.rd-help-sheet__body[tabindex="-1"]:focus,
+.rd-sdrawer__body[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* the milestone toast sits level with the phone tab bar, which is drawn over the toast's shadow (the canvas stacking) */
+.sf-board--toast .rd-toast-root {
+  position: absolute;
+  z-index: var(--z-tabbar);
+}
+
+/* a board is one screen: its modal and the backdrop are positioned in the page instead of fixed to the viewport.
+   Same place on screen; Chromium rasterises the shadow and scrim of a fixed layer a little narrower than the canvas. */
+.sf-board dialog:modal,
+.sf-board dialog:modal::backdrop {
+  position: absolute;
+}
+
+.sf-doc .rd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sf-doc__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

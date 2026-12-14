@@ -77,10 +77,30 @@ def test_no_checklist_line_fails() -> None:
 
 
 def test_bad_title_and_missing_parent() -> None:
-    assert ci.dor_problems("Task", "Add the checker", good(), None) == [
-        "task title must match T-<plan><n> <imperative>: Add the checker",
+    assert ci.dor_problems("Task", "T-", good(), None) == [
+        "task title must be an imperative, no T- prefix needed: 'T-'",
         "task has no parent issue",
     ]
+
+
+@pytest.mark.parametrize(
+    ("title", "ok"),
+    [
+        ("Add the checker", True),  # issue-number work id: no id in the title
+        ("T-DD10a Add the checker", True),  # legacy T-id prefix stays valid
+        ("T-MT91 Issue numbers replace custom work ids", True),
+        ("", False),
+        (" Add the checker", False),
+        ("T-", False),
+        ("T-MT Add", False),
+        ("T-MT91", False),
+    ],
+)
+def test_task_title_needs_no_t_id(title: str, ok: bool) -> None:
+    problems = ci.dor_problems("Task", title, good(), 7)
+    assert problems == (
+        [] if ok else [f"task title must be an imperative, no T- prefix needed: {title!r}"]
+    )
 
 
 def test_docs_impact_must_be_a_known_option() -> None:

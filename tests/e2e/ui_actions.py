@@ -69,6 +69,9 @@ def save_entry(page: Any, tab: str = "happened") -> str:
 
 def choose_category(page: Any, name: str) -> None:
     """Pick ``name`` in the new-entry dialog's category search (recent radios are not needed)."""
+    wait_lazy_ready(
+        page, "combobox"
+    )  # the lazy module wires the picker; an early tap is replayed, not relied on
     to_playwright(page, entries.category_search).click()
     query = to_playwright(page, entries.category_query)
     query.fill(name)
@@ -80,6 +83,11 @@ def choose_category(page: Any, name: str) -> None:
     expect(picked).to_contain_text(name)
     quiesce(page)  # a swap queued behind the first one would re-render the picker again
     expect(picked).to_contain_text(name)
+
+
+def wait_lazy_ready(page: Any, control: str) -> None:
+    """Wait until the lazy module (``combobox`` or ``formula``) marked a control ready (T-MT99)."""
+    page.wait_for_selector(f'[data-js="{control}"][data-ready]', state="attached")
 
 
 def choose_account(page: Any, name: str) -> None:

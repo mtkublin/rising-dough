@@ -1,6 +1,5 @@
 name: Task
-description: One work item (T-<plan><n>), sized under an hour for one agent.
-title: "T-"
+description: One work item, sized under an hour for one agent. Its issue number is the work id (no T- prefix in the title).
 type: Task
 body:
   - type: textarea

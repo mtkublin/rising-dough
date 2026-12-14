@@ -119,7 +119,7 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
   color: var(--color-ground);
   font-size: var(--font-size-body);
@@ -127,11 +127,34 @@
   animation: rd-pop-in var(--duration-base) var(--ease-out);
 }
 
+/* a wrapped toast keeps all its text (radius-lg corners, no line-clamp) */
+.rd-toast__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* optional icon cell (milestone toast: the Levi badge art, current state) */
+.rd-toast__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-ground);
+}
+
+.rd-toast--icon {
+  padding-inline-start: var(--space-1-5);
+}
+
 .rd-toast__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--size-control-sm);
+  flex: none;
+  height: var(--size-control);
   white-space: nowrap;
   text-decoration: none;
   padding: 0 var(--space-4);
@@ -141,6 +164,33 @@
   color: var(--color-ink);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
+}
+
+/* narrow: a toast whose text outgrows the row drops its action below, end-aligned (one-line toasts stay as is) */
+@media (width <= 47.99rem) {
+  .rd-toast:has(> .rd-toast__text) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rd-toast__text {
+    flex: 1 1 auto;
+  }
+
+  /* the icon cell and the text fill the first row (end padding clears the rounded corner);
+     the action takes the second */
+  .rd-toast--icon {
+    padding-inline-end: var(--space-5);
+  }
+
+  .rd-toast--icon .rd-toast__text {
+    flex: 1 1 calc(100% - var(--size-control) - var(--space-4));
+  }
+
+  /* a wrapped plain toast keeps its text clear of the rounded corner (6 + 10 px) */
+  .rd-toast:not(.rd-toast--icon) .rd-toast__text {
+    padding-inline-end: var(--space-2-5);
+  }
 }
 
 .rd-toast__action:focus-visible {

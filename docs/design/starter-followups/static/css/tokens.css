@@ -1,0 +1,52 @@
+/*
+ * Starter follow-ups 3.8.1 · new tokens only (the base package's tokens.css has every other one).
+ * The Levi art colours and sizes are the goals-starter package's (an extension may link only the base, so they are
+ * repeated here, same values). Light in :root, dark in both dark selectors, like the base file.
+ */
+
+:root {
+  /* starter (Levi): tuned for contrast on a white page */
+  --starter-dough: #efc27f;
+  --starter-light: #f8dcae;
+  --starter-crust: #c98b45;
+  --starter-caramel: #b0702f;
+  --starter-crumb: #8a4f1f;
+  --starter-glass: #fcfaf7;
+  --starter-glass-hi: #ece4d9;
+  --starter-wall: #7a6d5f;
+  --starter-wall-strong: #4f4740;
+  --starter-accent: #ff5a1f;
+
+  /* art sizes: 1 SVG unit = 1 px on the card */
+  --starter-card-w: 200px;
+  --starter-compact-w: 100px;
+  --starter-badge-w: 30px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --starter-dough: #f4e4c1;
+    --starter-light: #fbf2dd;
+    --starter-crust: #e3c08a;
+    --starter-caramel: #d6a86a;
+    --starter-crumb: #b07a45;
+    --starter-glass: #1a1a17;
+    --starter-glass-hi: #3d3d38;
+    --starter-wall: #55554e;
+    --starter-wall-strong: #8a8a80;
+    --starter-accent: #ff5a1f;
+  }
+}
+
+:root[data-theme="dark"] {
+  --starter-dough: #f4e4c1;
+  --starter-light: #fbf2dd;
+  --starter-crust: #e3c08a;
+  --starter-caramel: #d6a86a;
+  --starter-crumb: #b07a45;
+  --starter-glass: #1a1a17;
+  --starter-glass-hi: #3d3d38;
+  --starter-wall: #55554e;
+  --starter-wall-strong: #8a8a80;
+  --starter-accent: #ff5a1f;
+}

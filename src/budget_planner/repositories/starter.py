@@ -6,6 +6,7 @@ Built on the shared ``OwnedTable`` helpers; every statement is scoped by ``user_
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from datetime import date, datetime
 
@@ -13,6 +14,7 @@ from budget_planner import clock
 from budget_planner.domain.starter_tuning import NOTHING_TO_LOG_WINDOW_DAYS
 from budget_planner.domain.starter_types import (
     Milestone,
+    StarterBadgeSnapshot,
     StarterCheckin,
     StarterMilestone,
     StarterStateRow,
@@ -428,3 +430,108 @@ def latest_recorded_at(
     ]
     found = [parse_dt_required(v) for v in rows if v is not None]
     return max(found) if found else None
+
+
+# -- badge snapshot (#721) ---------------------------------------------------------------------
+# The header badge state cached per user, valid while its fingerprint matches (ADR draft
+# starter-badge-state-cache). Derived data, written through ``OwnedTable``, so audited.
+
+
+def _to_badge_snapshot(row: sqlite3.Row) -> StarterBadgeSnapshot:
+    return StarterBadgeSnapshot(
+        user_id=row["user_id"],
+        fingerprint=row["fingerprint"],
+        state=row["state"],
+        fed=bool(row["fed"]),
+        created_at=parse_dt_required(row["created_at"]),
+        updated_at=parse_dt_required(row["updated_at"]),
+    )
+
+
+_BADGE: OwnedTable[StarterBadgeSnapshot] = OwnedTable(
+    table="starter_badge_snapshots",
+    entity_type="starter_badge_snapshot",
+    columns="user_id, fingerprint, state, fed, created_at, updated_at",
+    hydrate=_to_badge_snapshot,
+    order_by="user_id ASC",
+    id_column="user_id",
+    soft_deletes=False,
+)
+
+
+def get_badge_snapshot(conn: sqlite3.Connection, user_id: int) -> StarterBadgeSnapshot | None:
+    return find_owned(conn, _BADGE, user_id, {})
+
+
+def upsert_badge_snapshot(
+    conn: sqlite3.Connection, user_id: int, *, fingerprint: str, state: str, fed: bool
+) -> StarterBadgeSnapshot:
+    """Create or replace the caller's snapshot (audited ``create`` / ``update``)."""
+    values = {"fingerprint": fingerprint, "state": state, "fed": int(fed)}
+    if find_owned(conn, _BADGE, user_id, {}) is None:
+        return insert_owned(conn, _BADGE, user_id, values)
+    return update_owned(conn, _BADGE, user_id, user_id, values)
+
+
+def _stamped(table: str) -> str:
+    """Row count, newest id, newest stamp and the stamps summed in epoch seconds (an in-place
+    edit moves the sum even when the clock went back)."""
+    return (
+        "SELECT printf('%s/%s/%s/%s', COUNT(*), MAX(id), MAX(updated_at), "
+        "SUM(CAST(strftime('%s', updated_at) AS INTEGER))) FROM " + table + " WHERE user_id = ?"
+    )
+
+
+# Every input of the starter evaluation (``services.starter._evaluate``) is here; a new input
+# is added in the same change. Each part is one scalar subquery of a single statement.
+_FINGERPRINT_PARTS = (
+    *(
+        _stamped(table)
+        for table in (
+            "accounts",
+            "categories",
+            "transactions",
+            "planned_transactions",
+            "recurring_rules",
+            "budget_defaults",
+            "budget_recurring_overrides",
+            "budget_one_off_overrides",
+            "goals",
+            "goal_allocations",
+            "starter_milestones",
+            "user_preferences",
+        )
+    ),
+    # check-ins: insert and soft delete only
+    "SELECT printf('%s/%s/%s/%s', COUNT(*), MAX(id), MAX(deleted_at), COUNT(deleted_at)) "
+    "FROM starter_checkins WHERE user_id = ?",
+    # budget baselines are written once
+    "SELECT printf('%s/%s', COUNT(*), MAX(id)) FROM budget_period_baselines WHERE user_id = ?",
+    # reconcile snapshots: insert-only
+    "SELECT printf('%s/%s', COUNT(*), MAX(s.id)) FROM account_snapshots s "
+    "JOIN accounts a ON a.id = s.account_id WHERE a.user_id = ?",
+    # recurring overrides: edited in place without a stamp, so their content
+    "SELECT group_concat(x, ';') FROM (SELECT printf('%s/%s/%s/%s/%s', o.id, o.state, "
+    "o.amount_override, o.date_override, o.promoted_to_txn_id) AS x "
+    "FROM recurring_rule_overrides o JOIN recurring_rules r ON r.id = o.rule_id "
+    "WHERE r.user_id = ? ORDER BY o.id)",
+    "SELECT printf('%s/%s/%s', launched_at, welcomed_at, last_seen_feed_at) "
+    "FROM starter_state WHERE user_id = ?",
+    # FX rates are shared by every user (no user_id, read whole); a refetch stamps fetched_at
+    "SELECT printf('%s/%s/%s/%s', COUNT(*), MAX(id), MAX(fetched_at), "
+    "SUM(CAST(strftime('%s', fetched_at) AS INTEGER))) FROM fx_rates",
+)
+_FINGERPRINT_SQL = "SELECT " + ", ".join("(" + part + ")" for part in _FINGERPRINT_PARTS)
+
+
+def source_fingerprint(conn: sqlite3.Connection, user_id: int) -> str:
+    """Digest of the caller's starter inputs, one statement; any write to them changes it.
+
+    Reads accounts, categories, entries, planned rows, recurring rules and overrides, budgets
+    and baselines, goals and allocations, milestones, check-ins, preferences, the starter
+    state, reconcile snapshots and FX rates.
+    """
+    params = (user_id,) * _FINGERPRINT_SQL.count("?")
+    row = conn.execute(_FINGERPRINT_SQL, params).fetchone()
+    text = "|".join("" if value is None else str(value) for value in tuple(row))
+    return hashlib.sha256(text.encode()).hexdigest()
