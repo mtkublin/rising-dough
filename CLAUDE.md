@@ -74,7 +74,7 @@ The pre-commit hooks are the local gate (`docs/reference/local-gate-and-ci.md`);
 
 ## Multi-agent work
 
-For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<n>` (issue number); conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits. In a no-stop goal run the skill's precedence rule outranks every other gate except the `prod` approval, `data/budget.sqlite` and a harness denial.
+For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<n>` (issue number); conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits. In a no-stop goal run the skill's precedence rule outranks every other gate except the `prod` approval, prod instance data and a harness denial.
 
 ## Design gate (MANDATORY)
 
@@ -104,7 +104,7 @@ Policy: `docs/reference/release-and-environments.md`.
 - Prod is released **only** by GitHub Actions from `main` (ci, build, drill, terraform apply prod with approval, smoke). Never run `terraform apply`/`destroy` against prod, and never build or push images for prod from a laptop or another branch.
 - Drill deploys go through the drill pipeline, `workflow_dispatch` only (no push/PR trigger): `mode=explore` (`ttl_minutes`, default 60). The drill gate runs once per release inside `release.yml`, not per PR; the required PR check is `pr-gate` ([ADR-0177](docs/adr/0177-ci-shape-release-drill-and-single-pr-gate.md), ADR-0099). Agent-driven local drill work only with explicit user go.
 - All drill workflows share the `drill` concurrency group (queued, not cancelled).
-- Allowed non-GitHub exceptions: bootstrap stack (`terraform/bootstrap`, ADR-0096), logged break-glass runbook, one-time prod DB seed (explicit in-session user go).
+- Allowed non-GitHub exceptions: bootstrap stack (`terraform/bootstrap`, ADR-0096), logged break-glass runbook, one-time prod DB seed (done; historical).
 - Enforcement is by credentials: prod-write keys live only in the GitHub `prod` environment (ADR-0100); keep none in `terraform/.env`.
 - GitHub environment, branch-policy and secret settings are checked repo-side by `tests/architecture/test_workflow_secrets.py` (declared in `ci_environments.toml`) and by the operator-run `scripts/check_github_settings.py` (G17b). Never widen an environment's branch policy or add a secret to an environment without a `ci_environments.toml` entry and an operator go.
 - Releases are one approved `terraform apply` that sets the image ref in instance metadata; the host agent converges ([ADR-0111](docs/adr/0111-terraform-declared-host-state.md)). There is no SSH deploy path; do not add one.
@@ -115,16 +115,22 @@ Policy: `docs/reference/release-and-environments.md`.
 - **Server binds to `127.0.0.1` only** in v1. No LAN or public exposure.
 - **No secrets committed.** `detect-secrets` is in the pre-commit stack.
 - **Timestamps are UTC in DB**, dates on transactions are naive `DATE`, display timezone defaults to `Europe/Warsaw`. See ADR-0007.
-- **`data/budget.sqlite` = prod. Hands off.** No agent writes, migrations, resets, seeds, or ad-hoc SQL against it without explicit in-session user confirmation. For any DB experiment use `just dev --db=<path>` with a scratch file (e.g. `/tmp/scratch.sqlite`) or `just dev-demo`. See the "Databases" section below.
+- **Prod data lives on the prod instance. Hands off.** The prod DB on the prod VM and its bucket backups change only through the release pipeline and the logged runbooks. `data/budget.sqlite` is the local dev DB. See the "Databases" section below.
 
 ## Databases
 
-### `data/budget.sqlite` is production — HANDS OFF (MANDATORY)
+### Prod data is on the prod instance — HANDS OFF (MANDATORY)
 
-`data/budget.sqlite` holds the only canonical user data. Treat it exactly like a production DB — the same way you would treat a live customer database at a job.
+The only canonical user data is the prod DB on the prod VM (`/data/budget.db`), replicated continuously to the prod bucket by Litestream (ADR-0034). Treat it like a live customer database ([ADR-0188](docs/adr/0188-local-db-is-a-dev-db.md)).
 
-- **No agent — human-driven or autonomous — may drop, truncate, migrate, reset, seed, re-import, schema-alter, or hand-edit `data/budget.sqlite` without explicit, in-session user confirmation.** This covers "harmless" fixes, "quick" cleanups, inserting test rows, column renames, ad-hoc SQL, and anything that opens the file in write mode. Ask first, every time. A prior approval does not carry over to a new task.
-- **Never target it from tests, reproductions, scratch work, or exploratory debugging.** If you need a DB to try something out, spin up a disposable one and point the app at it via `--db=<path>`:
+- **No agent — human-driven or autonomous — connects to, copies, restores, queries or edits the prod DB or its bucket backups** outside the release pipeline (GitHub Actions from `main`) and the logged runbooks (`docs/reference/runbooks/`), each with the operator go its runbook names. There is no SSH path; do not add one.
+- The no-stop precedence rule's data exception is this prod instance data.
+
+### `data/budget.sqlite` is the local dev DB
+
+- It is the default DB of `just dev`, `just migrate`, `just seed`, `just db-reset` and the CSV import script. Agents may migrate, reset or seed it without asking.
+- It may still hold a copy of real data from before the prod seed: never commit it, copy it off the laptop, or quote its rows in issues, PRs or artifacts.
+- **Experiments run on a scratch DB**, so a reset of the dev DB never loses anyone's work:
 
   ```sh
   just dev --db=/tmp/scratch.sqlite        # throwaway for ad-hoc work / repros
@@ -132,23 +138,23 @@ Policy: `docs/reference/release-and-environments.md`.
   just dev-demo                            # same, shorthand
   ```
 
-  The pytest suite already uses isolated temp DBs — do not bypass that by hard-coding `data/budget.sqlite` anywhere in test code, fixtures, or scripts.
-- Commands that default to the prod DB and are therefore **destructive-by-default**: `just db-reset`, `just migrate`, `just seed`, and the CSV import script. Never run them against the default path from inside a task unless the user has explicitly said "run it against prod" in the current session. When in doubt, pass `--db=<path>` to a scratch file.
-- The `--db=<path>` flag on `just dev` sets `BUDGET_DATABASE_URL=sqlite:///<path>`; app code is unchanged. Use it as the standard escape hatch for any DB experiment.
+- Tests never name a real DB file: the pytest suite uses isolated temp DBs and the G10 tripwire refuses `data/budget.sqlite`.
+- The `--db=<path>` flag on `just dev` sets `BUDGET_DATABASE_URL=sqlite:///<path>`; app code is unchanged.
 
 ### Files at a glance
 
-| File | Role | Policy | - |
+| File | Role | Policy |
 |------|------|--------|
-| `data/budget.sqlite` | **Prod** (local, canonical user data). Gitignored. | **Hands off.** See rule above. No writes without explicit user confirmation in the current session. | - |
-| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of prod for feature walkthroughs. Tracked in git. | Tracked in git. No recipe regenerates it (`build_demo_db.py` removed). Prod is untouched. | - |
-| `/tmp/*.sqlite` or any path via `--db=` | Scratch / testing. | Default target for any agent-driven DB experiment. Create, abuse, delete freely. | - |
+| prod VM `/data/budget.db` + bucket backups | **Prod** (canonical user data). | **Hands off.** Release pipeline and logged runbooks only. |
+| `data/budget.sqlite` | Local dev DB. Gitignored. | Agents may migrate, reset, seed. Never commit or copy off the laptop. |
+| `data/demo.sqlite` | Demo DB — anonymized, scaled copy of real data for feature walkthroughs. Tracked in git. | No recipe regenerates it (`build_demo_db.py` removed). |
+| `/tmp/*.sqlite` or any path via `--db=` | Scratch / testing. | Default target for any agent-driven DB experiment. Create, abuse, delete freely. |
 
 ## Handoff checklist (before marking a task done)
 
 1. **Docs** per the threshold table: the declared docs impact (ADR, requirements, reference) is in the PR; ADRs the change touches are re-read and still true.
 2. **Reuse check** done and reported (see "Reuse the owner of a concept").
-3. Code and tests committed with the hooks green (ADR-0120); no writes to `data/budget.sqlite`.
+3. Code and tests committed with the hooks green (ADR-0120).
 4. `just guards` green; allowlist counts only went down; no new suppression; fixes remove the cause, never satisfy a guard by syntax only.
 5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31); `just check-ui` passes and the `ui-reviewer` recorded `VERDICT: PASS` in that record (G33); new design names its `/designer` reference.
 6. Conventional commit naming the issue (`feat(#123): ...`; T-ids stay valid in history); the PR body says `Closes #n`. No per-item CHANGELOG line and no `tasks.md` mark for issue-tracked work: the CHANGELOG gets one line per release, the issue closes with the PR.

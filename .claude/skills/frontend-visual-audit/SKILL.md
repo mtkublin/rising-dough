@@ -188,7 +188,7 @@ Each item needs evidence (page text, DOM query, a forced response), not an opini
 4. **Money formatting by currency.** Amounts go through the `money` / `money_num(currency)` filters; check one non-PLN and one zero-decimal currency (JPY) on the scratch DB.
 5. **Rendered number equals the service value.** Read the number from the page text, call the service function on the same scratch DB, compare. Mismatch is blocking.
 6. **IDs and listeners.** No duplicate ids after a swap (re-run the diagnostic after the HTMX request). Every emitted `HX-Trigger` event has a listener, and every listener has an emitter.
-7. **Scratch data only.** Run against `--db=<scratch>` or `data/demo.sqlite`, never `data/budget.sqlite`.
+7. **Scratch data only.** Run against `--db=<scratch>` or `data/demo.sqlite`; never against prod instance data.
 
 ## Step 4 — Categorize findings
 
