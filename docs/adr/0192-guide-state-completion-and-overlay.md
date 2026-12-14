@@ -1,4 +1,4 @@
-# ADR-NNNN: Guide State, Step Completion Derived From User Data, and the On-Demand Overlay Client
+# ADR-0192: Guide State, Step Completion Derived From User Data, and the On-Demand Overlay Client
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`). The run marks it Accepted before the PR is ready, on the operator's pre-approval of 2026-12-11 ("Run accepts it"), if it matches the decisions in #225 and #321; a new alternative or a security-model change becomes an operator question instead.
 - **Date**: 2026-12-14
