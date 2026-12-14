@@ -451,3 +451,38 @@ def test_waiting_issue_cannot_move_to_todo_or_in_progress() -> None:
     expected = ["waiting issue: not due yet; due-dates.yml removes the flag when it is"]
     assert ci.transition_problems(BACKLOG, "ready", fields, "none") == expected
     assert ci.transition_problems("todo", "in-progress", fields, "none") == expected
+
+
+def _guide(fields_extra: dict[str, str], labels: list[str]) -> list[str]:
+    fields = good() | fields_extra
+    problems: list[str] = ci.dor_problems("Task", TITLE, fields, 7, labels)
+    return problems
+
+
+def test_guide_impact_not_needed_for_non_ui_issue() -> None:
+    assert _guide({}, ["area:ci"]) == []
+
+
+def test_guide_impact_missing_on_ui_area_or_templates() -> None:
+    assert _guide({}, ["area:ledger"]) == ["missing field: guide_impact"]
+    owned = {"owned_files": "src/budget_planner/web/templates/pages/x.html"}
+    assert _guide(owned, ["area:ci"]) == ["missing field: guide_impact"]
+    assert _guide({"guide_impact": "_No response_"}, ["area:plan"]) == [
+        "missing field: guide_impact"
+    ]
+
+
+def test_guide_impact_passes_and_rejects_bad_value() -> None:
+    assert _guide({"guide_impact": "tour-update"}, ["area:ledger"]) == []
+    assert _guide({"guide_impact": "none"}, ["area:ledger"]) == []
+    assert _guide({"guide_impact": "maybe"}, ["area:ledger"]) == [
+        "guide impact must be one of none, tour-update, new-tour, new-step: got maybe"
+    ]
+
+
+def test_new_tour_needs_guide_blocker_or_ac_naming_tour() -> None:
+    msg = "guide impact new-tour needs a `Blocked by` guide task or an AC naming the tour"
+    assert _guide({"guide_impact": "new-tour"}, ["area:ledger"]) == [msg]
+    assert _guide({"guide_impact": "new-tour", "links": "Blocked by #353"}, ["area:ledger"]) == []
+    ac = {"guide_impact": "new-tour", "acceptance_criteria": "- [ ] the ledger tour has 3 steps"}
+    assert _guide(ac, ["area:ledger"]) == []
