@@ -50,6 +50,7 @@ from playwright.sync_api import Error as PlaywrightError, sync_playwright
 ROOT: Final = Path(__file__).resolve().parents[2]
 KINDS: Final = ("base", "extension")
 THEMES: Final = ("light", "dark")
+SURFACES: Final = ("page", "tab", "view", "overlay")
 REQUIRED_KEYS: Final = ("name", "kind", "canvas", "spec", "delivered")
 BOARD_KEYS: Final = ("artboard", "page", "viewport", "theme")
 LAYOUT: Final = ("README.md", "index.html", "components.html", "pages")
@@ -109,6 +110,10 @@ class Board:
     # difference shows as differing pixels) and ``selector`` screenshots the page element.
     region: tuple[int, int, int, int] | None = None
     selector: str | None = None
+    # T-UG32 (G38): ``adds`` marks a board that draws a NEW page, tab, view or overlay; a
+    # ``tour-*`` artboard with ``tour_for = <page>`` is that surface's tour board.
+    adds: str | None = None
+    tour_for: str | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +164,22 @@ def _no_board_pages(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> f
     return frozenset(pages)
 
 
+def _tour_keys(
+    n: int, row: Mapping[str, Any], problems: list[str]
+) -> tuple[str | None, str | None]:
+    """The validated ``adds`` and ``tour_for`` of board row ``n`` (T-UG32)."""
+    adds, tour_for = row.get("adds"), row.get("tour_for")
+    if adds is not None and adds not in SURFACES:
+        problems.append(f"board {n}: adds must be one of {', '.join(SURFACES)}")
+        adds = None
+    if tour_for is not None and not (
+        isinstance(tour_for, str) and str(row["artboard"]).startswith("tour-")
+    ):
+        problems.append(f"board {n}: tour_for needs a tour-* artboard and a page")
+        tour_for = None
+    return adds, tour_for
+
+
 def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]:
     problems = [f"missing key {k}" for k in REQUIRED_KEYS if k not in data]
     kind = data.get("kind")
@@ -192,6 +213,7 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         if selector is not None and not (isinstance(selector, str) and selector):
             problems.append(f"board {i + 1}: selector must be a CSS selector")
             selector = None
+        adds, tour_for = _tour_keys(i + 1, row, problems)
         boards.append(
             Board(
                 str(row["artboard"]),
@@ -200,6 +222,8 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
                 str(row["theme"]),
                 region,
                 selector,
+                adds,
+                tour_for,
             )
         )
     if not boards:
@@ -442,6 +466,21 @@ def check_coverage(
     return _verdict("coverage", problems, f"{len(boards)} boards, light and dark per page")
 
 
+def check_tours(boards: Sequence[Board]) -> Finding:
+    """A board that ``adds`` a surface needs a light and a dark ``tour-*`` board."""
+    toured: dict[str, set[str]] = {}
+    for b in boards:
+        if b.tour_for:
+            toured.setdefault(b.tour_for, set()).add(b.theme)
+    problems: list[str] = []
+    added = sorted({b.page for b in boards if b.adds})
+    for page in added:
+        missing = [t for t in THEMES if t not in toured.get(page, set())]
+        if missing:
+            problems.append(f"{page}: adds a surface, no tour-* {' or '.join(missing)} board")
+    return _verdict("tours", problems, f"{len(added)} added surfaces with a tour board")
+
+
 def manifest_lines(files: Mapping[str, bytes]) -> str:
     return "".join(f"{hashlib.sha256(files[p]).hexdigest()}  ./{p}\n" for p in sorted(files))
 
@@ -532,6 +571,7 @@ def static_checks(pkg: Package, manifest: Manifest, recorded: str | None) -> lis
         check_links(texts, _exists_in(pkg), _allowed_in(pkg), manifest.links_to),
         check_reachable(texts),
         check_coverage(pkg.pages, manifest.boards, lambda p: p in pkg.files, manifest.no_board),
+        check_tours(manifest.boards),
     ]
     findings.extend(
         Finding("FAIL", "manifest", f"links_to {n}: no sibling package {n} next to the package")

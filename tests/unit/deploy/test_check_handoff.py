@@ -628,3 +628,60 @@ def test_crop_png_cuts_the_region_pixel_for_pixel(tmp_path: Path) -> None:
     assert check_handoff.png_size(inside) == (20, 20)
     assert VISUAL.compare(black, inside, ratio_limit=1.0, cluster_cap=10**6).ratio == 0.0
     assert VISUAL.compare(black, outside, ratio_limit=1.0, cluster_cap=10**6).ratio == 1.0
+
+
+def _tour_manifest(extra: str) -> Any:
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + extra))
+    assert problems == []
+    return manifest
+
+
+NEW_PAGE = """
+[[board]]
+artboard = "Newtab-light.dc.html"
+page = "pages/newtab.html"
+viewport = 1440
+theme = "light"
+adds = "tab"
+"""
+
+
+def test_an_added_surface_without_a_tour_board_fails() -> None:
+    manifest = _tour_manifest(NEW_PAGE)
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "FAIL tours: pages/newtab.html: adds a surface, no tour-* light or dark board"
+    )
+
+
+def test_an_added_surface_with_light_and_dark_tour_boards_passes() -> None:
+    tour = "".join(
+        f"""
+[[board]]
+artboard = "tour-newtab-{theme}.dc.html"
+page = "pages/steps/newtab-tour.html"
+viewport = 1440
+theme = "{theme}"
+tour_for = "pages/newtab.html"
+"""
+        for theme in ("light", "dark")
+    )
+    manifest = _tour_manifest(NEW_PAGE + tour)
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "PASS tours: 1 added surfaces with a tour board"
+    )
+
+
+def test_a_package_that_adds_nothing_passes_the_tour_rule() -> None:
+    manifest = _tour_manifest("")
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "PASS tours: 0 added surfaces with a tour board"
+    )
+
+
+def test_tour_keys_are_validated() -> None:
+    bad = NEW_PAGE.replace('adds = "tab"', 'adds = "widget"\ntour_for = "pages/x.html"')
+    _, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + bad))
+    assert problems == [
+        "board 3: adds must be one of page, tab, view, overlay",
+        "board 3: tour_for needs a tour-* artboard and a page",
+    ]

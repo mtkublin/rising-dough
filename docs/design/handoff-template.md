@@ -54,6 +54,7 @@ docs/design/<name>.sha256        written by --write-manifest (check `checksums`)
 
 - One HTML file per page or state. Light and dark come from tokens and the base theme switch (`<html data-theme>`, `prefers-color-scheme`, `?theme=` for review). No `.light.html` / `.dark.html` copies.
 - Every page has a light and a dark `[[board]]` row (`coverage`), and renders differently in dark than in light (`themes`).
+- A new page, tab, view or overlay ships with its tour board (guide ADR; G38, `tours`): the board row that draws it sets `adds = "page" | "tab" | "view" | "overlay"`, and a light and a dark board whose artboard is named `tour-*` and whose row sets `tour_for = "<that page>"` draws its tour step (pins and card lines). Boards without `adds` (existing packages, states, restyles) are not asked for one.
 
 ## 4. Tokens only (checks `colours`, `base-tokens`)
 
