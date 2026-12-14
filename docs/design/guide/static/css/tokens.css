@@ -1,0 +1,36 @@
+/*
+ * Guide · new tokens only (the base package's tokens.css has every other one).
+ * Light in :root, dark in both dark selectors, like the base file.
+ * Values: canvas "Rising Dough · Guide", boards Ref-components (ring, gap, card width) and
+ * guide-spot-ledger (spotlight dim: dark 80 %, light 70 %; hole outline; veil).
+ */
+
+:root {
+  /* the ring on the control a step names; 3:1 on white, panel and the apricot hero */
+  --ring: #c9400c;
+
+  /* the surface under a ringed control: ground by default, panel in the tab bar (guide.css) */
+  --gap-c: var(--color-ground);
+
+  /* card width from 768 px up; the finish summary card is 440 px (guide.css) */
+  --guide-card-w: 380px;
+
+  /* spotlight over tour steps: ground colour at this opacity, no blur */
+  --guide-dim: 0.7;
+  --guide-hole: var(--color-annotation);
+  --guide-veil: 0.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ring: #d7ff5c;
+    --guide-dim: 0.8;
+    --guide-hole: #4a4a43;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ring: #d7ff5c;
+  --guide-dim: 0.8;
+  --guide-hole: #4a4a43;
+}
