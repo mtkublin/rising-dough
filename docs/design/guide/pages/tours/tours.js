@@ -4,6 +4,7 @@
  * - input[type=radio] in a candidate list: marks the picked row (data-picked).
  * - [data-tours-remove="<selector>"]: removes the closest matching row (restore, remove a passkey, sign out a session).
  * - [data-tours-toggle="<selector>"]: shows or hides the menu it names (the ⋮ row menu and the ? menu).
+ * - [data-tours-go="<url>"]: a dialog's action button (add, link, send) goes to the page that follows it.
  * - [data-tours-reset]: "reset tours" clears the seen count in the same box.
  * The card's got it and close, and the notice's not now, are guide.js ([data-guide-dismiss]).
  */
@@ -24,6 +25,11 @@
       const label = cand.closest('label');
       document.querySelectorAll('label[data-picked]').forEach((l) => l.removeAttribute('data-picked'));
       if (label) label.setAttribute('data-picked', '');
+      return;
+    }
+    const go = event.target.closest('[data-tours-go]');
+    if (go) {
+      window.location.assign(go.dataset.toursGo);
       return;
     }
     const remove = event.target.closest('[data-tours-remove]');

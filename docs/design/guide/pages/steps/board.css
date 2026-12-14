@@ -288,3 +288,12 @@
   :root:not([data-theme="light"]) .b-cat[data-color], :root:not([data-theme="light"]) .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
 }
 :root[data-theme="dark"] .b-cat[data-color], :root[data-theme="dark"] .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
+/* the tours canvas's phone rules for the re-offer notice (its last child, the pin, is flexed too: the pin's number sits at its end, as drawn) */
+@media (max-width: 767px) {
+  .b-root .g-notice__text > span:last-child { padding-top: 4px; }
+  .b-root .g-notice > span:last-child { display: flex; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 767px) { .b-root .g-card:not(.g-card--static) { inset-block-end: 72px; } }
+.b-root input::placeholder { color: revert; }
+.b-root button.b-btn--primary { font-size: 14px; font-weight: 500; }
+.b-root button.b-btn--sm.b-btn--primary { font-size: 13px; }
