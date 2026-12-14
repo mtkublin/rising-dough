@@ -1,6 +1,6 @@
 # Guide — handoff spec
 
-- Canvas: https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb (`Rising Dough · Guide`: Ref-components, Ref-copy, Ref-motion, Ref-contract; 70 distinct boards, 270 artboards; read only). Changes and additions: https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3 (see § Changes)
+- Canvas: https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb (`Rising Dough · Guide`: Ref-components, Ref-copy, Ref-motion, Ref-contract; 69 distinct boards, 270 artboards; read only). Changes and additions: https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3 (see § Changes)
 - Design doc (backend contract): https://claude.ai/artifact/7msG3EpswrGErUj7k9LBBC (read only). Levi and Meet Levi: https://claude.ai/artifact/8Rco6ZmtZy9zgYZ53JAQrg (unchanged, owned by #163)
 - Design system: Rising Dough — Sourdough (docs/design/system/)
 - Package: docs/design/guide/ (kind: extension, base: rising-dough-frontend), built by #324..#329 (T-UG04a..f)
@@ -13,7 +13,7 @@ The guide walks a user through setting up the app with their own money in 12 ste
 
 | Piece | Class / attribute | Notes |
 |---|---|---|
-| Card | `g-card`, `g-card--left` | Fixed in the bottom-right corner, `--guide-card-w` 380 px (440 px for the finish summary). Top line `n/12 · chapter`, title, body, tasks (tick, optional marker), actions, optional fed line. Phone: bottom sheet. With a dialog open on wide viewports (breakpoint as Ref-motion) it slides left (`g-card--left`); below that a pill takes its place. |
+| Card | `g-card`, `g-card--left` | Fixed in the bottom-right corner, `--guide-card-w` 380 px (440 px for the finish summary). Top line `n/12 · chapter`, title, body, tasks (tick, optional marker), actions, optional fed line. Phone: bottom sheet. With a dialog open on wide viewports (1200 px and up, Ref-motion) it slides left (`g-card--left`); below 1200 px a pill takes its place. |
 | Ring | `g-spot`, `g-spot--filled` | Outline on a control, filled on a primary button. Colour `--ring`. Added to the control named by the step's `data-guide-target`. |
 | Pins | `g-pin`, `g-pinned`, `g-pins` | Numbers 1..n on explained elements; the card lists the same numbers. The rest of the page dims (spotlight) and pinned items stay lit. |
 | Pill | `g-pill` | Collapsed card: `guide · n of 12`, restores the card. |
@@ -88,7 +88,7 @@ Rule for every row: the builder renders the dark and light artboard at each draw
 | E variants | guide-variant-already-done | `pages/states/guide-variant-already-done` | |
 | E variants | guide-variant-tablet-1024, -tablet-dialog, -tablet-768, -tablet-768-dialog | `pages/states/guide-variant-tablet-*` | 1024 and 768 |
 
-The rows name 68 of the canvas's 70 distinct boards; the issue bodies #324..#348 do not name the other two (an `unavailable` state is expected, see below). The builder lists the canvas page index in the package README and adds the missing two to this table as a spec amendment, never silently.
+The rows name 68 of the canvas's 69 distinct boards (read off `canvas.json` by #324; the earlier count of 70 was one too many). The one unnamed board is `Main` (`Guide · scenario`, 1440 x 3700, a scenario document, no screen): it has no package page and is deviation 4 in the package README. The package README lists the canvas page index.
 
 ### Changes canvas (Rising Dough · Guide page tours and changes)
 
@@ -126,10 +126,17 @@ From Ref-motion; the builder transcribes the table into `MOTION-SPEC.md`:
 
 | Element | Motion | Reduced motion |
 |---|---|---|
-| Spotlight fade | opacity only, no blur; duration as Ref-motion (#324 reads it off the canvas) | instant |
+| Spotlight fade | opacity only, no blur; 160 ms ease-out (boards `guide-spot-*`, `Main` § Spotlight; Ref-motion has no row for it) | instant |
 | Ring scroll to target | smooth scroll, `block: center` | instant |
-| Card slide left with a dialog (breakpoint and duration as Ref-motion; #324 reads them off the canvas) | transform | instant |
-| Card, pill, pins enter and leave | as Ref-motion | instant |
+| Card slide left with a dialog, 1200 px and up | transform, `translateX` to the left edge, 250 ms ease-in-out (Ref-motion) | jump |
+| Card and pill with a dialog, below 1200 px | opacity and transform: the card fades and drops 8 px, the pill fades in, 200 ms (Ref-motion) | instant |
+| Card enters | opacity and transform, 0 → 1 and `translateY(8px)` → 0, 200 ms ease-out | instant |
+| Next step (card content) | opacity 1 → 0 → 1, content swapped at 0, 120 ms + 120 ms | instant swap |
+| Ring appears | opacity and `scale(1.06)` → 1, once, 400 ms ease-out | opacity only, 0 ms |
+| Ring moves on | old ring fades out, new one fades in, never travels, 150 ms each | instant |
+| Task ticked | `.g-task__mark` opacity, ○ fades to ✓, 150 ms | instant |
+| Fed line | the starter's fed reaction (`rd-starter.is-fed`) on the card line and the header badge, 700 ms | none |
+| Today notice | opacity 0 → 1, 200 ms | instant |
 
 Finish has no celebration motion. Where this spec gives no figure, the Ref-motion board is the source.
 
@@ -140,9 +147,11 @@ New tokens (package `static/css/tokens.css`, nothing else; no base token redefin
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--ring` | `#c9400c` | `#d7ff5c` | ring and pin accent |
-| `--gap-c` | as Ref-components | same | gap between card and viewport edge / ringed control |
+| `--gap-c` | `--ground` by default, `--panel` in the phone tab bar | same | the 3 px gap inside a ring on a filled control (Ref-components) |
 | `--guide-card-w` | `380px` (`440px` finish summary) | same | card width |
-| spotlight dim | as Ref-motion / Ref-components | same | fade over `--ground`; #324 reads it off the canvas |
+| `--guide-dim` (spotlight dim) | `0.7` | `0.8` | opacity of the `--ground` colour laid over the page on tour steps; no blur (boards `Main` § Spotlight and `guide-spot-ledger`) |
+| `--guide-hole` | `--rule-strong` (`--color-annotation`) | `#4a4a43` | 1 px outline of a lit slot; 2 px `--ring` on the hovered one (`guide-spot-ledger`, `guide-spot-ledger-hover`) |
+| `--guide-veil` | `.45` | same | the other slots while one is hovered or focused (`guide-spot-ledger-hover`) |
 
 ## Data the app must provide
 

@@ -1,0 +1,336 @@
+name = "guide"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb"
+spec = "docs/design/specs/guide.md"
+delivered = "2026-12-14"
+
+[[board]]
+artboard = "Ref-components.dc.html"
+page = "components.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Ref-components.light.dc.html"
+page = "components.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-flow.dc.html"
+page = "pages/entry/guide-welcome-flow.html"
+viewport = 1600
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-flow.light.dc.html"
+page = "pages/entry/guide-welcome-flow.html"
+viewport = 1600
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.p390.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.p390.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.p320.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.p320.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.p390.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.p390.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.p320.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.p320.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-plain.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-plain.light.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-plain.p390.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-plain.p390.light.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.light.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.p390.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.p390.light.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-guide-later.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-later.light.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-guide-later.p390.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-later.p390.light.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-guide-paused.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-paused.light.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-guide-paused.p390.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-paused.p390.light.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-guide.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-guide.light.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-guide.p390.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-guide.p390.light.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "help-guide-entry.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "help-guide-entry.light.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "help-guide-entry.p390.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "help-guide-entry.p390.light.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-stop-confirm.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-stop-confirm.light.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-stop-confirm.p390.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-stop-confirm.p390.light.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 390
+theme = "light"
+
+# Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
+
+[[deviation]]
+id = 1
+page = "pages/entry/guide-meet-levi.html"
+reason = "Levi art is a labelled placeholder (g-levi): the links check forbids a link into the goals-starter package and the brief forbids a copy. The app uses the shipped rd-starter art."
+
+[[deviation]]
+id = 1
+page = "pages/entry/guide-meet-levi-rollout.html"
+reason = "Levi art placeholder, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/entry/guide-welcome.html"
+reason = "Levi art placeholder, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/entry/today-guide-later.html"
+reason = "Levi art placeholder in the notice and the header badge, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/entry/today-guide-paused.html"
+reason = "Levi art placeholder in the notice and the header badge, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "components.html"
+reason = "Levi art placeholder in the fed lines, the pill and the notice, see deviation 1."
+
+[[deviation]]
+id = 2
+page = "pages/entry/guide-meet-levi.html"
+reason = "The overlay uses the base scrim (--color-scrim); the board mixes its own backdrop colour at 80 % over the page dimmed to 35 %. The guide adds no backdrop token."
+
+[[deviation]]
+id = 2
+page = "pages/entry/guide-welcome.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/entry/guide-welcome-plain.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/entry/guide-meet-levi-rollout.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-stop-confirm.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 3
+page = "pages/entry/help-guide-entry.html"
+reason = "The spec maps help-guide-entry to pages/entry/help-menu-guide (the tours canvas board, header menu, #328). This slice draws the base canvas board it names, the shortcuts sheet with the guide rows, as its own page."
+
+[[deviation]]
+id = 4
+reason = "Board Main (Guide · scenario, 1440 x 3700) is a scenario document, not a screen: no page draws it. Its steps table and Levi notes are in docs/design/specs/guide.md; the copy is COPY-DECK.md (#329)."
