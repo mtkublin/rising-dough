@@ -52,9 +52,9 @@ While the card is shown, `/starter/badge` (`badge_response` in `web/starter_view
 
 ### 7. The overlay client
 
-- Two ES modules: `guide.js` (card, ring, pill) and `guide-spotlight.js` (fade, cut-outs), same-origin static files. They load on demand: `base.html` emits their `<script type="module" src defer>` only on a response that shows a guide step or a page tour, never as a global script.
+- Two ES modules: `guide.js` (card, ring, pill) and `guide-spotlight.js` (fade, cut-outs), same-origin static files. They are not loaded from `base.html`: `rd/js/lazy.js` (3.8.1, #697) loads them when a guide step or page tour is first shown (on idle after load or on first use), never as a global script.
 - Event delegation on `data-guide-*` hooks (HTMX-swapped content needs no rebinding); positions set through CSSOM (`element.style.setProperty`), no inline `style` attribute in markup; no `hx-on`, no inline script, no `eval`.
-- Budget: guide JS is at most 8 kB gzip (`gzip -9`, both modules together), checked in bytes by a size guard. It sits outside the base-loaded 40 kB budget (§10.2, owned by #697) because it loads only while the guide is shown. ADR-0027 Lighthouse budgets are unchanged.
+- Budget: guide JS is at most 8 kB gzip (`gzip -9`, both modules together), checked in bytes by a size guard. It sits outside the base-loaded 40 kB budget (§10.2, owned by #697) because `lazy.js` loads it only when the guide is first shown. ADR-0027 Lighthouse budgets are unchanged.
 
 ### 8. CSP impact (ADR-0113)
 
