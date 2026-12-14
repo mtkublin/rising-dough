@@ -106,6 +106,51 @@ class GuideState:
     chapter_end: bool = False  # transient, not persisted: a chapter run just ended
 
 
+@dataclass(frozen=True)
+class GuideFacts:
+    """Counts and flags over one user's data (ADR-0192 decision 2), built by `guide_facts`."""
+
+    accounts: int = 0  # active accounts
+    own_categories: int = 0  # live, non-system categories
+    active_recurring_income: int = 0  # active income recurring rules
+    income_anchor_set: bool = False
+    budget_this_period: int = 0  # saved category budgets
+    actual_entries: int = 0  # entries other than reconciliations (planned rows excluded)
+    planned_entries: int = 0
+    recurring_expenses: int = 0  # active expense recurring rules
+    goals: int = 0  # live goals
+
+
+# The `GuideFacts` count each data-derived step needs to be at least 1.
+_RULE_FACTS: Final[tuple[tuple[str, str], ...]] = (
+    ("account", "accounts"),
+    ("categories", "own_categories"),
+    ("salary", "active_recurring_income"),
+    ("budget", "budget_this_period"),
+    ("entry", "actual_entries"),
+    ("planned", "planned_entries"),
+    ("recurring", "recurring_expenses"),
+    ("goal", "goals"),
+)
+
+
+def is_done(step: str, facts: GuideFacts) -> bool:
+    """Whether the user's data satisfies the step's rule (tour and explicit steps never do).
+
+    A salary rule ticks the step whether or not the income anchor is set (UG3).
+    """
+    _catalogue_step(step)
+    for key, fact in _RULE_FACTS:
+        if key == step:
+            return int(getattr(facts, fact)) >= 1
+    return False
+
+
+def derived_done_steps(facts: GuideFacts) -> tuple[str, ...]:
+    """Every step whose rule holds, in catalogue order."""
+    return tuple(k for k in STEP_KEYS if is_done(k, facts))
+
+
 def _catalogue_step(key: str) -> Step:
     for step in STEPS:
         if step.key == key:

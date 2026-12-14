@@ -235,3 +235,64 @@ def test_reoffer_due_for_finished_older_version() -> None:
 )
 def test_reoffer_not_due_unless_finished(status: guide.GuideStatus) -> None:
     assert guide.reoffer_due(GuideState(status=status, version=1), 2) is False
+
+
+def _facts(**kw: int | bool) -> guide.GuideFacts:
+    return guide.GuideFacts(**kw)  # type: ignore[arg-type]  # kwargs are GuideFacts fields in each case
+
+
+@pytest.mark.parametrize(
+    ("step", "off", "on"),
+    [
+        ("account", {"accounts": 0}, {"accounts": 1}),
+        ("categories", {"own_categories": 0}, {"own_categories": 1}),
+        ("salary", {"active_recurring_income": 0}, {"active_recurring_income": 1}),
+        ("budget", {"budget_this_period": 0}, {"budget_this_period": 1}),
+        ("entry", {"actual_entries": 0, "planned_entries": 2}, {"actual_entries": 1}),
+        ("planned", {"planned_entries": 0, "actual_entries": 2}, {"planned_entries": 1}),
+        ("recurring", {"recurring_expenses": 0}, {"recurring_expenses": 1}),
+        ("goal", {"goals": 0}, {"goals": 1}),
+    ],
+)
+def test_is_done_table(step: str, off: dict[str, int], on: dict[str, int]) -> None:
+    assert guide.is_done(step, _facts(**off)) is False
+    assert guide.is_done(step, _facts(**on)) is True
+
+
+def test_salary_ticks_whether_or_not_the_anchor_is_set() -> None:
+    for anchored in (False, True):
+        facts = _facts(active_recurring_income=1, income_anchor_set=anchored)
+        assert guide.is_done("salary", facts) is True
+    assert guide.is_done("salary", _facts(income_anchor_set=True)) is False
+
+
+def test_no_data_trace_steps_are_never_derived() -> None:
+    everything = _facts(
+        accounts=3,
+        own_categories=3,
+        active_recurring_income=3,
+        income_anchor_set=True,
+        budget_this_period=3,
+        actual_entries=3,
+        planned_entries=3,
+        recurring_expenses=3,
+        goals=3,
+    )
+    for key in ("make_it_yours", "accounts_tour", "ripple", "today"):
+        assert guide.is_done(key, everything) is False
+    assert guide.derived_done_steps(everything) == (
+        "account",
+        "categories",
+        "salary",
+        "budget",
+        "entry",
+        "planned",
+        "recurring",
+        "goal",
+    )
+    assert guide.derived_done_steps(_facts()) == ()
+
+
+def test_is_done_rejects_unknown_step() -> None:
+    with pytest.raises(ValueError, match="unknown guide step"):
+        guide.is_done("nope", _facts())
