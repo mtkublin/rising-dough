@@ -579,12 +579,22 @@ def _page_url(root: Path, page: str, theme: str) -> str:
     return (root / page).resolve().as_uri() + f"?theme={theme}"
 
 
+def _render_roots(pkg: Package) -> list[str]:
+    # Request URL prefixes the render check accepts: the package, its base, and each declared
+    # sibling's static/ only (never its pages). Each carries a trailing "/" so a sibling named
+    # "static-old" cannot match "static".
+    roots = (
+        [pkg.root]
+        + ([pkg.base_root] if pkg.base_root else [])
+        + [s / "static" for s in pkg.links_to]
+    )
+    return [r.resolve().as_uri() + "/" for r in roots]
+
+
 def render_checks(
     pkg: Package, manifest: Manifest, refs: Path | None, canvas: Path | None = None
 ) -> list[Finding]:
-    allowed = [pkg.root.resolve().as_uri()] + (
-        [pkg.base_root.resolve().as_uri()] if pkg.base_root else []
-    )
+    allowed = _render_roots(pkg)
     viewports: dict[str, set[int]] = {}
     for b in manifest.boards:
         viewports.setdefault(b.page, set()).add(b.viewport)
