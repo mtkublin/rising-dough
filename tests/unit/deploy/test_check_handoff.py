@@ -330,6 +330,48 @@ def test_link_outside_the_package_and_its_base_fails(tmp_path: Path) -> None:
     assert _links_finding(tmp_path, "../../base-pkg/handoff.toml").startswith("FAIL links")
 
 
+def _sibling_finding(tmp_path: Path, target: str, *, declared: bool) -> str:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["art"]\n\n[[board]]', 1)
+    overrides = {"pages/goals.html": _page_linking(target)}
+    if declared:
+        overrides["handoff.toml"] = manifest
+    pkg = make_package(tmp_path, **overrides)
+    art = tmp_path / "art"
+    (art / "static" / "img").mkdir(parents=True)
+    (art / "static" / "img" / "levi.svg").write_text("<svg/>")
+    (art / "pages").mkdir()
+    (art / "pages" / "levi.html").write_text("<html></html>")
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    return next(line for line in found if line.split(":")[0].endswith(" links"))
+
+
+def test_declared_sibling_static_link_passes(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/static/img/levi.svg", declared=True).startswith(
+        "PASS links"
+    )
+
+
+def test_undeclared_sibling_link_fails_with_the_current_message(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/static/img/levi.svg", declared=False) == (
+        "FAIL links: pages/goals.html -> ../../art/static/img/levi.svg: "
+        "outside the package and its base"
+    )
+
+
+def test_declared_sibling_pages_link_still_fails_and_names_the_sibling(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/pages/levi.html", declared=True) == (
+        "FAIL links: pages/goals.html -> ../../art/pages/levi.html: outside the package and its "
+        "base (declared siblings: art, static/ only)"
+    )
+
+
+def test_declared_sibling_that_does_not_exist_is_a_manifest_failure(tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["ghost"]\n\n[[board]]', 1)
+    pkg = make_package(tmp_path, **{"handoff.toml": manifest})
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    assert "FAIL manifest: links_to ghost: no sibling package ghost next to the package" in found
+
+
 def test_every_page_is_reachable_from_index() -> None:
     texts = {
         "index.html": '<a href="pages/a.html">a</a>',
