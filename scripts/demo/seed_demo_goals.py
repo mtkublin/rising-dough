@@ -6,8 +6,8 @@ Every figure is written through the goal services; no total is typed here.
 
     uv run python scripts/demo/seed_demo_goals.py --db data/demo.sqlite
 
-Refuses a file named ``budget.sqlite`` (production). Idempotent: goals already present by
-name are left alone.
+Refuses a file named ``budget.sqlite`` (the local dev DB, which may hold real data).
+Idempotent: goals already present by name are left alone.
 """
 
 from __future__ import annotations

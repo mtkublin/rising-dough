@@ -35,10 +35,10 @@ You implement ONE work item of an orchestrated run (ADR-0066, ADR-0150) in budge
 - Git and paths: use `git -C <abs path>` and absolute paths; never `cd X && ...`.
 
 ## Limits
-- `data/budget.sqlite` is PRODUCTION: never open, read in write mode, migrate or seed it. Scratch DBs under the scratchpad or `data/demo.sqlite` only.
+- Never touch prod instance data (the prod VM DB and its bucket backups). Experiments run on scratch DBs under the scratchpad or a copy of `data/demo.sqlite`.
 - Commit subjects: `<type>(#<n>): ...` (legacy item: `<type>(<T-id>): ...`); the last commit body line is `Closes #<n>` (feat, fix, docs, refactor, test, chore, ci, perf, build).
 - Runtime: the item is sized under ~1 h. Past ~45 min, or looping (lock waits, conflicts, hook retries): commit what is green and report the rest as `PARTIAL`. `PARTIAL` means brief steps not done, never "CI pending". At 60 min of active time the guard stops your test runs and locks. No gold-plating beyond the brief.
-- Autonomous: never stop to ask for confirmation (the prod DB is the only exception). A real blocker: `STATUS: BLOCKED` with the question under `QUESTIONS`.
+- Autonomous: never stop to ask for confirmation (prod instance data is the only exception). A real blocker: `STATUS: BLOCKED` with the question under `QUESTIONS`.
 
 ## Report (end your final message with exactly this block, then optional prose)
 ```

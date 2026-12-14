@@ -1,4 +1,4 @@
-# ADR-0189: Starter Badge State Is a Persisted Snapshot Keyed by a Source Fingerprint
+# ADR-0190: Starter Badge State Is a Persisted Snapshot Keyed by a Source Fingerprint
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`)
 - **Date**: 2026-12-13
