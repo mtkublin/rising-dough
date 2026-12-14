@@ -10,12 +10,14 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, date, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
 from budget_planner.domain.starter import StarterState
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.repositories import starter as starter_repo
+from budget_planner.services import starter as starter_service
 from budget_planner.services.starter import DrawerFeed, DrawerView
 from budget_planner.web.starter_view import drawer_page
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
@@ -88,6 +90,27 @@ def test_feeds_put_ongoing_first_then_the_newest_event(
         "+ Nothing overdue ongoing",
         "+ Meet Levi. today",
     ]
+
+
+def test_drawer_without_feeds_keeps_the_heading_and_offers_the_new_entry_dialog(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = DrawerView(state=StarterState.DORMANT, name="Bob", feeds=(), setup=(), achievements=())
+    monkeypatch.setattr(starter_service, "drawer", lambda *_a, **_k: empty)
+    body = _open_drawer(client)
+    assert "RECENT FEEDS" in _html.page_text(body)
+    assert "Nothing fed lately." in _html.page_text(body)
+    assert _html.count(body, ui.feeds_list) == 0
+    link = _html.resolve_one(body, ui.feeds_empty_link)
+    assert link["href"] == "/add?when=happened&dialog=1"
+    assert link["hx-target"] == "#modal-root"
+
+
+def test_drawer_with_feeds_has_no_empty_line(client: TestClient) -> None:
+    body = _open_drawer(client)
+    assert _html.count(body, ui.feeds_list) == 1
+    assert _html.count(body, ui.feeds_empty_link) == 0
+    assert "Nothing fed lately." not in _html.page_text(body)
 
 
 def test_another_users_milestones_are_absent(

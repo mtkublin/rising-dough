@@ -32,14 +32,25 @@
     </div>
     <div class="rd-stack">
       <span class="rd-caption">RECENT FEEDS</span>
-      <ul class="rd-feeds" aria-label="Recent feeds">
-        {% for feed in page.feeds %}
-          <li class="rd-feed">
-            <span><span class="rd-feed__plus" aria-hidden="true">+</span>{{ feed.text }}</span>
-            <span class="rd-feed__when">{{ feed.when }}</span>
-          </li>
-        {% endfor %}
-      </ul>
+      {% if page.feeds %}
+        <ul class="rd-feeds" aria-label="Recent feeds">
+          {% for feed in page.feeds %}
+            <li class="rd-feed">
+              <span><span class="rd-feed__plus" aria-hidden="true">+</span>{{ feed.text }}</span>
+              <span class="rd-feed__when">{{ feed.when }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="rd-feeds__empty">
+          Nothing fed lately.
+          <a class="rd-link"
+             href="/add?when=happened&dialog=1"
+             hx-get="/add?when=happened&dialog=1"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">log something →</a>
+        </p>
+      {% endif %}
     </div>
     {% for caption, lines, label in (
       (page.setup_caption, page.setup, "Getting set up"),

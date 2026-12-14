@@ -106,6 +106,26 @@
 .rd-starter .rd-starter__trails .rd-starter__trail:nth-child(2) { --d: 1.1s; }
 .rd-starter .rd-starter__trails .rd-starter__trail:nth-child(3) { --d: 1.65s; }
 .rd-starter .rd-starter__trails .rd-starter__trail:nth-child(4) { --d: 2.2s; }
+
+/* wake-up, step 1 (MOTION-SPEC): the lid cells of the outgoing dormant art blink out left to right over 500 ms, before the swap */
+@keyframes rd-starter-lid-out { from { opacity: 1; } to { opacity: 0; } }
+
+.rd-starter--lid-out .rd-starter__lid path { animation: rd-starter-lid-out 140ms linear both; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(2) { animation-delay: 45ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(3) { animation-delay: 90ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(4) { animation-delay: 135ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(5) { animation-delay: 180ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(6) { animation-delay: 225ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(7) { animation-delay: 270ms; }
+
+.rd-starter--lid-out .rd-starter__lid path:nth-child(8) { animation-delay: 315ms; }
+
 .rd-starter[data-state="dormant"] { --edge: 7s; --sheen: 7s; --sheen-kf: rd-starter-soft; --sleep: 5s; --sleep-step: .4s; }
 .rd-starter[data-state="sleepy"] { --edge: 6s; --sheen: 6s; --sheen-kf: rd-starter-soft; --rise: 3.6s; --rise-step: .16s; --sleep: 4s; --sleep-step: .32s; }
 .rd-starter[data-state="bubbly"] { --edge: 4.8s; --sheen: 4.8s; --sheen-kf: rd-starter-rise; --blink: 6s; --rise: 3.2s; --rise-step: .14s; }
@@ -128,13 +148,11 @@
 /* the card's fed and waking flashes: equal specificity to the idle sheen rule above, so they sit after it */
 .rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
 .rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
-.rd-starter__swap { transition: opacity 300ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .rd-starter * { animation: none !important; }
   .rd-starter .rd-starter__fringe path, .rd-starter .rd-starter__sheen path, .rd-starter .rd-starter__fold path, .rd-starter .rd-starter__blink, .rd-starter .rd-starter__trail rect, .rd-starter .rd-starter__pops rect, .rd-starter .rd-starter__sleep-bubble .rd-starter__sb { opacity: 0 !important; }
   .rd-starter .rd-starter__erode path, .rd-starter .rd-starter__lid path { opacity: 1 !important; }
-  .rd-starter__swap { transition-duration: 0s; }
 }
 
 /* Today: the Levi card (T-GS17; handoff starter.css 74-79, 127-129), tokens only */
@@ -164,8 +182,13 @@
 
 @media (width < 48rem) {
   .rd-today-summary { padding: var(--space-6) var(--space-4); }
-  .rd-levi { flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
-  .rd-levi__text { flex: 1 1 200px; min-width: 0; }
-  .rd-levi__check .rd-btn { white-space: normal; height: auto; min-height: var(--size-control); padding: var(--space-2-5) var(--space-4-5); text-align: left; }
+  .rd-levi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-4); }
+  .rd-levi__text { display: contents; }
+  .rd-levi > .rd-starter { grid-row: 1 / span 2; }
+  .rd-levi__head { grid-column: 2; }
+  .rd-levi__text > .rd-body { grid-column: 2; }
+  .rd-levi__check { grid-column: 1 / -1; padding-top: var(--space-2); }
+  .rd-levi__check .rd-btn:not(.rd-btn--link) { white-space: nowrap; height: var(--size-control); padding-inline: var(--space-4-5); }
+  .rd-levi__check .rd-btn--link { white-space: nowrap; height: var(--size-control); padding-inline: var(--space-4-5); }
 }
 }

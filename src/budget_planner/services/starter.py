@@ -15,7 +15,7 @@ that window, whether or not the starter is shown.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Protocol
@@ -23,38 +23,35 @@ from zoneinfo import ZoneInfo
 
 from budget_planner.clock import HasDisplayTimezone
 from budget_planner.domain import starter_events as events, starter_tuning as t
-from budget_planner.domain.enums import Direction
+from budget_planner.domain.accounts import Account
 from budget_planner.domain.errors import NotFoundError, ValidationError
-from budget_planner.domain.periods import PeriodWindow, window_label_month
+from budget_planner.domain.periods import PeriodWindow
 from budget_planner.domain.starter import (
     FeedEvent,
     FeedKind,
     StarterState,
+    StarterView,
     StateSignals,
     starter_view,
 )
 from budget_planner.domain.starter_types import Milestone, StarterStateRow
-from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.repositories import (
     accounts as accounts_repo,
-    budget_baselines as baselines_repo,
     goals as goals_repo,
     starter as starter_repo,
-    transactions as transactions_repo,
 )
 from budget_planner.repositories._shared import transaction as db_transaction
 from budget_planner.services import (
     account_reconcile,
     accounts as accounts_svc,
-    aggregates,
     balance as balance_svc,
     budget as budget_svc,
-    categories as categories_svc,
     fortune as fortune_svc,
     fx as fx_svc,
     pay_periods,
     preferences as preferences_svc,
     recurring as recurring_svc,
+    starter_budget,
 )
 from budget_planner.services.recurring_formula import DATES_ONLY
 
@@ -125,25 +122,6 @@ def _allocation_events(
     return events.saving_week_events(entries)
 
 
-def _month_caps(
-    ctx: _Ctx, year: int, month: int, spent: dict[int, int]
-) -> list[events.CategoryCap]:
-    caps = []
-    for cat in categories_svc.budgeted_expense_categories(
-        ctx.conn, ctx.user_id, year, month, display_timezone=ctx.display_timezone
-    ):
-        baseline = baselines_repo.get(ctx.conn, ctx.user_id, year, month, cat.id)
-        caps.append(
-            events.CategoryCap(
-                final_minor=budget_svc.resolve_budget(ctx.conn, ctx.user_id, cat.id, year, month)
-                or 0,
-                baseline_minor=baseline.amount if baseline is not None else None,
-                spent_minor=spent.get(cat.id, 0),
-            )
-        )
-    return caps
-
-
 def _budget_events(
     ctx: _Ctx, first_budget: datetime, covered: frozenset[date]
 ) -> tuple[FeedEvent, ...]:
@@ -160,37 +138,17 @@ def _budget_events(
         base_currency=ctx.base_currency,
         skip_unconvertible=True,
     )
-    out: list[FeedEvent] = []
     since = _local_day(first_budget, ctx.display_timezone)
-    for window in pay_periods.closed_pay_periods(
+    windows = pay_periods.closed_pay_periods(
         ctx.conn, ctx.user_id, ctx.today, since, limit=_MAX_BUDGET_PERIODS
-    ):
-        event = _window_budget_event(ctx, window, to_base, covered)
-        if event is not None:
-            out.append(event)
-    return tuple(out)
-
-
-def _window_budget_event(
-    ctx: _Ctx, window: PeriodWindow, to_base: Callable[[Transaction], int], covered: frozenset[date]
-) -> FeedEvent | None:
-    """The within-budget event of one closed period, ``None`` when not met (S1.4)."""
-    year, month = window_label_month(window)
-    txns = transactions_repo.list_filtered(
-        ctx.conn,
-        ctx.user_id,
-        TransactionFilter(
-            live_accounts_only=True,
-            date_from=window.start,
-            date_to=window.last_day,
-            directions=(Direction.EXPENSE,),
-        ),
     )
-    spent = aggregates.sum_by_category(txns, to_base)
-    caps = _month_caps(ctx, year, month, spent)
-    return events.within_budget_event(
-        caps, sum(spent.values()), covered, window.start, window.last_day
+    data = starter_budget.budget_data(ctx.conn, ctx.user_id, ctx.display_timezone)
+    spent = starter_budget.spent_by_window(ctx.conn, ctx.user_id, windows, to_base)
+    found = (
+        starter_budget.window_budget_event(data, w, sp, covered)
+        for w, sp in zip(windows, spent, strict=True)
     )
+    return tuple(e for e in found if e is not None)
 
 
 def four_healthy_weeks_end(history: Iterable[FeedEvent]) -> date | None:
@@ -323,9 +281,9 @@ class StarterOverview:
     has_unseen_feed: bool
 
 
-def _accounts_in_sync(ctx: _Ctx) -> bool:
+def _accounts_in_sync(ctx: _Ctx, accounts: Sequence[Account]) -> bool:
     """Every live non-liability account was checked within 30 days; false with none (S1.1)."""
-    liability = {a.id: a.is_liability for a in accounts_repo.list_all(ctx.conn, ctx.user_id)}
+    liability = {a.id: a.is_liability for a in accounts}
     checked = {
         r.account_id: r.last_checked_at
         for r in accounts_svc.last_checked(ctx.conn, ctx.user_id)
@@ -353,12 +311,13 @@ def _nothing_overdue(ctx: _Ctx) -> bool:
     return all(item.due_date >= cutoff for item in pending)
 
 
-def _networth_event(ctx: _Ctx, window: PeriodWindow, covered: frozenset[date]) -> FeedEvent | None:
+def _networth_event(
+    ctx: _Ctx, window: PeriodWindow, covered: frozenset[date], accounts: Sequence[Account]
+) -> FeedEvent | None:
     """Net worth up over a closed period, both ends at the period-end FX rates (S1.1)."""
     converter = fx_svc.converter_for(
         ctx.conn, fx_svc.BaseCurrency(ctx.base_currency), window.last_day
     )
-    accounts = accounts_repo.list_all(ctx.conn, ctx.user_id)
 
     def net(as_of: date) -> int:
         balances = balance_svc.derive_balances(ctx.conn, ctx.user_id, accounts, as_of_date=as_of)
@@ -379,7 +338,9 @@ def _networth_event(ctx: _Ctx, window: PeriodWindow, covered: frozenset[date]) -
     )
 
 
-def _period_events(ctx: _Ctx, since: date, covered: frozenset[date]) -> tuple[FeedEvent, ...]:
+def _period_events(
+    ctx: _Ctx, since: date, covered: frozenset[date], accounts: Sequence[Account]
+) -> tuple[FeedEvent, ...]:
     """Within-budget and net-worth events of the closed periods that reach into the window."""
     windows = pay_periods.closed_pay_periods(
         ctx.conn, ctx.user_id, ctx.today, since, limit=_VIEW_MAX_PERIODS
@@ -398,10 +359,18 @@ def _period_events(ctx: _Ctx, since: date, covered: frozenset[date]) -> tuple[Fe
         base_currency=ctx.base_currency,
         skip_unconvertible=True,
     )
+    data = starter_budget.budget_data(ctx.conn, ctx.user_id, ctx.display_timezone)
     found = [
         e
-        for w in windows
-        for e in (_window_budget_event(ctx, w, to_base, covered), _networth_event(ctx, w, covered))
+        for w, sp in zip(
+            windows,
+            starter_budget.spent_by_window(ctx.conn, ctx.user_id, windows, to_base),
+            strict=True,
+        )
+        for e in (
+            starter_budget.window_budget_event(data, w, sp, covered),
+            _networth_event(ctx, w, covered, accounts),
+        )
         if e is not None
     ]
     return tuple(found)
@@ -437,7 +406,9 @@ def _milestone_events(ctx: _Ctx, since: date) -> tuple[FeedEvent, ...]:
     return tuple(out)
 
 
-def _view_events(ctx: _Ctx, since: date, state: StarterStateRow | None) -> list[FeedEvent]:
+def _view_events(
+    ctx: _Ctx, since: date, state: StarterStateRow | None, accounts: Sequence[Account]
+) -> list[FeedEvent]:
     ledger = starter_repo.list_ledger_days(ctx.conn, ctx.user_id, since)
     checkins = frozenset(c.day for c in starter_repo.list_checkins(ctx.conn, ctx.user_id, since))
     reconciles = events.reconcile_events(
@@ -451,7 +422,7 @@ def _view_events(ctx: _Ctx, since: date, state: StarterStateRow | None) -> list[
         *_allocation_events(ctx.conn, ctx.user_id, ctx.today, ctx.base_currency, since),
         *events.checkin_events(ledger, checkins),
         *reconciles,
-        *_period_events(ctx, since, ledger | checkins),
+        *_period_events(ctx, since, ledger | checkins, accounts),
         *_goal_events(ctx, since, state.launched_at if state is not None else None),
         *_milestone_events(ctx, since),
         *([welcome] if welcome is not None else []),
@@ -471,6 +442,37 @@ def _feed_items(recent: tuple[FeedEvent, ...], signals: StateSignals) -> tuple[F
     return (*ongoing, *(FeedItem(e.kind.value, e.day, ongoing=False) for e in recent))
 
 
+@dataclass(frozen=True, slots=True)
+class _Evaluation:
+    """The one state computation behind ``view`` and ``badge_state`` (no second state machine)."""
+
+    ctx: _Ctx
+    row: StarterStateRow | None
+    signals: StateSignals
+    result: StarterView
+
+
+def _evaluate(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> _Evaluation:
+    ctx = _Ctx(conn, user_id, today, settings.base_currency, settings.display_timezone)
+    row = starter_repo.get_state(conn, user_id)
+    accounts = accounts_repo.list_all(conn, user_id)
+    signals = StateSignals(
+        accounts_in_sync=_accounts_in_sync(ctx, accounts), nothing_overdue=_nothing_overdue(ctx)
+    )
+    since = today - timedelta(days=VIEW_LOOKBACK_DAYS)
+    result = starter_view(
+        _view_events(ctx, since, row, accounts),
+        signals,
+        today,
+        starter_repo.latest_activity_day_before(
+            conn, user_id, account_reconcile.RECONCILE_SNAPSHOT_NOTE, since
+        ),
+    )
+    return _Evaluation(ctx, row, signals, result)
+
+
 def view(
     conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
 ) -> StarterOverview:
@@ -480,27 +482,62 @@ def view(
     day; nothing here reads the clock or the ``show_starter`` preference (a hidden starter keeps
     computing). Callers must run ``sync_milestones`` first; ``view`` writes nothing.
     """
-    ctx = _Ctx(conn, user_id, today, settings.base_currency, settings.display_timezone)
-    state = starter_repo.get_state(conn, user_id)
-    signals = StateSignals(
-        accounts_in_sync=_accounts_in_sync(ctx), nothing_overdue=_nothing_overdue(ctx)
-    )
-    since = today - timedelta(days=VIEW_LOOKBACK_DAYS)
-    result = starter_view(
-        _view_events(ctx, since, state),
-        signals,
-        today,
-        starter_repo.latest_activity_day_before(
-            conn, user_id, account_reconcile.RECONCILE_SNAPSHOT_NOTE, since
-        ),
-    )
+    ev = _evaluate(conn, user_id, today, settings)
     return StarterOverview(
-        health=result.health,
-        state=result.state,
+        health=ev.result.health,
+        state=ev.result.state,
         name=preferences_svc.get_starter_name(conn, user_id),
-        feeds=_feed_items(result.recent_feeds, signals),
-        has_unseen_feed=_has_unseen(ctx, state, result.recent_feeds),
+        feeds=_feed_items(ev.result.recent_feeds, ev.signals),
+        has_unseen_feed=_has_unseen(ev.ctx, ev.row, ev.result.recent_feeds),
     )
+
+
+def badge_state(
+    conn: sqlite3.Connection, user_id: int, now: datetime, settings: ViewSettings
+) -> BadgeView:
+    """The header badge of a full-page render without the feed rows (state, fed, name; D-BADGE).
+
+    Same ``_evaluate`` as ``view`` (state and unseen flag cannot drift); builds no feed items.
+    The result is kept in the user's badge snapshot while ``badge_fingerprint`` is unchanged
+    (#721): a warm render reads 4 statements. Announces nothing and writes only the snapshot;
+    a hidden starter is the hidden badge (S1.9).
+    """
+    if not preferences_svc.get_show_starter(conn, user_id):
+        return BadgeView(False, StarterState.DORMANT, "", False, ())
+    state, fed = _snapshot_badge(
+        conn, user_id, _local_day(now, settings.display_timezone), settings
+    )
+    return BadgeView(True, state, preferences_svc.get_starter_name(conn, user_id), fed, ())
+
+
+def badge_fingerprint(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> str:
+    """The badge snapshot key: the local day and settings (the evaluation's time and settings
+    inputs) plus the digest of the user's starter source rows."""
+    digest = starter_repo.source_fingerprint(conn, user_id)
+    return f"{today.isoformat()}|{settings.base_currency}|{settings.display_timezone}|{digest}"
+
+
+def _snapshot_badge(
+    conn: sqlite3.Connection, user_id: int, today: date, settings: ViewSettings
+) -> tuple[StarterState, bool]:
+    """State and fed flag from the snapshot, or evaluated and stored when the key moved.
+
+    The key is read before the evaluation: a write landing during it leaves a key that no
+    longer matches, so the next render evaluates again.
+    """
+    key = badge_fingerprint(conn, user_id, today, settings)
+    snapshot = starter_repo.get_badge_snapshot(conn, user_id)
+    if snapshot is not None and snapshot.fingerprint == key:
+        return StarterState(snapshot.state), snapshot.fed
+    ev = _evaluate(conn, user_id, today, settings)
+    fed = _has_unseen(ev.ctx, ev.row, ev.result.recent_feeds)
+    with db_transaction(conn):
+        starter_repo.upsert_badge_snapshot(
+            conn, user_id, fingerprint=key, state=ev.result.state.value, fed=fed
+        )
+    return ev.result.state, fed
 
 
 def _has_unseen(ctx: _Ctx, state: StarterStateRow | None, recent: tuple[FeedEvent, ...]) -> bool:

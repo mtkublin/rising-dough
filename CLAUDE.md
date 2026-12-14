@@ -64,7 +64,7 @@ just test-fast    # testmon-selected tests, e2e excluded (the pre-commit hook)
 just test-e2e     # optional locally; e2e runs on GitHub (e2e.yml) on every PR
 just issue-check <n> | issue-move <n> <state>   # issue DoR and lifecycle
 just adr-number   # number NNNN ADR drafts
-just check-item <ID> <globs>   # executable DoD for wi/<work>/<ID> (ADR-0150)
+just check-item <n> <globs>    # executable DoD for wi/<work>/<n>, n = issue (ADR-0150)
 just check-ui [base] | check-handoff <dir> | design-system   # UI review, handoff DoD, tokens.json (ADR-0155, ADR-0175)
 just worktree-init | merge-item | mutate | dev-demo | set-password   # see the justfile
 just db-reset | migrate | seed   # destructive by default on prod: see Databases
@@ -74,7 +74,7 @@ The pre-commit hooks are the local gate (`docs/reference/local-gate-and-ci.md`);
 
 ## Multi-agent work
 
-For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<ID>`; conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits. In a no-stop goal run the skill's precedence rule outranks every other gate except the `prod` approval, prod instance data and a harness denial.
+For work split across parallel subagents use the `orchestrator-mode` skill (`.claude/skills/orchestrator-mode/SKILL.md`, `docs/reference/orchestration.md`): the main agent plans, dispatches only Todo issues, merges and reads verdicts. Role agents (`.claude/agents/`) work one item per worktree and branch `wi/<work>/<n>` (issue number); conflicts are resolved by merging the main work branch into the item branch (no rebase); `scripts/ci/agent_guard.py` enforces role limits. In a no-stop goal run the skill's precedence rule outranks every other gate except the `prod` approval, prod instance data and a harness denial.
 
 ## Design gate (MANDATORY)
 
@@ -157,4 +157,4 @@ The only canonical user data is the prod DB on the prod VM (`/data/budget.db`), 
 3. Code and tests committed with the hooks green (ADR-0120).
 4. `just guards` green; allowlist counts only went down; no new suppression; fixes remove the cause, never satisfy a guard by syntax only.
 5. Frontend changes: `frontend-visual-audit` run, record committed as `docs/audits/<date>-<slug>.md` (G31); `just check-ui` passes and the `ui-reviewer` recorded `VERDICT: PASS` in that record (G33); new design names its `/designer` reference.
-6. Conventional commit referencing the task id (`feat(T-021): ...`); the PR body says `Closes #n`. No per-item CHANGELOG line and no `tasks.md` mark for issue-tracked work: the CHANGELOG gets one line per release, the issue closes with the PR.
+6. Conventional commit naming the issue (`feat(#123): ...`; T-ids stay valid in history); the PR body says `Closes #n`. No per-item CHANGELOG line and no `tasks.md` mark for issue-tracked work: the CHANGELOG gets one line per release, the issue closes with the PR.

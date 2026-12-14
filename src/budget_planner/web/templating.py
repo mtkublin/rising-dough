@@ -103,8 +103,8 @@ def _display_today_global(settings: Settings) -> Callable[[], str]:
 def versioned_asset_url(url: object, version: str) -> str:
     """``url`` with ``?v=<version>`` so a release never reuses a cached first-party asset (T-FB30).
 
-    The static mount sends ETag and Last-Modified but no Cache-Control, so a browser may keep an old
-    bundle next to new HTML under the same URL; the query makes every release a new URL.
+    A browser may keep an old bundle next to new HTML under the same URL; the query makes every
+    release a new URL, which the cache-control middleware serves ``immutable`` (T-MT95).
     """
     text = str(url)
     return f"{text}{'&' if '?' in text else '?'}v={quote(version, safe='')}"

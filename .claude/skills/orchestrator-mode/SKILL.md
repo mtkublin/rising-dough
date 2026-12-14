@@ -67,17 +67,18 @@ Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on
 3. **Dispatch.** Check load; the brief is `just orch-brief <issue>
    --run <r> [--model M]` (fails on a DoR miss) plus numbered steps with a check each
    ([brief-common.md](brief-common.md)). One message, several `Agent` calls, background;
-   `isolation: "worktree"` for implementer and scribe. One `TaskCreate` per item; `just orch item add|move`.
+   `isolation: "worktree"` for implementer and scribe. One `TaskCreate` per item; `just orch item add|move <n>`.
+   The issue number is the work id: branch `wi/<work>/<n>`, subjects `<type>(#<n>): ...`; T-ids stay valid.
    [Detail](../../../docs/reference/orchestration.md#dispatch-and-load)
 4. **Act on each report in the turn it arrives.** `PARTIAL`/`BLOCKED`: `SendMessage` the same
    agent or split. 30 min stuck: ask; 60 min no commits: `TaskStop`, hand the worktree to a
    new implementer. Keep the watcher running.
    [Detail](../../../docs/reference/orchestration.md#supervision)
-5. **Review.** `just check-item <ID> <owned globs> --issue N`; read `TIER:`. Tier 0 merges on rc=0;
+5. **Review.** `just check-item <n> <owned globs> --issue N`; read `TIER:`. Tier 0 merges on rc=0;
    tier 1 goes to a `reviewer`; frontend adds `visual-auditor` then `ui-reviewer`. Findings go to
    the implementer in one message. Only `MERGE` merges.
    [Detail](../../../docs/reference/orchestration.md#review-and-merge)
-6. **Merge.** In the main checkout: `just merge-item <ID> "<summary>"`. On conflict merge `MAIN`
+6. **Merge.** In the main checkout: `just merge-item <n> "<summary>"`. On conflict merge `MAIN`
    into the item branch, never rebase. Merge in bursts.
 7. **Verdict.** `just pr-green <tip sha>` is the only definition of green; red: an implementer per
    blamed item. One scribe per wave. [Detail](../../../docs/reference/orchestration.md#wave-verdict-and-bookkeeping)

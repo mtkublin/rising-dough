@@ -151,6 +151,7 @@ def test_every_owned_table_spec_statement_is_user_scoped() -> None:
         "starter_milestones",
         "starter_checkins",
         "starter_state",
+        "starter_badge_snapshots",
         "budget_period_baselines",
     }
     violations = check_owned_tables(repo_files, REPO_ROOT)

@@ -1,0 +1,5 @@
+{# fragment: starter/toast-icon. The Levi badge art in the milestone toast's .rd-toast__icon cell (T-MT89); reuses badge-<state>.html.
+   Context: state (dormant..overflowing). Sent as `icon_html` in the HX-Trigger toast payload (web.starter_view.badge_response). #}
+<span class="rd-starter rd-starter--badge" data-state="{{ state }}">
+  {% include "fragments/starter/badge-" ~ state ~ ".html" %}
+</span>

@@ -59,6 +59,19 @@ def _announced(db: sqlite3.Connection, user_id: int = 1) -> dict[str, bool]:
     }
 
 
+def _toast_sans_icon(response: Response, state: str | None) -> dict[str, object]:
+    """Triggers minus ``icon_html``, which must be the current state's badge art (T-MT89)."""
+    triggers = _triggers(response)
+    toast = dict(triggers["toast"])  # type: ignore[call-overload] # JSON object by contract
+    icon = str(toast.pop("icon_html"))
+    badge_state = _span(response.text)["data-state"]
+    assert f'data-state="{badge_state}"' in icon
+    assert state is None or badge_state == state
+    assert "rd-starter--badge" in icon
+    assert "<svg" in icon
+    return {**triggers, "toast": toast}
+
+
 def _triggers(response: Response) -> dict[str, object]:
     raw = response.headers.get("HX-Trigger")
     return json.loads(raw) if raw else {}
@@ -120,7 +133,7 @@ def test_new_milestone_toasts_once_and_stamps_announced_at(
     assert _announced(db) == {}
     _add_account(db)
     first = client.get("/starter/badge", headers=HX)
-    assert _triggers(first) == {
+    assert _toast_sans_icon(first, None) == {
         "toast": {"variant": "success", "message": TOAST_FIRST_ACCOUNT, **LINK}
     }
     assert _html.count(first.text, ui.toast) == 0  # no oob markup: app-toast.js builds and arms it
@@ -142,7 +155,9 @@ def test_first_reconciliation_toasts_once_and_a_second_does_not(
         f"/accounts/{acct.id}/reconcile", data={"actual_balance": "10.00"}
     ).is_success
     first = client.get("/starter/badge", headers=HX)
-    assert _triggers(first) == {"toast": {"variant": "success", "message": TOAST_BALANCED, **LINK}}
+    assert _toast_sans_icon(first, None) == {
+        "toast": {"variant": "success", "message": TOAST_BALANCED, **LINK}
+    }
     assert _announced(db)["first_reconciliation"] is True
     assert client.post(
         f"/accounts/{acct.id}/reconcile", data={"actual_balance": "20.00"}
