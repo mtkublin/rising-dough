@@ -13,7 +13,7 @@ The guide walks a user through setting up the app with their own money in 12 ste
 
 | Piece | Class / attribute | Notes |
 |---|---|---|
-| Card | `g-card`, `g-card--left` | Fixed in the bottom-right corner, `--guide-card-w` 380 px (440 px for the finish summary). Top line `n/12 · chapter`, title, body, tasks (tick, optional marker), actions, optional fed line. Phone: bottom sheet. With a dialog open at >= 1200 px it slides left (`g-card--left`); below that a pill takes its place. |
+| Card | `g-card`, `g-card--left` | Fixed in the bottom-right corner, `--guide-card-w` 380 px (440 px for the finish summary). Top line `n/12 · chapter`, title, body, tasks (tick, optional marker), actions, optional fed line. Phone: bottom sheet. With a dialog open on wide viewports (breakpoint as Ref-motion) it slides left (`g-card--left`); below that a pill takes its place. |
 | Ring | `g-spot`, `g-spot--filled` | Outline on a control, filled on a primary button. Colour `--ring`. Added to the control named by the step's `data-guide-target`. |
 | Pins | `g-pin`, `g-pinned`, `g-pins` | Numbers 1..n on explained elements; the card lists the same numbers. The rest of the page dims (spotlight) and pinned items stay lit. |
 | Pill | `g-pill` | Collapsed card: `guide · n of 12`, restores the card. |
@@ -107,7 +107,7 @@ The 30 distinct boards of that canvas are the table in `docs/design/specs/guide-
 | Card `pause` | Collapses to the pill; Today shows `Guide paused at step 4 of 12 · make your own categories.` with `resume` and `stop`. |
 | `stop` | Opens `Stop the guide?` (`keep it`, `stop the guide`); confirm sets dismissed; accounts and entries are unchanged. |
 | Do step | The ring sits on the target; the step ticks from real data (see table) with no reload, fed line on milestone steps, no duplicate toast. |
-| Dialog open | The card slides left (>= 1200 px) or the pill shows; a dialog closed without a save shows the step's dialog-cancelled line, no server write. |
+| Dialog open | The card slides left (wide viewports) or the pill shows; a dialog closed without a save shows the step's dialog-cancelled line, no server write. |
 | Error | Field error `▲ …` or save failed: the card stays on the step, no fed line (`Not saved yet, so the step stays open.`). |
 | Off path | Card on a page that is not the step's route: `take me back`. Resume after reload, tab or sign-in works from stored state. |
 | Chapter scope | `take` on a chapter counts `2/3 · give it a shape`; after its last step the chapter-done state shows. |
@@ -126,9 +126,9 @@ From Ref-motion; the builder transcribes the table into `MOTION-SPEC.md`:
 
 | Element | Motion | Reduced motion |
 |---|---|---|
-| Spotlight fade | opacity, 160 ms, transform/opacity only, no blur | instant |
+| Spotlight fade | opacity only, no blur; duration as Ref-motion (#324 reads it off the canvas) | instant |
 | Ring scroll to target | smooth scroll, `block: center` | instant |
-| Card slide left with a dialog (>= 1200 px) | transform, as Ref-motion | instant |
+| Card slide left with a dialog (breakpoint and duration as Ref-motion; #324 reads them off the canvas) | transform | instant |
 | Card, pill, pins enter and leave | as Ref-motion | instant |
 
 Finish has no celebration motion. Where this spec gives no figure, the Ref-motion board is the source.
@@ -142,7 +142,7 @@ New tokens (package `static/css/tokens.css`, nothing else; no base token redefin
 | `--ring` | `#c9400c` | `#d7ff5c` | ring and pin accent |
 | `--gap-c` | as Ref-components | same | gap between card and viewport edge / ringed control |
 | `--guide-card-w` | `380px` (`440px` finish summary) | same | card width |
-| spotlight dim | 0.7 | 0.8 | fade over `--ground`; values from the plan issue (#338, #357), confirm on Ref-motion / Ref-components: #324 reads them off the canvas |
+| spotlight dim | as Ref-motion / Ref-components | same | fade over `--ground`; #324 reads it off the canvas |
 
 ## Data the app must provide
 
