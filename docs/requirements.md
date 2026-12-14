@@ -841,7 +841,7 @@ A signed-in user sends a bug report or a feature request from any page and sees 
 
 ## 18. What's new (added 2026-12-13)
 
-> Plan: `plan:notifications` ([#385](https://github.com/mtkublin/rising-dough/issues/385)), milestone 3.10.0, after the user guide (3.9.0, [#225](https://github.com/mtkublin/rising-dough/issues/225)). ADR: [what's-new release notes](adr/NNNN-whats-new-release-notes.md) (T-WN02). Design: spec `docs/design/specs/whats-new.md` (T-WN03).
+> Plan: `plan:notifications` ([#385](https://github.com/mtkublin/rising-dough/issues/385)), milestone 3.10.0, after the user guide (3.9.0, [#225](https://github.com/mtkublin/rising-dough/issues/225)). ADR: [what's-new release notes](adr/0191-whats-new-release-notes.md) (T-WN02). Design: spec `docs/design/specs/whats-new.md` (T-WN03).
 
 After an upgrade, each signed-in user sees a one-line banner under the header saying what changed since they last looked. Tapping it opens the what's-new dialog with the notes of every release they have not seen; the notes stay reachable from the ⋮ menu any time. When a release adds or changes a page tour of the user guide, the dialog offers that tour, so a new feature can be seen in place instead of only read about. The banner first, the dialog on request, keeps frequent releases from interrupting anyone (operator decision, 2026-12-13).
 

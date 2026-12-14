@@ -3,7 +3,7 @@
 - Canvas: https://claude.ai/artifact/LxiU3hkd6EnF4rqv248PTM (page `A+C · Final (on real Today)`; pages A, B, C are the options record: A and C live on as A+C, B dropped)
 - Design system: Rising Dough — Sourdough (docs/design/system/)
 - Package: docs/design/whats-new/ (kind: extension, base: rising-dough-frontend, with starter-followups for the 3.8.1 ⋮ header)
-- Issues: Feature #385, T-WN03 #709 (this design), T-WN04 #710 (package) · Requirements: docs/requirements.md §18 (W1.1–W1.10) · ADR: docs/adr/NNNN-whats-new-release-notes.md
+- Issues: Feature #385, T-WN03 #709 (this design), T-WN04 #710 (package) · Requirements: docs/requirements.md §18 (W1.1–W1.10) · ADR: docs/adr/0191-whats-new-release-notes.md
 - Agreed with the operator: 2026-12-13
 
 The operator chose A+C: a banner under the header first, the release-notes dialog only when asked for, `✕` on the banner counts as seen, a `what's new` row in the ⋮ menu, no opt-out. Option B (a Levi-styled pager) was dropped because Levi on release notes suggests every feature is about Levi.

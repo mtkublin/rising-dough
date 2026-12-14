@@ -1,6 +1,6 @@
-# ADR-NNNN: What's New: Release Notes in the Repo, a Per-User Seen Version, Tours Checked Into the Notes
+# ADR-0191: What's New: Release Notes in the Repo, a Per-User Seen Version, Tours Checked Into the Notes
 
-- **Status**: Proposed (draft; numbered at merge with `just adr-number`)
+- **Status**: Accepted (operator decisions 2026-12-13)
 - **Date**: 2026-12-13
 - **Relates to**: [ADR-0109](0109-release-from-github-release-tags.md) (releases from tags), [ADR-0177](0177-ci-shape-release-drill-and-single-pr-gate.md) (`pr-gate`), [ADR-0021](0021-functional-style-no-oop.md) (pure layers), [ADR-0022](0022-repository-layer-soft-delete-audit-discipline.md), [ADR-0160](0160-numbered-sql-migrations-frozen-checksums-fk-off-no-drop.md), the guide ADR (T-UG02 #321, draft)
 - **Tasks**: plan `notifications`, Feature #385, T-WN01 to T-WN12 (#707 to #718)
