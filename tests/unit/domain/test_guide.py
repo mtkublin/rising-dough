@@ -7,6 +7,8 @@ import pytest
 from budget_planner.domain import guide
 from budget_planner.domain.guide import GuideState
 
+PERSISTED = {"not_started", "in_progress", "paused", "dismissed", "finished"}
+
 KEYS = (
     "make_it_yours",
     "account",
@@ -86,7 +88,8 @@ def test_start_chapter_scope_opens_on_chapter_first_open_step() -> None:
 def test_start_with_everything_done_ends_the_run() -> None:
     assert guide.start(None, KEYS).status == "finished"
     chapter = guide.start(2, ["account", "accounts_tour"])
-    assert (chapter.status, chapter.current_step) == ("chapter_done", None)
+    assert (chapter.status, chapter.current_step, chapter.scope) == ("paused", "categories", None)
+    assert guide.display_status(chapter) == "chapter_done"
 
 
 def test_start_rejects_unknown_input() -> None:
@@ -155,8 +158,18 @@ def test_chapter_done_after_chapter_last_step() -> None:
     state = guide.start(3, ["categories", "salary"])
     assert state.current_step == "budget"
     state = guide.next(state)
-    assert (state.status, state.current_step) == ("chapter_done", None)
+    assert (state.status, state.current_step, state.scope) == ("paused", "entry", None)
+    assert guide.display_status(state) == "chapter_done"
+    assert state.status in PERSISTED
     assert guide.step_status(state, "budget") == "done"
+    resumed = guide.resume(state)
+    assert (resumed.status, resumed.current_step) == ("in_progress", "entry")
+    assert guide.display_status(resumed) == "in_progress"
+
+
+def test_last_chapter_end_finishes() -> None:
+    state = guide.next(guide.start(6, []))
+    assert (state.status, state.current_step) == ("finished", None)
 
 
 def test_next_after_last_step_of_whole_guide_finishes() -> None:
@@ -200,7 +213,7 @@ def test_mark_done_is_idempotent_and_leaves_others_open() -> None:
     state = guide.mark_done(guide.start(None, []), "account")
     state = guide.mark_done(state, "account")
     assert state.steps == (("account", "done"),)
-    assert guide.step_status(state, "salary") == "open"
+    assert guide.step_status(state, "salary") == "todo"
 
 
 def test_steps_stay_in_catalogue_order() -> None:

@@ -3,6 +3,15 @@
 Pure layer (ADR-0021, G22): no I/O, no clock, no randomness. Every transition returns a new
 frozen `GuideState`. Completion rules over user data (`GuideFacts`) live with the service
 (ADR-0192 decision 2); this module only holds the catalogue and the transitions.
+
+Callers use the transitions module-qualified (`guide.next`, `guide.skip`, ...): `next` shadows
+the builtin, so never `from ... import next`.
+
+`GuideStatus` holds exactly the five values the `guide_state.status` CHECK accepts (migration
+0024). `chapter_done` is a transient display result, never persisted: at the end of a chapter
+run the transition returns status `paused` with `chapter_end=True` and `current_step` on the
+next chapter's first step (scope reset to the whole guide), so the service persists `paused`
+and `resume` continues at the next chapter. `display_status` maps that to `chapter_done`.
 """
 
 from __future__ import annotations
@@ -14,10 +23,11 @@ from typing import Final, Literal
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
 GUIDE_VERSION: Final = 1
 
-GuideStatus = Literal[
-    "not_started", "in_progress", "paused", "dismissed", "chapter_done", "finished"
-]
-StepStatus = Literal["open", "done", "skipped"]
+GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
+DisplayStatus = GuideStatus | Literal["chapter_done"]
+# `unavailable` is persisted by the guide_steps CHECK; the service (#334) derives it, the
+# transitions here never produce it.
+StepStatus = Literal["todo", "done", "skipped", "unavailable"]
 StepKind = Literal["do", "tour", "do_tour", "explicit"]
 TourKind = Literal["page", "overlay"]
 
@@ -93,6 +103,7 @@ class GuideState:
     steps: tuple[tuple[str, StepStatus], ...] = ()
     version: int = GUIDE_VERSION
     reoffer_dismissed_version: int = 0
+    chapter_end: bool = False  # transient, not persisted: a chapter run just ended
 
 
 def _catalogue_step(key: str) -> Step:
@@ -113,7 +124,7 @@ def step_status(state: GuideState, key: str) -> StepStatus:
     for k, status in state.steps:
         if k == key:
             return status
-    return "open"
+    return "todo"
 
 
 def _chapter(number: int) -> Chapter:
@@ -145,8 +156,7 @@ def start(
     open_steps = [s for s in in_scope if s.key not in done]
     first_open = open_steps[0] if open_steps else None
     if first_open is None:
-        end: GuideStatus = "finished" if scope is None else "chapter_done"
-        return GuideState(end, None, scope, steps, version)
+        return _end_of_scope(GuideState("in_progress", None, scope, steps, version))
     return GuideState("in_progress", first_open.key, scope, steps, version)
 
 
@@ -154,6 +164,22 @@ def mark_done(state: GuideState, key: str) -> GuideState:
     """Record a step as done (derived from data); a done step stays done."""
     _catalogue_step(key)
     return _with_step(state, key, "done")
+
+
+def _end_of_scope(state: GuideState) -> GuideState:
+    """The scope has no step left: finished for the whole guide, else paused on the next chapter."""
+    if state.scope is None:
+        return replace(state, status="finished", current_step=None)
+    last = STEP_KEYS.index(scope_steps(state.scope)[-1].key)
+    if last + 1 >= len(STEP_KEYS):
+        return replace(state, status="finished", current_step=None, scope=None)
+    return replace(
+        state, status="paused", current_step=STEP_KEYS[last + 1], scope=None, chapter_end=True
+    )
+
+
+def display_status(state: GuideState) -> DisplayStatus:
+    return "chapter_done" if state.chapter_end else state.status
 
 
 def _advance(state: GuideState, status: StepStatus) -> GuideState:
@@ -167,8 +193,7 @@ def _advance(state: GuideState, status: StepStatus) -> GuideState:
     index = keys.index(current)
     if index + 1 < len(keys):
         return replace(marked, current_step=keys[index + 1])
-    end: GuideStatus = "finished" if state.scope is None else "chapter_done"
-    return replace(marked, status=end, current_step=None)
+    return _end_of_scope(marked)
 
 
 def next(state: GuideState) -> GuideState:
@@ -201,12 +226,12 @@ def pause(state: GuideState) -> GuideState:
 def resume(state: GuideState) -> GuideState:
     if state.status != "paused":
         return state
-    return replace(state, status="in_progress")
+    return replace(state, status="in_progress", chapter_end=False)
 
 
 def stop(state: GuideState) -> GuideState:
     """Dismiss the run; nothing set up changes."""
-    if state.status not in ("in_progress", "paused", "chapter_done"):
+    if state.status not in ("in_progress", "paused"):
         return state
     return replace(state, status="dismissed", current_step=None)
 
