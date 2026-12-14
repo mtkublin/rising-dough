@@ -871,7 +871,7 @@ After an upgrade, each signed-in user sees a one-line banner under the header sa
 
 ## 19. User guide (added 2026-12-14)
 
-> Plan: `plan:guide` ([#225](https://github.com/mtkublin/rising-dough/issues/225)), milestone 3.9.0. ADR draft: guide state, step completion and the overlay client, `docs/adr/NNNN-guide-state-completion-and-overlay.md`. Design: spec `docs/design/specs/guide-tours.md`, package `docs/design/guide/`. Decisions UG1 to UG8 are the operator's, recorded in #225.
+> Plan: `plan:guide` ([#225](https://github.com/mtkublin/rising-dough/issues/225)), milestone 3.9.0. [ADR-0192: guide state, step completion and the overlay client](adr/0192-guide-state-completion-and-overlay.md). Design: spec `docs/design/specs/guide-tours.md`, package `docs/design/guide/`. Decisions UG1 to UG8 are the operator's, recorded in #225.
 
 The guide walks a user through setting up the app with their own money in 12 steps, about ten minutes, on the real pages. A card in the corner says what to do, a ring marks the control to press, and numbered pins explain the page. Nothing is simulated and nothing entered is ever undone. Every page also has a tour of its own.
 
@@ -887,11 +887,11 @@ The guide walks a user through setting up the app with their own money in 12 ste
   | 3 | 2 | Accounts tour | `/accounts` | tour | `next` |
   | 4 | 3 | Own categories | `/settings?tab=categories` | do + tour | an own (non-system) category exists; `Reconciliation` and `Transit` never count |
   | 5 | 3 | Salary | `/ledger?view=upcoming` | do | at least 1 active recurring income rule (GU1.4) |
-  | 6 | 3 | A budget | `/plan?tab=budget` | do + tour | a budget row exists for an own category |
+  | 6 | 3 | A budget | `/plan?tab=budget` | do + tour | a budget has been set (a saved category budget) |
   | 7 | 4 | First entry | `/ledger` | do + tour | a first actual entry; a planned row does not count |
   | 8 | 4 | A planned payment | `/ledger?view=upcoming` | do + tour | a first planned entry |
   | 9 | 4 | A repeating payment | `/plan/rules` | do + tour | a first active recurring expense rule |
-  | 10 | 5 | The ripple | `/plan?tab=budget`, then `/plan?tab=forecast` | tour | opening the forecast tab (the ring on the tab is the only way on) |
+  | 10 | 5 | The ripple | `/plan?tab=budget`, then `/plan?tab=forecast` | tour | opening the forecast tab, which records the step (the ring on the tab is the only way on) |
   | 11 | 5 | A goal | `/plan?tab=goals` | do, optional | a first goal; always available (GU1.5) |
   | 12 | 6 | Today | `/today` | tour | `finish` |
 
@@ -899,7 +899,7 @@ The guide walks a user through setting up the app with their own money in 12 ste
 - **GU1.4 Step 5 (UG3).** Done when the user has at least 1 active recurring income rule. When `income_anchor_category_id` is unset, the done card offers to make that rule's category the income anchor (`use Salary to start your periods` / `not now`); with it set, the card shows the real period window.
 - **GU1.5 Step 11 (UG1).** Always available: goals shipped before the guide.
 - **GU1.6 Chapters and scope.** Chapters 1 to 6 group the steps as in the table. A user takes the whole guide or one chapter (`take`, `again` once its steps are done); a chapter run starts at the chapter's first open step, shows done steps ticked and ends at the chapter's last step. `start over` resets skipped steps to open and keeps done steps whose rule still holds.
-- **GU1.7 Controls.** `pause` (and any navigation away) leaves the guide resumable from Today, the ⋮ menu and Preferences; `resume`, `back`, `skip` (a skipped step stays open and is counted as skipped), `stop` (confirmed, sets dismissed, nothing set up changes) and `finish`. State is per user on the server, so it survives reloads, tabs and sign-ins. On a page that is not the step's page (off-path) the card stays and links to the step's page; it never blocks the page. Steps whose rule is already true from existing data (an existing user, or data entered before the step) show as done and the user can move on at once.
+- **GU1.7 Controls.** `pause` (and any navigation away) leaves the guide resumable from Today, the ⋮ menu and Preferences; `resume`, `back`, `skip`, `stop` (confirmed, sets dismissed, nothing set up changes) and `finish`. State is per user on the server, so it survives reloads, tabs and sign-ins. On a page that is not the step's page (off-path) the card stays and links to the step's page; it never blocks the page. Steps whose rule is already true from existing data (an existing user, or data entered before the step) show as done and the user can move on at once.
 - **GU1.8 Levi in the guide.** Steps that feed an existing starter milestone show a fed line on the card and the badge reaction (`is-fed`); the guide adds no feeds and no milestones. With Levi hidden (`show_starter` off) the card has no fed line, no Levi name and no dough word, the name task and the Levi pins drop out, and hiding Levi mid-guide switches the card to the plain variant at once.
 - **GU1.9 Unavailable.** When a step cannot be done by this user (for example a missing permission), the card shows the generic `unavailable` status with `skip`. No step has its own copy for it (UG6).
 - **GU1.10 Page tours (UG4, widened 2026-12-11).** A page tour exists for every signed-in full page and every tab or view: `/today`, `/ledger` actual and `?view=upcoming`, `/ledger/recently-deleted`, `/plan?tab=budget|year|forecast|analytics|goals`, `/plan/rules`, `/goals/{id}`, `/accounts`, `/settings?tab=categories|fx|prefs`, `/settings/security`, `/settings/users` (admins), `/settings/feedback`; and for four overlays: the starter badge and drawer, paid by existing, the new entry kinds, send feedback. A tour opens on the first visit while `page tours on first visit` is on, and from `tour this page` in the ⋮ menu (hidden on a page without a tour). `got it` marks it seen per user. A tour never changes the guide's state. Members are never offered the users tour. With Levi hidden the starter pins and the drawer tour drop out.
