@@ -186,6 +186,11 @@ def normalise_name(name: str, *, year: int | None = None) -> str:
     return _DAY_MONTH.sub("{day}", out)
 
 
+def has_date(target: str) -> bool:
+    """A target that names a calendar day (``/starter/checkins/2026-12-13/delete``) moves at local midnight."""
+    return _DATE.search(target) is not None
+
+
 @dataclass(frozen=True)
 class Control:
     kind: str
@@ -220,3 +225,20 @@ class Control:
         if via is not None:
             entry["via"] = via
         return entry
+
+
+def match_index(metas: list[Control], control: Control) -> int | None:
+    """Index of ``control`` among the controls found after a reload, or None.
+
+    The exact (kind, name, target) wins. A control whose target names a day is also found when the
+    local day rolled over between capture and reload (#732): its label and date move, so it matches
+    the one control of the same kind whose target is equal once dates are masked.
+    """
+    for index, meta in enumerate(metas):
+        if meta.key == control.key:
+            return index
+    if not has_date(control.target):
+        return None
+    stable = (control.kind, normalise_target(control.target))
+    found = [i for i, m in enumerate(metas) if (m.kind, normalise_target(m.target)) == stable]
+    return found[0] if len(found) == 1 else None

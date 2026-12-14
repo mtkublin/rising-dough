@@ -1,0 +1,454 @@
+/* What's new 3.10.0 · the app's own overrides of the vendored CSS (overrides.css, unlayered) and the Levi idle motion and
+   one-shots (components/starter-motion.css, layer components), in the order the app links them. Repeated from the app (README deviation 2). */
+
+/* App-owned overrides of the vendored Rising Dough CSS (ADR-0107 amendment). Unlayered, so it
+   wins over every @layer rule in app.bundle.css. The vendored rd/css stays byte-identical. */
+
+.rd-dialog__error {
+  color: var(--color-over);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+/* While the category picker is open focus sits in its search field; the amount keeps its focused
+   underline so the dialog does not jump by the difference in border width */
+.rd-dialog:has(.rd-catpick:not([hidden])) .rd-dialog__amount {
+  border-bottom-width: var(--border-width-focus-strong);
+}
+
+/* T-UR49: the handoff's planned and recurring tables need 960px (tracks ~1010px), but the content
+   box is 928px wide at 1024px (app and panel padding), so the actions column was clipped by the
+   sideways scroll. The handoff table fits from about 1106px (app padding 2 x 24px, panel padding
+   2 x 16px, tracks ~1010px), so the override stops at 70rem and 1440px keeps the handoff layout.
+   Slimmer flexible and amount tracks fit 900px; the actions tracks keep 150px. Below 64rem the
+   tablet band in css/pages/ledger.css (SWEEPCSS) fits every table to the 672px panel. */
+@media (64rem <= width < 70rem) {
+  .rd-ledger--sched {
+    --ledger-cols: var(--track-due) minmax(150px, 2fr) minmax(110px, 1.2fr) 150px var(--track-actions) var(--track-actions);
+
+    min-width: 900px;
+  }
+}
+
+/* F4.8a, T-UR77 (R16, R17): the year grid inline editor's two scope chips hover right beneath the
+edited cell (app-year-cell.js sets top and left from the cell and clamps them into the viewport).
+Fixed, so no table row shifts and the scroller does not clip them; no outer box, only the chips.
+Their colours are the rd theme tokens (ink, panel, rule, raised), which switch with the theme. */
+.rd-year-editor__scope {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  width: max-content;
+  margin-top: var(--space-1);
+}
+
+/* The open editor is exactly as tall as the cell it replaces (the rd input is a full cell height
+inside a 2px frame), so the row does not grow and nothing below shifts. */
+.rd-year__cell-wrap .rd-year-editor {
+  height: var(--size-cell);
+}
+
+.rd-year__cell-wrap .rd-year-editor__input {
+  height: 100%;
+}
+
+.rd-year-editor__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-cell);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-caption);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rd-year-editor__chip:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-raised);
+}
+
+.rd-year-editor__chip:has(input:checked)::before {
+  content: "✓";
+}
+
+.rd-year-editor__chip:has(input:focus-visible) {
+  outline: var(--border-width-focus) solid var(--color-ink);
+  outline-offset: var(--focus-offset);
+}
+
+/* T-UR61 (R10): mobile browsers zoom the page when a focused field renders under 16px. On touch
+   widths every text field, select and textarea is at least 1rem (a coarse pointer on a wide
+   tablet counts too). Pinch zoom stays enabled; the viewport meta is untouched. Unlayered, so
+   this beats the component sizes (13px .rd-text/.rd-select, 14px .rd-input__control, the
+   filter bar's own .rd-filters .rd-text rule). The hero amount stays larger. */
+@media (width < 48rem), (pointer: coarse) {
+  select,
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="image"], [type="reset"], .rd-dialog__amount),
+  .rd-text,
+  .rd-select,
+  .rd-input__control,
+  .rd-filters .rd-text,
+  .rd-filters .rd-select,
+  .rd-catpick__input,
+  .rd-year-editor__input,
+  .rd-msel__filter-input,
+  .rd-palette__input {
+    font-size: max(1rem, 16px);
+  }
+
+  /* T-FB31: the feedback dialog and its where sheet keep the 14px fields the design package draws
+     (bug-empty.p390, p320). Operator decision 2026-12-11: match the design exactly and accept the
+     iOS focus zoom for these fields only; every other form stays at 16px. */
+  .rd-fb-dialog .rd-input__control,
+  .rd-fb-dialog .rd-fb-textarea,
+  .rd-fb-wheresheet .rd-input__control {
+    font-size: var(--font-size-heading);
+  }
+
+  /* T-UR81 (R21): the dialog hero amount is 56px, far over the minimum, and keeps its size; the
+     year cell editor and picker search fields were 11px to 14px and zoomed the page on focus. */
+
+  /* At 16px the year cell editor holds "12345.00" only with the side padding trimmed, and the
+     Today afford field (64px) clips 8 digits. */
+  .rd-year-editor__input {
+    padding-inline: 0;
+    letter-spacing: -0.07em;
+  }
+
+  /* T-UR87: 14ch holds "12,345,678.00" (13 characters) at 16px. */
+  .rd-input--afford .rd-input__control {
+    width: 14ch;
+  }
+}
+
+/* T-UR63 (R12): the native date input has an intrinsic minimum width wider than its half column
+   at 375px, so from and to overlapped and ran off the left edge. Let the control shrink to the
+   column. */
+@media (width < 48rem) {
+  .rd-filters .rd-field {
+    min-width: 0;
+  }
+
+  /* T-UR63: at 16px a filled date no longer fits a half column next to the picker icon, so from
+     and to stack at full width. */
+  .rd-filters__extra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Same for the half-width pairs in a dialog (account and start date, currency and name): a
+     value such as "Credit Card" or "26/11/2026" must show whole at 16px. */
+  .rd-dialog .rd-fields-row > .rd-field {
+    flex-basis: 100%;
+  }
+
+  .rd-filters .rd-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* T-UR62 (R11): formula component on a phone. The handoff drops "of" and wedges the category
+     control into a strip next to the remove button. Two deliberate rows instead: sign, percentage
+     and remove on the first; "of" and the full-width category control on the second. */
+  .rd-comp {
+    grid-template-columns: auto minmax(0, 1fr) var(--size-control);
+    row-gap: var(--space-2);
+  }
+
+  .rd-comp > .rd-segmented--sign {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rd-comp > .rd-input--pct {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rd-comp > .rd-comp__remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .rd-comp > .rd-comp__of {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .rd-comp > .rd-msel__trigger {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  /* T-UR62 (R11): a segmented choice inside a dialog (budget override scope) takes the full row
+     in equal columns instead of wrapping into a ragged pill. */
+  .rd-dialog .rd-field--seg > .rd-segmented {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-self: stretch;
+  }
+
+  .rd-dialog .rd-field--seg > .rd-segmented .rd-segmented__option {
+    padding-inline: var(--space-2);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* R14, R20: the collapsed "without a budget" list on Plan/budget holds a full table, not chips */
+.rd-disclosure__body--table {
+  display: block;
+  padding-inline: 0;
+}
+
+/* R24 (T-UR90): the collapsed "without a budget" list has no outer box: no border, radius or inline
+   padding; summary and list/table flow as part of the page. */
+.rd-disclosure {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Phones: the status cell of an unbudgeted row holds the set-budget button, too wide for the card's
+   top row (it squashed the chip). It takes its own row under the bar. */
+.rd-row--unbudgeted {
+  grid-template-columns: minmax(0, 1fr) var(--track-icon);
+  grid-template-areas:
+    "cat actions"
+    "bar spent"
+    "status status";
+}
+
+.rd-row--unbudgeted .rd-budget__spent {
+  white-space: nowrap;
+}
+
+.rd-row--unbudgeted .rd-budget__status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  justify-self: stretch;
+}
+
+@media (width >= 48rem) {
+  .rd-row--unbudgeted {
+    grid-template-columns: var(--ledger-cols);
+    grid-template-areas: none;
+  }
+
+  .rd-row--unbudgeted .rd-budget__status {
+    display: block;
+    justify-self: end;
+  }
+}
+
+/* T-UR76 (R15): the budget override scope ("this month only / every <month> / every month
+   (default)") wrapped onto two rows in the 520px dialog at desktop widths (the pill's 16px option
+   padding plus nowrap labels exceed the dialog body). Keep one row: the control spans the field,
+   never wraps, and the options share the width with slimmer padding. Phones keep the equal-column
+   grid above. */
+@media (width >= 48rem) {
+  .rd-field--seg[aria-labelledby="override-budget-scope"] > .rd-segmented {
+    display: flex;
+    flex-wrap: nowrap;
+    align-self: stretch;
+  }
+
+  .rd-field--seg[aria-labelledby="override-budget-scope"] > .rd-segmented .rd-segmented__option {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Levi idle motion and the card's one-shots (T-GS17a, T-MT75). Page-scoped: NOT in app.bundle.css (stylesheet budget).
+   Linked from head_extra by the pages that draw an animated Levi card (/dev/components) and by fragments/starter/drawer.html. It joins layer components,
+   so it keeps the layer but lands after the bundled rules of that layer: an override lives in the same file as the rule it overrides. The badge-sized motion (cell bands --k, the fed and waking flashes) is in
+   starter.css, which is in the bundle. */
+@layer components {
+/* 1 SVG unit = 1 px: the 5 x 6 cell grid lands on whole pixels */
+.rd-starter--card {
+  width: var(--starter-card-w);
+}
+
+.rd-starter--compact {
+  width: var(--starter-compact-w);
+}
+
+.rd-starter .rd-starter__pops rect {
+  opacity: 0;
+}
+
+@keyframes rd-starter-fringe { 0%,55% { opacity: 0; } 56%,84% { opacity: 1; } 85%,100% { opacity: 0; } }
+
+@keyframes rd-starter-erode { 0%,5% { opacity: 1; } 6%,34% { opacity: 0; } 35%,100% { opacity: 1; } }
+
+@keyframes rd-starter-soft { 0%,100% { opacity: 0; } 20% { opacity: .3; } 45% { opacity: 0; } }
+
+@keyframes rd-starter-rise { 0%,100% { opacity: 0; } 16% { opacity: .6; } 34% { opacity: 0; } }
+
+@keyframes rd-starter-crest { 0%,100% { opacity: 0; } 14% { opacity: .95; } 30% { opacity: 0; } }
+
+@keyframes rd-starter-fold { 0%,100% { opacity: 0; } 14% { opacity: .9; } 30% { opacity: 0; } }
+
+@keyframes rd-starter-blink { 0%,92% { opacity: 0; } 93%,97% { opacity: 1; } 98%,100% { opacity: 0; } }
+
+@keyframes rd-starter-bubble { 0% { opacity: 0; } 3%,8% { opacity: 1; } 16%,100% { opacity: 0; } }
+
+@keyframes rd-starter-drop { 0% { opacity: 0; } 4%,12% { opacity: 1; } 30%,100% { opacity: 0; } }
+
+@keyframes rd-starter-pop { 0%,70% { opacity: 0; } 71%,80% { opacity: 1; } 81%,100% { opacity: 0; } }
+
+@keyframes rd-starter-sleep { 0%,7.9% { opacity: 1; } 8%,100% { opacity: 0; } }
+
+
+.rd-starter .rd-starter__trail > :nth-child(1),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(1) { --n: 0; }
+
+.rd-starter .rd-starter__trail > :nth-child(2),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(2) { --n: 1; }
+
+.rd-starter .rd-starter__trail > :nth-child(3),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(3) { --n: 2; }
+
+.rd-starter .rd-starter__trail > :nth-child(4),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(4) { --n: 3; }
+
+.rd-starter .rd-starter__trail > :nth-child(5),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(5) { --n: 4; }
+
+.rd-starter .rd-starter__trail > :nth-child(6),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(6) { --n: 5; }
+
+.rd-starter .rd-starter__trail > :nth-child(7),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(7) { --n: 6; }
+
+.rd-starter .rd-starter__trail > :nth-child(8),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(8) { --n: 7; }
+
+.rd-starter .rd-starter__trail > :nth-child(9),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(9) { --n: 8; }
+
+.rd-starter .rd-starter__trail > :nth-child(10),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(10) { --n: 9; }
+
+.rd-starter .rd-starter__trail > :nth-child(11),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(11) { --n: 10; }
+
+.rd-starter .rd-starter__trail > :nth-child(12),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(12) { --n: 11; }
+
+.rd-starter .rd-starter__trail > :nth-child(13),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(13) { --n: 12; }
+
+.rd-starter .rd-starter__trail > :nth-child(14),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(14) { --n: 13; }
+
+.rd-starter .rd-starter__trail > :nth-child(15),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(15) { --n: 14; }
+
+.rd-starter .rd-starter__trail > :nth-child(16),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(16) { --n: 15; }
+
+.rd-starter .rd-starter__trail > :nth-child(17),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(17) { --n: 16; }
+
+.rd-starter .rd-starter__trail > :nth-child(18),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(18) { --n: 17; }
+
+.rd-starter .rd-starter__trail > :nth-child(19),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(19) { --n: 18; }
+
+.rd-starter .rd-starter__trail > :nth-child(20),
+.rd-starter .rd-starter__sleep-bubble > :nth-child(20) { --n: 19; }
+
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(1) { --d: 0s; }
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(2) { --d: 1.1s; }
+.rd-starter .rd-starter__bubbles .rd-starter__trail:nth-child(3) { --d: 2.2s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(1) { --d: .55s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(2) { --d: 1.1s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(3) { --d: 1.65s; }
+.rd-starter .rd-starter__trails .rd-starter__trail:nth-child(4) { --d: 2.2s; }
+.rd-starter[data-state="dormant"] { --edge: 7s; --sheen: 7s; --sheen-kf: rd-starter-soft; --sleep: 5s; --sleep-step: .4s; }
+.rd-starter[data-state="sleepy"] { --edge: 6s; --sheen: 6s; --sheen-kf: rd-starter-soft; --rise: 3.6s; --rise-step: .16s; --sleep: 4s; --sleep-step: .32s; }
+.rd-starter[data-state="bubbly"] { --edge: 4.8s; --sheen: 4.8s; --sheen-kf: rd-starter-rise; --blink: 6s; --rise: 3.2s; --rise-step: .14s; }
+.rd-starter[data-state="rising"] { --edge: 4.2s; --sheen: 4.2s; --sheen-kf: rd-starter-rise; --blink: 5s; --rise: 2.6s; --rise-step: .12s; }
+.rd-starter[data-state="overflowing"] { --edge: 3.2s; --sheen: 2.8s; --sheen-kf: rd-starter-crest; --blink: 4.5s; }
+.rd-starter[data-state] .rd-starter__fringe path { animation: rd-starter-fringe var(--edge) linear calc((var(--k) - 8) * var(--edge) / 8) infinite; }
+.rd-starter[data-state] .rd-starter__erode path { animation: rd-starter-erode var(--edge) linear calc((var(--k) - 8) * var(--edge) / 8) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__fold path { animation: rd-starter-fold 2.8s ease-in-out calc((var(--k) - 9) * 2.8s / 8) infinite; }
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm) .rd-starter__sheen path { animation: var(--sheen-kf) var(--sheen) ease-in-out calc((var(--k) - 8) * var(--sheen) / 8) infinite; }
+.rd-starter[data-state] .rd-starter__blink { animation: rd-starter-blink var(--blink) linear infinite; }
+.rd-starter[data-state] .rd-starter__bubbles .rd-starter__trail rect { animation: rd-starter-bubble var(--rise) linear calc(var(--n) * var(--rise-step) + var(--d, 0s)) infinite; }
+.rd-starter[data-state] .rd-starter__sleep-bubble .rd-starter__sb { animation: rd-starter-sleep var(--sleep) linear calc(var(--n) * var(--sleep-step)) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__trails .rd-starter__trail rect { animation: rd-starter-drop 2.4s linear calc(var(--n) * .2s + var(--d, 0s)) infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(1) { animation: rd-starter-pop 2.8s linear 0s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(2) { animation: rd-starter-pop 2.8s linear .6s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(3) { animation: rd-starter-pop 2.8s linear 1.3s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(4) { animation: rd-starter-pop 2.8s linear .3s infinite; }
+.rd-starter[data-state="overflowing"] .rd-starter__pops rect:nth-child(5) { animation: rd-starter-pop 2.8s linear 1.9s infinite; }
+
+/* the card's fed and waking flashes: equal specificity to the idle sheen rule above, so they sit after it */
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--fed .rd-starter__sheen path { animation: rd-starter-flash 700ms ease-out calc(var(--k) * 60ms) 1 both; }
+.rd-starter[data-state]:not(.rd-starter--badge, .rd-starter--badge-sm).rd-starter--waking .rd-starter__sheen path { animation: rd-starter-flash 600ms ease-out calc(500ms + var(--k) * 60ms) 1 both; }
+.rd-starter__swap { transition: opacity 300ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-starter * { animation: none !important; }
+  .rd-starter .rd-starter__fringe path, .rd-starter .rd-starter__sheen path, .rd-starter .rd-starter__fold path, .rd-starter .rd-starter__blink, .rd-starter .rd-starter__trail rect, .rd-starter .rd-starter__pops rect, .rd-starter .rd-starter__sleep-bubble .rd-starter__sb { opacity: 0 !important; }
+  .rd-starter .rd-starter__erode path, .rd-starter .rd-starter__lid path { opacity: 1 !important; }
+  .rd-starter__swap { transition-duration: 0s; }
+}
+
+/* Today: the Levi card (T-GS17; handoff starter.css 74-79, 127-129), tokens only */
+.rd-levi { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+
+.rd-levi__text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+
+.rd-levi__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1-5) var(--space-3); }
+
+.rd-levi__state { font-size: var(--font-size-data); }
+
+.rd-levi__check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+.rd-levi__done { display: inline-flex; align-items: center; height: var(--size-control); padding: 0 var(--space-4-5); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-pill); font-size: var(--font-size-body); color: var(--color-now); align-self: flex-start; }
+
+/* the text-link button of the check-in line (handoff starter.css 33; used only on Today) */
+.rd-levi__check .rd-btn--link { border-color: transparent; padding: 0 var(--space-2-5); color: var(--color-ink-muted); font-size: var(--font-size-data); text-decoration: underline; text-underline-offset: var(--space-micro); }
+
+/* the summary band: one panel surface, the Levi card beside the Goals card, stacked on a phone (handoff rd-gsummary); the cards drop their own panel chrome */
+.rd-today-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7) var(--space-12); align-items: center; padding: var(--space-7) var(--space-6); border-top: var(--border-width) solid var(--color-rule); background: var(--color-panel); }
+
+.rd-today-summary > .rd-panel-section { padding: 0; border-top: 0; background: none; }
+
+@media (width >= 56rem) {
+  .rd-today-summary { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+
+@media (width < 48rem) {
+  .rd-today-summary { padding: var(--space-6) var(--space-4); }
+  .rd-levi { flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+  .rd-levi__text { flex: 1 1 200px; min-width: 0; }
+  .rd-levi__check .rd-btn { white-space: normal; height: auto; min-height: var(--size-control); padding: var(--space-2-5) var(--space-4-5); text-align: left; }
+}
+}

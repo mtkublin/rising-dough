@@ -1,0 +1,382 @@
+/* What's new 3.10.0 (#385, T-WN04): feature CSS on top of the base package (main.css), tokens only.
+   What this round changes is marked NEW: the banner, the notes list, the ⋮ menu row. The rest is the shipped
+   Today page and the 3.8.1 header, repeated because an extension may link only the base package (README deviation 2). */
+
+/* ── board pages: one screen high, like the canvas artboard (the page behind is cut at the board's height) ── */
+.wn-board {
+  position: relative;
+  box-sizing: border-box;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* the phone tab bar is part of the board, not fixed to the browser window */
+.wn-board .rd-tabbar {
+  position: absolute;
+}
+
+/* a dialog or sheet drawn open on the page: the scrim covers the board, the dialog is centred or sits at the foot.
+   In the app the dialog is a modal <dialog> in #modal-root (top layer, above the tab bar); here it is a static layer. */
+.wn-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+}
+
+.wn-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.wn-center > .rd-dialog {
+  margin: 0;
+  border-radius: var(--radius-lg);
+}
+
+.wn-sheet {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+}
+
+.wn-sheet > .rd-dialog {
+  margin: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+#modal-root > .wn-scrim,
+#modal-root > .wn-sheet,
+#modal-root > .wn-center {
+  z-index: 100;
+}
+
+/* ── the 3.8.1 header: the ⋮ menu and phone sheet (starter-followups package, agreed, ships before 3.10.0) ── */
+/* ── header: the ⋮ menu, NEW (#682) ──
+   One 44 px button (icon-more) replaces the ? button, the settings link and the sign out button. It is shown on every
+   viewport: a menu from md, the help sheet below. */
+.rd-help {
+  position: relative;
+  display: inline-flex;
+}
+
+.rd-topbar__help {
+  display: inline-flex;
+  border-color: var(--color-rule);
+}
+
+.rd-topbar__help .rd-icon,
+.rd-help-sheet__head .rd-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.rd-topbar__help[aria-expanded="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+
+/* < md: the brand never wraps; below 24rem the brand takes its own line, from 24rem the header is one line */
+@media (width < 48rem) {
+  .rd-topbar {
+    gap: var(--space-1);
+  }
+
+  .rd-brand {
+    white-space: nowrap;
+  }
+
+  .rd-topbar__actions {
+    gap: var(--space-1);
+  }
+}
+
+@media (width < 24rem) {
+  .rd-topbar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .rd-topbar__start {
+    flex: 1 0 100%;
+    padding-bottom: var(--space-1);
+  }
+
+  .rd-topbar__actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+}
+
+.rd-help__menu {
+  position: absolute;
+  inset: var(--space-13) 0 auto auto;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--size-menu) + var(--space-10));
+  padding: var(--space-1-5);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-menu);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-menu);
+}
+
+/* 768-1023: the wrapped header leaves no room to the left of the button; align to its left edge (app-menu.js) */
+.rd-help__menu--start {
+  inset: var(--space-13) auto auto 0;
+}
+
+.rd-help__menu[hidden] {
+  display: none;
+}
+
+.rd-help__menu .rd-menu__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: none;
+  color: inherit;
+  font-size: var(--font-size-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.rd-help__menu .rd-menu__item:hover,
+.rd-help__menu .rd-menu__item:focus-visible {
+  background: var(--color-rule);
+}
+
+/* the sign out row is a POST form button (the same CSRF form as before) */
+.rd-help__menu .rd-topbar__form,
+.rd-menu--sheet .rd-topbar__form {
+  display: contents;
+}
+
+/* the phone sheet */
+.rd-help-sheet {
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  background: var(--color-panel);
+}
+
+.rd-help-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-1);
+}
+
+.rd-help-sheet__head .rd-caption {
+  margin: 0;
+}
+
+.rd-help-sheet__grip {
+  width: var(--size-grabber-w);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.rd-menu--sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-menu--sheet .rd-menu__item {
+  height: var(--space-14);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-top: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--font-size-heading);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* the sheet shows no key hints */
+.rd-menu--sheet .rd-kbd {
+  display: none;
+}
+
+/* < md: the button opens the sheet, never the menu; from md the sheet is not shown */
+@media (width < 48rem) {
+  .rd-help__menu {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .rd-help-sheet {
+    display: none;
+  }
+}
+
+/* ── NEW: the notes list (dialog and phone sheet body) ── */
+.wn-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wn-list--scroll {
+  max-height: 32rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.wn-release {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wn-release__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+
+.wn-latest {
+  color: var(--color-now);
+}
+
+.wn-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wn-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.wn-note__title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+.wn-note__body {
+  margin: 0;
+  grid-column: 1;
+  color: var(--color-ink-muted);
+}
+
+.wn-note__tour {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  white-space: nowrap;
+}
+
+@media (width < 48rem) {
+  .wn-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wn-note__tour {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: var(--space-1);
+  }
+
+  .wn-list--scroll {
+    max-height: none;
+  }
+}
+
+/* ── NEW: the banner under the header (the app's flash, in #flash-region) ── */
+.wn-banner {
+  margin-bottom: var(--space-4);
+}
+
+.wn-banner > span {
+  min-width: 0;
+}
+
+/* ── NEW: the ⋮ menu row (what's new, with the running version) ── */
+.wn-menu-row__ver {
+  margin-inline-start: auto;
+  color: var(--color-ink-muted);
+}
+
+/* ── package pages: index.html and components.html ── */
+.wn-doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.wn-doc__themes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wn-doc__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--track-min-lg)), 1fr));
+  gap: var(--space-4);
+}
+
+.wn-doc__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wn-doc__sample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+}
+
+.wn-doc__sample > .rd-dialog {
+  margin: 0;
+  border-radius: var(--radius-lg);
+}
+
+.wn-doc__sample .wn-banner {
+  margin-bottom: 0;
+}
+
+.wn-doc__sample .rd-help__menu {
+  position: static;
+  display: flex;
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Index · Rising Dough</title>
+<link rel="icon" href="../rising-dough-frontend/static/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../rising-dough-frontend/static/css/tokens.css">
+<link rel="stylesheet" href="static/css/tokens.css">
+<link rel="stylesheet" href="static/css/app.css">
+<link rel="stylesheet" href="static/css/app-tokens.css">
+<link rel="stylesheet" href="static/css/app-overrides.css">
+<link rel="stylesheet" href="static/css/whats-new.css">
+<script src="../rising-dough-frontend/static/js/theme.js"></script>
+<script defer src="../rising-dough-frontend/static/js/dialog.js"></script>
+<script defer src="../rising-dough-frontend/static/js/shortcuts.js"></script>
+</head>
+<body class="rd-app rd-app--bare">
+<!-- icon sprite: inline copy of the base static/icons/sprite.svg (include it in the base template) -->
+<svg class="rd-sprite" aria-hidden="true" focusable="false" style="display:none">
+  <!-- Rising Dough icon sprite. 24×24 grid, strokes use currentColor (fill icons noted). -->
+  <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-passkey" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6 1.2 0 2.3.3 3.2.9M17 12a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5v4m0-2h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<main class="wn-doc" id="main">
+<section class="rd-hero rd-hero--band" aria-labelledby="ix-title"><div class="rd-hero__body"><h1 class="rd-hero__title" id="ix-title">Rising Dough · What's new 3.10.0</h1>
+<p class="rd-hero__note rd-hero__note--band">Extension of the frontend handoff for the release notes (#385): a banner under the header, the release-notes dialog on request and a what's new row in the ⋮ menu. Every page is the real Today page on demo data with the 3.8.1 ⋮ header; only the banner, the dialog and the menu row are new. Open any file from disk; no build step.</p></div></section>
+<div class="rd-panel rd-panel--stack">
+<div class="wn-doc__themes"><span class="rd-caption">THEME FOR ALL PAGES (saved in this browser)</span><a class="rd-btn rd-btn--sm" href="?theme=system">system</a><a class="rd-btn rd-btn--sm" href="?theme=light">light</a><a class="rd-btn rd-btn--sm" href="?theme=dark">dark</a></div>
+<p class="rd-body"><a class="rd-link" href="components.html">components.html</a> · README.md · base package <a class="rd-link" href="../rising-dough-frontend/index.html">rising-dough-frontend</a></p>
+<div class="wn-doc__groups">
+<section class="rd-card rd-card--outline" aria-labelledby="ix-0"><h2 class="rd-card__title" id="ix-0">Banner and menu <span class="rd-deleted__count">· 4</span></h2><ul class="wn-doc__list"><li><a href="pages/today/banner.html">Today · banner</a> <span class="rd-muted">· 1440 px: the banner under the header, 4 changes, 2 with a tour; see what's new opens the dialog, ✕ goes to the seen state</span></li><li><a href="pages/today/banner--phone.html">Today · banner, phone</a> <span class="rd-muted">· 390 px: the short copy and see; the ⋮ button opens the menu sheet</span></li><li><a href="pages/today/menu.html">Today · ⋮ menu</a> <span class="rd-muted">· 1440 px: what's new first with the running version; no banner (seen)</span></li><li><a href="pages/today/menu--phone.html">Today · ⋮ menu sheet, phone</a> <span class="rd-muted">· 390 px: the sheet with the what's new row first</span></li></ul></section>
+<section class="rd-card rd-card--outline" aria-labelledby="ix-1"><h2 class="rd-card__title" id="ix-1">Release notes <span class="rd-deleted__count">· 5</span></h2><ul class="wn-doc__list"><li><a href="pages/today/dialog.html">Release notes · from the banner</a> <span class="rd-muted">· 1440 px: 3 pending releases tagged NEW</span></li><li><a href="pages/today/dialog--from-menu.html">Release notes · from ⋮</a> <span class="rd-muted">· 1440 px: nothing pending, no NEW tags</span></li><li><a href="pages/today/dialog--long.html">Release notes · long list</a> <span class="rd-muted">· 1440 px: 6 pending releases, 8 changes; the list scrolls inside the dialog</span></li><li><a href="pages/today/sheet--phone.html">Release notes · sheet, phone</a> <span class="rd-muted">· 390 px: the dialog as a bottom sheet above the tab bar</span></li><li><a href="pages/today/sheet--single.html">Release notes · one release, member</a> <span class="rd-muted">· 390 px: the entry whose tour is admin-only has no show me</span></li></ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

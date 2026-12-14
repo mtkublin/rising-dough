@@ -28,7 +28,7 @@ from playwright.sync_api import Page
 
 from budget_planner.web.app import app
 from tests.e2e.crawl import inventory
-from tests.e2e.crawl.dom import Control, normalise_name, picker_year
+from tests.e2e.crawl.dom import Control, match_index, normalise_name, picker_year
 from tests.e2e.crawl.engine import (
     DESKTOP,
     MOBILE,
@@ -341,3 +341,34 @@ def test_normalise_checkin_weekday() -> None:
     assert normalise_name("✓ monday's covered undo") == "✓ {weekday}'s covered undo"
     assert normalise_name("Undo sunday's check-in") == "Undo {weekday}'s check-in"
     assert normalise_name("Undo today's check-in") == "Undo today's check-in"
+
+
+def _checkin_undo(name: str, day: str) -> Control:
+    return Control(
+        kind="button",
+        name=name,
+        target=f"/starter/checkins/{day}/delete",
+        destructive=True,
+        shell=False,
+        disabled=False,
+        download=False,
+        external=False,
+        blank=False,
+        invalid=False,
+        nonclick=False,
+        offscreen=False,
+    )
+
+
+def test_reload_finds_a_dated_control_after_local_midnight() -> None:
+    """#732: captured before Warsaw midnight, reloaded after it; the check-in undo resolves."""
+    captured = _checkin_undo("Undo today's check-in", "2026-12-13")
+    other = Control(**{**captured.__dict__, "kind": "link", "name": "today", "target": "/today"})
+    after = [other, _checkin_undo("Undo saturday's check-in", "2026-12-14")]
+    assert match_index(after, captured) == 1
+    assert match_index([other, captured], captured) == 1
+    assert match_index([other], captured) is None
+    two = [*after, _checkin_undo("Undo friday's check-in", "2026-12-12")]
+    assert match_index(two, captured) is None
+    assert match_index(after, other) == 0
+    assert match_index(after[1:], other) is None

@@ -20,6 +20,7 @@ from tests.e2e.crawl.dom import (
     HTMX_COUNTER_JS,
     SIGNATURE_JS,
     Control,
+    match_index,
 )
 
 SETTLE_MS = 150
@@ -143,12 +144,11 @@ def stable_controls(page: Page) -> list[Control]:
 
 
 def element_for(page: Page, control: Control) -> ElementHandle | None:
-    metas = find_controls(page)
+    index = match_index(find_controls(page), control)
+    if index is None:
+        return None
     handles = page.evaluate_handle(CONTROL_ELEMENTS_JS)
-    for index, meta in enumerate(metas):
-        if meta.key == control.key:
-            return handles.get_property(str(index)).as_element()
-    return None
+    return handles.get_property(str(index)).as_element()
 
 
 def diagnose(page: Page, label: str) -> list[str]:
