@@ -6,12 +6,16 @@ import sqlite3
 from datetime import UTC, datetime
 
 from budget_planner.domain import guide as guide_domain
-from budget_planner.repositories import guide as guide_repo
-from budget_planner.services import guide
+from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.repositories import goals as goals_repo, guide as guide_repo
+from budget_planner.services import guide, guide_facts
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
 
 _NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+# the two-user world gives each user an account, own categories, an income and an expense rule,
+# a budget, an entry and a planned row, but no goal
+_DERIVED = ("account", "categories", "salary", "budget", "entry", "planned", "recurring")
 
 
 def _fresh(conn: sqlite3.Connection, user_id: int) -> None:
@@ -22,7 +26,7 @@ def _fresh(conn: sqlite3.Connection, user_id: int) -> None:
 def _other_untouched(conn: sqlite3.Connection) -> None:
     state = guide.state_for(conn, OTHER_ID)
     assert (state.status, state.current_step) == ("in_progress", "make_it_yours")
-    assert state.steps == (("account", "done"),)
+    assert state.steps == tuple((k, "done") for k in _DERIVED)
 
 
 def _setup(conn: sqlite3.Connection) -> None:
@@ -44,7 +48,8 @@ def _case_start(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
     state = guide.start(conn, OWNER_ID, _NOW, scope=3)
-    assert state.current_step == "categories"
+    # chapter 3 (categories, salary, budget) is already true from the owner's data
+    assert (state.status, state.current_step, state.chapter_end) == ("paused", "entry", True)
     _other_untouched(conn)
 
 
@@ -140,7 +145,34 @@ def _case_dismiss_reoffer(conn: sqlite3.Connection, world: World) -> None:
 def _case_record_task(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    guide.record_task(conn, OWNER_ID, "salary", "t1")
-    mine = guide_repo.get_step(conn, OWNER_ID, "salary")
+    guide.record_task(conn, OWNER_ID, "ripple", "t1")
+    mine = guide_repo.get_step(conn, OWNER_ID, "ripple")
     assert mine is not None and mine.tasks_json == '["t1"]'
-    assert guide_repo.get_step(conn, OTHER_ID, "salary") is None
+    assert guide_repo.get_step(conn, OTHER_ID, "ripple") is None
+
+
+@covers("guide.refresh")
+def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    goals_repo.insert_goal(
+        conn,
+        OWNER_ID,
+        NewGoal(kind=GoalKind.NET_WORTH, name="g", target_amount=1000, currency="PLN"),
+    )
+    state = guide.refresh(conn, OWNER_ID, _NOW)
+    assert guide_domain.step_status(state, "goal") == "done"
+    _other_untouched(conn)
+
+
+@covers("guide_facts.build")
+def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    goals_repo.insert_goal(
+        conn,
+        OTHER_ID,
+        NewGoal(kind=GoalKind.NET_WORTH, name="theirs", target_amount=1000, currency="PLN"),
+    )
+    mine, theirs = guide_facts.build(conn, OWNER_ID), guide_facts.build(conn, OTHER_ID)
+    assert (mine.goals, theirs.goals) == (0, 1)
+    assert (mine.accounts, mine.actual_entries, mine.planned_entries) == (1, 1, 1)

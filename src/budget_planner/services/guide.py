@@ -18,6 +18,7 @@ from typing import Literal
 from budget_planner.domain import guide
 from budget_planner.repositories import guide as guide_repo
 from budget_planner.repositories._shared import transaction as db_transaction
+from budget_planner.services import guide_facts
 
 _ALL = "all"
 
@@ -156,12 +157,36 @@ def start(
     scope: int | Literal["all"] | None = "all",
     done_steps: Iterable[str] = (),
 ) -> guide.GuideState:
-    """Begin a run on the whole guide (`'all'`) or one chapter; stores `GUIDE_VERSION`."""
+    """Begin a run on the whole guide (`'all'`) or one chapter; stores `GUIDE_VERSION`.
+
+    Every rule is evaluated against the user's data (plus `done_steps`), the newly true steps
+    are stored done, and the run opens on the first step of the scope that is not done.
+    """
     chapter = None if scope is None or scope == _ALL else int(scope)
     with db_transaction(conn):
         stored_done = {k for k, s in _stored_steps(conn, user_id) if s == "done"}
-        after = guide.start(chapter, stored_done | set(done_steps), guide.GUIDE_VERSION)
+        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        after = guide.start(
+            chapter, stored_done | set(derived) | set(done_steps), guide.GUIDE_VERSION
+        )
         return _persist(conn, user_id, after, now, started=True)
+
+
+def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
+    """Mark every step whose rule is now true as done (with `done_at` = `now`); never un-ticks.
+
+    Only the step rows change: the run's status and current step stay as they are. A step that
+    is already done keeps its `done_at`; a skipped step whose rule holds becomes done.
+    """
+    with db_transaction(conn):
+        before = state_for(conn, user_id)
+        after = before
+        for key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+            if guide.step_status(after, key) != "done":
+                after = guide.mark_done(after, key)
+        if after.steps != before.steps:
+            _write_changed_steps(conn, user_id, after, now)
+        return after
 
 
 def _apply(
