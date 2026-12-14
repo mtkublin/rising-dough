@@ -365,6 +365,13 @@ def test_declared_sibling_pages_link_still_fails_and_names_the_sibling(tmp_path:
     )
 
 
+def test_declared_sibling_that_does_not_exist_is_a_manifest_failure(tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["ghost"]\n\n[[board]]', 1)
+    pkg = make_package(tmp_path, **{"handoff.toml": manifest})
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    assert "FAIL manifest: links_to ghost: no sibling package ghost next to the package" in found
+
+
 def test_every_page_is_reachable_from_index() -> None:
     texts = {
         "index.html": '<a href="pages/a.html">a</a>',
