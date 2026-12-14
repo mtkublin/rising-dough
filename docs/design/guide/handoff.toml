@@ -978,6 +978,414 @@ page = "pages/steps/12-finish-plain.html"
 viewport = 390
 theme = "light"
 
+[[board]]
+artboard = "guide-spot-ledger.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger.light.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger.p390.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger.p390.light.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.light.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.p390.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.p390.light.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today.light.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today.p390.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today.p390.light.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today-hover.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today-hover.light.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today-hover.p390.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today-hover.p390.light.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-account.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-account.light.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-account.p390.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-account.p390.light.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-budget.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-budget.light.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-budget.p390.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-budget.p390.light.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-entry.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-entry.light.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-entry.p390.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-entry.p390.light.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-save-failed.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-save-failed.light.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-save-failed.p390.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-save-failed.p390.light.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-resumed.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-resumed.light.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-resumed.p390.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-resumed.p390.light.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-off-path.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-off-path.light.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-off-path.p390.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-off-path.p390.light.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-dialog-closed.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-dialog-closed.light.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-dialog-closed.p390.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-dialog-closed.p390.light.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-existing-data.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-existing-data.light.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-existing-data.p390.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-existing-data.p390.light.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-chapter-done.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-chapter-done.light.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-chapter-done.p390.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-chapter-done.p390.light.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-renamed.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-renamed.light.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-renamed.p390.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-renamed.p390.light.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-already-done.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-already-done.light.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-already-done.p390.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-already-done.p390.light.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-1024.dc.html"
+page = "pages/states/guide-variant-tablet-1024.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-1024.light.dc.html"
+page = "pages/states/guide-variant-tablet-1024.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-dialog.dc.html"
+page = "pages/states/guide-variant-tablet-dialog.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-dialog.light.dc.html"
+page = "pages/states/guide-variant-tablet-dialog.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-768.dc.html"
+page = "pages/states/guide-variant-tablet-768.html"
+viewport = 768
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-768.light.dc.html"
+page = "pages/states/guide-variant-tablet-768.html"
+viewport = 768
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-768-dialog.dc.html"
+page = "pages/states/guide-variant-tablet-768-dialog.html"
+viewport = 768
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-768-dialog.light.dc.html"
+page = "pages/states/guide-variant-tablet-768-dialog.html"
+viewport = 768
+theme = "light"
+
 # Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
 
 [[deviation]]
@@ -1196,3 +1604,72 @@ reason = "The canvas draws no new goal dialog (the goals dialog is the goals pac
 id = 12
 page = "pages/steps/10-forecast-tour.html"
 reason = "The projection chart is the board's simplified line (the board says so under it); the real chart is the base forecast."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-ledger.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-ledger-hover.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-today.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-today-hover.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-err-account.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-err-budget.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-err-entry.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-err-save-failed.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-state-existing-data.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-state-renamed.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-variant-tablet-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-variant-tablet-768.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 2
+page = "pages/states/guide-variant-tablet-768-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 14
+reason = "Retired boards have no page: guide-err-password (no temporary password, UG2). The other retired boards (guide-01-invited, guide-04-categories-cant) are listed in the spec."
