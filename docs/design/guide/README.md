@@ -1,6 +1,6 @@
-# Guide: handoff package (slices a to c: entry points, steps 1 to 12)
+# Guide: handoff package (slices a to d: entry points, steps 1 to 12, spotlight, states, errors, variants)
 
-An extension package on top of `../rising-dough-frontend/` (kind `extension`). It is built in slices on one branch (#324..#329, T-UG04a..f); this is slice c (steps 7 to 12) on top of slices a and b. Open `index.html`.
+An extension package on top of `../rising-dough-frontend/` (kind `extension`). It is built in slices on one branch (#324..#329, T-UG04a..f); this is slice d (spotlight, states, errors and variants) on top of slices a to c. Open `index.html`.
 
 ## Source
 
@@ -59,6 +59,25 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 | step12-today--tour | `pages/steps/12-today--tour.html` | 1440, 390 |
 | guide-12-finish | `pages/steps/12-finish.html` | 1440, 390, 320 |
 | guide-12-finish-plain | `pages/steps/12-finish-plain.html` | 1440, 390 |
+| guide-spot-ledger | `pages/states/guide-spot-ledger.html` | 1440, 390 |
+| guide-spot-ledger-hover | `pages/states/guide-spot-ledger-hover.html` | 1440, 390 |
+| guide-spot-today | `pages/states/guide-spot-today.html` | 1440, 390 |
+| guide-spot-today-hover | `pages/states/guide-spot-today-hover.html` | 1440, 390 |
+| guide-err-account | `pages/states/guide-err-account.html` | 1440, 390 |
+| guide-err-budget | `pages/states/guide-err-budget.html` | 1440, 390 |
+| guide-err-entry | `pages/states/guide-err-entry.html` | 1440, 390 |
+| guide-err-save-failed | `pages/states/guide-err-save-failed.html` | 1440, 390 |
+| guide-state-resumed | `pages/states/guide-state-resumed.html` | 1440, 390 |
+| guide-state-off-path | `pages/states/guide-state-off-path.html` | 1440, 390 |
+| guide-state-dialog-closed | `pages/states/guide-state-dialog-closed.html` | 1440, 390 |
+| guide-state-existing-data | `pages/states/guide-state-existing-data.html` | 1440, 390 |
+| guide-state-chapter-done | `pages/states/guide-state-chapter-done.html` | 1440, 390 |
+| guide-state-renamed | `pages/states/guide-state-renamed.html` | 1440, 390 |
+| guide-variant-already-done | `pages/states/guide-variant-already-done.html` | 1440, 390 |
+| guide-variant-tablet-1024 | `pages/states/guide-variant-tablet-1024.html` | 1024 |
+| guide-variant-tablet-dialog | `pages/states/guide-variant-tablet-dialog.html` | 1024 |
+| guide-variant-tablet-768 | `pages/states/guide-variant-tablet-768.html` | 768 |
+| guide-variant-tablet-768-dialog | `pages/states/guide-variant-tablet-768-dialog.html` | 768 |
 
 ## What changed
 
@@ -83,6 +102,14 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 - **Wiring**: the ringed control leads to the dialog or the next state, dialog close and cancel lead back, the save leads to the done page, `back`, `skip` and `next` lead to the neighbouring step pages (step 6 done `skip` and `next` now lead to step 7), tabs lead to the step pages or to the shipped base pages, `promote` and the period button open the shipped overlay pages, `done` leads to Today. Row ⋮ menus under a tour card and the sample steppers are `data-handoff-inert`, as the board draws them without a menu.
 - **Finish**: the summary has no password line (UG2), the finish card is 440 px.
 
+## What changed (slice d)
+
+- **Spotlight** (`pages/states/guide-spot-*`): the page dims (`--guide-dim`, 0.8 dark and 0.7 light, opacity only, 160 ms fade) and the slots of the card's pins stay lit with a 1 px outline (`--guide-hole`). `static/js/guide-spotlight.js` draws the svg from the layout, so the slots follow the elements at every width: hover or focus on a card line rings its slot (2 px `--ring`), veils the other slots (`--guide-veil`) and marks the line and its pin; a click outside the card clears the fade; under `prefers-reduced-motion` the fade shows and clears at once. The hover pages start in the hover state (`data-guide-hover`).
+- **Errors** (`guide-err-account`, `-budget`, `-entry`, `-save-failed`): the dialog page of the step with the field error (`▲ ...`, `b-field--error`) or the save-failed alert and `[ try again ]`; the card stays on the step, no fed line. The primary button of a field error stays on the error page; `[ try again ]` leads to the saved state.
+- **States and variants** (`guide-state-*`, `guide-variant-*`): reopened mid-step, off path (`take me back`), dialog cancelled, existing user, chapter finished, Levi renamed, step already done, and the 1024 and 768 px pages (card in the corner; with a dialog open the card becomes the pill). The stop confirmation is rebuilt in the board chrome with Levi's real art.
+- **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. Strict pixel parity is measured in #329.
+- **Wiring**: card `back`, `skip`, `next` lead to the neighbouring step pages, `take me back` to the step, `done for now` to Today, `next chapter` to step 7, dialog close and cancel to the step's do page, the tablet dialogs' save to the done page. Sample controls the board draws without a target (period arrows, row menus) are `data-handoff-inert`.
+
 ## Deviations
 
 1. Levi art (`[[deviation]]` id 1, six entry-point pages): the entry pages and `components.html` use a labelled placeholder (`g-levi`); the step pages use the linked goals-starter art. The entry pages swap in #328.
@@ -99,15 +126,17 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 10. Replaced base boards, steps 7 to 9 and 12 (id 10, no page): `guide-07-ledger-tour`, `guide-08-*`, `guide-09-*` and `guide-12-today-tour` are replaced by the tours canvas boards (spec `guide.md` Changes).
 11. `11-goal-do` (id 11): the canvas draws no goal dialog, so the ring on `[ new goal ]` and the two goal kinds lead to the done page.
 12. `10-forecast-tour` (id 12): the chart is the board's own simplified line, as its caption says.
+13. Older base boards (id 13, `guide-spot-*`, `guide-state-existing-data`, `guide-state-renamed`, `guide-variant-tablet-768`): the boards draw the Ledger with the tabs actual, planned and recurring and date filters, and Today with four pins; the tours canvas (steps 7 and 12) replaced both. The pages follow the boards they are measured against; the current Ledger and Today are the step 7 and step 12 pages.
+14. `guide-err-password` (id 14, no page): retired with the temporary-password task (UG2).
 
-Dialog pages (steps 2, 5, 6, 7, 8 and 9: `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`, `07-entry-dialog`, `08-upcoming--dialog`, `09-rules--dialog`) also use deviation 2 (base scrim). No ratio or cluster tolerance is set yet; parity runs in the closing slice and any tolerance is then recorded here.
+The error dialog pages and the two tablet dialog pages (`guide-err-*`, `guide-variant-tablet-dialog`, `-768-dialog`) also use deviation 2. Dialog pages (steps 2, 5, 6, 7, 8 and 9: `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`, `07-entry-dialog`, `08-upcoming--dialog`, `09-rules--dialog`) also use deviation 2 (base scrim). No ratio or cluster tolerance is set yet; parity runs in the closing slice and any tolerance is then recorded here.
 
 ## Not in this package
 
-- Spotlight boards, error and state boards, tablet variants (#327): the controls that lead there (`start the guide`, `take`, `again`, `resume`, `start over`) are `data-handoff-inert` until then.
+- The controls that start the guide (`start the guide`, `take`, `again`, `resume`, `start over`) stay `data-handoff-inert`: the app opens the guide at the first open step.
 - Tours, the Today re-offer and the header ⋮ menu rows (`help-menu-guide`, `help-menu-guide--menu`, the `tour this page` row): #328.
 - `COPY-DECK.md`, `MOTION-SPEC.md`, `CONTRACT.md` (Ref-copy, Ref-motion, Ref-contract): #329. The motion figures read off the canvas are in `docs/design/specs/guide.md` § Motion.
-- Retired boards (`guide-01-invited` (UG2), `guide-err-password` (UG2), `guide-04-categories-cant` (UG6)) and the boards the tours canvas replaces: see the spec.
+- Retired boards (`guide-01-invited` (UG2), `guide-err-password` (UG2, deviation 14), `guide-04-categories-cant` (UG6)) and the boards the tours canvas replaces: see the spec.
 - Levi art on the entry pages and `components.html`: see deviation 1.
 - Base canvas boards replaced by the tours canvas (`guide-07-ledger-tour`, `guide-08-*`, `guide-09-*`, `guide-12-today-tour`): deviation 10.
 - A new goal dialog and the starter drawer: the goals-starter package.
