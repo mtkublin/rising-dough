@@ -630,6 +630,354 @@ page = "pages/steps/06-budget-done.html"
 viewport = 390
 theme = "light"
 
+[[board]]
+artboard = "guide-07-entry-do.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-do.light.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-do.p390.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-do.p390.light.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-dialog.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-dialog.light.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-dialog.p390.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-dialog.p390.light.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step07-ledger--tour-1440-dark.dc.html"
+page = "pages/steps/07-ledger--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step07-ledger--tour-1440-light.dc.html"
+page = "pages/steps/07-ledger--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--do-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--do-1440-light.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--do-390-dark.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--do-390-light.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--dialog-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--dialog-1440-light.dc.html"
+page = "pages/steps/08-upcoming--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--done-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--done-1440-light.dc.html"
+page = "pages/steps/08-upcoming--done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--do-1440-dark.dc.html"
+page = "pages/steps/09-rules--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--do-1440-light.dc.html"
+page = "pages/steps/09-rules--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--dialog-1440-dark.dc.html"
+page = "pages/steps/09-rules--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--dialog-1440-light.dc.html"
+page = "pages/steps/09-rules--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--tour-1440-dark.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--tour-1440-light.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--tour-390-dark.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--tour-390-light.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p390.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p390.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p320.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p320.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-10-forecast-tour.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-forecast-tour.light.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-10-forecast-tour.p390.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-forecast-tour.p390.light.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-do.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-do.light.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-do.p390.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-do.p390.light.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-done.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-done.light.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-done.p390.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-done.p390.light.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step12-today--tour-1440-dark.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step12-today--tour-1440-light.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step12-today--tour-390-dark.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step12-today--tour-390-light.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-12-finish.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-12-finish.light.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-12-finish.p390.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-12-finish.p390.light.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-12-finish.p320.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-12-finish.p320.light.dc.html"
+page = "pages/steps/12-finish.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-12-finish-plain.dc.html"
+page = "pages/steps/12-finish-plain.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-12-finish-plain.light.dc.html"
+page = "pages/steps/12-finish-plain.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-12-finish-plain.p390.dc.html"
+page = "pages/steps/12-finish-plain.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-12-finish-plain.p390.light.dc.html"
+page = "pages/steps/12-finish-plain.html"
+viewport = 390
+theme = "light"
+
 # Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
 
 [[deviation]]
@@ -811,81 +1159,40 @@ page = "pages/steps/05-salary--done-anchor.html"
 reason = "Named as in guide-tours.md; the brief lists it as guide-05-salary-done. The anchor offer links on to step 6, no state change is drawn."
 
 [[deviation]]
-id = 1
-page = "pages/steps/01-done.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 2
+page = "pages/steps/07-entry-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
 
 [[deviation]]
-id = 1
-page = "pages/steps/01-levi-hidden.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 2
+page = "pages/steps/08-upcoming--dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
 
 [[deviation]]
-id = 1
-page = "pages/steps/01-levi-off.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 2
+page = "pages/steps/09-rules--dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
 
 [[deviation]]
-id = 1
-page = "pages/steps/01-make-it-yours.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 7
+page = "pages/steps/12-finish.html"
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password)."
 
 [[deviation]]
-id = 1
-page = "pages/steps/02-account-dialog.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 7
+page = "pages/steps/12-finish-plain.html"
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password)."
 
 [[deviation]]
-id = 1
-page = "pages/steps/02-account-do.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 10
+reason = "Base canvas boards replaced by the tours canvas boards have no page: guide-07-ledger-tour, guide-08-do, guide-08-dialog, guide-08-done, guide-09-do, guide-09-dialog, guide-09-tour and guide-12-today-tour (each at 1440 and p390, plus p320 for the tour, dark and light). The tours boards step07-ledger--tour, step08-*, step09-* and step12-today--tour are built instead."
 
 [[deviation]]
-id = 1
-page = "pages/steps/02-account-done.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 11
+page = "pages/steps/11-goal-do.html"
+reason = "The canvas draws no new goal dialog (the goals dialog is the goals package's). The ring on [ new goal ] and the two goal kinds lead to the done page, as the ringed control leads to the next state on every step."
 
 [[deviation]]
-id = 1
-page = "pages/steps/03-accounts-tour.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/04-categories--do.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/04-categories-done.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/05-salary--done-anchor.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/05-salary-dialog.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/05-salary-do.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/06-budget-dialog.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/06-budget-do.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
-
-[[deviation]]
-id = 1
-page = "pages/steps/06-budget-done.html"
-reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+id = 12
+page = "pages/steps/10-forecast-tour.html"
+reason = "The projection chart is the board's simplified line (the board says so under it); the real chart is the base forecast."
