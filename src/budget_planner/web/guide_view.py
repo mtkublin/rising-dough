@@ -1,0 +1,282 @@
+"""The guide card as a view model (ADR-0192, requirements §19 GU1.x).
+
+One pure builder: user's guide state + facts + current path + starter view in, one frozen
+`GuideCard` out (or `None` when no card shows). No I/O, no clock, no money: the router renders
+the card; the copy lives in `guide_copy`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final, Literal
+
+from budget_planner.domain import guide
+from budget_planner.web import guide_copy as copy
+
+Variant = Literal[
+    "do", "tour", "done", "already_done", "off_path", "resumed", "chapter_done", "unavailable"
+]
+ActionKind = Literal["post", "link"]
+
+GUIDE_URL: Final = "/guide"
+_RUNNING: Final = ("in_progress", "chapter_done")
+
+
+@dataclass(frozen=True)
+class GuideStarter:
+    """What the card needs of the starter: whether it is shown and its name."""
+
+    show: bool
+    name: str
+
+
+@dataclass(frozen=True)
+class CardTask:
+    label: str
+    hint: str
+    done: bool
+
+
+@dataclass(frozen=True)
+class CardPin:
+    number: int
+    target: str
+    lead: str
+    text: str
+
+
+@dataclass(frozen=True)
+class CardAction:
+    label: str
+    kind: ActionKind
+    target: str  # POST endpoint or link href
+    primary: bool = False
+
+
+@dataclass(frozen=True)
+class GuideCard:
+    variant: Variant
+    step: str
+    top_line: str
+    title: str
+    body: str
+    tasks: tuple[CardTask, ...]
+    pins: tuple[CardPin, ...]
+    actions: tuple[CardAction, ...]
+    ring: str | None  # `data-guide-ring` target; None off path and on done cards
+    fed_line: str | None
+    hint: str = ""
+    note: str = ""
+
+
+def _post(verb: str, label: str, *, primary: bool = False) -> CardAction:
+    return CardAction(label, "post", f"{GUIDE_URL}/{verb}", primary)
+
+
+def _find_step(key: str) -> guide.Step:
+    return next(s for s in guide.STEPS if s.key == key)
+
+
+def _on_path(step: guide.Step, path: str) -> bool:
+    return path == step.route or path in copy.EXTRA_PATHS.get(step.key, ())
+
+
+def _pins(pins: tuple[copy.PinCopy, ...], starter: GuideStarter) -> tuple[CardPin, ...]:
+    """Starter-only pins drop out while the starter is hidden; the rest are renumbered."""
+    kept = [p for p in pins if starter.show or not p.starter_only]
+    first = kept[0].number if kept else 0
+    return tuple(CardPin(first + i, p.target, p.lead, p.text) for i, p in enumerate(kept))
+
+
+def _tasks(step: str, starter: GuideStarter, *, done: bool) -> tuple[CardTask, ...]:
+    if step != "make_it_yours" or not starter.show:
+        return ()  # a single task is not a list: tasks show with 2 or more
+    return (
+        CardTask(copy.TASK_THEME, "", done),
+        CardTask(copy.TASK_NAME.format(name=starter.name), copy.TASK_NAME_HINT, done),
+    )
+
+
+def _step_body(step: str, starter: GuideStarter) -> str:
+    if step == "make_it_yours" and starter.show:
+        return copy.STEP1_BODY_STARTER.format(name=starter.name)
+    return copy.STEP_COPY[step].body
+
+
+def _fed_line(step: str, starter: GuideStarter) -> str | None:
+    fed = copy.STEP_COPY[step].fed
+    if fed is None or not starter.show:
+        return None
+    return copy.FED_LINE.format(fed=fed, name=starter.name)
+
+
+def _primary(key: str) -> CardAction | None:
+    """The action that moves on by itself; steps waiting for the user's own action have none."""
+    if key == "make_it_yours":
+        return _post("next", copy.LABEL_KEEP_THESE, primary=True)
+    if key == "accounts_tour":
+        return _post("next", copy.LABEL_NEXT, primary=True)
+    if key == "today":
+        return _post("finish", copy.LABEL_FINISH, primary=True)
+    return None
+
+
+def _nav(state: guide.GuideState, key: str) -> tuple[CardAction, ...]:
+    first = guide.scope_steps(state.scope)[0].key == key
+    back = () if first else (_post("back", copy.LABEL_BACK),)
+    return (*back, _post("skip", copy.LABEL_SKIP))
+
+
+def _chapter_done(step: guide.Step) -> GuideCard:
+    finished = guide.CHAPTERS[step.chapter - 2]
+    upcoming = guide.CHAPTERS[step.chapter - 1]
+    return GuideCard(
+        "chapter_done",
+        step.key,
+        copy.CHAPTER_LINE.format(number=finished.number, total=len(guide.CHAPTERS)),
+        copy.CHAPTER_DONE_TITLE.format(chapter=finished.name),
+        copy.CHAPTER_DONE_BODY.format(next_chapter=upcoming.name),
+        (),
+        (),
+        (_post("resume", copy.LABEL_KEEP_GOING, primary=True), _post("pause", copy.LABEL_PAUSE)),
+        None,
+        None,
+    )
+
+
+def _already_done(existing: str, key: str) -> str:
+    if key == "account" and existing:
+        return copy.ALREADY_DONE_ONE.format(existing=existing)
+    return copy.ALREADY_DONE
+
+
+def _done_card(
+    state: guide.GuideState,
+    facts: guide.GuideFacts,
+    key: str,
+    top: str,
+    starter: GuideStarter,
+) -> GuideCard:
+    text = copy.STEP_COPY[key]
+    body = text.done_body
+    offer: tuple[CardAction, ...] = ()
+    if key == "salary" and not facts.income_anchor_set:
+        body = copy.ANCHOR_OFFER
+        offer = (
+            _post("anchor", copy.LABEL_ANCHOR, primary=True),
+            _post("anchor-skip", copy.LABEL_NOT_NOW),
+        )
+    return GuideCard(
+        "done",
+        key,
+        top,
+        text.title,
+        body,
+        _tasks(key, starter, done=True),
+        _pins(text.done_pins, starter),
+        (*_nav(state, key), *offer, _post("next", copy.LABEL_NEXT, primary=not offer)),
+        None,
+        _fed_line(key, starter),
+    )
+
+
+def _interrupt(
+    state: guide.GuideState,
+    facts: guide.GuideFacts,
+    step: guide.Step,
+    path: str,
+    starter: GuideStarter,
+    *,
+    existing: str,
+) -> GuideCard | None:
+    """Unavailable, already-done (from data) and off-path cards; `None` for the plain step."""
+    key = step.key
+    title = copy.STEP_COPY[key].title
+    top = guide.top_line(state)
+    nav = _nav(state, key)
+    if guide.step_status(state, key) == "unavailable":
+        return GuideCard(
+            "unavailable", key, top, title, copy.UNAVAILABLE_BODY, (), (), nav, None, None
+        )
+    if guide.is_done(key, facts):
+        actions = (*nav, _post("next", copy.LABEL_NEXT, primary=True))
+        return GuideCard(
+            "already_done",
+            key,
+            top,
+            title,
+            _already_done(existing, key),
+            (),
+            (),
+            actions,
+            None,
+            None,
+        )
+    if _on_path(step, path):
+        return None
+    actions = (
+        CardAction(copy.TAKE_ME_BACK, "link", step.route, True),
+        _post("pause", copy.LABEL_PAUSE),
+    )
+    return GuideCard(
+        "off_path", key, top, title, _step_body(key, starter), (), (), actions, None, None
+    )
+
+
+def _plain_card(
+    state: guide.GuideState,
+    step: guide.Step,
+    top: str,
+    starter: GuideStarter,
+    *,
+    resumed: bool,
+) -> GuideCard:
+    """The step on its own page, waiting for the user."""
+    key = step.key
+    text = copy.STEP_COPY[key]
+    nav = _nav(state, key)
+    primary = _primary(key)
+    variant: Variant = "resumed" if resumed else ("tour" if step.kind == "tour" else "do")
+    return GuideCard(
+        variant,
+        key,
+        top,
+        text.title,
+        _step_body(key, starter),
+        _tasks(key, starter, done=False),
+        _pins(text.pins, starter),
+        (*nav, primary) if primary else nav,
+        step.ring,
+        None,
+        copy.STEP1_PASSKEY_HINT if key == "make_it_yours" else "",
+        copy.RESUMED_NOTE if resumed else "",
+    )
+
+
+def card_view(
+    state: guide.GuideState,
+    facts: guide.GuideFacts,
+    path: str,
+    starter: GuideStarter,
+    *,
+    existing: str = "",
+    resumed: bool = False,
+) -> GuideCard | None:
+    """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
+
+    `existing` is the name of the user's first account, for the already-done line of the
+    `account` step; `resumed` marks the first card after a resume.
+    """
+    key = state.current_step
+    if key is None or guide.display_status(state) not in _RUNNING:
+        return None
+    step = _find_step(key)
+    if state.chapter_end:
+        return _chapter_done(step)
+    top = guide.top_line(state)
+    if guide.step_status(state, key) == "done":
+        return _done_card(state, facts, key, top, starter)
+    interrupt = _interrupt(state, facts, step, path, starter, existing=existing)
+    if interrupt is not None:
+        return interrupt
+    return _plain_card(state, step, top, starter, resumed=resumed)
