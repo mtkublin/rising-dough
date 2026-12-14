@@ -372,6 +372,17 @@ def test_declared_sibling_that_does_not_exist_is_a_manifest_failure(tmp_path: Pa
     assert "FAIL manifest: links_to ghost: no sibling package ghost next to the package" in found
 
 
+def test_render_roots_include_a_declared_sibling_static_and_not_its_pages(tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["art"]\n\n[[board]]', 1)
+    pkg = make_package(tmp_path, **{"handoff.toml": manifest})
+    (tmp_path / "art" / "static").mkdir(parents=True)
+    (tmp_path / "art" / "pages").mkdir()
+    loaded = check_handoff.load(pkg, "base-pkg", ("art",))
+    roots = check_handoff._render_roots(loaded)
+    assert (tmp_path / "art" / "static").resolve().as_uri() + "/" in roots
+    assert all(not r.startswith((tmp_path / "art" / "pages").resolve().as_uri()) for r in roots)
+
+
 def test_every_page_is_reachable_from_index() -> None:
     texts = {
         "index.html": '<a href="pages/a.html">a</a>',
