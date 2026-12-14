@@ -92,11 +92,20 @@
   background: none;
   color: var(--color-ink-muted);
   font: inherit;
-  font-size: var(--font-size-data);
+  font-size: 14px;
   text-decoration: underline;
   text-underline-offset: var(--underline-offset);
   cursor: pointer;
 }
+
+/* the boards draw these as <button>, which inherits the page font (14px); the package links need the same size */
+.g-card a.rd-btn, .g-card a.b-btn, .g-dialog a.rd-btn { font-size: 14px; line-height: 20px; }
+
+/* the boards edge a primary button with a 1px border; the base draws the same ring as an inset shadow, one pixel in */
+.rd-btn--primary { border-color: var(--color-now-edge); box-shadow: none; }
+
+/* the boards' header pills (settings, sign out) are medium weight */
+.rd-topbar__link { font-weight: var(--font-weight-medium); }
 
 /* ── tasks ── */
 .g-tasks { list-style: none; padding: 0; display: flex; flex-direction: column; border-top: var(--border-width) solid var(--color-rule); }
@@ -240,16 +249,18 @@
 
 /* ── welcome, Meet Levi and stop overlays (as the boards: the page dims, a dialog sits on it) ── */
 .g-backdrop { opacity: 0.35; }
+/* absolute, not fixed: the boards draw the overlay in the page flow, and a fixed layer rounds the 80 % mix differently */
 .g-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
+  min-block-size: 100dvh;
   z-index: var(--z-modal);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 96px 20px 20px;
   overflow-y: auto;
-  background: var(--color-scrim);
+  background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent);
 }
 .g-dialog {
   width: 520px;
@@ -282,7 +293,7 @@
   border-radius: var(--radius-pill);
   background: none;
   color: var(--color-ink-deep);
-  font-size: var(--font-size-close);
+  font-size: 14px;
 }
 .g-dialog__body {
   position: relative;
@@ -296,12 +307,21 @@
 }
 .g-dialog__body:first-child { margin-block-start: 0; border-radius: 0; }
 .g-dialog__body--center { align-items: center; text-align: center; }
-.g-dialog__copy { max-width: 380px; }
-.g-dialog__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding-block-start: var(--space-1); }
+.g-dialog__copy { max-width: 380px; color: var(--color-ink-muted); }
+.g-dialog__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .g-dialog__actions--center { justify-content: center; }
-.g-dialog .rd-title { font-size: var(--font-size-title); line-height: var(--line-height-title); }
+.g-dialog .rd-title:not(.rd-title--lg) { font-size: var(--font-size-title); line-height: var(--line-height-title); letter-spacing: -0.03em; }
+.g-dialog a.rd-btn--link { padding: 0 10px; color: var(--color-ink-muted); border-color: transparent; }
+
+/* the Meet Levi boards (class ml): the overlay pads 20 px and centres a 520 px dialog */
+.g-overlay--ml { align-items: flex-start; padding: 20px; }
+.g-overlay--ml .g-dialog { margin: auto; width: 520px; }
+.g-overlay--ml .g-dialog__head { padding: 16px 16px 36px 24px; }
+.g-overlay--ml .g-dialog__copy { color: var(--color-ink); }
 
 @media (width < 48rem) {
+  .g-overlay--ml { padding: 24px 0 0; }
+  .g-overlay--ml .g-dialog { margin: auto 0 0; width: 100%; }
   .g-overlay { align-items: flex-end; padding: var(--space-14) 0 0; }
   .g-dialog, .g-dialog--md, .g-dialog--sm { width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .g-dialog__actions { flex-direction: column-reverse; align-items: stretch; }
@@ -309,7 +329,8 @@
 }
 
 /* the Today empty state behind the overlays */
-.g-today-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.g-today-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-6); border: var(--border-width) dashed var(--color-rule); border-radius: var(--radius-lg); }
+.rd-today:has(> .g-today-empty) { min-height: 480px; display: flex; flex-direction: column; justify-content: flex-start; }
 
 /* ── settings: guide section ── */
 .g-box { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-lg); }
@@ -396,3 +417,8 @@ a.g-flow__node:hover { background: var(--color-raised); }
 .g-index__list a { display: flex; flex-direction: column; gap: var(--space-half); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-menu); }
 .g-index__list a:hover { background: var(--color-raised); }
 .g-index__list small { color: var(--color-ink-muted); font-size: var(--font-size-data); }
+
+/* the boards draw the empty accounts panel as a 480 px panel with a dashed slot (steps 2 and the dialog behind it) */
+.g-slot-panel { min-height: 480px; padding: var(--space-8) var(--space-6) var(--space-10); display: flex; flex-direction: column; gap: var(--space-6); }
+.g-empty-slot { min-height: 220px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-4); padding: var(--space-6); border: var(--border-width) dashed var(--color-rule); border-radius: var(--radius-lg); }
+.g-empty-slot > .rd-btn { margin-block-start: var(--space-2); }

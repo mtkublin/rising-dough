@@ -44,6 +44,6 @@
       if (event.target === overlay) leave();
     });
     const first = overlay.querySelector('.rd-btn--primary, a, button');
-    if (first) first.focus({ preventScroll: true });
+    if (first) first.focus({ preventScroll: true, focusVisible: false });
   }
 })();

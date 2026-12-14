@@ -134,7 +134,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Spotlight** (`pages/states/guide-spot-*`): the page dims (`--guide-dim`, 0.8 dark and 0.7 light, opacity only, 160 ms fade) and the slots of the card's pins stay lit with a 1 px outline (`--guide-hole`). `static/js/guide-spotlight.js` draws the svg from the layout, so the slots follow the elements at every width: hover or focus on a card line rings its slot (2 px `--ring`), veils the other slots (`--guide-veil`) and marks the line and its pin; a click outside the card clears the fade; under `prefers-reduced-motion` the fade shows and clears at once. The hover pages start in the hover state (`data-guide-hover`).
 - **Errors** (`guide-err-account`, `-budget`, `-entry`, `-save-failed`): the dialog page of the step with the field error (`▲ ...`, `b-field--error`) or the save-failed alert and `[ try again ]`; the card stays on the step, no fed line. The primary button of a field error stays on the error page; `[ try again ]` leads to the saved state.
 - **States and variants** (`guide-state-*`, `guide-variant-*`): reopened mid-step, off path (`take me back`), dialog cancelled, existing user, chapter finished, Levi renamed, step already done, and the 1024 and 768 px pages (card in the corner; with a dialog open the card becomes the pill). The stop confirmation is rebuilt in the board chrome with Levi's real art.
-- **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. Strict pixel parity is measured in #329.
+- **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. Strict the pages listed here are re-drawn with the board chrome as far as #329 got (`02-account-do` is); the others stay open (see the run report of #329).
 - **Wiring**: card `back`, `skip`, `next` lead to the neighbouring step pages, `take me back` to the step, `done for now` to Today, `next chapter` to step 7, dialog close and cancel to the step's do page, the tablet dialogs' save to the done page. Sample controls the board draws without a target (period arrows, row menus) are `data-handoff-inert`.
 
 ## What changed (slice f)
@@ -150,7 +150,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 ## Deviations
 
 1. Levi art (`[[deviation]]` id 1, `components.html` only): `components.html` still draws the labelled placeholder (`g-levi`) in its fed lines, pill and notice; the entry pages (since #328) and the step pages use the linked goals-starter art. `components.html` is outside slice f.
-2. Overlays (id 2, five pages): the overlay uses the base scrim (`--color-scrim`); the boards mix their own backdrop colour at 80 % over the page dimmed to 35 %. The package adds no backdrop token (the issue limits `tokens.css`).
+2. Overlays (retired in #329): the overlay mixes the goals-starter backdrop token (`--goal-backdrop`) at 80 % over the page dimmed to 35 %, as the boards do, on an absolutely placed layer; no deviation row remains.
 3. `help-guide-entry` (id 3): the spec maps the name `help-menu-guide` to the tours canvas board with the header menu (built in slice f as `pages/entry/help-menu-guide.html` and `help-menu-guide--menu.html`). The base canvas board `help-guide-entry`, the shortcuts sheet, stays its own page, `pages/entry/help-guide-entry.html`.
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
 
@@ -170,7 +170,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 16. `help-menu-guide--menu` (id 16, no board): header and help menu follow 3.8.1 header D (`docs/design/specs/starter-followups-3.8.1.md`, #682); the guide boards predate it and are not redrawn. The page is the starter-followups header with the menu open and the guide rows `tour this page` and `take the guide · 9 of 12` above the shipped rows (the popover; the phone sheet has them too), as the 3.8.1 spec says the 3.9.0 guide adds them. It is rendered at 1440 and the phone sheet follows below 48 rem.
 17. `tour-starter-drawer` (id 17, `pages/tours/starter-drawer.html`): the board draws the Levi art as an empty 120 x 96 box (its placeholder renders nothing); the page keeps that box empty so that the pins and spacing match. The app draws the drawer's own art there (goals-starter `pages/starter/drawer.html`).
 
-The error dialog pages and the two tablet dialog pages (`guide-err-*`, `guide-variant-tablet-dialog`, `-768-dialog`) also use deviation 2. Dialog pages (steps 2, 5, 6, 7, 8 and 9: `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`, `07-entry-dialog`, `08-upcoming--dialog`, `09-rules--dialog`) also use deviation 2 (base scrim). No ratio or cluster tolerance is set yet; parity runs in the closing slice and any tolerance is then recorded here.
+Parity (#329): `--render --parity` is measured against the downloaded canvases with the strict 0.1 % / 52 px limits and no `ratio` or `cluster` row. Boards still over the limit at the delivery of #329 are listed in the issue's run report; they are open work, not accepted differences.
 
 ## Not in this package
 
