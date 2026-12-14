@@ -39,6 +39,14 @@ body:
       options: [none, requirements, adr-new, adr-amend, reference]
     validations:
       required: true
+  - type: dropdown
+    id: guide_impact
+    attributes:
+      label: Guide impact
+      description: "Does this change a page, tab, view or overlay the Guide tours cover? none, tour-update (edit steps), new-tour (new page) or new-step. See docs/design/specs/guide-tours.md."
+      options: [none, tour-update, new-tour, new-step]
+    validations:
+      required: true
   - type: textarea
     id: links
     attributes:
