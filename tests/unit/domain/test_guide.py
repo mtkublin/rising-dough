@@ -1,0 +1,237 @@
+"""Guide step catalogue, version and state machine (ADR-0192, #332)."""
+
+from __future__ import annotations
+
+import pytest
+
+from budget_planner.domain import guide
+from budget_planner.domain.guide import GuideState
+
+PERSISTED = {"not_started", "in_progress", "paused", "dismissed", "finished"}
+
+KEYS = (
+    "make_it_yours",
+    "account",
+    "accounts_tour",
+    "categories",
+    "salary",
+    "budget",
+    "entry",
+    "planned",
+    "recurring",
+    "ripple",
+    "goal",
+    "today",
+)
+
+
+def test_version_and_step_keys() -> None:
+    assert guide.GUIDE_VERSION == 1
+    assert guide.STEP_KEYS == KEYS
+
+
+def test_chapters_and_step_chapters() -> None:
+    assert [(c.number, c.name) for c in guide.CHAPTERS] == [
+        (1, "make it yours"),
+        (2, "where the money is"),
+        (3, "give it a shape"),
+        (4, "log what happens"),
+        (5, "see the ripple"),
+        (6, "your daily page"),
+    ]
+    assert [s.chapter for s in guide.STEPS] == [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]
+
+
+def test_routes_and_rings() -> None:
+    assert [s.route for s in guide.STEPS] == [
+        "/settings?tab=prefs",
+        "/accounts",
+        "/accounts",
+        "/settings?tab=categories",
+        "/ledger?view=upcoming",
+        "/plan?tab=budget",
+        "/ledger",
+        "/ledger?view=upcoming",
+        "/plan/rules",
+        "/plan?tab=budget",
+        "/plan?tab=goals",
+        "/today",
+    ]
+    rings = {s.key: s.ring for s in guide.STEPS if s.ring}
+    assert rings == {
+        "salary": "new-entry",
+        "entry": "new-entry",
+        "planned": "new-entry",
+        "recurring": "new-rule",
+    }
+
+
+def test_start_with_first_seven_done_opens_on_planned() -> None:
+    state = guide.start(None, KEYS[:7])
+    assert state.status == "in_progress"
+    assert state.current_step == "planned"
+    assert state.scope is None
+    assert state.steps == tuple((k, "done") for k in KEYS[:7])
+
+
+def test_start_opens_on_first_open_not_last_done() -> None:
+    state = guide.start(None, ["account", "salary"])
+    assert state.current_step == "make_it_yours"
+
+
+def test_start_chapter_scope_opens_on_chapter_first_open_step() -> None:
+    state = guide.start(3, ["categories"])
+    assert state.current_step == "salary"
+    assert state.scope == 3
+
+
+def test_start_with_everything_done_ends_the_run() -> None:
+    assert guide.start(None, KEYS).status == "finished"
+    chapter = guide.start(2, ["account", "accounts_tour"])
+    assert (chapter.status, chapter.current_step, chapter.scope) == ("paused", "categories", None)
+    assert guide.display_status(chapter) == "chapter_done"
+
+
+def test_start_rejects_unknown_input() -> None:
+    with pytest.raises(ValueError, match="unknown guide step"):
+        guide.start(None, ["nope"])
+    with pytest.raises(ValueError, match="unknown guide chapter"):
+        guide.start(9, [])
+
+
+def test_start_records_version() -> None:
+    assert guide.start(None, [], version=3).version == 3
+
+
+def test_back_on_step_one_stays() -> None:
+    state = guide.start(None, [])
+    assert guide.back(state) == state
+
+
+def test_back_moves_to_previous_step_in_scope() -> None:
+    state = guide.next(guide.start(None, []))
+    assert state.current_step == "account"
+    assert guide.back(state).current_step == "make_it_yours"
+
+
+def test_back_at_chapter_first_step_stays() -> None:
+    state = guide.start(3, [])
+    assert guide.back(state) == state
+
+
+def test_next_marks_done_and_moves_on() -> None:
+    state = guide.next(guide.start(None, []))
+    assert state.current_step == "account"
+    assert guide.step_status(state, "make_it_yours") == "done"
+
+
+def test_skip_marks_skipped_and_moves_on() -> None:
+    state = guide.skip(guide.start(None, ["make_it_yours"]))
+    assert state.current_step == "accounts_tour"
+    assert guide.step_status(state, "account") == "skipped"
+    assert guide.step_status(state, "make_it_yours") == "done"
+
+
+def test_skip_never_undoes_a_done_step() -> None:
+    state = guide.mark_done(guide.start(None, []), "make_it_yours")
+    state = guide.skip(state)
+    assert guide.step_status(state, "make_it_yours") == "done"
+
+
+def test_chapter_scope_counts_position_in_scope() -> None:
+    state = guide.next(guide.start(3, []))
+    assert state.current_step == "salary"
+    assert guide.top_line(state) == "2/3 · give it a shape"
+
+
+def test_top_line_entry_scope_all() -> None:
+    state = guide.start(None, KEYS[:6])
+    assert state.current_step == "entry"
+    assert guide.top_line(state) == "7/12 · log what happens"
+
+
+def test_top_line_empty_without_current_step() -> None:
+    assert guide.top_line(GuideState()) == ""
+
+
+def test_chapter_done_after_chapter_last_step() -> None:
+    state = guide.start(3, ["categories", "salary"])
+    assert state.current_step == "budget"
+    state = guide.next(state)
+    assert (state.status, state.current_step, state.scope) == ("paused", "entry", None)
+    assert guide.display_status(state) == "chapter_done"
+    assert state.status in PERSISTED
+    assert guide.step_status(state, "budget") == "done"
+    resumed = guide.resume(state)
+    assert (resumed.status, resumed.current_step) == ("in_progress", "entry")
+    assert guide.display_status(resumed) == "in_progress"
+
+
+def test_last_chapter_end_finishes() -> None:
+    state = guide.next(guide.start(6, []))
+    assert (state.status, state.current_step) == ("finished", None)
+
+
+def test_next_after_last_step_of_whole_guide_finishes() -> None:
+    state = guide.next(guide.start(None, KEYS[:11]))
+    assert (state.status, state.current_step) == ("finished", None)
+
+
+def test_finish_marks_current_done() -> None:
+    state = guide.finish(guide.start(None, KEYS[:11]))
+    assert (state.status, state.current_step) == ("finished", None)
+    assert guide.step_status(state, "today") == "done"
+
+
+def test_pause_and_resume() -> None:
+    running = guide.start(None, [])
+    paused = guide.pause(running)
+    assert paused.status == "paused"
+    assert paused.current_step == "make_it_yours"
+    assert guide.resume(paused) == running
+    assert guide.resume(running) == running
+    assert guide.pause(paused) == paused
+
+
+def test_stop_dismisses_and_keeps_steps() -> None:
+    state = guide.stop(guide.start(None, ["account"]))
+    assert (state.status, state.current_step) == ("dismissed", None)
+    assert guide.step_status(state, "account") == "done"
+
+
+def test_transitions_ignored_when_not_running() -> None:
+    paused = guide.pause(guide.start(None, []))
+    assert guide.next(paused) == paused
+    assert guide.skip(paused) == paused
+    assert guide.back(paused) == paused
+    assert guide.finish(paused) == paused
+    idle = GuideState()
+    assert guide.stop(idle) == idle
+
+
+def test_mark_done_is_idempotent_and_leaves_others_open() -> None:
+    state = guide.mark_done(guide.start(None, []), "account")
+    state = guide.mark_done(state, "account")
+    assert state.steps == (("account", "done"),)
+    assert guide.step_status(state, "salary") == "todo"
+
+
+def test_steps_stay_in_catalogue_order() -> None:
+    state = guide.mark_done(guide.start(None, ["today"]), "account")
+    assert state.steps == (("account", "done"), ("today", "done"))
+
+
+def test_reoffer_due_for_finished_older_version() -> None:
+    state = GuideState(status="finished", version=1)
+    assert guide.reoffer_due(state, 2) is True
+    assert guide.reoffer_due(state, 1) is False
+    dismissed = GuideState(status="finished", version=1, reoffer_dismissed_version=2)
+    assert guide.reoffer_due(dismissed, 2) is False
+    assert guide.reoffer_due(dismissed, 3) is True
+
+
+@pytest.mark.parametrize(
+    "status", ["in_progress", "paused", "dismissed", "not_started", "chapter_done"]
+)
+def test_reoffer_not_due_unless_finished(status: guide.GuideStatus) -> None:
+    assert guide.reoffer_due(GuideState(status=status, version=1), 2) is False
