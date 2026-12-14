@@ -1,11 +1,11 @@
-5560bbd0d3c175584c524ba8b8c3a6f268975990b602342c517859330585d855  ./README.md
+c191c38c5bb79efa6806388411345976df50578f61b1c81d47562a2c23f7b70c  ./README.md
 62e8af7b8b6f40f5d56dc02842a610f839fd860d633896ff344cfee17f365edb  ./components.html
-8b73906f373e3e9a0bfc6bb2cc64f30e59aaf2e1aaa0f86e82d505c05674081b  ./handoff.toml
+88ad4898f2e98a8ca9f3a6a6138f8fdeef26d85ac82becfb19747039925bcf3c  ./handoff.toml
 f144ece51996bb0c651224f9ea7b4de273d4fac56afb96d311b8a528cbf1d6b9  ./index.html
 55a5971815489064a9b230186e4d5c6d0737f6c70af8998d43e1dad8f362d14a  ./pages/entry/guide-meet-levi-rollout.html
 a0fae4b0650fc66ae1da8fdd56c0716afc484a14c2507756d7a425eca013ebb6  ./pages/entry/guide-meet-levi.html
 16530fd765e3427c7e39d11aba4d067c5e8866d637dd319a987db12ec6ed7414  ./pages/entry/guide-welcome-flow.html
-36bc06ccdcf53ea4873e6e18443ebee28de0b163aa77abee90d1bbf293e1dea9  ./pages/entry/guide-welcome-plain.html
+8d9a3dccf6d5ad23fb9721811713bb49311ebf10d4702f7347dba2a2266cf4c1  ./pages/entry/guide-welcome-plain.html
 51eb977aa8390d99a378a19c045d2e4308778e703f7947dbb1046d3677e48e0a  ./pages/entry/guide-welcome.html
 0a5ff9a6ccbcfe94bb897949659eadb49a8a4544159dfa5d6acb5643b36d0500  ./pages/entry/help-guide-entry.html
 c996ba09def88ab6743adbfb4280dc98f518e2c7c311e937363d648a36db9c09  ./pages/entry/help-menu-guide--menu.html
@@ -39,7 +39,7 @@ ff0cbbecd218ef3b234c3fd0101f86e4406ac7fe9071de238b857f92494e4b9c  ./pages/states
 53d6c390470ce53287740d8d33ee03f6246959c07d9d64bef4da3d7fbd0544f0  ./pages/steps/01-levi-off.html
 b2cdb526302c8ed33d9dd93c365ab90809d322afe11b58f126f273d4a77750fa  ./pages/steps/01-make-it-yours.html
 3b2c86287d49872195195ed397fd523acb16715192fe899c8bf2e2bb363ed844  ./pages/steps/02-account-dialog.html
-a663fd1f639da6d4270359e1e34cda4ee8f03ebafaeae0bf4972e0e6364dc96f  ./pages/steps/02-account-do.html
+7ea2c1faf164482830beab556b76d918968534c42c119149001b777bd5d161d4  ./pages/steps/02-account-do.html
 4d63c065f24db145379df210e91912661d97b112b6ca65d8d7ce83c979c4f82b  ./pages/steps/02-account-done.html
 d3af44137391fd28b3a42c5f4cbdd2436bea4c2dd54bc723e36dd2e4acd76d19  ./pages/steps/03-accounts-tour.html
 7b73fb4d79b2dba2bb8228f54c3af1f99c5b79ef0d5dc15c10da5c9bdffd3771  ./pages/steps/04-categories--do.html
@@ -86,7 +86,7 @@ c454012bf4e96ab6d1fd4f30ccbcb2b7829be25f63cd3484adec49b5a6b1dcfc  ./pages/tours/
 10b3b3f3ee958cd7b915e42463232575b895e66517fe252284cbd1730d795b05  ./pages/tours/settings-users.html
 70ed789ebcfac12def2b0ab198b29f3eaa65731dd515bf8e846b0879a8efa293  ./pages/tours/starter-drawer.html
 5963dd6f45c18d8ba34e7572da91fa1e24a8273668918cbb976b40974d201a96  ./pages/tours/tours.js
-eacf66fe52cd9239f8d6ba4fa06e7592e185b7a2959ace603ec440af957e34ab  ./static/css/guide.css
+c7faf8ba9ad12e540fcfed537bd6ad9fe5c2a9d2b70e5e40a6084a5bea8b05b7  ./static/css/guide.css
 7d4922789ab18a2164d42bffffa7687a820644be46fd2a658598f572343fb921  ./static/css/tokens.css
 cf99acf9990054488aaac557d95b8f4c8194063b7b6bf98f2b2102743a293665  ./static/js/guide-spotlight.js
 b2d51e1bf579aa90c8f70b027da8fa35520a0b918a7e3ac2fe6d4913859898d2  ./static/js/guide.js
