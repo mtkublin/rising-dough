@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -200,13 +201,17 @@ def test_rehearsal_on_demo_copy(tmp_path: Path) -> None:
         conn.close()
 
 
-def _seed_main() -> Callable[[list[str]], int]:
+def _seed_module() -> ModuleType:
     spec = importlib.util.spec_from_file_location("seed_demo_guide", SEED_SCRIPT)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    main: Callable[[list[str]], int] = module.main
+    return module
+
+
+def _seed_main() -> Callable[[list[str]], int]:
+    main: Callable[[list[str]], int] = _seed_module().main
     return main
 
 
@@ -238,7 +243,7 @@ def test_demo_seed_finishes_guide_and_is_idempotent(tmp_path: Path) -> None:
 
 
 def test_demo_seed_refuses_prod_basename(tmp_path: Path) -> None:
-    db = tmp_path / "budget.sqlite"
+    db = tmp_path / _seed_module().PROD_BASENAME
     db.write_bytes(b"")
     assert _seed_main()(["--db", str(db)]) == 2
     assert db.read_bytes() == b""
