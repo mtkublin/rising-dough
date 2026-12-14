@@ -1,0 +1,29 @@
+{# fragments/guide/card.html: minimal stub of the guide card (T-UG11); #338 replaces it with the real card.
+   Context: card (web/guide_view.py GuideCard). Every post action carries the CSRF token; the card refetches
+   itself on the guide-changed event (GET /guide/card answers 204 when no card shows, so nothing swaps). #}
+<section class="rd-guide-card"
+         id="guide-card"
+         data-guide-card
+         data-variant="{{ card.variant }}"
+         data-step="{{ card.step }}"
+         aria-label="Guide"
+         hx-get="/guide/card"
+         hx-trigger="guide-changed from:body"
+         hx-swap="outerHTML">
+  <p>{{ card.top_line }}</p>
+  <h2>{{ card.title }}</h2>
+  <p>{{ card.body }}</p>
+  {% for action in card.actions | selectattr("kind", "eq", "link") %}
+    <a class="rd-btn" href="{{ action.target }}">{{ action.label }}</a>
+  {% endfor %}
+  {% for action in card.actions | selectattr("kind", "eq", "post") %}
+    <form method="post"
+          action="{{ action.target }}"
+          hx-post="{{ action.target }}"
+          hx-target="#guide-card"
+          hx-swap="outerHTML">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <button class="rd-btn" type="submit">{{ action.label }}</button>
+    </form>
+  {% endfor %}
+</section>

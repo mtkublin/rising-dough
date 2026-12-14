@@ -1,0 +1,195 @@
+"""Guide routes: the card actions and the card fragment (ADR-0143, ADR-0192).
+
+Every action is one service call; the answer is the card fragment with ``HX-Trigger:
+guide-changed`` for HTMX and a 303 to the step's page otherwise. ``GET /guide/card`` answers
+204 while no card shows.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import Response
+from pydantic import Field
+
+from budget_planner import clock
+from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.web.deps import current_user_id, get_db
+from budget_planner.web.guide_flow import action_response, card_response
+from budget_planner.web.params import parse_int
+
+router = APIRouter(tags=["guide"])
+
+_Scope = Literal["all"] | Annotated[int, Field(ge=1, le=6)]
+
+
+@router.get("/guide/card")
+def card(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    return card_response(request, conn, user_id)
+
+
+@router.post("/guide/start")
+def start(
+    request: Request,
+    scope: _Scope = Form("all"),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.start(conn, user_id, clock.utc_now(), scope=scope)
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/next")
+def next_step(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.next_step(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/back")
+def back(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.back(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/skip")
+def skip(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.skip(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/pause")
+def pause(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.pause(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/resume")
+def resume(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.resume(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state, resumed=True)
+
+
+@router.post("/guide/stop")
+def stop(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.stop(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/finish")
+def finish(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.finish(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/welcome")
+def welcome(
+    request: Request,
+    choice: Literal["start", "later"] = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The welcome answer: seen either way; ``start`` also begins the whole guide."""
+    now = clock.utc_now()
+    guide_svc.mark_welcome_seen(conn, user_id, now)
+    if choice == "start":
+        return action_response(request, conn, user_id, guide_svc.start(conn, user_id, now))
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/task")
+def task(
+    request: Request,
+    step: str = Form(...),
+    task: str = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Record a sub-task tick (record-only; the theme tick of step 1)."""
+    guide_svc.record_task(conn, user_id, step, task)
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/reoffer")
+def reoffer(
+    request: Request,
+    choice: Literal["take", "not_now"] = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG7: ``take`` starts the guide again, ``not_now`` stops offering this version."""
+    if choice == "take":
+        state = guide_svc.start(conn, user_id, clock.utc_now())
+        return action_response(request, conn, user_id, state)
+    guide_svc.dismiss_reoffer(conn, user_id)
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/anchor")
+def anchor(
+    request: Request,
+    category_id: str = Form(""),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG3: pin the salary category as the income anchor (the budget preference's setter)."""
+    preferences_svc.set_income_anchor_category_id(conn, user_id, parse_int(category_id))
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/anchor-skip")
+def anchor_skip(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG3 "not now": move past the offer to the next step."""
+    state = guide_svc.next_step(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
