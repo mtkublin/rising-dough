@@ -4,6 +4,7 @@ base = "rising-dough-frontend"
 canvas = "https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb"
 spec = "docs/design/specs/guide.md"
 delivered = "2026-12-14"
+links_to = ["goals-starter"]
 
 [[board]]
 artboard = "Ref-components.dc.html"
@@ -269,6 +270,366 @@ page = "pages/states/guide-stop-confirm.html"
 viewport = 390
 theme = "light"
 
+[[board]]
+artboard = "step01-make-it-yours-1440-dark.dc.html"
+page = "pages/steps/01-make-it-yours.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step01-make-it-yours-1440-light.dc.html"
+page = "pages/steps/01-make-it-yours.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-done.dc.html"
+page = "pages/steps/01-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-done.light.dc.html"
+page = "pages/steps/01-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-done.p390.dc.html"
+page = "pages/steps/01-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-done.p390.light.dc.html"
+page = "pages/steps/01-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-hidden.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-hidden.light.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-hidden.p390.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-hidden.p390.light.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-off.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-off.light.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-off.p390.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-off.p390.light.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.p390.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.p390.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.p320.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.p320.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-dialog.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-dialog.light.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-dialog.p390.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-dialog.p390.light.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-done.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-done.light.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-done.p390.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-done.p390.light.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-accounts-1440-dark.dc.html"
+page = "pages/steps/03-accounts-tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-accounts-1440-light.dc.html"
+page = "pages/steps/03-accounts-tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step04-categories--do-1440-dark.dc.html"
+page = "pages/steps/04-categories--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step04-categories--do-1440-light.dc.html"
+page = "pages/steps/04-categories--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-04-categories-done.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-04-categories-done.light.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-04-categories-done.p390.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-04-categories-done.p390.light.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-do.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-do.light.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-do.p390.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-do.p390.light.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-dialog.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-dialog.light.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-dialog.p390.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-dialog.p390.light.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step05-salary--done-anchor-offer-1440-dark.dc.html"
+page = "pages/steps/05-salary--done-anchor.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step05-salary--done-anchor-offer-1440-light.dc.html"
+page = "pages/steps/05-salary--done-anchor.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.p390.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.p390.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.p320.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.p320.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-dialog.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-dialog.light.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-dialog.p390.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-dialog.p390.light.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-done.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-done.light.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-done.p390.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-done.p390.light.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 390
+theme = "light"
+
 # Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
 
 [[deviation]]
@@ -334,3 +695,197 @@ reason = "The spec maps help-guide-entry to pages/entry/help-menu-guide (the tou
 [[deviation]]
 id = 4
 reason = "Board Main (Guide · scenario, 1440 x 3700) is a scenario document, not a screen: no page draws it. Its steps table and Levi notes are in docs/design/specs/guide.md; the copy is COPY-DECK.md (#329)."
+
+[[deviation]]
+id = 2
+page = "pages/steps/02-account-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/steps/05-salary-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 2
+page = "pages/steps/06-budget-dialog.html"
+reason = "Base scrim instead of the board backdrop, see deviation 2."
+
+[[deviation]]
+id = 5
+reason = "Base artboards replaced by the tours canvas boards (spec guide.md Changes) have no page: guide-01-make-it-yours, guide-03-accounts-tour, guide-04-categories-do and guide-05-salary-done, each in 1440 and p390, dark and light. Their phone layout follows the 1440 board on the shipped chrome (guide-tours D1)."
+
+[[deviation]]
+id = 6
+page = "pages/steps/01-make-it-yours.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/01-done.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/01-levi-hidden.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/01-levi-off.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/02-account-do.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/02-account-dialog.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/02-account-done.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/03-accounts-tour.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/04-categories--do.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/04-categories-done.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/05-salary-do.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/05-salary-dialog.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/05-salary--done-anchor.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/06-budget-do.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/06-budget-dialog.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 6
+page = "pages/steps/06-budget-done.html"
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+
+[[deviation]]
+id = 7
+page = "pages/steps/01-done.html"
+reason = "The board still draws the retired task new password (done); the spec removed the password task from step 1. The page follows the board until the canvas is redrawn."
+
+[[deviation]]
+id = 8
+page = "pages/steps/03-accounts-tour.html"
+reason = "Built under pages/steps as the step 3 page from the tours board tour-accounts; the page tour pages/tours/accounts (#328) will link here. take the guide leads to step 4; got it and close remove the card."
+
+[[deviation]]
+id = 9
+page = "pages/steps/05-salary--done-anchor.html"
+reason = "Named as in guide-tours.md; the brief lists it as guide-05-salary-done. The anchor offer links on to step 6, no state change is drawn."
+
+[[deviation]]
+id = 1
+page = "pages/steps/01-done.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/01-levi-hidden.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/01-levi-off.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/01-make-it-yours.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/02-account-dialog.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/02-account-do.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/02-account-done.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/03-accounts-tour.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/04-categories--do.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/04-categories-done.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/05-salary--done-anchor.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/05-salary-dialog.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/05-salary-do.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/06-budget-dialog.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/06-budget-do.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
+
+[[deviation]]
+id = 1
+page = "pages/steps/06-budget-done.html"
+reason = "Levi art placeholder in the header badge and the card, see deviation 1."
