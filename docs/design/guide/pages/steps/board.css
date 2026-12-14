@@ -233,3 +233,58 @@
 @media (prefers-reduced-motion: reduce) { .b-root .g-spotlight { transition: none; } }
 .g-pins li.g-pins__on { background: color-mix(in srgb, var(--color-ink) 7%, transparent); border-radius: 12px; margin: -6px; padding: 6px; }
 .g-pins li.g-pins__on .g-pin, .g-pin.g-pin--on { box-shadow: 0 0 0 2px var(--color-ground), 0 0 0 4px var(--ring); }
+
+/*──page tours, re-offer notice and help rows (slice f): boxes, settings rows, key caps and the tours canvas's own pieces (theme/tours.css)──*/
+.b-box { border: 1px solid var(--color-rule); border-radius: var(--radius-lg); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.b-root .g-pinned.b-box { position: relative; }
+.b-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 52px; }
+.b-setting + .b-setting { border-top: 1px solid var(--color-rule); padding-top: 12px; }
+.b-setting__label { padding-left: 20px; }
+.b-kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border: 1px solid var(--color-rule); border-radius: 6px; font-family: inherit; font-size: 12px; margin-right: 4px; text-align: center; }
+@media (max-width: 767px) { .b-box { padding: 20px 16px; } }
+.t-menu { position: absolute; z-index: 30; min-width: 240px; background: var(--color-raised); border: 1px solid var(--color-annotation); border-radius: 16px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent); }
+.t-menu__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 13px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; text-decoration: none; font-family: inherit; }
+.t-menu__item:hover { background: var(--color-rule); }
+.t-menu__item--danger { color: var(--color-over); }
+.t-menu__sep { height: 1px; background: var(--color-rule); margin: 4px 6px; }
+.t-over { color: var(--color-over); }
+.t-now { color: var(--color-now); }
+.t-section { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid var(--color-rule); }
+.t-section__label { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-ink-muted); }
+.t-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; min-height: 52px; border-bottom: 1px solid var(--color-rule); font-size: 13px; }
+.t-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.t-loaves { display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 12px; }
+.t-loaf { flex: 1; border-radius: 999px 999px 4px 4px; background: var(--color-annotation); }
+.t-loaf--now { background: var(--color-now-fill); }
+.t-cells { letter-spacing: .08em; }
+.t-scrim { position: absolute; inset: 0; background: var(--goal-backdrop); opacity: .62; z-index: 9; }
+.t-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--color-bake); color: var(--color-ink-deep); }
+.t-sheet__body { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.t-cand { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; border-bottom: 1px solid var(--color-rule); font-size: 13px; }
+.t-shelf { display: flex; align-items: flex-end; gap: 12px; padding: 12px 0; border-bottom: 4px solid var(--color-crumb); }
+.t-shelf__loaf { width: 44px; height: 28px; border-radius: 999px 999px 6px 6px; background: var(--starter-crust); }
+.t-hint { font-size: 12px; color: var(--color-ink-muted); }
+.t-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 440px; z-index: 10; background: var(--color-panel); border-left: 1px solid var(--color-annotation); display: flex; flex-direction: column; overflow: hidden; }
+.t-drawer__hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0 8px; }
+.t-mark { display: inline-block; width: 18px; color: var(--color-ink-muted); }
+.y-grid { display: grid; grid-template-columns: 150px repeat(12, minmax(0, 1fr)); gap: 6px; align-items: center; font-size: 12px; }
+.y-cell { border: 1px solid var(--color-rule); background: var(--color-raised); border-radius: 6px; min-height: 36px; display: flex; align-items: center; justify-content: center; }
+.y-cell--o { border-color: var(--color-ink); }
+.y-h { font-size: 11px; letter-spacing: .04em; color: var(--color-ink-muted); text-align: center; }
+@media (max-width: 767px) {
+  .t-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .t-menu { left: 8px !important; right: 8px !important; top: auto !important; bottom: 0 !important; border-radius: var(--radius-lg) var(--radius-lg) 0 0; min-width: 0; }
+}
+@media (max-width: 600px) { .t-drawer { width: auto; left: 0; top: auto; height: 86%; border-left: 0; border-top: 1px solid var(--color-annotation); border-radius: var(--radius-lg) var(--radius-lg) 0 0; } }
+.b-root a.b-btn--link { text-decoration: underline; text-underline-offset: 3px; }
+.b-root a.b-btn--link:hover { color: var(--color-ink); }
+/* the tours canvas draws its rules and backdrop with its own --rule-strong and --backdrop, which are the goals-starter's --goal-rule-strong and --goal-backdrop */
+.b-tour { --color-annotation: var(--goal-rule-strong); }
+.b-tour .b-overlay { background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent); }
+/* category chips and goal tags as the tours canvas draws them: its --cat mixes, on the base category colours (pink is the base magenta, orange tangerine, teal jade, lime leaf); a colour the canvas does not define stays plain */
+.b-cat { display: inline-flex; align-items: center; border: 1px solid var(--cat-edge); background: var(--cat-tint); border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 500; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
+.b-cat[data-color], .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 80%, black); --cat-tint: color-mix(in srgb, var(--cat) 30%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .b-cat[data-color], :root:not([data-theme="light"]) .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
+}
+:root[data-theme="dark"] .b-cat[data-color], :root[data-theme="dark"] .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
