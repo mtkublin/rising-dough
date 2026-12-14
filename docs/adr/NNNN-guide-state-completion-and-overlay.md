@@ -52,7 +52,7 @@ While the card is shown, `/starter/badge` (`badge_response` in `web/starter_view
 
 ### 7. The overlay client
 
-- Two ES modules: `guide.js` (card, ring, pill) and `guide-spotlight.js` (fade, cut-outs), same-origin static files. They are not loaded from `base.html`: `rd/js/lazy.js` (3.8.1, #697) loads them when a guide step or page tour is first shown (on idle after load or on first use), never as a global script.
+- Two ES modules: `guide.js` (card, ring, pill) and `guide-spotlight.js` (fade, cut-outs), same-origin static files. `base.html` has no script tag for them. `rd/js/lazy.js` (3.8.1, #697) loads them, once, with its `?v=` query, when a guide step or page tour is first shown. The trigger is lazy.js's existing page-scan: it looks for a hook selector (`ON_PAGE`) on `document` at load and on every `htmx:load`, so a card or tour that arrives by a swap also loads them. The guide adds one `data-guide-*` hook selector for `guide.js` to that list (`guide-spotlight.js` is imported by `guide.js` on first ring or pin), and a held first tap uses lazy.js's existing hold-and-replay. A page with no card and no tour never fetches them.
 - Event delegation on `data-guide-*` hooks (HTMX-swapped content needs no rebinding); positions set through CSSOM (`element.style.setProperty`), no inline `style` attribute in markup; no `hx-on`, no inline script, no `eval`.
 - Budget: guide JS is at most 8 kB gzip (`gzip -9`, both modules together), checked in bytes by a size guard. It sits outside the base-loaded 40 kB budget (§10.2, owned by #697) because `lazy.js` loads it only when the guide is first shown. ADR-0027 Lighthouse budgets are unchanged.
 
@@ -83,5 +83,6 @@ Operator decision 2026-12-11 (full enforcement); each rule with its check:
 
 - **`user_preferences` keys** (decision 1) and **client-ticked steps** (decision 2).
 - **A third-party tour or spotlight library**: a new dependency, over the JS budget, against ADR-0123.
-- **Inline or global scripts in `base.html`**: refused by ADR-0113 and the base JS budget.
+- **Guide `<script type="module">` tags emitted by `base.html` on guide responses**: rejected; 3.8.1 #697 moved non-critical modules out of `base.html` into `rd/js/lazy.js`, and the guide follows that rule.
+- **Inline scripts**: refused by ADR-0113.
 - **Polling for card state**: refused; the ADR-0143 events already say when data changed.
