@@ -470,3 +470,13 @@ finding = "T-GS17"
 epic = "GS"
 search = ["request_overview", "starter_overview", "starter_svc.overview", "starter_svc.view"]
 banned = ["request_overview*", "starter_overview*"]
+
+[[row]]
+concept = "Guide steps and transitions (step catalogue, version, state machine)"
+module = "domain/guide.py"
+symbol = "start"
+status = "exists"
+finding = "T-UG07"
+epic = "UG"
+search = ["GUIDE_VERSION", "guide_steps", "reoffer_due", "top_line"]
+banned = ["reoffer_due*", "guide_top_line*"]
