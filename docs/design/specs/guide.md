@@ -99,7 +99,10 @@ The 30 distinct boards of that canvas are the table in `docs/design/specs/guide-
 | Control | Behaviour |
 |---|---|
 | Welcome `start the guide` | `POST /guide/start` scope all, 303 to the first open step's route. `later` and `✕` set later, the Today notice `The guide is here when you want it. About ten minutes.` follows. Shown once. |
-| Meet Levi `say hi`, `✕` | Keep Levi shown, then the welcome. `hide it` sets Levi hidden and the welcome renders plain. |
+| Meet Levi `say hi` | Keeps Levi shown, then the guide welcome. |
+| Meet Levi `✕`, Esc, backdrop | Dismiss is not acknowledge: `starter_welcomed` stays unset, Meet Levi returns on the next Today load and the guide welcome waits behind it. |
+| Meet Levi `hide it` | Sets `show_starter=false`; the welcome renders plain (`guide-welcome-plain`). |
+| Welcome `✕` | Counts as later. `welcome_seen_at` is a separate flag from `starter_welcomed`. |
 | Card `next` / `back` / `skip` | Move to the neighbour or mark skipped; `back` on step 1 stays. Never undoes data. |
 | Card `pause` | Collapses to the pill; Today shows `Guide paused at step 4 of 12 · make your own categories.` with `resume` and `stop`. |
 | `stop` | Opens `Stop the guide?` (`keep it`, `stop the guide`); confirm sets dismissed; accounts and entries are unchanged. |
@@ -139,7 +142,7 @@ New tokens (package `static/css/tokens.css`, nothing else; no base token redefin
 | `--ring` | `#c9400c` | `#d7ff5c` | ring and pin accent |
 | `--gap-c` | as Ref-components | same | gap between card and viewport edge / ringed control |
 | `--guide-card-w` | `380px` (`440px` finish summary) | same | card width |
-| spotlight dim | 0.7 | 0.8 | fade over `--ground` |
+| spotlight dim | 0.7 | 0.8 | fade over `--ground`; values from the plan issue (#338, #357), confirm on Ref-motion / Ref-components: #324 reads them off the canvas |
 
 ## Data the app must provide
 
