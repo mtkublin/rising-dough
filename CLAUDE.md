@@ -81,6 +81,7 @@ For work split across parallel subagents use the `orchestrator-mode` skill (`.cl
 Every UI-facing change (anything a user sees or interacts with) gets a UI review; new design goes through `/designer` first ([ADR-0175](docs/adr/0175-ui-reviewer-layered-design-references.md), [ADR-0155](docs/adr/0155-designer-skill-handoff-builder-and-package-template.md); mechanics: `docs/reference/design-workflow.md`).
 
 - **New design** (screen, flow, dialog, component, pattern, token, visible redesign): agreed `/designer` spec or package page, named in the issue and the PR (or a `Design-Ref: <path>` trailer). Anything else uses existing components and tokens only.
+- New pages, tabs, views, overlays ship with tour boards (G37/G38).
 - **Comply** with the design system (`docs/design/system/`, tokens only, both themes), the app's design and the reference; departures under `## Design deviations` in the PR.
 - **Before merge**: `just check-ui` and the `ui-reviewer` (`/ui-review`) record `VERDICT: PASS` (G33). `ESCALATE` goes to the operator (during a no-stop orchestrator run: the orchestrator's recorded decision plus follow-up issue closes it, see the skill).
 
