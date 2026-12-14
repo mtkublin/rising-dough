@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import subprocess  # nosec B404
+import subprocess  # nosec B404 - fixed argv, no shell
 import sys
 from collections.abc import Iterable, Sequence
 
@@ -55,7 +55,7 @@ def verdict(paths: Sequence[str], texts: Sequence[str]) -> tuple[bool, str]:
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(  # nosec B603
+    return subprocess.run(  # nosec B603 - fixed argv
         ["git", *args], check=True, capture_output=True, text=True
     ).stdout
 
