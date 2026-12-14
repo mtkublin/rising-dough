@@ -798,7 +798,7 @@ reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero,
 [[deviation]]
 id = 7
 page = "pages/steps/01-done.html"
-reason = "The board still draws the retired task new password (done); the spec removed the password task from step 1. The page follows the board until the canvas is redrawn."
+reason = "The board draws the retired password task; removed per UG2 (operator decision, no temporary password)."
 
 [[deviation]]
 id = 8

@@ -55,6 +55,7 @@ Slice b boards (dark and light, every drawn width; steps 1, 4, 5 and 3 come from
 
 - **Steps 1 to 6** (`pages/steps/`): each step has its waiting page with the ring, a dialog page where the canvas draws one, and a done page. The card, ring, pins, fed line and pill are the slice a components. Dialog pages are their own pages (the card at the left, the pill on phone and tablet); the dialog leaves by its close, cancel or save link.
 - **Wiring**: ringed control leads to the next state, `back`, `skip` and `next` lead to the step pages, `pause` collapses the card to the pill, step 1 theme switch changes the theme, the Levi toggle leads to the hidden pages. The chapter and `take`, `again`, `start the guide` controls of slice a pages still say they are built later and are swapped in #328. `next` on step 6 done and `skip` lead to step 7 (#326) and are inert until then.
+- **Real Levi art, how to flip (#326)**: once `render_checks` allows `links_to` requests, on every `pages/steps/*.html` (a) add `<link rel="stylesheet" href="../../../goals-starter/static/css/tokens.css">` and `.../starter.css` before the guide `tokens.css` link, and (b) replace each `<span class="g-levi g-levi--badge" ...></span>` with `<span class="rd-starter rd-starter--badge" data-state="sleepy" role="img" aria-label="Levi the starter" data-starter-only>` plus the `<svg class="rd-starter__badge-art">` badge art copied from `goals-starter/pages/settings/preferences.html`. Then narrow deviation 1 to the entry pages.
 - **Levi**: `handoff.toml` declares `links_to = ["goals-starter"]`. The step pages still draw the placeholder: `check-handoff --render` does not yet allow requests into a `links_to` sibling (`render_checks` builds its allowed list from the package and base only), so linking the real art fails the render check. Once that is fixed the step pages swap to the linked `rd-starter` art.
 
 ## Deviations
@@ -66,7 +67,7 @@ Slice b boards (dark and light, every drawn width; steps 1, 4, 5 and 3 come from
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
 6. Chrome (id 6, every step page): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329.
-7. `01-done` (id 7): the board still draws the retired task `new password`; the page follows the board.
+7. `01-done` (id 7): the board draws the retired password task; removed per UG2.
 8. `03-accounts-tour` (id 8): the step 3 page from the tours board `tour-accounts`, under `pages/steps`; `pages/tours/accounts` (#328) will link to it. `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.
 

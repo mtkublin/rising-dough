@@ -1,6 +1,6 @@
-1917de606ac4d4c952640779c20d32abff9a6ebda2469140dc63512fb5d07721  ./README.md
+0d985868f9f6cb42cb34015018064aec39974ee58aa546159bba48bf31a2d503  ./README.md
 62e8af7b8b6f40f5d56dc02842a610f839fd860d633896ff344cfee17f365edb  ./components.html
-37a6b41a61fa138271cf92060cd2d2f55399f822478591762a94885d7a690372  ./handoff.toml
+761c6189bd2d0a9071dd224b4a086d60d0cea15bd770f3c79f412822e2c896b4  ./handoff.toml
 689c7d9aa31b8cb61a49cea46d4a375242a9945de2eaef050ff4d208d59745fd  ./index.html
 b60f6cd2e2add115804365d900a1c612c27524b9672b72c90b8356b4056046cd  ./pages/entry/guide-meet-levi-rollout.html
 b8150dc12aacd9daf5959df8376e51d84e776981e2bee68539e37b059ebd6c3d  ./pages/entry/guide-meet-levi.html
@@ -12,7 +12,7 @@ a1445207be3f066217b97b6bc2e1a06810d6a331dd4b108dc5d5772b89cd5266  ./pages/entry/
 47c99f8b55a0e1116bfbad331aaeb678598b37d2a809cbfec9042a809b52328a  ./pages/entry/today-guide-later.html
 42d7a96e4753746e8fbca423ac5d080deb5459231c92191c0cb14a734c100ae1  ./pages/entry/today-guide-paused.html
 a37d717e759965773545e19606ed02f7b921e53d7fe2a336e7abbae0a57ccc38  ./pages/states/guide-stop-confirm.html
-bd4eb9ac20fd5eaba59e8f8ad9b2250db804cd32b82bc92885c890a37216dd55  ./pages/steps/01-done.html
+0a0d25e7ef4387373348367b75ac4ba24e6ff436115451a4a636ae9d0c1c142b  ./pages/steps/01-done.html
 9971a546f96ccad44798f498af973b45d57ac4f7da07dd6089e5e3b7d4c00de7  ./pages/steps/01-levi-hidden.html
 53f3f0cfb659be8bf3dac8c2a97a07332c65277df71689b81157275950748192  ./pages/steps/01-levi-off.html
 d63d520129a83a9e12703d7e71690a08b99d66dbc61f965b41ecd0ebdb717550  ./pages/steps/01-make-it-yours.html
