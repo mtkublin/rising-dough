@@ -6,31 +6,7 @@
  *           welcome dialog · settings guide section · shortcuts rows · flow board · component sheet.
  */
 
-/* ── Levi: placeholder (see README deviation 1; the app uses the shipped rd-starter art) ── */
-.g-levi {
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  flex: none;
-  position: relative;
-  width: 30px;
-  height: 36px;
-  border: var(--border-width-strong) solid var(--color-ink-muted);
-  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-cell) var(--radius-cell);
-  background: var(--color-raised);
-  overflow: hidden;
-}
-
-.g-levi::before {
-  content: "";
-  width: 100%;
-  height: 55%;
-  background: var(--color-crumb);
-}
-
-.g-levi--badge { width: 30px; height: 36px; }
-.g-levi--card { width: 100px; height: 120px; border-radius: var(--radius-item) var(--radius-item) var(--radius-menu) var(--radius-menu); }
-
+/* ── Levi: the pages draw the shipped goals-starter art (rd-starter); only the badge frame and the hide rule are guide CSS ── */
 .g-badge {
   display: inline-flex;
   align-items: center;

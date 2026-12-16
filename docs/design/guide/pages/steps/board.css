@@ -285,7 +285,7 @@
 .b-tour .b-overlay { background: color-mix(in srgb, var(--goal-backdrop) 80%, transparent); }
 /* category chips and goal tags as the tours canvas draws them: its --cat mixes, on the base category colours (pink is the base magenta, orange tangerine, teal jade, lime leaf); a colour the canvas does not define stays plain */
 .b-cat { display: inline-flex; align-items: center; border: 1px solid var(--cat-edge); background: var(--cat-tint); border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 500; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
-.b-cat[data-color], .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 80%, black); --cat-tint: color-mix(in srgb, var(--cat) 30%, transparent); }
+.b-cat[data-color], .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 80%, var(--guide-shade)); --cat-tint: color-mix(in srgb, var(--cat) 30%, transparent); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .b-cat[data-color], :root:not([data-theme="light"]) .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
 }
@@ -302,7 +302,7 @@
 
 /* ── entry boards: the board's own document layout (shortcuts sheet, flow board) ── */
 .gd { max-width: 1400px; margin: 0 auto; padding: 56px 32px 96px; display: flex; flex-direction: column; gap: 48px; }
-.gd__grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 24px; align-items: start; }
+.gd__grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; align-items: start; }
 .gd__cell { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; }
 @media (max-width: 767px) { .gd { padding: 32px 16px 64px; gap: 32px; } }
 .b-dialog__head--slim { padding-bottom: 36px; }
@@ -358,3 +358,9 @@
 .b-canvas-cat [data-color="teal"] { --cat: var(--guide-cat-teal); }
 .b-canvas-cat [data-color="lime"] { --cat: var(--guide-cat-lime); }
 .b-canvas-cat [data-color="default"] { --cat: var(--guide-cat-default); }
+.gd__section { display: flex; flex-direction: column; gap: 16px; }
+.gd__table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; text-align: left; }
+.gd__table th { font-size: 11px; letter-spacing: .04em; color: var(--color-ink-muted); font-weight: 400; padding: 8px 16px 8px 0; text-transform: uppercase; vertical-align: bottom; }
+.gd__table td { border-top: 1px solid var(--color-rule); padding: 10px 16px 10px 0; vertical-align: top; }
+.b-root code { font-family: var(--font-mono); font-size: .92em; background: var(--color-raised); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.b-root .g-card--static { position: relative; inset: auto; z-index: auto; max-width: calc(100% - 48px); } /* the canvas leaves the card its 48 px side allowance when it sits in a specimen cell */
