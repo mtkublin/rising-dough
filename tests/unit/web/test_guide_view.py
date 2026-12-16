@@ -176,13 +176,8 @@ def test_unavailable_step_offers_skip() -> None:
 def test_salary_done_offers_anchor_until_it_is_set() -> None:
     steps: tuple[tuple[str, guide.StepStatus], ...] = (("salary", "done"),)
     offered = _card("salary", "/ledger?view=upcoming", steps=steps)
-    assert _labels(offered) == [
-        "back",
-        "skip",
-        "use Salary to start your periods",
-        "not now",
-        "next",
-    ]
+    assert _labels(offered) == ["back", "skip", "next"]
+    assert [a.label for a in offered.offer] == ["use Salary to start your periods", "not now"]
     set_ = _card(
         "salary",
         "/ledger?view=upcoming",
@@ -190,6 +185,7 @@ def test_salary_done_offers_anchor_until_it_is_set() -> None:
         steps=steps,
     )
     assert _labels(set_) == ["back", "skip", "next"]
+    assert set_.offer == ()
     assert [a.label for a in set_.actions if a.primary] == ["next"]
 
 
