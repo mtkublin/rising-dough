@@ -298,3 +298,15 @@
 .b-root input::placeholder { color: revert; }
 .b-root button.b-btn--primary { font-size: 14px; font-weight: 500; }
 .b-root button.b-btn--sm.b-btn--primary { font-size: 13px; }
+
+/* ── entry boards: the board's own document layout (shortcuts sheet, flow board) ── */
+.gd { max-width: 1400px; margin: 0 auto; padding: 56px 32px 96px; display: flex; flex-direction: column; gap: 48px; }
+.gd__grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 24px; align-items: start; }
+.gd__cell { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; }
+@media (max-width: 767px) { .gd { padding: 32px 16px 64px; gap: 32px; } }
+.b-dialog__head--slim { padding-bottom: 36px; }
+.b-keygroup { display: flex; flex-direction: column; gap: 8px; }
+.b-keygroup__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.b-keyrow { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; min-height: 44px; border-top: 1px solid var(--color-rule); font-size: 13px; }
+.b-keyrest { padding-top: 12px; }
+.b-keygroup__btns .b-btn { font-size: 14px; }
