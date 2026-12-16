@@ -184,7 +184,9 @@ T-MT99 = { words = 682, reason = "T-MT99 lazy-tap replay audit record + UI revie
 T-MT94 = { words = 96, reason = "ADR draft: local data/budget.sqlite is a dev DB, prod instance data hands-off (#719)" }
 "#338" = { words = 125, reason = "guide card audit record + UI review" }
 "#339" = { words = 203, reason = "guide spotlight audit record + UI review" }
+"#342" = { words = 179, reason = "guide help audit record + UI review" }
 "#349" = { words = 156, reason = "guide Levi audit record + UI review" }
 "#344" = { words = 310, reason = "guide chapter 2 audit record" }
 "#345" = { words = 187, reason = "guide step 4 audit record + UI review" }
 "#346" = { words = 173, reason = "guide chapter 3 audit record + UI review" }
+"#350" = { words = 127, reason = "Ledger tours audit record + UI review" }

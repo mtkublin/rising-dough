@@ -2,6 +2,31 @@
    (phone); layouts/base.html renders them through the named block help_menu_rows, which the guide extends with its
    own rows (T-UG17). Actions are buttons (help-menu.js and shortcuts.js wire them); "your reports" is a link.
    "send feedback" carries aria-keyshortcuts="f", which shortcuts.js reads. #}
+{# the guide rows (T-UG17): "tour this page" only on a page with a tour; "take the guide" resumes or starts the run #}
+{% if guide_menu is defined %}
+  {% with gm = guide_menu() %}
+    {% if gm %}
+      {% if gm.tour_url %}
+        <a class="rd-menu__item"
+           role="menuitem"
+           href="{{ gm.tour_url }}"
+           hx-get="{{ gm.tour_url }}"
+           hx-target="#guide-root"
+           hx-swap="innerHTML"
+           data-guide-tour><span>{{ gm.tour_label }}</span></a>
+      {% endif %}
+      <form class="rd-topbar__form"
+            method="post"
+            action="{{ gm.take_action }}"
+            role="none">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="rd-menu__item" role="menuitem">
+          <span>{{ gm.take_label }}</span>
+        </button>
+      </form>
+    {% endif %}
+  {% endwith %}
+{% endif %}
 <button type="button"
         class="rd-menu__item"
         role="menuitem"

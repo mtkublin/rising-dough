@@ -13,14 +13,16 @@
          aria-live="polite">
     <div class="rd-guide-card__top">
       <span class="rd-guide-card__step">{{ card.top_line }}</span>
-      <form method="post"
-            action="/guide/pause"
-            hx-post="/guide/pause"
-            hx-target="#guide-card"
-            hx-swap="outerHTML">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-        <button class="rd-guide-card__pause" type="submit" data-guide-pause>pause</button>
-      </form>
+      {% if card.pausable %}
+        <form method="post"
+              action="/guide/pause"
+              hx-post="/guide/pause"
+              hx-target="#guide-card"
+              hx-swap="outerHTML">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-guide-card__pause" type="submit" data-guide-pause>pause</button>
+        </form>
+      {% endif %}
     </div>
     <h2 class="rd-guide-card__title">{{ card.title }}</h2>
     <div class="rd-guide-card__body">

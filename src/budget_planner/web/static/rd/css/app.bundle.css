@@ -3910,6 +3910,12 @@ body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
   max-inline-size: 100%;
 }
 
+/* an inline slot (the tag span) hugs its tags on one line, so its spotlight hole never spills onto the next line */
+body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin] {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
   content: attr(data-guide-pin);
   position: absolute;
@@ -3928,6 +3934,12 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
   font-size: var(--font-size-data);
   font-weight: var(--font-weight-medium);
   line-height: 1;
+}
+
+/* a slot inside a sideways-scrolling table would clip its badge: the number sits inside the slot's corner there */
+body:has([data-guide-card] .rd-guide-pins) .rd-table-scroll [data-guide-pin]::after {
+  inset-block-start: 0;
+  inset-inline-end: 0;
 }
 
 @media (width <= 48rem) {
