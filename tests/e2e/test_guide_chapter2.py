@@ -70,3 +70,6 @@ def test_cancelling_the_dialog_says_nothing_was_saved(
     page.keyboard.press("Escape")
     expect(page.get_by_text(CANCELLED_LINE)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM accounts") == 0
+    to_playwright(page, accounts.new_account_button).click()  # reopened: the line goes away
+    expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
+    expect(page.get_by_text(CANCELLED_LINE)).to_be_hidden()

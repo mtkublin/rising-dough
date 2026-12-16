@@ -392,7 +392,31 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 [data-guide-dialog="open"] [data-guide-idle] { display: none; }
 
-/* a slot's number shows only while a card lists numbered lines (the tour) */
-[data-guide-pin] > .rd-guide-pin { display: none; }
+/* a slot's number is a pseudo-element, out of flow, shown only while a card lists numbered lines (the tour) */
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
+  position: relative;
+}
 
-body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] > .rd-guide-pin { display: inline-flex; }
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
+  content: attr(data-guide-pin);
+  position: absolute;
+  inset-block-start: var(--offset-pin);
+  inset-inline-end: var(--offset-pin);
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
+  color: var(--color-ground);
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+@media (width <= 48rem) {
+  body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after { inset-inline-end: var(--offset-pin-sm); }
+}

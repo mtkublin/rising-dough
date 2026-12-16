@@ -19,11 +19,12 @@
       <h1 class="rd-hero__label" id="hero-label">
         <span class="u-hide-below-md">net worth · {{ hero.count }} accounts</span><span class="u-hide-from-md">net worth</span>
       </h1>
-      <p class="rd-hero__figure-row" data-guide-pin="6">
+      <p class="rd-hero__figure-row">
         <span class="rd-hero__figure rd-hero__figure--wide"
+              data-guide-pin="6"
               data-digits="{{ hero.fit.digits }}"
               data-marks="{{ hero.fit.marks }}"
-              data-signs="{{ hero.fit.signs }}">{{ hero.net_text }}</span><span class="rd-hero__unit">{{ base_ccy }}</span><span class="rd-guide-pin" aria-hidden="true">6</span>
+              data-signs="{{ hero.fit.signs }}">{{ hero.net_text }}</span><span class="rd-hero__unit">{{ base_ccy }}</span>
       </p>
       <p class="rd-hero__note">
         <span class="u-hide-below-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }} · <span id="accounts-planned-total">planned {{ hero.planned_text }}</span>{% if hero.set_aside_text %} · <span id="accounts-set-aside">{{ hero.set_aside_text }}</span>{% endif %}</span><span class="u-hide-from-md">assets {{ hero.assets_text }} · liabilities {{ hero.liabilities_text }}</span>

@@ -62,6 +62,8 @@ function syncDialog() {
   const before = aside?.getBoundingClientRect();
   if (open) {
     saved = false;
+    const note = card()?.querySelector('[data-guide-cancelled]');
+    if (note) note.hidden = true; // a reopened dialog starts clean
     document.body.dataset.guideDialog = 'open';
   } else {
     delete document.body.dataset.guideDialog;
