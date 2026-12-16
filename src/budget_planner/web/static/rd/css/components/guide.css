@@ -431,7 +431,7 @@ body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
 }
 
 /* an inline slot (the tag span) hugs its tags on one line, so its spotlight hole never spills onto the next line */
-body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin] {
+body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__title) {
   display: inline-block;
   white-space: nowrap;
 }

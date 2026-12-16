@@ -266,7 +266,7 @@ def test_the_ledger_has_the_tour_slots_on_its_tab_row_and_menu(
     assert _pins(client.get("/ledger").text) == {"1": "a"}  # no row yet: no row or menu slot
     client.post("/transactions", data=_entry(db))
     client.post("/transactions", data=_entry(db, description="Second"))
-    assert _pins(client.get("/ledger").text) == {"1": "a", "2": "td", "3": "button"}
+    assert _pins(client.get("/ledger").text) == {"1": "a", "2": "span", "3": "button"}
     assert _pins(client.get("/ledger?view=upcoming").text) == {
         "1": "div",
         "6": "div",

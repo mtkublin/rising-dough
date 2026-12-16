@@ -11,9 +11,9 @@
            data-js="bulk-item"
            aria-label="{{ row.select_label }}">
   </td>
-  <td class="rd-row__desc"
-      {% if row.tour_first %}data-guide-pin="2"{% endif %}>
-    <span class="rd-row__title">{{ row.title }}</span><span class="rd-row__sub">{{ row.sub }}</span>
+  <td class="rd-row__desc">
+    <span class="rd-row__title"
+          {% if row.tour_first %} data-guide-pin="2"{% endif %}>{{ row.title }}</span><span class="rd-row__sub">{{ row.sub }}</span>
   </td>
   <td class="rd-row__cat">
     <span class="rd-chip"
