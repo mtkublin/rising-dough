@@ -9,12 +9,12 @@ Screenshots: scratchpad `a344b/`.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS (HINTs from stacked #337/#338/#339)
-ROUTES: /accounts[ring, dialog, cancelled, reopen, empty and 500 save, done + fed, tour] x 1440/1024/375 x light/dark
+ROUTES: /accounts[empty ring, cancelled, tour lines 1-6 focus/tap/hover] x 1440/1024/375 x light/dark
 FINDINGS:
-  - Decided (brief): "Name is required" error, all 6 lines listed, 375 slot 4 text-only (#347), dialog line at 1440 only (#337 pill).
-  - RETURN handoff /accounts[cancelled] @ all widths, both themes: the board replaces the body with the cancelled line in body text; the app keeps the body and adds the line as the uppercase step caption, card taller, covers the empty-state CTA at 375 (a344b/s2-cancelled__light-375.png, fragments/guide/card.html:27,51).
-  - RETURN UX /accounts[tour] @ 1440/1024/375, both themes: the card covers the slots; 1440 slots 4, 5 under it, 1024 slot 1 under it and 3-5 off screen, 375 slots 1, 2, 5 under it; a line click/tap does not bring its slot into view (375 scrolls it to centre, under the card) (u344/tour-click4__light-1024.png, u344/tour-click1__light-375.png, u344/probe.json, static/rd/js/guide-spotlight.js:135-136).
+  - Decided (brief): "Name is required", 6 lines, 375 slot 4 text-only (#347), dialog line 1440 only.
+  - Fixed: cancelled line replaces the body as body text (matches board); every slot lands fully visible above the card on focus/tap; hover never scrolls; empty list rings only the empty-state CTA. Five diagnostics 0 on all 18 captures.
+  - RETURN UX /accounts[cancelled] @ 375, both themes: opening the dialog resets scroll to 0 and the close does not re-centre the ring, so the card covers the lower half of the ringed `[ new account ]` (u344r/cancelled__light-375.png, static/rd/js/guide.js:70-73).
 SUGGESTIONS:
-  - Empty list: ring the empty-state `[ new account ]` CTA rather than the toolbar button (two buttons, ring on the quieter one).
+  - 1024: slot pins 4, 5 clip at the table top.
   - Base: "1 accounts" in the hero count.
 VERDICT: RETURN
