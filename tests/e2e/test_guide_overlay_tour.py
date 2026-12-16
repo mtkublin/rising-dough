@@ -13,7 +13,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
-from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import Locator, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -84,3 +84,46 @@ def test_card_leaves_the_focused_slot_clear_below_1200(
         assert slot is not None
         # the card's top edge lies below the slot's lit box (hole padding included)
         assert slot["y"] + slot["height"] <= card["y"]
+
+
+def _assert_holes_clear_of_card(page: Page, dialog: Locator, count: int) -> None:
+    for line in range(count):
+        to_playwright(page, LINES).nth(line).focus()
+        page.wait_for_timeout(600)  # the smooth scroll settles
+        card = to_playwright(page, ASIDE).bounding_box()
+        hole = to_playwright(
+            page, by_testid(f"guide-hole-{line + 1}").inside(dialog)
+        ).bounding_box()
+        assert card is not None
+        assert hole is not None
+        overlap_x = hole["x"] < card["x"] + card["width"] and card["x"] < hole["x"] + hole["width"]
+        overlap_y = (
+            hole["y"] < card["y"] + card["height"] and card["y"] < hole["y"] + hole["height"]
+        )
+        assert not (overlap_x and overlap_y), (line + 1, hole, card)
+
+
+def test_starter_drawer_slots_clear_of_the_card_at_1024(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 1024, "height": 768})
+    page.goto(f"{base_url}/today")
+    to_playwright(page, by_id("starter-badge")).click()
+    drawer = by_id("starter-drawer")
+    expect(to_playwright(page, drawer)).to_be_visible()
+    to_playwright(page, role("link", "tour").inside(drawer)).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    _assert_holes_clear_of_card(page, drawer, 4)
+
+
+def test_feedback_slots_clear_of_the_card_at_1200(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 1200, "height": 800})
+    page.goto(f"{base_url}/today")
+    page.keyboard.press("f")
+    to_playwright(page, TOUR_ENTRY).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    _assert_holes_clear_of_card(page, DIALOG, 3)

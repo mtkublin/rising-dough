@@ -338,14 +338,14 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   from { opacity: 0; }
 }
 
-/* A dialog open: the card moves left from 1200 px; below that the pill takes its place. */
-@media (width >= 75rem) {
+/* A dialog open: the card moves left from 1440 px (where it clears the dialog); below that the pill takes its place. */
+@media (width >= 90rem) {
   [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) {
     inset-inline: var(--space-6) auto;
   }
 }
 
-@media (width < 75rem) {
+@media (width < 90rem) {
   [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static, [popover]) { display: none; }
 
   [data-guide-dialog="open"] .rd-guide-pill--fixed {
@@ -432,9 +432,9 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   scroll-margin-block: calc(var(--space-6) + var(--space-3)) calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
-/* An overlay tour card covers the lower part of a dialog below 1200 px: the dialog scrolls its last slot clear of it,
+/* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
    so its content ends one card reserve lower (the same reserve a slot stops above; #599) */
-@media (width < 75rem) {
+@media (width < 90rem) {
   dialog[open]:has([data-guide-card] .rd-guide-pins) {
     padding-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
   }

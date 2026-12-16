@@ -245,7 +245,7 @@ def test_a_second_users_tour_state_is_untouched(client: TestClient, db: sqlite3.
 @covers("GET /starter")
 def test_starter_drawer_slots(client: TestClient) -> None:
     body = client.get("/starter", headers={"HX-Request": "true"}).text
-    assert _pins(body, "#starter-drawer") == {"1": "div", "2": "span", "3": "div", "4": "div"}
+    assert _pins(body, "#starter-drawer") == {"1": "h2", "2": "span", "3": "span", "4": "span"}
     assert 'data-guide-pin="2">RECENT FEEDS<' in body  # the caption exists with no feeds
 
 
