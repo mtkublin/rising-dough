@@ -305,3 +305,36 @@ def test_new_entry_dialog_slots(client: TestClient, planned: int) -> None:
 @covers("GET /today")
 def test_feedback_dialog_slots(client: TestClient) -> None:
     assert _pins(client.get("/today").text, "#feedback") == {"1": "div", "2": "div", "3": "div"}
+
+
+@covers("GET /add")
+def test_each_overlay_is_named_by_its_title_only(
+    client: TestClient, planned: int, _migrated: Settings
+) -> None:
+    """The `tour` entry sits in the header but never in the dialog's accessible name."""
+    day = (clock.today_local(_migrated) + timedelta(days=2)).isoformat()
+    bodies = {
+        "#starter-drawer": client.get("/starter", headers={"HX-Request": "true"}).text,
+        "#paid-by-dialog": client.get(
+            "/ledger/upcoming/paid-by",
+            params={"planned_id": planned, "occurrence_date": day},
+            headers={"HX-Request": "true"},
+        ).text,
+        "#new-entry-dialog": client.get(
+            "/add", params={"when": "happened"}, headers={"HX-Request": "true"}
+        ).text,
+        "#feedback": client.get("/today").text,
+    }
+    names = {}
+    for selector, body in bodies.items():
+        soup = BeautifulSoup(body, "html.parser")
+        dialog = soup.select_one(selector)
+        assert dialog is not None
+        title = soup.find(id=str(dialog["aria-labelledby"]))
+        assert title is not None
+        assert title.select_one("[data-guide-overlay-tour]") is None
+        names[selector] = " ".join(title.get_text(" ").split())
+    assert names["#new-entry-dialog"] == "new entry"
+    assert names["#feedback"] == "send feedback"
+    assert names["#starter-drawer"] == "Levi"
+    assert names["#paid-by-dialog"] != "" and "tour" not in names["#paid-by-dialog"].split()
