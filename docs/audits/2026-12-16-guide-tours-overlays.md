@@ -13,3 +13,16 @@ Expected, not findings: below 1440 the dialog grows and re-centres once when the
 Step 3b: no template change since the last sweep (CSS and JS only); save paths unchanged, forced 404, 409 and 500 on send feedback and new-entry were checked in the first audit.
 
 Screenshots: scratchpad `a599c/` (`<overlay>-rest|line<n>|gotit__<theme>-<w>.png`).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
+CHECK-UI: PASS (HINTs are guide package pieces from earlier items)
+ROUTES: starter drawer, paid-by[rest, empty], new entry, send feedback [open, rest, line n, got it] x 1440/1024/375 x light/dark (auditor shots `a599/`, `a599c/`; new entry re-rendered at db6ee700, `r599/`)
+FINDINGS:
+  - Decided, not findings: PR #734 "#599 overlay tours" and "All page tours" deviations. Amount focus underline looks as before.
+  - RETURN handoff new-entry[tour] @ 1440/1024/375 light+dark: badge 1 is cut to a sliver by the tab row's own `overflow-x: auto` (`r599/ne-tour__light-1440.png`, `templates/pages/entries/new-entry.html:14`, `components/segmented.css:57`).
+  - RETURN UX paid-by[tour] @ 1440 light: the Ledger's own badges 1-6 show beside the dialog's 1-3, so two badges read "1". The spotlight is scoped to `dialog[open]` but the badges are not (`a599c/paid-by-line1__light-1440.png`, `components/guide.css:455`).
+  - RETURN handoff new-entry[tour]: the Direction line reads "The category sets it: expense, income, …" where the board has "Expense, income, …". This is not a listed deviation. Revert it, or list it with a reason (`web/guide_copy.py:563`).
+SUGGESTIONS:
+  - From 1200 to 1439 px, paid-by[empty] line 3 scrolls the dialog header (title, tour, close) out of view.
+VERDICT: RETURN
