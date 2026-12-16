@@ -257,3 +257,15 @@ STOP_BODY: Final = (
 )
 STOP_KEEP: Final = "keep it"
 STOP_CONFIRM: Final = "stop the guide"
+
+# Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
+CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "settings",
+        2: "accounts",
+        3: "categories · salary · budget",
+        4: "ledger",
+        5: "plan · goals",
+        6: "today",
+    }
+)

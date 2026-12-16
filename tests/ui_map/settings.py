@@ -209,6 +209,13 @@ starter_name = label("name", exact=True).inside(starter_form)
 starter_status = by_id("starter-status")
 starter_name_error = by_id("starter-name-error")
 
+# --- Guide section of Preferences (T-UG16, board settings-preferences-guide) ---
+guide_section = by_id("guide-prefs")
+guide_take = role("button", "take", exact=True).inside(guide_section)
+guide_again = role("button", "again", exact=True).inside(guide_section)
+guide_start_over = role("button", "start over", exact=True).inside(guide_section)
+guide_resume = role("button", "resume at step").inside(guide_section)
+
 
 def starter_option(value: str) -> Locator:
     """The shown / hidden option of the Starter card."""
