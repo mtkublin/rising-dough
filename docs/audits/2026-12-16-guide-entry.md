@@ -7,10 +7,9 @@ Step 3b: no template arithmetic; flags and step number match the service; `not n
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS
-ROUTES: /today[welcome, later, paused, stop-confirm] x 1440/1024/375 x light/dark; diagnostics 0
+ROUTES: /today[later, paused, stop-confirm, stop-submit] x 1440/1024/375 x light/dark; diagnostics 0
 FINDINGS:
-  - RETURN base-ui /today[stop-confirm] @ all, both: submit answers 403 invalid_csrf, guide stays paused; form has no token, no hx_post (stop-submit-403__1440-light.png, fragments/guide/stop-confirm.html:7)
-  - RETURN handoff /today[later, paused] @ all, both: panel's negative top margin covers the notice's lower edge; move it into the panel's first row, full width (later__1440-light.png, pages/today/index.html:38)
+  - Round-1 RETURNs closed: stop posts by htmx, HX-Redirect /today, status dismissed, no 4xx; keep it closes. Notice is the panel's full-width first row, unclipped (after-stop__375-dark.png, paused__1440-light.png).
 SUGGESTIONS:
-  - Levi line fixed. Primary stop matches goal-archive; list it under Design deviations.
-VERDICT: RETURN
+  - Primary stop matches goal-archive; list under Design deviations.
+VERDICT: PASS
