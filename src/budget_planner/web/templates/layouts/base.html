@@ -145,6 +145,20 @@
     <div id="modal-root"></div>
     <div id="drawer-root"></div>
     <div id="toast-root" class="rd-toast-root" aria-live="polite"></div>
+    {# the guide card (T-UG13): the host refetches it on the guide event, the starter badge and every stale event of
+       ADR-0143 (a write may tick the step); a 204 keeps what shows. static/rd/js/guide.js loads through lazy.js while a card shows. #}
+    {% if guide_card is defined %}
+      <div id="guide-root"
+           hx-get="/guide/card"
+           hx-trigger="guide-changed from:body, starter-changed from:body, balance-stale from:body, budget-stale from:body, forecast-stale from:body, ledger-stale from:body, settings-categories-stale from:body, today-stale from:body"
+           hx-swap="innerHTML">
+        {% with card = guide_card() %}
+          {% if card %}
+            {% include "fragments/guide/card.html" %}
+          {% endif %}
+        {% endwith %}
+      </div>
+    {% endif %}
     <template id="rd-offline-template">
       {% include "fragments/states/offline.html" %}
     </template>

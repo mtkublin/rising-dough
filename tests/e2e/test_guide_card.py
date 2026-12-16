@@ -1,0 +1,116 @@
+"""E2E: the guide card on every page (#338, ADR-0192).
+
+The ``page`` fixture serves every HTML response with the prod CSP (Caddyfile.tpl) and fails the
+test on any CSP violation, so "0 violations on /today with the card shown" is the fixture plus a
+card on screen.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e import db_probe
+from tests.e2e.ui_actions import open_new_entry
+from tests.ui_map.locator import by_id, role, to_playwright
+
+pytestmark = pytest.mark.e2e
+
+CARD = by_id("guide-card")
+ASIDE = role("complementary", "Guide").inside(CARD)
+PAUSE = role("button", "pause").inside(CARD)
+CANCELLED = "nothing was saved"
+FIRST_STEP = "make_it_yours"
+
+
+def _start(base_url: str, page: Page) -> None:
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+
+
+def _status(db_path: Path) -> str:
+    return str(db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1"))
+
+
+def test_no_card_before_the_guide_runs(page: Page, live_server: tuple[str, Path]) -> None:
+    base_url, _ = live_server
+    page.goto(f"{base_url}/today")
+    expect(to_playwright(page, CARD)).to_have_count(0)
+
+
+def test_card_on_today_under_the_prod_csp(page: Page, live_server: tuple[str, Path]) -> None:
+    base_url, _ = live_server
+    _start(base_url, page)
+    page.goto(f"{base_url}/today")
+    aside = to_playwright(page, ASIDE)
+    expect(aside).to_be_visible()
+    expect(aside).to_have_attribute("data-guide-step", FIRST_STEP)
+    expect(aside).to_have_attribute("aria-live", "polite")
+    expect(aside).to_contain_text("take me back")
+
+
+def test_card_follows_to_other_pages_and_survives_a_reload(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _start(base_url, page)
+    for route in ("/accounts", "/ledger"):
+        page.goto(f"{base_url}{route}")
+        expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", FIRST_STEP)
+    page.reload()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", FIRST_STEP)
+
+
+def test_pause_hides_the_card_and_stores_the_pause(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _start(base_url, page)
+    page.goto(f"{base_url}/today")
+    to_playwright(page, PAUSE).click()
+    expect(to_playwright(page, CARD)).to_have_count(0)
+    assert _status(db_path) == "paused"
+    page.reload()
+    expect(to_playwright(page, CARD)).to_have_count(0)
+
+
+def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path]) -> None:
+    base_url, _ = live_server
+    _start(base_url, page)
+    for _ in range(4):  # make_it_yours, account, accounts_tour, categories: on to the salary step
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    ring = "document.querySelector('[data-guide-card]').dataset.guideRing"
+    assert page.evaluate(ring) == "new-entry"
+    page.evaluate(
+        """() => {
+          const b = document.createElement('button');
+          b.dataset.guideTarget = 'new-entry';
+          b.textContent = 'ring target';
+          document.getElementById('main').append(b);
+          const card = document.querySelector('[data-guide-card]');
+          card.dispatchEvent(new CustomEvent('htmx:load', { bubbles: true }));
+        }"""
+    )
+    expect(page.get_by_role("button", name="ring target")).to_have_class(
+        "rd-guide-target rd-guide-ring"
+    )
+
+
+def test_dialog_moves_the_card_and_a_cancel_says_nothing_was_saved(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _start(base_url, page)
+    page.goto(f"{base_url}/settings?tab=prefs")
+    page.wait_for_function("document.querySelector('[data-guide-card]') && window.htmx")
+    note = page.get_by_text(CANCELLED)
+    expect(note).to_be_hidden()
+    page.wait_for_load_state("networkidle")
+    open_new_entry(page)
+    page.wait_for_function("document.body.dataset.guideDialog === 'open'")
+    page.keyboard.press("Escape")
+    page.wait_for_function("document.body.dataset.guideDialog === undefined")
+    expect(note).to_be_visible()
+    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM transactions") == 0
