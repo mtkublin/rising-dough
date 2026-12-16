@@ -13,8 +13,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from budget_planner.services import guide as guide_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX
+from tests.integration.web.conftest import _CSRFAwareTestClient
 from tests.ui_map import _html, guide_entry as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
@@ -293,3 +295,38 @@ def test_confirming_stop_dismisses_and_leaves_accounts_and_entries(
     assert _counts(db) == before
     assert _snapshot(db) == other
     assert not _html.exists(client.get("/today").text, ui.notice_slot)
+
+
+@covers("POST /guide/welcome")
+def test_failing_later_shows_the_error_flash_and_stores_nothing(
+    client: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(guide_svc, "defer_welcome", broken)
+    other = _second_user(db)
+    failing = _CSRFAwareTestClient(client.app, raise_server_exceptions=False)
+    failing.cookies.update(client.cookies)
+
+    response = failing.post("/guide/welcome", data={"choice": "later"}, headers=HX)
+
+    assert response.status_code == 500
+    assert "HX-Refresh" not in response.headers
+    assert 'id="flash-region"' in response.text
+    assert _state(db) is None
+    assert _pref(db, "guide_later") is None
+    assert _snapshot(db) == other
+
+
+@covers("GET /guide/welcome")
+def test_dialog_close_posts_later_from_inside_its_form(client: TestClient) -> None:
+    client.post("/starter/welcome", headers=HX)
+
+    html = client.get("/guide/welcome", headers=HX).text
+
+    dialog = _html.resolve_one(html, ui.welcome_dialog)
+    poster = dialog.select_one('[hx-post="/guide/welcome"]')
+    assert poster is not None
+    assert poster.get("hx-trigger") == "close from:closest dialog"
+    assert poster.find_parent("form") is not None

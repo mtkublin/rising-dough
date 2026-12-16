@@ -8,17 +8,20 @@
         id="guide-welcome"
         aria-labelledby="guide-welcome-title"
         aria-modal="true"
-        data-js="modal"
-        hx-post="/guide/welcome"
-        hx-trigger="close"
-        hx-vals='{"choice": "later", "_csrf_token": "{{ csrf_token }}"}'
-        hx-swap="none">
+        data-js="modal">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-welcome.css') | asset }}">
   <form class="rd-dialog__form" method="post" action="/guide/welcome">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    {# the dialog's close (x, Esc, backdrop) posts later from inside the form, so a failure shows the app's error flash like any form post #}
+    <span hidden
+          hx-post="/guide/welcome"
+          hx-trigger="close from:closest dialog"
+          hx-include="closest form"
+          hx-vals='{"choice": "later"}'
+          hx-swap="none"></span>
     <header class="rd-dialog__band rd-dialog__band--slim">
       <div class="rd-dialog__band-head">
         <h2 class="rd-dialog__title">{{ band }}</h2>
