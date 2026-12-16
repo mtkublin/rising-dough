@@ -3830,6 +3830,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }
   .rd-guide-chapter__count { display: none; }
 }
+
+/* the ringed control stops above the fixed card when scrolled into view (guide.js) */
+.rd-guide-target {
+  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+}
+
+@media (width <= 48rem) {
+  .rd-guide-target {
+    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+}
 }
 
 /* components/hero.css */

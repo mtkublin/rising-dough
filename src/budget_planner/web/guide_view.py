@@ -37,6 +37,7 @@ class CardTask:
     label: str
     hint: str
     done: bool
+    key: str = ""  # `data-guide-task-aside`: the client may rewrite the aside of a ticked task
 
 
 @dataclass(frozen=True)
@@ -101,10 +102,18 @@ def _tasks(
     """Step 1's tasks: theme (ticked by its record-only POST) and, with the starter, its name."""
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
+    named = done or starter.name_set
     return (
-        CardTask(copy.TASK_THEME, "", done or copy.TASK_KEY_THEME in ticked),
         CardTask(
-            copy.TASK_NAME.format(name=starter.name), copy.TASK_NAME_HINT, done or starter.name_set
+            copy.TASK_THEME,
+            copy.TASK_THEME_HINT,
+            done or copy.TASK_KEY_THEME in ticked,
+            copy.TASK_KEY_THEME,
+        ),
+        CardTask(
+            copy.TASK_NAME.format(name=starter.name),
+            starter.name if named else copy.TASK_NAME_HINT,
+            named,
         ),
     )
 
@@ -112,6 +121,8 @@ def _tasks(
 def _step_body(step: str, starter: GuideStarter) -> str:
     if step == "make_it_yours" and starter.show:
         return copy.STEP1_BODY_STARTER.format(name=starter.name)
+    if step == "make_it_yours":
+        return copy.STEP1_BODY_HIDDEN.format(name=starter.name)
     return copy.STEP_COPY[step].body
 
 
@@ -261,7 +272,7 @@ def _plain_card(
         (*nav, primary) if primary else nav,
         step.ring,
         None,
-        copy.STEP1_PASSKEY_HINT if key == "make_it_yours" else "",
+        copy.STEP1_PASSKEY_HINT if key == "make_it_yours" and starter.show else "",
         copy.RESUMED_NOTE if resumed else "",
     )
 

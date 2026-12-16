@@ -43,7 +43,7 @@ def test_card_lists_the_tasks_the_hint_and_rings_the_theme_control(client: TestC
     page = client.get(PREFS).text
     text = _html.all_text(page, CARD)
     assert "1/12 · make it yours" in text
-    assert "○ pick a theme" in text
+    assert "○ pick a theme · system now" in text
     assert "○ name Levi · optional" in text
     assert OPTIONAL_HINT in text
     assert "keep these" in text
@@ -83,8 +83,8 @@ def test_saving_a_name_writes_it_and_ticks_the_name_task(
     ).fetchone()
     assert row["value"] == "Bułka"
     text = _card_text(client)
-    assert "✓ name Bułka · optional" in text
-    assert "○ pick a theme" in text
+    assert "✓ name Bułka · Bułka" in text
+    assert "○ pick a theme · system now" in text
 
 
 @covers("POST /guide/next")
@@ -121,7 +121,11 @@ def test_levi_hidden_drops_the_name_task_and_the_dough_words(client: TestClient)
     text = _card_text(client)
     assert "name Levi" not in text
     assert "pick a theme" not in text  # a single task is not a list
-    assert "Pick how it looks; the page changes as you choose." in text
+    assert (
+        "Pick how it looks; the page changes as you choose. "
+        "Levi stays hidden; you can bring him back below." in text
+    )
+    assert OPTIONAL_HINT not in text
 
 
 @covers("GET /settings")

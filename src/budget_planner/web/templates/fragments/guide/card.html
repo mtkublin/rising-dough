@@ -28,9 +28,9 @@
       {% if card.tasks %}
         <ul class="rd-guide-pins" aria-label="On this step">
           {% for task in card.tasks %}
-            <li>
+            <li{% if task.done %} data-done{% endif %}>
               <span aria-hidden="true">{{ "✓" if task.done else "○" }}</span>
-              <span>{{ task.label }}{% if task.hint %}<span class="rd-guide-card__step"> · {{ task.hint }}</span>{% endif %}</span>
+              <span>{{ task.label }}{% if task.hint %}<span class="rd-guide-card__step"> · <span{% if task.key %} data-guide-task-aside="{{ task.key }}"{% endif %}>{{ task.hint }}</span></span>{% endif %}</span>
             </li>
           {% endfor %}
         </ul>

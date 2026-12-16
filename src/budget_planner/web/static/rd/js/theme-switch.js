@@ -23,7 +23,15 @@
     }
   }
 
+  // guide step 1: once the theme task is ticked, its aside names the theme in use (replaces "system now")
+  function paintGuide(root) {
+    root.querySelectorAll('[data-done] [data-guide-task-aside="theme"]').forEach((aside) => {
+      aside.textContent = current();
+    });
+  }
+
   function init(root = document) {
+    paintGuide(root);
     root.querySelectorAll('[data-js="theme-switch"]').forEach((group) => {
       const value = current();
       group.querySelectorAll('[data-theme-value]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeValue === value)));
