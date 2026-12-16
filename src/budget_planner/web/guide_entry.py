@@ -1,0 +1,101 @@
+"""The guide's entry points on Today as view models (#340, ADR-0192): the welcome, the `later`
+notice and the `paused` notice, plus the stop-confirm dialog's context.
+
+Builders over the stored state; the copy lives in `guide_copy`. Reads go through the guide and
+preferences services only.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass
+from typing import Literal
+
+from budget_planner.domain import guide
+from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.web import guide_copy as copy
+
+
+@dataclass(frozen=True)
+class GuideNotice:
+    kind: Literal["later", "paused"]
+    text: str
+    levi: bool  # the sleepy badge shows while the starter is shown
+
+    @property
+    def is_later(self) -> bool:
+        return self.kind == "later"
+
+
+@dataclass(frozen=True)
+class GuideEntry:
+    welcome_unseen: bool  # Today carries the welcome loader (it answers 204 while Meet Levi is due)
+    notice: GuideNotice | None
+
+
+def _where(state: guide.GuideState) -> tuple[int, int, str] | None:
+    """Position, scope size and lower-cased title of the step the run is on."""
+    if state.current_step is None:
+        return None
+    keys = [s.key for s in guide.scope_steps(state.scope)]
+    if state.current_step not in keys:
+        return None
+    title = copy.STEP_COPY[state.current_step].title
+    return keys.index(state.current_step) + 1, len(keys), title[:1].lower() + title[1:]
+
+
+def notice_for(
+    state: guide.GuideState, *, deferred: bool, starter_shown: bool
+) -> GuideNotice | None:
+    """`paused` while the run is paused; `later` after the welcome's `later`, not yet started."""
+    if state.status == "paused":
+        where = _where(state)
+        if where is None:
+            return None
+        number, total, label = where
+        text = copy.NOTICE_PAUSED.format(number=number, total=total, step=label)
+        return GuideNotice("paused", text, starter_shown)
+    if state.status == "not_started" and deferred:
+        return GuideNotice("later", copy.NOTICE_LATER, starter_shown)
+    return None
+
+
+def entry_for(conn: sqlite3.Connection, user_id: int) -> GuideEntry:
+    state = guide_svc.state_for(conn, user_id)
+    notice = notice_for(
+        state,
+        deferred=guide_svc.is_deferred(conn, user_id),
+        starter_shown=preferences_svc.get_show_starter(conn, user_id),
+    )
+    return GuideEntry(welcome_unseen=guide_svc.welcome_unseen(conn, user_id), notice=notice)
+
+
+def welcome_due(conn: sqlite3.Connection, user_id: int) -> bool:
+    """The welcome shows now: unseen, and Meet Levi (when due) has been answered first."""
+    return guide_svc.welcome_unseen(conn, user_id) and not preferences_svc.welcome_pending(
+        conn, user_id
+    )
+
+
+def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
+    name = preferences_svc.get_starter_name(conn, user_id)
+    return {
+        "levi": preferences_svc.get_show_starter(conn, user_id),
+        "levi_line": copy.WELCOME_LEVI.format(name=name),
+        "band": copy.WELCOME_BAND,
+        "title": copy.WELCOME_TITLE,
+        "sub": copy.WELCOME_SUB,
+        "start": copy.WELCOME_START,
+        "later": copy.WELCOME_LATER,
+        "name": name,
+    }
+
+
+def stop_confirm_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
+    where = _where(guide_svc.state_for(conn, user_id))
+    return {
+        "title": copy.STOP_TITLE,
+        "body": copy.STOP_BODY.format(number=where[0] if where else 1),
+        "keep": copy.STOP_KEEP,
+        "confirm": copy.STOP_CONFIRM,
+    }

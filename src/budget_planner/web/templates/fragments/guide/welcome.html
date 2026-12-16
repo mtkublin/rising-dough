@@ -1,0 +1,60 @@
+{# fragments/guide/welcome.html: the guide welcome dialog (T-UG15, boards guide-welcome and guide-welcome-plain, ADR-0192).
+   Context: band, title, sub, levi (starter shown), levi_line, start, later, name (guide_entry.welcome_context).
+   Standalone partial opened through web/dialogs.py::dialog_response into #modal-root; Today fetches GET /guide/welcome once
+   (204 while Meet Levi is still due or the welcome was answered). [ start the guide ] and "later" are plain posts to
+   /guide/welcome; the close button, Esc and the backdrop count as later (the dialog's close event posts it, HTMX refreshes Today).
+   Reuses the Meet Levi sheet (starter-welcome.css: rd-dialog--welcome, rd-welcome) and the Levi art. #}
+<dialog class="rd-dialog rd-dialog--md rd-dialog--welcome"
+        id="guide-welcome"
+        aria-labelledby="guide-welcome-title"
+        aria-modal="true"
+        data-js="modal"
+        hx-post="/guide/welcome"
+        hx-trigger="close"
+        hx-vals='{"choice": "later", "_csrf_token": "{{ csrf_token }}"}'
+        hx-swap="none">
+  <link rel="stylesheet"
+        href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
+  <link rel="stylesheet"
+        href="{{ url_for('static', path='rd/css/components/starter-welcome.css') | asset }}">
+  <form class="rd-dialog__form" method="post" action="/guide/welcome">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <header class="rd-dialog__band rd-dialog__band--slim">
+      <div class="rd-dialog__band-head">
+        <h2 class="rd-dialog__title">{{ band }}</h2>
+        <button type="button"
+                class="rd-dialog__close"
+                aria-label="Close"
+                data-js="dialog-close">
+          <svg class="rd-icon" aria-hidden="true" focusable="false">
+            <use href="/static/rd/icons/sprite.svg#icon-close"></use>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="rd-dialog__body rd-welcome">
+      {% if levi %}
+        <div class="rd-starter rd-starter--card"
+             data-state="bubbly"
+             role="img"
+             aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/art-bubbly.html" %}</div>
+      {% endif %}
+      <h2 class="rd-welcome__title" id="guide-welcome-title">{{ title }}</h2>
+      <p class="rd-body rd-welcome__copy">
+        {{ sub }}
+        {% if levi %}<span data-starter-only>{{ levi_line }}</span>{% endif %}
+      </p>
+      <div class="rd-dialog__actions rd-welcome__actions">
+        <button type="submit"
+                name="choice"
+                value="later"
+                class="rd-btn rd-btn--lg rd-btn--quiet">{{ later }}</button>
+        <button type="submit"
+                name="choice"
+                value="start"
+                class="rd-btn rd-btn--lg rd-btn--primary"
+                autofocus>{{ start }}</button>
+      </div>
+    </div>
+  </form>
+</dialog>

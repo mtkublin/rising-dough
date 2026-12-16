@@ -176,3 +176,38 @@ def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
     mine, theirs = guide_facts.build(conn, OWNER_ID), guide_facts.build(conn, OTHER_ID)
     assert (mine.goals, theirs.goals) == (0, 1)
     assert (mine.accounts, mine.actual_entries, mine.planned_entries) == (1, 1, 1)
+
+
+@covers("guide.defer_welcome")
+def _case_defer_welcome(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    conn.execute("UPDATE guide_state SET welcome_seen_at = NULL")  # pre-seeded rows count as seen
+    _setup(conn)
+    guide.defer_welcome(conn, OWNER_ID, _NOW)
+    assert guide.is_deferred(conn, OWNER_ID) is True
+    assert guide.is_deferred(conn, OTHER_ID) is False
+    other = guide_repo.get_state(conn, OTHER_ID)
+    assert other is not None and other.welcome_seen_at is None
+
+
+@covers("guide.is_deferred")
+def _case_is_deferred(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.defer_welcome(conn, OTHER_ID, _NOW)
+    assert (guide.is_deferred(conn, OWNER_ID), guide.is_deferred(conn, OTHER_ID)) == (False, True)
+
+
+@covers("guide.welcome_unseen")
+def _case_welcome_unseen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    conn.execute("UPDATE guide_state SET welcome_seen_at = NULL WHERE user_id = ?", (OTHER_ID,))
+    assert guide.welcome_unseen(conn, OWNER_ID) is False  # the pre-seeded row counts as seen
+    assert guide.welcome_unseen(conn, OTHER_ID) is True
+
+
+@covers("guide.dismiss_offer")
+def _case_dismiss_offer(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.dismiss_offer(conn, OWNER_ID)
+    assert guide.state_for(conn, OWNER_ID).status == "dismissed"
+    assert guide.state_for(conn, OTHER_ID).status == "not_started"

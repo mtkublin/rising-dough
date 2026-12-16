@@ -8,6 +8,7 @@ guide-changed`` for HTMX and a 303 to the step's page otherwise. ``GET /guide/ca
 from __future__ import annotations
 
 import sqlite3
+from http import HTTPStatus
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -16,11 +17,18 @@ from pydantic import Field
 
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.web import guide_entry
 from budget_planner.web.deps import current_user_id, get_db
+from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.guide_flow import action_response, card_response
+from budget_planner.web.http_headers import HX_REFRESH
 from budget_planner.web.params import parse_int
+from budget_planner.web.rendering import is_hx_request
 
 router = APIRouter(tags=["guide"])
+
+_WELCOME = "fragments/guide/welcome.html"
+_STOP_CONFIRM = "fragments/guide/stop-confirm.html"
 
 _Scope = Literal["all"] | Annotated[int, Field(ge=1, le=6)]
 
@@ -124,6 +132,19 @@ def finish(
     return action_response(request, conn, user_id, state)
 
 
+@router.get("/guide/welcome")
+def welcome_dialog(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The guide welcome dialog; 204 while it is not due (seen, or Meet Levi still to answer)."""
+    if not guide_entry.welcome_due(conn, user_id):
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    return dialog_response(request, _WELCOME, guide_entry.welcome_context(conn, user_id))
+
+
 @router.post("/guide/welcome")
 def welcome(
     request: Request,
@@ -132,12 +153,43 @@ def welcome(
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """The welcome answer: seen either way; ``start`` also begins the whole guide."""
+    """The welcome answer: seen either way; ``start`` also begins the whole guide.
+
+    ``later`` (also the dialog's close, by HTMX) leaves the offer as a notice on Today.
+    """
     now = clock.utc_now()
-    guide_svc.mark_welcome_seen(conn, user_id, now)
     if choice == "start":
+        guide_svc.mark_welcome_seen(conn, user_id, now)
         return action_response(request, conn, user_id, guide_svc.start(conn, user_id, now))
+    guide_svc.defer_welcome(conn, user_id, now)
+    if is_hx_request(request):
+        response = Response(status_code=HTTPStatus.OK)
+        response.headers[HX_REFRESH] = "true"  # Today now carries the `later` notice
+        return response
     return action_response(request, conn, user_id)
+
+
+@router.post("/guide/dismiss")
+def dismiss(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`not now` on the `later` notice: the offer is dismissed."""
+    state = guide_svc.dismiss_offer(conn, user_id)
+    return action_response(request, conn, user_id, state)
+
+
+@router.get("/guide/stop-confirm")
+def stop_confirm(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The stop confirmation dialog (`stop` on the paused notice); `/guide/stop` confirms."""
+    return dialog_response(request, _STOP_CONFIRM, guide_entry.stop_confirm_context(conn, user_id))
 
 
 @router.post("/guide/task")

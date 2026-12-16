@@ -1,0 +1,24 @@
+{# fragments/guide/stop-confirm.html: stop the guide? (T-UG15, board guide-stop-confirm, ADR-0192).
+   Context: title, body, keep, confirm (guide_entry.stop_confirm_context). Opened by GET /guide/stop-confirm into #modal-root.
+   [ keep it ] only closes; [ stop the guide ] posts /guide/stop (dismissed; accounts and entries stay) and lands on Today. #}
+<dialog class="rd-dialog rd-dialog--sm"
+        id="guide-stop-confirm"
+        role="alertdialog"
+        aria-labelledby="guide-stop-title"
+        aria-modal="true"
+        data-js="modal">
+  <form class="rd-dialog__form" method="post" action="/guide/stop">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <div class="rd-dialog__body">
+      <h2 class="rd-dialog__title" id="guide-stop-title">{{ title }}</h2>
+      <p class="rd-body">{{ body }}</p>
+      <div class="rd-dialog__actions">
+        <button type="button"
+                class="rd-btn rd-btn--lg"
+                data-js="dialog-close"
+                autofocus>{{ keep }}</button>
+        <button type="submit" class="rd-btn rd-btn--lg rd-btn--outline">{{ confirm }}</button>
+      </div>
+    </div>
+  </form>
+</dialog>

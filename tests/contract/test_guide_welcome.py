@@ -1,0 +1,295 @@
+"""Contract tests for the guide entry on Today (#340, ADR-0192, PR #610 dismiss != acknowledge).
+
+Flags are read from the DB: ``guide_state.welcome_seen_at`` and ``status``, the ``guide_later``
+preference, and the starter's ``starter_welcomed`` / ``show_starter``. Bodies are read through
+``tests.ui_map`` locators. A second user's rows are never changed.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.contract.conftest import covers
+from tests.contract.web_helpers_t_ut04e import HX
+from tests.ui_map import _html, guide_entry as ui
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
+
+LATER_TEXT = "The guide is here when you want it. About ten minutes."
+PAUSED_TEXT = "Guide paused at step 4 of 12 \N{MIDDLE DOT} make your own categories."
+STOP_BODY = (
+    "What you've set up stays. The notice on Today goes away; the guide stays in "
+    "Settings \N{RIGHTWARDS ARROW} preferences, at step 4."
+)
+
+
+@pytest.fixture(autouse=True)
+def _new_user(db: sqlite3.Connection) -> None:
+    """The fixture user predates the guide migration (it carries a seen welcome): make it new."""
+    db.execute("DELETE FROM guide_state WHERE user_id = 1")
+    db.commit()
+
+
+def _state(db: sqlite3.Connection, user_id: int = 1) -> dict[str, Any] | None:
+    row = db.execute("SELECT * FROM guide_state WHERE user_id = ?", (user_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def _pref(db: sqlite3.Connection, key: str, user_id: int = 1) -> str | None:
+    row = db.execute(
+        "SELECT value FROM user_preferences WHERE user_id = ? AND key = ?", (user_id, key)
+    ).fetchone()
+    return None if row is None else str(row[0])
+
+
+def _second_user(db: sqlite3.Connection) -> tuple[Any, ...]:
+    db.execute(
+        "INSERT INTO users (id, name, email, password_hash) VALUES (2, 'o', 'o@example.test', 'x')"
+    )
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (2, 'paused', 'categories', 'all', 1)"
+    )
+    db.commit()
+    return _snapshot(db)
+
+
+def _snapshot(db: sqlite3.Connection) -> tuple[Any, ...]:
+    return (_state(db, 2), _pref(db, "guide_later", 2), _pref(db, "starter_welcomed", 2))
+
+
+def _pause_at_categories(db: sqlite3.Connection) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version, welcome_seen_at)"
+        " VALUES (1, 'paused', 'categories', 'all', 1, '2026-01-01T00:00:00Z')"
+    )
+    db.commit()
+
+
+def _counts(db: sqlite3.Connection) -> tuple[int, int]:
+    return (
+        int(db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]),
+        int(db.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]),
+    )
+
+
+@covers("GET /guide/welcome", "GET /today")
+def test_welcome_waits_behind_meet_levi_until_say_hi(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    today = client.get("/today").text
+    assert _html.count(today, ui.welcome_loader) == 1
+    assert _html.resolve_one(today, ui.welcome_loader).get("hx-get") == "/guide/welcome"
+
+    waiting = client.get("/guide/welcome", headers=HX)
+    assert waiting.status_code == 204
+    assert _pref(db, "starter_welcomed") is None
+
+    assert client.post("/starter/welcome", headers=HX).status_code == 200
+    assert _pref(db, "starter_welcomed") == "true"
+    assert _state(db) is None  # say hi is not the guide welcome
+
+    body = client.get("/guide/welcome", headers=HX)
+    assert body.status_code == 200
+    assert body.headers["HX-Retarget"] == "#modal-root"
+    html = body.text
+    assert _html.resolve_one(html, ui.welcome_title) is not None
+    assert "About ten minutes, with your own money." in html
+    assert "+ Levi comes along and gets fed at each step." in html
+    assert _html.exists(html, ui.welcome_levi_art)
+    assert _html.exists(html, ui.start_button)
+    assert _html.exists(html, ui.later_button)
+
+
+@covers("GET /guide/welcome")
+def test_closing_meet_levi_leaves_the_marker_unset_so_the_welcome_keeps_waiting(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    # x / Esc / backdrop on Meet Levi only close it: no request, so the marker stays unset
+    assert _pref(db, "starter_welcomed") is None
+    assert client.get("/guide/welcome", headers=HX).status_code == 204
+    assert _html.count(client.get("/today").text, ui.welcome_loader) == 1
+
+
+@covers("GET /guide/welcome", "POST /starter/welcome/hide")
+def test_hide_it_renders_the_welcome_plain(client: TestClient, db: sqlite3.Connection) -> None:
+    client.post("/starter/welcome/hide", headers=HX)
+    assert _pref(db, "show_starter") == "false"
+    assert _pref(db, "starter_welcomed") == "true"
+
+    html = client.get("/guide/welcome", headers=HX).text
+    assert _html.resolve_one(html, ui.welcome_title) is not None
+    assert "About ten minutes, with your own money." in html
+    assert "comes along" not in html
+    assert not _html.exists(html, ui.welcome_levi_art)
+
+
+@covers("POST /guide/welcome", "GET /guide/welcome")
+def test_later_sets_the_flags_and_the_notice_replaces_the_welcome(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.post("/starter/welcome", headers=HX)
+    other = _second_user(db)
+
+    response = client.post("/guide/welcome", data={"choice": "later"}, headers=HX)
+
+    assert response.status_code == 200
+    assert response.headers["HX-Refresh"] == "true"
+    row = _state(db)
+    assert row is not None
+    assert row["status"] == "not_started"
+    assert row["welcome_seen_at"] is not None
+    assert _pref(db, "guide_later") == "true"
+    assert _snapshot(db) == other
+    assert client.get("/guide/welcome", headers=HX).status_code == 204
+
+    today = client.get("/today").text
+    assert _html.count(today, ui.welcome_loader) == 0
+    assert _html.text_of(today, ui.notice_status).split() == [
+        *LATER_TEXT.split(),
+        "not",
+        "now",
+        "start",
+        "the",
+        "guide",
+    ]
+    assert _html.exists(today, ui.notice_start)
+    assert _html.exists(today, ui.notice_not_now)
+
+
+@covers("POST /guide/welcome")
+def test_start_marks_it_seen_and_begins_the_guide(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.post("/starter/welcome", headers=HX)
+
+    response = client.post("/guide/welcome", data={"choice": "start"}, follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/settings?tab=prefs"
+    row = _state(db)
+    assert row is not None
+    assert row["status"] == "in_progress"
+    assert row["current_step"] == "make_it_yours"
+    assert row["welcome_seen_at"] is not None
+    assert _pref(db, "guide_later") is None
+
+
+@covers("POST /guide/welcome")
+def test_later_by_plain_post_lands_on_today(client: TestClient, db: sqlite3.Connection) -> None:
+    response = client.post("/guide/welcome", data={"choice": "later"}, follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/today"
+    assert _pref(db, "guide_later") == "true"
+
+
+@covers("GET /guide/welcome", "GET /today")
+def test_user_existing_at_the_migration_never_sees_welcome_or_notice(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, scope, version, welcome_seen_at)"
+        " VALUES (1, 'not_started', 'all', 1, '2026-01-01T00:00:00Z')"
+    )
+    db.commit()
+
+    assert client.get("/guide/welcome", headers=HX).status_code == 204
+    today = client.get("/today").text
+    assert _html.count(today, ui.welcome_loader) == 0
+    assert not _html.exists(today, ui.notice_slot)
+
+
+@covers("POST /guide/dismiss")
+def test_not_now_dismisses_the_offer_and_removes_the_notice(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.post("/guide/welcome", data={"choice": "later"}, headers=HX)
+    other = _second_user(db)
+    before = _counts(db)
+
+    response = client.post("/guide/dismiss", headers=HX)
+
+    assert response.status_code == 200
+    assert response.text == ""
+    row = _state(db)
+    assert row is not None
+    assert row["status"] == "dismissed"
+    assert _counts(db) == before
+    assert _snapshot(db) == other
+    assert not _html.exists(client.get("/today").text, ui.notice_slot)
+
+
+@covers("GET /today")
+def test_paused_notice_names_the_step_with_resume_and_stop(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _pause_at_categories(db)
+
+    today = client.get("/today").text
+
+    assert _html.text_of(today, ui.notice_status).split() == [
+        *PAUSED_TEXT.split(),
+        "stop",
+        "resume",
+    ]
+    assert _html.resolve_one(today, ui.notice_stop).get("hx-get") == "/guide/stop-confirm"
+    assert _html.exists(today, ui.notice_resume)
+    assert _html.count(today, ui.welcome_loader) == 0
+
+
+@covers("POST /guide/resume")
+def test_resume_from_the_notice_runs_the_guide_at_the_same_step(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _pause_at_categories(db)
+
+    response = client.post("/guide/resume", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/settings?tab=categories"
+    row = _state(db)
+    assert row is not None
+    assert (row["status"], row["current_step"]) == ("in_progress", "categories")
+
+
+@covers("GET /guide/stop-confirm")
+def test_stop_confirm_dialog_copy(client: TestClient, db: sqlite3.Connection) -> None:
+    _pause_at_categories(db)
+
+    response = client.get("/guide/stop-confirm", headers=HX)
+
+    assert response.status_code == 200
+    assert response.headers["HX-Retarget"] == "#modal-root"
+    html = response.text
+    assert _html.resolve_one(html, ui.stop_title) is not None
+    assert STOP_BODY in _html.page_text(html)
+    assert _html.exists(html, ui.keep_it)
+    assert _html.exists(html, ui.stop_it)
+    row = _state(db)
+    assert row is not None
+    assert row["status"] == "paused"  # opening the confirm changes nothing
+
+
+@covers("POST /guide/stop")
+def test_confirming_stop_dismisses_and_leaves_accounts_and_entries(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _pause_at_categories(db)
+    other = _second_user(db)
+    before = _counts(db)
+
+    response = client.post("/guide/stop", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/today"
+    row = _state(db)
+    assert row is not None
+    assert (row["status"], row["current_step"]) == ("dismissed", None)
+    assert _counts(db) == before
+    assert _snapshot(db) == other
+    assert not _html.exists(client.get("/today").text, ui.notice_slot)

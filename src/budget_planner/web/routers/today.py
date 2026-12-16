@@ -23,7 +23,7 @@ from budget_planner.services import (
 )
 from budget_planner.services.recurring_formula import FormulaFx
 from budget_planner.services.starter import StarterOverview
-from budget_planner.web import entry_forms, form_responses, starter_view, today_data
+from budget_planner.web import entry_forms, form_responses, guide_entry, starter_view, today_data
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.auth_deps import rate_limit_now
 from budget_planner.web.deps import (
@@ -84,6 +84,7 @@ def today(
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
         goals=today_data.today_goals_view(conn, user_id, today_d, settings),
         starter=card,
+        guide_entry=guide_entry.entry_for(conn, user_id),
         starter_view=overview,  # the header badge reuses it: one view per render (D-VIEW)
         control=card.control if card is not None else None,
         dormant=card is not None and card.state == "dormant",
