@@ -48,7 +48,7 @@
       {% endif %}
       {% if card.hint %}<p class="rd-guide-card__step">{{ card.hint }}</p>{% endif %}
       {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
-      <p class="rd-guide-card__step" data-guide-cancelled hidden>{{ card.cancelled_line }}</p>
+      <p data-guide-cancelled hidden>{{ card.cancelled_line }}</p>
     </div>
     {% if card.fed_line %}
       <p class="rd-guide-fed" data-starter-only data-testid="guide-fed">

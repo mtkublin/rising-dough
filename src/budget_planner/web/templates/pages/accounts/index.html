@@ -51,7 +51,7 @@
       {% endfor %}
       <p class="rd-caption u-hide-from-md">{{ hero.count }} ACCOUNTS</p>
       <a class="rd-btn"
-         data-guide-target="new-account"
+         {% if rows %}data-guide-target="new-account"{% endif %}
          href="/accounts/new"
          hx-get="/accounts/new"
          hx-target="#modal-root"

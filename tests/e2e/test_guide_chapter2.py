@@ -38,8 +38,12 @@ def test_ring_dialog_line_and_a_real_save_ticks_the_step(
 ) -> None:
     base_url, db_path = live_server
     _on_account_step(base_url, page)
-    button = to_playwright(page, accounts.new_account_button)
-    expect(button).to_have_class("rd-btn rd-guide-target rd-guide-ring")
+    toolbar = to_playwright(page, accounts.new_account_button)
+    expect(toolbar).to_have_class("rd-btn")  # the empty state's call to action is the one ring
+    button = to_playwright(page, accounts.new_account_cta)
+    expect(button).to_have_class(
+        "rd-btn rd-btn--primary rd-guide-target rd-guide-ring rd-guide-ring--filled"
+    )
     button.click()
     dialog = to_playwright(page, accounts.new_dialog)
     expect(dialog).to_be_visible()
@@ -69,6 +73,7 @@ def test_cancelling_the_dialog_says_nothing_was_saved(
     expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_text(CANCELLED_LINE)).to_be_visible()
+    expect(page.get_by_text(DIALOG_LINE)).to_be_hidden()  # the line takes the body's place
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM accounts") == 0
     to_playwright(page, accounts.new_account_button).click()  # reopened: the line goes away
     expect(to_playwright(page, accounts.new_dialog)).to_be_visible()

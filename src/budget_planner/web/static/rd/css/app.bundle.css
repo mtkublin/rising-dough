@@ -3566,6 +3566,9 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   line-height: var(--line-height-body);
 }
 
+/* a cancelled dialog: its line takes the body's place, as body text (board guide-state-dialog-closed) */
+.rd-guide-card__body:has([data-guide-cancelled]:not([hidden])) > :not([data-guide-cancelled]) { display: none; }
+
 .rd-guide-card__actions {
   display: flex;
   flex-wrap: wrap;
@@ -3876,6 +3879,9 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 /* a slot's number is a pseudo-element, out of flow, shown only while a card lists numbered lines (the tour) */
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;
+
+  /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) */
+  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
@@ -3900,6 +3906,10 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
 
 @media (width <= 48rem) {
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after { inset-inline-end: var(--offset-pin-sm); }
+
+  body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
+    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
 }
 }
 

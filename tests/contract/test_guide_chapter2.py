@@ -101,7 +101,10 @@ def test_the_account_step_card_rings_the_button_and_has_its_own_lines(
     assert card["data-guide-ring"] == "new-account"
     target = soup.select_one('[data-guide-target="new-account"]')
     assert target is not None
-    assert target.get_text(strip=True) == "+ new account"
+    assert (
+        target.get_text(strip=True) == "[ new account ]"
+    )  # no accounts yet: the empty state's button
+    assert len(soup.select('[data-guide-target="new-account"]')) == 1
     assert _text(page, "[data-guide-dialog-line]") == (
         "Name it the way your bank does, so it's easy to match when you reconcile."
     )
