@@ -289,6 +289,13 @@
   :root:not([data-theme="light"]) .b-cat[data-color], :root:not([data-theme="light"]) .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
 }
 :root[data-theme="dark"] .b-cat[data-color], :root[data-theme="dark"] .b-goal-tag[data-color] { --cat-edge: color-mix(in srgb, var(--cat) 60%, transparent); --cat-tint: color-mix(in srgb, var(--cat) 20%, transparent); }
+/* the base canvas draws the chips with its own --cat hues (the goal presets); grey and purple it does not define, so those chips stay plain */
+.b-root:not(.b-tour) .b-cat[data-color="green"] { --cat: var(--goal-green); }
+.b-root:not(.b-tour) .b-cat[data-color="orange"] { --cat: var(--goal-orange); }
+.b-root:not(.b-tour) .b-cat[data-color="pink"] { --cat: var(--goal-pink); }
+.b-root:not(.b-tour) .b-cat[data-color="teal"] { --cat: var(--goal-teal); }
+.b-root:not(.b-tour) .b-cat[data-color="lime"] { --cat: var(--goal-lime); }
+.b-root:not(.b-tour) .b-cat[data-color="grey"], .b-root:not(.b-tour) .b-cat[data-color="purple"] { --cat-edge: currentcolor; --cat-tint: transparent; }
 /* the tours canvas's phone rules for the re-offer notice (its last child, the pin, is flexed too: the pin's number sits at its end, as drawn) */
 @media (max-width: 767px) {
   .b-root .g-notice__text > span:last-child { padding-top: 4px; }
