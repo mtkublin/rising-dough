@@ -81,14 +81,8 @@ function draw() {
   defs.append(mask);
   const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
   for (const { n, rect } of rects) {
-    // a box never paints (ring or veil) inside a neighbouring box, so two close slots never wash out each other's badge
-    const keep = make('mask', { id: `guide-spotlight-keep-${n}` });
-    keep.append(make('rect', { width, height, fill: 'white' }));
-    for (const other of rects) if (other.n !== n) keep.append(make('rect', { ...other.rect, fill: 'black' }));
-    defs.append(keep);
-    const clip = { mask: `url(#guide-spotlight-keep-${n})` };
-    if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect, ...clip }));
-    parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect, ...clip }));
+    if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
+    parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
   mark();
