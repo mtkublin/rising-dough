@@ -295,8 +295,9 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 /* Phone: the card is a bottom sheet above the tab bar. */
 @media (width < 48rem) {
   body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
+    /* .rd-app already pads the page end by the tab bar and space-6: only the rest of the sheet adds */
     margin-block-end: calc(
-      var(--guide-card-reserve) + var(--size-tabbar) + var(--space-2)
+      var(--guide-card-reserve) + var(--size-tabbar) + var(--space-2) - var(--size-tabbar) - var(--space-6)
     );
   }
 
