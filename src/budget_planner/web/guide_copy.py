@@ -163,6 +163,63 @@ _BUDGET_DONE_PINS: Final = (
     ),
 )
 
+_LEDGER_PINS: Final = (
+    PinCopy(
+        1,
+        "tabs",
+        "Actual",
+        "is what happened. Upcoming, next to it, is what will: planned and repeating payments.",
+    ),
+    PinCopy(2, "row", "A row", "opens to edit when you click it."),
+    PinCopy(
+        3,
+        "menu",
+        "The menu",
+        "has duplicate and delete. Deleted rows wait in recently deleted for 90 days.",
+    ),
+)
+
+# The Upcoming rows carry the page tour's slots 3 (promote) and 4 (the row menu): the step's
+# two lines keep those numbers, so a line and its pin read the same.
+_PLANNED_DONE_PINS: Final = (
+    PinCopy(
+        3,
+        "promote",
+        "Promote.",
+        "On the day, press it and the plan becomes a real entry, with the amount you actually "
+        "paid.",
+    ),
+    PinCopy(
+        4,
+        "menu",
+        "The menu.",
+        "Already paid by card and logged? Pick paid by existing and link it to that payment "
+        "instead of logging it twice. Edit and delete live here too.",
+    ),
+)
+
+_RULES_PINS: Final = (
+    PinCopy(
+        1,
+        "per-month",
+        "Per month.",
+        "What your rules move in a month; quarterly and yearly ones are spread over it.",
+    ),
+    PinCopy(
+        2,
+        "next",
+        "Next.",
+        "The next date the rule is due. It shows in Ledger \u203a upcoming until you promote it.",
+    ),
+    PinCopy(
+        3,
+        "overrides",
+        "Open a rule",
+        "to see its overrides: a different amount for one month, like a bonus.",
+    ),
+    PinCopy(4, "menu", "The menu", "edits the rule from a date on, ends it, or deletes it."),
+)
+
 STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
     {
         "make_it_yours": StepCopy(
@@ -239,22 +296,51 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             ),
         ),
         "entry": StepCopy(
-            "Log your first entry",
-            "Press [ new entry ] and pick happened. Whatever you spent or earned today will do.",
+            "Log a payment",
+            "Same [ new entry ] as for your salary, this time the happened kind: things that "
+            "already happened, like a shop or a bill you paid. On your phone it's the + at the "
+            "bottom.",
             "Your first entry is in. It counts against this period's budget.",
             fed="First entry",
+            done_pins=_LEDGER_PINS,
+            dialog="Minus means money out. The date defaults to today.",
+            cancelled=(
+                "No payment yet. The dialog's closed, nothing was saved. "
+                "Press [ new entry ] when you're ready."
+            ),
         ),
         "planned": StepCopy(
-            "Plan a payment",
-            "Something coming up that you know about? Press [ new entry ] and pick planned. It "
-            "waits in Upcoming until you pay it.",
-            "Your planned payment is in Upcoming. Promote it when it happens.",
+            "Plan a one-off payment",
+            "Something coming up once, like a dinner or a dentist? Press [ new entry ] again and "
+            "pick planned. We'll use a birthday dinner on 28 nov.",
+            "On the day, press promote and it becomes a real entry.",
             fed="Planned ahead",
+            done_pins=_PLANNED_DONE_PINS,
+            dialog=(
+                "Planned is for something you know is coming, once: a dinner, a dentist, a gift. "
+                "It counts against the budget before it happens, so the money isn't spent twice. "
+                "It waits in Upcoming until its day."
+            ),
+            cancelled=(
+                "No planned payment yet. The dialog's closed, nothing was saved. "
+                "Press [ new entry ] when you're ready."
+            ),
         ),
         "recurring": StepCopy(
-            "Add a repeating payment",
-            "Rent, a subscription, anything that comes back. Press + new rule and pick repeats.",
+            "Set up a repeating payment",
+            "Rules is where everything that repeats lives; your salary is already here. Now "
+            "something that goes out every month: press + new rule. We'll use rent.",
             "Your rule is in. It shows in Upcoming each time it comes due.",
+            done_pins=_RULES_PINS,
+            dialog=(
+                "Repeats opens already picked. Like your salary, but money going out: rent, "
+                "subscriptions, a loan. Fixed is one amount; a formula works it out from your "
+                "income, for things like tax."
+            ),
+            cancelled=(
+                "No repeating payment yet. The dialog's closed, nothing was saved. "
+                "Press + new rule when you're ready."
+            ),
         ),
         "ripple": StepCopy(
             "See the ripple",

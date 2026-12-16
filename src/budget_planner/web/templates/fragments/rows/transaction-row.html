@@ -1,7 +1,9 @@
 {# fragment: rows/transaction-row
    Inputs: row (ledger_view.TxnRowView). One transaction: select box, description + account,
    category chip, signed amount in the account currency, row menu (edit, delete). #}
-<tr class="rd-row rd-row--tx" id="txn-{{ row.id }}">
+<tr class="rd-row rd-row--tx"
+    id="txn-{{ row.id }}"
+    {% if row.tour_first %}data-guide-pin="2"{% endif %}>
   <td class="rd-row__select">
     <input type="checkbox"
            class="rd-check"
@@ -23,7 +25,7 @@
     <span class="rd-amount">{{ row.amount_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
   </td>
   <td class="rd-row__actions">
-    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items %}
+    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_pin=(3 if row.tour_first else none) %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}
   </td>

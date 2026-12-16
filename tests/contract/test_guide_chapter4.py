@@ -1,0 +1,285 @@
+"""Guide steps 7 to 9, payment, planned and repeating payment (#347, ADR-0192)."""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from tests.contract.conftest import covers
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
+
+HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"}
+HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
+HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
+RAQUO = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
+ENTRY_CANCELLED = (
+    "No payment yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
+)
+PLANNED_CANCELLED = (
+    "No planned payment yet. The dialog's closed, nothing was saved. "
+    "Press [ new entry ] when you're ready."
+)
+RULE_CANCELLED = (
+    "No repeating payment yet. The dialog's closed, nothing was saved. "
+    "Press + new rule when you're ready."
+)
+
+
+def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (?, 'in_progress', ?, 'all', 1)"
+        " ON CONFLICT (user_id) DO UPDATE SET"
+        " status = 'in_progress', current_step = excluded.current_step",
+        (user_id, step),
+    )
+    db.commit()
+
+
+def _steps(db: sqlite3.Connection, user_id: int, *keys: str) -> list[tuple[str, str, bool]]:
+    rows = db.execute(
+        "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE user_id = ? ORDER BY step",
+        (user_id,),
+    ).fetchall()
+    return [(r[0], r[1], bool(r[2])) for r in rows if r[0] in keys]
+
+
+def _soup(html: str) -> BeautifulSoup:
+    return BeautifulSoup(html, "html.parser")
+
+
+def _text(html: str, selector: str) -> str:
+    found = _soup(html).select_one(selector)
+    assert found is not None, selector
+    return " ".join(found.get_text().split())
+
+
+def _lines(html: str) -> list[str]:
+    return [li.get_text(" ", strip=True) for li in _soup(html).select(".rd-guide-pins li")]
+
+
+def _pins(html: str) -> dict[str, str]:
+    return {
+        str(el["data-guide-pin"]): el.name for el in _soup(html).select("main [data-guide-pin]")
+    }
+
+
+def _account(db: sqlite3.Connection) -> int:
+    return int(db.execute("SELECT id FROM accounts WHERE name = 'Checking'").fetchone()[0])
+
+
+def _category(db: sqlite3.Connection, name: str) -> int:
+    return int(db.execute("SELECT id FROM categories WHERE name = ?", (name,)).fetchone()[0])
+
+
+def _seed(client: TestClient) -> None:
+    assert client.post(
+        "/accounts", data={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    for name, direction in (("Salary", "income"), ("Groceries", "expense"), ("Rent", "expense")):
+        assert client.post("/categories", data={"name": name, "direction": direction}).is_success
+
+
+def _entry(db: sqlite3.Connection, **over: str | int) -> dict[str, str | int]:
+    form: dict[str, str | int] = {
+        "operation_date": "2026-11-21",
+        "category_id": _category(db, "Groceries"),
+        "account_id": _account(db),
+        "amount": "86.40",
+        "description": "Biedronka",
+    }
+    return {**form, **over}
+
+
+def _rule(db: sqlite3.Connection, category: str, amount: str) -> dict[str, str | int]:
+    return {
+        "cadence": "monthly",
+        "start_date": "2026-12-01",
+        "category_id": _category(db, category),
+        "account_id": _account(db),
+        "default_amount": amount,
+        "default_description": category,
+    }
+
+
+@covers("POST /transactions", "GET /guide/card")
+def test_a_first_entry_ticks_step_7_and_the_done_card_lists_the_ledger_tour(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "entry")
+    assert _steps(db, 1, "entry") == []
+    assert client.post("/transactions", data=_entry(db)).status_code == 200
+    assert _steps(db, 1, "entry") == [("entry", "done", True)]
+    assert [tuple(r) for r in db.execute("SELECT amount, description FROM transactions")] == [
+        (8640, "Biedronka")
+    ]
+
+    card = client.get("/guide/card", headers=HX_LEDGER).text
+    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi's fed"
+    assert _lines(card) == [
+        "1 Actual is what happened. Upcoming, next to it, is what will: planned and repeating "
+        "payments.",
+        "2 A row opens to edit when you click it.",
+        "3 The menu has duplicate and delete. Deleted rows wait in recently deleted for 90 days.",
+    ]
+
+
+@covers("POST /planned", "GET /guide/card")
+def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "planned")
+    posted = client.post(
+        "/planned",
+        data=_entry(
+            db, operation_date="2026-11-28", amount="180.00", description="Birthday dinner"
+        ),
+    )
+    assert posted.status_code == 200
+    assert _steps(db, 1, "entry", "planned") == [("planned", "done", True)]
+    rows = db.execute("SELECT amount, description FROM planned_transactions").fetchall()
+    assert [tuple(r) for r in rows] == [(18000, "Birthday dinner")]
+
+    card = client.get("/guide/card", headers=HX_UPCOMING).text
+    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi's fed"
+    assert _lines(card) == [
+        "3 Promote. On the day, press it and the plan becomes a real entry, with the amount you "
+        "actually paid.",
+        "4 The menu. Already paid by card and logged? Pick paid by existing and link it to that "
+        "payment instead of logging it twice. Edit and delete live here too.",
+    ]
+
+
+@covers("POST /transactions", "POST /planned")
+def test_a_refused_save_keeps_steps_7_and_8_open(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "entry")
+    zero = client.post("/transactions", data=_entry(db, amount="0.00"))
+    no_category = client.post("/transactions", data=_entry(db, category_id=""))
+    zero_plan = client.post("/planned", data=_entry(db, amount="0.00"))
+    assert [zero.status_code, no_category.status_code, zero_plan.status_code] == [422, 422, 422]
+    assert _steps(db, 1, "entry", "planned") == []
+    assert db.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == 0
+    assert db.execute("SELECT COUNT(*) FROM planned_transactions").fetchone()[0] == 0
+
+
+@covers("POST /recurring", "GET /guide/card")
+def test_an_expense_rule_ticks_step_9_and_an_income_rule_does_not(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "recurring")
+    assert client.post("/recurring", data=_rule(db, "Salary", "8500.00")).status_code == 200
+    assert _steps(db, 1, "recurring") == []
+    assert client.post("/recurring", data=_rule(db, "Rent", "nope")).status_code == 422
+    assert _steps(db, 1, "recurring") == []
+
+    assert client.post("/recurring", data=_rule(db, "Rent", "2400.00")).status_code == 200
+    assert _steps(db, 1, "recurring") == [("recurring", "done", True)]
+    card = client.get("/guide/card", headers=HX_RULES).text
+    assert _lines(card) == [
+        "1 Per month. What your rules move in a month; quarterly and yearly ones are spread "
+        "over it.",
+        f"2 Next. The next date the rule is due. It shows in Ledger {RAQUO} upcoming until "
+        "you promote it.",
+        "3 Open a rule to see its overrides: a different amount for one month, like a bonus.",
+        "4 The menu edits the rule from a date on, ends it, or deletes it.",
+    ]
+
+
+@covers("POST /transactions")
+def test_a_second_users_saves_tick_nothing_for_the_first(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "entry")
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
+    db.commit()
+    client.post("/transactions", data=_entry(db))
+    assert _steps(db, 2, "entry", "planned", "recurring") == []
+    assert _steps(db, 1, "entry") == [("entry", "done", True)]
+
+
+@covers("GET /ledger", "GET /plan/rules")
+@pytest.mark.parametrize(
+    ("step", "path", "ring", "dialog", "cancelled"),
+    [
+        (
+            "entry",
+            "/ledger",
+            "new-entry",
+            "Minus means money out. The date defaults to today.",
+            ENTRY_CANCELLED,
+        ),
+        (
+            "planned",
+            "/ledger?view=upcoming",
+            "new-entry",
+            "Planned is for something you know is coming, once: a dinner, a dentist, a gift.",
+            PLANNED_CANCELLED,
+        ),
+        (
+            "recurring",
+            "/plan/rules",
+            "new-rule",
+            "Repeats opens already picked. Like your salary, but money going out:",
+            RULE_CANCELLED,
+        ),
+    ],
+)
+def test_do_cards_ring_their_control_and_carry_dialog_and_cancelled_lines(
+    client: TestClient,
+    *,
+    db: sqlite3.Connection,
+    step: str,
+    path: str,
+    ring: str,
+    dialog: str,
+    cancelled: str,
+) -> None:
+    _seed(client)
+    _guide_on(db, step)
+    page = client.get(path).text
+    card = _soup(page).select_one("#guide-card")
+    assert card is not None
+    assert card["data-guide-ring"] == ring
+    assert _soup(page).select(f'[data-guide-target="{ring}"]') != []
+    assert _text(page, "[data-guide-dialog-line]").startswith(dialog)
+    assert _text(page, "[data-guide-cancelled]") == cancelled
+
+
+@covers("GET /ledger")
+def test_the_ledger_has_the_tour_slots_on_its_tab_row_and_menu(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "entry")
+    assert _pins(client.get("/ledger").text) == {"1": "a"}  # no row yet: no row or menu slot
+    client.post("/transactions", data=_entry(db))
+    client.post("/transactions", data=_entry(db, description="Second"))
+    assert _pins(client.get("/ledger").text) == {"1": "a", "2": "tr", "3": "button"}
+    assert _pins(client.get("/ledger?view=upcoming").text) == {
+        "1": "div",
+        "6": "div",
+    }  # upcoming's own
+
+
+@covers("GET /plan/rules")
+def test_the_rules_page_has_the_tour_slots_on_the_first_rule_only(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    client.post("/recurring", data=_rule(db, "Rent", "2400.00"))
+    client.post("/recurring", data=_rule(db, "Groceries", "100.00"))
+    page = client.get("/plan/rules").text
+    assert _pins(page) == {"1": "h1", "2": "span", "3": "button", "4": "button"}
+    assert len(_soup(page).select('[data-guide-target="new-rule"]')) == 1
