@@ -75,9 +75,11 @@ def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
     assert db_probe.rows(db_path, "SELECT amount, description FROM transactions") == [
         (8640, "Biedronka")
     ]
-    entry = ledger.row(db_probe.txn_id(db_path, "Biedronka"))
     expect(to_playwright(page, ACTUAL_TAB)).to_have_attribute("data-guide-pin", "1")
-    expect(to_playwright(page, entry)).to_have_attribute("data-guide-pin", "2")
+    cell = role("cell", re.compile("Biedronka"))
+    expect(to_playwright(page, cell)).to_have_attribute("data-guide-pin", "2")
+    for slot in (ACTUAL_TAB, cell):  # the card lists lines 1 to 3, so these slots wear badges
+        expect(to_playwright(page, slot)).to_have_attribute("data-guide-pin-on", "")
     menu = ledger.row_menu(db_probe.txn_id(db_path, "Biedronka"))
     expect(to_playwright(page, menu)).to_have_attribute("data-guide-pin", "3")
 
