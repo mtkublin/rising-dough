@@ -82,10 +82,30 @@ new MutationObserver(syncDialog).observe(document.body, {
   attributeFilter: ['open'],
 });
 
+const RESERVE = '--guide-card-reserve';
+const sizes = new ResizeObserver(() => measure());
+let watched = null;
+
+// body gets the card's measured height (CSSOM, CSP-safe) so the page ends above the fixed card
+function measure() {
+  const aside = card()?.querySelector('.rd-guide-card');
+  if (aside !== watched) {
+    if (watched) sizes.unobserve(watched);
+    watched = aside ?? null;
+    if (watched) sizes.observe(watched);
+  }
+  if (aside) document.body.style.setProperty(RESERVE, `${aside.offsetHeight}px`);
+  else document.body.style.removeProperty(RESERVE);
+}
+
 document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
     drawRing();
   }
+  measure();
 });
+// a card removed by an empty swap fires no htmx:load of its own
+document.addEventListener('htmx:afterSwap', () => queueMicrotask(measure));
 drawRing();
+measure();
 syncDialog();

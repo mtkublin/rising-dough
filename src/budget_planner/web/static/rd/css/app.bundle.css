@@ -308,6 +308,7 @@ dialog {
   --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
   --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
   --guide-card-w: 380px;
+  --guide-card-reserve: var(--guide-card-w); /* guide.js sets the measured card height on body */
   --guide-dim: 0.7;
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
@@ -3501,10 +3502,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink);
 }
 
-/* A card fixed over the page never hides the last rows: the page ends one card height higher
-   (the card is at most as tall as it is wide; on the phone the sheet sits above the tab bar). */
+/* A card fixed over the page never hides the last rows: the page ends one card height higher.
+   guide.js sets --guide-card-reserve on body to the measured height; the card width is the fallback
+   until it has measured. On the phone the sheet also sits above the tab bar. */
 body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
-  margin-block-end: calc(var(--guide-card-w) + var(--space-6));
+  margin-block-end: calc(var(--guide-card-reserve) + var(--space-6));
 }
 
 .rd-guide-card--left {
@@ -3758,6 +3760,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 /* Phone: the card is a bottom sheet above the tab bar. */
 @media (width < 48rem) {
+  body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
+    margin-block-end: calc(
+      var(--guide-card-reserve) + var(--size-tabbar) + var(--space-2)
+    );
+  }
+
   .rd-guide-card {
     inset-inline: var(--space-2);
     inset-block-end: calc(var(--size-tabbar) + var(--space-2));

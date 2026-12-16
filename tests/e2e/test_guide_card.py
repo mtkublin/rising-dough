@@ -116,8 +116,9 @@ def test_dialog_moves_the_card_and_a_cancel_says_nothing_was_saved(
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM transactions") == 0
 
 
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
 def test_card_never_covers_the_last_row_at_full_scroll(
-    page: Page, live_server: tuple[str, Path]
+    page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
     base_url, db_path = live_server
     assert page.request.post(
@@ -141,7 +142,9 @@ def test_card_never_covers_the_last_row_at_full_scroll(
             },
         ).ok
     _start(base_url, page)
-    page.set_viewport_size({"width": 1440, "height": 900})
+    for _ in range(3):  # make_it_yours, account, accounts_tour: on to the tall categories step
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{base_url}/ledger")
     expect(to_playwright(page, ASIDE)).to_be_visible()
     menu = to_playwright(page, role("button", "Row menu", exact=True)).last
