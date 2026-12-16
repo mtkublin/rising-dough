@@ -101,7 +101,7 @@ def test_welcome_waits_behind_meet_levi_until_say_hi(
     html = body.text
     assert _html.resolve_one(html, ui.welcome_title) is not None
     assert "About ten minutes, with your own money." in html
-    assert "+ Levi comes along and gets fed at each step." in html
+    assert "Levi comes along and gets fed at each step." in html
     assert _html.exists(html, ui.welcome_levi_art)
     assert _html.exists(html, ui.start_button)
     assert _html.exists(html, ui.later_button)

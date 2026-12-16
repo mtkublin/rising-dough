@@ -22,7 +22,7 @@ notice_not_now: Locator = role("button", "not now", exact=True).inside(notice_sl
 notice_resume: Locator = role("button", "resume", exact=True).inside(notice_slot)
 notice_stop: Locator = role("button", "stop", exact=True).inside(notice_slot)
 
-stop_dialog = by_id("guide-stop-confirm")
+stop_dialog = by_id("dlg-guide-stop")
 stop_title = role("heading", "Stop the guide?", level=2, exact=True).inside(stop_dialog)
 keep_it = role("button", "keep it", exact=True).inside(stop_dialog)
 stop_it = role("button", "stop the guide", exact=True).inside(stop_dialog)
