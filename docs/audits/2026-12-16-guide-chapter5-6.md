@@ -25,14 +25,15 @@ At f433b270 (includes #347 812ad286) on a scratch copy of `data/demo.sqlite`. Ro
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS (HINTs: guide card/spotlight from #346, decided)
-ROUTES: /plan?tab=budget[ripple], /plan?tab=forecast[ripple], /plan?tab=goals[do, dialog, 500, 422, done], /today[tour, finish, done] x 1440/1024/375 x light/dark
+ROUTES: /plan?tab=budget[ripple 1-3], /plan?tab=goals[do], hero without tour x 1440/1024/375 x light/dark (re-review at 1ecb570a, `a348b/`, `a348c/`)
 FINDINGS:
-  - RETURN handoff+UX /plan?tab=budget[ripple] @ 1440, 1024 light, dark: badges 1 and 2 cover the end of "spent" and "committed" ("0.00 spen", "committe"); the board pins the groceries and rent bars and the status header (`ripple-budget-focus1__light-1440.png`, `ripple-budget-focus2__dark-1024.png`; `fragments/plan/budget-hero.html:16`, `guide.css:442`).
-  - RETURN handoff /plan?tab=goals[do] @ all widths and themes: no ring on `[ new goal ]`. `pages/goals.css:91` `box-shadow: none` (pages layer) beats `.rd-guide-ring--filled` (`guide.css:134`) (`goal-rest__dark-375.png`, `goal-rest__light-1440.png`).
-  - RETURN handoff step 10: PR #734 `## Design deviations` has no #348 entry. Missing: pins on the hero, generalised Spent, Committed and tooth lines, the forecast line above the pins (the board puts it last), and the brief's decided items (`web/guide_copy.py:148`, `:392`).
+  - Resolved: badges 1 and 2 clear of "spent" and "committed", hero without a tour unchanged (`a348c/ripple-budget-focus1__light-1440.png`, `ripple-budget-focus2__dark-1024.png`, `ripple-budget-focus2__dark-375.png`).
+  - Resolved: `[ new goal ]` ring shows in both themes (`a348c/goal-rest__light-1440.png`, `a348b/goal-rest__dark-375.png`).
+  - Resolved: PR #734 lists the #348 deviations with reasons; none changes the flow.
+  - Accepted by the orchestrator: badge top 2-3 px into the figure's glyph feet at 1440/1024, fix in #357.
 SUGGESTIONS:
-  - Step 11 header reads "see the ripple" as on the board; a chapter name of its own would read better.
-VERDICT: RETURN
+  - Step 11 could use its own chapter name.
+VERDICT: PASS
 
 ## Re-check (5e27812e)
 Same scratch DB, screenshots `a348c/`; `/plan?tab=budget` step 10 rest and lines 1-3 x 1440/1024/375 x light/dark, step 11 at 1440/375 light, hero without a tour x 6. Diagnostics all 0 (the 4 console entries are the forced 500 and 422). Padding side effect gone: without a tour the stat padding is 0 and the hero is pixel-identical to the original at all 6 combinations. Tour vs none: only the two stat spans change (17 to 20 px, the accepted #346 rule); no sibling moves.
