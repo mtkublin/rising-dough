@@ -49,7 +49,15 @@
       {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
       <p class="rd-guide-card__step" data-guide-cancelled hidden>The dialog's closed, nothing was saved.</p>
     </div>
-    {% if card.fed_line %}<p class="rd-guide-card__step" data-starter-only>{{ card.fed_line }}</p>{% endif %}
+    {% if card.fed_line %}
+      <p class="rd-guide-fed" data-starter-only data-testid="guide-fed">
+        <span class="rd-starter rd-starter--badge"
+              data-state="{{ card.fed_state }}"
+              data-fed
+              aria-hidden="true">{% include "fragments/starter/badge-" ~ card.fed_state ~ ".html" %}</span>
+        <span><b>{{ card.fed_lead }}</b>{{ card.fed_tail }}</span>
+      </p>
+    {% endif %}
     <div class="rd-guide-card__actions">
       {% for action in card.actions if action.kind == "link" %}
         <a class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' }}"

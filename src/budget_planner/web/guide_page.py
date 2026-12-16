@@ -11,11 +11,14 @@ from urllib.parse import urlparse
 
 from fastapi import Request
 
+from budget_planner import clock
+from budget_planner.config import Settings
 from budget_planner.services import (
     accounts as accounts_svc,
     guide as guide_svc,
     guide_facts,
     preferences as preferences_svc,
+    starter as starter_svc,
 )
 from budget_planner.services.connections import get_connection
 from budget_planner.web.guide_view import GuideCard, GuideStarter, card_view
@@ -29,6 +32,23 @@ def _current_path(request: Request) -> str:
     return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
 
 
+def _starter_view(
+    conn: sqlite3.Connection, user_id: int, settings: Settings
+) -> starter_svc.StarterOverview | None:
+    """The starter as the badge refetch will evaluate it: milestones synced first, announcing
+    nothing (like ``starter_view.fresh_card``), so the jar in the card and the header badge
+    show one state. ``None`` while the starter is hidden."""
+    now = clock.utc_now()
+    starter_svc.sync_milestones(
+        conn,
+        user_id,
+        now,
+        base_currency=settings.base_currency,
+        display_timezone=settings.display_timezone,
+    )
+    return starter_svc.overview(conn, user_id, now, settings)
+
+
 def build_card(
     request: Request,
     conn: sqlite3.Connection,
@@ -39,9 +59,11 @@ def build_card(
 ) -> GuideCard | None:
     """The card for the user's stored state on the page; `None` when none shows."""
     state = guide_svc.state_for(conn, user_id)
+    seen = _starter_view(conn, user_id, request.app.state.settings)
     starter = GuideStarter(
-        preferences_svc.get_show_starter(conn, user_id),
+        seen is not None,
         preferences_svc.get_starter_name(conn, user_id),
+        seen.state.value if seen is not None else "",
     )
     accounts = accounts_svc.list_all(conn, user_id)
     return card_view(
