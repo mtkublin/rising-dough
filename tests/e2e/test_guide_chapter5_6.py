@@ -16,7 +16,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
-from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import Locator, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -28,6 +28,13 @@ NEW_GOAL = role("link", "[ new goal ]", exact=True)
 FINISH = role("button", "finish", exact=True).inside(ASIDE)
 SUMMARY_TITLE = role("heading", "You're set up.").inside(ASIDE)
 DONE_LINK = role("link", "done", exact=True).inside(ASIDE)
+
+
+def hole(slot: int) -> Locator:
+    """The spotlight hole the page draws for a numbered slot."""
+    return by_testid(f"guide-hole-{slot}")
+
+
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
 
 
@@ -51,13 +58,13 @@ def test_opening_the_forecast_records_step_10_and_shows_the_forecast_slots(
     _on_step(base_url, page, skips=9, path="/plan?tab=budget", step="ripple")
     tab = to_playwright(page, FORECAST_TAB)
     expect(tab).to_have_class(RING)
-    expect(page.locator('main [data-guide-pin="3"]')).to_have_count(1)
+    expect(to_playwright(page, hole(3))).to_have_count(1)  # spent, committed, left: 1 to 3
     assert ("ripple", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
 
     tab.click()
     expect(page).to_have_url(re.compile(r"tab=forecast"))
-    expect(page.locator('main [data-guide-pin="1"]')).to_have_count(1)
-    expect(page.locator('main [data-guide-pin="2"]')).to_have_count(1)
+    expect(to_playwright(page, hole(2))).to_have_count(1)  # the projection and each tooth
+    expect(to_playwright(page, hole(3))).to_have_count(0)
     assert ("ripple", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
 
 
@@ -92,7 +99,8 @@ def test_finish_shows_the_summary_and_closes_the_run(
 ) -> None:
     base_url, db_path = live_server
     _on_step(base_url, page, skips=11, path="/today", step="today")
-    expect(page.locator("main [data-guide-pin]")).to_have_count(6)
+    for slot in range(1, 7):
+        expect(to_playwright(page, hole(slot))).to_have_count(1)
     to_playwright(page, FINISH).click()
     expect(to_playwright(page, SUMMARY_TITLE)).to_be_visible()
     expect(to_playwright(page, DONE_LINK)).to_have_attribute("href", "/today")

@@ -488,7 +488,10 @@ def _plan_line(facts: guide.GuideFacts, currency: str) -> SummaryRow:
     ]
     shown = [p for p in parts if p]
     return SummaryRow(
-        len(shown) == len(parts), ", ".join(shown) or copy.FINISH_PLAN, "plan", "/plan"
+        len(shown) == len(parts),
+        ", ".join(shown) or copy.FINISH_PLAN,
+        "plan",
+        _find_step("budget").route,
     )
 
 
@@ -500,7 +503,10 @@ def _ledger_line(facts: guide.GuideFacts) -> SummaryRow:
     ]
     shown = [p for p in parts if p]
     return SummaryRow(
-        len(shown) == len(parts), ", ".join(shown) or copy.FINISH_LEDGER, "ledger", "/ledger"
+        len(shown) == len(parts),
+        ", ".join(shown) or copy.FINISH_LEDGER,
+        "ledger",
+        _find_step("entry").route,
     )
 
 
@@ -521,13 +527,18 @@ def finish_card(
             guide.step_status(state, "make_it_yours") == "done",
             theme,
             "settings",
-            "/settings?tab=prefs",
+            _find_step("make_it_yours").route,
         ),
-        SummaryRow(facts.accounts >= 1, account or copy.FINISH_ACCOUNT, "accounts", "/accounts"),
+        SummaryRow(
+            facts.accounts >= 1,
+            account or copy.FINISH_ACCOUNT,
+            "accounts",
+            _find_step("account").route,
+        ),
         _plan_line(facts, currency),
         _ledger_line(facts),
         SummaryRow(
-            facts.goals >= 1, facts.goal_name or copy.FINISH_GOAL, "goals", "/plan?tab=goals"
+            facts.goals >= 1, facts.goal_name or copy.FINISH_GOAL, "goals", _find_step("goal").route
         ),
     )
     return GuideCard(
@@ -538,7 +549,7 @@ def finish_card(
         copy.FINISH_BODY,
         (),
         (),
-        (CardAction(copy.LABEL_DONE, "link", "/today", True),),
+        (CardAction(copy.LABEL_DONE, "link", _find_step("today").route, True),),
         None,
         None,
         pausable=False,

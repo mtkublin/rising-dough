@@ -18,7 +18,12 @@ from pydantic import Field
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web.deps import current_user_id, get_db
-from budget_planner.web.guide_flow import CARD_TEMPLATE, action_response, card_response
+from budget_planner.web.guide_flow import (
+    CARD_TEMPLATE,
+    action_response,
+    card_response,
+    finish_response,
+)
 from budget_planner.web.guide_page import build_tour_card
 from budget_planner.web.params import parse_int
 from budget_planner.web.rendering import render
@@ -139,7 +144,7 @@ def finish(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.finish(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state, finished=state.status == "finished")
+    return finish_response(request, conn, user_id, state)
 
 
 @router.post("/guide/welcome")

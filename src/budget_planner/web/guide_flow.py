@@ -67,3 +67,10 @@ def action_response(
     )
     trigger(response, Event.GUIDE_CHANGED)
     return response
+
+
+def finish_response(
+    request: Request, conn: sqlite3.Connection, user_id: int, state: guide.GuideState
+) -> Response:
+    """The answer to `finish`: the summary once the run ended, else the card as it is."""
+    return action_response(request, conn, user_id, state, finished=state.status == "finished")

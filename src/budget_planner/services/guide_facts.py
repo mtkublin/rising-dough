@@ -13,6 +13,8 @@ from collections.abc import Sequence
 from datetime import date
 
 from budget_planner.domain import guide
+from budget_planner.domain.accounts import Account
+from budget_planner.domain.budgets import BudgetDefault
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.guide import AnchorPeriod, GuideFacts
@@ -93,6 +95,19 @@ def _set_aside(conn: sqlite3.Connection, user_id: int, accounts: dict[int, str])
     return sum(held.values()), accounts.get(top, "")
 
 
+def _budget_total(defaults: Sequence[BudgetDefault]) -> int:
+    return sum(d.amount for d in defaults)
+
+
+def _goal_facts(
+    conn: sqlite3.Connection, user_id: int, accounts: Sequence[Account]
+) -> tuple[int, str, int, str]:
+    """Goal count, the first live goal's name, money set aside and the account holding most."""
+    goals = goals_repo.list_goals(conn, user_id, include_archived=True)
+    name = next((g.name for g in goals if g.archived_at is None), "")
+    return (len(goals), name, *_set_aside(conn, user_id, {a.id: a.name for a in accounts}))
+
+
 def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
     """The caller's `GuideFacts`; another user's rows never count."""
     categories = categories_svc.list_all(conn, user_id, include_deleted=True)
@@ -111,11 +126,10 @@ def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
     )
     salary = _salary_rule(rules, live)
     defaults = budget_overrides_svc.list_defaults(conn, user_id)
-    account_names = {a.id: a.name for a in accounts_svc.list_all(conn, user_id)}
-    goals = goals_repo.list_goals(conn, user_id, include_archived=True)
-    allocated, allocated_account = _set_aside(conn, user_id, account_names)
+    accounts = accounts_svc.list_all(conn, user_id)
+    goals, goal_name, allocated, allocated_account = _goal_facts(conn, user_id, accounts)
     return GuideFacts(
-        accounts=len(account_names),
+        accounts=len(accounts),
         own_categories=sum(1 for c in live.values() if not c.is_system),
         active_recurring_income=_rules_in(rules, live, Direction.INCOME),
         income_anchor_set=preferences_svc.get_income_anchor_category_id(conn, user_id) is not None,
@@ -123,12 +137,12 @@ def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
         actual_entries=actual,
         planned_entries=len(planned_svc.list_filtered(conn, user_id, PlannedFilter())),
         recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
-        goals=len(goals),
+        goals=goals,
         salary_category_id=salary.category_id if salary else 0,
         salary_day=(salary.day_of_month or 0) if salary else 0,
         budget_category_id=_budget_target(live, {d.category_id for d in defaults}),
-        budget_total_minor=sum(d.amount for d in defaults),
-        goal_name=next((g.name for g in goals if g.archived_at is None), ""),
+        budget_total_minor=_budget_total(defaults),
+        goal_name=goal_name,
         allocated_minor=allocated,
         allocated_account=allocated_account,
     )
