@@ -13,6 +13,7 @@ from typing import Final, Literal
 from urllib.parse import quote
 
 from budget_planner.domain import guide
+from budget_planner.services.guide import GuideProgress
 from budget_planner.web import guide_copy as copy
 
 Variant = Literal[
@@ -390,4 +391,39 @@ def menu_view(state: guide.GuideState, page: str | None) -> GuideMenu:
         copy.MENU_TOUR,
         label,
         f"{GUIDE_URL}/{'resume' if running else 'start'}",
+    )
+
+
+@dataclass(frozen=True)
+class ChapterRow:
+    number: int
+    name: str
+    where: str
+    count: str
+    complete: bool
+
+
+@dataclass(frozen=True)
+class PreferencesGuide:
+    """The Guide card of Settings > preferences."""
+
+    count: str
+    chapters: tuple[ChapterRow, ...]
+    resume_step: int | None
+
+
+def preferences_view(progress: GuideProgress) -> PreferencesGuide:
+    """Counts and labels of the preferences Guide card; the numbers come from the service."""
+    rows = tuple(
+        ChapterRow(
+            c.number,
+            c.name,
+            copy.CHAPTER_WHERE[c.number],
+            f"{c.done} of {c.total}" + (" done" if c.complete else ""),
+            c.complete,
+        )
+        for c in progress.chapters
+    )
+    return PreferencesGuide(
+        f"{progress.done} of {progress.total} steps done", rows, progress.resume_step
     )

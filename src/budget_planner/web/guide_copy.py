@@ -300,7 +300,6 @@ _LEDGER_DELETED_PINS: Final = (
     ),
 )
 
-# Preferences has no Guide card yet, so the board's pin 3 is left out; Starter drops out with it.
 _SETTINGS_PREFS_PINS: Final = (
     PinCopy(1, "theme", "Theme.", "System follows your device; light or dark fixes it."),
     PinCopy(
@@ -310,7 +309,13 @@ _SETTINGS_PREFS_PINS: Final = (
         "Hide the starter everywhere, or rename it. Your data stays either way.",
         starter_only=True,
     ),
-    PinCopy(3, "workspace", "Workspace.", "Base currency and timezone come from the server."),
+    PinCopy(
+        3,
+        "guide",
+        "Guide.",
+        "Take the setup guide again or one chapter of it, and pick up where you paused.",
+    ),
+    PinCopy(4, "workspace", "Workspace.", "Base currency and timezone come from the server."),
 )
 
 _SETTINGS_FX_PINS: Final = (
@@ -405,5 +410,17 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         "/settings/feedback": PageTourCopy(
             "settings_feedback", "Your reports", _SETTINGS_FEEDBACK_PINS, PAGE_TOUR_BODY
         ),
+    }
+)
+
+# Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
+CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "settings",
+        2: "accounts",
+        3: "categories · salary · budget",
+        4: "ledger",
+        5: "plan · goals",
+        6: "today",
     }
 )

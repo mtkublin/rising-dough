@@ -33,13 +33,17 @@ CARD = by_id("guide-card")
 TOUR_ROW = role("menuitem", "tour this page").inside(by_id("help-sheet"))
 _TABLES = ("guide_state", "guide_steps", "audit_log", "users")
 
+GUIDE_LINE = (
+    "{} Guide. Take the setup guide again or one chapter of it, and pick up where you paused."
+)
 WORKSPACE = "Workspace. Base currency and timezone come from the server."
 PREFS_LINES = [
     "1 Theme. System follows your device; light or dark fixes it.",
     "2 Starter. Hide the starter everywhere, or rename it. Your data stays either way.",
-    f"3 {WORKSPACE}",
+    GUIDE_LINE.format(3),
+    f"4 {WORKSPACE}",
 ]
-PREFS_LINES_NO_STARTER = [PREFS_LINES[0], f"2 {WORKSPACE}"]
+PREFS_LINES_NO_STARTER = [PREFS_LINES[0], GUIDE_LINE.format(2), f"3 {WORKSPACE}"]
 FX_LINES = [
     "1 Rates. Accounts in another currency count in PLN at these rates.",
     "2 As of. Each entry uses the rate from its own day, so old months don't shift.",
@@ -169,9 +173,9 @@ def test_hidden_starter_drops_its_line_and_renumbers(client: TestClient) -> None
 def test_prefs_page_slots_follow_the_starter(client: TestClient) -> None:
     body = client.get(PREFS).text
     assert _html.exists(body, TOUR_ROW)
-    assert _pins(body) == {"1": "div", "2": "div", "3": "dl"}
+    assert _pins(body) == {"1": "div", "2": "div", "3": "section", "4": "dl"}
     _hide_starter(client)
-    assert _pins(client.get(PREFS).text) == {"1": "div", "2": "dl"}
+    assert _pins(client.get(PREFS).text) == {"1": "div", "2": "section", "3": "dl"}
 
 
 @covers("GET /settings")

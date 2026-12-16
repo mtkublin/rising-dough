@@ -241,9 +241,14 @@ class StarterPrefsView:
     error: str | None
 
     @property
-    def workspace_slot(self) -> int:
-        """The Workspace slot of the preferences tour: 3, or 2 while the Starter pin drops out."""
+    def guide_slot(self) -> int:
+        """The Guide slot of the preferences tour: 3, or 2 while the Starter pin drops out."""
         return 3 if self.shown else 2
+
+    @property
+    def workspace_slot(self) -> int:
+        """The Workspace slot of the preferences tour: 4, or 3 while the Starter pin drops out."""
+        return 4 if self.shown else 3
 
 
 def starter_prefs_view(

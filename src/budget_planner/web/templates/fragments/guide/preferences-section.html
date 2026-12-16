@@ -1,0 +1,47 @@
+{# fragment: guide/preferences-section (T-UG16, board settings-preferences-guide). Design-Ref: docs/design/guide/.
+   The Guide card of Settings > preferences: counts per chapter, take / again, resume, start over.
+   Inputs: guide (web.guide_view.PreferencesGuide), csrf_token. Every button is a form post to the guide
+   routes, boosted so a rejected post shows the app's error flash; success follows the 303 to the page of
+   the step the run opens on. #}
+<section class="rd-card rd-card--outline"
+         id="guide-prefs"
+         {% if starter %}data-guide-pin="{{ starter.guide_slot }}"{% endif %}
+         aria-labelledby="guide-title">
+  <h2 data-snapshot-keep class="rd-card__title" id="guide-title">Guide</h2>
+  <div class="rd-card__body">
+    <p class="rd-caption" data-guide-count>{{ guide.count }}</p>
+    <p class="rd-kv__note">
+      A walk through the app with your own data, about ten minutes. Take all of it, or one chapter.
+    </p>
+    {% for chapter in guide.chapters %}
+      <div class="rd-guide-chapter{% if chapter.complete %} rd-guide-chapter--done{% endif %}"
+           data-guide-chapter="{{ chapter.number }}">
+        <span class="rd-guide-chapter__mark">{% if chapter.complete %}✓{% else %}{{ chapter.number }}{% endif %}</span>
+        <span>{{ chapter.name }} <span class="rd-guide-chapter__where">· {{ chapter.where }}</span></span>
+        <span class="rd-caption rd-guide-chapter__count">{{ chapter.count }}</span>
+        <form method="post" action="/guide/start" hx-boost="true">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="scope" value="{{ chapter.number }}">
+          {% if chapter.complete %}
+            <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">again</button>
+          {% else %}
+            <button class="rd-btn rd-btn--quiet rd-btn--sm" type="submit">take</button>
+          {% endif %}
+        </form>
+      </div>
+    {% endfor %}
+    <div class="rd-setting-line">
+      <form method="post" action="/guide/start" hx-boost="true">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="scope" value="all">
+        <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">start over</button>
+      </form>
+      {% if guide.resume_step %}
+        <form method="post" action="/guide/resume" hx-boost="true">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-btn" type="submit">resume at step {{ guide.resume_step }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>

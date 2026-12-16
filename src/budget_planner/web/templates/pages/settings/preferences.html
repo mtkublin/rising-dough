@@ -43,6 +43,9 @@
           {% include "fragments/forms/starter-form.html" %}
         </section>
       {% endif %}
+      {% if guide %}
+        {% include "fragments/guide/preferences-section.html" %}
+      {% endif %}
       <section class="rd-card rd-card--outline" aria-labelledby="workspace-title">
         <h2 data-snapshot-keep class="rd-card__title" id="workspace-title">Workspace</h2>
         <div class="rd-card__body">

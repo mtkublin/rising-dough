@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Callable, Iterable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 
@@ -172,6 +172,16 @@ def start(
         return _persist(conn, user_id, after, now, started=True)
 
 
+def start_over(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
+    """Begin the whole guide again: skipped steps go back to `todo`, a done step stays only
+    while its rule is still true in the user's data (tour and explicit steps have no rule).
+    """
+    with db_transaction(conn):
+        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        after = guide.start(None, derived, guide.GUIDE_VERSION)
+        return _persist(conn, user_id, after, now, started=True)
+
+
 def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
     """Mark every step whose rule is now true as done (with `done_at` = `now`); never un-ticks.
 
@@ -280,3 +290,42 @@ def running_step_done(conn: sqlite3.Connection, user_id: int) -> str | None:
     if key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
         return key
     return None
+
+
+@dataclass(frozen=True)
+class ChapterProgress:
+    number: int
+    name: str
+    done: int
+    total: int
+    complete: bool
+
+
+@dataclass(frozen=True)
+class GuideProgress:
+    """What Settings → preferences shows of the guide: counts per chapter and the resume point."""
+
+    done: int
+    total: int
+    chapters: tuple[ChapterProgress, ...]
+    resume_step: int | None  # 1-based position of the paused run's step in the whole guide
+
+
+def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
+    """Done counts of the caller's guide: stored done steps plus those their data already shows."""
+    state = state_for(conn, user_id)
+    done = {k for k, s in state.steps if s == "done"}
+    done |= set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+    chapters = tuple(
+        ChapterProgress(
+            c.number,
+            c.name,
+            sum(1 for s in guide.STEPS if s.chapter == c.number and s.key in done),
+            sum(1 for s in guide.STEPS if s.chapter == c.number),
+            all(s.key in done for s in guide.STEPS if s.chapter == c.number),
+        )
+        for c in guide.CHAPTERS
+    )
+    current = state.current_step
+    resume = guide.STEP_KEYS.index(current) + 1 if state.status == "paused" and current else None
+    return GuideProgress(len(done), len(guide.STEPS), chapters, resume)

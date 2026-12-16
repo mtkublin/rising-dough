@@ -3934,6 +3934,27 @@ body:has([data-guide-card] .rd-guide-pins) .rd-table-scroll [data-guide-pin]::af
     scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
+
+/* ── Settings > preferences: one chapter per row (board settings-preferences-guide) ── */
+.rd-guide-chapter {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-row);
+  border-block-start: var(--border-width) solid var(--color-rule);
+  font-size: var(--font-size-body);
+}
+
+.rd-guide-chapter__mark { color: var(--color-ink-muted); }
+.rd-guide-chapter--done .rd-guide-chapter__mark { color: var(--color-now); }
+.rd-guide-chapter__count { color: var(--color-ink-muted); }
+.rd-guide-chapter__where { color: var(--color-ink-muted); font-size: var(--font-size-caption); }
+
+@media (width < 48rem) {
+  .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }
+  .rd-guide-chapter__count { display: none; }
+}
 }
 
 /* components/hero.css */
