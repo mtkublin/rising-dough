@@ -264,7 +264,10 @@ def row_context(
     conn: sqlite3.Connection, user_id: int, account_id: int, settings: Settings
 ) -> dict[str, object]:
     """Context of one ``rows/account-row`` after a save (T-UR08b)."""
-    return {"row": account_row(single_card(conn, user_id, account_id, settings))}
+    return {
+        "row": account_row(single_card(conn, user_id, account_id, settings)),
+        "first_row": False,  # the accounts tour slots sit on the table's first row only
+    }
 
 
 def _typed_difference(acc: Account, text: str, derived: int) -> tuple[int, dict[str, str]]:

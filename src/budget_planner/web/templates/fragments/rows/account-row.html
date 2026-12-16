@@ -1,7 +1,6 @@
 {# fragment: rows/account-row (one account in the accounts table, credit-limit line included)
    Inputs: row (accounts_view.AccountRow; row.aside is the set-aside cell, None without allocations). The row menu is the shared menus/row-menu fragment;
    its items open the account dialogs in #modal-root (T-UR08b). first_row (the table's first row) carries the accounts tour's slots (data-guide-pin). #}
-{% set first_row = first_row | default(false) %}
 <tr class="rd-row rd-row--account" id="account-{{ row.id }}">
   <td class="rd-row__desc">
     <span class="rd-row__title">{{ row.name }}</span>

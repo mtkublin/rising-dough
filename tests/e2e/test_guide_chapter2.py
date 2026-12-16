@@ -12,8 +12,8 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
-from tests.ui_map import accounts, feedback
-from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map import accounts, starter
+from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -45,15 +45,18 @@ def test_ring_dialog_line_and_a_real_save_ticks_the_step(
     expect(dialog).to_be_visible()
     expect(page.get_by_text(DIALOG_LINE)).to_be_visible()
     to_playwright(page, accounts.form_name).fill("mBank Checking")
+    to_playwright(page, accounts.form_currency).fill("PLN")
     to_playwright(page, accounts.form_opening_balance).fill("4200.00")
     to_playwright(page, accounts.create_account).click()
-    expect(dialog).to_be_hidden()
+    expect(dialog).to_have_count(0)
     expect(page.get_by_text(DONE_LINE)).to_be_visible()
-    expect(page.get_by_test_id("guide-fed")).to_have_text("Jar on the counter · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text(
+        "Jar on the counter · Levi's fed"
+    )
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE user_id = 1"
-    ) == [("account", "done", 1)]
-    expect(to_playwright(page, feedback.toast).locator(".rd-toast")).to_have_count(0)
+    ) == [("account", "done", 1), ("make_it_yours", "skipped", 0)]
+    expect(to_playwright(page, starter.toast_milestones)).to_have_count(0)
 
 
 def test_cancelling_the_dialog_says_nothing_was_saved(
