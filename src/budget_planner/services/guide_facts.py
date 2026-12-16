@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
+from datetime import date
 
+from budget_planner.domain import guide
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.guide import GuideFacts
+from budget_planner.domain.guide import AnchorPeriod, GuideFacts
+from budget_planner.domain.periods import days_remaining
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
@@ -23,6 +26,7 @@ from budget_planner.services import (
     accounts as accounts_svc,
     budget_overrides as budget_overrides_svc,
     categories as categories_svc,
+    pay_periods as pay_periods_svc,
     planned as planned_svc,
     preferences as preferences_svc,
     recurring_rules as recurring_rules_svc,
@@ -36,6 +40,45 @@ FACTS_QUERY_BUDGET = 8
 
 def _rules_in(rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction) -> int:
     return sum(1 for r in rules if r.category_id in live and live[r.category_id].direction == way)
+
+
+def _salary_rule(rules: Sequence[RecurringRule], live: dict[int, Category]) -> RecurringRule | None:
+    return next(
+        (
+            r
+            for r in rules
+            if r.category_id in live and live[r.category_id].direction == Direction.INCOME
+        ),
+        None,
+    )
+
+
+def _budget_target(live: dict[int, Category], budgeted: set[int]) -> int:
+    """The first own expense category (by name) with no default budget; 0 when none."""
+    open_ones = sorted(
+        (c for c in live.values() if not c.is_system and c.direction == Direction.EXPENSE),
+        key=lambda c: c.name,
+    )
+    return next((c.id for c in open_ones if c.id not in budgeted), 0)
+
+
+def anchor_period(conn: sqlite3.Connection, user_id: int, today: date) -> AnchorPeriod | None:
+    """The period the salary step's done card names: the real one under an anchor, else the
+    one the salary's payday would give; `None` when the salary has no day of the month."""
+    if preferences_svc.get_income_anchor_category_id(conn, user_id) is not None:
+        window = pay_periods_svc.current_period(conn, user_id, today)
+        return AnchorPeriod(
+            pay_periods_svc.anchor_day_for_picker(conn, user_id),
+            window.start,
+            window.end,
+            days_remaining(today, window.end),
+        )
+    rules = recurring_rules_svc.list_rules(conn, user_id, active_only=True)
+    live = {c.id: c for c in categories_svc.list_all(conn, user_id)}
+    rule = _salary_rule(rules, live)
+    if rule is None or rule.day_of_month is None:
+        return None
+    return guide.payday_window(today, rule.day_of_month)
 
 
 def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
@@ -54,14 +97,19 @@ def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
         if entry_category_ids
         else 0
     )
+    salary = _salary_rule(rules, live)
+    defaults = budget_overrides_svc.list_defaults(conn, user_id)
     return GuideFacts(
         accounts=len(accounts_svc.list_all(conn, user_id)),
         own_categories=sum(1 for c in live.values() if not c.is_system),
         active_recurring_income=_rules_in(rules, live, Direction.INCOME),
         income_anchor_set=preferences_svc.get_income_anchor_category_id(conn, user_id) is not None,
-        budget_this_period=len(budget_overrides_svc.list_defaults(conn, user_id)),
+        budget_this_period=len(defaults),
         actual_entries=actual,
         planned_entries=len(planned_svc.list_filtered(conn, user_id, PlannedFilter())),
         recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
         goals=len(goals_repo.list_goals(conn, user_id, include_archived=True)),
+        salary_category_id=salary.category_id if salary else 0,
+        salary_day=(salary.day_of_month or 0) if salary else 0,
+        budget_category_id=_budget_target(live, {d.category_id for d in defaults}),
     )

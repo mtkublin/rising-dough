@@ -75,6 +75,16 @@ ANCHOR_OFFER: Final = (
     "Start them on payday instead?"
 )
 ANCHOR_SET: Final = "Salary repeats, so it's in Upcoming now. Your periods start on payday."
+ANCHOR_OFFER_DAY: Final = (
+    "Salary repeats on the {day}, so it's in Upcoming now. Your periods still run by calendar "
+    "month. Start them on payday instead?"
+)
+ANCHOR_THEN: Final = "Then the first is {window}."
+ANCHOR_SET_DAY: Final = "Your periods now start on the {day}."
+ANCHOR_FIRST: Final = "The first is {month}: {window}."
+PERIOD_WINDOW: Final = "{start} \u2192 {end}, {left}"
+DAYS_LEFT_ONE: Final = "1 day left"
+DAYS_LEFT: Final = "{days} days left"
 
 _ACCOUNTS_TOUR: Final = (
     PinCopy(1, "balance", "Balance.", "What the account holds today."),
@@ -193,15 +203,34 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "budget month: one payday to the next.",
             ANCHOR_SET,
             fed="On repeat",
+            dialog=(
+                "This is [ new entry ], the way anything gets in. It has three kinds: happened, "
+                "planned and repeats. You'll use all three. Add your salary as a repeating "
+                "income. Salary is the income anchor, so your budget month runs from one payday "
+                "to the next."
+            ),
+            cancelled=(
+                "No salary yet. The dialog's closed, nothing was saved. "
+                "Press [ new entry ] when you're ready."
+            ),
         ),
         "budget": StepCopy(
             "Set a budget",
-            "Give each category a monthly amount. Open a row's ⋮, choose override, and save it as "
-            "the new default. It doesn't have to be right; you'll see by the end of the period.",
+            "Give each category a monthly amount. Open the categories without a budget, press set "
+            "budget on one and save it as the new default. It doesn't have to be right; you'll "
+            "see by the end of the period.",
             "Your budget is set.",
             fed="Budget set",
             pins=(_BUDGET_PIN,),
             done_pins=_BUDGET_DONE_PINS,
+            dialog=(
+                "New default is the monthly amount from now on. This month only is for an "
+                "unusual month, later."
+            ),
+            cancelled=(
+                "No budget yet. The dialog's closed, nothing was saved. "
+                "Press set budget when you're ready."
+            ),
         ),
         "entry": StepCopy(
             "Log your first entry",

@@ -10,8 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from budget_planner.domain import guide
+from budget_planner.domain import guide, periods
 from budget_planner.web import guide_copy as copy
+from budget_planner.web.view_models import day_month, month_name
 
 Variant = Literal[
     "do", "tour", "done", "already_done", "off_path", "resumed", "chapter_done", "unavailable"
@@ -53,6 +54,7 @@ class CardAction:
     kind: ActionKind
     target: str  # POST endpoint or link href
     primary: bool = False
+    fields: tuple[tuple[str, str], ...] = ()  # hidden form fields the post carries
 
 
 @dataclass(frozen=True)
@@ -100,8 +102,10 @@ class GuideCard:
         return f"guide \N{MIDDLE DOT} {self.top_line.split(' \N{MIDDLE DOT} ')[0]}"
 
 
-def _post(verb: str, label: str, *, primary: bool = False) -> CardAction:
-    return CardAction(label, "post", f"{GUIDE_URL}/{verb}", primary)
+def _post(
+    verb: str, label: str, *, primary: bool = False, fields: tuple[tuple[str, str], ...] = ()
+) -> CardAction:
+    return CardAction(label, "post", f"{GUIDE_URL}/{verb}", primary, fields)
 
 
 def _find_step(key: str) -> guide.Step:
@@ -181,22 +185,78 @@ def _already_done(existing: str, key: str) -> str:
     return copy.ALREADY_DONE
 
 
+_TEEN: Final = (11, 12, 13)
+_ORDINAL_SUFFIX: Final = (
+    "th",
+    "st",
+    "nd",
+    "rd",
+    "th",
+    "th",
+    "th",
+    "th",
+    "th",
+    "th",
+)  # by last digit
+
+
+def _ordinal(day: int) -> str:
+    """`7th`, `1st`, `22nd`, `11th`: a day of the month as the card says it."""
+    suffix = "th" if day in _TEEN else _ORDINAL_SUFFIX[day % 10]
+    return f"{day}{suffix}"
+
+
+def _window(period: guide.AnchorPeriod) -> str:
+    """`7 nov \u2192 7 dec, 17 days left`."""
+    left = (
+        copy.DAYS_LEFT_ONE
+        if period.days_left == 1
+        else copy.DAYS_LEFT.format(days=period.days_left)
+    )
+    return copy.PERIOD_WINDOW.format(
+        start=day_month(period.start), end=day_month(period.end), left=left
+    )
+
+
+def _salary_done(
+    facts: guide.GuideFacts, period: guide.AnchorPeriod | None
+) -> tuple[str, tuple[CardAction, ...]]:
+    """The salary step's done body and its anchor offer: the real window, or what it would be."""
+    if facts.income_anchor_set:
+        if period is None:
+            return copy.ANCHOR_SET, ()
+        label_month = periods.window_label_month(periods.PeriodWindow(period.start, period.end))
+        first = copy.ANCHOR_FIRST.format(month=month_name(label_month[1]), window=_window(period))
+        return f"{copy.ANCHOR_SET_DAY.format(day=_ordinal(period.day))} {first}", ()
+    offer = (
+        _post(
+            "anchor",
+            copy.LABEL_ANCHOR,
+            primary=True,
+            fields=(("category_id", str(facts.salary_category_id)),),
+        ),
+        _post("anchor-skip", copy.LABEL_NOT_NOW),
+    )
+    if period is None:
+        return copy.ANCHOR_OFFER, offer
+    ask = copy.ANCHOR_OFFER_DAY.format(day=_ordinal(period.day))
+    return f"{ask} {copy.ANCHOR_THEN.format(window=_window(period))}", offer
+
+
 def _done_card(
     state: guide.GuideState,
     facts: guide.GuideFacts,
     key: str,
     top: str,
     starter: GuideStarter,
+    *,
+    period: guide.AnchorPeriod | None,
 ) -> GuideCard:
     text = copy.STEP_COPY[key]
     body = text.done_body
     offer: tuple[CardAction, ...] = ()
-    if key == "salary" and not facts.income_anchor_set:
-        body = copy.ANCHOR_OFFER
-        offer = (
-            _post("anchor", copy.LABEL_ANCHOR, primary=True),
-            _post("anchor-skip", copy.LABEL_NOT_NOW),
-        )
+    if key == "salary":
+        body, offer = _salary_done(facts, period)
     fed_line = _fed_line(key, starter)
     return GuideCard(
         "done",
@@ -256,11 +316,19 @@ def _interrupt(
     )
 
 
+def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
+    """The ring key the card names; the budget step rings its first open category's control."""
+    if step.key == "budget":
+        return f"budget:{facts.budget_category_id}" if facts.budget_category_id else None
+    return step.ring
+
+
 def _plain_card(
     state: guide.GuideState,
     step: guide.Step,
     top: str,
     starter: GuideStarter,
+    facts: guide.GuideFacts,
     *,
     resumed: bool,
 ) -> GuideCard:
@@ -279,7 +347,7 @@ def _plain_card(
         _tasks(key, starter, done=False),
         _pins(text.pins, starter),
         (*nav, primary) if primary else nav,
-        step.ring,
+        _ring(step, facts),
         None,
         copy.STEP1_PASSKEY_HINT if key == "make_it_yours" else "",
         copy.RESUMED_NOTE if resumed else "",
@@ -294,11 +362,13 @@ def card_view(
     *,
     existing: str = "",
     resumed: bool = False,
+    period: guide.AnchorPeriod | None = None,
 ) -> GuideCard | None:
     """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
 
     `existing` is the name of the user's first account, for the already-done line of the
-    `account` step; `resumed` marks the first card after a resume.
+    `account` step; `resumed` marks the first card after a resume; `period` is the pay period
+    the salary step's done card names.
     """
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
@@ -308,8 +378,8 @@ def card_view(
         return _chapter_done(step)
     top = guide.top_line(state)
     if guide.step_status(state, key) == "done":
-        return _done_card(state, facts, key, top, starter)
+        return _done_card(state, facts, key, top, starter, period=period)
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing)
     if interrupt is not None:
         return interrupt
-    return _plain_card(state, step, top, starter, resumed=resumed)
+    return _plain_card(state, step, top, starter, facts, resumed=resumed)

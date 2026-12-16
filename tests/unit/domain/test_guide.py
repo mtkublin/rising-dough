@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from budget_planner.domain import guide
@@ -62,6 +64,7 @@ def test_routes_and_rings() -> None:
         "account": "new-account",
         "categories": "new-category",
         "salary": "new-entry",
+        "budget": "budget",
         "entry": "new-entry",
         "planned": "new-entry",
         "recurring": "new-rule",
@@ -298,3 +301,24 @@ def test_no_data_trace_steps_are_never_derived() -> None:
 def test_is_done_rejects_unknown_step() -> None:
     with pytest.raises(ValueError, match="unknown guide step"):
         guide.is_done("nope", _facts())
+
+
+def test_payday_window_runs_payday_to_payday_around_today() -> None:
+    window = guide.payday_window(date(2026, 11, 20), 7)
+    assert (window.day, window.start, window.end, window.days_left) == (
+        7,
+        date(2026, 11, 7),
+        date(2026, 12, 7),
+        17,
+    )
+
+
+def test_payday_window_before_payday_opens_last_month_and_clamps_short_months() -> None:
+    before = guide.payday_window(date(2026, 11, 3), 7)
+    assert (before.start, before.end, before.days_left) == (
+        date(2026, 10, 7),
+        date(2026, 11, 7),
+        4,
+    )
+    short = guide.payday_window(date(2026, 2, 10), 31)
+    assert (short.start, short.end) == (date(2026, 1, 31), date(2026, 2, 28))

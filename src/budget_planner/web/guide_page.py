@@ -54,6 +54,11 @@ def build_card(
         seen.state.value if seen.shown else "",
     )
     accounts = accounts_svc.list_all(conn, user_id)
+    period = (
+        guide_facts.anchor_period(conn, user_id, clock.today_local(request.app.state.settings))
+        if state.current_step == "salary"
+        else None
+    )
     return card_view(
         state,
         guide_facts.build(conn, user_id),
@@ -61,6 +66,7 @@ def build_card(
         starter,
         existing=accounts[0].name if accounts else "",
         resumed=resumed,
+        period=period,
     )
 
 

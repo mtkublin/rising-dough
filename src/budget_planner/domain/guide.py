@@ -18,7 +18,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import Final, Literal
+
+from budget_planner.domain import periods
 
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
 GUIDE_VERSION: Final = 1
@@ -62,7 +65,7 @@ STEPS: Final[tuple[Step, ...]] = (
     Step("accounts_tour", 2, "/accounts", "tour"),
     Step("categories", 3, "/settings?tab=categories", "do_tour", ring="new-category"),
     Step("salary", 3, "/ledger?view=upcoming", "do", ring="new-entry"),
-    Step("budget", 3, "/plan?tab=budget", "do_tour"),
+    Step("budget", 3, "/plan?tab=budget", "do_tour", ring="budget"),
     Step("entry", 4, "/ledger", "do_tour", ring="new-entry"),
     Step("planned", 4, "/ledger?view=upcoming", "do_tour", ring="new-entry"),
     Step("recurring", 4, "/plan/rules", "do_tour", ring="new-rule"),
@@ -119,6 +122,19 @@ class GuideFacts:
     planned_entries: int = 0
     recurring_expenses: int = 0  # active expense recurring rules
     goals: int = 0  # live goals
+    salary_category_id: int = 0  # category of the first active income rule; 0 without one
+    salary_day: int = 0  # that rule's day of the month; 0 when it has none
+    budget_category_id: int = 0  # first own expense category without a budget; 0 without one
+
+
+@dataclass(frozen=True)
+class AnchorPeriod:
+    """The pay period the step 5 done card names: its payday and `[start, end)`, `today` inside."""
+
+    day: int
+    start: date
+    end: date
+    days_left: int
 
 
 # The `GuideFacts` count each data-derived step needs to be at least 1.
@@ -144,6 +160,16 @@ def is_done(step: str, facts: GuideFacts) -> bool:
         if key == step:
             return int(getattr(facts, fact)) >= 1
     return False
+
+
+def payday_window(today: date, day: int) -> AnchorPeriod:
+    """The period the income anchor on `day` of the month would give: payday to payday."""
+    this_month = periods.clamp_day(today.year, today.month, day)
+    year, month = periods.shift_month(today.year, today.month, 0 if today >= this_month else -1)
+    start = periods.clamp_day(year, month, day)
+    next_year, next_month = periods.shift_month(year, month, 1)
+    end = periods.clamp_day(next_year, next_month, day)
+    return AnchorPeriod(day, start, end, periods.days_remaining(today, end))
 
 
 def derived_done_steps(facts: GuideFacts) -> tuple[str, ...]:

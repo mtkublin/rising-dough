@@ -122,7 +122,10 @@ def test_set_budget_default_scope_writes_the_default_and_audits_it(
     assert baseline.amount == 0
     baseline_entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in baseline_entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 2
+    # the default and its baseline, plus one audited guide_steps row per step the data now ticks
+    ticked = db.execute("SELECT COUNT(*) FROM guide_steps WHERE user_id = ?", (USER_ID,)).fetchone()
+    assert ticked[0] == 4
+    assert audit_total(db) == before + 2 + ticked[0]
     assert budgets_repo.get_default(db, other, theirs.id) is None
     assert budgets_repo.get_one_off(db, USER_ID, unbudgeted, 2026, 3) is None
 
