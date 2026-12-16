@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import open_new_entry
 from tests.ui_map.locator import by_id, role, to_playwright
 
@@ -114,3 +114,43 @@ def test_dialog_moves_the_card_and_a_cancel_says_nothing_was_saved(
     page.wait_for_function("document.body.dataset.guideDialog === undefined")
     expect(note).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM transactions") == 0
+
+
+def test_card_never_covers_the_last_row_at_full_scroll(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "500.00"},
+    ).ok
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Groceries", "direction": "expense"}
+    ).ok
+    account_id = str(db_probe.account_id(db_path, "Checking"))
+    category_id = str(db_probe.category_id(db_path, "Groceries"))
+    for n in range(12):
+        assert page.request.post(
+            f"{base_url}/transactions",
+            form={
+                "operation_date": server_clock.today().isoformat(),
+                "category_id": category_id,
+                "account_id": account_id,
+                "amount": "1.00",
+                "description": f"row-{n}",
+            },
+        ).ok
+    _start(base_url, page)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{base_url}/ledger")
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    menu = to_playwright(page, role("button", "Row menu", exact=True)).last
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.wait_for_timeout(300)
+    assert menu.evaluate(
+        """el => {
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return top === el || el.contains(top);
+        }"""
+    )

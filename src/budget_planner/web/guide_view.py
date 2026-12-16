@@ -68,6 +68,11 @@ class GuideCard:
     hint: str = ""
     note: str = ""
 
+    @property
+    def pill_label(self) -> str:
+        """The minimised card's text: the step counter of the top line (``2/12``)."""
+        return f"guide \N{MIDDLE DOT} {self.top_line.split(' \N{MIDDLE DOT} ')[0]}"
+
 
 def _post(verb: str, label: str, *, primary: bool = False) -> CardAction:
     return CardAction(label, "post", f"{GUIDE_URL}/{verb}", primary)

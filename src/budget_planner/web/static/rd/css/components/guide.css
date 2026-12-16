@@ -22,6 +22,12 @@
   color: var(--color-ink);
 }
 
+/* A card fixed over the page never hides the last rows: the page ends one card height higher
+   (the card is at most as tall as it is wide; on the phone the sheet sits above the tab bar). */
+body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
+  margin-block-end: calc(var(--guide-card-w) + var(--space-6));
+}
+
 .rd-guide-card--left {
   inset-inline: var(--space-6) auto;
 }
