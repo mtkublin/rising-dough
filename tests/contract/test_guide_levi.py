@@ -85,6 +85,7 @@ def test_fed_line_shows_the_real_state_badge_is_fed_and_toast_is_held(
     _guide_on(db, "account")
     _feed_step(db)
 
+    badge = client.get("/starter/badge", headers=HX)  # the badge refetch syncs; the card reads
     card = client.get("/guide/card", headers=HX)
     assert card.status_code == 200
     fed = _html.resolve_one(card.text, FED)
@@ -93,7 +94,6 @@ def test_fed_line_shows_the_real_state_badge_is_fed_and_toast_is_held(
     assert _jar(card.text)["data-state"] == "bubbly"  # the starter's own state: 26 points
     assert _jar(card.text).has_attr("data-fed")
 
-    badge = client.get("/starter/badge", headers=HX)
     assert _badge_span(badge.text).has_attr("data-fed")  # the header jar plays its reaction
     assert _badge_span(badge.text)["data-state"] == _jar(card.text)["data-state"]
     assert "HX-Trigger" not in badge.headers  # no toast for first_account
@@ -147,9 +147,9 @@ def test_jar_state_is_read_from_the_starter(
         )
         goals_repo.stamp_first_reached(db, 1, goal.id)
         db.commit()
+    badge = client.get("/starter/badge", headers=HX)
     card = client.get("/guide/card", headers=HX)
     assert _jar(card.text)["data-state"] == state
-    badge = client.get("/starter/badge", headers=HX)
     assert _badge_span(badge.text)["data-state"] == state
 
 
@@ -161,6 +161,7 @@ def test_guide_routes_write_no_starter_rows_and_spare_other_users(
     _guide_on(db, "account")
     _feed_step(db)
     client.get("/starter/badge", headers=HX)  # the starter settles its own rows first
+    client.get("/guide/card", headers=HX)  # and its badge snapshot (a cache, not a feed)
     db.execute(
         "INSERT INTO users (id, name, email, password_hash) VALUES (2, 'o', 'o@example.test', 'x')"
     )
