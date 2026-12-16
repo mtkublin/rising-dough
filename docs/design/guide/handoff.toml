@@ -283,30 +283,6 @@ viewport = 1440
 theme = "light"
 
 [[board]]
-artboard = "guide-01-done.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "guide-01-done.light.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 1440
-theme = "light"
-
-[[board]]
-artboard = "guide-01-done.p390.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 390
-theme = "dark"
-
-[[board]]
-artboard = "guide-01-done.p390.light.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 390
-theme = "light"
-
-[[board]]
 artboard = "guide-01-levi-hidden.dc.html"
 page = "pages/steps/01-levi-hidden.html"
 viewport = 1440
@@ -1396,57 +1372,7 @@ reason = "Base artboards replaced by the tours canvas boards (spec guide.md Chan
 
 [[deviation]]
 id = 6
-page = "pages/steps/01-make-it-yours.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/01-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/01-levi-hidden.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/01-levi-off.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/02-account-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
 page = "pages/steps/02-account-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/02-account-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/03-accounts-tour.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/04-categories--do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/04-categories-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/05-salary-do.html"
 reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
@@ -1456,34 +1382,20 @@ reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero,
 
 [[deviation]]
 id = 6
-page = "pages/steps/05-salary--done-anchor.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/06-budget-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
 page = "pages/steps/06-budget-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/06-budget-done.html"
 reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 7
 page = "pages/steps/01-done.html"
-reason = "The board draws the retired password task; removed per UG2 (operator decision, no temporary password)."
+no_board = true
+reason = "board draws the password task UG2 retired; redraw tracked in #744. The page keeps its steps 1 to 6 board chrome; guide-01-done (1440, p390; dark, light) is not measured."
 
 [[deviation]]
 id = 8
 page = "pages/steps/03-accounts-tour.html"
 no_board = true
-reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of on the base chrome. take the guide leads to step 4; got it and close remove the card."
+reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of (the same board chrome, the links of a step page). take the guide leads to step 4; got it and close remove the card."
 
 [[deviation]]
 id = 9
