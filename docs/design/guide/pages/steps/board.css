@@ -107,7 +107,6 @@
  .b-bake__figure{font-size:48px}
  .b-header__brand{font-size:16px}
  .b-dialog__amount{font-size:36px}
- .g-card__body{font-size:12px}
 }
 .b-bake__top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .b-bake__pill{font-size:12px;font-weight:500;border:1.5px solid var(--color-ink-deep);border-radius:999px;padding:4px 12px}
@@ -373,7 +372,7 @@
 .b-root a.b-as-btn { font-size: 14px; } /* the boards draw these controls as <button>, which inherits the 14px page font; a link needs it said */
 .b-swatch-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--cat); display: inline-block; }
 .b-cat[data-color="grey"] { border-width: 0; background: none; } /* the canvas defines no grey, so its chip draws plain */
-/* the canvas's own category colours (#739: its chips are measured pixel for pixel); the tokens are in pages/steps/01-board-tokens.css, linked by the step 1 to 6 pages */
+/* the canvas's own category colours (#739: its chips are measured pixel for pixel); the tokens are in static/css/tokens.css */
 .b-canvas-cat [data-color="green"] { --cat: var(--guide-cat-green); }
 .b-canvas-cat [data-color="orange"] { --cat: var(--guide-cat-orange); }
 .b-canvas-cat [data-color="pink"] { --cat: var(--guide-cat-pink); }

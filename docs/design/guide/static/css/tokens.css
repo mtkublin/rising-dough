@@ -38,3 +38,13 @@
   --guide-dim: 0.8;
   --guide-hole: #4a4a43;
 }
+
+/* the category colours the guide canvas defines for its chips and swatches (same in both themes; used under .b-canvas-cat in pages/steps/board.css) */
+:root {
+  --guide-cat-green: #22c55e;
+  --guide-cat-orange: #f97316;
+  --guide-cat-pink: #ec4899;
+  --guide-cat-teal: #14b8a6;
+  --guide-cat-lime: #84cc16;
+  --guide-cat-default: #8a8a80;
+}

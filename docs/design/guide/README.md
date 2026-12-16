@@ -152,7 +152,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 
 - **Board chrome**: the step 1 to 6 do, done and tour pages (`01-*`, `02-account-do`, `02-account-done`, `03-accounts-tour`, `04-*`, `05-salary-do`, `05-salary--done-anchor`, `06-budget-do`, `06-budget-done`) draw the page as their boards do (`pages/steps/board.css`, `b-*`), like steps 7 to 12: header, bake hero, panel, settings and plan tabs, segmented controls, phone tab bar. Their cards, pills and wiring are unchanged. The three dialog pages stay as they were (deviation 6).
 - **Levi art**: the badge art is the one each board draws for its state (sleepy art on steps 1 to 6), classes only.
-- **Canvas colours**: `pages/steps/01-board-tokens.css` holds `--guide-cat-*`, the category colours the guide canvas defines for its chips (the base palette differs), used by the step 1 to 6 pages (`.b-canvas-cat`); the card border is the canvas's `--rule-strong` (`--goal-rule-strong`) on every board page.
+- **Canvas colours**: `static/css/tokens.css` holds `--guide-cat-*`, the category colours the guide canvas defines for its chips (the base palette differs), used by the step 1 to 6 pages (`.b-canvas-cat`); the card border is the canvas's `--rule-strong` (`--goal-rule-strong`) on every board page.
 - **Step 1**: the theme options and the Levi toggle are the board's segmented controls; `pages/steps/01-theme.js` saves the theme (`rd-theme`, as the base `theme-switch.js`) and marks the chosen option, so the page keeps the board's look until a choice is made. The option that leads to the other state is a link.
 - **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, with `01-done` declared without a board (deviation 7, UG2, #744).
 
