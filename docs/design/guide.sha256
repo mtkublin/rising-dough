@@ -71,7 +71,7 @@ dbdeb717091a83303fd6eea2471c7c1b9fb2afa68b8ebdef9b06d1bf9babf379  ./pages/steps/
 6b8f673a2c59ca1978a0b31e762b271aa4f07154ccaa4e1a2cff03a695cb68e3  ./pages/steps/12-finish-plain.html
 e4c58ba64098b5f59c17414f0b0cf7728579222e70af2a51f4ba3544b07e0ff3  ./pages/steps/12-finish.html
 96a6372b5a7963a4201354596baca3959ed929ab408a9cb3383160f070d2ea03  ./pages/steps/12-today--tour.html
-d9729dd226b84f03ece22463597faa33f7878c27b22413c88e3ff6b00ba237fa  ./pages/steps/board.css
+ccc40c739e0310c1ae07abea8977d4e16bb7094d7b8920d8a0b11c151b648089  ./pages/steps/board.css
 95624779813ed419f687c5238424a04cb2436612924c953f9b4cc71a58e5bd0f  ./pages/steps/board.js
 f920f1efb60406811bd6be4f76637dd305fab8f567897583081edf76061c661a  ./pages/tours/accounts.html
 9cbf2e63bec1b130344d5c377edaf713d20022df1ca2bb045445188bc266cc9e  ./pages/tours/feedback-dialog.html
@@ -91,7 +91,7 @@ c454012bf4e96ab6d1fd4f30ccbcb2b7829be25f63cd3484adec49b5a6b1dcfc  ./pages/tours/
 10b3b3f3ee958cd7b915e42463232575b895e66517fe252284cbd1730d795b05  ./pages/tours/settings-users.html
 70ed789ebcfac12def2b0ab198b29f3eaa65731dd515bf8e846b0879a8efa293  ./pages/tours/starter-drawer.html
 5963dd6f45c18d8ba34e7572da91fa1e24a8273668918cbb976b40974d201a96  ./pages/tours/tours.js
-bb1a6d4243894ffb3601d93de8625fc9694329b0eb91cde13f6172159a6ae5d0  ./static/css/guide.css
-a607f5521783bc645a9cb2c726a8b602e383b6304d81469ba83b715d5bb00b5d  ./static/css/tokens.css
+b38b5496ad49431e61cc1db9754a7a20996774f634ef4353eb5ca6dde8a9ddc7  ./static/css/guide.css
+7d4922789ab18a2164d42bffffa7687a820644be46fd2a658598f572343fb921  ./static/css/tokens.css
 9b0028632c7524e4375abede459dbb6ffd4deaa171ecce1bdbbb932687daba6d  ./static/js/guide-spotlight.js
 b2d51e1bf579aa90c8f70b027da8fa35520a0b918a7e3ac2fe6d4913859898d2  ./static/js/guide.js

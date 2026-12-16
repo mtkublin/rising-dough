@@ -17,11 +17,8 @@
 
   /* spotlight over tour steps: ground colour at this opacity, no blur */
   --guide-dim: 0.7;
-  --guide-hole: var(--guide-rule);
+  --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
-
-  /* the canvas rule colour, drawn on cards, pills and notices (the base has --color-annotation, #d9d2c8 in light) */
-  --guide-rule: #d9cfc3;
 
 }
 
@@ -30,7 +27,6 @@
     --ring: #d7ff5c;
     --guide-dim: 0.8;
     --guide-hole: #4a4a43;
-    --guide-rule: #3a3a34;
   }
 }
 
@@ -38,5 +34,4 @@
   --ring: #d7ff5c;
   --guide-dim: 0.8;
   --guide-hole: #4a4a43;
-  --guide-rule: #3a3a34;
 }
