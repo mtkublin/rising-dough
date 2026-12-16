@@ -1,6 +1,8 @@
 {# fragment: goals/row. One live goal row (handoff pages/goals/list.html).
    Context: row (web.goal_views.GoalRow), goals.single (true when it is the only live goal: no reorder handle). #}
-<li class="rd-goal-row rd-grow" data-goal-id="{{ row.id }}">
+<li class="rd-goal-row rd-grow"
+    data-goal-id="{{ row.id }}"
+    {% if first_row is defined and first_row %}data-guide-pin="2"{% endif %}>
   {% if not goals.single %}
     <button type="button"
             class="rd-btn rd-btn--bare rd-goal-row__handle"
@@ -19,7 +21,7 @@
     <span class="rd-gstatus__main">{{ row.status_main }}</span>
     <span class="rd-gstatus__detail">{{ row.status_detail }}</span>
   </span>
-  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu" %}
+  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu", trigger_pin=(3 if first_row is defined and first_row else none) %}
     {% include "fragments/menus/row-menu.html" %}
   {% endwith %}
 </li>

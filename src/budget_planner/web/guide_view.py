@@ -23,6 +23,7 @@ ActionKind = Literal["post", "link"]
 
 GUIDE_URL: Final = "/guide"
 _PLAN: Final = "/plan"
+_GOALS: Final = "/goals/"
 _RUNNING: Final = ("in_progress", "chapter_done")
 _FED_SEPARATOR: Final = " \N{MIDDLE DOT} "  # joins title and starter clause (guide_copy.FED_LINE)
 
@@ -344,13 +345,18 @@ def tour_id(path: str, params: Mapping[str, str]) -> str | None:
     elif path == "/ledger":
         view = params.get("view", "actual")
         key = path if view in ("", "actual") else f"{path}?view={view}"
+    elif path.startswith(_GOALS) and path.removeprefix(_GOALS).isdecimal():
+        key = copy.GOAL_TOUR_ID  # one tour for every goal's detail page (#351)
     else:
         key = path
     return key if key in copy.PAGE_TOURS else None
 
 
-def page_tour_card(page: str, starter: GuideStarter) -> GuideCard | None:
-    """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`."""
+def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> GuideCard | None:
+    """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`.
+
+    `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail).
+    """
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
         return None
@@ -369,7 +375,7 @@ def page_tour_card(page: str, starter: GuideStarter) -> GuideCard | None:
         body,
         (),
         _pins(pins, starter),
-        (CardAction(copy.LABEL_DONE, "link", page, True),),
+        (CardAction(copy.LABEL_DONE, "link", url or page, True),),
         None,
         None,
         pausable=False,

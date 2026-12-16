@@ -331,6 +331,7 @@ class DeletedRowView:
     restore_url: str
     status: str = ""
     when: str = ""
+    tour_first: bool = False  # the first row of the page: the page tour's slots 2 and 3 (#350)
 
 
 _DIRECTION_ARROWS: Final[Mapping[str, str]] = MappingProxyType(

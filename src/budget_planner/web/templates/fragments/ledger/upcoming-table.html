@@ -63,10 +63,7 @@
                 <td class="rd-row__net">{{ day.net_text }}</td>
               </tr>
               {% for row in day.rows %}
-                {# the page tour's slots (data-guide-pin): promote and the menu sit on the first row #}
-                {% with first_row = day == day_groups[0] and loop.first %}
-                  {% include "fragments/ledger/upcoming-row.html" %}
-                {% endwith %}
+                {% include "fragments/ledger/upcoming-row.html" %}
               {% endfor %}
             </tbody>
           {% endfor %}

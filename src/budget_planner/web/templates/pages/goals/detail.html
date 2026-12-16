@@ -20,7 +20,7 @@
         <h1 class="rd-hero__label rd-hero__label--goal" id="hero-label">{{ page.label }}</h1>
         <span class="rd-hero__pill">{{ page.pill }}</span>
       </div>
-      <p class="rd-hero__figure-row">
+      <p class="rd-hero__figure-row" data-guide-pin="1">
         <span class="rd-hero__figure rd-hero__figure--goal"
               data-digits="{{ (page.progress|hero_fit(page.currency)).digits }}"
               data-marks="{{ (page.progress|hero_fit(page.currency)).marks }}"
@@ -31,7 +31,7 @@
   </section>
   <section class="rd-panel rd-panel--goals rd-app--goals" aria-label="Goals">
     {% if page.actions %}
-      <div class="rd-actions">
+      <div class="rd-actions" data-guide-pin="5">
         {% for action in page.actions %}
           <a class="{{ action.css }}"
              href="{{ action.url }}"

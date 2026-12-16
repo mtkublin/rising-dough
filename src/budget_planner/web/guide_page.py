@@ -58,10 +58,12 @@ def build_tour_card(
     A tour of an admin-only page (users) is never offered to a member (#352).
     """
     parsed = urlparse(page)
+    if not page.startswith("/") or page.startswith("//") or parsed.scheme or parsed.netloc:
+        return None  # a same-site relative path only: the card's `done` link returns to it
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
     if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
         return None
-    return page_tour_card(found, _starter(conn, user_id))
+    return page_tour_card(found, _starter(conn, user_id), page)
 
 
 def page_menu(request: Request) -> GuideMenu | None:
@@ -74,7 +76,10 @@ def page_menu(request: Request) -> GuideMenu | None:
         state = guide_svc.state_for(conn, user.id)
     finally:
         conn.close()
-    return menu_view(state, tour_id(request.url.path, dict(request.query_params)))
+    here = request.url.path
+    if tour_id(here, dict(request.query_params)) is None:
+        return menu_view(state, None)
+    return menu_view(state, f"{here}?{request.url.query}" if request.url.query else here)
 
 
 def build_card(
