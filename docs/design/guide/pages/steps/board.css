@@ -15,6 +15,7 @@
   line-height: 20px;
 }
 @media (max-width: 767px) { .b-root { min-height: var(--b-hp, var(--b-h, 100%)); } }
+@media (max-width: 359px) { .b-root { min-height: var(--b-hs, var(--b-hp, var(--b-h, 100%))); } }
 .b-root *, .b-root *::before, .b-root *::after { box-sizing: border-box; }
 .b-root h1, .b-root h2, .b-root h3, .b-root p, .b-root ul, .b-root ol, .b-root dl, .b-root dd, .b-root figure { margin: 0; }
 .b-root a { text-decoration: none; }
@@ -176,7 +177,6 @@
  .b-mini-goal__st{display:none}
 }
 @media (max-width:359px){ .b-bake__figure--120,.b-bake__figure--112{font-size:48px} }
-@media (max-width:767px){.ml.b-overlay{padding:24px 0 0}.ml .b-dialog{margin:auto 0 0;width:100%;border-radius:var(--radius-lg) var(--radius-lg) 0 0}.ml .b-dialog__actions{flex-direction:column-reverse;align-items:stretch}.ml .b-dialog__actions .b-btn{width:100%}}
 
 .b-btn--primary { background: var(--color-now-fill); color: var(--color-ink-deep); border-color: var(--color-now-edge); font-size: 14px; font-weight: 500; }
 .b-btn--sm.b-btn--primary { font-size: 13px; }
@@ -310,3 +310,15 @@
 .b-keyrow { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; min-height: 44px; border-top: 1px solid var(--color-rule); font-size: 13px; }
 .b-keyrest { padding-top: 12px; }
 .b-keygroup__btns .b-btn { font-size: 14px; }
+
+/* ── Meet Levi boards (class ml): a 520 px dialog centred on a 20 px padded overlay ── */
+.ml.b-overlay { align-items: flex-start; padding: 20px; overflow-y: auto; }
+.ml .b-dialog { margin: auto; width: 520px; }
+.ml .b-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 36px 24px; }
+.ml .b-dialog__title { font-size: 14px; font-weight: 500; }
+.ml .b-dialog__body--center { align-items: center; text-align: center; }
+.ml .b-title--lg { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+.ml .b-welcome__copy { max-width: 380px; }
+.ml .b-btn--ghost { border-color: transparent; }
+.ml .b-dialog__actions--center { justify-content: center; }
+@media (max-width:767px){.ml.b-overlay{padding:24px 0 0}.ml .b-dialog{margin:auto 0 0;width:100%;border-radius:var(--radius-lg) var(--radius-lg) 0 0}.ml .b-dialog__actions{flex-direction:column-reverse;align-items:stretch}.ml .b-dialog__actions .b-btn{width:100%}}
