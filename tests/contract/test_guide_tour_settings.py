@@ -173,9 +173,9 @@ def test_hidden_starter_drops_its_line_and_renumbers(client: TestClient) -> None
 def test_prefs_page_slots_follow_the_starter(client: TestClient) -> None:
     body = client.get(PREFS).text
     assert _html.exists(body, TOUR_ROW)
-    assert _pins(body) == {"1": "div", "2": "div", "3": "section", "4": "dl"}
+    assert _pins(body) == {"1": "div", "2": "div", "3": "h2", "4": "dl"}
     _hide_starter(client)
-    assert _pins(client.get(PREFS).text) == {"1": "div", "2": "section", "3": "dl"}
+    assert _pins(client.get(PREFS).text) == {"1": "div", "2": "h2", "3": "dl"}
 
 
 @covers("GET /settings")
@@ -188,14 +188,14 @@ def test_fx_page_slots_with_and_without_rates(client: TestClient, db: sqlite3.Co
         "VALUES ('2026-01-05', 'EUR', 'PLN', '4.25')"
     )
     db.commit()
-    assert _pins(client.get(FX).text) == {"1": "th", "2": "th"}
+    assert _pins(client.get(FX).text) == {"1": "th", "2": "td"}
 
 
 @covers("GET /settings/security")
 def test_security_page_slots(client: TestClient) -> None:
     body = client.get(SECURITY).text
     assert _html.exists(body, TOUR_ROW)
-    assert _pins(body) == {"1": "section", "2": "section", "3": "section"}
+    assert _pins(body) == {"1": "h2", "2": "h2", "3": "h2"}
 
 
 @covers("GET /settings/users")
