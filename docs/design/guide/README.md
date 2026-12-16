@@ -155,7 +155,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
-6. Chrome (id 6, step pages 1 to 6): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329. Steps 7 to 12 draw the board chrome and need no such row.
+6. Chrome (id 6, step pages 1 to 6 except the dialog pages of steps 2, 5 and 6, which draw the board chrome): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329. Steps 7 to 12 draw the board chrome and need no such row.
 7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2.
 8. `03-accounts-tour` (id 8, no board): the step 3 page on the base chrome, under `pages/steps`. The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.

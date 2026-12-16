@@ -20,6 +20,12 @@
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
 
+  /* the Meet Levi board's category chips use its own palette, the same in both themes (board.css, .b-root--ml) */
+  --ml-cat-pink: #ec4899;
+  --ml-cat-orange: #f97316;
+  --ml-cat-lime: #84cc16;
+  --ml-cat-teal: #14b8a6;
+  --ml-cat-green: #22c55e;
 }
 
 @media (prefers-color-scheme: dark) {

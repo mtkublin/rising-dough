@@ -1421,11 +1421,6 @@ reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero,
 
 [[deviation]]
 id = 6
-page = "pages/steps/02-account-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
 page = "pages/steps/02-account-done.html"
 reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
@@ -1451,22 +1446,12 @@ reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero,
 
 [[deviation]]
 id = 6
-page = "pages/steps/05-salary-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
 page = "pages/steps/05-salary--done-anchor.html"
 reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/06-budget-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/06-budget-dialog.html"
 reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
