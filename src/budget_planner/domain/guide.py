@@ -303,26 +303,29 @@ def top_line(state: GuideState) -> str:
     return f"{keys.index(step.key) + 1}/{len(keys)} · {chapter.name}"
 
 
-def reoffer_due(state: GuideState, current_version: int) -> bool:
-    """A finished or stopped run on an older version, not yet dismissed for this one (UG7)."""
-    return (
-        state.status in ("finished", "dismissed")
-        and state.version < current_version
-        and state.reoffer_dismissed_version < current_version
-    )
-
-
 def changed_steps(
     since: int,
     current: int,
     changed_in: tuple[tuple[str, int], ...],
 ) -> tuple[str, ...]:
-    """Step keys whose catalogue entry changed after version `since`, up to `current`.
-
-    A version bump with no recorded entry changes counts every step as changed: the re-offer then
-    runs the whole guide rather than nothing.
-    """
+    """Step keys whose catalogue entry changed after version `since`, up to `current`."""
     recorded = {key for key, version in changed_in if since < version <= current}
-    if not recorded:
-        return STEP_KEYS
     return tuple(key for key in STEP_KEYS if key in recorded)
+
+
+def reoffer_due(
+    state: GuideState,
+    current_version: int,
+    changed_in: tuple[tuple[str, int], ...],
+    *,
+    started: bool,
+) -> bool:
+    """A run the user took (`started`), finished or stopped on an older version, with changed steps
+    since, and not yet dismissed for the current version (UG7)."""
+    return (
+        started
+        and state.status in ("finished", "dismissed")
+        and state.version < current_version
+        and state.reoffer_dismissed_version < current_version
+        and bool(changed_steps(state.version, current_version, changed_in))
+    )

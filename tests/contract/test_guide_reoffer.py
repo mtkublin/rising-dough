@@ -42,12 +42,19 @@ def _state(db: sqlite3.Connection, user_id: int = 1) -> dict[str, Any] | None:
 
 
 def _put(
-    db: sqlite3.Connection, user_id: int, status: str, version: int, dismissed: int = 0
+    db: sqlite3.Connection,
+    user_id: int,
+    status: str,
+    version: int,
+    dismissed: int = 0,
+    *,
+    started: bool = True,
 ) -> None:
     db.execute(
         "INSERT INTO guide_state (user_id, status, scope, version, welcome_seen_at,"
-        " reoffer_dismissed_version) VALUES (?, ?, 'all', ?, '2026-01-01T00:00:00Z', ?)",
-        (user_id, status, version, dismissed),
+        " reoffer_dismissed_version, started_at)"
+        " VALUES (?, ?, 'all', ?, '2026-01-01T00:00:00Z', ?, ?)",
+        (user_id, status, version, dismissed, "2026-01-02T00:00:00Z" if started else None),
     )
     db.commit()
 
@@ -95,6 +102,31 @@ def test_no_notice_when_current_dismissed_or_running(
     client: TestClient, db: sqlite3.Connection, status: str, version: int, dismissed: int
 ) -> None:
     _put(db, 1, status, version, dismissed)
+
+    today = client.get("/today").text
+
+    assert not _html.exists(today, ui.notice_reoffer_take)
+    assert "new stops since you took it" not in today
+
+
+@covers("GET /today")
+def test_no_notice_for_someone_who_pressed_later_and_never_started(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _put(db, 1, "dismissed", 1, started=False)
+
+    today = client.get("/today").text
+
+    assert not _html.exists(today, ui.notice_reoffer_take)
+    assert "new stops since you took it" not in today
+
+
+@covers("GET /today")
+def test_no_notice_when_the_bump_changed_no_step(
+    client: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(guide, "STEP_CHANGED_IN", ())
+    _put(db, 1, "finished", 1)
 
     today = client.get("/today").text
 

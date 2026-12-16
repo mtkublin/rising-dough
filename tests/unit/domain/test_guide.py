@@ -221,26 +221,40 @@ def test_steps_stay_in_catalogue_order() -> None:
     assert state.steps == (("account", "done"), ("today", "done"))
 
 
+_CHANGED = (("goal", 2), ("budget", 2), ("today", 3))
+
+
+def _due(state: GuideState, version: int, *, started: bool = True) -> bool:
+    return guide.reoffer_due(state, version, _CHANGED, started=started)
+
+
 def test_reoffer_due_for_finished_older_version() -> None:
     state = GuideState(status="finished", version=1)
-    assert guide.reoffer_due(state, 2) is True
-    assert guide.reoffer_due(state, 1) is False
+    assert _due(state, 2) is True
+    assert _due(state, 1) is False
     dismissed = GuideState(status="finished", version=1, reoffer_dismissed_version=2)
-    assert guide.reoffer_due(dismissed, 2) is False
-    assert guide.reoffer_due(dismissed, 3) is True
+    assert _due(dismissed, 2) is False
+    assert _due(dismissed, 3) is True
 
 
-def test_reoffer_due_for_a_stopped_run_and_changed_steps_since_the_version() -> None:
-    assert guide.reoffer_due(GuideState(status="dismissed", version=1), 2) is True
-    changed = (("goal", 2), ("budget", 2), ("today", 3))
-    assert guide.changed_steps(1, 2, changed) == ("budget", "goal")
-    assert guide.changed_steps(2, 3, changed) == ("today",)
-    assert guide.changed_steps(1, 2, ()) == guide.STEP_KEYS
+def test_reoffer_due_for_a_stopped_run_only_when_it_was_started() -> None:
+    stopped = GuideState(status="dismissed", version=1)
+    assert _due(stopped, 2) is True
+    assert _due(stopped, 2, started=False) is False
+
+
+def test_changed_steps_and_no_reoffer_without_changed_steps() -> None:
+    assert guide.changed_steps(1, 2, _CHANGED) == ("budget", "goal")
+    assert guide.changed_steps(2, 3, _CHANGED) == ("today",)
+    assert guide.changed_steps(1, 2, ()) == ()
+    state = GuideState(status="finished", version=1)
+    assert guide.reoffer_due(state, 2, (), started=True) is False
+    assert guide.reoffer_due(state, 2, (("today", 3),), started=True) is False
 
 
 @pytest.mark.parametrize("status", ["in_progress", "paused", "not_started", "chapter_done"])
 def test_reoffer_not_due_unless_finished_or_stopped(status: guide.GuideStatus) -> None:
-    assert guide.reoffer_due(GuideState(status=status, version=1), 2) is False
+    assert _due(GuideState(status=status, version=1), 2) is False
 
 
 def _facts(**kw: int | bool) -> guide.GuideFacts:

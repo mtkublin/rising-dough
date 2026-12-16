@@ -176,7 +176,9 @@ def start(
 def reoffer_steps(conn: sqlite3.Connection, user_id: int) -> tuple[str, ...]:
     """The steps the Today re-offer would run: changed since the user's version, else none."""
     state = state_for(conn, user_id)
-    if not guide.reoffer_due(state, guide.GUIDE_VERSION):
+    row = guide_repo.get_state(conn, user_id)
+    started = row is not None and row.started_at is not None
+    if not guide.reoffer_due(state, guide.GUIDE_VERSION, guide.STEP_CHANGED_IN, started=started):
         return ()
     return guide.changed_steps(state.version, guide.GUIDE_VERSION, guide.STEP_CHANGED_IN)
 

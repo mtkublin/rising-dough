@@ -216,7 +216,10 @@ def _case_dismiss_offer(conn: sqlite3.Connection, world: World) -> None:
 
 def _both_finished_on_v1(conn: sqlite3.Connection) -> None:
     _setup(conn)
-    conn.execute("UPDATE guide_state SET status = 'finished', current_step = NULL, version = 1")
+    conn.execute(
+        "UPDATE guide_state SET status = 'finished', current_step = NULL, version = 1,"
+        " started_at = '2026-01-02T00:00:00Z'"
+    )
 
 
 @covers("guide.reoffer_steps")
@@ -226,8 +229,11 @@ def _case_reoffer_steps(conn: sqlite3.Connection, world: World) -> None:
     conn.execute(
         "UPDATE guide_state SET reoffer_dismissed_version = 2 WHERE user_id = ?", (OTHER_ID,)
     )
-    with patch.object(guide_domain, "GUIDE_VERSION", 2):
-        assert guide.reoffer_steps(conn, OWNER_ID) == guide_domain.STEP_KEYS
+    with (
+        patch.object(guide_domain, "GUIDE_VERSION", 2),
+        patch.object(guide_domain, "STEP_CHANGED_IN", (("goal", 2),)),
+    ):
+        assert guide.reoffer_steps(conn, OWNER_ID) == ("goal",)
         assert guide.reoffer_steps(conn, OTHER_ID) == ()
 
 
