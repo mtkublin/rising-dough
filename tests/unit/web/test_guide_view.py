@@ -183,7 +183,7 @@ def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> 
     assert [(r.done, r.text, r.url) for r in card.summary] == [
         (True, "theme and Levi", "/settings?tab=prefs"),
         (True, "mBank Checking", "/accounts"),
-        (False, "categories, salary, a budget", "/plan"),
+        (False, "categories, salary, a budget", "/plan?tab=budget"),
         (False, "a payment, a planned one, a repeating one", "/ledger"),
         (True, "Emergency fund", "/plan?tab=goals"),
     ]

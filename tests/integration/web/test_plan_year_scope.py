@@ -118,7 +118,9 @@ def test_inline_save_every_month_default_writes_the_default(
     assert baseline.amount == BASE
     entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 2
+    assert (
+        audit_total(db) == before + 2 + 2
+    )  # plus the guide steps the save ticks: categories, budget
 
 
 def test_inline_save_every_month_writes_the_recurring_tier(

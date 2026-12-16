@@ -195,21 +195,19 @@ def running_step(conn: sqlite3.Connection, user_id: int) -> str | None:
     return state.current_step if state.status == "in_progress" else None
 
 
-def tour_opened(
-    conn: sqlite3.Connection, user_id: int, now: datetime, step: str
-) -> guide.GuideState:
+def tour_opened(conn: sqlite3.Connection, user_id: int, now: datetime, step: str) -> None:
     """Record a tour step as done because its page was opened; only while the run is on it.
 
-    Any other page, step or run status changes nothing (the step stays as it is).
+    Any other page, step or run status changes nothing (one read of the state row).
     """
+    row = guide_repo.get_state(conn, user_id)
+    if row is None or row.status != "in_progress" or row.current_step != step:
+        return
     with db_transaction(conn):
         before = state_for(conn, user_id)
-        if before.status != "in_progress" or before.current_step != step:
-            return before
         after = guide.mark_done(before, step)
         if after.steps != before.steps:
             _write_changed_steps(conn, user_id, after, now)
-        return after
 
 
 def _apply(

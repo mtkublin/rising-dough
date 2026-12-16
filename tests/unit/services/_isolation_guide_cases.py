@@ -215,8 +215,8 @@ def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
 def _case_tour_opened(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    after = guide.tour_opened(conn, OWNER_ID, _NOW, "ripple")  # the owner is not on that step
-    assert guide_domain.step_status(after, "ripple") == "todo"
+    guide.tour_opened(conn, OWNER_ID, _NOW, "ripple")  # the owner is not on that step
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
     guide.tour_opened(conn, OTHER_ID, _NOW, "ripple")
     assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
     _other_untouched(conn)
