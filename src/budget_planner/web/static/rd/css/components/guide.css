@@ -441,8 +441,8 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
   line-height: 1;
 }
 
-/* a slot inside a sideways-scrolling table would clip its badge: the number sits inside the slot's corner there */
-body:has([data-guide-card] .rd-guide-pins) .rd-table-scroll [data-guide-pin]::after {
+/* a slot inside a scrolling box would clip its badge: the number sits inside the slot's corner there */
+body:has([data-guide-card] .rd-guide-pins) :is(.rd-table-scroll, .rd-scroll) [data-guide-pin]::after {
   inset-block-start: 0;
   inset-inline-end: 0;
 }
