@@ -307,10 +307,10 @@
 .b-root a.b-as-btn { font-size: 14px; } /* the boards draw these controls as <button>, which inherits the 14px page font; a link needs it said */
 .b-swatch-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--cat); display: inline-block; }
 .b-cat[data-color="grey"] { border-width: 0; background: none; } /* the canvas defines no grey, so its chip draws plain */
-/* the canvas's own category colours (#739: its chips are measured pixel for pixel) */
-.b-tour [data-color="green"] { --cat: var(--guide-cat-green); }
-.b-tour [data-color="orange"] { --cat: var(--guide-cat-orange); }
-.b-tour [data-color="pink"] { --cat: var(--guide-cat-pink); }
-.b-tour [data-color="teal"] { --cat: var(--guide-cat-teal); }
-.b-tour [data-color="lime"] { --cat: var(--guide-cat-lime); }
-.b-tour [data-color="default"] { --cat: var(--guide-cat-default); }
+/* the canvas's own category colours (#739: its chips are measured pixel for pixel); the tokens are in pages/steps/01-board-tokens.css, linked by the step 1 to 6 pages */
+.b-canvas-cat [data-color="green"] { --cat: var(--guide-cat-green); }
+.b-canvas-cat [data-color="orange"] { --cat: var(--guide-cat-orange); }
+.b-canvas-cat [data-color="pink"] { --cat: var(--guide-cat-pink); }
+.b-canvas-cat [data-color="teal"] { --cat: var(--guide-cat-teal); }
+.b-canvas-cat [data-color="lime"] { --cat: var(--guide-cat-lime); }
+.b-canvas-cat [data-color="default"] { --cat: var(--guide-cat-default); }
