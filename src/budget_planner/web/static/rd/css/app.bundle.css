@@ -3540,7 +3540,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-heading);
   line-height: var(--line-height-body);
 }
 
@@ -3602,7 +3602,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   vertical-align: middle;
 }
 
-.rd-guide-pinned { position: relative; }
+.rd-guide-pinned {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+}
 
 .rd-guide-pinned > .rd-guide-pin {
   position: absolute;
@@ -3623,7 +3627,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: grid;
   grid-template-columns: var(--space-6) minmax(0, 1fr);
   gap: var(--space-2-5);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-heading);
   line-height: var(--line-height-body);
 }
 
@@ -3642,7 +3646,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   color: var(--color-ink);
   cursor: pointer;
   font: inherit;
-  font-size: var(--font-size-data);
+  font-size: var(--font-size-heading);
 }
 
 .rd-guide-pill--shown { display: inline-flex; }
@@ -3665,7 +3669,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border: var(--border-width) solid var(--goal-rule-strong);
   border-radius: var(--radius-pill);
   background: var(--color-raised);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-heading);
 }
 
 .rd-guide-notice__text {
