@@ -65,9 +65,12 @@ def test_tour_row_shows_on_every_tour_page(client: TestClient, route: str) -> No
     assert _html.exists(client.get(route).text, TOUR_ROW)
 
 
-@covers("GET /ledger")
-def test_tour_row_is_hidden_on_the_upcoming_view(client: TestClient) -> None:
-    assert not _html.exists(client.get("/ledger?view=upcoming").text, TOUR_ROW)
+@pytest.mark.parametrize("route", ["/ledger?view=upcoming", "/ledger/recently-deleted"])
+@covers("GET /ledger", "GET /ledger/recently-deleted")
+def test_tour_row_shows_on_the_ledger_upcoming_and_deleted_pages(
+    client: TestClient, route: str
+) -> None:
+    assert _html.exists(client.get(route).text, TOUR_ROW)
 
 
 @covers("GET /today")

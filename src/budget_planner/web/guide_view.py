@@ -313,7 +313,8 @@ def tour_id(path: str, params: Mapping[str, str]) -> str | None:
     elif path in (_PLAN, "/settings"):
         key = f"{path}?tab={tab}"
     elif path == "/ledger":
-        key = path if params.get("view", "actual") in ("", "actual") else ""
+        view = params.get("view", "actual")
+        key = path if view in ("", "actual") else f"{path}?view={view}"
     else:
         key = path
     return key if key in copy.PAGE_TOURS else None
@@ -324,9 +325,13 @@ def page_tour_card(page: str, starter: GuideStarter) -> GuideCard | None:
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
         return None
-    text = copy.STEP_COPY[tour.step]
-    step = _find_step(tour.step)
-    body = _step_body(tour.step, starter) if step.kind == "tour" else copy.PAGE_TOUR_BODY
+    if tour.pins:
+        pins, body = tour.pins, tour.body
+    else:
+        text = copy.STEP_COPY[tour.step]
+        step = _find_step(tour.step)
+        pins = (*text.pins, *text.done_pins)
+        body = _step_body(tour.step, starter) if step.kind == "tour" else copy.PAGE_TOUR_BODY
     return GuideCard(
         "tour",
         tour.step,
@@ -334,7 +339,7 @@ def page_tour_card(page: str, starter: GuideStarter) -> GuideCard | None:
         tour.title,
         body,
         (),
-        _pins((*text.pins, *text.done_pins), starter),
+        _pins(pins, starter),
         (CardAction(copy.LABEL_DONE, "link", page, True),),
         None,
         None,

@@ -250,9 +250,46 @@ PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 
 @dataclass(frozen=True)
 class PageTourCopy:
-    step: str  # the step whose pin copy the page tour reuses
+    step: str  # the step whose pin copy the page tour reuses (its own id when `pins` is set)
     title: str
+    pins: tuple[PinCopy, ...] = ()  # a tour of its own, no step behind it (#350)
+    body: str = ""
 
+
+_LEDGER_UPCOMING_PINS: Final = (
+    PinCopy(
+        1,
+        "period",
+        "The period.",
+        "Step through periods, or open the picker to pick a range or show all.",
+    ),
+    PinCopy(2, "overdue", "Overdue", "stays on top until you promote, link or skip it."),
+    PinCopy(3, "promote", "Promote", "turns a row into a real entry dated today."),
+    PinCopy(
+        4,
+        "menu",
+        "The menu.",
+        "Paid by existing links a payment you already logged. Override changes one month; "
+        "skip drops it. Edit rule and open in rules go to the rule itself.",
+    ),
+    PinCopy(
+        5, "tags", "Tags.", "\u0192 is worked out by a formula; \u21bb has an override this month."
+    ),
+    PinCopy(6, "type", "Type", "shows planned, repeating or overridden rows only."),
+)
+
+# The deleted page keeps rows for 90 days (ledger_data) and shows when each was deleted, so
+# lines 1 and 2 follow the page, not the board's "30 days" and "days left".
+_LEDGER_DELETED_PINS: Final = (
+    PinCopy(1, "retention", "90 days.", "Entries you delete wait here for 90 days."),
+    PinCopy(2, "deleted", "Deleted", "shows when each one was deleted."),
+    PinCopy(
+        3,
+        "restore",
+        "Restore",
+        "puts the entry back where it was, with its date and account.",
+    ),
+)
 
 # Tour id (route plus tab or view) -> the step tour it replays (#342).
 PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
@@ -263,6 +300,12 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
         "/plan?tab=forecast": PageTourCopy("ripple", "Forecast"),
         "/accounts": PageTourCopy("accounts_tour", "Accounts"),
+        "/ledger?view=upcoming": PageTourCopy(
+            "ledger_upcoming", "What's still to come", _LEDGER_UPCOMING_PINS, PAGE_TOUR_BODY
+        ),
+        "/ledger/recently-deleted": PageTourCopy(
+            "ledger_deleted", "Deleted, not gone", _LEDGER_DELETED_PINS, PAGE_TOUR_BODY
+        ),
         "/settings?tab=categories": PageTourCopy("categories", "Categories"),
     }
 )
