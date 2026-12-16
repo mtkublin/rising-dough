@@ -134,7 +134,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Spotlight** (`pages/states/guide-spot-*`): the page dims (`--guide-dim`, 0.8 dark and 0.7 light, opacity only, 160 ms fade) and the slots of the card's pins stay lit with a 1 px outline (`--guide-hole`). `static/js/guide-spotlight.js` draws the svg from the layout, so the slots follow the elements at every width: hover or focus on a card line rings its slot (2 px `--ring`), veils the other slots (`--guide-veil`) and marks the line and its pin; a click outside the card clears the fade; under `prefers-reduced-motion` the fade shows and clears at once. The hover pages start in the hover state (`data-guide-hover`).
 - **Errors** (`guide-err-account`, `-budget`, `-entry`, `-save-failed`): the dialog page of the step with the field error (`▲ ...`, `b-field--error`) or the save-failed alert and `[ try again ]`; the card stays on the step, no fed line. The primary button of a field error stays on the error page; `[ try again ]` leads to the saved state.
 - **States and variants** (`guide-state-*`, `guide-variant-*`): reopened mid-step, off path (`take me back`), dialog cancelled, existing user, chapter finished, Levi renamed, step already done, and the 1024 and 768 px pages (card in the corner; with a dialog open the card becomes the pill). The stop confirmation is rebuilt in the board chrome with Levi's real art.
-- **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. Strict the pages listed here are re-drawn with the board chrome as far as #329 got (`02-account-do` is); the others stay open (see the run report of #329).
+- **Board chrome**: all of these draw the page as the boards draw it (`pages/steps/board.css`, additive: field error, alert, spotlight fade, pin marks), the real Levi art as the step pages. The step 1 to 6 do, done and tour pages are re-drawn with the board chrome (#739); the three step dialog pages (`02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`) follow in their own item.
 - **Wiring**: card `back`, `skip`, `next` lead to the neighbouring step pages, `take me back` to the step, `done for now` to Today, `next chapter` to step 7, dialog close and cancel to the step's do page, the tablet dialogs' save to the done page. Sample controls the board draws without a target (period arrows, row menus) are `data-handoff-inert`.
 
 ## What changed (slice f)
@@ -147,6 +147,14 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Entry and state pages (wiring only)**: `start the guide`, `resume`, `resume at step 4` and `start over` lead to step 1 or step 4, the chapter `take` and `again` controls to the first step of their chapter (1, 2, 4, 7, 10, 12), and the shortcuts sheet rows `tour this page` and `take the guide` to the tour of the page (Today, Ledger, Plan, Accounts, Settings) and to step 4.
 - **Levi art on the entry pages (#736)**: the entry pages link `../../../goals-starter/static/css/{tokens,starter}.css` and draw the shipped `rd-starter` art (badge art in the header, notices and the pill; the compact card art in Meet Levi and the welcome); deviation 1 is narrowed to `components.html`.
 
+## What changed (#739, parity of steps 1 to 6)
+
+- **Board chrome**: the step 1 to 6 do, done and tour pages (`01-*`, `02-account-do`, `02-account-done`, `03-accounts-tour`, `04-*`, `05-salary-do`, `05-salary--done-anchor`, `06-budget-do`, `06-budget-done`) draw the page as their boards do (`pages/steps/board.css`, `b-*`), like steps 7 to 12: header, bake hero, panel, settings and plan tabs, segmented controls, phone tab bar. Their cards, pills and wiring are unchanged. The three dialog pages stay as they were (deviation 6).
+- **Levi art**: the badge art is the one each board draws for its state (sleepy art on steps 1 to 6), classes only.
+- **Canvas colours**: `pages/steps/01-board-tokens.css` holds `--guide-cat-*`, the category colours the guide canvas defines for its chips (the base palette differs), used by the step 1 to 6 pages (`.b-canvas-cat`); the card border is the canvas's `--rule-strong` (`--goal-rule-strong`) on every board page.
+- **Step 1**: the theme options and the Levi toggle are the board's segmented controls; `pages/steps/01-theme.js` saves the theme (`rd-theme`, as the base `theme-switch.js`) and marks the chosen option, so the page keeps the board's look until a choice is made. The option that leads to the other state is a link.
+- **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, with `01-done` declared without a board (deviation 7, UG2, #744).
+
 ## Deviations
 
 1. Levi art (`[[deviation]]` id 1, `components.html` only): `components.html` still draws the labelled placeholder (`g-levi`) in its fed lines, pill and notice; the entry pages (since #328) and the step pages use the linked goals-starter art. `components.html` is outside slice f.
@@ -155,9 +163,9 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
-6. Chrome (id 6, step pages 1 to 6): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329. Steps 7 to 12 draw the board chrome and need no such row.
-7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2. `12-finish` and `12-finish-plain` therefore have no board of their own (`no_board`), like `guide-err-password` (14): the rows they would match by text, spacing and layout are listed in the spec.
-8. `03-accounts-tour` (id 8, no board): the step 3 page on the base chrome, under `pages/steps`. The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
+6. Chrome (retired in #740): the step 2, 5 and 6 dialog pages now draw the board chrome like the other step pages; no deviation row remains.
+7. `01-done` (id 7, no board), `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2. For `01-done` the four `guide-01-done` boards are dropped until the canvas is redrawn (#744). `12-finish` and `12-finish-plain` have no board of their own (`no_board`), like `guide-err-password` (14): they cannot match the board by text, spacing and layout.
+8. `03-accounts-tour` (id 8, no board): the step 3 page under `pages/steps`, in the board chrome like `pages/tours/accounts.html`, of which it is the step 3 variant (#739). The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.
 
 10. Replaced base boards, steps 7 to 9 and 12 (id 10, no page): `guide-07-ledger-tour`, `guide-08-*`, `guide-09-*` and `guide-12-today-tour` are replaced by the tours canvas boards (spec `guide.md` Changes).
@@ -174,6 +182,7 @@ Parity (#329): `--render --parity` is measured against the downloaded canvases w
 
 ## Not in this package
 
+- `guide-01-done` (1440 and p390, dark and light): the board still draws the password task UG2 retired; no `[[board]]` row until it is redrawn (UG2, #744, deviation 7).
 - The controls that start the guide (`start the guide`, `take`, `again`, `resume`, `start over`) lead to the step pages; the app opens the guide at the first open step.
 - The goals-starter dialogs a tour points at (new goal, allocate, release, the goal menu items): that package; the goal detail page is `pages/tours/goal-detail.html` (the tour) only.
 - A page tour on every page: the 17 tours of the spec's table are built; `/today`, `/ledger`, `/plan?tab=budget` and `?tab=forecast`, `/settings?tab=categories` and `/plan/rules` reuse the step tours.

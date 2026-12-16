@@ -177,7 +177,6 @@
  .b-mini-goal__st{display:none}
 }
 @media (max-width:359px){ .b-bake__figure--120,.b-bake__figure--112{font-size:48px} }
-@media (max-width:767px){.ml.b-overlay{padding:24px 0 0}.ml .b-dialog{margin:auto 0 0;width:100%;border-radius:var(--radius-lg) var(--radius-lg) 0 0}.ml .b-dialog__actions{flex-direction:column-reverse;align-items:stretch}.ml .b-dialog__actions .b-btn{width:100%}}
 
 .b-btn--primary { background: var(--color-now-fill); color: var(--color-ink-deep); border-color: var(--color-now-edge); font-size: 14px; font-weight: 500; }
 .b-btn--sm.b-btn--primary { font-size: 13px; }
@@ -308,7 +307,42 @@
 .b-root input::placeholder { color: revert; }
 .b-root button.b-btn--primary { font-size: 14px; font-weight: 500; }
 .b-root button.b-btn--sm.b-btn--primary { font-size: 13px; }
-/* a link the board draws as a <button>: the canvas resets buttons to the page's 14 px */
-.b-root a.b-as-btn { font-size: 14px; }
-/* the card's small button as the canvas sizes it */
-.b-root .g-card .rd-btn--sm, .b-root .g-card .b-btn--sm { height: 40px; padding: 0 16px; }
+
+/* the base canvas draws the step card's edge with its --rule-strong (the goals-starter's --goal-rule-strong) */
+.b-root--dlg .g-card, .b-root--dlg .g-pill { border-color: var(--goal-rule-strong); }
+/* the tours canvas does not dim the page behind its dialogs; only the overlay tint covers it */
+.b-root--dlg.b-tour .b-dim { opacity: 1; }
+
+/* Meet Levi rollout dialog (the centred "something new in the jar" dialog) */
+.ml.b-overlay { align-items: flex-start; padding: 20px; overflow-y: auto; }
+.ml .b-dialog { margin: auto; width: 520px; }
+.ml .b-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 36px 24px; }
+.ml .b-dialog__title { font-size: 14px; font-weight: 500; }
+.ml .b-dialog__body--center { align-items: center; text-align: center; }
+.ml .b-dialog__actions--center { justify-content: center; }
+.ml .b-btn--ghost { border-color: transparent; }
+.ml .b-title--lg { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+.ml .b-welcome__copy { max-width: 380px; }
+@media (max-width: 767px) {
+  .ml.b-overlay { padding: 24px 0 0; }
+  .ml .b-dialog { margin: auto 0 0; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .ml .b-dialog__actions { flex-direction: column-reverse; align-items: stretch; }
+  .ml .b-dialog__actions .b-btn { width: 100%; }
+}
+.ml .b-list { list-style: none; padding: 0; }
+.b-segmented a.b-segmented__opt { font-size: 14px; } /* the board draws the options as <button>, which inherits the 14px page font */
+.b-setting__text { display: flex; flex-direction: column; gap: 2px; }
+.b-root .g-card .rd-btn--sm { height: 40px; padding: 0 16px; } /* the canvas's small button, as the board's card draws it */
+.b-segmented a.b-segmented__opt { display: inline-flex; align-items: center; } /* steps 1 to 6 (#739): an option that leads to another page is a link, laid out like the button the board draws */
+@media (max-width: 767px) { .b-root .g-hide-phone { display: none !important; } }
+@media (max-width: 359px) { .b-root .g-card__body { font-size: 12px; } }
+.b-root a.b-as-btn { font-size: 14px; } /* the boards draw these controls as <button>, which inherits the 14px page font; a link needs it said */
+.b-swatch-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--cat); display: inline-block; }
+.b-cat[data-color="grey"] { border-width: 0; background: none; } /* the canvas defines no grey, so its chip draws plain */
+/* the canvas's own category colours (#739: its chips are measured pixel for pixel); the tokens are in pages/steps/01-board-tokens.css, linked by the step 1 to 6 pages */
+.b-canvas-cat [data-color="green"] { --cat: var(--guide-cat-green); }
+.b-canvas-cat [data-color="orange"] { --cat: var(--guide-cat-orange); }
+.b-canvas-cat [data-color="pink"] { --cat: var(--guide-cat-pink); }
+.b-canvas-cat [data-color="teal"] { --cat: var(--guide-cat-teal); }
+.b-canvas-cat [data-color="lime"] { --cat: var(--guide-cat-lime); }
+.b-canvas-cat [data-color="default"] { --cat: var(--guide-cat-default); }
