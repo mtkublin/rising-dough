@@ -3927,10 +3927,6 @@ body:has([data-guide-card] .rd-guide-pins) .rd-table-scroll [data-guide-pin]::af
   inset-inline-end: 0;
 }
 
-/* neighbouring slots: the spotlight pads each box 12 px and a badge hangs 12 px outside its slot, so two slots in one row
-   (the users page's two buttons) need 24 px and more between them or one's box washes out the other's badge */
-body:has([data-guide-card] .rd-guide-pins) .rd-settings__actions { column-gap: var(--space-7); }
-
 @media (width <= 48rem) {
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after { inset-inline-end: var(--offset-pin-sm); }
 
