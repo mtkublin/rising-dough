@@ -4,6 +4,6 @@ Skill sweep at 7e4005f0, scratch DB (demo copy, empty user: welcome, account ste
 
 Step 3b: card jar and header badge `bubbly`, both `data-fed`; text "Jar on the counter · Levi's fed"; hidden: no fed row, no Levi; no template logic.
 
-Finding: first page load leaves `announced_at` unstamped (stamped on badge refetch only).
+Badge refetch (`starter-changed`): no `HX-Trigger`, no toast, `announced_at` stamped, no duplicate ids. Findings: none.
 
 ## UI review
