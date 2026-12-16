@@ -7,7 +7,7 @@ LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS
 ROUTES: same [rest, help, each line] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff /plan?tab=goals[line 3] @ all widths, both themes (e36c88d3; badge whole): badge 3 now hides the ⋮ glyph; board keeps it visible (a351c/goals-focus3__light-1440.png, guide.css:445)
+  - closed: badge 3 over ⋮ (goals line 3) is the run-wide corner-pin deviation (PR #734, fix #357); intent kept (a351c/goals-focus3__light-1440.png)
 SUGGESTIONS:
   - none
-VERDICT: RETURN
+VERDICT: PASS
