@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
@@ -27,7 +26,7 @@ from tests.contract.ledger.support import USER_ID
 from tests.ui_map import _html
 from tests.ui_map.locator import by_id, role
 
-pytest_plugins = ["tests.contract.ledger.conftest"]  # client, seeded, _migrated
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db, _migrated
 
 pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 
@@ -72,12 +71,11 @@ def _lines(body: str) -> list[str]:
 
 
 @pytest.fixture
-def db(_migrated: Settings) -> Iterator[sqlite3.Connection]:
-    conn = get_connection(_migrated)
-    try:
-        yield conn
-    finally:
-        conn.close()
+def seeded(db: sqlite3.Connection) -> dict[str, int]:
+    """The signed-in user's account and expense category."""
+    acc = accounts_repo.create(db, USER_ID, NewAccount(name="Main", currency="PLN"))
+    cat = categories_repo.create(db, USER_ID, NewCategory(name="Own", direction=Direction.EXPENSE))
+    return {"acc": acc.id, "exp": cat.id}
 
 
 def _plan(settings: Settings, seeded: dict[str, int], *, user: int, text: str, days: int) -> int:
