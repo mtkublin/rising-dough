@@ -4,9 +4,8 @@
 {% if goals.has_goals %}
   <section class="rd-panel-section rd-today-goals"
            id="today-goals"
-           data-guide-pin="{{ guide_slots.goals }}"
            aria-labelledby="today-goals-title">
-    <div class="rd-section-head">
+    <div class="rd-section-head" data-guide-pin="{{ guide_slots.goals }}">
       <h2 data-snapshot-keep class="rd-section-title" id="today-goals-title">Goals</h2>
       <a class="rd-link" href="/plan?tab=goals">{{ goals.all_link }}</a>
     </div>
@@ -28,10 +27,10 @@
 {% else %}
   <section class="rd-panel-section rd-today-goals"
            id="today-goals"
-           data-guide-pin="{{ guide_slots.goals }}"
            aria-labelledby="today-goals-title">
     <div class="rd-today-goals__invite">
-      <div class="rd-today-goals__invite-text">
+      <div class="rd-today-goals__invite-text"
+           data-guide-pin="{{ guide_slots.goals }}">
         <h2 class="rd-today-goals__invite-title" id="today-goals-title">Saving for something?</h2>
         <p class="rd-today__nw-note">Set a goal to follow it here.</p>
       </div>

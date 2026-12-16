@@ -220,14 +220,19 @@ def test_the_today_tour_pins_six_slots_and_five_without_the_starter(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _guide_on(db, "today")
-    assert sorted(_pins(client.get("/today").text)) == ["1", "2", "3", "4", "5", "6"]
+    slots = _pins(client.get("/today").text)
+    assert sorted(slots) == ["1", "2", "3", "4", "5", "6"]
+    # Levi, Goals and Upcoming pin their heading rows, not the whole tall section
+    assert [slots[n] for n in ("4", "5", "6")] == [["div"], ["div"], ["div"]]
     card = client.get("/guide/card", headers=HX_TODAY).text
     assert _lines(card) == TODAY_LINES
     assert _labels(card) == ["back", "skip", "finish"]
 
     preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
     db.commit()
-    assert sorted(_pins(client.get("/today").text)) == ["1", "2", "3", "4", "5"]
+    slots = _pins(client.get("/today").text)
+    assert sorted(slots) == ["1", "2", "3", "4", "5"]
+    assert [slots[n] for n in ("4", "5")] == [["div"], ["div"]]
     card = client.get("/guide/card", headers=HX_TODAY).text
     assert _lines(card) == [*TODAY_LINES[:3], f"4 {GOALS_LINE}", f"5 {UPCOMING_LINE}"]
 
