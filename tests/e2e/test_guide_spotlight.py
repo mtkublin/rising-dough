@@ -111,3 +111,29 @@ def test_the_overlay_traps_nothing_and_goes_with_the_card(
     expect(to_playwright(page, CARD)).to_have_count(0)
     assert db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1") == "paused"
     expect(to_playwright(page, OVERLAY)).to_have_count(0)
+
+
+def test_focus_on_a_line_scrolls_its_slot_above_the_card(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _tour_step(base_url, page)
+    page.evaluate(
+        """() => {
+          const filler = Array.from({ length: 120 }, (_, i) => {
+            const p = document.createElement('p');
+            p.textContent = `filler ${i}`;
+            return p;
+          });
+          document.getElementById('spot-slot-1').after(...filler);
+          window.dispatchEvent(new Event('resize'));
+        }"""
+    )
+    to_playwright(page, LINES).nth(1).focus()
+    page.wait_for_function(
+        """() => {
+          const slot = document.getElementById('spot-slot-2').getBoundingClientRect();
+          const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
+          return slot.top >= 0 && slot.bottom <= card.top;
+        }"""
+    )

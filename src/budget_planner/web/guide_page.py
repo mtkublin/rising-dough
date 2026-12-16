@@ -11,11 +11,14 @@ from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
 
+from budget_planner import clock
+from budget_planner.domain.guide import display_status
 from budget_planner.services import (
     accounts as accounts_svc,
     guide as guide_svc,
     guide_facts,
     preferences as preferences_svc,
+    starter as starter_svc,
 )
 from budget_planner.services.connections import get_connection
 from budget_planner.web.guide_view import (
@@ -29,6 +32,8 @@ from budget_planner.web.guide_view import (
 )
 from budget_planner.web.http_headers import HX_CURRENT_URL
 from budget_planner.web.middleware.auth import CurrentUser
+
+_RUNNING = ("in_progress", "chapter_done")
 
 
 def _current_path(request: Request) -> str:
@@ -47,6 +52,8 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
 def build_tour_card(conn: sqlite3.Connection, user_id: int, page: str) -> GuideCard | None:
     """The page-tour card of `page` (a page URL); reads only, writes no guide state."""
     parsed = urlparse(page)
+    if not page.startswith("/") or page.startswith("//") or parsed.scheme or parsed.netloc:
+        return None  # a same-site relative path only: the card's `done` link returns to it
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
     return None if found is None else page_tour_card(found, _starter(conn, user_id), page)
 
@@ -61,7 +68,10 @@ def page_menu(request: Request) -> GuideMenu | None:
         state = guide_svc.state_for(conn, user.id)
     finally:
         conn.close()
-    return menu_view(state, tour_id(request.url.path, dict(request.query_params)))
+    here = request.url.path
+    if tour_id(here, dict(request.query_params)) is None:
+        return menu_view(state, None)
+    return menu_view(state, f"{here}?{request.url.query}" if request.url.query else here)
 
 
 def build_card(
@@ -74,7 +84,15 @@ def build_card(
 ) -> GuideCard | None:
     """The card for the user's stored state on the page; `None` when none shows."""
     state = guide_svc.state_for(conn, user_id)
-    starter = _starter(conn, user_id)
+    if state.current_step is None or display_status(state) not in _RUNNING:
+        return None  # no card: read nothing of the starter
+    # the badge read of a full-page render: the snapshot the header badge keeps, never the view
+    seen = starter_svc.badge_state(conn, user_id, clock.utc_now(), request.app.state.settings)
+    starter = GuideStarter(
+        seen.shown,
+        preferences_svc.get_starter_name(conn, user_id),
+        seen.state.value if seen.shown else "",
+    )
     accounts = accounts_svc.list_all(conn, user_id)
     return card_view(
         state,

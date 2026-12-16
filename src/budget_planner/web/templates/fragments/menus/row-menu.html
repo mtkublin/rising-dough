@@ -4,7 +4,7 @@
    anchor with href fallback, hx-target #modal-root, hx-swap innerHTML), or hx_post [+ hx_target, hx_swap,
    hx_confirm] (action button); flags: danger (destructive style), phone (shown below md only; T-UR04e), disabled (aria-disabled, no action), sep
    (a separator line, no label); hx_vals: JSON string sent with an hx_post). Optional: trigger_label (the ⋮ button's name,
-   default "Row menu"), trigger_class (extra class on the ⋮ button). A cancel item is always appended.
+   default "Row menu"), trigger_class (extra class on the ⋮ button), trigger_pin (the page tour's slot number, data-guide-pin). A cancel item is always appended.
    Native popover with role=menu; row-menu.js handles arrow keys, Home/End and placement. #}
 <button type="button"
         class="rd-btn rd-btn--icon{% if trigger_class|default(none) %} {{ trigger_class }}{% endif %}"

@@ -24,6 +24,7 @@ GUIDE_URL: Final = "/guide"
 _PLAN: Final = "/plan"
 _GOALS: Final = "/goals/"
 _RUNNING: Final = ("in_progress", "chapter_done")
+_FED_SEPARATOR: Final = " \N{MIDDLE DOT} "  # joins title and starter clause (guide_copy.FED_LINE)
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class GuideStarter:
 
     show: bool
     name: str
+    state: str = ""  # the starter's own `data-state`, read from the starter and never set here
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,30 @@ class GuideCard:
     hint: str = ""
     note: str = ""
     pausable: bool = True  # a page tour is not a run: no pause control
+    fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
+
+    @property
+    def dialog_line(self) -> str:
+        """The step's line while its dialog is open; empty when the step has none."""
+        text = copy.STEP_COPY.get(self.step)
+        return text.dialog if text else ""
+
+    @property
+    def cancelled_line(self) -> str:
+        """The line after the dialog closed unsaved: the step's own, else the generic one."""
+        text = copy.STEP_COPY.get(self.step)
+        return (text.cancelled if text else "") or copy.DIALOG_CANCELLED
+
+    @property
+    def fed_lead(self) -> str:
+        """The milestone title of the fed line (``First entry``)."""
+        return (self.fed_line or "").partition(_FED_SEPARATOR)[0]
+
+    @property
+    def fed_tail(self) -> str:
+        """What follows the title in the fed line (`` · Levi's fed``)."""
+        lead, sep, tail = (self.fed_line or "").partition(_FED_SEPARATOR)
+        return f"{sep}{tail}" if lead else ""
 
     @property
     def pill_label(self) -> str:
@@ -176,6 +202,7 @@ def _done_card(
             _post("anchor", copy.LABEL_ANCHOR, primary=True),
             _post("anchor-skip", copy.LABEL_NOT_NOW),
         )
+    fed_line = _fed_line(key, starter)
     return GuideCard(
         "done",
         key,
@@ -186,7 +213,8 @@ def _done_card(
         _pins(text.done_pins, starter),
         (*_nav(state, key), *offer, _post("next", copy.LABEL_NEXT, primary=not offer)),
         None,
-        _fed_line(key, starter),
+        fed_line,
+        fed_state=starter.state if fed_line else "",
     )
 
 
@@ -314,7 +342,8 @@ def tour_id(path: str, params: Mapping[str, str]) -> str | None:
     elif path in (_PLAN, "/settings"):
         key = f"{path}?tab={tab}"
     elif path == "/ledger":
-        key = path if params.get("view", "actual") in ("", "actual") else ""
+        view = params.get("view", "actual")
+        key = path if view in ("", "actual") else f"{path}?view={view}"
     elif path.startswith(_GOALS) and path.removeprefix(_GOALS).isdecimal():
         key = copy.GOAL_TOUR_ID  # one tour for every goal's detail page (#351)
     else:

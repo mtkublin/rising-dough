@@ -225,6 +225,7 @@ class UpcomingRowView:
     menu_items: tuple[MenuItem, ...]
     undo_url: str | None
     linked: bool = False
+    tour_tag: bool = False  # the first tagged row of the page: slot 5 of the page tour (#350)
 
 
 @dataclass(frozen=True, slots=True)
@@ -534,7 +535,17 @@ def day_views(
             )
         )
     groups.extend(_day_group(d, rows_of(d.rows), base_currency) for d in view.days)
-    return tuple(groups)
+    return _mark_tour_tag(tuple(groups))
+
+
+def _mark_tour_tag(groups: tuple[UpcomingDayView, ...]) -> tuple[UpcomingDayView, ...]:
+    """Flag the first row that carries a tag, so the page tour has one slot for the tags."""
+    for g, group in enumerate(groups):
+        for r, row in enumerate(group.rows):
+            if row.tags:
+                rows = (*group.rows[:r], replace(row, tour_tag=True), *group.rows[r + 1 :])
+                return (*groups[:g], replace(group, rows=rows), *groups[g + 1 :])
+    return groups
 
 
 def promoted_txn_ids(view: UpcomingView) -> tuple[int, ...]:

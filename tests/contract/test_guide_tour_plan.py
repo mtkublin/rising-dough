@@ -187,3 +187,37 @@ def test_another_users_goals_get_no_slot(
     body = client.get(GOALS).text
     assert "Theirs" not in _html.page_text(body)
     assert "2" not in _pins(body)
+
+
+def _done_href(body: str) -> str:
+    link = BeautifulSoup(body, "html.parser").select_one("#guide-card a[href]")
+    assert link is not None
+    return str(link["href"])
+
+
+@covers("GET /guide/tour", "GET /goals/{goal_id}")
+def test_goal_detail_menu_row_and_done_link_use_the_real_page(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    goal_id = _goal(db, "Vacation")
+    row = BeautifulSoup(client.get(f"/goals/{goal_id}").text, "html.parser").select_one(
+        '#help-sheet [role="menuitem"][hx-get]'
+    )
+    assert row is not None
+    assert row["hx-get"] == f"/guide/tour?page=/goals/{goal_id}"
+    resp = client.get("/guide/tour", params={"page": f"/goals/{goal_id}"}, headers=HX)
+    assert _done_href(resp.text) == f"/goals/{goal_id}"
+
+
+@covers("GET /guide/tour")
+def test_analytics_done_link_keeps_the_period(client: TestClient) -> None:
+    page = "/plan?tab=analytics&year=2026&month=11"
+    resp = client.get("/guide/tour", params={"page": page}, headers=HX)
+    assert resp.status_code == 200
+    assert _done_href(resp.text) == page
+
+
+@pytest.mark.parametrize("page", ["//evil.example/plan?tab=year", "https://evil.example/today"])
+@covers("GET /guide/tour")
+def test_tour_page_must_be_a_same_site_path(client: TestClient, page: str) -> None:
+    assert client.get("/guide/tour", params={"page": page}).status_code == 404

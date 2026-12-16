@@ -5,7 +5,7 @@
  *   radius, whole pixels), redrawn on resize, scroll and after a swap. Geometry is svg attributes; no inline style anywhere (CSP).
  * - Hover or focus on card line n rings slot n (and its pin) and veils the others; hover on slot n lights line n.
  * - A click outside the slots and the card clears the fade for the step (data-state="off"; the pins stay); the next step restores it.
- * - A tap on a line on a phone scrolls its slot to the middle.
+ * - Focus or a tap on a line scrolls its slot into the area the card leaves clear (scroll-margin in guide.css); hover never scrolls.
  * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
  */
 const NS = 'http://www.w3.org/2000/svg';
@@ -122,9 +122,18 @@ document.addEventListener('mouseover', (event) => {
 document.addEventListener('mouseout', (event) => {
   if ((lineOf(event) || slotOf(event)) && !(event.relatedTarget?.closest?.(`${LINES}, ${SLOTS}`))) light(null);
 });
+// a line focused or tapped brings its slot into the area the card leaves clear (scroll-margin in guide.css);
+// hover never scrolls
+function reveal(n) {
+  const slot = slotsOf(n).find((el) => el.getBoundingClientRect().width > 0);
+  slot?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 document.addEventListener('focusin', (event) => {
   const li = lineOf(event);
-  if (li && number(li)) light(number(li));
+  if (li && number(li)) {
+    light(number(li));
+    reveal(number(li));
+  }
 });
 document.addEventListener('focusout', (event) => {
   if (lineOf(event)) light(null);
@@ -132,9 +141,7 @@ document.addEventListener('focusout', (event) => {
 document.addEventListener('click', (event) => {
   const li = lineOf(event);
   if (li && number(li)) {
-    if (matchMedia('(pointer: coarse), (max-width: 48rem)').matches) {
-      slotsOf(number(li))[0]?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    }
+    reveal(number(li));
     return;
   }
   if (event.target.closest?.(`[data-guide-card], ${SLOTS}`) || off || !svg) return;
