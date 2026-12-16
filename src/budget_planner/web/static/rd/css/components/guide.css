@@ -215,12 +215,21 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 .rd-guide-notice-slot { margin-block-end: var(--space-4); }
 
-/* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ── */
+/* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ──
+   guide-spotlight.js draws one rect per slot (data-guide-pin) in viewport coordinates, so the overlay is fixed. */
 .rd-guide-spotlight {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: var(--z-sticky);
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+}
+
+/* a specimen inside a figure (/dev/components) is drawn in the flow of its box */
+.rd-guide-spotlight--static {
+  position: absolute;
+  z-index: auto;
 }
 
 .rd-guide-spotlight__dim {
@@ -244,11 +253,38 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   opacity: var(--guide-veil);
 }
 
+/* a click outside the slots and the card clears the fade for the step; the pins stay */
+.rd-guide-spotlight[data-state="off"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* a card line and the pin it names are lit together (hover or focus on either) */
+.rd-guide-pins__on .rd-guide-pin,
+.rd-guide-pin--on {
+  box-shadow:
+    0 0 0 var(--border-width-focus) var(--color-ground),
+    0 0 0 calc(2 * var(--border-width-focus)) var(--ring);
+}
+
+.rd-guide-pins li[tabindex]:focus-visible {
+  outline: var(--border-width-focus) solid var(--ring);
+  outline-offset: var(--ring-offset);
+}
+
 /* ── motion (MOTION-SPEC.md) ── */
 @media (prefers-reduced-motion: no-preference) {
   .rd-guide-card { animation: rd-guide-card-in var(--duration-base) var(--ease-out); }
   .rd-guide-notice { animation: rd-guide-fade-in var(--duration-base) var(--ease-out); }
-  .rd-guide-spotlight { animation: rd-guide-fade-in var(--duration-fast) var(--ease-out); }
+
+  .rd-guide-spotlight {
+    --guide-fade: 160ms;
+
+    animation: rd-guide-fade-in var(--guide-fade) var(--ease-out);
+    transition:
+      opacity var(--guide-fade) var(--ease-out),
+      visibility var(--guide-fade) var(--ease-out);
+  }
 }
 
 @keyframes rd-guide-card-in {

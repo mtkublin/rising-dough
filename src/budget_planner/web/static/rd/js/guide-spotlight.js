@@ -1,0 +1,151 @@
+/*
+ * Guide spotlight (T-UG14, ADR-0192, docs/design/guide): on a tour step the page fades to --ground at --guide-dim and the slots the
+ * card's numbered lines name ([data-guide-pin="n"]) stay lit. Loaded through lazy.js while a card with numbered lines shows.
+ * - One fixed, aria-hidden svg (pointer-events none, never takes focus): a mask cuts one rounded hole per slot (12 px pad, 18 px
+ *   radius, whole pixels), redrawn on resize, scroll and after a swap. Geometry is svg attributes; no inline style anywhere (CSP).
+ * - Hover or focus on card line n rings slot n (and its pin) and veils the others; hover on slot n lights line n.
+ * - A click outside the slots and the card clears the fade for the step (data-state="off"; the pins stay); the next step restores it.
+ * - A tap on a line on a phone scrolls its slot to the middle.
+ * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
+ */
+const NS = 'http://www.w3.org/2000/svg';
+const PAD = 12;
+const RADIUS = 18;
+const LINES = '[data-guide-card] .rd-guide-pins li';
+const SLOTS = '[data-guide-pin]';
+
+let svg = null;
+let hovered = null;
+let step = null;
+let off = false;
+let frame = 0;
+
+const make = (tag, attrs) => {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+};
+const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
+const lines = () => [...document.querySelectorAll(LINES)].filter(number);
+const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)];
+
+// the box of the slot's element(s), padded and rounded to whole pixels
+function box(n) {
+  const rects = slotsOf(n)
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((r) => r.left));
+  const top = Math.min(...rects.map((r) => r.top));
+  const right = Math.max(...rects.map((r) => r.right));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
+  return {
+    x: Math.round(left - PAD),
+    y: Math.round(top - PAD),
+    width: Math.round(right - left + 2 * PAD),
+    height: Math.round(bottom - top + 2 * PAD),
+    rx: RADIUS,
+  };
+}
+
+function mark() {
+  for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
+  for (const el of document.querySelectorAll(SLOTS)) {
+    el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
+  }
+}
+
+function remove() {
+  svg?.remove();
+  svg = null;
+}
+
+function draw() {
+  frame = 0;
+  const numbered = lines();
+  const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
+  if (!rects.length) return remove();
+  for (const li of numbered) li.tabIndex = 0; // reachable by keyboard; focus rings the slot
+  const width = document.documentElement.clientWidth;
+  const height = document.documentElement.clientHeight;
+  if (!svg) {
+    svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', focusable: 'false', 'data-testid': 'guide-spotlight' });
+    document.body.append(svg);
+  }
+  svg.dataset.state = off ? 'off' : 'on';
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const mask = make('mask', { id: 'guide-spotlight-mask' });
+  mask.append(make('rect', { width, height, fill: 'white' }));
+  for (const { rect } of rects) mask.append(make('rect', { ...rect, fill: 'black' }));
+  const defs = make('defs', {});
+  defs.append(mask);
+  const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
+  for (const { n, rect } of rects) {
+    if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
+    parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
+  }
+  svg.replaceChildren(...parts);
+  mark();
+}
+
+const redraw = () => {
+  if (!frame) frame = requestAnimationFrame(draw);
+};
+
+// a new step brings the fade back; a swap of the same step keeps a cleared fade
+function sync() {
+  const next = document.querySelector('[data-guide-card] [data-guide-step]')?.dataset.guideStep ?? null;
+  if (next !== step) {
+    step = next;
+    off = false;
+    hovered = null;
+  }
+  redraw();
+}
+
+function light(n) {
+  if (hovered === n) return;
+  hovered = n;
+  off = false;
+  draw();
+}
+
+const lineOf = (event) => event.target.closest?.(LINES);
+const slotOf = (event) => event.target.closest?.(SLOTS);
+
+document.addEventListener('mouseover', (event) => {
+  const li = lineOf(event);
+  const slot = slotOf(event);
+  if (li && number(li)) light(number(li));
+  else if (slot && !event.target.closest('[data-guide-card]')) light(Number(slot.dataset.guidePin));
+});
+document.addEventListener('mouseout', (event) => {
+  if ((lineOf(event) || slotOf(event)) && !(event.relatedTarget?.closest?.(`${LINES}, ${SLOTS}`))) light(null);
+});
+document.addEventListener('focusin', (event) => {
+  const li = lineOf(event);
+  if (li && number(li)) light(number(li));
+});
+document.addEventListener('focusout', (event) => {
+  if (lineOf(event)) light(null);
+});
+document.addEventListener('click', (event) => {
+  const li = lineOf(event);
+  if (li && number(li)) {
+    if (matchMedia('(pointer: coarse), (max-width: 48rem)').matches) {
+      slotsOf(number(li))[0]?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    return;
+  }
+  if (event.target.closest?.(`[data-guide-card], ${SLOTS}`) || off || !svg) return;
+  off = true;
+  svg.dataset.state = 'off';
+});
+
+window.addEventListener('resize', redraw);
+window.addEventListener('scroll', redraw, { capture: true, passive: true });
+// every card swap (a step, a pause that empties the card) lands inside #guide-root; the svg lives in body, so no loop
+const root = document.getElementById('guide-root');
+if (root) new MutationObserver(sync).observe(root, { childList: true, subtree: true });
+document.fonts?.ready.then(redraw);
+sync();

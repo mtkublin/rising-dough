@@ -50,7 +50,8 @@
     <a class="rd-skip" href="#main">skip to content</a>
     {# the guide card (T-UG13), first after the skip link so the keyboard reaches it (it is fixed, so DOM order
        leaves its place unchanged): the host refetches it on the guide and starter events; guide.js adds the stale events
-       of ADR-0143 (a write may tick the step); a 204 keeps what shows. static/rd/js/guide.js loads through lazy.js while a card shows. #}
+       of ADR-0143 (a write may tick the step); a 204 keeps what shows. static/rd/js/guide.js loads through lazy.js while a card shows,
+       and guide-spotlight.js (the tour-step fade, T-UG14) while the card has numbered lines. #}
     {% if guide_card is defined %}
       <div id="guide-root"
            hx-get="/guide/card"
