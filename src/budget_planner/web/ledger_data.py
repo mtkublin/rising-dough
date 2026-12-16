@@ -561,6 +561,13 @@ def _deleted_money_rows(
     )
 
 
+def _mark_first(
+    rows: tuple[ledger_view.DeletedRowView, ...],
+) -> tuple[ledger_view.DeletedRowView, ...]:
+    """Flag the first row, the one the page tour pins; no rows stay as they are."""
+    return (replace(rows[0], tour_first=True), *rows[1:]) if rows else rows
+
+
 def deleted_context(
     conn: sqlite3.Connection, user_id: int, settings: Settings
 ) -> dict[str, object]:
@@ -572,10 +579,16 @@ def deleted_context(
     archived = categories_service.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
     ended = recurring_rules.list_ended(conn, user_id)
     gone = recurring_rules.list_recently_deleted(conn, user_id, days=_DELETED_DAYS)
+    txn_rows = _deleted_money_rows("txn", txns, cats, accts, tz)
+    planned_rows = _deleted_money_rows("planned", planned, cats, accts, tz)
+    if txn_rows:
+        txn_rows = _mark_first(txn_rows)
+    else:
+        planned_rows = _mark_first(planned_rows)
     return {
         "nav_current": "ledger",
-        "txn_rows": _deleted_money_rows("txn", txns, cats, accts, tz),
-        "planned_rows": _deleted_money_rows("planned", planned, cats, accts, tz),
+        "txn_rows": txn_rows,
+        "planned_rows": planned_rows,
         "category_rows": tuple(
             ledger_view.deleted_category_row(c, deleted_at=_deleted_stamp(c.deleted_at, tz))
             for c in archived
