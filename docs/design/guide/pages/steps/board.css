@@ -319,9 +319,20 @@
   .ml .b-dialog__actions { flex-direction: column-reverse; align-items: stretch; }
   .ml .b-dialog__actions .b-btn { width: 100%; }
 }
-.b-root--ml [data-color="pink"] { --cat: var(--ml-cat-pink); }
-.b-root--ml [data-color="orange"] { --cat: var(--ml-cat-orange); }
-.b-root--ml [data-color="lime"] { --cat: var(--ml-cat-lime); }
-.b-root--ml [data-color="teal"] { --cat: var(--ml-cat-teal); }
-.b-root--ml [data-color="green"] { --cat: var(--ml-cat-green); }
 .ml .b-list { list-style: none; padding: 0; }
+.b-segmented a.b-segmented__opt { font-size: 14px; } /* the board draws the options as <button>, which inherits the 14px page font */
+.b-setting__text { display: flex; flex-direction: column; gap: 2px; }
+.b-root .g-card .rd-btn--sm { height: 40px; padding: 0 16px; } /* the canvas's small button, as the board's card draws it */
+.b-segmented a.b-segmented__opt { display: inline-flex; align-items: center; } /* steps 1 to 6 (#739): an option that leads to another page is a link, laid out like the button the board draws */
+@media (max-width: 767px) { .b-root .g-hide-phone { display: none !important; } }
+@media (max-width: 359px) { .b-root .g-card__body { font-size: 12px; } }
+.b-root a.b-as-btn { font-size: 14px; } /* the boards draw these controls as <button>, which inherits the 14px page font; a link needs it said */
+.b-swatch-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--cat); display: inline-block; }
+.b-cat[data-color="grey"] { border-width: 0; background: none; } /* the canvas defines no grey, so its chip draws plain */
+/* the canvas's own category colours (#739: its chips are measured pixel for pixel); the tokens are in pages/steps/01-board-tokens.css, linked by the step 1 to 6 pages */
+.b-canvas-cat [data-color="green"] { --cat: var(--guide-cat-green); }
+.b-canvas-cat [data-color="orange"] { --cat: var(--guide-cat-orange); }
+.b-canvas-cat [data-color="pink"] { --cat: var(--guide-cat-pink); }
+.b-canvas-cat [data-color="teal"] { --cat: var(--guide-cat-teal); }
+.b-canvas-cat [data-color="lime"] { --cat: var(--guide-cat-lime); }
+.b-canvas-cat [data-color="default"] { --cat: var(--guide-cat-default); }
