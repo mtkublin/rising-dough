@@ -11,9 +11,7 @@ LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS
 ROUTES: /today, /accounts, /ledger[card, page bottom, dialog, cancelled, paused] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN base-ui all three routes[page bottom] @ 1440/1024/375 both themes: the card covers the last rows' controls (promote, row menu, reconcile, `older →`); only pause frees them. Reserve its height at the page end (scratchpad `r338/*-bottom.png`; guide.css:11, :278).
-  - RETURN `test_word_budgets` over: no `"#338"` growth line for this record.
-  - Pill over `[ new entry ]` at 1024 sits behind the modal, as the package. Deviations accepted.
-SUGGESTIONS:
-  - Pill label from the view model, not `split` (card.html:75).
+  - Re-review at 31ce87d6: step 1 card (258 px) covers nothing at full scroll; five signals 0; Tab goes skip link, card, header.
+  - RETURN base-ui all routes[page bottom, step 4 categories] @ 1440/1024/375: the 510 px card outgrows the 404 px reserve (`--guide-card-w`, a width) and still covers promote, reconcile, row menus, `older →` (scratchpad `r338b/categories-*-bottom.png`; guide.css:27). Reserve the measured card height.
+  - Pill at 1024 sits behind the modal, as the package. Deviations accepted.
 VERDICT: RETURN
