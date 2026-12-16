@@ -97,8 +97,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   gap: var(--space-2);
 }
 
+.rd-guide-card__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
 .rd-guide-card__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: auto;

@@ -23,17 +23,16 @@
               hx-target="#modal-root">set budget</button>
     </td>
   {% elif line.is_over %}
-    <td class="rd-budget__status rd-budget__status--over rd-num"
-        {% if first_row | default(false) %} data-guide-pin="3"{% endif %}>▲ over {{ line.over_minor|money_num(base_ccy) }}</td>
+    <td class="rd-budget__status rd-budget__status--over rd-num">▲ over {{ line.over_minor|money_num(base_ccy) }}</td>
   {% else %}
-    <td class="rd-budget__status rd-num"
-        {% if first_row | default(false) %} data-guide-pin="3"{% endif %}>left {{ line.remaining_after_minor|money_num(base_ccy) }}</td>
+    <td class="rd-budget__status rd-num">left {{ line.remaining_after_minor|money_num(base_ccy) }}</td>
   {% endif %}
   <td class="rd-row__actions">
     {% if line.has_budget %}
       <button type="button"
               class="rd-btn rd-btn--icon"
               aria-label="Row menu"
+              {% if first_row | default(false) %}data-guide-pin="3"{% endif %}
               aria-haspopup="menu"
               popovertarget="menu-budget-{{ line.line.category_id }}"
               data-js="row-menu">

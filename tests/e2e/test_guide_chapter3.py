@@ -132,7 +132,7 @@ def test_budget_save_ticks_step_6_and_the_done_tour_shows_its_slots(
     expect(to_playwright(page, plan_budget.bar("Groceries"))).to_have_attribute(
         "data-guide-pin", "2"
     )
-    expect(to_playwright(page, plan_budget.row_cells("Groceries")).nth(3)).to_have_attribute(
+    expect(to_playwright(page, plan_budget.row_menu_button("Groceries"))).to_have_attribute(
         "data-guide-pin", "3"
     )
 

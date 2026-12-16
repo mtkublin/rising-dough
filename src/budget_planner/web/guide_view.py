@@ -71,6 +71,7 @@ class GuideCard:
     fed_line: str | None
     hint: str = ""
     note: str = ""
+    offer: tuple[CardAction, ...] = ()  # the step's own choices, on their own row above the nav
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
 
     @property
@@ -266,10 +267,11 @@ def _done_card(
         body,
         _tasks(key, starter, done=True),
         _pins(text.done_pins, starter),
-        (*_nav(state, key), *offer, _post("next", copy.LABEL_NEXT, primary=not offer)),
+        (*_nav(state, key), _post("next", copy.LABEL_NEXT, primary=not offer)),
         None,
         fed_line,
         fed_state=starter.state if fed_line else "",
+        offer=offer,
     )
 
 

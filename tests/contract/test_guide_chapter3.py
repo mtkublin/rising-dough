@@ -100,18 +100,30 @@ def test_a_salary_rule_ticks_step_5_and_the_anchor_offer_then_names_the_real_win
     card = client.get("/guide/card", headers=HX).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == OFFER
     assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi's fed"
-    labels = [b.get_text(strip=True) for b in _soup(card).select(".rd-guide-card__nav button")]
-    assert labels == ["back", "skip", "use Salary to start your periods", "not now", "next"]
-    hidden = _soup(card).select_one(".rd-guide-card__nav input[name=category_id]")
+    soup = _soup(card)
+    assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__offer button")] == [
+        "use Salary to start your periods",
+        "not now",
+    ]
+    assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__nav button")] == [
+        "back",
+        "skip",
+        "next",
+    ]
+    hidden = soup.select_one(".rd-guide-card__offer input[name=category_id]")
     assert hidden is not None
     assert hidden["value"] == str(_id(db, "Salary"))
 
     posted = client.post("/guide/anchor", data={"category_id": hidden["value"]}, headers=HX)
     assert posted.status_code == 200
     assert _text(posted.text, "#guide-card .rd-guide-card__body p") == SET
-    assert [
-        b.get_text(strip=True) for b in _soup(posted.text).select(".rd-guide-card__nav button")
-    ] == ["back", "skip", "next"]
+    after = _soup(posted.text)
+    assert after.select(".rd-guide-card__offer") == []
+    assert [b.get_text(strip=True) for b in after.select(".rd-guide-card__nav button")] == [
+        "back",
+        "skip",
+        "next",
+    ]
 
 
 @covers("POST /recurring")
@@ -154,6 +166,9 @@ def test_the_do_card_rings_new_entry_everywhere_and_has_its_dialog_and_cancelled
         "and repeats. You'll use all three. Add your salary as a repeating income."
     )
     assert _text(page, "[data-guide-cancelled]") == SALARY_CANCELLED
+    body = _text(page, "#guide-card .rd-guide-card__body p")
+    assert body.startswith("Everything that moves money goes in through [ new entry ]. Press it")
+    assert "top right" not in body
 
 
 @covers("POST /budget/defaults/{category_id}", "GET /guide/card")
@@ -171,9 +186,12 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
     card = client.get("/guide/card", headers=HX_BUDGET).text
     assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your budget is set.")
     assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi's fed"
-    assert [li.get_text(" ", strip=True)[:6] for li in _soup(card).select(".rd-guide-pins li")] == [
-        "2 The ",
-        "3 Stat",
+    assert [li.get_text(" ", strip=True) for li in _soup(card).select(".rd-guide-pins li")] == [
+        "1 The period is named after the month most of its days fall in.",
+        "2 The bar has ten cells. \u2591 is what's left; it fills with \u2588 as you spend and "
+        "\u2592 as payments are promised.",
+        "3 Override lives in the row's \u22ee menu: change this month only, or the default from "
+        "now on.",
     ]
 
 
@@ -230,7 +248,7 @@ def test_the_done_tour_has_slots_for_the_period_the_bar_and_the_status(
     client.post(f"/budget/defaults/{_id(db, 'Groceries')}", data={"amount": "1200.00"})
     soup = _soup(client.get(BUDGET).text)
     slots = {el["data-guide-pin"]: el.name for el in soup.select("[data-guide-pin]")}
-    assert slots == {"1": "button", "2": "span", "3": "td"}
+    assert slots == {"1": "button", "2": "span", "3": "button"}  # period, bar, row menu
 
 
 @covers("POST /budget/rules/{category_id}/overrides")

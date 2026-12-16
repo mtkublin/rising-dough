@@ -147,6 +147,7 @@ _BUDGET_PIN: Final = PinCopy(
     1, "period", "The period", "is named after the month most of its days fall in."
 )
 _BUDGET_DONE_PINS: Final = (
+    _BUDGET_PIN,
     PinCopy(
         2,
         "bar",
@@ -154,7 +155,12 @@ _BUDGET_DONE_PINS: Final = (
         "has ten cells. ░ is what's left; it fills with █ as you spend and ▒ as "
         "payments are promised.",
     ),
-    PinCopy(3, "status", "Status", "says what's left, or ▲ how far over."),
+    PinCopy(
+        3,
+        "override",
+        "Override",
+        "lives in the row's \u22ee menu: change this month only, or the default from now on.",
+    ),
 )
 
 STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
@@ -198,7 +204,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
         ),
         "salary": StepCopy(
             "Tell it when you're paid",
-            "Everything that moves money goes in through [ new entry ], top right. Press it now; "
+            "Everything that moves money goes in through [ new entry ]. Press it now; "
             "the next card says which kind to pick. Your salary comes first because it sets your "
             "budget month: one payday to the next.",
             ANCHOR_SET,

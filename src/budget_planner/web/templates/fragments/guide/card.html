@@ -48,6 +48,22 @@
       {% endif %}
       {% if card.hint %}<p class="rd-guide-card__step">{{ card.hint }}</p>{% endif %}
       {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
+      {% if card.offer %}
+        <div class="rd-guide-card__offer">
+          {% for action in card.offer %}
+            <form method="post"
+                  action="{{ action.target }}"
+                  hx-post="{{ action.target }}"
+                  hx-target="#guide-card"
+                  hx-swap="outerHTML">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+              {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+              <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet' }}"
+                      type="submit">{{ action.label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
       <p data-guide-cancelled hidden>{{ card.cancelled_line }}</p>
     </div>
     {% if card.fed_line %}

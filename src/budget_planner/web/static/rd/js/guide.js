@@ -34,7 +34,10 @@ function drawRing() {
   clearRing();
   const key = card()?.dataset.guideRing;
   if (!key) return;
-  const target = document.querySelector(`[data-guide-target="${CSS.escape(key)}"]`);
+  // the first match that is drawn: the header button is hidden on a phone, where the tab bar's + stands in
+  const target = [...document.querySelectorAll(`[data-guide-target="${CSS.escape(key)}"]`)].find(
+    (el) => el.getClientRects().length > 0,
+  );
   if (!target) return;
   target.classList.add(...RING);
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
