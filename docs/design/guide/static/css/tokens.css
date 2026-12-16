@@ -19,6 +19,7 @@
   --guide-dim: 0.7;
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
+
 }
 
 @media (prefers-color-scheme: dark) {

@@ -1382,31 +1382,6 @@ page = "components.html"
 reason = "components.html (outside slice f) still draws the labelled Levi placeholder (g-levi) in the fed lines, the pill and the notice; the entry pages and the steps use the linked goals-starter art."
 
 [[deviation]]
-id = 2
-page = "pages/entry/guide-meet-levi.html"
-reason = "The overlay uses the base scrim (--color-scrim); the board mixes its own backdrop colour at 80 % over the page dimmed to 35 %. The guide adds no backdrop token."
-
-[[deviation]]
-id = 2
-page = "pages/entry/guide-welcome.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/entry/guide-welcome-plain.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/entry/guide-meet-levi-rollout.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/states/guide-stop-confirm.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
 id = 3
 page = "pages/entry/help-guide-entry.html"
 reason = "The spec maps help-guide-entry to pages/entry/help-menu-guide (the tours canvas board, header menu, #328). This slice draws the base canvas board it names, the shortcuts sheet with the guide rows, as its own page."
@@ -1416,103 +1391,88 @@ id = 4
 reason = "Board Main (Guide · scenario, 1440 x 3700) is a scenario document, not a screen: no page draws it. Its steps table and Levi notes are in docs/design/specs/guide.md; the copy is COPY-DECK.md (#329)."
 
 [[deviation]]
-id = 2
-page = "pages/steps/02-account-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/steps/05-salary-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/steps/06-budget-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
 id = 5
 reason = "Base artboards replaced by the tours canvas boards (spec guide.md Changes) have no page: guide-01-make-it-yours, guide-03-accounts-tour, guide-04-categories-do and guide-05-salary-done, each in 1440 and p390, dark and light. Their phone layout follows the 1440 board on the shipped chrome (guide-tours D1)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/01-make-it-yours.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/01-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/01-levi-hidden.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/01-levi-off.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/02-account-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/02-account-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/02-account-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/03-accounts-tour.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/04-categories--do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/04-categories-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/05-salary-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/05-salary-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/05-salary--done-anchor.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/06-budget-do.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/06-budget-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 6
 page = "pages/steps/06-budget-done.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; pixel parity is measured in #329."
+reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
 
 [[deviation]]
 id = 7
@@ -1529,21 +1489,6 @@ reason = "Built under pages/steps as the step 3 page; the tours board tour-accou
 id = 9
 page = "pages/steps/05-salary--done-anchor.html"
 reason = "Named as in guide-tours.md; the brief lists it as guide-05-salary-done. The anchor offer links on to step 6, no state change is drawn."
-
-[[deviation]]
-id = 2
-page = "pages/steps/07-entry-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/steps/08-upcoming--dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/steps/09-rules--dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
 
 [[deviation]]
 id = 7
@@ -1590,26 +1535,6 @@ page = "pages/states/guide-spot-today-hover.html"
 reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
 
 [[deviation]]
-id = 2
-page = "pages/states/guide-err-account.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/states/guide-err-budget.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/states/guide-err-entry.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
-id = 2
-page = "pages/states/guide-err-save-failed.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
 id = 13
 page = "pages/states/guide-state-existing-data.html"
 reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
@@ -1620,19 +1545,9 @@ page = "pages/states/guide-state-renamed.html"
 reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
 
 [[deviation]]
-id = 2
-page = "pages/states/guide-variant-tablet-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
-
-[[deviation]]
 id = 13
 page = "pages/states/guide-variant-tablet-768.html"
 reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
-
-[[deviation]]
-id = 2
-page = "pages/states/guide-variant-tablet-768-dialog.html"
-reason = "Base scrim instead of the board backdrop, see deviation 2."
 
 [[deviation]]
 id = 14

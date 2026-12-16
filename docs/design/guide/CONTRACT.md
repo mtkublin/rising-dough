@@ -16,17 +16,17 @@ Source: canvas board `Ref-contract` (read only). What the screens expect from th
 
 | # | key | page | ring | done when | milestone |
 |---|---|---|---|---|---|
-| 01 | `make_it_yours` | `/settings/preferences` (`/settings/security` first when invited) | theme · change-password | tasks: `password` only if the password is temporary (set by an admin or an invite), done when changed; `theme` saved or kept; `starter` shown, hidden or name saved or kept, absent when the starter is off | Lid locked if a passkey is added |
+| 01 | `make_it_yours` | `/settings?tab=prefs` | theme | tasks: `theme` saved or kept; `starter` name saved or kept, absent when the starter is off (the passkey is an optional hint) | Lid locked if a passkey is added |
 | 02 | `account` | `/accounts` | `new-account` | at least 1 account | Jar on the counter |
 | 03 | `accounts_tour` | `/accounts` | none | next | none |
-| 04 | `categories` | `/settings/categories` | `new-category` | at least 1 category the user created | Own flavour |
-| 05 | `salary` | dialog over `/ledger` | `new-entry` | a repeating income rule in the income-anchor category | On repeat |
-| 06 | `budget` | `/plan/budget` | `budget:<category>` | any budget amount in the current period | Budget set |
+| 04 | `categories` | `/settings?tab=categories` | `new-category` | at least 1 category the user created | Own flavour |
+| 05 | `salary` | dialog over `/ledger` | `new-entry` | at least 1 active recurring income rule (any category); the card only offers to set the period anchor from it (`/guide/anchor`, `/guide/anchor-skip`) | On repeat |
+| 06 | `budget` | `/plan?tab=budget` | `budget:<category>` | any budget amount in the current period | Budget set |
 | 07 | `entry` | `/ledger` | `new-entry` | at least 1 actual entry | First entry |
-| 08 | `planned` | `/ledger/planned` | `new-entry` | at least 1 planned entry | Planned ahead |
-| 09 | `recurring` | `/ledger/recurring` | `new-entry` | at least 1 repeating expense rule | On repeat, if not yet |
-| 10 | `ripple` | `/plan/budget` → `/plan/forecast` | `tab:forecast` | forecast opened, then next | none |
-| 11 | `goal` | `/plan/goals` | `new-goal` | at least 1 goal; optional | Something to rise for · Set aside |
+| 08 | `planned` | `/ledger?view=upcoming` | `new-entry` | at least 1 planned entry | Planned ahead |
+| 09 | `recurring` | `/plan?tab=rules` | `new-entry` | at least 1 repeating expense rule | On repeat, if not yet |
+| 10 | `ripple` | `/plan?tab=budget` → `/plan?tab=forecast` | `tab:forecast` | forecast opened, then next | none |
+| 11 | `goal` | `/plan?tab=goals` | `new-goal` | at least 1 goal; optional | Something to rise for · Set aside |
 | 12 | `today` | `/today` | none | finish | none |
 
 When a step is reached, evaluate its rule first: if already true it arrives done. Re-evaluate after every write the user makes while the guide is in progress.
@@ -46,12 +46,22 @@ When a step is reached, evaluate its rule first: if already true it arrives done
 
 | action | effect |
 |---|---|
-| `POST /guide/start` `{ scope }` | the first open step's page |
+| `POST /guide/start` (form `scope` = `all` or `1` to `6`) | starts the guide; answers with the first open step's page |
 | `POST /guide/next` · `/back` · `/skip` | move or mark the step |
 | `POST /guide/pause` · `/resume` | pause on the card; resume on Today, the shortcuts sheet or Preferences |
 | `POST /guide/stop` | status `dismissed`; work is kept |
 | `POST /guide/finish` | status `finished` |
-| errors | the card keeps its place and shows the standard inline error line |
+| `POST /guide/welcome` (`choice` = `start` or `later`) | the welcome's two buttons |
+| `POST /guide/task` (`step`, `task`) | record-only, used for the theme tick |
+| `POST /guide/reoffer` (`choice` = `take` or `not_now`) | the Today re-offer notice |
+| `POST /guide/anchor` (optional `category_id`) · `/guide/anchor-skip` | step 5: set the period anchor from the salary rule, or leave calendar months |
+| `GET /guide/card` | the card fragment; 204 unless `status = in_progress` |
+
+Every POST carries the CSRF token. A non-HTMX POST answers 303 to the step's page (`start` on a new user goes to `/settings?tab=prefs`); an HTMX POST answers 200 with the card fragment and `HX-Trigger: guide-changed`. Errors: the card keeps its place and shows the standard inline error line.
+
+## Loading
+
+The client loads through `rd/js/lazy.js`; the guide JS is at most 8 kB gzip (ADR-0192).
 
 ## States the card needs
 
@@ -76,4 +86,3 @@ When a step is reached, evaluate its rule first: if already true it arrives done
 - No extra feeds for the guide itself.
 - A step the user cannot perform is `unavailable`, with a reason string.
 
-Note: the tours canvas (`docs/design/specs/guide-tours.md`) drops the step 1 password task; where it differs from the table above the tours spec wins.
