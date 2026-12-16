@@ -27,7 +27,10 @@ const make = (tag, attrs) => {
 };
 const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
-const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)];
+// an overlay tour lights the slots of the open dialog; a page tour the page's own, never a dialog's (#599)
+const overlay = () => document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]') !== null;
+const inScope = (el) => (overlay() ? el.closest('dialog[open]') !== null : el.closest('dialog') === null);
+const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)].filter(inScope);
 
 // the box of the slot's element(s), padded and rounded to whole pixels
 function box(n) {
@@ -50,7 +53,7 @@ function box(n) {
 
 function mark() {
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
-  for (const el of document.querySelectorAll(SLOTS)) {
+  for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
     el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
   }
 }
@@ -68,10 +71,12 @@ function draw() {
   for (const li of numbered) li.tabIndex = 0; // reachable by keyboard; focus rings the slot
   const width = document.documentElement.clientWidth;
   const height = document.documentElement.clientHeight;
+  if (svg && !svg.isConnected) svg = null; // its dialog closed
   if (!svg) {
     svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', focusable: 'false', 'data-testid': 'guide-spotlight' });
-    document.body.append(svg);
   }
+  const host = (overlay() && document.querySelector('dialog[open]')) || document.body;
+  if (svg.parentNode !== host) host.append(svg); // an overlay tour draws inside its dialog: the top layer
   svg.dataset.state = off ? 'off' : 'on';
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   const mask = make('mask', { id: 'guide-spotlight-mask' });
@@ -154,5 +159,7 @@ window.addEventListener('scroll', redraw, { capture: true, passive: true });
 // every card swap (a step, a pause that empties the card) lands inside #guide-root; the svg lives in body, so no loop
 const root = document.getElementById('guide-root');
 if (root) new MutationObserver(sync).observe(root, { childList: true, subtree: true });
+// an overlay tour's card lives in its dialog, outside the root: a swap there redraws too
+document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
 sync();

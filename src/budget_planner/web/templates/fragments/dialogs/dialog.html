@@ -32,7 +32,7 @@
      form_id (standard, optional): id of the <form> itself (e.g. a self-targeting hx-target); empty adds no attribute.
      field_count / field_errors: the context invalid_dialog_response passes; field_errors rows with no per-field element render as a dialog-level error line (Q18, no summary box).
    The caller block is the body (standard) or the explanatory text (confirm, blocked). No arithmetic. #}
-{% macro dialog(dialog_id, title, variant="standard", size="", action="", hx_post="", hx_target="#modal-root", hx_swap="innerHTML", hero=none, actions=[], describedby="", field_count=0, field_errors=(), form_id="") %}
+{% macro dialog(dialog_id, title, variant="standard", size="", action="", hx_post="", hx_target="#modal-root", hx_swap="innerHTML", hero=none, actions=[], describedby="", field_count=0, field_errors=(), form_id="", tour="", hero_pin="") %}
   {% if variant == "standard" %}
     <dialog class="rd-dialog{% if size %} rd-dialog--{{ size }}{% endif %}"
             id="{{ dialog_id }}"
@@ -48,10 +48,19 @@
         <header class="rd-dialog__band{% if not hero %} rd-dialog__band--slim{% endif %}">
           <div class="rd-dialog__band-head">
             <h2 class="rd-dialog__title" id="{{ dialog_id }}-title">{{ title }}</h2>
+            {% if tour %}
+              <a class="rd-btn rd-btn--sm rd-btn--on-bake"
+                 href="/guide/tour?overlay={{ tour }}"
+                 hx-get="/guide/tour?overlay={{ tour }}"
+                 hx-target="#guide-root"
+                 hx-swap="innerHTML"
+                 data-guide-overlay-tour>tour</a>
+            {% endif %}
             {{ _close() }}
           </div>
           {% if hero %}
-            <div class="rd-dialog__hero">
+            <div class="rd-dialog__hero"
+                 {% if hero_pin %} data-guide-pin="{{ hero_pin }}"{% endif %}>
               <div class="rd-dialog__hero-row">
                 {% if hero.sign|default(none) %}<span class="rd-dialog__sign"
       aria-hidden="true">{{ hero.sign }}</span>{% endif %}

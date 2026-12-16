@@ -8,7 +8,7 @@
 {% from "fragments/dialogs/dialog.html" import dialog %}
 {% from "fragments/fields/field.html" import text_field, select_field %}
 {% from "fragments/fields/field-error.html" import field_error, formula_error_slot %}
-{% call dialog("new-entry-dialog", "new entry", action=action, hx_post=action, describedby="", hero=hero, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save ]"}], field_count=field_count|default(0), field_errors=field_errors|default(())) %}
+{% call dialog("new-entry-dialog", "new entry", action=action, hx_post=action, describedby="", hero=hero, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save ]"}], field_count=field_count|default(0), field_errors=field_errors|default(()), tour="new-entry", hero_pin="3") %}
   <nav class="rd-tabs rd-tabs--fill"
        aria-label="Entry type"
        data-guide-pin="1">

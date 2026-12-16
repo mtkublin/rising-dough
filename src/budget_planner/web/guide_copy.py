@@ -253,6 +253,8 @@ MENU_TAKE_AGAIN: Final = "take the guide again"
 PAGE_TOUR_LINE: Final = "this page"
 PAGE_TOUR_BODY: Final = "What's on this page."
 LABEL_DONE: Final = "done"
+LABEL_GOT_IT: Final = "got it"
+OVERLAY_STEP_PREFIX: Final = "overlay_"
 PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 
 
@@ -540,6 +542,7 @@ OVERLAY_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
                     "Close matches by date and amount come first. Linking marks this month "
                     "paid; nothing is counted twice.",
                 ),
+                PinCopy(3, "promote", "Promote instead", "if it isn't in the ledger yet."),
             ),
         ),
         "new-entry": PageTourCopy(
@@ -558,6 +561,12 @@ OVERLAY_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
                     "direction",
                     "Direction.",
                     "The category sets it: expense, income, or a transfer between your accounts.",
+                ),
+                PinCopy(
+                    3,
+                    "amount",
+                    "The amount.",
+                    "Type it plain; the sign follows the direction. Press N anywhere to open this.",
                 ),
             ),
         ),
@@ -591,7 +600,6 @@ OVERLAY_TOP_LINES: Final[Mapping[str, str]] = MappingProxyType(
         "feedback": "send feedback",
     }
 )
-OVERLAY_DONE_FALLBACK: Final = "/today"  # the `done` link when the tour names no valid page
 
 # Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
 CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(

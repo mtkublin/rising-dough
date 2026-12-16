@@ -30,6 +30,18 @@ function clearRing() {
   }
 }
 
+// An overlay tour card moves into the open dialog (a modal makes everything outside it inert) and is a
+// manual popover: the top layer puts it above the dialog's own content. It goes with the dialog.
+function showOverlayCard() {
+  const wrap = card();
+  const aside = wrap?.querySelector('.rd-guide-card[popover]');
+  const dialog = document.querySelector('dialog[open]');
+  if (!aside || !dialog) return;
+  for (const old of dialog.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
+  if (wrap.parentNode !== dialog) dialog.append(wrap);
+  if (!aside.matches(':popover-open')) aside.showPopover();
+}
+
 function drawRing() {
   clearRing();
   const key = card()?.dataset.guideRing;
@@ -67,6 +79,7 @@ function syncDialog() {
     document.body.dataset.guideDialog = 'open';
   } else {
     delete document.body.dataset.guideDialog;
+    for (const gone of document.querySelectorAll('dialog [data-guide-card]')) gone.remove(); // an overlay tour ends with its dialog
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
@@ -132,6 +145,7 @@ function measure() {
 document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
     drawRing();
+    showOverlayCard();
   }
   measure();
 });

@@ -68,18 +68,13 @@ def build_tour_card(
 
 
 def build_overlay_tour_card(
-    conn: sqlite3.Connection, user_id: int, overlay: str, page: str
+    conn: sqlite3.Connection, user_id: int, overlay: str
 ) -> GuideCard | None:
     """The tour card of an overlay (#599); reads only, writes no guide state.
 
-    `page` is the page the overlay sits on (a same-site relative path, else Today): the card's
-    `done` link returns to it. The starter drawer is not offered while the starter is hidden.
+    The starter drawer is not offered while the starter is hidden.
     """
-    parsed = urlparse(page)
-    same_site = page.startswith("/") and not page.startswith("//")
-    if not same_site or parsed.scheme or parsed.netloc:
-        page = copy.OVERLAY_DONE_FALLBACK
-    return overlay_tour_card(overlay, _starter(conn, user_id), page)
+    return overlay_tour_card(overlay, _starter(conn, user_id))
 
 
 def page_menu(request: Request) -> GuideMenu | None:

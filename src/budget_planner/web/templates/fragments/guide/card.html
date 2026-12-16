@@ -8,6 +8,7 @@
      data-guide-ring="{{ card.ring or '' }}"
      data-variant="{{ card.variant }}">
   <aside class="rd-guide-card"
+         {% if card.is_overlay %}popover="manual"{% endif %}
          data-guide-step="{{ card.step }}"
          aria-label="Guide"
          aria-live="polite">

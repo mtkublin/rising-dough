@@ -44,11 +44,13 @@ PAID_BY_LINES = [
     "1 Find it. Search the entries you already logged.",
     "2 Pick one. Close matches by date and amount come first. Linking marks this month "
     "paid; nothing is counted twice.",
+    "3 Promote instead if it isn't in the ledger yet.",
 ]
 NEW_ENTRY_LINES = [
     "1 Kind. Happened is money that moved. Planned is a one-off still to come. "
     "Repeats is a rule, like rent.",
     "2 Direction. The category sets it: expense, income, or a transfer between your accounts.",
+    "3 The amount. Type it plain; the sign follows the direction. Press N anywhere to open this.",
 ]
 FEEDBACK_LINES = [
     "1 Type. A bug, or a feature you'd like.",
@@ -108,8 +110,8 @@ def planned(db: sqlite3.Connection, _migrated: Settings) -> int:
 def test_the_registry_lists_the_four_overlays() -> None:
     assert [(t.tour_id, t.kind, len(t.pins), t.needs_starter) for t in guide.GUIDE_OVERLAYS] == [
         ("starter-drawer", "overlay", 4, True),
-        ("paid-by", "overlay", 2, False),
-        ("new-entry", "overlay", 2, False),
+        ("paid-by", "overlay", 3, False),
+        ("new-entry", "overlay", 3, False),
         ("feedback", "overlay", 3, False),
     ]
 
@@ -147,40 +149,73 @@ def test_overlay_card_has_the_exact_lines_and_writes_nothing(
     lines: list[str],
 ) -> None:
     before = _snapshot(db)
-    resp = client.get(
-        "/guide/tour",
-        params={"overlay": overlay, "page": "/ledger?view=upcoming"},
-        headers={"HX-Request": "true"},
-    )
+    resp = client.get("/guide/tour", params={"overlay": overlay}, headers={"HX-Request": "true"})
     assert resp.status_code == 200
     assert _html.exists(resp.text, CARD)
     assert f'data-guide-step="{step}"' in resp.text
+    assert 'popover="manual"' in resp.text  # the top layer: above the dialog on every viewport
     assert title in _html.all_text(resp.text, CARD)
     assert top in _html.all_text(resp.text, CARD)
     assert _lines(resp.text) == lines
     soup = BeautifulSoup(resp.text, "html.parser")
-    done = soup.select_one("#guide-card .rd-guide-card__actions a")
-    assert done is not None
-    assert (done.get_text(strip=True), done["href"]) == ("done", "/ledger?view=upcoming")
+    got_it = soup.select_one("#guide-card form[hx-post]")
+    assert got_it is not None
+    assert (got_it["hx-post"], got_it.get_text(strip=True)) == (
+        f"/guide/tour/seen?overlay={overlay}",
+        "got it",
+    )
     assert _snapshot(db) == before
     assert db.execute("SELECT count(*) FROM guide_tours_seen").fetchone()[0] == 0  # nobody's row
 
 
-@covers("GET /guide/tour")
-def test_the_done_link_stays_on_this_site(client: TestClient) -> None:
-    for page in ("", "https://evil.example/x", "//evil.example/x"):
-        resp = client.get("/guide/tour", params={"overlay": "paid-by", "page": page})
-        soup = BeautifulSoup(resp.text, "html.parser")
-        done = soup.select_one("#guide-card .rd-guide-card__actions a")
-        assert done is not None
-        assert done["href"] == "/today"
+@covers("POST /guide/tour/seen")
+def test_got_it_records_the_tour_for_this_user_only(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute(
+        "INSERT INTO users (id, name, email, password_hash) VALUES (2, 'o', 'o@example.test', 'x')"
+    )
+    db.commit()
+    url = "/guide/tour/seen?overlay=paid-by"
+    resp = client.post(url, headers={"HX-Request": "true"})
+    assert resp.status_code == 200
+    assert resp.text == ""  # the card closes
+    rows = db.execute("SELECT user_id, tour_id FROM guide_tours_seen").fetchall()
+    assert [tuple(r) for r in rows] == [(USER_ID, "paid-by")]
+    audit_sql = "SELECT user_id, entity_type, operation FROM audit_log WHERE entity_type = ?"
+    audit = db.execute(audit_sql, ("guide_tour_seen",)).fetchall()
+    assert [tuple(r) for r in audit] == [(USER_ID, "guide_tour_seen", "create")]
+    assert client.post(url, headers={"HX-Request": "true"}).status_code == 200  # a repeat
+    assert db.execute("SELECT count(*) FROM guide_tours_seen").fetchone()[0] == 1
+    assert len(db.execute(audit_sql, ("guide_tour_seen",)).fetchall()) == 1
+    other = db.execute("SELECT count(*) FROM guide_tours_seen WHERE user_id = 2").fetchone()
+    assert other[0] == 0
+
+
+@covers("POST /guide/tour/seen")
+def test_got_it_on_an_unknown_overlay_is_404(client: TestClient, db: sqlite3.Connection) -> None:
+    assert client.post("/guide/tour/seen?overlay=nope").status_code == 404
+    assert db.execute("SELECT count(*) FROM guide_tours_seen").fetchone()[0] == 0
 
 
 @covers("GET /guide/tour")
 def test_unknown_overlay_is_404(client: TestClient) -> None:
-    assert (
-        client.get("/guide/tour", params={"overlay": "nope", "page": "/today"}).status_code == 404
-    )
+    assert client.get("/guide/tour", params={"overlay": "nope"}).status_code == 404
+
+
+@covers("GET /starter")
+def test_every_overlay_carries_its_tour_entry(client: TestClient, planned: int) -> None:
+    drawer = client.get("/starter", headers={"HX-Request": "true"}).text
+    new_entry = client.get("/add", params={"when": "happened"}, headers={"HX-Request": "true"}).text
+    feedback = client.get("/today").text
+    for body, overlay in (
+        (drawer, "starter-drawer"),
+        (new_entry, "new-entry"),
+        (feedback, "feedback"),
+    ):
+        soup = BeautifulSoup(body, "html.parser")
+        links = [a["hx-get"] for a in soup.select("a[data-guide-overlay-tour]")]
+        assert f"/guide/tour?overlay={overlay}" in links
 
 
 @covers("GET /guide/tour")
@@ -221,13 +256,16 @@ def test_paid_by_dialog_slots(client: TestClient, planned: int, _migrated: Setti
         headers={"HX-Request": "true"},
     )
     assert resp.status_code == 200
-    assert _pins(resp.text, "#paid-by-dialog") == {"2": "div"}  # nothing logged: nothing to find
+    assert _pins(resp.text, "#paid-by-dialog") == {
+        "2": "div",
+        "3": "a",
+    }  # nothing logged: no search, promote offered
     found = client.get(
         "/ledger/upcoming/paid-by",
         params={"planned_id": planned, "occurrence_date": day, "q": "gas"},
         headers={"HX-Request": "true"},
     )
-    assert _pins(found.text, "#paid-by-dialog") == {"1": "div", "2": "div"}
+    assert _pins(found.text, "#paid-by-dialog") == {"1": "div", "2": "div", "3": "a"}
 
 
 @covers("GET /add")
@@ -237,7 +275,7 @@ def test_new_entry_dialog_slots(client: TestClient, planned: int) -> None:
         body = client.get(
             "/add", params={"when": when, "dialog": "1"}, headers={"HX-Request": "true"}
         ).text
-        assert _pins(body, "#new-entry-dialog") == {"1": "nav", "2": "div"}
+        assert _pins(body, "#new-entry-dialog") == {"1": "nav", "2": "div", "3": "div"}
 
 
 @covers("GET /today")

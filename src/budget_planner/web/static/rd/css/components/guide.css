@@ -33,6 +33,18 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   inset-inline: var(--space-6) auto;
 }
 
+/* An overlay tour card rides in the top layer (popover) above the dialog it explains: a clean
+   fixed box in the corner, never collapsed into the pill (#599). */
+.rd-guide-card[popover] {
+  margin: 0;
+  inset-block-start: auto;
+  inset-inline-start: auto;
+  overflow: visible;
+}
+
+/* the "tour" entry inside an overlay: right-aligned before the close button */
+[data-guide-overlay-tour] { margin-inline-start: auto; }
+
 .rd-guide-card--wide { --guide-card-w: var(--size-dialog-sm); }
 
 .rd-guide-card--static {
@@ -334,12 +346,14 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 }
 
 @media (width < 75rem) {
-  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) { display: none; }
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static, [popover]) { display: none; }
 
   [data-guide-dialog="open"] .rd-guide-pill--fixed {
     display: inline-flex;
     inset-block: var(--space-6) auto;
   }
+
+  .rd-guide-card[popover] ~ .rd-guide-pill--fixed { display: none; }
 }
 
 /* Phone: the card is a bottom sheet above the tab bar. */
@@ -362,6 +376,8 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   }
 
   .rd-guide-card--static { inset: auto; }
+
+  .rd-guide-card[popover] { inset-inline-start: var(--space-2); }
 
   .rd-guide-card__title {
     font-size: var(--font-size-brand-sm);

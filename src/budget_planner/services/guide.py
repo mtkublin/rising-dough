@@ -255,6 +255,16 @@ def dismiss_reoffer(conn: sqlite3.Connection, user_id: int) -> None:
         )
 
 
+def tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> bool:
+    """Whether the user has finished this tour with `got it` (an overlay's first open, #599)."""
+    return guide_repo.get_tour_seen(conn, user_id, tour_id) is not None
+
+
+def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> None:
+    """`got it` on a tour: remember it for this user; marking it again changes nothing."""
+    guide_repo.mark_tour_seen(conn, user_id, tour_id)
+
+
 def record_task(conn: sqlite3.Connection, user_id: int, step: str, task: str) -> None:
     """Tick a sub-task of `step`; ticking it again changes nothing."""
     if step not in guide.STEP_KEYS:

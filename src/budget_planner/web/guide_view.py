@@ -78,6 +78,11 @@ class GuideCard:
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
 
     @property
+    def is_overlay(self) -> bool:
+        """An overlay tour card: it rides in the top layer, above the dialog it explains (#599)."""
+        return self.step.startswith(copy.OVERLAY_STEP_PREFIX)
+
+    @property
     def dialog_line(self) -> str:
         """The step's line while its dialog is open; empty when the step has none."""
         text = copy.STEP_COPY.get(self.step)
@@ -382,10 +387,10 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
     )
 
 
-def overlay_tour_card(overlay: str, starter: GuideStarter, url: str) -> GuideCard | None:
+def overlay_tour_card(overlay: str, starter: GuideStarter) -> GuideCard | None:
     """The tour card of an overlay (#599); `None` if unknown, or the starter's while it is hidden.
 
-    `url` is the page the overlay sits on: the `done` link returns to it.
+    `got it` posts to `/guide/tour/seen`: the tour is remembered for this user and the card closes.
     """
     tour = copy.OVERLAY_TOURS.get(overlay)
     entry = next((t for t in guide.GUIDE_OVERLAYS if t.tour_id == overlay), None)
@@ -399,7 +404,7 @@ def overlay_tour_card(overlay: str, starter: GuideStarter, url: str) -> GuideCar
         "",
         (),
         _pins(tour.pins, starter),
-        (CardAction(copy.LABEL_DONE, "link", url, True),),
+        (CardAction(copy.LABEL_GOT_IT, "post", f"{GUIDE_URL}/tour/seen?overlay={overlay}"),),
         None,
         None,
         pausable=False,

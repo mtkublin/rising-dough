@@ -16,6 +16,7 @@ from fastapi.responses import Response
 
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.web import guide_copy as copy
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.guide_flow import CARD_TEMPLATE, action_response, card_response
 from budget_planner.web.guide_page import build_overlay_tour_card, build_tour_card
@@ -52,12 +53,27 @@ def page_tour(
     """
     user = getattr(request.state, "user", None)
     if overlay:
-        card = build_overlay_tour_card(conn, user_id, overlay, page)
+        card = build_overlay_tour_card(conn, user_id, overlay)
     else:
         card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
     return render(request, CARD_TEMPLATE, card=card)
+
+
+@router.post("/guide/tour/seen")
+def tour_seen(
+    request: Request,
+    overlay: str = "",
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`got it` on an overlay tour: remember it for this user (#599); the card closes."""
+    if overlay not in copy.OVERLAY_TOURS:
+        return Response(status_code=HTTPStatus.NOT_FOUND)
+    guide_svc.mark_tour_seen(conn, user_id, overlay)
+    return action_response(request, conn, user_id)
 
 
 @router.post("/guide/start")

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from budget_planner import clock
-from budget_planner.repositories._shared import mutate, parse_dt
+from budget_planner.repositories._shared import mutate, parse_dt, parse_dt_required
 
 _STATE_COLS = (
     "user_id, status, current_step, scope, version, welcome_seen_at, "
@@ -176,5 +176,50 @@ def save_step(
         operation="create" if prev is None else "update",
         prev=prev,
         action=_write_step,
+        user_id=user_id,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class TourSeenRow:
+    id: int
+    user_id: int
+    tour_id: str
+    seen_at: datetime
+
+
+def get_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> TourSeenRow | None:
+    row = conn.execute(
+        "SELECT id, user_id, tour_id, seen_at FROM guide_tours_seen "
+        "WHERE user_id = ? AND tour_id = ?",
+        (user_id, tour_id),
+    ).fetchone()
+    if row is None:
+        return None
+    return TourSeenRow(row["id"], row["user_id"], row["tour_id"], parse_dt_required(row["seen_at"]))
+
+
+def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> TourSeenRow:
+    """Record the caller's tour as seen and audit it; a tour already seen changes nothing."""
+    prev = get_tour_seen(conn, user_id, tour_id)
+    if prev is not None:
+        return prev
+
+    def _write_seen(c: sqlite3.Connection) -> tuple[int, TourSeenRow]:
+        c.execute(
+            "INSERT INTO guide_tours_seen (user_id, tour_id, seen_at) VALUES (?, ?, ?)",
+            (user_id, tour_id, clock.utc_now_iso()),
+        )
+        saved = get_tour_seen(c, user_id, tour_id)
+        if saved is None:
+            raise LookupError(f"guide_tours_seen {tour_id} vanished mid-mutation")
+        return saved.id, saved
+
+    return mutate(
+        conn,
+        entity_type="guide_tour_seen",
+        operation="create",
+        prev=None,
+        action=_write_seen,
         user_id=user_id,
     )

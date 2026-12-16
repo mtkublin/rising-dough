@@ -210,3 +210,21 @@ def _case_running_step_done(conn: sqlite3.Connection, world: World) -> None:
     guide.pause(conn, OWNER_ID, _NOW)
     assert guide.running_step_done(conn, OWNER_ID) is None  # no card, no hold-back
     _other_untouched(conn)
+
+
+@covers("guide.mark_tour_seen")
+def _case_mark_tour_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.mark_tour_seen(conn, OWNER_ID, "paid-by")
+    guide.mark_tour_seen(conn, OWNER_ID, "paid-by")  # a repeat changes nothing
+    rows = conn.execute("SELECT user_id, tour_id FROM guide_tours_seen").fetchall()
+    assert [tuple(r) for r in rows] == [(OWNER_ID, "paid-by")]
+    assert guide_repo.get_tour_seen(conn, OTHER_ID, "paid-by") is None
+
+
+@covers("guide.tour_seen")
+def _case_tour_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.mark_tour_seen(conn, OTHER_ID, "feedback")
+    assert guide.tour_seen(conn, OTHER_ID, "feedback") is True
+    assert guide.tour_seen(conn, OWNER_ID, "feedback") is False

@@ -108,8 +108,8 @@ GUIDE_OVERLAYS: Final[tuple[Tour, ...]] = (
         ),
         needs_starter=True,
     ),
-    Tour("paid-by", "overlay", (Pin("1", "find"), Pin("2", "pick"))),
-    Tour("new-entry", "overlay", (Pin("1", "kind"), Pin("2", "direction"))),
+    Tour("paid-by", "overlay", (Pin("1", "find"), Pin("2", "pick"), Pin("3", "promote"))),
+    Tour("new-entry", "overlay", (Pin("1", "kind"), Pin("2", "direction"), Pin("3", "amount"))),
     Tour("feedback", "overlay", (Pin("1", "type"), Pin("2", "where"), Pin("3", "attach"))),
 )
 

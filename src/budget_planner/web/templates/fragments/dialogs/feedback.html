@@ -10,6 +10,12 @@
   <header class="rd-dialog__band rd-dialog__band--slim">
     <div class="rd-dialog__band-head">
       <h2 class="rd-dialog__title" id="fb-h">send feedback</h2>
+      <a class="rd-btn rd-btn--sm rd-btn--on-bake"
+         href="/guide/tour?overlay=feedback"
+         hx-get="/guide/tour?overlay=feedback"
+         hx-target="#guide-root"
+         hx-swap="innerHTML"
+         data-guide-overlay-tour>tour</a>
       <button type="button"
               class="rd-dialog__close"
               aria-label="Close"
