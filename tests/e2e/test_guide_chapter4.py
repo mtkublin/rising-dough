@@ -77,7 +77,8 @@ def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
     ]
     expect(to_playwright(page, ACTUAL_TAB)).to_have_attribute("data-guide-pin", "1")
     # slot 2 is the row title span (not the select or description cells, which also hold the text)
-    title = page.locator("#txn-table span.rd-row__title", has_text="Biedronka")
+    row_loc = to_playwright(page, ledger.row(db_probe.txn_id(db_path, "Biedronka")))
+    title = row_loc.get_by_text("Biedronka", exact=True)
     expect(title).to_have_count(1)
     expect(title).to_have_attribute("data-guide-pin", "2")
     expect(to_playwright(page, ACTUAL_TAB)).to_have_attribute("data-guide-pin-on", "")
