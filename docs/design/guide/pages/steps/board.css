@@ -298,3 +298,18 @@
 .b-root input::placeholder { color: revert; }
 .b-root button.b-btn--primary { font-size: 14px; font-weight: 500; }
 .b-root button.b-btn--sm.b-btn--primary { font-size: 13px; }
+
+/* the base canvas draws the step card's edge with its --rule-strong (the goals-starter's --goal-rule-strong) */
+.b-root--dlg .g-card, .b-root--dlg .g-pill { border-color: var(--goal-rule-strong); }
+
+/* Meet Levi rollout dialog (the centred "something new in the jar" dialog) */
+.ml.b-overlay { align-items: flex-start; padding: 20px; overflow-y: auto; }
+.ml .b-dialog { margin: auto; width: 520px; }
+.ml .b-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 36px 24px; }
+.ml .b-dialog__title { font-size: 14px; font-weight: 500; }
+.ml .b-dialog__body--center { align-items: center; text-align: center; }
+.ml .b-dialog__actions--center { justify-content: center; }
+.ml .b-btn--ghost { border-color: transparent; }
+.ml .b-title--lg { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+.ml .b-welcome__copy { max-width: 380px; }
+.ml .b-list { list-style: none; padding: 0; }
