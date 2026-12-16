@@ -1,10 +1,11 @@
 9d25195e939dc651a169001c206c4ebaf828d444f870f017d2978e66fa6c4429  ./CONTRACT.md
 46c560140416aa80bd1f98698ddaef17374952ebeb33c5ee2313385b1ddd3fc9  ./COPY-DECK.md
 a51427b93335337aa629d7143a78f96566d819531481e073d8d616c2a9573eee  ./MOTION-SPEC.md
-8b6227d7d504163120d5b924cb924b4e06c689dd6e3365d6b7f63bcb9b155cc7  ./README.md
+f5667566d436910571683edd993012554e2181f55d80dc6fbd701212ff36b119  ./README.md
 5c71143cf688c1b48d6ae17a907083f4a9d62fa926aa09ac788dfb54bf94e859  ./components.html
 e3ae2983a945cb7574c0f8ce1e77b326c8b5bbcf58e3da471b1149d02afc048d  ./handoff.toml
 099ff564cfa9d7c3ef089865e81a08d87e1ed155623cbc20a8251d3de0b5c5ca  ./index.html
+cb52d7c1c9fcd085ade77a26aee1445ffb2dfb9f915e03af46a14f30b377ac9f  ./pages/entry/entry.js
 55a5971815489064a9b230186e4d5c6d0737f6c70af8998d43e1dad8f362d14a  ./pages/entry/guide-meet-levi-rollout.html
 a3666c917bea8ba5a2bd13c8210c84fabac7b32bac10b92a4095beb2571a605e  ./pages/entry/guide-meet-levi.html
 8ebc66b12798b1f8f61443b2db91543f821a1373185c0173d88e10baba3a7b8a  ./pages/entry/guide-welcome-flow.html
@@ -13,7 +14,7 @@ f03f335bbbe66a91a09cbbff796e84c9eb51093fdf0218e4458e9eae3aed176a  ./pages/entry/
 1dd905264b948bb1eef7989fd2dbc281df2d2f81659e9baef7f8a4514fb84f98  ./pages/entry/help-guide-entry.html
 c996ba09def88ab6743adbfb4280dc98f518e2c7c311e937363d648a36db9c09  ./pages/entry/help-menu-guide--menu.html
 99eb656fca263ce0f231d4114168d20a98d1e77ef6fe346ef0494c1ac69269dc  ./pages/entry/help-menu-guide.html
-b89f1f23c7bb72876ed70ebaed59977a599753840990c0a1ec9946ed69fe9810  ./pages/entry/settings-preferences-guide.html
+b783fcb7b52e413b6a5d20a8664d63dc3815ee34e8e3b1cc692e7693f5c3480f  ./pages/entry/settings-preferences-guide.html
 a20383aac7998105748f355ebb54c0a7d3b651fbaea4485839114ee994563d03  ./pages/entry/today-guide-later.html
 17bf629622b7b4c8554facccce9b16e86af8abae1c7bfc9847789813a8c4c7f3  ./pages/entry/today-guide-paused.html
 968b2cdce8355bfd3546c8e52a2cf5272f5f27f80e533f29bd4947dce916dadb  ./pages/entry/today-reoffer.html
@@ -72,7 +73,7 @@ ae5af15d4d8e21813a87dca75141e3980d8280ce4c62a2350b4d562f1de389d1  ./pages/steps/
 5f069b4773b6a3ff952707c751281b7606dcfcb09923bfb6b88e3d5f894146b7  ./pages/steps/12-finish.html
 0195322937140d3876180377c2937fba3d3df2312456ec6f48f2d2e57e3548dd  ./pages/steps/12-today--tour.html
 ea0b35eb0e5d969030f6fbe6c9e5a0d749ab40982164061b934aa79f8e45531f  ./pages/steps/board.css
-fb69c74f0f08359d600ca9478869c2f86abf527d9b91a5b7da9a6b308c2ce3f0  ./pages/steps/board.js
+95624779813ed419f687c5238424a04cb2436612924c953f9b4cc71a58e5bd0f  ./pages/steps/board.js
 f920f1efb60406811bd6be4f76637dd305fab8f567897583081edf76061c661a  ./pages/tours/accounts.html
 9cbf2e63bec1b130344d5c377edaf713d20022df1ca2bb045445188bc266cc9e  ./pages/tours/feedback-dialog.html
 d2cae6201c0b72edf6dd5352119985f7d6d214e8f6f4043c1198082029392046  ./pages/tours/goal-detail.html

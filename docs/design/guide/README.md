@@ -160,7 +160,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 
 - **Board chrome**: `help-guide-entry`, `guide-welcome`, `guide-welcome-plain`, `guide-meet-levi`, `guide-welcome-flow`, `today-guide-later`, `today-guide-paused`, `settings-preferences-guide` and `components.html` draw the page as their boards do (`b-*` from `pages/steps/board.css`, `.ml` rules for the Meet Levi dialog, `.wf` rules for the flow board, `.gd` for the board document layout), replacing the base chrome that shifted the phone boards and the Today empty slot. The card border is the canvas's `--rule-strong` (`b-tour` on the page root).
 - **Real Levi art on `components.html`**: the shipped goals-starter badge art in the fed lines, the pill and the notice.
-- **Wiring**: close, `later`, `hide it`, `say hi`, `start the guide`, `resume`, the flow nodes and the shortcuts sheet rows lead to the pages the canvas leads to; the theme options apply the theme without the base script's start-up pass (`board.js`), so the pressed option stays as the board draws it until a choice is made.
+- **Wiring**: close, `later`, `hide it`, `say hi`, `start the guide`, `resume`, the flow nodes and the shortcuts sheet rows lead to the pages the canvas leads to; the theme options apply the theme without the base script's start-up pass (`pages/entry/entry.js`), so the pressed option stays as the board draws it until a choice is made.
 - **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, and `Ref-components` matches its board height (1950 px).
 
 ## Deviations
