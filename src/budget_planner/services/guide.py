@@ -172,6 +172,16 @@ def start(
         return _persist(conn, user_id, after, now, started=True)
 
 
+def start_over(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
+    """Begin the whole guide again: skipped steps go back to `todo`, a done step stays only
+    while its rule is still true in the user's data (tour and explicit steps have no rule).
+    """
+    with db_transaction(conn):
+        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        after = guide.start(None, derived, guide.GUIDE_VERSION)
+        return _persist(conn, user_id, after, now, started=True)
+
+
 def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
     """Mark every step whose rule is now true as done (with `done_at` = `now`); never un-ticks.
 

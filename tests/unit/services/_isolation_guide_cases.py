@@ -165,6 +165,16 @@ def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
     _other_untouched(conn)
 
 
+@covers("guide.start_over")
+def _case_start_over(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    state = guide.start_over(conn, OWNER_ID, _NOW)
+    # only the owner's data-true rules stay done; the tour-less steps reset
+    assert state.steps == tuple((k, "done") for k in _DERIVED)
+    _other_untouched(conn)
+
+
 @covers("guide.progress")
 def _case_progress(conn: sqlite3.Connection, world: World) -> None:
     del world

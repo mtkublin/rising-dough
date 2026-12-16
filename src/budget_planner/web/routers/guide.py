@@ -43,7 +43,10 @@ def start(
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    state = guide_svc.start(conn, user_id, clock.utc_now(), scope=scope)
+    now = clock.utc_now()
+    if scope == "all":  # the whole guide again is "start over" (UG, settings preferences)
+        return action_response(request, conn, user_id, guide_svc.start_over(conn, user_id, now))
+    state = guide_svc.start(conn, user_id, now, scope=scope)
     return action_response(request, conn, user_id, state)
 
 

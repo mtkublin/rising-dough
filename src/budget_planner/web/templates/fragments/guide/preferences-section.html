@@ -12,15 +12,19 @@
       A walk through the app with your own data, about ten minutes. Take all of it, or one chapter.
     </p>
     {% for chapter in guide.chapters %}
-      <div class="rd-setting-line" data-guide-chapter="{{ chapter.number }}">
-        <span>{{ chapter.number }} · {{ chapter.name }}</span>
-        <span class="rd-caption">{{ chapter.done }} of {{ chapter.total }}{% if chapter.complete %} done{% endif %}</span>
+      <div class="rd-guide-chapter{% if chapter.complete %} rd-guide-chapter--done{% endif %}"
+           data-guide-chapter="{{ chapter.number }}">
+        <span class="rd-guide-chapter__mark">{% if chapter.complete %}✓{% else %}{{ chapter.number }}{% endif %}</span>
+        <span>{{ chapter.name }}</span>
+        <span class="rd-caption rd-guide-chapter__count">{{ chapter.done }} of {{ chapter.total }}{% if chapter.complete %} done{% endif %}</span>
         <form method="post" action="/guide/start">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="scope" value="{{ chapter.number }}">
-          <button class="rd-btn rd-btn--quiet rd-btn--sm" type="submit">
-            {% if chapter.complete %}again{% else %}take{% endif %}
-          </button>
+          {% if chapter.complete %}
+            <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">again</button>
+          {% else %}
+            <button class="rd-btn rd-btn--quiet rd-btn--sm" type="submit">take</button>
+          {% endif %}
         </form>
       </div>
     {% endfor %}
@@ -28,7 +32,7 @@
       <form method="post" action="/guide/start">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="scope" value="all">
-        <button class="rd-btn rd-btn--quiet rd-btn--sm" type="submit">start over</button>
+        <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">start over</button>
       </form>
       {% if guide.resume_step %}
         <form method="post" action="/guide/resume">
