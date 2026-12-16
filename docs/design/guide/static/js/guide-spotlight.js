@@ -39,7 +39,8 @@
     const top = Math.min(...rects.map((r) => r.top));
     const right = Math.max(...rects.map((r) => r.right));
     const bottom = Math.max(...rects.map((r) => r.bottom));
-    return { x: left - base.left - PAD, y: top - base.top - PAD, w: right - left + 2 * PAD, h: bottom - top + 2 * PAD - trim };
+    /* whole pixels, so the 1 px hole outline is crisp on a fractional layout */
+    return { x: Math.round(left - base.left - PAD), y: Math.round(top - base.top - PAD), w: Math.round(right - left + 2 * PAD), h: Math.round(bottom - top + 2 * PAD - trim) };
   };
 
   const draw = () => {
