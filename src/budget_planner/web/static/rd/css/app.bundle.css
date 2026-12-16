@@ -3917,7 +3917,10 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
 
   /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) and, at the top
      of its scroller (a dialog, the starter drawer), keeps its badge and spotlight hole in view */
-  scroll-margin-block: calc(var(--space-6) + var(--space-3)) calc(var(--guide-card-reserve) + var(--space-6) * 2);
+
+  /* start margin as scroll-margin-top, not the scroll-margin-block shorthand: WebKit drops a logical shorthand holding var() (#599) */
+  scroll-margin-top: calc(var(--space-6) + var(--space-3));
+  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 /* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
