@@ -1,0 +1,275 @@
+"""Guide steps 10 to 12: the ripple tour, the goal step and the Today finish (#348, ADR-0192)."""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from budget_planner.config import Settings
+from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.repositories import goals as goals_repo
+from budget_planner.services import preferences as preferences_svc
+from tests.contract.conftest import covers
+from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
+
+HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=budget"}
+HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
+HX_GOALS = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=goals"}
+HX_TODAY = {"HX-Request": "true", "HX-Current-URL": "https://testserver/today"}
+GOAL_CANCELLED = (
+    "No goal yet. The dialog's closed, nothing was saved. Press + new goal when you're ready."
+)
+SPENT_LINE = "1 Spent. █ is money that has left; it fills a category's bar as you log."
+COMMITTED_LINE = (
+    "2 Committed. Planned and repeating payments aren't spent yet, but they're promised: ▒."
+)
+LEFT_LINE = "3 Left. The ░ cells. Today divides this by the days left."
+FORECAST_LINES = [
+    "1 The projection assumes planned and repeating payments happen and every budget is "
+    "spent in full.",
+    "2 Each tooth is a month: spending pulls the line down, income lifts it.",
+]
+GOALS_LINE = "Goals. Your top three and how far each is."
+UPCOMING_LINE = "Upcoming. Planned and repeating payments for the next 30 days."
+TODAY_LINES = [
+    "1 Per day. What's left in the budget, split over the days to payday. Check it before "
+    "you spend.",
+    "2 The period bar. The whole month at a glance.",
+    "3 Can I afford it? Type an amount; it checks the budget and money set aside for goals.",
+    "4 Levi. Fed by logging, saving and checking your accounts. Nothing to log today? Say so "
+    "here and the day still counts.",
+    f"5 {GOALS_LINE}",
+    f"6 {UPCOMING_LINE}",
+]
+
+
+def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (?, 'in_progress', ?, 'all', 1)"
+        " ON CONFLICT (user_id) DO UPDATE SET"
+        " status = 'in_progress', current_step = excluded.current_step",
+        (user_id, step),
+    )
+    db.commit()
+
+
+def _steps(db: sqlite3.Connection, user_id: int, *keys: str) -> list[tuple[str, str, bool]]:
+    rows = db.execute(
+        "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE user_id = ? ORDER BY step",
+        (user_id,),
+    ).fetchall()
+    return [(r[0], r[1], bool(r[2])) for r in rows if r[0] in keys]
+
+
+def _soup(html: str) -> BeautifulSoup:
+    return BeautifulSoup(html, "html.parser")
+
+
+def _text(html: str, selector: str) -> str:
+    found = _soup(html).select_one(selector)
+    assert found is not None, selector
+    return " ".join(found.get_text(" ", strip=True).split())
+
+
+def _lines(html: str) -> list[str]:
+    return [
+        " ".join(li.get_text(" ", strip=True).split())
+        for li in _soup(html).select(".rd-guide-pins li")
+    ]
+
+
+def _pins(html: str) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for el in _soup(html).select("main [data-guide-pin]"):
+        found.setdefault(str(el["data-guide-pin"]), []).append(el.name)
+    return found
+
+
+def _labels(html: str) -> list[str]:
+    return [b.get_text(strip=True) for b in _soup(html).select(".rd-guide-card__nav button")]
+
+
+def _seed(client: TestClient) -> None:
+    assert client.post(
+        "/accounts",
+        data={"name": "mBank Checking", "currency": "PLN", "opening_balance": "1000.00"},
+    ).is_success
+
+
+def _goal_form(**over: str) -> dict[str, str]:
+    base = {
+        "kind": "envelope",
+        "name": "Emergency fund",
+        "target_amount": "5000.00",
+        "currency": "PLN",
+        "deadline": "",
+        "color": "",
+        "note": "",
+    }
+    return base | over
+
+
+@covers("GET /plan", "GET /guide/card")
+def test_the_ripple_card_pins_spent_committed_left_and_has_no_next(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _guide_on(db, "ripple")
+    body = client.get("/plan?tab=budget").text
+    assert _pins(body) == {"1": ["span"], "2": ["span", "span"], "3": ["p"]}
+    card = client.get("/guide/card", headers=HX_BUDGET).text
+    assert _lines(card) == [SPENT_LINE, COMMITTED_LINE, LEFT_LINE]
+    assert _labels(card) == ["back", "skip"]  # the forecast tab is the only way on
+    assert 'data-guide-ring="tab:forecast"' in card
+    assert 'data-guide-target="tab:forecast"' in body
+    assert _steps(db, 1, "ripple") == []  # looking at the budget ticks nothing
+
+
+@covers("GET /plan")
+def test_the_budget_tour_keeps_its_own_slots_while_another_step_runs(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _guide_on(db, "budget")
+    assert _pins(client.get("/plan?tab=budget").text) == {"1": ["button"]}  # the period picker
+
+
+@covers("GET /plan", "GET /guide/card")
+def test_opening_the_forecast_records_step_10_and_shows_the_forecast_tour(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _guide_on(db, "ripple")
+    body = client.get("/plan?tab=forecast").text
+    assert _steps(db, 1, "ripple") == [("ripple", "done", True)]
+    assert _pins(body) == {"1": ["p"], "2": ["figure"]}
+    card = client.get("/guide/card", headers=HX_FORECAST).text
+    assert _lines(card) == FORECAST_LINES
+    assert _labels(card) == ["back", "skip", "next"]
+    assert _text(card, ".rd-guide-card__title") == "What that changed"
+
+
+@covers("GET /plan")
+def test_the_forecast_records_nothing_on_another_step_or_another_user(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    _guide_on(db, "entry")
+    _guide_on(db, "ripple", user_id=OTHER_USER_ID)
+    client.get("/plan?tab=forecast")
+    assert _steps(db, 1, "ripple") == []
+    assert _steps(db, OTHER_USER_ID, "ripple") == []
+
+
+@covers("POST /goals", "POST /goals/{goal_id}/allocate", "GET /guide/card")
+def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "goal")
+    card = client.get("/guide/card", headers=HX_GOALS).text
+    assert _lines(card) == ["○ create a goal · optional", "○ set some money aside · optional"]
+    assert 'data-guide-ring="new-goal"' in card
+    assert 'data-guide-target="new-goal"' in client.get("/plan?tab=goals").text
+    assert _text(card, "[data-guide-cancelled]") == GOAL_CANCELLED
+
+    assert client.post("/goals", data=_goal_form()).status_code == 200
+    assert _steps(db, 1, "goal") == [("goal", "done", True)]
+    goal_id = int(db.execute("SELECT id FROM goals").fetchone()[0])
+    account = int(db.execute("SELECT id FROM accounts").fetchone()[0])
+    assert client.post(
+        f"/goals/{goal_id}/allocate",
+        data={"account_id": str(account), "amount": "500.00", "op_date": "2026-11-21"},
+    ).is_success
+
+    card = client.get("/guide/card", headers=HX_GOALS).text
+    assert _lines(card) == ["✓ create a goal · Emergency fund", "✓ set some money aside · 500.00"]
+    assert (
+        "500.00 of mBank Checking now belongs to the Emergency fund. Accounts shows it as "
+        "allocated, and the rest as free."
+    ) in _text(card, ".rd-guide-card__body")
+    assert _text(card, '[data-testid="guide-fed"]') == (
+        "Something to rise for · Set aside · Levi's fed"
+    )
+
+
+@covers("POST /goals")
+def test_a_refused_goal_ticks_nothing_and_a_second_users_goal_does_not_count(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    _guide_on(db, "goal")
+    seed_other_user(_migrated)
+    goals_repo.insert_goal(
+        db,
+        OTHER_USER_ID,
+        NewGoal(kind=GoalKind.ENVELOPE, name="Theirs", target_amount=10000, currency="PLN"),
+    )
+    db.commit()
+    client.post("/goals", data=_goal_form(name="", target_amount="0"))
+    assert db.execute("SELECT COUNT(*) FROM goals WHERE user_id = 1").fetchone()[0] == 0
+    assert _steps(db, 1, "goal") == []
+    assert _steps(db, OTHER_USER_ID, "goal") == []
+
+
+@covers("GET /today", "GET /guide/card")
+def test_the_today_tour_pins_six_slots_and_five_without_the_starter(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _guide_on(db, "today")
+    assert sorted(_pins(client.get("/today").text)) == ["1", "2", "3", "4", "5", "6"]
+    card = client.get("/guide/card", headers=HX_TODAY).text
+    assert _lines(card) == TODAY_LINES
+    assert _labels(card) == ["back", "skip", "finish"]
+
+    preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
+    db.commit()
+    assert sorted(_pins(client.get("/today").text)) == ["1", "2", "3", "4", "5"]
+    card = client.get("/guide/card", headers=HX_TODAY).text
+    assert _lines(card) == [*TODAY_LINES[:3], f"4 {GOALS_LINE}", f"5 {UPCOMING_LINE}"]
+
+
+@covers("POST /guide/finish", "GET /guide/card")
+def test_finish_shows_the_summary_and_closes_the_run(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    client.post("/goals", data=_goal_form())
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert resp.status_code == 200
+    assert "guide-changed" in resp.headers["HX-Trigger"]
+    row = db.execute(
+        "SELECT status, current_step, version, finished_at IS NOT NULL FROM guide_state"
+        " WHERE user_id = 1"
+    ).fetchone()
+    assert tuple(row) == ("finished", None, 1, 1)
+    assert _lines(resp.text) == [
+        "○ theme and Levi settings",
+        "✓ mBank Checking accounts",
+        "○ categories, salary, a budget plan",
+        "○ a payment, a planned one, a repeating one ledger",
+        "✓ Emergency fund goals",
+    ]
+    assert _text(resp.text, ".rd-guide-card__title") == "You're set up."
+    assert _text(resp.text, ".rd-guide-card__body > p") == (
+        "From here on: log what you spend, and look here before you buy something big."
+    )
+    assert _text(resp.text, ".rd-guide-card__top") == "guide · done"
+    assert [a.get_text() for a in _soup(resp.text).select(".rd-guide-card__actions a")] == ["done"]
+    assert client.get("/guide/card", headers=HX_TODAY).status_code == 204  # no card once finished
+
+
+@covers("POST /guide/finish")
+def test_finish_without_the_starter_names_no_levi(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    preferences_svc.set_starter_preferences(db, 1, show=False, name="Levi")
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert _lines(resp.text)[0] == "○ theme settings"
+    assert "Levi" not in resp.text

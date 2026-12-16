@@ -15,7 +15,7 @@
            hx-swap="outerHTML">
     <div class="rd-hero__body">
       <h1 class="rd-hero__label" id="hero-label">{{ forecast.hero_label }}</h1>
-      <p class="rd-hero__figure-row">
+      <p class="rd-hero__figure-row" data-guide-pin="1">
         <span class="rd-hero__figure rd-hero__figure--wide"
               data-digits="{{ (forecast.hero_balance_minor|hero_fit(base_ccy)).digits }}"
               data-marks="{{ (forecast.hero_balance_minor|hero_fit(base_ccy)).marks }}"

@@ -8,6 +8,7 @@ service helpers and renders a v2 template.
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from datetime import date
 from typing import Any, Literal
 
@@ -21,6 +22,7 @@ from budget_planner.services import (
     export as export_service,
     goal_views,
     goals as goals_service,
+    guide as guide_svc,
     pay_periods,
     recurring as recurring_svc,
     recurring_rules as rules_svc,
@@ -115,6 +117,8 @@ def plan(
     ctx: dict[str, Any] = plan_data.base_context(tab_norm, today_d, settings.base_currency, picked)
     if tab_norm == "budget":
         budget = plan_data.budget_view_for(conn, user_id, picked, today_d, settings)
+        if guide_svc.running_step(conn, user_id) == "ripple":
+            budget = replace(budget, ripple=True)
         ctx["budget"] = budget
         ctx["period"] = plan_data.budget_period_for(picked, budget, query.get("pick_year"))
         return render(request, "pages/plan/budget.html", nav_current="plan", **ctx)
@@ -124,6 +128,7 @@ def plan(
         )
         return render(request, "pages/plan/year.html", nav_current="plan", **ctx)
     if tab_norm == "forecast":
+        guide_svc.tour_opened(conn, user_id, clock.utc_now(), "ripple")  # opening it ends step 10
         ctx |= plan_data.forecast_context(conn, user_id, settings, today_d, request.query_params)
         return render(request, "pages/plan/forecast.html", nav_current="plan", **ctx)
     if tab_norm == "goals":
@@ -290,10 +295,12 @@ def create_goal(
         color=color,
         note=note,
     )
-    return add_events(
+    response = add_events(
         create_from_form(request, conn, user_id, parsed, today=today, settings=settings),
         Event.STARTER_CHANGED,
     )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a first goal may tick guide step 11
+    return response
 
 
 @router.get("/goals/{goal_id:int}", response_class=HTMLResponse)

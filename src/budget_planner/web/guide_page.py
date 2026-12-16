@@ -26,6 +26,7 @@ from budget_planner.web.guide_view import (
     GuideMenu,
     GuideStarter,
     card_view,
+    finish_card,
     menu_view,
     page_tour_card,
     tour_id,
@@ -107,6 +108,20 @@ def build_card(
         existing=accounts[0].name if accounts else "",
         resumed=resumed,
         period=period,
+        currency=request.app.state.settings.base_currency,
+    )
+
+
+def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) -> GuideCard:
+    """The summary card after `finish`: what the run set up, from the user's data."""
+    accounts = accounts_svc.list_all(conn, user_id)
+    shown = preferences_svc.get_show_starter(conn, user_id)
+    return finish_card(
+        guide_svc.state_for(conn, user_id),
+        guide_facts.build(conn, user_id),
+        GuideStarter(shown, preferences_svc.get_starter_name(conn, user_id)),
+        account=accounts[0].name if accounts else "",
+        currency=request.app.state.settings.base_currency,
     )
 
 

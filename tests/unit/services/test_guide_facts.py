@@ -139,6 +139,8 @@ def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
         recurring_expenses=2,
         goals=1,
         salary_category_id=income.id,
+        budget_total_minor=900,
+        goal_name="g",
     )
 
 

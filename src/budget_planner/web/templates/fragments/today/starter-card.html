@@ -4,7 +4,9 @@
    #starter-live is the persistent live region: it sits outside the check-in swap target and receives the announcement out of band.
    Components: rd-levi, rd-starter--compact, rd-title, rd-link. #}
 {% if starter %}
-  <section class="rd-panel-section rd-levi-card" aria-labelledby="levi-title">
+  <section class="rd-panel-section rd-levi-card"
+           aria-labelledby="levi-title"
+           data-guide-pin="4">
     <div class="rd-levi">
       {% include "fragments/today/starter-art.html" %}
       <div class="rd-levi__text">

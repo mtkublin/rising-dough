@@ -120,12 +120,56 @@ _ACCOUNTS_TOUR: Final = (
 )
 
 _TODAY_PINS: Final = (
-    PinCopy(1, "per-day", "Per day.", "What you can spend each day until the period ends."),
-    PinCopy(2, "period-bar", "The period.", "How far through the period you are."),
-    PinCopy(3, "afford", "Can I afford it?", "Type an amount to see what it does to the period."),
-    PinCopy(4, "starter", "Your starter.", "It reacts to what you do here.", starter_only=True),
-    PinCopy(5, "goals", "Goals.", "How far each goal has come."),
-    PinCopy(6, "upcoming", "Upcoming.", "What is due next."),
+    PinCopy(
+        1,
+        "per-day",
+        "Per day.",
+        "What's left in the budget, split over the days to payday. Check it before you spend.",
+    ),
+    PinCopy(2, "period-bar", "The period bar.", "The whole month at a glance."),
+    PinCopy(
+        3,
+        "afford",
+        "Can I afford it?",
+        "Type an amount; it checks the budget and money set aside for goals.",
+    ),
+    PinCopy(
+        4,
+        "starter",
+        "{name}.",
+        "Fed by logging, saving and checking your accounts. Nothing to log today? Say so here "
+        "and the day still counts.",
+        starter_only=True,
+    ),
+    PinCopy(5, "goals", "Goals.", "Your top three and how far each is."),
+    PinCopy(6, "upcoming", "Upcoming.", "Planned and repeating payments for the next 30 days."),
+)
+
+_RIPPLE_PINS: Final = (
+    PinCopy(
+        1, "spent", "Spent.", "\u2588 is money that has left; it fills a category's bar as you log."
+    ),
+    PinCopy(
+        2,
+        "committed",
+        "Committed.",
+        "Planned and repeating payments aren't spent yet, but they're promised: \u2592.",
+    ),
+    PinCopy(3, "left", "Left.", "The \u2591 cells. Today divides this by the days left."),
+)
+_FORECAST_PINS: Final = (
+    PinCopy(
+        1,
+        "projection",
+        "The projection",
+        "assumes planned and repeating payments happen and every budget is spent in full.",
+    ),
+    PinCopy(
+        2,
+        "tooth",
+        "Each tooth",
+        "is a month: spending pulls the line down, income lifts it.",
+    ),
 )
 
 _CATEGORY_PINS: Final = (
@@ -346,27 +390,55 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             ),
         ),
         "ripple": StepCopy(
-            "See the ripple",
-            "Spent, committed and left move together. Open the forecast tab to see where the "
-            "period lands.",
-            "That's the ripple.",
+            "What that changed",
+            "Open forecast to see the same payments as a balance over time.",
+            "",
+            pins=_RIPPLE_PINS,
+            done_pins=_FORECAST_PINS,
         ),
         "goal": StepCopy(
-            "Set a goal",
-            "Something to rise for: a trip, a buffer, a new laptop. Press + new goal. Fine to skip "
-            "this one.",
+            "Save for something",
+            "Optional. An envelope earmarks money in an account for one thing, so Today won't "
+            "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
             "Your first goal is set. Put money aside for it from any account.",
-            fed="Something to rise for",
+            fed="Something to rise for \u00b7 Set aside",
+            cancelled=(
+                "No goal yet. The dialog's closed, nothing was saved. "
+                "Press + new goal when you're ready."
+            ),
         ),
         "today": StepCopy(
-            "Your daily page",
-            "Today is where you start each day: what's left per day, what's due, and whether you "
-            "can afford it.",
-            "That's Today.",
+            "Today, and you're done",
+            "",
+            "",
             pins=_TODAY_PINS,
         ),
     }
 )
+
+TASK_GOAL_CREATE: Final = "create a goal"
+TASK_GOAL_ALLOCATE: Final = "set some money aside"
+TASK_OPTIONAL: Final = "optional"
+GOAL_DONE_ALLOCATED: Final = (
+    "{amount} of {account} now belongs to the {goal}. Accounts shows it as allocated, and "
+    "the rest as free."
+)
+
+FINISH_LINE: Final = "guide \u00b7 done"
+FINISH_TITLE: Final = "You're set up."
+FINISH_BODY: Final = "From here on: log what you spend, and look here before you buy something big."
+FINISH_THEME_STARTER: Final = "theme and {name}"
+FINISH_THEME: Final = "theme"
+FINISH_ACCOUNT: Final = "your first account"
+FINISH_PLAN: Final = "categories, salary, a budget"
+FINISH_LEDGER: Final = "a payment, a planned one, a repeating one"
+FINISH_GOAL: Final = "a goal"
+FINISH_PLAN_CATEGORIES: Final = "{count} categories"
+FINISH_PLAN_SALARY: Final = "salary"
+FINISH_PLAN_BUDGET: Final = "a {amount} budget"
+FINISH_LEDGER_ENTRY: Final = "a payment"
+FINISH_LEDGER_PLANNED: Final = "a planned one"
+FINISH_LEDGER_RULE: Final = "a repeating one"
 
 # Pages other than the step's route where the step's card is on path.
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
@@ -510,7 +582,7 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         "/ledger": PageTourCopy("entry", "Ledger"),
         "/plan/rules": PageTourCopy("recurring", "Rules"),
         PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
-        "/plan?tab=forecast": PageTourCopy("ripple", "Forecast"),
+        "/plan?tab=forecast": PageTourCopy("ripple", "What that changed", _FORECAST_PINS),
         "/accounts": PageTourCopy("accounts_tour", "Accounts"),
         "/plan?tab=year": PageTourCopy(
             "plan_year", "The whole year's budget", _PLAN_YEAR_PINS, PAGE_TOUR_BODY

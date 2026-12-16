@@ -16,7 +16,7 @@
   <section class="rd-panel" aria-label="Budget">
     <div class="rd-plan-head">
       {% include "pages/plan/_tabs.html" %}
-      {% with label=period.label, prev_url=period.prev_url, next_url=period.next_url, picker=period.picker %}
+      {% with label=period.label, prev_url=period.prev_url, next_url=period.next_url, picker=period.picker, no_pin=budget.ripple %}
         {% include "fragments/plan/period-nav.html" %}
       {% endwith %}
     </div>
@@ -45,7 +45,7 @@
         </thead>
         <tbody>
           {% for line in budget.lines %}
-            {% with first_row = loop.first %}
+            {% with first_row = loop.first and not budget.ripple %}
               {% include "fragments/rows/budget-line.html" %}
             {% endwith %}
           {% endfor %}

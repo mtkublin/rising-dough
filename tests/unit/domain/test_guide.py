@@ -68,6 +68,8 @@ def test_routes_and_rings() -> None:
         "entry": "new-entry",
         "planned": "new-entry",
         "recurring": "new-rule",
+        "ripple": "tab:forecast",
+        "goal": "new-goal",
     }
 
 

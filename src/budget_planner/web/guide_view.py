@@ -12,12 +12,20 @@ from dataclasses import dataclass
 from typing import Final, Literal
 from urllib.parse import quote
 
-from budget_planner.domain import guide, periods
+from budget_planner.domain import guide, money, periods
 from budget_planner.web import guide_copy as copy
 from budget_planner.web.view_models import day_month, month_name
 
 Variant = Literal[
-    "do", "tour", "done", "already_done", "off_path", "resumed", "chapter_done", "unavailable"
+    "do",
+    "tour",
+    "done",
+    "already_done",
+    "off_path",
+    "resumed",
+    "chapter_done",
+    "unavailable",
+    "finish",
 ]
 ActionKind = Literal["post", "link"]
 
@@ -62,6 +70,16 @@ class CardAction:
 
 
 @dataclass(frozen=True)
+class SummaryRow:
+    """One line of the finish summary: a tick, what was set up and the page it lives on."""
+
+    done: bool
+    text: str
+    page: str
+    url: str
+
+
+@dataclass(frozen=True)
 class GuideCard:
     variant: Variant
     step: str
@@ -77,6 +95,7 @@ class GuideCard:
     note: str = ""
     offer: tuple[CardAction, ...] = ()  # the step's own choices, on their own row above the nav
     pausable: bool = True  # a page tour is not a run: no pause control
+    summary: tuple[SummaryRow, ...] = ()  # the finish card's ticks
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
 
     @property
@@ -136,10 +155,41 @@ def _pins(pins: tuple[copy.PinCopy, ...], starter: GuideStarter) -> tuple[CardPi
     """Starter-only pins drop out while the starter is hidden; the rest are renumbered."""
     kept = [p for p in pins if starter.show or not p.starter_only]
     first = kept[0].number if kept else 0
-    return tuple(CardPin(first + i, p.target, p.lead, p.text) for i, p in enumerate(kept))
+    return tuple(
+        CardPin(first + i, p.target, p.lead.replace("{name}", starter.name), p.text)
+        for i, p in enumerate(kept)
+    )
 
 
-def _tasks(step: str, starter: GuideStarter, *, done: bool) -> tuple[CardTask, ...]:
+def _goal_tasks(facts: guide.GuideFacts | None, currency: str) -> tuple[CardTask, ...]:
+    """The goal step's two optional tasks; ticked from the goal and the money set aside."""
+    if facts is None:
+        return (
+            CardTask(copy.TASK_GOAL_CREATE, copy.TASK_OPTIONAL, False),
+            CardTask(copy.TASK_GOAL_ALLOCATE, copy.TASK_OPTIONAL, False),
+        )
+    made = facts.goals >= 1
+    aside = facts.allocated_minor > 0
+    return (
+        CardTask(copy.TASK_GOAL_CREATE, facts.goal_name if made else copy.TASK_OPTIONAL, made),
+        CardTask(
+            copy.TASK_GOAL_ALLOCATE,
+            money.format_figure(facts.allocated_minor, currency) if aside else copy.TASK_OPTIONAL,
+            aside,
+        ),
+    )
+
+
+def _tasks(
+    step: str,
+    starter: GuideStarter,
+    *,
+    done: bool,
+    facts: guide.GuideFacts | None = None,
+    currency: str = "",
+) -> tuple[CardTask, ...]:
+    if step == "goal":
+        return _goal_tasks(facts, currency)
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
     return (
@@ -267,12 +317,19 @@ def _done_card(
     starter: GuideStarter,
     *,
     period: guide.AnchorPeriod | None,
+    currency: str,
 ) -> GuideCard:
     text = copy.STEP_COPY[key]
     body = text.done_body
     offer: tuple[CardAction, ...] = ()
     if key == "salary":
         body, offer = _salary_done(facts, period)
+    if key == "goal" and facts.allocated_minor > 0:
+        body = copy.GOAL_DONE_ALLOCATED.format(
+            amount=money.format_figure(facts.allocated_minor, currency),
+            account=facts.allocated_account,
+            goal=facts.goal_name,
+        )
     fed_line = _fed_line(key, starter)
     return GuideCard(
         "done",
@@ -280,7 +337,7 @@ def _done_card(
         top,
         text.title,
         body,
-        _tasks(key, starter, done=True),
+        _tasks(key, starter, done=True, facts=facts, currency=currency),
         _pins(text.done_pins, starter),
         (*_nav(state, key), _post("next", copy.LABEL_NEXT, primary=not offer)),
         None,
@@ -348,6 +405,7 @@ def _plain_card(
     facts: guide.GuideFacts,
     *,
     resumed: bool,
+    currency: str,
 ) -> GuideCard:
     """The step on its own page, waiting for the user."""
     key = step.key
@@ -361,7 +419,7 @@ def _plain_card(
         top,
         text.title,
         _step_body(key, starter),
-        _tasks(key, starter, done=False),
+        _tasks(key, starter, done=False, facts=facts, currency=currency),
         _pins(text.pins, starter),
         (*nav, primary) if primary else nav,
         _ring(step, facts),
@@ -380,12 +438,13 @@ def card_view(
     existing: str = "",
     resumed: bool = False,
     period: guide.AnchorPeriod | None = None,
+    currency: str = "",
 ) -> GuideCard | None:
     """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
 
     `existing` is the name of the user's first account, for the already-done line of the
     `account` step; `resumed` marks the first card after a resume; `period` is the pay period
-    the salary step's done card names.
+    the salary step's done card names; `currency` formats the goal step's amounts.
     """
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
@@ -395,11 +454,96 @@ def card_view(
         return _chapter_done(step)
     top = guide.top_line(state)
     if guide.step_status(state, key) == "done":
-        return _done_card(state, facts, key, top, starter, period=period)
+        return _done_card(state, facts, key, top, starter, period=period, currency=currency)
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing)
     if interrupt is not None:
         return interrupt
-    return _plain_card(state, step, top, starter, facts, resumed=resumed)
+    return _plain_card(state, step, top, starter, facts, resumed=resumed, currency=currency)
+
+
+@dataclass(frozen=True)
+class TodaySlots:
+    """The Today page's slot numbers for the goals card and upcoming: they shift up by one
+    while the starter is hidden, like the renumbered lines of the step 12 card."""
+
+    goals: int
+    upcoming: int
+
+
+def today_slots(starter_shown: bool) -> TodaySlots:
+    return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
+
+
+def _plan_line(facts: guide.GuideFacts, currency: str) -> SummaryRow:
+    parts = [
+        copy.FINISH_PLAN_CATEGORIES.format(count=facts.own_categories)
+        if facts.own_categories
+        else "",
+        copy.FINISH_PLAN_SALARY if facts.active_recurring_income else "",
+        copy.FINISH_PLAN_BUDGET.format(
+            amount=money.format_figure(facts.budget_total_minor, currency)
+        )
+        if facts.budget_this_period
+        else "",
+    ]
+    shown = [p for p in parts if p]
+    return SummaryRow(
+        len(shown) == len(parts), ", ".join(shown) or copy.FINISH_PLAN, "plan", "/plan"
+    )
+
+
+def _ledger_line(facts: guide.GuideFacts) -> SummaryRow:
+    parts = [
+        copy.FINISH_LEDGER_ENTRY if facts.actual_entries else "",
+        copy.FINISH_LEDGER_PLANNED if facts.planned_entries else "",
+        copy.FINISH_LEDGER_RULE if facts.recurring_expenses else "",
+    ]
+    shown = [p for p in parts if p]
+    return SummaryRow(
+        len(shown) == len(parts), ", ".join(shown) or copy.FINISH_LEDGER, "ledger", "/ledger"
+    )
+
+
+def finish_card(
+    state: guide.GuideState,
+    facts: guide.GuideFacts,
+    starter: GuideStarter,
+    *,
+    account: str,
+    currency: str,
+) -> GuideCard:
+    """The summary after `finish` (UG1): what the run set up, ticked from the user's data."""
+    theme = (
+        copy.FINISH_THEME_STARTER.format(name=starter.name) if starter.show else copy.FINISH_THEME
+    )
+    rows = (
+        SummaryRow(
+            guide.step_status(state, "make_it_yours") == "done",
+            theme,
+            "settings",
+            "/settings?tab=prefs",
+        ),
+        SummaryRow(facts.accounts >= 1, account or copy.FINISH_ACCOUNT, "accounts", "/accounts"),
+        _plan_line(facts, currency),
+        _ledger_line(facts),
+        SummaryRow(
+            facts.goals >= 1, facts.goal_name or copy.FINISH_GOAL, "goals", "/plan?tab=goals"
+        ),
+    )
+    return GuideCard(
+        "finish",
+        "today",
+        copy.FINISH_LINE,
+        copy.FINISH_TITLE,
+        copy.FINISH_BODY,
+        (),
+        (),
+        (CardAction(copy.LABEL_DONE, "link", "/today", True),),
+        None,
+        None,
+        pausable=False,
+        summary=rows,
+    )
 
 
 @dataclass(frozen=True)

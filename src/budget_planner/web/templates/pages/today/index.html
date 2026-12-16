@@ -30,7 +30,7 @@
   <section class="rd-panel rd-today" aria-label="Period and net worth">
     <div class="rd-today__period">
       <p class="rd-caption">{{ view.caption }}</p>
-      <p id="today-bar">
+      <p id="today-bar" data-guide-pin="2">
         <span class="rd-bar rd-bar--lg{% if view.bar.modifier %} {{ view.bar.modifier }}{% endif %}"
               role="img"
               aria-label="{{ view.bar.label }}">{{ view.bar.solid }}<span class="{{ view.bar.remainder_class }}" id="today-bar-remainder">{{ view.bar.remainder }}</span></span>
@@ -48,6 +48,7 @@
       <form class="rd-afford"
             method="get"
             action="/today"
+            data-guide-pin="3"
             hx-get="/today/afford"
             hx-trigger="input delay:250ms, submit"
             hx-target="#afford-result"
@@ -78,6 +79,7 @@
   </div>
   <section class="rd-panel-section rd-upcoming"
            id="upcoming"
+           data-guide-pin="{{ guide_slots.upcoming }}"
            data-skeleton-busy
            aria-labelledby="upcoming-title">
     <div class="rd-section-head">

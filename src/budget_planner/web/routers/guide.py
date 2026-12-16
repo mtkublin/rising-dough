@@ -139,7 +139,7 @@ def finish(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.finish(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, finished=state.status == "finished")
 
 
 @router.post("/guide/welcome")

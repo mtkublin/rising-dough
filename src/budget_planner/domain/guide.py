@@ -69,8 +69,8 @@ STEPS: Final[tuple[Step, ...]] = (
     Step("entry", 4, "/ledger", "do_tour", ring="new-entry"),
     Step("planned", 4, "/ledger?view=upcoming", "do_tour", ring="new-entry"),
     Step("recurring", 4, "/plan/rules", "do_tour", ring="new-rule"),
-    Step("ripple", 5, "/plan?tab=budget", "tour"),
-    Step("goal", 5, "/plan?tab=goals", "do"),
+    Step("ripple", 5, "/plan?tab=budget", "tour", ring="tab:forecast"),
+    Step("goal", 5, "/plan?tab=goals", "do", ring="new-goal"),
     Step("today", 6, "/today", "tour"),
 )
 
@@ -125,6 +125,10 @@ class GuideFacts:
     salary_category_id: int = 0  # category of the first active income rule; 0 without one
     salary_day: int = 0  # that rule's day of the month; 0 when it has none
     budget_category_id: int = 0  # first own expense category without a budget; 0 without one
+    budget_total_minor: int = 0  # sum of the saved default budgets
+    goal_name: str = ""  # first live goal; empty without one
+    allocated_minor: int = 0  # money set aside for goals, net of releases
+    allocated_account: str = ""  # the account holding the most of it; empty without any
 
 
 @dataclass(frozen=True)
