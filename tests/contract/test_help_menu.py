@@ -29,6 +29,8 @@ def test_menu_and_sheet_share_the_rows(client: TestClient) -> None:
     for container in (menu, sheet):
         rows = [" ".join(el.get_text().split()) for el in container.select('[role="menuitem"]')]
         assert rows == [
+            "tour this page",
+            "take the guide",
             "keyboard shortcuts?",
             "send feedbackf",
             "your reports",

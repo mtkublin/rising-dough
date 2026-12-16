@@ -28,6 +28,7 @@ tabbar_new_entry = role("link", "New entry", exact=True).inside(nav_phone)
 help_button = role("button", "Menu", exact=True).inside(header)  # the header ⋮ (T-FB20, T-MT82)
 help_menu = by_id("help-menu")  # desktop menu under the ⋮, hidden until opened
 help_menu_rows = role("menuitem").inside(help_menu)
+help_menu_take_guide = role("menuitem", "take the guide").inside(help_menu)
 help_menu_shortcuts = role("menuitem", "keyboard shortcuts").inside(help_menu)
 help_menu_feedback = role("menuitem", "send feedback").inside(help_menu)
 help_menu_reports = role("menuitem", "your reports").inside(help_menu)
