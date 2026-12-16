@@ -151,6 +151,15 @@ def _case_record_task(conn: sqlite3.Connection, world: World) -> None:
     assert guide_repo.get_step(conn, OTHER_ID, "ripple") is None
 
 
+@covers("guide.recorded_tasks")
+def _case_recorded_tasks(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.record_task(conn, OWNER_ID, "make_it_yours", "theme")
+    assert guide.recorded_tasks(conn, OWNER_ID, "make_it_yours") == ("theme",)
+    assert guide.recorded_tasks(conn, OTHER_ID, "make_it_yours") == ()
+
+
 @covers("guide.refresh")
 def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
     del world

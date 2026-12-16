@@ -318,6 +318,12 @@ class ChapterProgress:
     complete: bool
 
 
+def recorded_tasks(conn: sqlite3.Connection, user_id: int, step: str) -> tuple[str, ...]:
+    """The sub-tasks of `step` ticked so far (`record_task`), in tick order."""
+    old = guide_repo.get_step(conn, user_id, step)
+    return tuple(json.loads(old.tasks_json)) if old and old.tasks_json else ()
+
+
 @dataclass(frozen=True)
 class GuideProgress:
     """What Settings → preferences shows of the guide: counts per chapter and the resume point."""

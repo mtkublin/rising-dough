@@ -32,7 +32,16 @@
 
   document.addEventListener('click', (event) => {
     const option = event.target.closest('[data-js="theme-switch"] [data-theme-value]');
-    if (option) apply(option.dataset.themeValue);
+    if (!option) return;
+    apply(option.dataset.themeValue);
+    // guide step 1 (ADR-0192): picking a theme ticks its task, a record-only POST; the card swaps in place
+    if (document.querySelector('[data-guide-card][data-guide-ring="theme"]')) {
+      window.htmx?.ajax('POST', '/guide/task', {
+        target: '#guide-card',
+        swap: 'outerHTML',
+        values: { step: 'make_it_yours', task: 'theme' },
+      });
+    }
   });
 
   init();

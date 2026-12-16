@@ -57,7 +57,7 @@ CHAPTERS: Final[tuple[Chapter, ...]] = (
 )
 
 STEPS: Final[tuple[Step, ...]] = (
-    Step("make_it_yours", 1, "/settings?tab=prefs", "explicit"),
+    Step("make_it_yours", 1, "/settings?tab=prefs", "explicit", ring="theme"),
     Step("account", 2, "/accounts", "do"),
     Step("accounts_tour", 2, "/accounts", "tour"),
     Step("categories", 3, "/settings?tab=categories", "do_tour"),

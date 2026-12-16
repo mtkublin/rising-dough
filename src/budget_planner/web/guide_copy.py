@@ -54,6 +54,7 @@ CHAPTER_DONE_TITLE: Final = "{chapter}: done."
 CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
 CHAPTER_LINE: Final = "chapter {number} of {total}"
 
+TASK_KEY_THEME: Final = "theme"  # the task key `POST /guide/task` records
 TASK_THEME: Final = "pick a theme"
 TASK_NAME: Final = "name {name}"
 TASK_NAME_HINT: Final = "optional"

@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 from fastapi import Request
 
+from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
     accounts as accounts_svc,
     guide as guide_svc,
@@ -39,9 +40,11 @@ def build_card(
 ) -> GuideCard | None:
     """The card for the user's stored state on the page; `None` when none shows."""
     state = guide_svc.state_for(conn, user_id)
+    name = preferences_svc.get_starter_name(conn, user_id)
     starter = GuideStarter(
         preferences_svc.get_show_starter(conn, user_id),
-        preferences_svc.get_starter_name(conn, user_id),
+        name,
+        name_set=name != DEFAULT_STARTER_NAME,
     )
     accounts = accounts_svc.list_all(conn, user_id)
     return card_view(
@@ -51,6 +54,7 @@ def build_card(
         starter,
         existing=accounts[0].name if accounts else "",
         resumed=resumed,
+        ticked=guide_svc.recorded_tasks(conn, user_id, state.current_step or ""),
     )
 
 

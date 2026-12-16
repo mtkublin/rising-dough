@@ -29,6 +29,7 @@ class GuideStarter:
 
     show: bool
     name: str
+    name_set: bool = False  # the user gave the starter a name of their own
 
 
 @dataclass(frozen=True)
@@ -94,12 +95,17 @@ def _pins(pins: tuple[copy.PinCopy, ...], starter: GuideStarter) -> tuple[CardPi
     return tuple(CardPin(first + i, p.target, p.lead, p.text) for i, p in enumerate(kept))
 
 
-def _tasks(step: str, starter: GuideStarter, *, done: bool) -> tuple[CardTask, ...]:
+def _tasks(
+    step: str, starter: GuideStarter, *, done: bool, ticked: tuple[str, ...] = ()
+) -> tuple[CardTask, ...]:
+    """Step 1's tasks: theme (ticked by its record-only POST) and, with the starter, its name."""
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
     return (
-        CardTask(copy.TASK_THEME, "", done),
-        CardTask(copy.TASK_NAME.format(name=starter.name), copy.TASK_NAME_HINT, done),
+        CardTask(copy.TASK_THEME, "", done or copy.TASK_KEY_THEME in ticked),
+        CardTask(
+            copy.TASK_NAME.format(name=starter.name), copy.TASK_NAME_HINT, done or starter.name_set
+        ),
     )
 
 
@@ -236,6 +242,7 @@ def _plain_card(
     starter: GuideStarter,
     *,
     resumed: bool,
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard:
     """The step on its own page, waiting for the user."""
     key = step.key
@@ -249,7 +256,7 @@ def _plain_card(
         top,
         text.title,
         _step_body(key, starter),
-        _tasks(key, starter, done=False),
+        _tasks(key, starter, done=False, ticked=ticked),
         _pins(text.pins, starter),
         (*nav, primary) if primary else nav,
         step.ring,
@@ -267,11 +274,13 @@ def card_view(
     *,
     existing: str = "",
     resumed: bool = False,
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard | None:
     """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
 
     `existing` is the name of the user's first account, for the already-done line of the
-    `account` step; `resumed` marks the first card after a resume.
+    `account` step; `resumed` marks the first card after a resume; `ticked` are the recorded
+    sub-tasks of the current step.
     """
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
@@ -285,7 +294,7 @@ def card_view(
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing)
     if interrupt is not None:
         return interrupt
-    return _plain_card(state, step, top, starter, resumed=resumed)
+    return _plain_card(state, step, top, starter, resumed=resumed, ticked=ticked)
 
 
 @dataclass(frozen=True)
