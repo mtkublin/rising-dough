@@ -16,10 +16,12 @@ from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.planned import NewPlannedTransaction
+from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
     planned as planned_repo,
+    transactions as transactions_repo,
 )
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import USER_ID
@@ -248,7 +250,9 @@ def test_starter_drawer_slots(client: TestClient) -> None:
 
 
 @covers("GET /ledger")
-def test_paid_by_dialog_slots(client: TestClient, planned: int, _migrated: Settings) -> None:
+def test_paid_by_dialog_slots(
+    client: TestClient, db: sqlite3.Connection, planned: int, _migrated: Settings
+) -> None:
     day = (clock.today_local(_migrated) + timedelta(days=2)).isoformat()
     resp = client.get(
         "/ledger/upcoming/paid-by",
@@ -266,6 +270,26 @@ def test_paid_by_dialog_slots(client: TestClient, planned: int, _migrated: Setti
         headers={"HX-Request": "true"},
     )
     assert _pins(found.text, "#paid-by-dialog") == {"1": "div", "2": "div", "3": "a"}
+    accounts = accounts_repo.list_all(db, USER_ID)
+    cats = categories_repo.list_all(db, USER_ID)
+    transactions_repo.create(
+        db,
+        USER_ID,
+        NewTransaction(
+            operation_date=clock.today_local(_migrated),
+            category_id=cats[0].id,
+            account_id=accounts[0].id,
+            amount=777,
+            description="gas",
+        ),
+    )
+    with_candidates = client.get(
+        "/ledger/upcoming/paid-by",
+        params={"planned_id": planned, "occurrence_date": day},
+        headers={"HX-Request": "true"},
+    )
+    # a candidate is listed: search and the list are slotted, "promote instead" is not drawn
+    assert _pins(with_candidates.text, "#paid-by-dialog") == {"1": "div", "2": "div"}
 
 
 @covers("GET /add")

@@ -152,5 +152,6 @@ document.addEventListener('htmx:load', (event) => {
 // a card removed by an empty swap fires no htmx:load of its own
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(measure));
 drawRing();
+showOverlayCard(); // this module loads on the first card seen: its htmx:load has already fired
 measure();
 syncDialog();

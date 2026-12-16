@@ -1,7 +1,7 @@
 """E2E: an overlay tour from inside the send feedback dialog (#599, ADR-0192).
 
 Open the dialog, press its `tour` entry: the card shows the three lines above the dialog, the
-spotlight is drawn inside the dialog, hovering line 2 rings the `where` field, and `got it`
+spotlight is drawn inside the dialog, focusing line 2 rings the `where` field, and `got it`
 records the tour for this user and closes the card.
 """
 
@@ -40,7 +40,7 @@ def test_feedback_tour_lights_the_dialog_slots_and_got_it_marks_it_seen(
     expect(to_playwright(page, LINES)).to_have_count(3)
     expect(to_playwright(page, ASIDE)).to_be_visible()  # in the top layer, above the dialog
     expect(to_playwright(page, SPOTLIGHT)).to_be_attached()
-    to_playwright(page, LINES).nth(1).hover()
+    to_playwright(page, LINES).nth(1).focus()
     expect(to_playwright(page, HOLE_2)).to_have_attribute("data-ring", "on")
     assert db_probe.rows(db_path, seen) == []
     to_playwright(page, GOT_IT).click()
