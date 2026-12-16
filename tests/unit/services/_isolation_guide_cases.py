@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import UTC, datetime
+from unittest.mock import patch
 
 from budget_planner.domain import guide as guide_domain
 from budget_planner.domain.goals import GoalKind, NewGoal
@@ -211,3 +212,35 @@ def _case_dismiss_offer(conn: sqlite3.Connection, world: World) -> None:
     guide.dismiss_offer(conn, OWNER_ID)
     assert guide.state_for(conn, OWNER_ID).status == "dismissed"
     assert guide.state_for(conn, OTHER_ID).status == "not_started"
+
+
+def _both_finished_on_v1(conn: sqlite3.Connection) -> None:
+    _setup(conn)
+    conn.execute("UPDATE guide_state SET status = 'finished', current_step = NULL, version = 1")
+
+
+@covers("guide.reoffer_steps")
+def _case_reoffer_steps(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _both_finished_on_v1(conn)
+    conn.execute(
+        "UPDATE guide_state SET reoffer_dismissed_version = 2 WHERE user_id = ?", (OTHER_ID,)
+    )
+    with patch.object(guide_domain, "GUIDE_VERSION", 2):
+        assert guide.reoffer_steps(conn, OWNER_ID) == guide_domain.STEP_KEYS
+        assert guide.reoffer_steps(conn, OTHER_ID) == ()
+
+
+@covers("guide.start_changed")
+def _case_start_changed(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _both_finished_on_v1(conn)
+    changed = (("goal", 2),)
+    with (
+        patch.object(guide_domain, "GUIDE_VERSION", 2),
+        patch.object(guide_domain, "STEP_CHANGED_IN", changed),
+    ):
+        state = guide.start_changed(conn, OWNER_ID, _NOW)
+    assert (state.status, state.current_step, state.version) == ("in_progress", "goal", 2)
+    other = guide.state_for(conn, OTHER_ID)
+    assert (other.status, other.version) == ("finished", 1)

@@ -230,10 +230,16 @@ def test_reoffer_due_for_finished_older_version() -> None:
     assert guide.reoffer_due(dismissed, 3) is True
 
 
-@pytest.mark.parametrize(
-    "status", ["in_progress", "paused", "dismissed", "not_started", "chapter_done"]
-)
-def test_reoffer_not_due_unless_finished(status: guide.GuideStatus) -> None:
+def test_reoffer_due_for_a_stopped_run_and_changed_steps_since_the_version() -> None:
+    assert guide.reoffer_due(GuideState(status="dismissed", version=1), 2) is True
+    changed = (("goal", 2), ("budget", 2), ("today", 3))
+    assert guide.changed_steps(1, 2, changed) == ("budget", "goal")
+    assert guide.changed_steps(2, 3, changed) == ("today",)
+    assert guide.changed_steps(1, 2, ()) == guide.STEP_KEYS
+
+
+@pytest.mark.parametrize("status", ["in_progress", "paused", "not_started", "chapter_done"])
+def test_reoffer_not_due_unless_finished_or_stopped(status: guide.GuideStatus) -> None:
     assert guide.reoffer_due(GuideState(status=status, version=1), 2) is False
 
 

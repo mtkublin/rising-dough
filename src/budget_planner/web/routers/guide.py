@@ -219,9 +219,9 @@ def reoffer(
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """UG7: ``take`` starts the guide again, ``not_now`` stops offering this version."""
+    """UG7: ``take`` runs the steps changed since the user's version, ``not_now`` stops offering."""
     if choice == "take":
-        state = guide_svc.start(conn, user_id, clock.utc_now())
+        state = guide_svc.start_changed(conn, user_id, clock.utc_now())
         return action_response(request, conn, user_id, state)
     guide_svc.dismiss_reoffer(conn, user_id)
     return action_response(request, conn, user_id)

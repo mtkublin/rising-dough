@@ -22,6 +22,9 @@ from typing import Final, Literal
 
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
 GUIDE_VERSION: Final = 1
+# (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
+# changed here. The re-offer (UG7) runs only the steps changed after the user's version.
+STEP_CHANGED_IN: Final[tuple[tuple[str, int], ...]] = ()
 
 GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
 DisplayStatus = GuideStatus | Literal["chapter_done"]
@@ -301,9 +304,25 @@ def top_line(state: GuideState) -> str:
 
 
 def reoffer_due(state: GuideState, current_version: int) -> bool:
-    """A finished run on an older version, not yet dismissed for the current one (UG7)."""
+    """A finished or stopped run on an older version, not yet dismissed for this one (UG7)."""
     return (
-        state.status == "finished"
+        state.status in ("finished", "dismissed")
         and state.version < current_version
         and state.reoffer_dismissed_version < current_version
     )
+
+
+def changed_steps(
+    since: int,
+    current: int,
+    changed_in: tuple[tuple[str, int], ...],
+) -> tuple[str, ...]:
+    """Step keys whose catalogue entry changed after version `since`, up to `current`.
+
+    A version bump with no recorded entry changes counts every step as changed: the re-offer then
+    runs the whole guide rather than nothing.
+    """
+    recorded = {key for key, version in changed_in if since < version <= current}
+    if not recorded:
+        return STEP_KEYS
+    return tuple(key for key in STEP_KEYS if key in recorded)
