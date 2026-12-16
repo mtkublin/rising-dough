@@ -5,10 +5,11 @@
   <td class="rd-session__device">
     {{ row.email_text }}<span class="rd-row__sub">{{ row.sub_text }}</span>
   </td>
-  <td>{{ row.role_text }}</td>
+  <td {% if first_row is defined and first_row %} data-guide-pin="3"{% endif %}>{{ row.role_text }}</td>
   <td>{{ row.last_seen }}</td>
   <td>{{ row.status_text }}</td>
-  <td class="rd-row__actions">
+  <td class="rd-row__actions"
+      {% if row.tour_menu %}data-guide-pin="4"{% endif %}>
     {% if not row.is_me %}
       {% with menu_id=row.menu_id, title=row.email_text, sub=row.menu_sub, items=row.menu_items %}
         {% include "fragments/menus/row-menu.html" %}

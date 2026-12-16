@@ -262,6 +262,7 @@ class PageTourCopy:
     title: str
     pins: tuple[PinCopy, ...] = ()  # a tour of its own, no step behind it (#350)
     body: str = ""
+    admin_only: bool = False  # a member gets no card, the page is not theirs (#352)
 
 
 _LEDGER_UPCOMING_PINS: Final = (
@@ -299,6 +300,76 @@ _LEDGER_DELETED_PINS: Final = (
     ),
 )
 
+# Preferences has no Guide card yet, so the board's pin 3 is left out; Starter drops out with it.
+_SETTINGS_PREFS_PINS: Final = (
+    PinCopy(1, "theme", "Theme.", "System follows your device; light or dark fixes it."),
+    PinCopy(
+        2,
+        "starter",
+        "Starter.",
+        "Hide the starter everywhere, or rename it. Your data stays either way.",
+        starter_only=True,
+    ),
+    PinCopy(3, "workspace", "Workspace.", "Base currency and timezone come from the server."),
+)
+
+_SETTINGS_FX_PINS: Final = (
+    PinCopy(1, "rates", "Rates.", "Accounts in another currency count in PLN at these rates."),
+    PinCopy(
+        2,
+        "as-of",
+        "As of.",
+        "Each entry uses the rate from its own day, so old months don't shift.",
+    ),
+    PinCopy(3, "refresh", "Refresh.", "Rates update when the app starts; nothing to do here."),
+)
+
+_SETTINGS_SECURITY_PINS: Final = (
+    PinCopy(1, "password", "Password.", "Change it any time; other devices stay signed in."),
+    PinCopy(
+        2,
+        "passkeys",
+        "Passkeys.",
+        "Sign in with your face or fingerprint instead of typing. Add one per device.",
+    ),
+    PinCopy(
+        3,
+        "sessions",
+        "Sessions.",
+        "Every device signed in. Sign one out if you don't recognise it.",
+    ),
+)
+
+_SETTINGS_USERS_PINS: Final = (
+    PinCopy(
+        1,
+        "add-user",
+        "Add user.",
+        "Makes the account now and shows a one-time password to hand over.",
+    ),
+    PinCopy(2, "invite", "Invite by email.", "Sends a link; they pick their own password."),
+    PinCopy(3, "role", "Role.", "Admins manage users; members don't see this page."),
+    PinCopy(
+        4,
+        "menu",
+        "The menu.",
+        "Edit name or role, reset a password, or delete a user. Each person's money stays "
+        "their own.",
+    ),
+)
+
+_SETTINGS_FEEDBACK_PINS: Final = (
+    PinCopy(
+        1,
+        "send",
+        "Send feedback.",
+        "A bug or an idea, with a picture of the page if you like. Also in the ? menu on "
+        "every page.",
+    ),
+    PinCopy(2, "report", "A report", "opens to show the replies."),
+    PinCopy(3, "status", "Status.", "Open, planned or fixed, kept up to date for you."),
+)
+
 # Tour id (route plus tab or view) -> the step tour it replays (#342).
 PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
     {
@@ -315,5 +386,24 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
             "ledger_deleted", "Deleted, not gone", _LEDGER_DELETED_PINS, PAGE_TOUR_BODY
         ),
         "/settings?tab=categories": PageTourCopy("categories", "Categories"),
+        "/settings?tab=prefs": PageTourCopy(
+            "settings_prefs", "Make it yours", _SETTINGS_PREFS_PINS, PAGE_TOUR_BODY
+        ),
+        "/settings?tab=fx": PageTourCopy(
+            "settings_fx", "Other currencies", _SETTINGS_FX_PINS, PAGE_TOUR_BODY
+        ),
+        "/settings/security": PageTourCopy(
+            "settings_security", "Keeping it yours", _SETTINGS_SECURITY_PINS, PAGE_TOUR_BODY
+        ),
+        "/settings/users": PageTourCopy(
+            "settings_users",
+            "Who else uses it",
+            _SETTINGS_USERS_PINS,
+            PAGE_TOUR_BODY,
+            admin_only=True,
+        ),
+        "/settings/feedback": PageTourCopy(
+            "settings_feedback", "Your reports", _SETTINGS_FEEDBACK_PINS, PAGE_TOUR_BODY
+        ),
     }
 )

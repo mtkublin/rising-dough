@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from types import MappingProxyType
 from typing import Final, Protocol
@@ -240,6 +240,11 @@ class StarterPrefsView:
     caption: str
     error: str | None
 
+    @property
+    def workspace_slot(self) -> int:
+        """The Workspace slot of the preferences tour: 3, or 2 while the Starter pin drops out."""
+        return 3 if self.shown else 2
+
 
 def starter_prefs_view(
     context: Mapping[str, object], error: str | None = None, *, posted_name: str | None = None
@@ -322,6 +327,7 @@ class UserRowView:
     menu_id: str
     menu_sub: str
     menu_items: tuple[Mapping[str, object], ...]
+    tour_menu: bool = False  # the first row with a menu: slot 4 of the users page tour (#352)
 
 
 def _user_menu(user_id: int) -> tuple[Mapping[str, object], ...]:
@@ -363,7 +369,11 @@ def user_row_view(user: UserListing, *, me_id: int, tz: str) -> UserRowView:
 
 def user_rows(users: Sequence[UserListing], *, me_id: int, tz: str) -> tuple[UserRowView, ...]:
     """Roster rows in service order."""
-    return tuple(user_row_view(u, me_id=me_id, tz=tz) for u in users)
+    rows = tuple(user_row_view(u, me_id=me_id, tz=tz) for u in users)
+    for i, row in enumerate(rows):
+        if not row.is_me:
+            return (*rows[:i], replace(row, tour_menu=True), *rows[i + 1 :])
+    return rows
 
 
 INVITES_PATH: Final = "/settings/users/invites"

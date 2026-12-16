@@ -21,7 +21,10 @@
     </thead>
     <tbody>
       {% for row in rows %}
-        {% include "fragments/rows/user-row.html" %}
+        {# the page tour's role slot (data-guide-pin) sits on the first row #}
+        {% with first_row = loop.first %}
+          {% include "fragments/rows/user-row.html" %}
+        {% endwith %}
       {% endfor %}
       {% for row in invite_rows|default(()) %}
         {% include "fragments/rows/invite-row.html" %}

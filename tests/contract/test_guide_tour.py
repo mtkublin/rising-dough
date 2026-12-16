@@ -41,9 +41,9 @@ def test_menu_rows_before_the_guide_start_with_tour_then_take_then_shortcuts(
     assert rows[:3] == ["tour this page", "take the guide", "keyboard shortcuts ?"]
 
 
-@covers("GET /settings")
+@covers("GET /dev/shell")
 def test_tour_row_is_hidden_on_a_page_without_a_tour(client: TestClient) -> None:
-    body = client.get("/settings?tab=prefs").text
+    body = client.get("/dev/shell").text
     assert not _html.exists(body, TOUR_ROW)
     assert _rows(body)[:2] == ["take the guide", "keyboard shortcuts ?"]
 
@@ -145,7 +145,7 @@ def test_tour_answers_for_each_step_tour_page(
 
 @covers("GET /guide/tour")
 def test_tour_for_a_page_without_one_is_404(client: TestClient) -> None:
-    assert client.get("/guide/tour", params={"page": "/settings?tab=prefs"}).status_code == 404
+    assert client.get("/guide/tour", params={"page": "/settings?tab=other"}).status_code == 404
     assert client.get("/guide/tour").status_code == 404
 
 

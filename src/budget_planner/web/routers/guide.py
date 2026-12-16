@@ -47,7 +47,8 @@ def page_tour(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     """The tour card of one page (#342): reads only, `guide_state` is never written."""
-    card = build_tour_card(conn, user_id, page)
+    user = getattr(request.state, "user", None)
+    card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
     return render(request, CARD_TEMPLATE, card=card)

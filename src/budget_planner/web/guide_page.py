@@ -21,6 +21,7 @@ from budget_planner.services import (
     starter as starter_svc,
 )
 from budget_planner.services.connections import get_connection
+from budget_planner.web import guide_copy as copy
 from budget_planner.web.guide_view import (
     GuideCard,
     GuideMenu,
@@ -49,11 +50,18 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
     )
 
 
-def build_tour_card(conn: sqlite3.Connection, user_id: int, page: str) -> GuideCard | None:
-    """The page-tour card of `page` (a page URL); reads only, writes no guide state."""
+def build_tour_card(
+    conn: sqlite3.Connection, user_id: int, page: str, *, is_admin: bool
+) -> GuideCard | None:
+    """The page-tour card of `page` (a page URL); reads only, writes no guide state.
+
+    A tour of an admin-only page (users) is never offered to a member (#352).
+    """
     parsed = urlparse(page)
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
-    return None if found is None else page_tour_card(found, _starter(conn, user_id))
+    if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
+        return None
+    return page_tour_card(found, _starter(conn, user_id))
 
 
 def page_menu(request: Request) -> GuideMenu | None:
