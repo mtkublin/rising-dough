@@ -8,10 +8,9 @@ Screenshots: scratchpad `a338/`.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
-CHECK-UI: PASS
-ROUTES: /today, /accounts, /ledger[card, page bottom, dialog, cancelled, paused] x 1440/1024/375 x light/dark
+CHECK-UI: PASS (HINT `--guide-card-reserve` is layout, not a design token)
+ROUTES: /today, /accounts, /ledger[steps 1, 4, 6 at page bottom; dialog, cancelled, paused] x 1440/1024/375 x light/dark
 FINDINGS:
-  - Re-review at 31ce87d6: step 1 card (258 px) covers nothing at full scroll; five signals 0; Tab goes skip link, card, header.
-  - RETURN base-ui all routes[page bottom, step 4 categories] @ 1440/1024/375: the 510 px card outgrows the 404 px reserve (`--guide-card-w`, a width) and still covers promote, reconcile, row menus, `older →` (scratchpad `r338b/categories-*-bottom.png`; guide.css:27). Reserve the measured card height.
-  - Pill at 1024 sits behind the modal, as the package. Deviations accepted.
-VERDICT: RETURN
+  - Re-review 2 at e72dc70f: the reserve follows the measured card (258 to 510 px); 54 rows cover no control; five signals 0. Under a modal below 1200 px it drops to 0, back on close.
+  - Tab order: skip link, card, header. Deviations accepted.
+VERDICT: PASS
