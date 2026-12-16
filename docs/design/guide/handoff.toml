@@ -907,66 +907,6 @@ viewport = 390
 theme = "light"
 
 [[board]]
-artboard = "guide-12-finish.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "guide-12-finish.light.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 1440
-theme = "light"
-
-[[board]]
-artboard = "guide-12-finish.p390.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 390
-theme = "dark"
-
-[[board]]
-artboard = "guide-12-finish.p390.light.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 390
-theme = "light"
-
-[[board]]
-artboard = "guide-12-finish.p320.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 320
-theme = "dark"
-
-[[board]]
-artboard = "guide-12-finish.p320.light.dc.html"
-page = "pages/steps/12-finish.html"
-viewport = 320
-theme = "light"
-
-[[board]]
-artboard = "guide-12-finish-plain.dc.html"
-page = "pages/steps/12-finish-plain.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "guide-12-finish-plain.light.dc.html"
-page = "pages/steps/12-finish-plain.html"
-viewport = 1440
-theme = "light"
-
-[[board]]
-artboard = "guide-12-finish-plain.p390.dc.html"
-page = "pages/steps/12-finish-plain.html"
-viewport = 390
-theme = "dark"
-
-[[board]]
-artboard = "guide-12-finish-plain.p390.light.dc.html"
-page = "pages/steps/12-finish-plain.html"
-viewport = 390
-theme = "light"
-
-[[board]]
 artboard = "guide-spot-ledger.dc.html"
 page = "pages/states/guide-spot-ledger.html"
 viewport = 1440
@@ -1493,12 +1433,14 @@ reason = "Named as in guide-tours.md; the brief lists it as guide-05-salary-done
 [[deviation]]
 id = 7
 page = "pages/steps/12-finish.html"
-reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password)."
+no_board = true
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password), so the page cannot match the board and has no board of its own (like guide-err-password, deviation 14)."
 
 [[deviation]]
 id = 7
 page = "pages/steps/12-finish-plain.html"
-reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password)."
+no_board = true
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password), so the page cannot match the board and has no board of its own (like guide-err-password, deviation 14)."
 
 [[deviation]]
 id = 10

@@ -57,8 +57,8 @@ Slice c boards (dark and light, every drawn width; the `step07`, `step08`, `step
 | guide-10-forecast-tour | `pages/steps/10-forecast-tour.html` | 1440, 390 |
 | guide-11-goal-do, -done | `pages/steps/11-goal-do.html`, `11-goal-done.html` | 1440, 390 |
 | step12-today--tour | `pages/steps/12-today--tour.html` | 1440, 390 |
-| guide-12-finish | `pages/steps/12-finish.html` | 1440, 390, 320 |
-| guide-12-finish-plain | `pages/steps/12-finish-plain.html` | 1440, 390 |
+| guide-12-finish | `pages/steps/12-finish.html` | no board (UG2, deviation 7) |
+| guide-12-finish-plain | `pages/steps/12-finish-plain.html` | no board (UG2, deviation 7) |
 | guide-spot-ledger | `pages/states/guide-spot-ledger.html` | 1440, 390 |
 | guide-spot-ledger-hover | `pages/states/guide-spot-ledger-hover.html` | 1440, 390 |
 | guide-spot-today | `pages/states/guide-spot-today.html` | 1440, 390 |
@@ -156,7 +156,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
 6. Chrome (id 6, step pages 1 to 6): the pages use the base package chrome and components, not the canvas re-drawing of them; pixel parity is measured in #329. Steps 7 to 12 draw the board chrome and need no such row.
-7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2.
+7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2. `12-finish` and `12-finish-plain` therefore have no board of their own (`no_board`), like `guide-err-password` (14): the rows they would match by text, spacing and layout are listed in the spec.
 8. `03-accounts-tour` (id 8, no board): the step 3 page on the base chrome, under `pages/steps`. The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.
 

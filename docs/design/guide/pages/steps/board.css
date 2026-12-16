@@ -106,6 +106,7 @@
  .b-bake__figure{font-size:48px}
  .b-header__brand{font-size:16px}
  .b-dialog__amount{font-size:36px}
+ .g-card__body{font-size:12px}
 }
 .b-bake__top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .b-bake__pill{font-size:12px;font-weight:500;border:1.5px solid var(--color-ink-deep);border-radius:999px;padding:4px 12px}
@@ -184,7 +185,7 @@
 .b-btn--on-bake { border: 1.5px solid var(--color-ink-deep); color: var(--color-ink-deep); width: 44px; padding: 0; }
 .b-badge-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-rule); border-radius: 999px; }
 .b-kind { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--color-rule); border-radius: var(--radius-lg); }
-.b-shelf__plank { height: 11px; background: repeating-linear-gradient(90deg, var(--color-annotation) 0 4px, transparent 4px 5px); }
+.b-shelf__plank { height: 11px; background: repeating-linear-gradient(90deg, var(--guide-rule) 0 4px, transparent 4px 5px); }
 .b-tabbar { display: none; }
 .b-pill-link--outline { border-color: var(--color-rule); }
 .b-link--ink { color: var(--color-ink); }
@@ -198,6 +199,7 @@
 .b-display { font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: .95; letter-spacing: -.04em; }
 @media (max-width: 767px) { .b-display { font-size: 34px; } }
 @media (max-width: 359px) { .b-root { min-height: var(--b-hs, var(--b-hp, var(--b-h, 100%))); } }
+.b-root svg.b-chart { display: inline; vertical-align: baseline; }
 .b-chart__axis { stroke: var(--color-rule); }
 .b-chart__line { fill: none; stroke: var(--color-ink); stroke-width: 2; }
 .b-chart__dot { fill: var(--color-now-fill); stroke: var(--color-now-edge); }
@@ -212,7 +214,7 @@
 .t-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .t-stepper { display: inline-flex; align-items: center; gap: 6px; }
 .t-stepper .b-btn { min-width: 44px; }
-.b-tag { display: inline-flex; align-items: center; border: 1px solid var(--color-annotation); border-radius: 999px; padding: 0 8px; font-size: 11px; color: var(--color-ink-muted); }
+.b-tag { display: inline-flex; align-items: center; border: 1px solid var(--guide-rule); border-radius: 999px; padding: 0 8px; font-size: 11px; color: var(--color-ink-muted); }
 
 /* the guide card, pill and ring sit inside the page like on the board (absolute in the page, not fixed in the viewport) */
 .b-root .g-card, .b-root .g-pill--fixed { position: absolute; }
@@ -244,7 +246,7 @@
 .b-setting__label { padding-left: 20px; }
 .b-kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border: 1px solid var(--color-rule); border-radius: 6px; font-family: inherit; font-size: 12px; margin-right: 4px; text-align: center; }
 @media (max-width: 767px) { .b-box { padding: 20px 16px; } }
-.t-menu { position: absolute; z-index: 30; min-width: 240px; background: var(--color-raised); border: 1px solid var(--color-annotation); border-radius: 16px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent); }
+.t-menu { position: absolute; z-index: 30; min-width: 240px; background: var(--color-raised); border: 1px solid var(--guide-rule); border-radius: 16px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent); }
 .t-menu__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 13px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; text-decoration: none; font-family: inherit; }
 .t-menu__item:hover { background: var(--color-rule); }
 .t-menu__item--danger { color: var(--color-over); }
@@ -256,7 +258,7 @@
 .t-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; min-height: 52px; border-bottom: 1px solid var(--color-rule); font-size: 13px; }
 .t-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .t-loaves { display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 12px; }
-.t-loaf { flex: 1; border-radius: 999px 999px 4px 4px; background: var(--color-annotation); }
+.t-loaf { flex: 1; border-radius: 999px 999px 4px 4px; background: var(--guide-rule); }
 .t-loaf--now { background: var(--color-now-fill); }
 .t-cells { letter-spacing: .08em; }
 .t-scrim { position: absolute; inset: 0; background: var(--goal-backdrop); opacity: .62; z-index: 9; }
@@ -266,7 +268,7 @@
 .t-shelf { display: flex; align-items: flex-end; gap: 12px; padding: 12px 0; border-bottom: 4px solid var(--color-crumb); }
 .t-shelf__loaf { width: 44px; height: 28px; border-radius: 999px 999px 6px 6px; background: var(--starter-crust); }
 .t-hint { font-size: 12px; color: var(--color-ink-muted); }
-.t-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 440px; z-index: 10; background: var(--color-panel); border-left: 1px solid var(--color-annotation); display: flex; flex-direction: column; overflow: hidden; }
+.t-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 440px; z-index: 10; background: var(--color-panel); border-left: 1px solid var(--guide-rule); display: flex; flex-direction: column; overflow: hidden; }
 .t-drawer__hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0 8px; }
 .t-mark { display: inline-block; width: 18px; color: var(--color-ink-muted); }
 .y-grid { display: grid; grid-template-columns: 150px repeat(12, minmax(0, 1fr)); gap: 6px; align-items: center; font-size: 12px; }
@@ -277,7 +279,7 @@
   .t-grid2 { grid-template-columns: minmax(0, 1fr); }
   .t-menu { left: 8px !important; right: 8px !important; top: auto !important; bottom: 0 !important; border-radius: var(--radius-lg) var(--radius-lg) 0 0; min-width: 0; }
 }
-@media (max-width: 600px) { .t-drawer { width: auto; left: 0; top: auto; height: 86%; border-left: 0; border-top: 1px solid var(--color-annotation); border-radius: var(--radius-lg) var(--radius-lg) 0 0; } }
+@media (max-width: 600px) { .t-drawer { width: auto; left: 0; top: auto; height: 86%; border-left: 0; border-top: 1px solid var(--guide-rule); border-radius: var(--radius-lg) var(--radius-lg) 0 0; } }
 .b-root a.b-btn--link { text-decoration: underline; text-underline-offset: 3px; }
 .b-root a.b-btn--link:hover { color: var(--color-ink); }
 /* the tours canvas draws its rules and backdrop with its own --rule-strong and --backdrop, which are the goals-starter's --goal-rule-strong and --goal-backdrop */
