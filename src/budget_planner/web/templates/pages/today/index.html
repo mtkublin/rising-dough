@@ -36,12 +36,12 @@
          hx-swap="none"></div>
   {% endif %}
   {% include "fragments/today/hero.html" %}
-  {% if guide_entry.notice %}
-    {% with notice = guide_entry.notice %}
-      {% include "fragments/guide/notice.html" %}
-    {% endwith %}
-  {% endif %}
   <section class="rd-panel rd-today" aria-label="Period and net worth">
+    {% if guide_entry.notice %}
+      {% with notice = guide_entry.notice %}
+        {% include "fragments/guide/notice.html" %}
+      {% endwith %}
+    {% endif %}
     <div class="rd-today__period">
       <p class="rd-caption">{{ view.caption }}</p>
       <p id="today-bar">

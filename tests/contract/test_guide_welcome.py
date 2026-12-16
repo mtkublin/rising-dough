@@ -330,3 +330,23 @@ def test_dialog_close_posts_later_from_inside_its_form(client: TestClient) -> No
     assert poster is not None
     assert poster.get("hx-trigger") == "close from:closest dialog"
     assert poster.find_parent("form") is not None
+
+
+@covers("POST /guide/stop")
+def test_stop_confirm_posts_by_htmx_and_redirects_to_today(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _pause_at_categories(db)
+    html = client.get("/guide/stop-confirm", headers=HX).text
+    form = _html.resolve_one(html, ui.stop_dialog).find("form")
+    assert form is not None
+    assert form.get("hx-post") == "/guide/stop"
+    assert form.get("action") == "/guide/stop"
+
+    response = client.post("/guide/stop", headers=HX)
+
+    assert response.status_code == 200
+    assert response.headers["HX-Redirect"] == "/today"
+    row = _state(db)
+    assert row is not None
+    assert (row["status"], row["current_step"]) == ("dismissed", None)

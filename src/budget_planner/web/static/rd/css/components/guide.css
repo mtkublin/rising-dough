@@ -215,6 +215,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 .rd-guide-notice-slot { margin-block-end: var(--space-4); }
 
+/* first child of the Today panel: spans the grid, the panel's own spacing follows */
+.rd-today > .rd-guide-notice-slot {
+  grid-column: 1 / -1;
+  margin-block-end: 0;
+}
+
 /* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ── */
 .rd-guide-spotlight {
   position: absolute;

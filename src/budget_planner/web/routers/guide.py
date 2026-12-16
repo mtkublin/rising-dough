@@ -18,10 +18,11 @@ from pydantic import Field
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web import guide_entry
+from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.guide_flow import action_response, card_response
-from budget_planner.web.http_headers import HX_REFRESH
+from budget_planner.web.http_headers import HX_REDIRECT, HX_REFRESH
 from budget_planner.web.params import parse_int
 from budget_planner.web.rendering import is_hx_request
 
@@ -118,6 +119,10 @@ def stop(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.stop(conn, user_id, clock.utc_now())
+    if is_hx_request(request):  # the stop confirm's htmx post: leave the dialog for Today
+        response = Response(status_code=HTTPStatus.OK)
+        response.headers[HX_REDIRECT] = DEFAULT_LANDING
+        return response
     return action_response(request, conn, user_id, state)
 
 
