@@ -231,3 +231,20 @@ def test_the_done_tour_has_slots_for_the_period_the_bar_and_the_status(
     soup = _soup(client.get(BUDGET).text)
     slots = {el["data-guide-pin"]: el.name for el in soup.select("[data-guide-pin]")}
     assert slots == {"1": "button", "2": "span", "3": "td"}
+
+
+@covers("POST /budget/rules/{category_id}/overrides")
+def test_an_unparseable_override_amount_says_use_a_full_amount_and_keeps_step_6_open(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "budget")
+    refused = client.post(
+        f"/budget/rules/{_id(db, 'Groceries')}/overrides",
+        data={"tier": "default", "amount": "nope", "year": "2026", "month": "11"},
+        headers=HX_BUDGET,
+    )
+    assert refused.status_code == 422
+    assert _text(refused.text, "#field-amount-error") == "\u25b2 use a full amount, like 1,200.00"
+    assert _steps(db, 1, "budget") == []
+    assert db.execute("SELECT COUNT(*) FROM budget_defaults").fetchone()[0] == 0

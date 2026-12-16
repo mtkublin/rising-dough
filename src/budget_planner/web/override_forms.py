@@ -23,6 +23,10 @@ _REJECTIONS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
     {
         "invalid tier": ("tier", "choose where the override applies"),
         "invalid amount": ("amount", "enter an amount of 0 or more"),
+        "unparseable amount": (
+            "amount",
+            "use a full amount, like 1,200.00",
+        ),  # COPY-DECK err.amount.format
         "invalid month": ("month", "pick a month from 1 to 12"),
         "invalid year": ("year", "enter a year"),
     }
