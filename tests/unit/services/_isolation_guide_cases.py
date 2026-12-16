@@ -165,6 +165,19 @@ def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
     _other_untouched(conn)
 
 
+@covers("guide.progress")
+def _case_progress(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    goals_repo.insert_goal(
+        conn,
+        OTHER_ID,
+        NewGoal(kind=GoalKind.NET_WORTH, name="theirs", target_amount=1000, currency="PLN"),
+    )
+    mine, theirs = guide.progress(conn, OWNER_ID), guide.progress(conn, OTHER_ID)
+    assert (mine.done, theirs.done, mine.total) == (len(_DERIVED), len(_DERIVED) + 1, 12)
+    assert theirs.chapters[4].done == mine.chapters[4].done + 1
+
+
 @covers("guide_facts.build")
 def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
     del world

@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Callable, Iterable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 
@@ -263,3 +263,42 @@ def record_task(conn: sqlite3.Connection, user_id: int, step: str, task: str) ->
             reason=old.reason if old is not None else None,
             tasks_json=json.dumps([*tasks, task]),
         )
+
+
+@dataclass(frozen=True)
+class ChapterProgress:
+    number: int
+    name: str
+    done: int
+    total: int
+    complete: bool
+
+
+@dataclass(frozen=True)
+class GuideProgress:
+    """What Settings → preferences shows of the guide: counts per chapter and the resume point."""
+
+    done: int
+    total: int
+    chapters: tuple[ChapterProgress, ...]
+    resume_step: int | None  # 1-based position of the paused run's step in the whole guide
+
+
+def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
+    """Done counts of the caller's guide: stored done steps plus those their data already shows."""
+    state = state_for(conn, user_id)
+    done = {k for k, s in state.steps if s == "done"}
+    done |= set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+    chapters = tuple(
+        ChapterProgress(
+            c.number,
+            c.name,
+            sum(1 for s in guide.STEPS if s.chapter == c.number and s.key in done),
+            sum(1 for s in guide.STEPS if s.chapter == c.number),
+            all(s.key in done for s in guide.STEPS if s.chapter == c.number),
+        )
+        for c in guide.CHAPTERS
+    )
+    current = state.current_step
+    resume = guide.STEP_KEYS.index(current) + 1 if state.status == "paused" and current else None
+    return GuideProgress(len(done), len(guide.STEPS), chapters, resume)
