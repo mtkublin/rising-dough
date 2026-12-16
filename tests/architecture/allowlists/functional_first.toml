@@ -195,11 +195,3 @@ count = 1
 finding = "framework"
 epic = "E04"
 reason = "set_state: ASGI scope['state'] is how Starlette exposes request.state; the one funnel for it (ADR-0144)"
-
-[[framework]]
-path = "src/budget_planner/web/routers/guide.py"
-rule = "module-singleton"
-count = 1
-finding = "framework"
-epic = "E04"
-reason = "FastAPI APIRouter module singleton (framework idiom, operator decision 2026-11-20)"
