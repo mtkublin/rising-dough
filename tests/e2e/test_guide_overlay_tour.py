@@ -46,3 +46,41 @@ def test_feedback_tour_lights_the_dialog_slots_and_got_it_marks_it_seen(
     to_playwright(page, GOT_IT).click()
     expect(to_playwright(page, ASIDE)).to_have_count(0)
     assert db_probe.rows(db_path, seen) == [(1, "feedback")]
+
+
+def test_got_it_takes_the_spotlight_down_with_the_card(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.goto(f"{base_url}/today")
+    page.keyboard.press("f")
+    to_playwright(page, TOUR_ENTRY).click()
+    expect(to_playwright(page, SPOTLIGHT)).to_be_attached()
+    to_playwright(page, GOT_IT).click()
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
+    expect(to_playwright(page, SPOTLIGHT)).to_have_count(0)
+    expect(to_playwright(page, DIALOG)).to_be_visible()  # the dialog stays usable
+
+
+def test_card_leaves_the_focused_slot_clear_below_1200(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 1024, "height": 768})
+    page.goto(f"{base_url}/today")
+    page.keyboard.press("n")
+    entry_dialog = by_id("new-entry-dialog")
+    expect(to_playwright(page, entry_dialog)).to_be_visible()
+    to_playwright(page, role("link", "tour").inside(entry_dialog)).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    for line in range(3):
+        to_playwright(page, LINES).nth(line).focus()
+        page.wait_for_timeout(600)  # the smooth scroll settles
+        card = to_playwright(page, ASIDE).bounding_box()
+        slot = to_playwright(
+            page, by_testid(f"guide-hole-{line + 1}").inside(entry_dialog)
+        ).bounding_box()
+        assert card is not None
+        assert slot is not None
+        # the card's top edge lies below the slot's lit box (hole padding included)
+        assert slot["y"] + slot["height"] <= card["y"]

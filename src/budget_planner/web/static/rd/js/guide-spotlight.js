@@ -156,10 +156,12 @@ document.addEventListener('click', (event) => {
 
 window.addEventListener('resize', redraw);
 window.addEventListener('scroll', redraw, { capture: true, passive: true });
-// every card swap (a step, a pause that empties the card) lands inside #guide-root; the svg lives in body, so no loop
-const root = document.getElementById('guide-root');
-if (root) new MutationObserver(sync).observe(root, { childList: true, subtree: true });
-// an overlay tour's card lives in its dialog, outside the root: a swap there redraws too
+// every card swap lands in #guide-root or, for an overlay tour, in its dialog (the card moved there; its swap replaces the
+// card itself, so htmx's own event may fire on a node already gone): watch the whole body and ignore our own svg
+const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
+new MutationObserver((records) => {
+  if (records.some((m) => !own(m))) sync();
+}).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
 sync();

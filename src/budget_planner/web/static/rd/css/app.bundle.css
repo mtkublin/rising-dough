@@ -2063,10 +2063,11 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border: var(--border-width) solid var(--color-rule);
 }
 
-/* The hero amount shows focus by thickening its underline rather than a box ring */
+/* The hero amount shows focus by thickening its underline rather than a box ring. The thickening is a shadow
+   below the border, so focus never changes a box (a tour moves focus to its card and must move nothing, #599). */
 .rd-dialog__amount:focus-visible {
   outline: none;
-  border-bottom-width: var(--border-width-focus-strong);
+  box-shadow: 0 calc(var(--border-width-focus-strong) - var(--border-width-focus)) 0 var(--color-ink-deep);
 }
 
 /* Phone: dialogs are bottom sheets; cancel is the scrim/✕, the primary action fills the row */
@@ -3907,8 +3908,23 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;
 
-  /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) */
-  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) and, at the top
+     of its scroller (a dialog, the starter drawer), keeps its badge and spotlight hole in view */
+  scroll-margin-block: calc(var(--space-6) + var(--space-3)) calc(var(--guide-card-reserve) + var(--space-6) * 2);
+}
+
+/* An overlay tour card covers the lower part of a dialog below 1200 px: the dialog scrolls its last slot clear of it,
+   so its content ends one card reserve lower (the same reserve a slot stops above; #599) */
+@media (width < 75rem) {
+  dialog[open]:has([data-guide-card] .rd-guide-pins) {
+    padding-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  }
+}
+
+@media (width <= 48rem) {
+  dialog[open]:has([data-guide-card] .rd-guide-pins) {
+    padding-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
 }
 
 /* an inline slot (the tag span) hugs its tags on one line, so its spotlight hole never spills onto the next line */
