@@ -78,6 +78,7 @@ NOT_PAGES: dict[str, str] = {
     "/auth/reauth": "re-auth form",
     "/auth/register": "WebAuthn registration",
     "/plan/rules/{rule_id}/delete": "dialog fragment",
+    "/guide/card": "htmx fragment (card refetch, 204 when no card)",
     "/goals/new": "dialog fragment",
     "/goals/{goal_id}/edit": "dialog fragment",
     "/goals/{goal_id}/archive": "dialog fragment",
