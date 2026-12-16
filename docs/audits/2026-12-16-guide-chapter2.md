@@ -13,8 +13,8 @@ ROUTES: /accounts[empty ring, cancelled, tour lines 1-6 focus/tap/hover] x 1440/
 FINDINGS:
   - Decided (brief): "Name is required", 6 lines, 375 slot 4 text-only (#347), dialog line 1440 only.
   - Fixed: cancelled line replaces the body as body text (matches board); every slot lands fully visible above the card on focus/tap; hover never scrolls; empty list rings only the empty-state CTA. Five diagnostics 0 on all 18 captures.
-  - RETURN UX /accounts[cancelled] @ 375, both themes: opening the dialog resets scroll to 0 and the close does not re-centre the ring, so the card covers the lower half of the ringed `[ new account ]` (u344r/cancelled__light-375.png, static/rd/js/guide.js:70-73).
+  - Closed (round 2, 69226de9): /accounts[cancelled] @ 1440/1024/375 x light/dark, ringed `[ new account ]` clear of the card (u344r3/cancelled__*.png); 375 tour line 2 focus still lands clear (u344r3/tour-focus2__*-375.png). Five diagnostics 0.
 SUGGESTIONS:
-  - 1024: slot pins 4, 5 clip at the table top.
+  - 1024: slot pins 4, 5 clip at the table top (#357).
   - Base: "1 accounts" in the hero count.
-VERDICT: RETURN
+VERDICT: PASS
