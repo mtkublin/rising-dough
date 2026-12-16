@@ -7,10 +7,11 @@ Screenshots: scratchpad `a352/`.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS (hints: guide handoff parts)
-ROUTES: prefs[starter on/off], fx[empty, rates], security, users, feedback[empty, report], member x 1440/1024/375 x light/dark
+ROUTES: users[rest, focus 1-2, hover line/slot 1-2] x 1440/1024/375 x light/dark; ledger upcoming[rest, focus 3-4] x 1440 x light/dark. Diagnostics 0; no layout shift; boxes hug slots.
 FINDINGS:
-  - RETURN handoff /settings/users[focus 1, 2] @ 1440 and 1024, light and dark: the "+ add user" and "+ invite by email" slots sit 8 px apart, so the slot 2 box covers the right half of badge 1 and crosses ring 1. The number that ties line 1 to its slot is half washed out (users-focus1__light-1440.png, users-focus1__dark-1440.png, users-rest__light-1024.png; pages/settings/users.html:21-31, settings.css:222).
-  - closed: heading pins in place of whole sections, slots that depend on state, and the corner pin covering the users ⋮ are PR #734 Design deviations. The intent is kept: each line still points at its section.
+  - RETURN handoff /ledger?view=upcoming[focus 3, 4] @ 1440 light, dark: the per-box mask cuts each ring where boxes overlap; ring 3 loses its top and right, ring 4 its top and left, badge 3 is half veiled (upcoming-focus3__light-1440, upcoming-focus4__dark-1440; guide-spotlight.js:84-91).
+  - RETURN handoff /settings/users[focus 2, hover 2] @ 1440, 1024 light, dark: badge 1 is half veiled, half lit (users-focus2__light-1440, users-focus2__dark-1024; guide-spotlight.js:84-91).
+  - closed: heading pins, state slots and the users corner pin are PR #734 Design deviations.
 SUGGESTIONS:
-  - fx @375: badges 1 and 2 cover "PLN" and a digit of the wrapped date (container fix #357).
+  - fx @375: badges 1 and 2 cover "PLN" and a date digit (#357).
 VERDICT: RETURN
