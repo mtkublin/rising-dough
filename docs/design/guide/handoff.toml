@@ -1371,21 +1371,6 @@ id = 5
 reason = "Base artboards replaced by the tours canvas boards (spec guide.md Changes) have no page: guide-01-make-it-yours, guide-03-accounts-tour, guide-04-categories-do and guide-05-salary-done, each in 1440 and p390, dark and light. Their phone layout follows the 1440 board on the shipped chrome (guide-tours D1)."
 
 [[deviation]]
-id = 6
-page = "pages/steps/02-account-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/05-salary-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
-id = 6
-page = "pages/steps/06-budget-dialog.html"
-reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero, rd-ledger, rd-chip, rd-dialog), not the canvas own re-drawing of them; re-drawing to the board chrome is open work of #329 (see its run report)."
-
-[[deviation]]
 id = 7
 page = "pages/steps/01-done.html"
 no_board = true
