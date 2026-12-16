@@ -227,8 +227,19 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 }
 
 /* a specimen inside a figure (/dev/components) is drawn in the flow of its box */
+.rd-guide-spotlight-box {
+  position: relative;
+  width: 100%;
+  max-width: var(--size-dialog-sm);
+  aspect-ratio: 5 / 2;
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  overflow: hidden;
+}
+
 .rd-guide-spotlight--static {
   position: absolute;
+  inset: 0;
   z-index: auto;
 }
 
