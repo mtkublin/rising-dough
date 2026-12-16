@@ -384,3 +384,15 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
   .rd-guide-pinned > .rd-guide-pin { inset-inline-end: var(--offset-pin-sm); }
 }
+
+/* the step's dialog line takes the body's place while its dialog is open */
+[data-guide-dialog-line] { display: none; }
+
+[data-guide-dialog="open"] [data-guide-dialog-line] { display: block; }
+
+[data-guide-dialog="open"] [data-guide-idle] { display: none; }
+
+/* a slot's number shows only while a card lists numbered lines (the tour) */
+[data-guide-pin] > .rd-guide-pin { display: none; }
+
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] > .rd-guide-pin { display: inline-flex; }

@@ -32,6 +32,8 @@ class StepCopy:
     fed: str | None = None  # the starter milestone the step feeds
     pins: tuple[PinCopy, ...] = ()
     done_pins: tuple[PinCopy, ...] = ()  # shown once the step is done
+    dialog: str = ""  # the card's line while the step's dialog is open (replaces the body)
+    cancelled: str = ""  # the line after the dialog closed with nothing saved
 
 
 TAKE_ME_BACK: Final = "take me back"
@@ -45,6 +47,7 @@ LABEL_KEEP_GOING: Final = "keep going"
 LABEL_ANCHOR: Final = "use Salary to start your periods"
 LABEL_NOT_NOW: Final = "not now"
 
+DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 FED_LINE: Final = "{fed} · {name}'s fed"
 RESUMED_NOTE: Final = "Picked up where you left off."
 UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
@@ -158,6 +161,11 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "it holds today.",
             "Your first account is in. Its balance is your net worth for now.",
             fed="Jar on the counter",
+            dialog="Name it the way your bank does, so it's easy to match when you reconcile.",
+            cancelled=(
+                "No account yet. The dialog's closed, nothing was saved. "
+                "Press + new account when you're ready."
+            ),
         ),
         "accounts_tour": StepCopy(
             "What Accounts shows",

@@ -72,6 +72,18 @@ class GuideCard:
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
 
     @property
+    def dialog_line(self) -> str:
+        """The step's line while its dialog is open; empty when the step has none."""
+        text = copy.STEP_COPY.get(self.step)
+        return text.dialog if text else ""
+
+    @property
+    def cancelled_line(self) -> str:
+        """The line after the dialog closed unsaved: the step's own, else the generic one."""
+        text = copy.STEP_COPY.get(self.step)
+        return (text.cancelled if text else "") or copy.DIALOG_CANCELLED
+
+    @property
     def fed_lead(self) -> str:
         """The milestone title of the fed line (``First entry``)."""
         return (self.fed_line or "").partition(_FED_SEPARATOR)[0]
