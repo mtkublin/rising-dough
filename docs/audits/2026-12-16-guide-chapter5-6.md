@@ -33,3 +33,10 @@ FINDINGS:
 SUGGESTIONS:
   - Step 11 header reads "see the ripple" as on the board; a chapter name of its own would read better.
 VERDICT: RETURN
+
+## Re-check (a65da895)
+Same scratch DB; step 10 and 11 x 1440/1024/375 x light/dark (96 captures), `/today` 1440 and 375 light, forecast ripple; screenshots `a348b/`. Diagnostics all 0 (12 console entries are the forced 500 and 422).
+- Step 10: badges 1 and 2 clear of "spent" and "committed" at rest and on each focused line, all widths and themes (`a348b/ripple-budget-focus1__light-1440.png`, `ripple-budget-focus2__dark-1024.png`, `ripple-budget-focus2__light-375.png`). Slot 1 has no box at 375, as decided.
+- Hero without a tour: hero, note and every other box are unchanged; each stat span is 12 px wider. Visible: the gap before the " · " after "spent" and "committed" is 12 px larger (`a348b/hero-compare.png`, top new, bottom old). Tour vs none: only the two span boxes differ (inline-block 20 px vs 17 px, from #346's slot rule); no sibling moves.
+- Step 11: `[ new goal ]` ring visible at all widths and themes (`goal-rest__light-1440.png`, `goal-rest__dark-375.png`); no-tour primary buttons keep their shadow.
+- Today and forecast ripple: 0 on all five diagnostics.
