@@ -56,11 +56,12 @@ def test_ring_then_a_real_save_ticks_the_step_and_the_tour_pins_show(
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
     ) == [("categories", "done", 1)]
-    slots = page.evaluate(
-        "() => [...document.querySelectorAll('[data-guide-pin]')].map(e => e.dataset.guidePin)"
+    # no income category yet: the Income group is not listed, so line 2 has no slot (it is skipped);
+    # the list refetches in its own request, so wait for the slots instead of reading once
+    page.wait_for_function(
+        """() => [...document.querySelectorAll('[data-guide-pin]')]
+          .map(e => e.dataset.guidePin).sort().join() === '1,3,4'"""
     )
-    # no income category yet: the Income group is not listed, so line 2 has no slot (it is skipped)
-    assert sorted(slots) == ["1", "3", "4"]
 
 
 def test_cancelling_the_dialog_says_nothing_was_saved(
