@@ -3804,6 +3804,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
 .rd-guide-chapter__mark { color: var(--color-ink-muted); }
 .rd-guide-chapter--done .rd-guide-chapter__mark { color: var(--color-now); }
 .rd-guide-chapter__count { color: var(--color-ink-muted); }
+.rd-guide-chapter__where { color: var(--color-ink-muted); font-size: var(--font-size-caption); }
 
 @media (width < 48rem) {
   .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }

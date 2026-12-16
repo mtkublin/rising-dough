@@ -236,3 +236,15 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {"ripple": ("/plan?tab=forecast",)}
 )
+
+# Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
+CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
+    {
+        1: "settings",
+        2: "accounts",
+        3: "categories · salary · budget",
+        4: "ledger",
+        5: "plan · goals",
+        6: "today",
+    }
+)

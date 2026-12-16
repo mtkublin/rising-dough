@@ -22,6 +22,7 @@ from budget_planner.services import (
     preferences as preferences_svc,
     settings_drawer,
 )
+from budget_planner.web import guide_view
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response
 from budget_planner.web.feedback_views import (
@@ -61,7 +62,7 @@ def drawer(
     picked = query_choice("tab", tab, get_args(settings_drawer.TabKind))
     raw = settings_drawer.drawer_context(conn, user_id, picked)
     if raw["active_tab"] == "prefs":
-        raw["guide"] = guide_svc.progress(conn, user_id)
+        raw["guide"] = guide_view.preferences_view(guide_svc.progress(conn, user_id))
     context = settings_page_context(raw)
     return render_context(request, _PAGES[settings_drawer.coerce_tab(picked)], context)
 
@@ -87,7 +88,7 @@ def save_starter_preferences(
         if not is_hx_request(request):  # no JS (Enter without htmx): the full page, error in place
             context = settings_drawer.drawer_context(conn, user_id, "prefs")
             context.update(
-                guide=guide_svc.progress(conn, user_id),
+                guide=guide_view.preferences_view(guide_svc.progress(conn, user_id)),
                 show_starter=show,
                 starter_error=STARTER_NAME_ERROR,
                 starter_posted_name=starter_name,

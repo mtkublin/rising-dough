@@ -8,21 +8,20 @@ guide-changed`` for HTMX and a 303 to the step's page otherwise. ``GET /guide/ca
 from __future__ import annotations
 
 import sqlite3
-from typing import Annotated, Literal
+from typing import Final, Literal
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
-from pydantic import Field
 
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.guide_flow import action_response, card_response
-from budget_planner.web.params import parse_int
+from budget_planner.web.params import parse_int, query_int
 
 router = APIRouter(tags=["guide"])
 
-_Scope = Literal["all"] | Annotated[int, Field(ge=1, le=6)]
+_CHAPTERS: Final = (1, 2, 3, 4, 5, 6)
 
 
 @router.get("/guide/card")
@@ -38,15 +37,16 @@ def card(
 @router.post("/guide/start")
 def start(
     request: Request,
-    scope: _Scope = Form("all"),
+    scope: str = Form("all"),
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
     now = clock.utc_now()
-    if scope == "all":  # the whole guide again is "start over" (UG, settings preferences)
+    chapter = None if scope == "all" else query_int("scope", scope, choices=_CHAPTERS)
+    if chapter is None:  # the whole guide again is "start over" (UG, settings preferences)
         return action_response(request, conn, user_id, guide_svc.start_over(conn, user_id, now))
-    state = guide_svc.start(conn, user_id, now, scope=scope)
+    state = guide_svc.start(conn, user_id, now, scope=chapter)
     return action_response(request, conn, user_id, state)
 
 

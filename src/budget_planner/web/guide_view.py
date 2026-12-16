@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from budget_planner.domain import guide
+from budget_planner.services.guide import GuideProgress
 from budget_planner.web import guide_copy as copy
 
 Variant = Literal[
@@ -280,3 +281,38 @@ def card_view(
     if interrupt is not None:
         return interrupt
     return _plain_card(state, step, top, starter, resumed=resumed)
+
+
+@dataclass(frozen=True)
+class ChapterRow:
+    number: int
+    name: str
+    where: str
+    count: str
+    complete: bool
+
+
+@dataclass(frozen=True)
+class PreferencesGuide:
+    """The Guide card of Settings > preferences."""
+
+    count: str
+    chapters: tuple[ChapterRow, ...]
+    resume_step: int | None
+
+
+def preferences_view(progress: GuideProgress) -> PreferencesGuide:
+    """Counts and labels of the preferences Guide card; the numbers come from the service."""
+    rows = tuple(
+        ChapterRow(
+            c.number,
+            c.name,
+            copy.CHAPTER_WHERE[c.number],
+            f"{c.done} of {c.total}" + (" done" if c.complete else ""),
+            c.complete,
+        )
+        for c in progress.chapters
+    )
+    return PreferencesGuide(
+        f"{progress.done} of {progress.total} steps done", rows, progress.resume_step
+    )

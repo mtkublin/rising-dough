@@ -36,10 +36,10 @@ def test_counts_for_steps_one_to_three_and_a_second_user_differs(
     guide_svc.start(db, 2, clock.utc_now(), scope=None, done_steps=("make_it_yours",))
     text = _section_text(client)
     assert "3 of 12 steps done" in text
-    assert "✓ make it yours 1 of 1 done" in text
-    assert "✓ where the money is 2 of 2 done" in text
-    assert "3 give it a shape 0 of 3" in text
-    assert "6 your daily page 0 of 1" in text
+    assert "\u2713 make it yours \u00b7 settings 1 of 1 done" in text
+    assert "\u2713 where the money is \u00b7 accounts 2 of 2 done" in text
+    assert "3 give it a shape \u00b7 categories \u00b7 salary \u00b7 budget 0 of 3" in text
+    assert "6 your daily page \u00b7 today 0 of 1" in text
     assert guide_svc.progress(db, 2).done == 1
 
 
@@ -100,3 +100,19 @@ def test_take_chapter_three_lands_on_its_first_open_step(
     assert resp.headers["location"] == "/settings?tab=categories"
     row = db.execute("SELECT scope, current_step FROM guide_state WHERE user_id = 1").fetchone()
     assert (row["scope"], row["current_step"]) == ("3", "categories")
+
+
+@covers("POST /guide/start")
+def test_bad_scope_from_the_boosted_form_shows_a_visible_error(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    before = db.execute("SELECT COUNT(*) FROM guide_state").fetchone()[0]
+    resp = client.post(
+        "/guide/start", data={"scope": "99"}, headers={"HX-Request": "true", "HX-Boosted": "true"}
+    )
+    assert resp.status_code == 422
+    assert resp.headers["HX-Reswap"] == "none"
+    assert "scope must be one of 1, 2, 3, 4, 5, 6" in _html.all_text(
+        resp.text, ui.flash_error_region
+    )
+    assert db.execute("SELECT COUNT(*) FROM guide_state").fetchone()[0] == before
