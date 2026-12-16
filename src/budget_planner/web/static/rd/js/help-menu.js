@@ -52,6 +52,11 @@
       }
       return;
     }
+    if (event.target.closest('[data-guide-tour]')) { // "tour this page": htmx swaps the card; the menu or sheet closes (T-UG17)
+      if (pop && !pop.hidden) setMenu(false, false);
+      if (sheet() && sheet().open) sheet().close();
+      return;
+    }
     if (event.target.closest('[data-js="shortcuts-open"], [data-js="feedback-open"]')) {
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();

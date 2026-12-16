@@ -7,8 +7,10 @@ the card; the copy lives in `guide_copy`.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final, Literal
+from urllib.parse import quote
 
 from budget_planner.domain import guide
 from budget_planner.web import guide_copy as copy
@@ -19,6 +21,7 @@ Variant = Literal[
 ActionKind = Literal["post", "link"]
 
 GUIDE_URL: Final = "/guide"
+_PLAN: Final = "/plan"
 _RUNNING: Final = ("in_progress", "chapter_done")
 
 
@@ -67,6 +70,7 @@ class GuideCard:
     fed_line: str | None
     hint: str = ""
     note: str = ""
+    pausable: bool = True  # a page tour is not a run: no pause control
 
     @property
     def pill_label(self) -> str:
@@ -285,3 +289,72 @@ def card_view(
     if interrupt is not None:
         return interrupt
     return _plain_card(state, step, top, starter, resumed=resumed)
+
+
+@dataclass(frozen=True)
+class GuideMenu:
+    """The guide rows of the help menu and the shortcuts sheet (#342).
+
+    `tour_url` is `None` on a page without a tour (the row is hidden); `take_action` is the POST
+    endpoint of the `take the guide` row.
+    """
+
+    tour_url: str | None
+    tour_label: str
+    take_label: str
+    take_action: str
+
+
+def tour_id(path: str, params: Mapping[str, str]) -> str | None:
+    """The page-tour id of a page (route plus tab or view), `None` when it has no tour."""
+    tab = params.get("tab", "")
+    if path == _PLAN and not tab:
+        key = copy.PLAN_TOUR_DEFAULT  # the plan opens on its budget tab
+    elif path in (_PLAN, "/settings"):
+        key = f"{path}?tab={tab}"
+    elif path == "/ledger":
+        key = path if params.get("view", "actual") in ("", "actual") else ""
+    else:
+        key = path
+    return key if key in copy.PAGE_TOURS else None
+
+
+def page_tour_card(page: str, starter: GuideStarter) -> GuideCard | None:
+    """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`."""
+    tour = copy.PAGE_TOURS.get(page)
+    if tour is None:
+        return None
+    text = copy.STEP_COPY[tour.step]
+    step = _find_step(tour.step)
+    body = _step_body(tour.step, starter) if step.kind == "tour" else copy.PAGE_TOUR_BODY
+    return GuideCard(
+        "tour",
+        tour.step,
+        copy.PAGE_TOUR_LINE,
+        tour.title,
+        body,
+        (),
+        _pins((*text.pins, *text.done_pins), starter),
+        (CardAction(copy.LABEL_DONE, "link", page, True),),
+        None,
+        None,
+        pausable=False,
+    )
+
+
+def menu_view(state: guide.GuideState, page: str | None) -> GuideMenu:
+    """The guide rows for a page: `take the guide` resumes a run on a step, else starts one."""
+    running = state.current_step is not None and state.status in ("in_progress", "paused")
+    if state.status == "finished":
+        label = copy.MENU_TAKE_AGAIN
+    elif state.current_step is not None and running:
+        position = guide.STEP_KEYS.index(state.current_step) + 1
+        label = copy.MENU_TAKE_N.format(n=position, total=len(guide.STEPS))
+    else:
+        label = copy.MENU_TAKE
+    return GuideMenu(
+        f"{GUIDE_URL}/tour?page={quote(page, safe='/')}" if page else None,
+        copy.MENU_TOUR,
+        label,
+        f"{GUIDE_URL}/{'resume' if running else 'start'}",
+    )

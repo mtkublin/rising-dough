@@ -236,3 +236,33 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {"ripple": ("/plan?tab=forecast",)}
 )
+
+# Help menu and shortcuts sheet rows (#342, board help-guide-entry) and the page tours.
+MENU_TOUR: Final = "tour this page"
+MENU_TAKE: Final = "take the guide"
+MENU_TAKE_N: Final = "take the guide · {n} of {total}"
+MENU_TAKE_AGAIN: Final = "take the guide again"
+PAGE_TOUR_LINE: Final = "this page"
+PAGE_TOUR_BODY: Final = "What's on this page."
+LABEL_DONE: Final = "done"
+PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
+
+
+@dataclass(frozen=True)
+class PageTourCopy:
+    step: str  # the step whose pin copy the page tour reuses
+    title: str
+
+
+# Tour id (route plus tab or view) -> the step tour it replays (#342).
+PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
+    {
+        "/today": PageTourCopy("today", "Today"),
+        "/ledger": PageTourCopy("entry", "Ledger"),
+        "/plan/rules": PageTourCopy("recurring", "Rules"),
+        PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
+        "/plan?tab=forecast": PageTourCopy("ripple", "Forecast"),
+        "/accounts": PageTourCopy("accounts_tour", "Accounts"),
+        "/settings?tab=categories": PageTourCopy("categories", "Categories"),
+    }
+)

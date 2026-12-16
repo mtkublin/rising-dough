@@ -7,7 +7,7 @@ serves a full-page render (``rendering``) on a short-lived connection, like the 
 from __future__ import annotations
 
 import sqlite3
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
 
@@ -18,7 +18,15 @@ from budget_planner.services import (
     preferences as preferences_svc,
 )
 from budget_planner.services.connections import get_connection
-from budget_planner.web.guide_view import GuideCard, GuideStarter, card_view
+from budget_planner.web.guide_view import (
+    GuideCard,
+    GuideMenu,
+    GuideStarter,
+    card_view,
+    menu_view,
+    page_tour_card,
+    tour_id,
+)
 from budget_planner.web.http_headers import HX_CURRENT_URL
 from budget_planner.web.middleware.auth import CurrentUser
 
@@ -27,6 +35,33 @@ def _current_path(request: Request) -> str:
     """The page the card sits on (path and query), from ``HX-Current-URL``."""
     parsed = urlparse(request.headers.get(HX_CURRENT_URL, ""))
     return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
+
+
+def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
+    return GuideStarter(
+        preferences_svc.get_show_starter(conn, user_id),
+        preferences_svc.get_starter_name(conn, user_id),
+    )
+
+
+def build_tour_card(conn: sqlite3.Connection, user_id: int, page: str) -> GuideCard | None:
+    """The page-tour card of `page` (a page URL); reads only, writes no guide state."""
+    parsed = urlparse(page)
+    found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
+    return None if found is None else page_tour_card(found, _starter(conn, user_id))
+
+
+def page_menu(request: Request) -> GuideMenu | None:
+    """The guide rows of a full-page render, `None` without a signed-in user."""
+    user = getattr(request.state, "user", None)
+    if not isinstance(user, CurrentUser):
+        return None
+    conn = get_connection(request.app.state.settings)
+    try:
+        state = guide_svc.state_for(conn, user.id)
+    finally:
+        conn.close()
+    return menu_view(state, tour_id(request.url.path, dict(request.query_params)))
 
 
 def build_card(
@@ -39,10 +74,7 @@ def build_card(
 ) -> GuideCard | None:
     """The card for the user's stored state on the page; `None` when none shows."""
     state = guide_svc.state_for(conn, user_id)
-    starter = GuideStarter(
-        preferences_svc.get_show_starter(conn, user_id),
-        preferences_svc.get_starter_name(conn, user_id),
-    )
+    starter = _starter(conn, user_id)
     accounts = accounts_svc.list_all(conn, user_id)
     return card_view(
         state,

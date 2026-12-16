@@ -8,6 +8,7 @@ guide-changed`` for HTMX and a 303 to the step's page otherwise. ``GET /guide/ca
 from __future__ import annotations
 
 import sqlite3
+from http import HTTPStatus
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -17,8 +18,10 @@ from pydantic import Field
 from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web.deps import current_user_id, get_db
-from budget_planner.web.guide_flow import action_response, card_response
+from budget_planner.web.guide_flow import CARD_TEMPLATE, action_response, card_response
+from budget_planner.web.guide_page import build_tour_card
 from budget_planner.web.params import parse_int
+from budget_planner.web.rendering import render
 
 router = APIRouter(tags=["guide"])
 
@@ -33,6 +36,21 @@ def card(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     return card_response(request, conn, user_id)
+
+
+@router.get("/guide/tour")
+def page_tour(
+    request: Request,
+    page: str = "",
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The tour card of one page (#342): reads only, `guide_state` is never written."""
+    card = build_tour_card(conn, user_id, page)
+    if card is None:
+        return Response(status_code=HTTPStatus.NOT_FOUND)
+    return render(request, CARD_TEMPLATE, card=card)
 
 
 @router.post("/guide/start")
