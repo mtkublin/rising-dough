@@ -118,7 +118,9 @@ def test_inline_save_every_month_default_writes_the_default(
     assert baseline.amount == BASE
     entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 2
+    # the default and its baseline, plus one audited guide_steps row per step the data now ticks
+    ticked = db.execute("SELECT COUNT(*) FROM guide_steps WHERE user_id = ?", (USER_ID,)).fetchone()
+    assert audit_total(db) == before + 2 + ticked[0]
 
 
 def test_inline_save_every_month_writes_the_recurring_tier(
