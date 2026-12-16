@@ -14,8 +14,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from budget_planner.domain import guide
+from budget_planner.services import guide as guide_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX
+from tests.integration.web.conftest import _CSRFAwareTestClient
 from tests.ui_map import _html, guide_entry as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
@@ -177,3 +179,40 @@ def test_show_me_runs_only_the_changed_steps_with_the_rest_ticked(
     }
     assert done == set(guide.STEP_KEYS) - {"budget", "planned", "goal"}
     assert _state(db, 2) == other
+
+
+@covers("POST /guide/reoffer")
+def test_show_me_by_htmx_redirects_to_the_first_changed_step(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _put(db, 1, "finished", 1)
+
+    response = client.post("/guide/reoffer", data={"choice": "take"}, headers=HX)
+
+    assert response.status_code == 200
+    assert response.headers["HX-Redirect"] == "/plan?tab=budget"
+    row = _state(db)
+    assert row is not None
+    assert (row["status"], row["current_step"], row["version"]) == ("in_progress", "budget", 2)
+
+
+@covers("POST /guide/reoffer", "GET /today")
+def test_failing_show_me_shows_the_error_flash_and_keeps_the_notice(
+    client: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    _put(db, 1, "finished", 1)
+    before = _state(db)
+    monkeypatch.setattr(guide_svc, "start_changed", broken)
+    failing = _CSRFAwareTestClient(client.app, raise_server_exceptions=False)
+    failing.cookies.update(client.cookies)
+
+    response = failing.post("/guide/reoffer", data={"choice": "take"}, headers=HX)
+
+    assert response.status_code == 500
+    assert "HX-Redirect" not in response.headers
+    assert 'id="flash-region"' in response.text
+    assert _state(db) == before
+    assert _html.exists(client.get("/today").text, ui.notice_reoffer_take)

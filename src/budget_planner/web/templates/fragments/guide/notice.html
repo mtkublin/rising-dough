@@ -27,7 +27,10 @@
           <input type="hidden" name="choice" value="not_now">
           <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">not now</button>
         </form>
-        <form method="post" action="/guide/reoffer">
+        <form method="post"
+              action="/guide/reoffer"
+              hx-post="/guide/reoffer"
+              hx-swap="none">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="choice" value="take">
           <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">show me what's new</button>

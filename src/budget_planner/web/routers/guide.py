@@ -21,7 +21,7 @@ from budget_planner.web import guide_entry
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.dialogs import dialog_response
-from budget_planner.web.guide_flow import action_response, card_response
+from budget_planner.web.guide_flow import action_response, card_response, step_url
 from budget_planner.web.http_headers import HX_REDIRECT, HX_REFRESH
 from budget_planner.web.params import parse_int
 from budget_planner.web.rendering import is_hx_request
@@ -222,6 +222,10 @@ def reoffer(
     """UG7: ``take`` runs the steps changed since the user's version, ``not_now`` stops offering."""
     if choice == "take":
         state = guide_svc.start_changed(conn, user_id, clock.utc_now())
+        if is_hx_request(request):  # the notice's htmx post: go to the first changed step
+            response = Response(status_code=HTTPStatus.OK)
+            response.headers[HX_REDIRECT] = step_url(state)
+            return response
         return action_response(request, conn, user_id, state)
     guide_svc.dismiss_reoffer(conn, user_id)
     return action_response(request, conn, user_id)
