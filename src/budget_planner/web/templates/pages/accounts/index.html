@@ -21,6 +21,7 @@
       </h1>
       <p class="rd-hero__figure-row">
         <span class="rd-hero__figure rd-hero__figure--wide"
+              data-guide-pin="6"
               data-digits="{{ hero.fit.digits }}"
               data-marks="{{ hero.fit.marks }}"
               data-signs="{{ hero.fit.signs }}">{{ hero.net_text }}</span><span class="rd-hero__unit">{{ base_ccy }}</span>
@@ -50,6 +51,7 @@
       {% endfor %}
       <p class="rd-caption u-hide-from-md">{{ hero.count }} ACCOUNTS</p>
       <a class="rd-btn"
+         {% if rows %}data-guide-target="new-account"{% endif %}
          href="/accounts/new"
          hx-get="/accounts/new"
          hx-target="#modal-root"
@@ -80,7 +82,9 @@
           </thead>
           <tbody>
             {% for row in rows %}
-              {% include "fragments/rows/account-row.html" %}
+              {% with first_row = loop.first %}
+                {% include "fragments/rows/account-row.html" %}
+              {% endwith %}
             {% endfor %}
           </tbody>
         </table>

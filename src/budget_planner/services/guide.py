@@ -263,3 +263,20 @@ def record_task(conn: sqlite3.Connection, user_id: int, step: str, task: str) ->
             reason=old.reason if old is not None else None,
             tasks_json=json.dumps([*tasks, task]),
         )
+
+
+def running_step_done(conn: sqlite3.Connection, user_id: int) -> str | None:
+    """The step the card is on while its rule holds (stored done or true now); else `None`.
+
+    The starter hook (#349): a milestone fed by that step is announced by the card's fed line,
+    so the badge refetch holds its toast back. Reads only; the guide never writes the starter.
+    """
+    state = state_for(conn, user_id)
+    key = state.current_step
+    if key is None or guide.display_status(state) not in ("in_progress", "chapter_done"):
+        return None
+    if guide.step_status(state, key) == "done":
+        return key
+    if key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+        return key
+    return None

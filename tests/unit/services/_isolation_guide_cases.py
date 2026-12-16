@@ -176,3 +176,14 @@ def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
     mine, theirs = guide_facts.build(conn, OWNER_ID), guide_facts.build(conn, OTHER_ID)
     assert (mine.goals, theirs.goals) == (0, 1)
     assert (mine.accounts, mine.actual_entries, mine.planned_entries) == (1, 1, 1)
+
+
+@covers("guide.running_step_done")
+def _case_running_step_done(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.next_step(conn, OWNER_ID, _NOW)  # the owner is on `account`, true from their own data
+    assert guide.running_step_done(conn, OWNER_ID) == "account"
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert guide.running_step_done(conn, OWNER_ID) is None  # no card, no hold-back
+    _other_untouched(conn)

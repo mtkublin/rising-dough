@@ -59,6 +59,7 @@ def test_routes_and_rings() -> None:
     ]
     rings = {s.key: s.ring for s in guide.STEPS if s.ring}
     assert rings == {
+        "account": "new-account",
         "salary": "new-entry",
         "entry": "new-entry",
         "planned": "new-entry",
