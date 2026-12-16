@@ -20,6 +20,9 @@
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
 
+  /* the shade the light category chip edge mixes in (board.css: 80 % category colour, 20 % this); black on both themes */
+  --guide-shade: #000000;
+
 }
 
 @media (prefers-color-scheme: dark) {
