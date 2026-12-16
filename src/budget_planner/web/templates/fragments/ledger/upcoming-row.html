@@ -52,11 +52,8 @@
          hx-target="#modal-root"
          hx-swap="innerHTML">promote</a>
     {% endif %}
-    <span class="rd-up-menu"
-          {% if first_row is defined and first_row %} data-guide-pin="4"{% endif %}>
-      {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items %}
-        {% include "fragments/menus/row-menu.html" %}
-      {% endwith %}
-    </span>
+    {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if first_row is defined and first_row else none) %}
+      {% include "fragments/menus/row-menu.html" %}
+    {% endwith %}
   </td>
 </tr>

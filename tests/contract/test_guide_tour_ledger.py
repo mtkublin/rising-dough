@@ -131,7 +131,7 @@ def test_upcoming_page_has_the_tour_row_and_its_slots(
     body = client.get(UPCOMING).text
     assert _html.exists(body, TOUR_ROW)
     # no formula or override row: the tag slot (5) is absent, every other slot is on one element
-    assert _pins(body) == {"1": "div", "2": "tr", "3": "a", "4": "span", "6": "div"}
+    assert _pins(body) == {"1": "div", "2": "tr", "3": "a", "4": "button", "6": "div"}
 
 
 @covers("GET /ledger/recently-deleted")
