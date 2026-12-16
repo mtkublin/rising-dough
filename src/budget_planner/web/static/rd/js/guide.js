@@ -70,6 +70,13 @@ function syncDialog() {
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
+      // the dialog reset the scroll and the cancelled line moved the card: bring the ringed control back above it
+      // (two frames: the reserve is re-measured after the layout change)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document.querySelector('.rd-guide-target')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }),
+        ),
+      );
     }
   }
   slide(aside, before);

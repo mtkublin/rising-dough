@@ -396,6 +396,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 [data-guide-dialog="open"] [data-guide-idle] { display: none; }
 
+/* the ringed control, like a slot, stops above the fixed card when scrolled back into view (guide.js, dialog closed) */
+.rd-guide-target {
+  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+}
+
+@media (width <= 48rem) {
+  .rd-guide-target {
+    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+}
+
 /* a slot's number is a pseudo-element, out of flow, shown only while a card lists numbered lines (the tour) */
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;

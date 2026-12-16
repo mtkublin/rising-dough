@@ -78,3 +78,23 @@ def test_cancelling_the_dialog_says_nothing_was_saved(
     to_playwright(page, accounts.new_account_button).click()  # reopened: the line goes away
     expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
     expect(page.get_by_text(CANCELLED_LINE)).to_be_hidden()
+
+
+def test_cancelled_dialog_leaves_the_ringed_button_above_the_card(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 700})
+    _on_account_step(base_url, page)
+    page.wait_for_load_state("networkidle")
+    to_playwright(page, accounts.new_account_cta).click()
+    expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_text(CANCELLED_LINE)).to_be_visible()
+    page.wait_for_function(
+        """() => {
+          const b = document.querySelector('.rd-guide-target').getBoundingClientRect();
+          const c = document.querySelector('.rd-guide-card').getBoundingClientRect();
+          return b.top >= 0 && b.bottom <= c.top;
+        }"""
+    )
