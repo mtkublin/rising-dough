@@ -4110,6 +4110,9 @@ body:has([data-guide-card] .rd-guide-pins) :is(.rd-table-scroll, .rd-tabs) [data
   line-height: var(--line-height-body);
 }
 
+/* a stat inside the note leaves the guide badge's half-width (--offset-pin) clear of its text; always on, so a tour moves nothing */
+.rd-hero__stat { padding-inline-end: var(--space-3); }
+
 /* Slim title band (pages without a headline figure) */
 .rd-hero--band {
   padding-bottom: var(--space-12);
@@ -6530,8 +6533,13 @@ body:has([data-guide-card] .rd-guide-pins) :is(.rd-table-scroll, .rd-tabs) [data
 .rd-panel--goals .rd-btn--primary,
 .rd-app--goals .rd-topbar .rd-btn--primary {
   border-color: var(--color-now-edge);
-  box-shadow: none;
   font-size: var(--font-size-heading);
+}
+
+/* not on a guide-ringed button: the filled ring is a box-shadow and this layer would win over it */
+.rd-panel--goals .rd-btn--primary:not(.rd-guide-ring--filled),
+.rd-app--goals .rd-topbar .rd-btn--primary:not(.rd-guide-ring--filled) {
+  box-shadow: none;
 }
 
 .rd-panel--goals .rd-btn--primary.rd-btn--lg {

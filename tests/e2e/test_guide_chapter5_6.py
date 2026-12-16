@@ -72,6 +72,9 @@ def test_a_first_goal_ticks_step_11(page: Page, live_server: tuple[str, Path]) -
     base_url, db_path = live_server
     _on_step(base_url, page, skips=10, path="/plan?tab=goals", step="goal")
     expect(to_playwright(page, NEW_GOAL)).to_have_class(RING)
+    # the goals page layer once reset box-shadow on this button, which hid the filled ring
+    shadow = to_playwright(page, NEW_GOAL).evaluate("el => getComputedStyle(el).boxShadow")
+    assert shadow != "none"
     assert page.request.post(
         f"{base_url}/goals",
         form={
