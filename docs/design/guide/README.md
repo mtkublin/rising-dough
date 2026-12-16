@@ -108,9 +108,10 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 
 ## What changed
 
-- **Tokens** (`static/css/tokens.css`, new only): `--ring` (light `#c9400c`, dark `#d7ff5c`), `--gap-c` (the surface under a ringed control, ground by default), `--guide-card-w` (380 px; 440 px for the finish card), and the spotlight dim tokens `--guide-dim` (dark 0.8, light 0.7), `--guide-hole`, `--guide-veil`. No base token is redefined.
+- **Where the CSS lives**: `static/css/tokens.css` (new tokens only) and `static/css/guide.css` (the guide components) are the feature CSS; the board-drawn page chrome (`b-*`) and its script are `pages/steps/board.css` and `pages/steps/board.js`, next to the step pages, and the entry pages, `components.html` and the tour pages link them from there.
+- **Tokens** (`static/css/tokens.css`, new only): `--ring` (light `#c9400c`, dark `#d7ff5c`), `--gap-c` (the surface under a ringed control, ground by default), `--guide-card-w` (380 px; 440 px for the finish card), and the spotlight dim tokens `--guide-dim` (dark 0.8, light 0.7), `--guide-hole`, `--guide-veil`, and `--guide-shade` (the black the light category chip edge mixes in). No base token is redefined.
 - **Components** (`static/css/guide.css`, `components.html`): card (waiting, done with fed line, done with Levi hidden, two tasks), ring on an outline and a filled control, pins 1..3, pill, field error and save failed (shipped `rd-field__error`, `rd-alert`), Today notice. The card, pill and spotlight rules for the dialog-open and phone cases are in `guide.css`; the steps that use them follow in #325 and #326.
-- **Entry points** (section A): Meet Levi, guide welcome with and without Levi, the existing-user rollout, the Today notices after later and while paused, Settings › preferences › Guide section, the shortcuts sheet with the guide rows, the welcome sequence diagram, and the stop confirmation. They sit on the base chrome (top bar, tab bar, hero, panel, tabs) and the base `dialog.js`, `segmented.js`, `shortcuts.js`, `theme-switch.js`.
+- **Entry points** (section A): Meet Levi, guide welcome with and without Levi, the existing-user rollout, the Today notices after later and while paused, Settings › preferences › Guide section, the shortcuts sheet with the guide rows, the welcome sequence diagram, and the stop confirmation. Since #741 they are drawn on the board chrome (`pages/steps/board.css`, see below), as their canvas boards draw them.
 - **Behaviour** (`static/js/guide.js`): `not now` removes the Today notice; Esc or a backdrop click on Meet Levi and on the welcome leaves like their ✕ (Meet Levi returns to Today with `starter_welcomed` unset; the welcome counts as later); the shortcuts sheet opens on load; pause collapses a card to the pill.
 - **Wiring**: links go to the page the canvas leads to (`say hi` → welcome, `hide it` → plain welcome, `later` and ✕ → Today with the notice, `stop` → the confirmation, `keep it` → paused Today). Controls whose target is a step or chapter page that a later slice builds carry `data-handoff-inert` with that slice named.
 
@@ -118,7 +119,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 
 - **Steps 1 to 6** (`pages/steps/`): each step has its waiting page with the ring, a dialog page where the canvas draws one, and a done page. The card, ring, pins, fed line and pill are the slice a components. Dialog pages are their own pages (the card at the left, the pill on phone and tablet); the dialog leaves by its close, cancel or save link.
 - **Wiring**: ringed control leads to the next state, `back`, `skip` and `next` lead to the step pages, `pause` collapses the card to the pill, step 1 theme switch changes the theme, the Levi toggle leads to the hidden pages. The chapter and `take`, `again`, `start the guide` controls of slice a pages still say they are built later and are swapped in #328. `next` on step 6 done and `skip` lead to step 7 (#326) and are inert until then.
-- **Real Levi art (#326)**: every `pages/steps/*.html` (steps 1 to 12) links `../../../goals-starter/static/css/tokens.css` and `starter.css` before the guide `tokens.css` and draws Levi with the shipped `rd-starter` badge art (the SVG of `goals-starter/pages/settings/preferences.html`; the Today card art of `goals-starter/pages/today/today.html` on step 12). `handoff.toml` declares `links_to = ["goals-starter"]`. The entry pages and `components.html` still draw the labelled placeholder (deviation 1).
+- **Real Levi art (#326)**: every `pages/steps/*.html` (steps 1 to 12) links `../../../goals-starter/static/css/tokens.css` and `starter.css` before the guide `tokens.css` and draws Levi with the shipped `rd-starter` badge art (the SVG of `goals-starter/pages/settings/preferences.html`; the Today card art of `goals-starter/pages/today/today.html` on step 12). `handoff.toml` declares `links_to = ["goals-starter"]`. The entry pages and `components.html` followed in #736 and #741.
 
 ## What changed (slice c)
 
@@ -145,7 +146,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Parity**: the 50 artboards of the slice f pages (19 boards, dark and light, 1440 and the six 390 boards) were rendered offline from the tours canvas and compared with the pages: 0 differing pixels on every one, with no tolerance row. #329 repeats this with the full reference set.
 - **Wiring**: tabs lead to the neighbouring tour or step pages (the Ledger actual and Plan budget tabs to the step 7 and step 10 tour pages, Settings categories to step 4), row menu items to the base overlays or tour pages (`paid by existing…` to the paid by existing tour, `override this month`, `edit rule`, promote, reconcile, new account, add user and invite to the base overlay pages), `restore` and the passkey `remove` take the row away, the segmented and radio controls select, `got it` and `close` close the card, `not now` hides the notice, the Levi badge opens the drawer tour. Controls the goals-starter package owns (new goal, allocate, release, the goal menu) stay `data-handoff-inert` with that reason, as do sample controls the board draws closed under the card.
 - **Entry and state pages (wiring only)**: `start the guide`, `resume`, `resume at step 4` and `start over` lead to step 1 or step 4, the chapter `take` and `again` controls to the first step of their chapter (1, 2, 4, 7, 10, 12), and the shortcuts sheet rows `tour this page` and `take the guide` to the tour of the page (Today, Ledger, Plan, Accounts, Settings) and to step 4.
-- **Levi art on the entry pages (#736)**: the entry pages link `../../../goals-starter/static/css/{tokens,starter}.css` and draw the shipped `rd-starter` art (badge art in the header, notices and the pill; the compact card art in Meet Levi and the welcome); deviation 1 is narrowed to `components.html`.
+- **Levi art on the entry pages (#736)**: the entry pages link `../../../goals-starter/static/css/{tokens,starter}.css` and draw the shipped `rd-starter` art (badge art in the header, notices and the pill; the compact card art in Meet Levi and the welcome); deviation 1 was narrowed to `components.html` and retired in #741.
 
 ## What changed (#739, parity of steps 1 to 6)
 
@@ -155,9 +156,16 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Step 1**: the theme options and the Levi toggle are the board's segmented controls; `pages/steps/01-theme.js` saves the theme (`rd-theme`, as the base `theme-switch.js`) and marks the chosen option, so the page keeps the board's look until a choice is made. The option that leads to the other state is a link.
 - **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, with `01-done` declared without a board (deviation 7, UG2, #744).
 
+## What changed (#741, parity of the entry pages and components)
+
+- **Board chrome**: `help-guide-entry`, `guide-welcome`, `guide-welcome-plain`, `guide-meet-levi`, `guide-welcome-flow`, `today-guide-later`, `today-guide-paused`, `settings-preferences-guide` and `components.html` draw the page as their boards do (`b-*` from `pages/steps/board.css`, `.ml` rules for the Meet Levi dialog, `.wf` rules for the flow board, `.gd` for the board document layout), replacing the base chrome that shifted the phone boards and the Today empty slot. The card border is the canvas's `--rule-strong` (`b-tour` on the page root).
+- **Real Levi art on `components.html`**: the shipped goals-starter badge art in the fed lines, the pill and the notice.
+- **Wiring**: close, `later`, `hide it`, `say hi`, `start the guide`, `resume`, the flow nodes and the shortcuts sheet rows lead to the pages the canvas leads to; the theme options apply the theme without the base script's start-up pass (`pages/entry/entry.js`), so the pressed option stays as the board draws it until a choice is made.
+- **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, and `Ref-components` matches its board height (1950 px).
+
 ## Deviations
 
-1. Levi art (`[[deviation]]` id 1, `components.html` only): `components.html` still draws the labelled placeholder (`g-levi`) in its fed lines, pill and notice; the entry pages (since #328) and the step pages use the linked goals-starter art. `components.html` is outside slice f.
+1. Levi art (retired in #741): `components.html` draws the shipped goals-starter art and the board chrome like every other page; no deviation row remains.
 2. Overlays (retired in #329): the overlay mixes the goals-starter backdrop token (`--goal-backdrop`) at 80 % over the page dimmed to 35 %, as the boards do, on an absolutely placed layer; no deviation row remains.
 3. `help-guide-entry` (id 3): the spec maps the name `help-menu-guide` to the tours canvas board with the header menu (built in slice f as `pages/entry/help-menu-guide.html` and `help-menu-guide--menu.html`). The base canvas board `help-guide-entry`, the shortcuts sheet, stays its own page, `pages/entry/help-guide-entry.html`.
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
@@ -188,6 +196,5 @@ Parity (#329): `--render --parity` is measured against the downloaded canvases w
 - A page tour on every page: the 17 tours of the spec's table are built; `/today`, `/ledger`, `/plan?tab=budget` and `?tab=forecast`, `/settings?tab=categories` and `/plan/rules` reuse the step tours.
 - Written in #743: [COPY-DECK.md](COPY-DECK.md), [MOTION-SPEC.md](MOTION-SPEC.md), [CONTRACT.md](CONTRACT.md) (Ref-copy, Ref-motion, Ref-contract). The motion figures are also in `docs/design/specs/guide.md` § Motion.
 - Retired boards (`guide-01-invited` (UG2), `guide-err-password` (UG2, deviation 14), `guide-04-categories-cant` (UG6)) and the boards the tours canvas replaces: see the spec.
-- Levi art on `components.html`: see deviation 1.
 - Base canvas boards replaced by the tours canvas (`guide-07-ledger-tour`, `guide-08-*`, `guide-09-*`, `guide-12-today-tour`): deviation 10.
 - A new goal dialog and the starter drawer: the goals-starter package.

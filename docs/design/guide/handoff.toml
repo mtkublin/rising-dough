@@ -1353,11 +1353,6 @@ theme = "light"
 # Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
 
 [[deviation]]
-id = 1
-page = "components.html"
-reason = "components.html (outside slice f) still draws the labelled Levi placeholder (g-levi) in the fed lines, the pill and the notice; the entry pages and the steps use the linked goals-starter art."
-
-[[deviation]]
 id = 3
 page = "pages/entry/help-guide-entry.html"
 reason = "The spec maps help-guide-entry to pages/entry/help-menu-guide (the tours canvas board, header menu, #328). This slice draws the base canvas board it names, the shortcuts sheet with the guide rows, as its own page."
