@@ -177,7 +177,7 @@ Parity (#329): `--render --parity` is measured against the downloaded canvases w
 - The controls that start the guide (`start the guide`, `take`, `again`, `resume`, `start over`) lead to the step pages; the app opens the guide at the first open step.
 - The goals-starter dialogs a tour points at (new goal, allocate, release, the goal menu items): that package; the goal detail page is `pages/tours/goal-detail.html` (the tour) only.
 - A page tour on every page: the 17 tours of the spec's table are built; `/today`, `/ledger`, `/plan?tab=budget` and `?tab=forecast`, `/settings?tab=categories` and `/plan/rules` reuse the step tours.
-- `COPY-DECK.md`, `MOTION-SPEC.md`, `CONTRACT.md` (Ref-copy, Ref-motion, Ref-contract): #329. The motion figures read off the canvas are in `docs/design/specs/guide.md` § Motion.
+- Written in #743: [COPY-DECK.md](COPY-DECK.md), [MOTION-SPEC.md](MOTION-SPEC.md), [CONTRACT.md](CONTRACT.md) (Ref-copy, Ref-motion, Ref-contract). The motion figures are also in `docs/design/specs/guide.md` § Motion.
 - Retired boards (`guide-01-invited` (UG2), `guide-err-password` (UG2, deviation 14), `guide-04-categories-cant` (UG6)) and the boards the tours canvas replaces: see the spec.
 - Levi art on `components.html`: see deviation 1.
 - Base canvas boards replaced by the tours canvas (`guide-07-ledger-tour`, `guide-08-*`, `guide-09-*`, `guide-12-today-tour`): deviation 10.
