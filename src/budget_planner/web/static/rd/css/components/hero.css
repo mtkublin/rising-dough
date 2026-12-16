@@ -155,9 +155,6 @@
   line-height: var(--line-height-body);
 }
 
-/* a stat inside the note leaves the guide badge's half-width (--offset-pin) clear of its text; always on, so a tour moves nothing */
-.rd-hero__stat { padding-inline-end: var(--space-3); }
-
 /* Slim title band (pages without a headline figure) */
 .rd-hero--band {
   padding-bottom: var(--space-12);

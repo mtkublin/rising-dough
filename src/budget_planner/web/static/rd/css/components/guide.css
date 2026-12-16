@@ -462,6 +462,12 @@ body:has([data-guide-card] .rd-guide-pins) :is(.rd-table-scroll, .rd-tabs) [data
   inset-inline-end: 0;
 }
 
+/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
+body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline-end: calc(-1 * var(--space-6));
+}
+
 @media (width <= 48rem) {
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on]::after { inset-inline-end: var(--offset-pin-sm); }
 

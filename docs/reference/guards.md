@@ -421,6 +421,7 @@ G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires eve
 - `src/budget_planner/web/routers/debug.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/dev_components.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/forecast.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/guide.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/health.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/ledger.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/plan.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
