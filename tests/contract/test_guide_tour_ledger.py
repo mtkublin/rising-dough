@@ -14,12 +14,14 @@ from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.categories import NewCategory
-from budget_planner.domain.enums import Direction
+from budget_planner.domain.enums import Cadence, Direction
 from budget_planner.domain.planned import NewPlannedTransaction
+from budget_planner.domain.recurring import AmountFormula, FormulaTerm, NewRecurringRule
 from budget_planner.repositories import (
     accounts as accounts_repo,
     categories as categories_repo,
     planned as planned_repo,
+    recurring as recurring_repo,
 )
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import USER_ID
@@ -132,6 +134,45 @@ def test_upcoming_page_has_the_tour_row_and_its_slots(
     assert _html.exists(body, TOUR_ROW)
     # no formula or override row: the tag slot (5) is absent, every other slot is on one element
     assert _pins(body) == {"1": "div", "2": "tr", "3": "a", "4": "button", "6": "div"}
+
+
+@covers("GET /ledger")
+def test_a_formula_row_carries_slot_5_once(
+    client: TestClient, db: sqlite3.Connection, seeded: dict[str, int], _migrated: Settings
+) -> None:
+    salary = categories_repo.create(
+        db, USER_ID, NewCategory(name="Pay", direction=Direction.INCOME)
+    )
+    start = clock.today_local(_migrated) + timedelta(days=2)
+    for text, formula in (("pay", None), ("tax a", True), ("tax b", True)):
+        recurring_repo.create_rule(
+            db,
+            USER_ID,
+            NewRecurringRule(
+                cadence=Cadence.MONTHLY,
+                start_date=start,
+                category_id=salary.id if formula is None else seeded["exp"],
+                account_id=seeded["acc"],
+                default_amount=1000,
+                default_description=text,
+                amount_formula=None
+                if formula is None
+                else AmountFormula(
+                    terms=(
+                        FormulaTerm(
+                            sign="+", coefficient_bps=2300, source_category_ids=(salary.id,)
+                        ),
+                    )
+                ),
+            ),
+        )
+    body = client.get(f"{UPCOMING}&all=1").text
+    soup = BeautifulSoup(body, "html.parser")
+    tagged = soup.select('[data-guide-pin="5"]')
+    assert [el.name for el in tagged] == ["span"]
+    assert "formula" in tagged[0].get_text()
+    assert len(soup.select(".rd-up-title-tags")) > 1  # several tagged rows, one slot
+    assert [el.name for el in soup.select('[data-guide-pin="3"]')] == ["a"]
 
 
 @covers("GET /ledger/recently-deleted")

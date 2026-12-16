@@ -36,10 +36,7 @@
           </thead>
           <tbody>
             {% for row in txn_rows %}
-              {# the page tour's slots (data-guide-pin) sit on the first deleted row of the page #}
-              {% with first_row = loop.first %}
-                {% include "fragments/rows/deleted-transaction.html" %}
-              {% endwith %}
+              {% include "fragments/rows/deleted-transaction.html" %}
             {% endfor %}
           </tbody>
         </table>
@@ -75,9 +72,7 @@
           </thead>
           <tbody>
             {% for row in planned_rows %}
-              {% with first_row = loop.first and not txn_rows %}
-                {% include "fragments/rows/deleted-planned.html" %}
-              {% endwith %}
+              {% include "fragments/rows/deleted-planned.html" %}
             {% endfor %}
           </tbody>
         </table>

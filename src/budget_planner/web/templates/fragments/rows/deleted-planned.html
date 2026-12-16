@@ -3,7 +3,7 @@
    category chip, signed amount, restore (POST, swaps the row out; the route toasts and announces ledger-stale). #}
 <tr class="rd-row rd-row--del-planned" id="{{ row.dom_id }}">
   <td class="rd-del__when rd-muted"
-      {% if first_row is defined and first_row %} data-guide-pin="2"{% endif %}>
+      {% if row.tour_first %} data-guide-pin="2"{% endif %}>
     <span class="u-hide-from-md">deleted </span>{{ row.deleted_at }}
   </td>
   <td class="rd-del__due">
@@ -18,7 +18,7 @@
   <td class="rd-row__actions">
     <button type="button"
             class="rd-btn"
-            {% if first_row is defined and first_row %}data-guide-pin="3"{% endif %}
+            {% if row.tour_first %}data-guide-pin="3"{% endif %}
             hx-post="{{ row.restore_url }}"
             hx-swap="none">restore</button>
   </td>
