@@ -269,6 +269,8 @@ class BudgetView:
     """True while no listed category has a budget (the tab then prints the "set budget" hint)."""
     color_rules: str = ""
     """Nonce'd style rules for the custom category hues of the rows (presets need none)."""
+    ripple: bool = False
+    """The guide is on the ripple step: the hero carries its slots, the budget tour's step aside."""
 
 
 def _line_rules(lines: tuple[BudgetLineView, ...]) -> str:

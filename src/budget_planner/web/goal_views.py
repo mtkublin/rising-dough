@@ -53,6 +53,7 @@ class GoalRow:
     menu_title: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
+    tour_first: bool = False  # the first live goal: slots 2 and 3 of the page tour (#351)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -295,6 +296,11 @@ def hero_note(overview: GoalsOverview) -> str:
     return " · ".join(parts)
 
 
+def _flag_first_goal(rows: tuple[GoalRow, ...]) -> tuple[GoalRow, ...]:
+    """Flag the first row, the one the page tour pins; no rows stay as they are."""
+    return (replace(rows[0], tour_first=True), *rows[1:]) if rows else rows
+
+
 def goals_tab(overview: GoalsOverview) -> GoalsTabView:
     """Display model of the Goals tab for ``overview``."""
     ids = [v.goal.id for v in overview.live]
@@ -303,7 +309,9 @@ def goals_tab(overview: GoalsOverview) -> GoalsTabView:
         set_aside_base=overview.set_aside_base,
         hero_note=hero_note(overview),
         single=len(overview.live) == 1,
-        live=tuple(_tab_goal_row(v, _live_menu(v, ids, i)) for i, v in enumerate(overview.live)),
+        live=_flag_first_goal(
+            tuple(_tab_goal_row(v, _live_menu(v, ids, i)) for i, v in enumerate(overview.live))
+        ),
         archived=tuple(_archived_row(v) for v in overview.archived),
     )
 

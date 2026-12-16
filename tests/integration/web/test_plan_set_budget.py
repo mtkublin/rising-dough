@@ -122,7 +122,16 @@ def test_set_budget_default_scope_writes_the_default_and_audits_it(
     assert baseline.amount == 0
     baseline_entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in baseline_entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 2
+    # the fixture's own saves ticked the account, categories and entry steps before `before`; this
+    # request adds the default, its baseline and one audited guide_steps row for the budget step
+    ticked = [
+        r[0]
+        for r in db.execute(
+            "SELECT step FROM guide_steps WHERE user_id = ? ORDER BY step", (USER_ID,)
+        )
+    ]
+    assert ticked == ["account", "budget", "categories", "entry"]
+    assert audit_total(db) == before + 2 + 1
     assert budgets_repo.get_default(db, other, theirs.id) is None
     assert budgets_repo.get_one_off(db, USER_ID, unbudgeted, 2026, 3) is None
 

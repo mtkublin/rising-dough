@@ -7,12 +7,14 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
+from budget_planner import clock
 from budget_planner.domain.enums import OverrideState
 from budget_planner.domain.recurring import (
     NewRecurringOverride,
 )
 from budget_planner.services import (
     accounts as accounts_service,
+    guide as guide_svc,
     recurring as recurring_svc,
     recurring_formula as formula_svc,
     recurring_rules,
@@ -67,6 +69,7 @@ async def create_rule(
         )
     valid = draft.valid
     rule = recurring_svc.create_rule(conn, user_id, forms.new_rule_from(fields, valid, today))
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a first income rule may tick guide step 5
     return add_events(
         form_responses.created_rule_response(request, conn, user_id, rule), Event.STARTER_CHANGED
     )

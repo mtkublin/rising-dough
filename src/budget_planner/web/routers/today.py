@@ -35,6 +35,7 @@ from budget_planner.web.deps import (
     get_token_source,
 )
 from budget_planner.web.feedback_flow import FeedbackForm, file_report_response
+from budget_planner.web.guide_view import today_slots
 from budget_planner.web.middleware.auth import CurrentUser
 from budget_planner.web.params import query_choice
 from budget_planner.web.paths import GET_HEAD_METHODS
@@ -84,6 +85,7 @@ def today(
         view=today_data.today_view(budget, pace, fortune, len(account_rows), base_ccy),
         goals=today_data.today_goals_view(conn, user_id, today_d, settings),
         starter=card,
+        guide_slots=today_slots(card is not None),
         starter_view=overview,  # the header badge reuses it: one view per render (D-VIEW)
         control=card.control if card is not None else None,
         dormant=card is not None and card.state == "dormant",

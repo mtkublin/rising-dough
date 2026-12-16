@@ -28,7 +28,7 @@
   <section class="rd-panel" aria-label="Yearly budget grid">
     <div class="rd-plan-head">
       {% include "pages/plan/_tabs.html" %}
-      {% with label=year_page.period.label, prev_url=year_page.period.prev_url, next_url=year_page.period.next_url, prev_label="Previous year", next_label="Next year", picker=year_page.period.picker, guide_pin=1 %}
+      {% with label=year_page.period.label, prev_url=year_page.period.prev_url, next_url=year_page.period.next_url, prev_label="Previous year", next_label="Next year", picker=year_page.period.picker, guide_pin=1, no_pin=true %}
         {% include "fragments/plan/period-nav.html" %}
       {% endwith %}
     </div>
@@ -61,10 +61,7 @@
         </thead>
         <tbody>
           {% for row in year_page.rows %}
-            {# the page tour's slot 2 sits on the first cell of the first row #}
-            {% with first_row = loop.first %}
-              {% include "fragments/rows/year-grid-row.html" %}
-            {% endwith %}
+            {% include "fragments/rows/year-grid-row.html" %}
           {% endfor %}
         </tbody>
       </table>
