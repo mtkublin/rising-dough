@@ -124,4 +124,6 @@ def test_the_tour_step_has_the_page_slots_for_its_numbered_lines(
     slots = {el["data-guide-pin"] for el in _soup(page).select("[data-guide-pin]")}
     assert slots == {"1", "4", "5", "6"}  # no goals: no set-aside or over slot
     assert _text(page, "#guide-card [data-guide-step]") != ""
-    assert _soup(page).select_one("[data-guide-step]")["data-guide-step"] == "accounts_tour"  # type: ignore[index]  # card is present on the tour step
+    card = _soup(page).select_one("[data-guide-step]")
+    assert card is not None
+    assert card["data-guide-step"] == "accounts_tour"
