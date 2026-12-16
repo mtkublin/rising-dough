@@ -91,6 +91,16 @@ class GuideCard:
         return (text.cancelled if text else "") or copy.DIALOG_CANCELLED
 
     @property
+    def save_failed_line(self) -> str:
+        """The line after a save failed on the server while the step's dialog was open."""
+        return copy.SAVE_FAILED
+
+    @property
+    def dialog_ring(self) -> str:
+        """The ring key while the dialog is open (the kind tab to pick); empty when it stays put."""
+        return copy.DIALOG_RING.get(self.step, "")
+
+    @property
     def fed_lead(self) -> str:
         """The milestone title of the fed line (``First entry``)."""
         return (self.fed_line or "").partition(_FED_SEPARATOR)[0]

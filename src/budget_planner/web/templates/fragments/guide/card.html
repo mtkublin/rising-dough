@@ -6,6 +6,7 @@
 <div id="guide-card"
      data-guide-card
      data-guide-ring="{{ card.ring or '' }}"
+     data-guide-dialog-ring="{{ card.dialog_ring }}"
      data-variant="{{ card.variant }}">
   <aside class="rd-guide-card"
          data-guide-step="{{ card.step }}"
@@ -67,6 +68,7 @@
         </div>
       {% endif %}
       <p data-guide-cancelled hidden>{{ card.cancelled_line }}</p>
+      <p data-guide-failed hidden>{{ card.save_failed_line }}</p>
     </div>
     {% if card.fed_line %}
       <p class="rd-guide-fed" data-starter-only data-testid="guide-fed">

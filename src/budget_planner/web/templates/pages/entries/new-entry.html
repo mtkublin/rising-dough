@@ -18,6 +18,7 @@
          hx-params="not _csrf_token"
          hx-target="#modal-root"
          hx-swap="innerHTML"
+         data-guide-target="kind-{{ key }}"
          {% if key == tab %}aria-current="page"{% endif %}>{{ key }}</a>
     {% endfor %}
   </nav>

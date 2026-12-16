@@ -28,6 +28,7 @@ RING = re.compile(r"\brd-guide-ring\b")
 ACTUAL_TAB = role("link", re.compile(r"^actual"))
 NEW_RULE = role("link", "+ new rule", exact=True)
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
+FAILED_LINE = "Not saved yet, so the step stays open."
 RULE_CANCELLED = (
     "No repeating payment yet. The dialog's closed, nothing was saved. "
     "Press + new rule when you're ready."
@@ -149,3 +150,52 @@ def test_cancelling_the_rule_dialog_says_nothing_was_saved(
     page.keyboard.press("Escape")
     expect(page.get_by_text(RULE_CANCELLED)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
+
+
+def test_the_planned_dialog_rings_the_planned_kind_tab(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _on_step(base_url, page, skips=7, path="/ledger?view=upcoming", step="planned")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    expect(to_playwright(page, entries.tab_planned)).to_have_class(RING)
+    expect(to_playwright(page, entries.tab_repeats)).not_to_have_class(RING)
+
+
+def test_a_failed_save_says_the_step_stays_open(page: Page, live_server: tuple[str, Path]) -> None:
+    base_url, db_path = live_server
+    _on_step(base_url, page, skips=8, path="/plan/rules", step="recurring")
+    page.route("**/recurring", lambda route: route.fulfill(status=500, body="boom"))
+    to_playwright(page, NEW_RULE).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    choose_category(page, "Rent")
+    choose_account(page, "Checking")
+    fill_stable(to_playwright(page, entries.hero_amount), "2400.00")
+    to_playwright(page, entries.save).click()
+    expect(page.get_by_text(FAILED_LINE)).to_be_visible()
+    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
+    assert ("recurring", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
+
+
+def test_the_ledger_tour_rings_slot_2_on_line_focus_and_a_click_outside_clears_it(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _on_step(base_url, page, skips=6, path="/ledger", step="entry")
+    to_playwright(page, rd_shell.new_entry).click()
+    choose_category(page, "Groceries")
+    choose_account(page, "Checking")
+    fill_stable(to_playwright(page, entries.hero_amount), "86.40")
+    fill_stable(to_playwright(page, entries.field_note.inside(entries.dialog)), "Biedronka")
+    save_entry(page, "happened")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_be_visible()
+
+    overlay = to_playwright(page, by_testid("guide-spotlight"))
+    expect(overlay).to_have_attribute("data-state", "on")
+    to_playwright(page, role("listitem").inside(ASIDE)).nth(1).focus()
+    expect(to_playwright(page, by_testid("guide-hole-2"))).to_have_attribute("data-ring", "on")
+    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
+
+    to_playwright(page, role("heading", level=1)).click()
+    expect(overlay).to_be_hidden()
