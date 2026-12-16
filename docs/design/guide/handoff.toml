@@ -1418,7 +1418,7 @@ reason = "The board draws the retired password task; removed per UG2 (operator d
 id = 8
 page = "pages/steps/03-accounts-tour.html"
 no_board = true
-reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of on the base chrome. take the guide leads to step 4; got it and close remove the card."
+reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of (the same board chrome, the links of a step page). take the guide leads to step 4; got it and close remove the card."
 
 [[deviation]]
 id = 9

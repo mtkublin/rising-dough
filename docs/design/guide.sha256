@@ -1,6 +1,6 @@
-ed1dcf5f05f56dea7a8365d65a1fe3ee32b5c5537e9681add7eafd0125a82ea8  ./README.md
+0901c9722d9bf7349243a517eb43055e87789d5cb3df19b2fc0285427d372130  ./README.md
 62e8af7b8b6f40f5d56dc02842a610f839fd860d633896ff344cfee17f365edb  ./components.html
-ff36acd709bb81dab63253af24e8ac1c1e5ade9548c7c48661ea0fb68ab637a6  ./handoff.toml
+e9d47ebe2dae0180141b22cdacab576e25ccf4c54740cc9b1a1a1e676534e44c  ./handoff.toml
 f144ece51996bb0c651224f9ea7b4de273d4fac56afb96d311b8a528cbf1d6b9  ./index.html
 55a5971815489064a9b230186e4d5c6d0737f6c70af8998d43e1dad8f362d14a  ./pages/entry/guide-meet-levi-rollout.html
 a0fae4b0650fc66ae1da8fdd56c0716afc484a14c2507756d7a425eca013ebb6  ./pages/entry/guide-meet-levi.html
@@ -42,7 +42,7 @@ a76521acf4d6a249cbd11983120e25e0f4eba1222e2296867053a519f1c01c6d  ./pages/steps/
 3b2c86287d49872195195ed397fd523acb16715192fe899c8bf2e2bb363ed844  ./pages/steps/02-account-dialog.html
 c926bf55c2f9c5173deb55d2f107a463f50226d9f6d52505095f806406410cd2  ./pages/steps/02-account-do.html
 05d24de05ade1b7fc75688faa5197ce6c5fae645aa3a88b8a793ae179a2d55bc  ./pages/steps/02-account-done.html
-d3af44137391fd28b3a42c5f4cbdd2436bea4c2dd54bc723e36dd2e4acd76d19  ./pages/steps/03-accounts-tour.html
+0a468a4b1ef853b277e83344fd004b3be58c56c3c7bfb29275423eccdec3d12c  ./pages/steps/03-accounts-tour.html
 4a652bd03fa62ef2e963c67db0ea6ce570095b41e1684af80df91d24b8915d7e  ./pages/steps/04-categories--do.html
 87ed8e500a25691947a1e7a3e1048e30f8a027e7e175f6e565cb36e0268a0478  ./pages/steps/04-categories-done.html
 de649b0e00f61c258cb339dde3500e1be9c9876d388c01bf7d479a08629a519a  ./pages/steps/05-salary--done-anchor.html
@@ -67,7 +67,7 @@ dbdeb717091a83303fd6eea2471c7c1b9fb2afa68b8ebdef9b06d1bf9babf379  ./pages/steps/
 ae5af15d4d8e21813a87dca75141e3980d8280ce4c62a2350b4d562f1de389d1  ./pages/steps/12-finish-plain.html
 5f069b4773b6a3ff952707c751281b7606dcfcb09923bfb6b88e3d5f894146b7  ./pages/steps/12-finish.html
 0195322937140d3876180377c2937fba3d3df2312456ec6f48f2d2e57e3548dd  ./pages/steps/12-today--tour.html
-7e38a8d3f537f00f21e574bb18b78869c4a1583056e8f4bafe0b2276628e56bc  ./pages/steps/board.css
+5b7c0d4c05f8ff9b32dba7ba5193e13f87608d18f903025a917da64e7671af30  ./pages/steps/board.css
 95624779813ed419f687c5238424a04cb2436612924c953f9b4cc71a58e5bd0f  ./pages/steps/board.js
 f920f1efb60406811bd6be4f76637dd305fab8f567897583081edf76061c661a  ./pages/tours/accounts.html
 9cbf2e63bec1b130344d5c377edaf713d20022df1ca2bb045445188bc266cc9e  ./pages/tours/feedback-dialog.html
@@ -88,6 +88,6 @@ c454012bf4e96ab6d1fd4f30ccbcb2b7829be25f63cd3484adec49b5a6b1dcfc  ./pages/tours/
 70ed789ebcfac12def2b0ab198b29f3eaa65731dd515bf8e846b0879a8efa293  ./pages/tours/starter-drawer.html
 5963dd6f45c18d8ba34e7572da91fa1e24a8273668918cbb976b40974d201a96  ./pages/tours/tours.js
 c7faf8ba9ad12e540fcfed537bd6ad9fe5c2a9d2b70e5e40a6084a5bea8b05b7  ./static/css/guide.css
-7d4922789ab18a2164d42bffffa7687a820644be46fd2a658598f572343fb921  ./static/css/tokens.css
+0695b73a1c6125e99cf99546bc3e3f0e414d7a853c372e977af1fb9886d700b4  ./static/css/tokens.css
 cf99acf9990054488aaac557d95b8f4c8194063b7b6bf98f2b2102743a293665  ./static/js/guide-spotlight.js
 b2d51e1bf579aa90c8f70b027da8fa35520a0b918a7e3ac2fe6d4913859898d2  ./static/js/guide.js

@@ -147,6 +147,14 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 - **Entry and state pages (wiring only)**: `start the guide`, `resume`, `resume at step 4` and `start over` lead to step 1 or step 4, the chapter `take` and `again` controls to the first step of their chapter (1, 2, 4, 7, 10, 12), and the shortcuts sheet rows `tour this page` and `take the guide` to the tour of the page (Today, Ledger, Plan, Accounts, Settings) and to step 4.
 - **Levi art on the entry pages (#736)**: the entry pages link `../../../goals-starter/static/css/{tokens,starter}.css` and draw the shipped `rd-starter` art (badge art in the header, notices and the pill; the compact card art in Meet Levi and the welcome); deviation 1 is narrowed to `components.html`.
 
+## What changed (#739, parity of steps 1 to 6)
+
+- **Board chrome**: the step 1 to 6 do, done and tour pages (`01-*`, `02-account-do`, `02-account-done`, `03-accounts-tour`, `04-*`, `05-salary-do`, `05-salary--done-anchor`, `06-budget-do`, `06-budget-done`) draw the page as their boards do (`pages/steps/board.css`, `b-*`), like steps 7 to 12: header, bake hero, panel, settings and plan tabs, segmented controls, phone tab bar. Their cards, pills and wiring are unchanged. The three dialog pages stay as they were (deviation 6).
+- **Levi art**: the badge art is the one each board draws for its state (sleepy art on steps 1 to 6), classes only.
+- **Canvas colours**: `static/css/tokens.css` gains `--guide-cat-*`, the category colours the guide canvas defines for its chips (the base palette differs), used by the board pages (`.b-tour`); the card border is the canvas's `--rule-strong` (`--goal-rule-strong`) on every board page.
+- **Step 1**: the theme options and the Levi toggle are the board's segmented controls; `pages/steps/01-theme.js` saves the theme (`rd-theme`, as the base `theme-switch.js`) and marks the chosen option, so the page keeps the board's look until a choice is made. The option that leads to the other state is a link.
+- **Parity**: every board of these pages passes the strict 0.1 % limit with no tolerance row, except the four `guide-01-done` boards, which draw the retired password task (deviation 7, UG2).
+
 ## Deviations
 
 1. Levi art (`[[deviation]]` id 1, `components.html` only): `components.html` still draws the labelled placeholder (`g-levi`) in its fed lines, pill and notice; the entry pages (since #328) and the step pages use the linked goals-starter art. `components.html` is outside slice f.
@@ -157,7 +165,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
 6. Chrome (id 6, the three step dialog pages `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`): they use the base package chrome and components, not the canvas re-drawing of them; re-drawing them is open work (#739 re-drew the other step 1 to 6 pages, steps 7 to 12 draw the board chrome).
 7. `01-done`, `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2.
-8. `03-accounts-tour` (id 8, no board): the step 3 page on the base chrome, under `pages/steps`. The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
+8. `03-accounts-tour` (id 8, no board): the step 3 page under `pages/steps`, in the board chrome like `pages/tours/accounts.html`, of which it is the step 3 variant (#739). The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.
 
 10. Replaced base boards, steps 7 to 9 and 12 (id 10, no page): `guide-07-ledger-tour`, `guide-08-*`, `guide-09-*` and `guide-12-today-tour` are replaced by the tours canvas boards (spec `guide.md` Changes).
