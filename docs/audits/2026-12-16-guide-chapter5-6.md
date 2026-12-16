@@ -34,9 +34,8 @@ SUGGESTIONS:
   - Step 11 header reads "see the ripple" as on the board; a chapter name of its own would read better.
 VERDICT: RETURN
 
-## Re-check (a65da895)
-Same scratch DB; step 10 and 11 x 1440/1024/375 x light/dark (96 captures), `/today` 1440 and 375 light, forecast ripple; screenshots `a348b/`. Diagnostics all 0 (12 console entries are the forced 500 and 422).
-- Step 10: badges 1 and 2 clear of "spent" and "committed" at rest and on each focused line, all widths and themes (`a348b/ripple-budget-focus1__light-1440.png`, `ripple-budget-focus2__dark-1024.png`, `ripple-budget-focus2__light-375.png`). Slot 1 has no box at 375, as decided.
-- Hero without a tour: hero, note and every other box are unchanged; each stat span is 12 px wider. Visible: the gap before the " · " after "spent" and "committed" is 12 px larger (`a348b/hero-compare.png`, top new, bottom old). Tour vs none: only the two span boxes differ (inline-block 20 px vs 17 px, from #346's slot rule); no sibling moves.
-- Step 11: `[ new goal ]` ring visible at all widths and themes (`goal-rest__light-1440.png`, `goal-rest__dark-375.png`); no-tour primary buttons keep their shadow.
-- Today and forecast ripple: 0 on all five diagnostics.
+## Re-check (5e27812e)
+Same scratch DB, screenshots `a348c/`; `/plan?tab=budget` step 10 rest and lines 1-3 x 1440/1024/375 x light/dark, step 11 at 1440/375 light, hero without a tour x 6. Diagnostics all 0 (the 4 console entries are the forced 500 and 422). Padding side effect gone: without a tour the stat padding is 0 and the hero is pixel-identical to the original at all 6 combinations. Tour vs none: only the two stat spans change (17 to 20 px, the accepted #346 rule); no sibling moves.
+- Badges 1 and 2 are whole, unclipped, on screen, clear of other text and of each other at every width and theme (`a348c/ripple-budget-focus2__dark-375.png`, `ripple-budget-focus2__light-1024.png`); slot 1 has no box at 375, as decided.
+- Minor finding, 1440 and 1024 both themes: the badge top (y 223) sits 2-3 px inside the bottom of the big figure glyphs (badge 1 under the "4"/"6", badge 2 under the "7"; figure ink ends at y 225), so the ring touches the glyph feet (`a348c/ripple-budget-focus2__light-1440.png`). Not at 375 (badge 192, ink 183).
+- Step 11: `[ new goal ]` ring visible (`a348c/goal-rest__light-1440.png`).
