@@ -76,10 +76,12 @@ def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
         (8640, "Biedronka")
     ]
     expect(to_playwright(page, ACTUAL_TAB)).to_have_attribute("data-guide-pin", "1")
-    cell = role("cell", re.compile("Biedronka")).inside(by_id("txn-table"))
-    expect(to_playwright(page, cell)).to_have_attribute("data-guide-pin", "2")
-    for slot in (ACTUAL_TAB, cell):  # the card lists lines 1 to 3, so these slots wear badges
-        expect(to_playwright(page, slot)).to_have_attribute("data-guide-pin-on", "")
+    # slot 2 is the row title span (not the select or description cells, which also hold the text)
+    title = page.locator("#txn-table span.rd-row__title", has_text="Biedronka")
+    expect(title).to_have_count(1)
+    expect(title).to_have_attribute("data-guide-pin", "2")
+    expect(to_playwright(page, ACTUAL_TAB)).to_have_attribute("data-guide-pin-on", "")
+    expect(title).to_have_attribute("data-guide-pin-on", "")  # lines 1 to 3 are listed: badges on
     menu = ledger.row_menu(db_probe.txn_id(db_path, "Biedronka"))
     expect(to_playwright(page, menu)).to_have_attribute("data-guide-pin", "3")
 
