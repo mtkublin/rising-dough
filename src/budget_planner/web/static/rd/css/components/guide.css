@@ -56,6 +56,20 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   text-transform: uppercase;
 }
 
+/* the fed line: the starter's jar (real state) and the milestone it was fed by */
+.rd-guide-fed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-data);
+}
+
+.rd-guide-fed b {
+  color: var(--color-now);
+  font-weight: var(--font-weight-regular);
+}
+
 .rd-guide-card__title {
   font-family: var(--font-display);
   font-size: var(--font-size-title-sm);

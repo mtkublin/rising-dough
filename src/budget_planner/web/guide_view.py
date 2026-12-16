@@ -20,6 +20,7 @@ ActionKind = Literal["post", "link"]
 
 GUIDE_URL: Final = "/guide"
 _RUNNING: Final = ("in_progress", "chapter_done")
+_FED_SEPARATOR: Final = " \N{MIDDLE DOT} "  # joins title and starter clause (guide_copy.FED_LINE)
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ class GuideStarter:
 
     show: bool
     name: str
+    state: str = ""  # the starter's own `data-state`, read from the starter and never set here
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,18 @@ class GuideCard:
     fed_line: str | None
     hint: str = ""
     note: str = ""
+    fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
+
+    @property
+    def fed_lead(self) -> str:
+        """The milestone title of the fed line (``First entry``)."""
+        return (self.fed_line or "").partition(_FED_SEPARATOR)[0]
+
+    @property
+    def fed_tail(self) -> str:
+        """What follows the title in the fed line (`` · Levi's fed``)."""
+        lead, sep, tail = (self.fed_line or "").partition(_FED_SEPARATOR)
+        return f"{sep}{tail}" if lead else ""
 
     @property
     def pill_label(self) -> str:
@@ -171,6 +185,7 @@ def _done_card(
             _post("anchor", copy.LABEL_ANCHOR, primary=True),
             _post("anchor-skip", copy.LABEL_NOT_NOW),
         )
+    fed_line = _fed_line(key, starter)
     return GuideCard(
         "done",
         key,
@@ -181,7 +196,8 @@ def _done_card(
         _pins(text.done_pins, starter),
         (*_nav(state, key), *offer, _post("next", copy.LABEL_NEXT, primary=not offer)),
         None,
-        _fed_line(key, starter),
+        fed_line,
+        fed_state=starter.state if fed_line else "",
     )
 
 
