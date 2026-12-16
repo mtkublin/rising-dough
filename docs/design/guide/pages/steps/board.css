@@ -114,6 +114,7 @@
 .b-bake__figure--120{font-size:120px}.b-bake__figure--112{font-size:112px}
 .b-pill-link--muted{color:var(--color-ink-muted)}
 .b-link{text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.b-link{padding-block:6px;margin-block:-6px} /* a 24 px target (WCAG 2.5.8) without moving anything: the link is drawn 12px high */
 .b-unit{font-size:11px;color:var(--color-ink-muted)}
 .b-today{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px 48px}
 .b-period{display:flex;flex-direction:column;gap:20px}
