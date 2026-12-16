@@ -209,11 +209,12 @@ class FxRateRow:
     pair: str
     as_of: date
     rate_text: str
+    tour_first: bool = False  # the first rate: slots 1 and 2 of the fx page tour (#352)
 
 
 def fx_rate_rows(rates: Sequence[FxRate]) -> tuple[FxRateRow, ...]:
     """Cached rates as stored (``EUR → PLN``, the rate exactly as cached)."""
-    return tuple(
+    rows = tuple(
         FxRateRow(
             pair=f"{r.from_ccy} → {r.to_ccy}",
             as_of=r.date,
@@ -221,6 +222,7 @@ def fx_rate_rows(rates: Sequence[FxRate]) -> tuple[FxRateRow, ...]:
         )
         for r in rates
     )
+    return (replace(rows[0], tour_first=True), *rows[1:]) if rows else rows
 
 
 STARTER_PREFS_PATH: Final = "/settings/preferences/starter"
@@ -332,6 +334,7 @@ class UserRowView:
     menu_id: str
     menu_sub: str
     menu_items: tuple[Mapping[str, object], ...]
+    tour_first: bool = False  # the first row: slot 3 (role) of the users page tour (#352)
     tour_menu: bool = False  # the first row with a menu: slot 4 of the users page tour (#352)
 
 
@@ -375,6 +378,8 @@ def user_row_view(user: UserListing, *, me_id: int, tz: str) -> UserRowView:
 def user_rows(users: Sequence[UserListing], *, me_id: int, tz: str) -> tuple[UserRowView, ...]:
     """Roster rows in service order."""
     rows = tuple(user_row_view(u, me_id=me_id, tz=tz) for u in users)
+    if rows:
+        rows = (replace(rows[0], tour_first=True), *rows[1:])
     for i, row in enumerate(rows):
         if not row.is_me:
             return (*rows[:i], replace(row, tour_menu=True), *rows[i + 1 :])

@@ -5,7 +5,7 @@
   <td class="rd-session__device">
     {{ row.email_text }}<span class="rd-row__sub">{{ row.sub_text }}</span>
   </td>
-  <td {% if first_row is defined and first_row %} data-guide-pin="3"{% endif %}>{{ row.role_text }}</td>
+  <td {% if row.tour_first %} data-guide-pin="3"{% endif %}>{{ row.role_text }}</td>
   <td>{{ row.last_seen }}</td>
   <td>{{ row.status_text }}</td>
   <td class="rd-row__actions"

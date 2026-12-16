@@ -32,8 +32,8 @@
                 <tbody>
                   {% for rate in fx_rows %}
                     <tr class="rd-row">
-                      <th scope="row" {% if loop.first %}data-guide-pin="1"{% endif %}>{{ rate.pair }}</th>
-                      <td {% if loop.first %}data-guide-pin="2"{% endif %}>{{ rate.as_of|date_fmt }}</td>
+                      <th scope="row" {% if rate.tour_first %}data-guide-pin="1"{% endif %}>{{ rate.pair }}</th>
+                      <td {% if rate.tour_first %}data-guide-pin="2"{% endif %}>{{ rate.as_of|date_fmt }}</td>
                       <td class="rd-row__amount">{{ rate.rate_text }}</td>
                     </tr>
                   {% endfor %}
