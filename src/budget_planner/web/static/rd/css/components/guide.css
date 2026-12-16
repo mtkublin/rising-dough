@@ -61,7 +61,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
 
@@ -148,7 +148,7 @@
   display: grid;
   grid-template-columns: var(--space-6) minmax(0, 1fr);
   gap: var(--space-2-5);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
 
@@ -190,7 +190,7 @@
   border: var(--border-width) solid var(--goal-rule-strong);
   border-radius: var(--radius-pill);
   background: var(--color-raised);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
 }
 
 .rd-guide-notice__text {

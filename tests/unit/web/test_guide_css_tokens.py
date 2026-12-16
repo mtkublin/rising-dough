@@ -13,9 +13,12 @@ TOKENS = Path(__file__).resolve().parents[3] / "src/budget_planner/web/static/rd
 def _root_token(name: str) -> str:
     """Value of ``--name`` in the first (light) ``:root`` block."""
     root = TOKENS.read_text().split("\n:root {", 1)[1]
-    match = re.search(rf"^\s*--{name}:\s*(#[0-9a-fA-F]{{6}})\s*;", root, re.MULTILINE)
+    match = re.search(
+        rf"^\s*--{name}:\s*(#[0-9a-fA-F]{{6}}|var\(--[\w-]+\))\s*;", root, re.MULTILINE
+    )
     assert match is not None, name
-    return match.group(1)
+    alias = re.fullmatch(r"var\(--([\w-]+)\)", match.group(1))
+    return _root_token(alias.group(1)) if alias else match.group(1)
 
 
 def test_light_ring_has_3_to_1_contrast_on_the_panel() -> None:

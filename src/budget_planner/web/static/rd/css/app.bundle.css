@@ -305,7 +305,7 @@ dialog {
   --ring-selected: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink); /* chosen colour swatch */
 
   /* ── guide (docs/design/guide): ring on the control a step names, card width, spotlight dim ── */
-  --ring: #c9400c;              /* 3:1 on white, panel and the apricot hero */
+  --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
   --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
   --guide-card-w: 380px;
   --guide-dim: 0.7;
@@ -451,7 +451,7 @@ dialog {
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
     --goal-rule-strong: #3a3a34;
-    --ring: #d7ff5c;
+    --ring: var(--color-now-edge);
     --guide-dim: 0.8;
     --guide-hole: #4a4a43;
     --goal-edge-mix: 60%;
@@ -501,7 +501,7 @@ dialog {
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
   --goal-rule-strong: #3a3a34;
-  --ring: #d7ff5c;
+  --ring: var(--color-now-edge);
   --guide-dim: 0.8;
   --guide-hole: #4a4a43;
   --goal-edge-mix: 60%;
@@ -3540,7 +3540,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
 
@@ -3627,7 +3627,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   display: grid;
   grid-template-columns: var(--space-6) minmax(0, 1fr);
   gap: var(--space-2-5);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
 
@@ -3669,7 +3669,7 @@ form.htmx-request .rd-btn[type="submit"]::after {
   border: var(--border-width) solid var(--goal-rule-strong);
   border-radius: var(--radius-pill);
   background: var(--color-raised);
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-body);
 }
 
 .rd-guide-notice__text {

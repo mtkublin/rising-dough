@@ -217,7 +217,7 @@
   --ring-selected: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink); /* chosen colour swatch */
 
   /* ── guide (docs/design/guide): ring on the control a step names, card width, spotlight dim ── */
-  --ring: #c9400c;              /* 3:1 on white, panel and the apricot hero */
+  --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
   --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
   --guide-card-w: 380px;
   --guide-dim: 0.7;
@@ -363,7 +363,7 @@
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
     --goal-rule-strong: #3a3a34;
-    --ring: #d7ff5c;
+    --ring: var(--color-now-edge);
     --guide-dim: 0.8;
     --guide-hole: #4a4a43;
     --goal-edge-mix: 60%;
@@ -413,7 +413,7 @@
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
   --goal-rule-strong: #3a3a34;
-  --ring: #d7ff5c;
+  --ring: var(--color-now-edge);
   --guide-dim: 0.8;
   --guide-hole: #4a4a43;
   --goal-edge-mix: 60%;
