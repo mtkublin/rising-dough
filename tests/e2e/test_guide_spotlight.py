@@ -117,6 +117,10 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, _ = live_server
+    # the reveal is under test, not its animation: guide-spotlight.js scrolls with behavior 'auto'
+    # under reduced motion, so the geometry settles in one frame (WebKit's smooth scroll raced the
+    # native focus scroll and left the predicate unmet until the 30 s timeout, #344)
+    page.emulate_media(reduced_motion="reduce")
     _tour_step(base_url, page)
     page.evaluate(
         """() => {

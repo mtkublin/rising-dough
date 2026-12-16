@@ -40,6 +40,16 @@ def test_feedback_tour_lights_the_dialog_slots_and_got_it_marks_it_seen(
     expect(to_playwright(page, LINES)).to_have_count(3)
     expect(to_playwright(page, ASIDE)).to_be_visible()  # in the top layer, above the dialog
     expect(to_playwright(page, SPOTLIGHT)).to_be_attached()
+    # only the dialog's badges show during a dialog tour: no page slot carries a number
+    assert (
+        page.evaluate(
+            """() => [...document.querySelectorAll('[data-guide-pin]')]
+          .filter((el) => !el.closest('dialog'))
+          .map((el) => getComputedStyle(el, '::after').content)
+          .filter((c) => c !== 'none' && c !== 'normal')"""
+        )
+        == []
+    )
     to_playwright(page, LINES).nth(1).focus()
     expect(to_playwright(page, HOLE_2)).to_have_attribute("data-ring", "on")
     assert db_probe.rows(db_path, seen) == []

@@ -299,7 +299,7 @@ def test_new_entry_dialog_slots(client: TestClient, planned: int) -> None:
         body = client.get(
             "/add", params={"when": when, "dialog": "1"}, headers={"HX-Request": "true"}
         ).text
-        assert _pins(body, "#new-entry-dialog") == {"1": "nav", "2": "div", "3": "div"}
+        assert _pins(body, "#new-entry-dialog") == {"1": "div", "2": "div", "3": "div"}
 
 
 @covers("GET /today")

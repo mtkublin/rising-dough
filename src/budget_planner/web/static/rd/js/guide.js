@@ -4,7 +4,7 @@
  *   rd-guide-target + rd-guide-ring (--filled on a filled button) and is scrolled to the middle of
  *   the view (smooth unless reduced motion). Redrawn after every card swap; never travels.
  * - Dialog: while a <dialog> is open the body carries data-guide-dialog="open" (CSS moves the card left
- *   from 1440 px, a pill takes its place below); the card slides 250 ms, a jump under reduced motion.
+ *   from 1200 px, the overlay tour card from 1440 px; a pill takes its place below 1200 px); the card slides 250 ms, a jump under reduced motion.
  * - A dialog closed with no save in between shows the card's "nothing was saved" line (no server write).
  * Card actions are plain HTMX forms in fragments/guide/card.html; no inline script, no hx-on.
  */
