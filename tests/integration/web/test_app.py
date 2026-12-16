@@ -135,6 +135,7 @@ _EXPECTED_ROUTER_MODULES = frozenset(
         "debug",
         "dev_components",
         "forecast",
+        "guide",
         "health",
         "ledger",
         "plan",
