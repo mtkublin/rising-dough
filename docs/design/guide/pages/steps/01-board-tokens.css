@@ -1,0 +1,13 @@
+/*
+ * Guide steps 1 to 6 (#739) · the category colours the guide canvas defines for its chips and swatches.
+ * Same in both themes. The base package's palette differs, and these boards are measured pixel for pixel.
+ * Scoped by `.b-canvas-cat` on the page root (board.css), so no other page changes.
+ */
+:root {
+  --guide-cat-green: #22c55e;
+  --guide-cat-orange: #f97316;
+  --guide-cat-pink: #ec4899;
+  --guide-cat-teal: #14b8a6;
+  --guide-cat-lime: #84cc16;
+  --guide-cat-default: #8a8a80;
+}
