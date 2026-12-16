@@ -48,7 +48,7 @@ def build_tour_card(conn: sqlite3.Connection, user_id: int, page: str) -> GuideC
     """The page-tour card of `page` (a page URL); reads only, writes no guide state."""
     parsed = urlparse(page)
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
-    return None if found is None else page_tour_card(found, _starter(conn, user_id))
+    return None if found is None else page_tour_card(found, _starter(conn, user_id), page)
 
 
 def page_menu(request: Request) -> GuideMenu | None:

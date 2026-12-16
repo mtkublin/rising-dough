@@ -41,6 +41,7 @@
       {% include "pages/plan/_tabs.html" %}
       {% if goals.live %}
         <a class="rd-btn"
+           data-guide-pin="1"
            href="/goals/new"
            hx-get="/goals/new"
            hx-target="#modal-root"
@@ -65,7 +66,10 @@
              data-goals-live></p>
           <ol class="rd-grows" aria-label="Goals, in your order">
             {% for row in goals.live %}
-              {% include "fragments/goals/row.html" %}
+              {# the page tour's slots 2 and 3 sit on the first goal #}
+              {% with first_row = loop.first %}
+                {% include "fragments/goals/row.html" %}
+              {% endwith %}
             {% endfor %}
           </ol>
         </div>
@@ -109,7 +113,7 @@
       </div>
     {% endif %}
     {% if goals.archived %}
-      <details class="rd-archived">
+      <details class="rd-archived" data-guide-pin="5">
         <summary class="rd-archived__summary">ARCHIVED · {{ goals.archived|length }}</summary>
         <div class="rd-scroll">
           <div class="rd-goal-list">

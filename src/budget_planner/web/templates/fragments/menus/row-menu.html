@@ -11,6 +11,7 @@
         aria-label="{{ trigger_label|default('Row menu') }}"
         aria-haspopup="menu"
         popovertarget="{{ menu_id }}"
+        {% if trigger_pin|default(none) %}data-guide-pin="{{ trigger_pin }}"{% endif %}
         data-js="row-menu">
   <svg class="rd-icon" aria-hidden="true" focusable="false">
     <use href="/static/rd/icons/sprite.svg#icon-more"></use>

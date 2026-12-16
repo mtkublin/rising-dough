@@ -250,9 +250,86 @@ PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 
 @dataclass(frozen=True)
 class PageTourCopy:
-    step: str  # the step whose pin copy the page tour reuses
+    step: str  # the step whose pin copy the page tour reuses (its own id when `pins` is set)
     title: str
+    pins: tuple[PinCopy, ...] = ()  # a tour of its own, no step behind it (#350, #351)
+    body: str = ""
 
+
+_PLAN_YEAR_PINS: Final = (
+    PinCopy(1, "year", "The year.", "Step to last year or next."),
+    PinCopy(
+        2,
+        "month",
+        "A month.",
+        "Click it to change one month, like more for eating out in December.",
+    ),
+    PinCopy(
+        3,
+        "marks",
+        "The marks.",
+        "Plain is the default; \u21bb and \u2022 are overrides you set.",
+    ),
+    PinCopy(4, "unbudgeted", "No budget yet.", "Categories you haven't given an amount."),
+)
+
+_PLAN_ANALYTICS_PINS: Final = (
+    PinCopy(1, "range", "Range.", "One month, the year so far, or the last twelve months."),
+    PinCopy(2, "category", "By category.", "What each category took, biggest first."),
+    PinCopy(
+        3,
+        "flow",
+        "In vs out.",
+        "Income and spending month by month; the bright one is now.",
+    ),
+    PinCopy(4, "largest", "Largest items.", "The single payments that moved the month most."),
+)
+
+_PLAN_GOALS_PINS: Final = (
+    PinCopy(1, "new", "New goal.", "A target, an optional date, and the accounts that hold it."),
+    PinCopy(
+        2,
+        "goal",
+        "A goal",
+        "opens its detail: history, pace and where the money sits.",
+    ),
+    PinCopy(
+        3,
+        "menu",
+        "The menu.",
+        "Allocate sets money aside from an account; release frees it. "
+        "Edit, reorder, archive or delete here too.",
+    ),
+    PinCopy(
+        4,
+        "shelf",
+        "The shelf.",
+        "One loaf for every goal you've reached. It stays when you archive the goal.",
+    ),
+    PinCopy(5, "archived", "Archived.", "Goals you put away; bring one back from its menu."),
+)
+
+_GOAL_DETAIL_PINS: Final = (
+    PinCopy(1, "progress", "How far.", "Set aside so far, against the target."),
+    PinCopy(
+        2,
+        "held",
+        "Held in.",
+        "Which accounts the money sits in. It stays there; the goal only earmarks it.",
+    ),
+    PinCopy(3, "pace", "Pace.", "What a month needs to hit the date, and how you're doing."),
+    PinCopy(
+        4, "history", "History.", "Every allocate and release; fix or delete one from its menu."
+    ),
+    PinCopy(
+        5,
+        "actions",
+        "Allocate, release",
+        "and the goal's menu: edit, archive, delete.",
+    ),
+)
+
+GOAL_TOUR_ID: Final = "/goals/{goal_id}"
 
 # Tour id (route plus tab or view) -> the step tour it replays (#342).
 PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
@@ -263,6 +340,18 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
         "/plan?tab=forecast": PageTourCopy("ripple", "Forecast"),
         "/accounts": PageTourCopy("accounts_tour", "Accounts"),
+        "/plan?tab=year": PageTourCopy(
+            "plan_year", "The whole year's budget", _PLAN_YEAR_PINS, PAGE_TOUR_BODY
+        ),
+        "/plan?tab=analytics": PageTourCopy(
+            "plan_analytics", "Where it went", _PLAN_ANALYTICS_PINS, PAGE_TOUR_BODY
+        ),
+        "/plan?tab=goals": PageTourCopy(
+            "plan_goals", "What you're saving for", _PLAN_GOALS_PINS, PAGE_TOUR_BODY
+        ),
+        GOAL_TOUR_ID: PageTourCopy(
+            "goal_detail", "One goal up close", _GOAL_DETAIL_PINS, PAGE_TOUR_BODY
+        ),
         "/settings?tab=categories": PageTourCopy("categories", "Categories"),
     }
 )

@@ -26,6 +26,7 @@
     <div class="rd-segmented rd-analytics__range"
          role="group"
          aria-label="Range"
+         data-guide-pin="1"
          hx-history="false">
       {% for option in analytics.ranges %}
         <button type="button"
@@ -43,7 +44,8 @@
     {% endif %}
     <div class="rd-analytics">
       <section class="rd-chart-card rd-analytics__card"
-               aria-labelledby="spend-title">
+               aria-labelledby="spend-title"
+               data-guide-pin="2">
         <h2 data-snapshot-keep class="rd-fc__title" id="spend-title">Spend by category</h2>
         {% if analytics.rows %}
           <div class="rd-table-scroll rd-analytics__scroll"
@@ -75,7 +77,8 @@
           {% include "fragments/charts/income-vs-expense.html" %}
         {% endwith %}
         <section class="rd-chart-card rd-analytics__card"
-                 aria-labelledby="largest-title">
+                 aria-labelledby="largest-title"
+                 data-guide-pin="4">
           <h2 data-snapshot-keep class="rd-fc__title" id="largest-title">Largest single items</h2>
           {% if analytics.largest %}
             <ul class="rd-largest">
