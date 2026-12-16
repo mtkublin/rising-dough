@@ -87,6 +87,8 @@ def test_card_leaves_the_focused_slot_clear_below_1200(
 
 
 def _assert_holes_clear_of_card(page: Page, dialog: Locator, count: int) -> None:
+    # the spotlight draws after the card and makes the lines focusable: wait for its last hole
+    expect(to_playwright(page, by_testid(f"guide-hole-{count}").inside(dialog))).to_be_attached()
     for line in range(count):
         to_playwright(page, LINES).nth(line).focus()
         page.wait_for_timeout(600)  # the smooth scroll settles
