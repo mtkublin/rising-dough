@@ -3895,6 +3895,12 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
+/* a heading slot hugs its text, so its number sits right after it and the spotlight cuts the text, not the row */
+body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin]::after {
   content: attr(data-guide-pin);
   position: absolute;
