@@ -283,30 +283,6 @@ viewport = 1440
 theme = "light"
 
 [[board]]
-artboard = "guide-01-done.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 1440
-theme = "dark"
-
-[[board]]
-artboard = "guide-01-done.light.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 1440
-theme = "light"
-
-[[board]]
-artboard = "guide-01-done.p390.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 390
-theme = "dark"
-
-[[board]]
-artboard = "guide-01-done.p390.light.dc.html"
-page = "pages/steps/01-done.html"
-viewport = 390
-theme = "light"
-
-[[board]]
 artboard = "guide-01-levi-hidden.dc.html"
 page = "pages/steps/01-levi-hidden.html"
 viewport = 1440
@@ -1412,7 +1388,8 @@ reason = "Drawn with the base package chrome and components (rd-topbar, rd-hero,
 [[deviation]]
 id = 7
 page = "pages/steps/01-done.html"
-reason = "The board draws the retired password task; removed per UG2 (operator decision, no temporary password)."
+no_board = true
+reason = "board draws the password task UG2 retired; redraw tracked in #744. The page keeps its steps 1 to 6 board chrome; guide-01-done (1440, p390; dark, light) is not measured."
 
 [[deviation]]
 id = 8
