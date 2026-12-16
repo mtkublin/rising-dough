@@ -181,6 +181,10 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Your categories are in.",
             fed="Own flavour",
             done_pins=_CATEGORY_PINS,
+            cancelled=(
+                "No category yet. The dialog's closed, nothing was saved. "
+                "Press + new category when you're ready."
+            ),
         ),
         "salary": StepCopy(
             "Tell it when you're paid",

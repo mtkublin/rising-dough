@@ -7,8 +7,9 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
+from budget_planner import clock
 from budget_planner.domain.errors import ValidationError, require_present
-from budget_planner.services import categories as categories_service
+from budget_planner.services import categories as categories_service, guide as guide_svc
 from budget_planner.services.category_forms import parse_category_patch, parse_new_category
 from budget_planner.web.category_dialogs import (
     create_from_picker,
@@ -78,6 +79,7 @@ def create_category(
         return new_category_invalid(
             request, name=name, direction=direction, color=color, errors=errors
         )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # the first own category may tick step 4
     response = saved_response(
         request,
         _ROW,

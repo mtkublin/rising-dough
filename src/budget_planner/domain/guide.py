@@ -60,7 +60,7 @@ STEPS: Final[tuple[Step, ...]] = (
     Step("make_it_yours", 1, "/settings?tab=prefs", "explicit"),
     Step("account", 2, "/accounts", "do", ring="new-account"),
     Step("accounts_tour", 2, "/accounts", "tour"),
-    Step("categories", 3, "/settings?tab=categories", "do_tour"),
+    Step("categories", 3, "/settings?tab=categories", "do_tour", ring="new-category"),
     Step("salary", 3, "/ledger?view=upcoming", "do", ring="new-entry"),
     Step("budget", 3, "/plan?tab=budget", "do_tour"),
     Step("entry", 4, "/ledger", "do_tour", ring="new-entry"),
