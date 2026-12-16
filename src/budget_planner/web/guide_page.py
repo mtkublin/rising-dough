@@ -52,8 +52,10 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
 def build_tour_card(conn: sqlite3.Connection, user_id: int, page: str) -> GuideCard | None:
     """The page-tour card of `page` (a page URL); reads only, writes no guide state."""
     parsed = urlparse(page)
+    if not page.startswith("/") or page.startswith("//") or parsed.scheme or parsed.netloc:
+        return None  # a same-site relative path only: the card's `done` link returns to it
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
-    return None if found is None else page_tour_card(found, _starter(conn, user_id))
+    return None if found is None else page_tour_card(found, _starter(conn, user_id), page)
 
 
 def page_menu(request: Request) -> GuideMenu | None:
@@ -66,7 +68,10 @@ def page_menu(request: Request) -> GuideMenu | None:
         state = guide_svc.state_for(conn, user.id)
     finally:
         conn.close()
-    return menu_view(state, tour_id(request.url.path, dict(request.query_params)))
+    here = request.url.path
+    if tour_id(here, dict(request.query_params)) is None:
+        return menu_view(state, None)
+    return menu_view(state, f"{here}?{request.url.query}" if request.url.query else here)
 
 
 def build_card(

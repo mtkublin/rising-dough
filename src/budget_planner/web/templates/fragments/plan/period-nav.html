@@ -3,7 +3,10 @@
    prev_label / next_label (default "Previous period" / "Next period"; the year view passes
    "Previous year" / "Next year"), picker (see popovers/period-picker; its id is the trigger's
    popovertarget). ArrowLeft / ArrowRight are announced as the shortcuts. #}
-<div class="rd-period" role="group" aria-label="Period">
+<div class="rd-period"
+     role="group"
+     aria-label="Period"
+     {% if guide_pin|default(none) %}data-guide-pin="{{ guide_pin }}"{% endif %}>
   <a class="rd-btn rd-btn--icon rd-btn--icon-outline"
      href="{{ prev_url }}"
      aria-label="{{ prev_label|default('Previous period') }}"

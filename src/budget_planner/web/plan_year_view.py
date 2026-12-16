@@ -9,7 +9,7 @@ No I/O, no clock.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final
 
@@ -121,6 +121,7 @@ class YearCell:
     action: str  # where the editor posts (the override route; the two chips pick the tier)
     year: int
     recurring_label: str  # the "every <month>" chip text (the chip row is one shared template)
+    tour_first: bool = False  # the first cell of the first row: slot 2 of the page tour (#351)
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +195,14 @@ def _cell(
     )
 
 
+def _flag_first_cell(rows: tuple[YearRow, ...]) -> tuple[YearRow, ...]:
+    """Flag the first cell of the first row, the one the page tour pins."""
+    if not rows or not rows[0].cells:
+        return rows
+    cells = (replace(rows[0].cells[0], tour_first=True), *rows[0].cells[1:])
+    return (replace(rows[0], cells=cells), *rows[1:])
+
+
 def _row(row: budget_service.YearlyRow, year: int, currency: str) -> YearRow:
     return YearRow(
         category_id=row.category_id,
@@ -265,7 +274,7 @@ def year_page(
             MonthHeader(name.upper(), selected == current_year and n == current_month)
             for n, name in enumerate(MONTH_SHORT, start=1)
         ),
-        rows=budgeted,
+        rows=_flag_first_cell(budgeted),
         unbudgeted=unset,
         unbudgeted_heading=f"{len(unset)} {noun} without a budget",
         period=year_period(selected),
