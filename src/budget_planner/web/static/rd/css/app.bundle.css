@@ -303,6 +303,18 @@ dialog {
   --track-content-max: 640px;   /* recurring detail row content */
   --size-px: 1px;
   --ring-selected: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink); /* chosen colour swatch */
+
+  /* ── guide (docs/design/guide): ring on the control a step names, card width, spotlight dim ── */
+  --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
+  --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
+  --guide-card-w: 380px;
+  --guide-dim: 0.7;
+  --guide-hole: var(--color-annotation);
+  --guide-veil: 0.45;
+  --ring-offset: 4px;           /* outline ring: gap to the control */
+  --ring-gap: 3px;              /* filled ring: gap drawn in --gap-c */
+  --offset-pin: -12px;
+  --offset-pin-sm: -6px;
   --size-field-basis: 12rem;
   --underline-offset: 3px;
   --offset-press: 1px;          /* button :active nudge */
@@ -439,6 +451,9 @@ dialog {
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
     --goal-rule-strong: #3a3a34;
+    --ring: var(--color-now-edge);
+    --guide-dim: 0.8;
+    --guide-hole: #4a4a43;
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
     --shelf-plank: #3d3d38;
@@ -486,6 +501,9 @@ dialog {
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
   --goal-rule-strong: #3a3a34;
+  --ring: var(--color-now-edge);
+  --guide-dim: 0.8;
+  --guide-hole: #4a4a43;
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
   --shelf-plank: #3d3d38;
@@ -3454,6 +3472,322 @@ form.htmx-request .rd-btn[type="submit"]::after {
     gap: var(--space-4-5);
     padding: var(--space-5) var(--space-4) var(--space-6);
   }
+}
+}
+
+/* components/guide.css */
+@layer components {
+/*
+ * Guide components (docs/design/guide, spec docs/design/specs/guide.md): card, ring, pins, pill,
+ * notice and the spotlight dim. Colours and lengths only from tokens (--ring, --gap-c, --guide-*).
+ * The package's g-* classes ship as rd-guide-*.
+ */
+
+/* ── card ── */
+.rd-guide-card {
+  position: fixed;
+  inset-inline-end: var(--space-6);
+  inset-block-end: var(--space-6);
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
+  width: var(--guide-card-w);
+  max-width: calc(100% - 2 * var(--space-6));
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--goal-rule-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.rd-guide-card--left {
+  inset-inline: var(--space-6) auto;
+}
+
+.rd-guide-card--wide { --guide-card-w: var(--size-dialog-sm); }
+
+.rd-guide-card--static {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  max-width: 100%;
+}
+
+.rd-guide-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rd-guide-card__step {
+  flex: 1;
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  text-transform: uppercase;
+}
+
+.rd-guide-card__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-title-sm);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title-sm);
+}
+
+.rd-guide-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rd-guide-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rd-guide-card__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.rd-guide-card__pause {
+  min-height: var(--size-control);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+/* ── ring: 2 px, 4 px off the control; the filled variant draws a 3 px gap in --gap-c ── */
+.rd-guide-ring {
+  outline: var(--border-width-focus) solid var(--ring);
+  outline-offset: var(--ring-offset);
+}
+
+.rd-guide-ring--filled {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--gap-c),
+    0 0 0 calc(var(--ring-gap) + var(--border-width-focus)) var(--ring);
+}
+
+/* ── pins ── */
+.rd-guide-pin {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
+  color: var(--color-ground);
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.rd-guide-pinned {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+}
+
+.rd-guide-pinned > .rd-guide-pin {
+  position: absolute;
+  inset-block-start: var(--offset-pin);
+  inset-inline-end: var(--offset-pin);
+  z-index: var(--z-raised);
+}
+
+.rd-guide-pins {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding: 0;
+  list-style: none;
+}
+
+.rd-guide-pins li {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  gap: var(--space-2-5);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rd-guide-pins b { font-weight: var(--font-weight-medium); }
+
+/* ── pill (a minimised card) ── */
+.rd-guide-pill {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-control);
+  padding: 0 var(--space-4) 0 var(--space-2);
+  border: var(--border-width) solid var(--goal-rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-heading);
+}
+
+.rd-guide-pill--shown { display: inline-flex; }
+
+.rd-guide-pill--fixed {
+  position: fixed;
+  inset-inline-end: var(--space-6);
+  inset-block-end: var(--space-6);
+  z-index: var(--z-popover);
+}
+
+/* ── notice (Today strip: later, paused, re-offer) ── */
+.rd-guide-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--size-row-md);
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-3);
+  border: var(--border-width) solid var(--goal-rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  font-size: var(--font-size-body);
+}
+
+.rd-guide-notice__text {
+  display: flex;
+  flex: 1 1 var(--track-min-md);
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.rd-guide-notice__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rd-guide-notice-slot { margin-block-end: var(--space-4); }
+
+/* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ── */
+.rd-guide-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sticky);
+  pointer-events: none;
+}
+
+.rd-guide-spotlight__dim {
+  fill: var(--color-ground);
+  opacity: var(--guide-dim);
+}
+
+.rd-guide-spotlight__hole {
+  fill: none;
+  stroke: var(--guide-hole);
+  stroke-width: var(--border-width);
+}
+
+.rd-guide-spotlight__hole--on {
+  stroke: var(--ring);
+  stroke-width: var(--border-width-focus);
+}
+
+.rd-guide-spotlight__veil {
+  fill: var(--color-ground);
+  opacity: var(--guide-veil);
+}
+
+/* ── motion (MOTION-SPEC.md) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .rd-guide-card { animation: rd-guide-card-in var(--duration-base) var(--ease-out); }
+  .rd-guide-notice { animation: rd-guide-fade-in var(--duration-base) var(--ease-out); }
+  .rd-guide-spotlight { animation: rd-guide-fade-in var(--duration-fast) var(--ease-out); }
+}
+
+@keyframes rd-guide-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--offset-enter));
+  }
+}
+
+@keyframes rd-guide-fade-in {
+  from { opacity: 0; }
+}
+
+/* A dialog open: the card moves left from 1200 px; below that the pill takes its place. */
+@media (width >= 75rem) {
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) {
+    inset-inline: var(--space-6) auto;
+  }
+}
+
+@media (width < 75rem) {
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) { display: none; }
+
+  [data-guide-dialog="open"] .rd-guide-pill--fixed {
+    display: inline-flex;
+    inset-block: var(--space-6) auto;
+  }
+}
+
+/* Phone: the card is a bottom sheet above the tab bar. */
+@media (width < 48rem) {
+  .rd-guide-card {
+    inset-inline: var(--space-2);
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2));
+    gap: var(--space-3);
+    width: auto;
+    max-width: none;
+    padding: var(--space-4);
+    border-radius: var(--radius-period);
+  }
+
+  .rd-guide-card--static { inset: auto; }
+
+  .rd-guide-card__title {
+    font-size: var(--font-size-brand-sm);
+    line-height: var(--line-height-body);
+  }
+
+  .rd-guide-notice {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-period);
+  }
+
+  .rd-guide-notice__text {
+    flex: none;
+    align-items: flex-start;
+  }
+
+  .rd-guide-notice__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rd-guide-pinned > .rd-guide-pin { inset-inline-end: var(--offset-pin-sm); }
 }
 }
 

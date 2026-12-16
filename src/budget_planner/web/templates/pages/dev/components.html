@@ -697,5 +697,58 @@
           </figure>
         </div>
       </section>
+      <section class="rd-card rd-comp-card rd-comp-card--span3" aria-label="guide">
+        <h2 class="rd-caption rd-caption--upper">guide: card, ring, pins, pill, notice</h2>
+        <div class="rd-comp-row">
+          <figure class="rd-comp-list">
+            <div class="rd-guide-card rd-guide-card--static">
+              <div class="rd-guide-card__top">
+                <span class="rd-guide-card__step">2/12 · add an account</span>
+                <button type="button" class="rd-guide-card__pause">pause</button>
+              </div>
+              <h3 class="rd-guide-card__title">Add an account</h3>
+              <div class="rd-guide-card__body">
+                <p>Accounts hold your money; every transaction lands in one.</p>
+              </div>
+              <div class="rd-guide-card__actions">
+                <span class="rd-guide-card__nav">
+                  <button type="button" class="rd-btn">next</button>
+                </span>
+              </div>
+            </div>
+            <figcaption class="rd-caption">card</figcaption>
+          </figure>
+          <figure class="rd-comp-list">
+            <button type="button" class="rd-btn rd-guide-ring">Outline ring</button>
+            <button type="button"
+                    class="rd-btn rd-btn--primary rd-guide-ring rd-guide-ring--filled">Filled ring</button>
+            <figcaption class="rd-caption">ring: 2 px, 4 px off; filled has a 3 px gap</figcaption>
+          </figure>
+          <figure class="rd-comp-list">
+            <span class="rd-guide-pinned">
+              <button type="button" class="rd-btn">Pinned control</button><span class="rd-guide-pin">1</span></span>
+            <ul class="rd-guide-pins">
+              <li>
+                <span class="rd-guide-pin">1</span><span><b>Accounts</b> add a balance</span>
+              </li>
+              <li>
+                <span class="rd-guide-pin">2</span><span><b>Categories</b> group spending</span>
+              </li>
+            </ul>
+            <figcaption class="rd-caption">pins</figcaption>
+          </figure>
+          <figure class="rd-comp-list">
+            <button type="button" class="rd-guide-pill rd-guide-pill--shown">guide · 2/12</button>
+            <figcaption class="rd-caption">pill</figcaption>
+          </figure>
+        </div>
+        <div class="rd-guide-notice">
+          <span class="rd-guide-notice__text">Guide paused at step 4 of 12 · make your own categories.</span>
+          <span class="rd-guide-notice__actions">
+            <button type="button" class="rd-btn">resume</button>
+          </span>
+        </div>
+        <p class="rd-caption">notice</p>
+      </section>
     </div>
 {% endblock %}
