@@ -22,6 +22,9 @@ from typing import Final, Literal
 
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
 GUIDE_VERSION: Final = 1
+# Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
+# A change to either fails that test until both this and GUIDE_VERSION are bumped together.
+GUIDE_CATALOGUE_HASH: Final = "520cf67355d6cdbb"  # pragma: allowlist secret
 
 GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
 DisplayStatus = GuideStatus | Literal["chapter_done"]

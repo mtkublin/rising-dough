@@ -1,0 +1,212 @@
+"""Guard G40: every catalogue tour's pins exist in the rendered page (ADR-0192 section 9, rule 2).
+
+For each tour in `guide_copy.PAGE_TOURS` and `guide_copy.OVERLAY_TOURS` the page (or dialog) is
+rendered for a seeded user, as admin and as member, and every pin's `data-guide-pin` slot is
+looked up in the HTML. A moved or removed slot fails naming the tour id and the pin number.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import timedelta
+
+import pytest
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from budget_planner import clock
+from budget_planner.config import Settings
+from budget_planner.domain import guide
+from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.categories import NewCategory
+from budget_planner.domain.enums import Direction
+from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.domain.planned import NewPlannedTransaction
+from budget_planner.domain.transactions import NewTransaction
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    categories as categories_repo,
+    goals as goals_repo,
+    planned as planned_repo,
+    transactions as transactions_repo,
+)
+from budget_planner.web import guide_copy as copy
+from tests.contract.conftest import covers
+from tests.contract.ledger.support import USER_ID
+from tests.contract.web_helpers_t_ut04b import seed_other_user
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, admin_client, db, _migrated
+
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")
+
+# Slots that exist only with the data they describe. Each is named with its reason, so a pin that
+# vanishes for any other reason still fails.
+DATA_DEPENDENT: dict[str, dict[str, str]] = {
+    "/accounts": {
+        "2": "set aside and free show once a goal holds money in the account",
+        "3": "over shows only when goals hold more than the account has",
+    },
+    "/ledger?view=upcoming": {"5": "the tags slot needs a formula or an override row"},
+    "/plan?tab=year": {"2": "the month cell editor needs a budgeted category row"},
+    "/settings/feedback": {
+        "2": "a report row needs a reporter marker and a feedback sink",
+        "3": "the status of a report row, as the report slot",
+    },
+    "/settings?tab=fx": {
+        "1": "the rates table draws only with cached FX rates",
+        "2": "the as-of column draws only with cached FX rates",
+    },
+}
+# Step-tour slots whose templates arrive with the chapter 5-6 pin work (#348), which this branch
+# does not carry yet. `test_pending_slots_are_still_absent` fails once they exist: delete the row.
+PENDING_348: dict[str, dict[str, str]] = {
+    "/plan?tab=budget": dict.fromkeys(("1", "2", "3"), "pins land with #348"),
+    "/settings?tab=categories": dict.fromkeys(("1", "2", "3", "4"), "pins land with #348"),
+    "/today": dict.fromkeys(("1", "2", "3", "4", "5", "6"), "pins land with #348"),
+}
+# Slots a member's page does not draw (the control behind them is admin-only).
+ADMIN_ONLY_SLOTS: dict[str, dict[str, str]] = {}
+
+
+def _slots(body: str, *, dialog: str | None = None) -> set[str]:
+    """The `data-guide-pin` values on the page, or inside the dialog with this id."""
+    soup = BeautifulSoup(body, "html.parser")
+    scope = soup.select_one(f"#{dialog}") if dialog else soup
+    assert scope is not None, f"dialog #{dialog} missing from the response"
+    return {
+        str(el["data-guide-pin"])
+        for el in scope.select("[data-guide-pin]")
+        if dialog or el.find_parent("dialog") is None  # an overlay's slots are its own tour's
+    }
+
+
+def _pin_numbers(tour: copy.PageTourCopy) -> list[str]:
+    if tour.pins:
+        pins = tour.pins
+    else:
+        text = copy.STEP_COPY[tour.step]
+        pins = (*text.pins, *text.done_pins)
+    return [str(p.number) for p in pins]
+
+
+def _missing(
+    tour_id: str, wanted: list[str], found: set[str], skip: dict[str, dict[str, str]]
+) -> list[str]:
+    """One line per absent pin, `tour <id> pin <n>`, so the failure names both."""
+    return [
+        f"tour {tour_id!r} pin {n}"
+        for n in wanted
+        if n not in found and n not in skip.get(tour_id, {})
+    ]
+
+
+@pytest.fixture
+def seeded(db: sqlite3.Connection, _migrated: Settings) -> dict[str, int]:
+    """One account, an expense and an income category, an entry, an overdue and a coming plan."""
+    today = clock.today_local(_migrated)
+    acc = accounts_repo.create(db, USER_ID, NewAccount(name="Main", currency="PLN"))
+    exp = categories_repo.create(db, USER_ID, NewCategory(name="Own", direction=Direction.EXPENSE))
+    inc = categories_repo.create(db, USER_ID, NewCategory(name="Pay", direction=Direction.INCOME))
+    for text in ("gas", "bin"):
+        made = transactions_repo.create(
+            db,
+            USER_ID,
+            NewTransaction(
+                operation_date=today,
+                category_id=exp.id,
+                account_id=acc.id,
+                amount=777,
+                description=text,
+            ),
+        )
+    transactions_repo.soft_delete(db, USER_ID, made.id)  # a deleted entry for the deleted tour
+    plan_ids = [
+        planned_repo.create(
+            db,
+            USER_ID,
+            NewPlannedTransaction(
+                operation_date=today + timedelta(days=days),
+                category_id=exp.id,
+                account_id=acc.id,
+                amount=555,
+                description=text,
+            ),
+        ).id
+        for days, text in ((-2, "overdue"), (2, "coming"))
+    ]
+    goal = goals_repo.insert_goal(
+        db,
+        USER_ID,
+        NewGoal(kind=GoalKind.ENVELOPE, name="Trip", target_amount=100000, currency="PLN"),
+    )
+    archived = goals_repo.insert_goal(
+        db,
+        USER_ID,
+        NewGoal(kind=GoalKind.ENVELOPE, name="Old", target_amount=100000, currency="PLN"),
+    )
+    db.execute("UPDATE goals SET archived_at = '2026-01-01 00:00:00' WHERE id = ?", (archived.id,))
+    seed_other_user(_migrated)  # a second user: the users tour's menu slot sits on their row
+    db.commit()
+    return {"acc": acc.id, "exp": exp.id, "inc": inc.id, "plan": plan_ids[1], "goal": goal.id}
+
+
+def _url(tour_id: str, seeded: dict[str, int]) -> str:
+    return tour_id.replace("{goal_id}", str(seeded["goal"]))
+
+
+@pytest.mark.parametrize("role", ["member", "admin"])
+@pytest.mark.parametrize("tour_id", sorted(copy.PAGE_TOURS))
+@covers("GET /today")
+def test_every_page_tour_pin_exists_on_its_page(
+    request: pytest.FixtureRequest, seeded: dict[str, int], tour_id: str, role: str
+) -> None:
+    tour = copy.PAGE_TOURS[tour_id]
+    client: TestClient = request.getfixturevalue("admin_client" if role == "admin" else "client")
+    resp = client.get(_url(tour_id, seeded))
+    if tour.admin_only and role == "member":
+        assert resp.status_code in (403, 404), f"tour {tour_id!r}: a member must not get the page"
+        return
+    assert resp.status_code == 200, f"tour {tour_id!r}: GET {_url(tour_id, seeded)}"
+    skip = {**DATA_DEPENDENT, **PENDING_348, **(ADMIN_ONLY_SLOTS if role == "member" else {})}
+    assert _missing(tour_id, _pin_numbers(tour), _slots(resp.text), skip) == []
+
+
+@pytest.mark.parametrize("overlay", [t.tour_id for t in guide.GUIDE_OVERLAYS])
+@covers("GET /starter")
+def test_every_overlay_tour_pin_exists_in_its_dialog(
+    client: TestClient, seeded: dict[str, int], _migrated: Settings, overlay: str
+) -> None:
+    today = clock.today_local(_migrated)
+    routes: dict[str, tuple[str, dict[str, str | int], str]] = {
+        "starter-drawer": ("/starter", {}, "starter-drawer"),
+        "paid-by": (
+            "/ledger/upcoming/paid-by",
+            {
+                "planned_id": seeded["plan"],
+                "occurrence_date": (today + timedelta(days=2)).isoformat(),
+                "q": "nothing-matches-this",
+            },
+            "paid-by-dialog",
+        ),
+        "new-entry": ("/add", {"when": "happened", "dialog": "1"}, "new-entry-dialog"),
+        "feedback": ("/today", {}, "feedback"),
+    }
+    path, params, dialog = routes[overlay]
+    resp = client.get(path, params=params, headers={"HX-Request": "true"})
+    assert resp.status_code == 200, f"overlay {overlay!r}: GET {path}"
+    wanted = [str(p.number) for p in copy.OVERLAY_TOURS[overlay].pins]
+    assert _missing(overlay, wanted, _slots(resp.text, dialog=dialog), DATA_DEPENDENT) == []
+
+
+def test_the_missing_pin_line_names_the_tour_and_the_number() -> None:
+    assert _missing("/today", ["1", "2", "3"], {"1", "3"}, {}) == ["tour '/today' pin 2"]
+    assert _missing("/today", ["1", "2"], {"1"}, {"/today": {"2": "data"}}) == []
+
+
+@pytest.mark.parametrize("tour_id", sorted(PENDING_348))
+def test_pending_slots_are_still_absent(
+    admin_client: TestClient, seeded: dict[str, int], tour_id: str
+) -> None:
+    """A pending row that is no longer true is debt left behind: remove it."""
+    found = _slots(admin_client.get(_url(tour_id, seeded)).text)
+    assert sorted(found & set(PENDING_348[tour_id])) == [], f"drop the PENDING_348 row of {tour_id}"
