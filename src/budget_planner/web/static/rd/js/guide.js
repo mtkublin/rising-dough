@@ -73,7 +73,23 @@ function syncDialog() {
   slide(aside, before);
 }
 
-for (const name of SAVED) document.addEventListener(name, () => (saved = true));
+// A write may tick the step: the host refetches on guide-changed and starter-changed (base.html); the
+// page's stale events are heard here, so the shell has no second listener per event (ADR-0143).
+let refetching = 0;
+function refetch() {
+  clearTimeout(refetching);
+  refetching = setTimeout(
+    () => window.htmx?.ajax('GET', '/guide/card', { target: '#guide-root', swap: 'innerHTML' }),
+    0,
+  );
+}
+
+for (const name of SAVED) {
+  document.addEventListener(name, () => {
+    saved = true;
+    if (name !== 'guide-changed') refetch();
+  });
+}
 
 new MutationObserver(syncDialog).observe(document.body, {
   subtree: true,
@@ -83,10 +99,11 @@ new MutationObserver(syncDialog).observe(document.body, {
 });
 
 const RESERVE = '--guide-card-reserve';
+const reserve = new CSSStyleSheet(); // constructed sheet: CSP-safe, no inline style attribute
 const sizes = new ResizeObserver(() => measure());
 let watched = null;
 
-// body gets the card's measured height (CSSOM, CSP-safe) so the page ends above the fixed card
+// :root gets the card's measured height (a constructed stylesheet) so the page ends above the fixed card
 function measure() {
   const aside = card()?.querySelector('.rd-guide-card');
   if (aside !== watched) {
@@ -94,8 +111,13 @@ function measure() {
     watched = aside ?? null;
     if (watched) sizes.observe(watched);
   }
-  if (aside) document.body.style.setProperty(RESERVE, `${aside.offsetHeight}px`);
-  else document.body.style.removeProperty(RESERVE);
+  const others = document.adoptedStyleSheets.filter((s) => s !== reserve);
+  if (aside) {
+    reserve.replaceSync(`:root { ${RESERVE}: ${aside.offsetHeight}px; }`);
+    document.adoptedStyleSheets = [...others, reserve];
+  } else {
+    document.adoptedStyleSheets = others;
+  }
 }
 
 document.addEventListener('htmx:load', (event) => {
