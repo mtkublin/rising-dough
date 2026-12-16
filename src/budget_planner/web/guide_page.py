@@ -28,6 +28,7 @@ from budget_planner.web.guide_view import (
     GuideStarter,
     card_view,
     menu_view,
+    overlay_tour_card,
     page_tour_card,
     tour_id,
 )
@@ -64,6 +65,21 @@ def build_tour_card(
     if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
         return None
     return page_tour_card(found, _starter(conn, user_id), page)
+
+
+def build_overlay_tour_card(
+    conn: sqlite3.Connection, user_id: int, overlay: str, page: str
+) -> GuideCard | None:
+    """The tour card of an overlay (#599); reads only, writes no guide state.
+
+    `page` is the page the overlay sits on (a same-site relative path, else Today): the card's
+    `done` link returns to it. The starter drawer is not offered while the starter is hidden.
+    """
+    parsed = urlparse(page)
+    same_site = page.startswith("/") and not page.startswith("//")
+    if not same_site or parsed.scheme or parsed.netloc:
+        page = copy.OVERLAY_DONE_FALLBACK
+    return overlay_tour_card(overlay, _starter(conn, user_id), page)
 
 
 def page_menu(request: Request) -> GuideMenu | None:

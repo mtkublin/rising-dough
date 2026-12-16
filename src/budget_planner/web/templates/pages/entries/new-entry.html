@@ -9,7 +9,9 @@
 {% from "fragments/fields/field.html" import text_field, select_field %}
 {% from "fragments/fields/field-error.html" import field_error, formula_error_slot %}
 {% call dialog("new-entry-dialog", "new entry", action=action, hx_post=action, describedby="", hero=hero, actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ save ]"}], field_count=field_count|default(0), field_errors=field_errors|default(())) %}
-  <nav class="rd-tabs rd-tabs--fill" aria-label="Entry type">
+  <nav class="rd-tabs rd-tabs--fill"
+       aria-label="Entry type"
+       data-guide-pin="1">
     {% for key in ["happened", "planned", "repeats"] %}
       <a class="rd-tabs__tab"
          href="/add?when={{ key }}&dialog=1"
@@ -32,9 +34,11 @@
        hx-target="#modal-root .rd-dialog__hero"
        hx-select=".rd-dialog__hero"
        hx-swap="outerHTML"></div>
-  {% with field_id="catpick-new-entry", new_category_url="/categories/picker", selected_id=selected_category_id, picked_name=picked_name, error=errors.category_id|default(none), anchor_id="field-category_id" %}
-    {% include "fragments/fields/category-picker.html" %}
-  {% endwith %}
+  <div data-guide-pin="2">
+    {% with field_id="catpick-new-entry", new_category_url="/categories/picker", selected_id=selected_category_id, picked_name=picked_name, error=errors.category_id|default(none), anchor_id="field-category_id" %}
+      {% include "fragments/fields/category-picker.html" %}
+    {% endwith %}
+  </div>
   <div class="rd-fields-row">
     {{ select_field("account_id", "account", accounts, selected_account_id, error=errors.account_id|default("")) }}
     {% if tab == "happened" %}

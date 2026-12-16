@@ -94,6 +94,25 @@ class Tour:
 # Entries are added with the tour items (#350-#353, #599).
 TOURS: Final[tuple[Tour, ...]] = ()
 
+# The four overlays with a tour (#599); a pin's `line` names the slot, the card copy is in
+# `web.guide_copy.OVERLAY_TOURS`. The starter drawer is not offered while the starter is hidden.
+GUIDE_OVERLAYS: Final[tuple[Tour, ...]] = (
+    Tour(
+        "starter-drawer",
+        "overlay",
+        (
+            Pin("1", "mood"),
+            Pin("2", "recent feeds"),
+            Pin("3", "getting set up"),
+            Pin("4", "milestones"),
+        ),
+        needs_starter=True,
+    ),
+    Tour("paid-by", "overlay", (Pin("1", "find"), Pin("2", "pick"))),
+    Tour("new-entry", "overlay", (Pin("1", "kind"), Pin("2", "direction"))),
+    Tour("feedback", "overlay", (Pin("1", "type"), Pin("2", "where"), Pin("3", "attach"))),
+)
+
 
 @dataclass(frozen=True)
 class GuideState:

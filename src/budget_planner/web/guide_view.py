@@ -382,6 +382,30 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
     )
 
 
+def overlay_tour_card(overlay: str, starter: GuideStarter, url: str) -> GuideCard | None:
+    """The tour card of an overlay (#599); `None` if unknown, or the starter's while it is hidden.
+
+    `url` is the page the overlay sits on: the `done` link returns to it.
+    """
+    tour = copy.OVERLAY_TOURS.get(overlay)
+    entry = next((t for t in guide.GUIDE_OVERLAYS if t.tour_id == overlay), None)
+    if tour is None or entry is None or (entry.needs_starter and not starter.show):
+        return None
+    return GuideCard(
+        "tour",
+        tour.step,
+        copy.OVERLAY_TOP_LINES[overlay],
+        tour.title,
+        "",
+        (),
+        _pins(tour.pins, starter),
+        (CardAction(copy.LABEL_DONE, "link", url, True),),
+        None,
+        None,
+        pausable=False,
+    )
+
+
 def menu_view(state: guide.GuideState, page: str | None) -> GuideMenu:
     """The guide rows for a page: `take the guide` resumes a run on a step, else starts one."""
     running = state.current_step is not None and state.status in ("in_progress", "paused")

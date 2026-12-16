@@ -64,7 +64,11 @@ def _snapshot(db: sqlite3.Connection) -> tuple[list[tuple[object, ...]], ...]:
 def _pins(body: str) -> dict[str, str]:
     """Slot number -> the element's tag name, for every `data-guide-pin` on the page."""
     soup = BeautifulSoup(body, "html.parser")
-    return {str(el["data-guide-pin"]): el.name for el in soup.select("[data-guide-pin]")}
+    return {
+        str(el["data-guide-pin"]): el.name
+        for el in soup.select("[data-guide-pin]")
+        if el.find_parent("dialog") is None  # the overlays' slots are the overlay tours' (#599)
+    }
 
 
 def _lines(body: str) -> list[str]:
@@ -172,7 +176,7 @@ def test_a_formula_row_carries_slot_5_once(
     assert [el.name for el in tagged] == ["span"]
     assert "formula" in tagged[0].get_text()
     assert len(soup.select(".rd-up-title-tags")) > 1  # several tagged rows, one slot
-    assert [el.name for el in soup.select('[data-guide-pin="3"]')] == ["a"]
+    assert [el.name for el in soup.select('main [data-guide-pin="3"]')] == ["a"]  # not the dialogs'
 
 
 @covers("GET /ledger/recently-deleted")

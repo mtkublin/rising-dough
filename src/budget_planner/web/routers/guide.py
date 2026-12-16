@@ -18,7 +18,7 @@ from budget_planner import clock
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.guide_flow import CARD_TEMPLATE, action_response, card_response
-from budget_planner.web.guide_page import build_tour_card
+from budget_planner.web.guide_page import build_overlay_tour_card, build_tour_card
 from budget_planner.web.params import parse_int, query_int
 from budget_planner.web.rendering import render
 
@@ -41,13 +41,20 @@ def card(
 def page_tour(
     request: Request,
     page: str = "",
+    overlay: str = "",
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """The tour card of one page (#342): reads only, `guide_state` is never written."""
+    """The tour card of one page (#342) or, with `overlay`, of an overlay open on `page` (#599).
+
+    Reads only, `guide_state` is never written.
+    """
     user = getattr(request.state, "user", None)
-    card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
+    if overlay:
+        card = build_overlay_tour_card(conn, user_id, overlay, page)
+    else:
+        card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
     return render(request, CARD_TEMPLATE, card=card)

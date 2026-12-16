@@ -20,7 +20,7 @@
             data-js="dialog-close">✕</button>
   </div>
   <div class="rd-sdrawer__body">
-    <div class="rd-sdrawer__hero">
+    <div class="rd-sdrawer__hero" data-guide-pin="1">
       <div class="rd-starter rd-starter--card"
            data-state="{{ page.state }}"
            role="img"
@@ -31,7 +31,7 @@
       <span class="rd-body">{{ page.label }} · {{ page.line }}</span>
     </div>
     <div class="rd-stack">
-      <span class="rd-caption">RECENT FEEDS</span>
+      <span class="rd-caption" data-guide-pin="2">RECENT FEEDS</span>
       {% if page.feeds %}
         <ul class="rd-feeds" aria-label="Recent feeds">
           {% for feed in page.feeds %}
@@ -52,11 +52,11 @@
         </p>
       {% endif %}
     </div>
-    {% for caption, lines, label in (
-      (page.setup_caption, page.setup, "Getting set up"),
-      (page.achievements_caption, page.achievements, "Milestones")
+    {% for caption, lines, label, pin in (
+      (page.setup_caption, page.setup, "Getting set up", 3),
+      (page.achievements_caption, page.achievements, "Milestones", 4)
     ) %}
-      <div class="rd-stack">
+      <div class="rd-stack" data-guide-pin="{{ pin }}">
         <span class="rd-caption">{{ caption }}</span>
         <ul class="rd-milestones" aria-label="{{ label }}">
           {% for line in lines %}

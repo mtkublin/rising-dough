@@ -121,7 +121,11 @@ def test_the_tour_step_has_the_page_slots_for_its_numbered_lines(
     client.post("/accounts", data=_ACCOUNT, headers=HX)
     _guide_on(db, "accounts_tour")
     page = client.get("/accounts").text
-    slots = {el["data-guide-pin"] for el in _soup(page).select("[data-guide-pin]")}
+    slots = {
+        el["data-guide-pin"]
+        for el in _soup(page).select("[data-guide-pin]")
+        if el.find_parent("dialog") is None  # the overlays' slots are the overlay tours' (#599)
+    }
     assert slots == {"1", "4", "5", "6"}  # no goals: no set-aside or over slot
     assert _text(page, "#guide-card [data-guide-step]") != ""
     card = _soup(page).select_one("[data-guide-step]")
