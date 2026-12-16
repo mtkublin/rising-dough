@@ -171,7 +171,7 @@ The parts board `PartHeader` is the header every tour board imports (deviation 1
 4. Board `Main` (id 4, no page): a scenario document, not a screen. The steps table and the Levi notes are in the spec.
 
 5. Replaced base boards (id 5, no page): `guide-01-make-it-yours`, `guide-03-accounts-tour`, `guide-04-categories-do`, `guide-05-salary-done` (1440 and p390, dark and light) are replaced by the tours canvas boards; their phone layout follows the 1440 board on the shipped chrome.
-6. Chrome (id 6, the three step dialog pages `02-account-dialog`, `05-salary-dialog`, `06-budget-dialog`): they use the base package chrome and components, not the canvas re-drawing of them; re-drawing them is open work (#739 re-drew the other step 1 to 6 pages, steps 7 to 12 draw the board chrome).
+6. Chrome (retired in #740): the step 2, 5 and 6 dialog pages now draw the board chrome like the other step pages; no deviation row remains.
 7. `01-done` (id 7, no board), `12-finish`, `12-finish-plain` (id 7): the board draws the retired password task; removed per UG2. For `01-done` the four `guide-01-done` boards are dropped until the canvas is redrawn (#744).
 8. `03-accounts-tour` (id 8, no board): the step 3 page under `pages/steps`, in the board chrome like `pages/tours/accounts.html`, of which it is the step 3 variant (#739). The tours board `tour-accounts` is now drawn by `pages/tours/accounts.html` in the board chrome (its `[[board]]` rows moved there). `take the guide` leads to step 4, `got it` and `close` remove the card.
 9. `05-salary--done-anchor` (id 9): named as in guide-tours.md (the brief says `guide-05-salary-done`); the offer links on to step 6 and draws no state change.

@@ -312,17 +312,29 @@
 .b-keyrest { padding-top: 12px; }
 .b-keygroup__btns .b-btn { font-size: 14px; }
 
-/* ── Meet Levi boards (class ml): a 520 px dialog centred on a 20 px padded overlay ── */
+
+/* the base canvas draws the step card's edge with its --rule-strong (the goals-starter's --goal-rule-strong) */
+.b-root--dlg .g-card, .b-root--dlg .g-pill { border-color: var(--goal-rule-strong); }
+/* the tours canvas does not dim the page behind its dialogs; only the overlay tint covers it */
+.b-root--dlg.b-tour .b-dim { opacity: 1; }
+
+/* Meet Levi rollout dialog (the centred "something new in the jar" dialog) */
 .ml.b-overlay { align-items: flex-start; padding: 20px; overflow-y: auto; }
 .ml .b-dialog { margin: auto; width: 520px; }
 .ml .b-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 36px 24px; }
 .ml .b-dialog__title { font-size: 14px; font-weight: 500; }
 .ml .b-dialog__body--center { align-items: center; text-align: center; }
+.ml .b-dialog__actions--center { justify-content: center; }
+.ml .b-btn--ghost { border-color: transparent; }
 .ml .b-title--lg { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
 .ml .b-welcome__copy { max-width: 380px; }
-.ml .b-btn--ghost { border-color: transparent; }
-.ml .b-dialog__actions--center { justify-content: center; }
-@media (max-width:767px){.ml.b-overlay{padding:24px 0 0}.ml .b-dialog{margin:auto 0 0;width:100%;border-radius:var(--radius-lg) var(--radius-lg) 0 0}.ml .b-dialog__actions{flex-direction:column-reverse;align-items:stretch}.ml .b-dialog__actions .b-btn{width:100%}}
+@media (max-width: 767px) {
+  .ml.b-overlay { padding: 24px 0 0; }
+  .ml .b-dialog { margin: auto 0 0; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .ml .b-dialog__actions { flex-direction: column-reverse; align-items: stretch; }
+  .ml .b-dialog__actions .b-btn { width: 100%; }
+}
+.ml .b-list { list-style: none; padding: 0; }
 
 /* ── flow board (guide-welcome-flow) ── */
 .gd.wf{max-width:none;margin:0}
