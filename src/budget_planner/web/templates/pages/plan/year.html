@@ -61,10 +61,7 @@
         </thead>
         <tbody>
           {% for row in year_page.rows %}
-            {# the page tour's slot 2 sits on the first cell of the first row #}
-            {% with first_row = loop.first %}
-              {% include "fragments/rows/year-grid-row.html" %}
-            {% endwith %}
+            {% include "fragments/rows/year-grid-row.html" %}
           {% endfor %}
         </tbody>
       </table>

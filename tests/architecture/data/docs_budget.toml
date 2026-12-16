@@ -188,4 +188,4 @@ T-MT94 = { words = 96, reason = "ADR draft: local data/budget.sqlite is a dev DB
 "#349" = { words = 156, reason = "guide Levi audit record + UI review" }
 "#344" = { words = 310, reason = "guide chapter 2 audit record" }
 "#350" = { words = 127, reason = "Ledger tours audit record + UI review" }
-"#351" = { words = 128, reason = "Plan and goals tours audit record + UI review" }
+"#351" = { words = 67, reason = "Plan and goals tours audit record + UI review" }
