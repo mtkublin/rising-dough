@@ -1,4 +1,4 @@
-"""G39: allowlist entries added from 2026-12-17 name an issue and the ADR-0130 amendment (#750)."""
+"""G42: allowlist entries added from 2026-12-17 name an issue and the ADR-0130 amendment (#750)."""
 
 from __future__ import annotations
 
