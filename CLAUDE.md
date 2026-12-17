@@ -49,7 +49,7 @@ Enforced by `tests/architecture/` and lint; a failing guard names the rule. Guar
 - **Money.** Positive integer minor units, direction from `category.direction` (reconciliation: only signed exception). Format, parse and round only via `domain.money`; no `/ 100`, `* 100`, `float`, `Decimal("100")` on money. Convert only via the FX owner; aggregates use `base_currency` (PLN) with cached historical rates. (G6, G27; ADR-0006, ADR-0008)
 - **Immutable by default.** Frozen dataclasses, no classes beyond DTOs/Protocols, no module-level mutable state. (G20)
 - **Suppressions.** Every `noqa` / `type: ignore` / `nosec` / `pragma: no cover` carries a reason on the same line. (G4)
-- **Allowlists only shrink.** `tests/architecture/allowlists/*.toml` and `per-file-ignores` are the debt inventory. No new entry or suppression without an ADR-0130 amendment naming it and the reason; fixed a violation: delete its entry in the same commit. (`_ratchet.py`)
+- **Allowlists only shrink.** `tests/architecture/allowlists/*.toml` and `per-file-ignores` are the debt inventory. No new entry or suppression without an ADR-0130 amendment naming it; fixed a violation: delete its entry in the same commit. Runs: precedence rule. (`_ratchet.py`)
 - **Tests assert values:** exact amounts, the audit row and stored sign, a second user's rows absent; HTTP tests assert body or DB state. (ADR-0131)
 
 Timestamps are UTC in the DB, transaction dates are naive `DATE`, display timezone defaults to `Europe/Warsaw` (ADR-0007).
@@ -81,6 +81,7 @@ For work split across parallel subagents use the `orchestrator-mode` skill (`.cl
 Every UI-facing change (anything a user sees or interacts with) gets a UI review; new design goes through `/designer` first ([ADR-0175](docs/adr/0175-ui-reviewer-layered-design-references.md), [ADR-0155](docs/adr/0155-designer-skill-handoff-builder-and-package-template.md); mechanics: `docs/reference/design-workflow.md`).
 
 - **New design** (screen, flow, dialog, component, pattern, token, visible redesign): agreed `/designer` spec or package page, named in the issue and the PR (or a `Design-Ref: <path>` trailer). Anything else uses existing components and tokens only.
+- New pages, tabs, views, overlays ship with tour boards (G37/G38).
 - **Comply** with the design system (`docs/design/system/`, tokens only, both themes), the app's design and the reference; departures under `## Design deviations` in the PR.
 - **Before merge**: `just check-ui` and the `ui-reviewer` (`/ui-review`) record `VERDICT: PASS` (G33). `ESCALATE` goes to the operator (during a no-stop orchestrator run: the orchestrator's recorded decision plus follow-up issue closes it, see the skill).
 

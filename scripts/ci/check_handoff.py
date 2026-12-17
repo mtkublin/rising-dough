@@ -50,6 +50,7 @@ from playwright.sync_api import Error as PlaywrightError, sync_playwright
 ROOT: Final = Path(__file__).resolve().parents[2]
 KINDS: Final = ("base", "extension")
 THEMES: Final = ("light", "dark")
+SURFACES: Final = ("page", "tab", "view", "overlay")
 REQUIRED_KEYS: Final = ("name", "kind", "canvas", "spec", "delivered")
 BOARD_KEYS: Final = ("artboard", "page", "viewport", "theme")
 LAYOUT: Final = ("README.md", "index.html", "components.html", "pages")
@@ -109,6 +110,10 @@ class Board:
     # difference shows as differing pixels) and ``selector`` screenshots the page element.
     region: tuple[int, int, int, int] | None = None
     selector: str | None = None
+    # T-UG32 (G38): ``adds`` marks a board that draws a NEW page, tab, view or overlay; a
+    # ``tour-*`` artboard with ``tour_for = <page>`` is that surface's tour board.
+    adds: str | None = None
+    tour_for: str | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,7 @@ class Manifest:
     ratios: Mapping[str, float] = field(default_factory=dict)  # page -> deviation tolerance
     clusters: Mapping[str, int] = field(default_factory=dict)  # page -> deviation cluster cap
     no_board: frozenset[str] = frozenset()  # pages the canvas does not draw (declared, with reason)
+    links_to: tuple[str, ...] = ()  # sibling packages whose static/ this one may link read-only
 
 
 def _deviation_clusters(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> dict[str, int]:
@@ -158,6 +164,22 @@ def _no_board_pages(rows: Iterable[Mapping[str, Any]], problems: list[str]) -> f
     return frozenset(pages)
 
 
+def _tour_keys(
+    n: int, row: Mapping[str, Any], problems: list[str]
+) -> tuple[str | None, str | None]:
+    """The validated ``adds`` and ``tour_for`` of board row ``n`` (T-UG32)."""
+    adds, tour_for = row.get("adds"), row.get("tour_for")
+    if adds is not None and adds not in SURFACES:
+        problems.append(f"board {n}: adds must be one of {', '.join(SURFACES)}")
+        adds = None
+    if tour_for is not None and not (
+        isinstance(tour_for, str) and str(row["artboard"]).startswith("tour-")
+    ):
+        problems.append(f"board {n}: tour_for needs a tour-* artboard and a page")
+        tour_for = None
+    return adds, tour_for
+
+
 def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]:
     problems = [f"missing key {k}" for k in REQUIRED_KEYS if k not in data]
     kind = data.get("kind")
@@ -168,6 +190,12 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         problems.append("an extension names its base package")
     if not str(data.get("canvas", "")).startswith("https://claude.ai/"):
         problems.append("canvas must be a claude.ai artifact URL")
+    links_to = data.get("links_to", [])
+    if not isinstance(links_to, list) or not all(
+        isinstance(n, str) and n and "/" not in n and n not in ("..", ".") for n in links_to
+    ):
+        problems.append("links_to must be a list of package folder names under docs/design/")
+        links_to = []
     boards: list[Board] = []
     for i, row in enumerate(data.get("board", [])):
         missing = [k for k in BOARD_KEYS if k not in row]
@@ -185,6 +213,7 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         if selector is not None and not (isinstance(selector, str) and selector):
             problems.append(f"board {i + 1}: selector must be a CSS selector")
             selector = None
+        adds, tour_for = _tour_keys(i + 1, row, problems)
         boards.append(
             Board(
                 str(row["artboard"]),
@@ -193,6 +222,8 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
                 str(row["theme"]),
                 region,
                 selector,
+                adds,
+                tour_for,
             )
         )
     if not boards:
@@ -216,6 +247,7 @@ def parse_manifest(data: Mapping[str, Any]) -> tuple[Manifest | None, list[str]]
         ratios,
         clusters,
         no_board,
+        tuple(links_to),
     ), []
 
 
@@ -362,6 +394,7 @@ def check_links(
     texts: Mapping[str, str],
     exists: Callable[[str, str], bool],
     allowed: Callable[[str, str], bool],
+    siblings: Sequence[str] = (),
 ) -> Finding:
     """Every relative reference resolves (``exists(from, url)``) inside an allowed root."""
     problems: list[str] = []
@@ -371,7 +404,10 @@ def check_links(
             if target is None:
                 continue
             if not allowed(path, target):
-                problems.append(f"{path} -> {url}: outside the package and its base")
+                scope = "the package and its base"
+                if siblings:
+                    scope += f" (declared siblings: {', '.join(siblings)}, static/ only)"
+                problems.append(f"{path} -> {url}: outside {scope}")
             elif not exists(path, target):
                 problems.append(f"{path} -> {url}: missing")
     return _verdict("links", problems, "every relative link resolves")
@@ -430,6 +466,21 @@ def check_coverage(
     return _verdict("coverage", problems, f"{len(boards)} boards, light and dark per page")
 
 
+def check_tours(boards: Sequence[Board]) -> Finding:
+    """A board that ``adds`` a surface needs a light and a dark ``tour-*`` board."""
+    toured: dict[str, set[str]] = {}
+    for b in boards:
+        if b.tour_for:
+            toured.setdefault(b.tour_for, set()).add(b.theme)
+    problems: list[str] = []
+    added = sorted({b.page for b in boards if b.adds})
+    for page in added:
+        missing = [t for t in THEMES if t not in toured.get(page, set())]
+        if missing:
+            problems.append(f"{page}: adds a surface, no tour-* {' or '.join(missing)} board")
+    return _verdict("tours", problems, f"{len(added)} added surfaces with a tour board")
+
+
 def manifest_lines(files: Mapping[str, bytes]) -> str:
     return "".join(f"{hashlib.sha256(files[p]).hexdigest()}  ./{p}\n" for p in sorted(files))
 
@@ -450,6 +501,7 @@ class Package:
     root: Path
     files: Mapping[str, bytes]
     base_root: Path | None
+    links_to: tuple[Path, ...] = ()
 
     @property
     def texts(self) -> dict[str, str]:
@@ -467,13 +519,14 @@ class Package:
         return sorted(p for p in self.files if p.endswith(".html"))
 
 
-def load(root: Path, base: str | None) -> Package:
+def load(root: Path, base: str | None, links_to: Sequence[str] = ()) -> Package:
     files = {
         p.relative_to(root).as_posix(): p.read_bytes()
         for p in sorted(root.rglob("*"))
         if p.is_file() and p.name != ".DS_Store"
     }
-    return Package(root, files, (root.parent / base).resolve() if base else None)
+    siblings = tuple((root.parent / n).resolve() for n in links_to)
+    return Package(root, files, (root.parent / base).resolve() if base else None, siblings)
 
 
 def _exists_in(pkg: Package) -> Callable[[str, str], bool]:
@@ -489,6 +542,8 @@ def _allowed_in(pkg: Package) -> Callable[[str, str], bool]:
     roots = [pkg.root.resolve()] + (
         [pkg.base_root / "static", pkg.base_root / "pages"] if pkg.base_root else []
     )
+    # A declared sibling (``links_to``) contributes its static/ only, never its pages.
+    roots += [s / "static" for s in pkg.links_to]
     base_index = pkg.base_root / "index.html" if pkg.base_root else None
 
     def allowed(from_path: str, target: str) -> bool:
@@ -513,10 +568,16 @@ def static_checks(pkg: Package, manifest: Manifest, recorded: str | None) -> lis
         check_colours(texts),
         check_base_tokens(ext_tokens, base_tokens),
         check_urls(texts),
-        check_links(texts, _exists_in(pkg), _allowed_in(pkg)),
+        check_links(texts, _exists_in(pkg), _allowed_in(pkg), manifest.links_to),
         check_reachable(texts),
         check_coverage(pkg.pages, manifest.boards, lambda p: p in pkg.files, manifest.no_board),
+        check_tours(manifest.boards),
     ]
+    findings.extend(
+        Finding("FAIL", "manifest", f"links_to {n}: no sibling package {n} next to the package")
+        for n, r in zip(manifest.links_to, pkg.links_to, strict=True)
+        if not r.is_dir()
+    )
     if manifest.kind == "extension" and (pkg.base_root is None or not pkg.base_root.is_dir()):
         findings.append(
             Finding("FAIL", "base", f"base package {manifest.base} not found next to the package")
@@ -558,12 +619,22 @@ def _page_url(root: Path, page: str, theme: str) -> str:
     return (root / page).resolve().as_uri() + f"?theme={theme}"
 
 
+def _render_roots(pkg: Package) -> list[str]:
+    # Request URL prefixes the render check accepts: the package, its base, and each declared
+    # sibling's static/ only (never its pages). Each carries a trailing "/" so a sibling named
+    # "static-old" cannot match "static".
+    roots = (
+        [pkg.root]
+        + ([pkg.base_root] if pkg.base_root else [])
+        + [s / "static" for s in pkg.links_to]
+    )
+    return [r.resolve().as_uri() + "/" for r in roots]
+
+
 def render_checks(
     pkg: Package, manifest: Manifest, refs: Path | None, canvas: Path | None = None
 ) -> list[Finding]:
-    allowed = [pkg.root.resolve().as_uri()] + (
-        [pkg.base_root.resolve().as_uri()] if pkg.base_root else []
-    )
+    allowed = _render_roots(pkg)
     viewports: dict[str, set[int]] = {}
     for b in manifest.boards:
         viewports.setdefault(b.page, set()).add(b.viewport)
@@ -913,7 +984,7 @@ def run(
     manifest, problems = parse_manifest(tomllib.loads(toml_path.read_text()))
     if manifest is None:
         return [_verdict("manifest", problems, "")]
-    pkg = load(root, manifest.base)
+    pkg = load(root, manifest.base, manifest.links_to)
     sums = root.parent / f"{root.name}.sha256"
     recorded = sums.read_text() if sums.is_file() else None
     findings = [

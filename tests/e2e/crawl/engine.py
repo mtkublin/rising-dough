@@ -99,7 +99,8 @@ class Recorder:
 
     def _on_failed(self, req: Any) -> None:
         reason = req.failure or ""
-        if "ERR_ABORTED" in str(reason):  # navigation cancelled an in-flight request
+        if "ERR_ABORTED" in str(reason) or "Load request cancelled" in str(reason):
+            # navigation cancelled an in-flight request (Chromium / WebKit wording)
             return
         if "Frame load interrupted" in str(reason):
             # WebKit reports a download navigation as an interrupted frame load; settled in drain(),

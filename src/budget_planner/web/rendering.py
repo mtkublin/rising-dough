@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse
 
 from budget_planner.services.starter import StarterOverview
 from budget_planner.web.deps import header_badge
+from budget_planner.web.guide_page import page_card, page_menu
 from budget_planner.web.http_headers import HX_REQUEST
 
 HTTP_BAD_REQUEST = HTTPStatus.BAD_REQUEST
@@ -60,6 +61,8 @@ def render_context(
         if "starter_view" in context:
             known = (cast("StarterOverview | None", context["starter_view"]),)
         base_ctx["starter_badge"] = lambda: header_badge(request, known)
+        base_ctx["guide_card"] = lambda: page_card(request)  # the shell's guide card, lazily
+        base_ctx["guide_menu"] = lambda: page_menu(request)  # the help menu's guide rows (#342)
     base_ctx.update(context)
     html: str = env.get_template(template_name).render(**base_ctx)
     return HTMLResponse(html, status_code=status_code)

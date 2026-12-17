@@ -55,3 +55,17 @@ Acceptance checks, 2026-12-10:
 
 - `just check-handoff docs/design/feedback --render`: 14 of 14 checks PASS (manifest, layout, theme-copies, readme, colours, base-tokens, outside-urls, links, reachable 19 pages, coverage 74 boards, checksums, render, themes, wiring). This is the HTML validator.
 - axe-core 4.10.3 (`tests/e2e/vendor/axe.min.js`, Playwright Chromium, reduced motion, 1.2 s settle), all 19 HTML files, light and dark, 1440 and 390 px (76 page runs): 0 violations with the WCAG tags (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) and 0 with the default rule set.
+
+## `guide/`
+
+| Field | Value |
+|---|---|
+| What | Guide extension of `rising-dough-frontend/` and `goals-starter/`: the 12-step guided setup (steps 1 to 12 with their do, dialog and done states), welcome and Levi entry points, spotlight and state boards, error and variant states, page tours (accounts, Ledger, Plan, goals, Today), the Today re-offer notice and the help menu rows. 83 HTML files (81 pages, `index.html`, `components.html`), 264 boards, light and dark, plus `CONTRACT.md`, `COPY-DECK.md`, `MOTION-SPEC.md` |
+| Source canvases | *Rising Dough · Guide*, https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb (base boards); the tours and changes canvas, https://claude.ai/artifact/Ug6j9eRczVb4HS8ZmePud3 (steps 1, 3, 4, 5, 7, 8, 9, 12 and the page tours) |
+| Spec | [`specs/guide.md`](specs/guide.md), tours and changes [`specs/guide-tours.md`](specs/guide-tours.md) |
+| Delivered | 2026-12-14 to 2026-12-16 (T-UG04a to T-UG04f, #324 to #329, parity #739 to #743) |
+| Contents | `handoff.toml`, `README.md` (what changed, deviations), `index.html`, `components.html`, `CONTRACT.md`, `COPY-DECK.md`, `MOTION-SPEC.md`, `pages/`, `static/` |
+| Checksums | [`guide.sha256`](guide.sha256), verify with `cd docs/design/guide && shasum -a 256 -c ../guide.sha256` |
+| Status | **Accepted 2026-12-16** (T-UG05, #330, run 390): `just check-handoff docs/design/guide --render --parity <refs> --canvas <canvas>` exit 0, every check PASS, 264 boards within the strict 0.1 % parity (no `ratio`, `cluster` or tolerance row; refs rendered offline from the two canvases above); HTML validator = the same check on every page and `components.html` (precedent T-FB06, T-GS16); axe-core 4.10.3 (`tests/e2e/vendor/axe.min.js`, Playwright Chromium, reduced motion, `file://` with `?theme=`, WCAG 2.0 to 2.2 A/AA plus best-practice rules) over all 83 HTML files at 1440 and 375 px, light and dark: 332 scans, 0 serious or critical (fixed in the package at acceptance, parity unchanged: `target-size` of the inline `all N →` links and of two table buttons under the tour card, `aria-allowed-attr` on the Levi option links of step 1, `aria-prohibited-attr` on the shelf loaves, `scrollable-region-focusable` on the narrow budget tables) |
+| Deviations | 17 numbered in [`guide/README.md`](guide/README.md), none widens a tolerance: the boards `guide-01-done` (four boards) and the pages `12-finish`, `12-finish-plain` draw the password task that UG2 retired, so they have no board (#744); `Main`, `PartHeader` and the replaced base boards have no page; `help-menu-guide--menu` follows 3.8.1 header D; `10-forecast-tour` keeps the board's simplified chart line; `tour-starter-drawer` keeps the board's empty Levi box; the goals-starter dialogs a tour points at stay in that package |
+| Consumed by | `plan:guide` (requirements §10.2, issue #225); the shipped guide UI and its tour boards (G37/G38) |

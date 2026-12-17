@@ -18,11 +18,13 @@
         {% include "fragments/nav/settings-tabs.html" %}
         <span class="rd-settings__actions">
           <a class="rd-btn"
+             data-guide-pin="1"
              href="/settings/users/new"
              hx-get="/settings/users/new"
              hx-target="#modal-root"
              hx-swap="innerHTML">+ add user</a>
           <a class="rd-btn"
+             data-guide-pin="2"
              href="/settings/users/invites/new"
              hx-get="/settings/users/invites/new"
              hx-target="#modal-root"

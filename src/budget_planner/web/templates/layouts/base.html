@@ -40,7 +40,10 @@
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
     <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
-    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"></script>
+    {# htmx is deferred (before the module scripts, in document order): a parser-blocking script ahead of first paint
+       delays /today's LCP, and every htmx caller is deferred or a module (#357) #}
+    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"
+            defer></script>
     <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
     <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') | asset }}"
             defer></script>
@@ -48,6 +51,22 @@
   </head>
   <body class="rd-app" hx-ext="csrf" data-today-local="{{ today_local() }}">
     <a class="rd-skip" href="#main">skip to content</a>
+    {# the guide card (T-UG13), first after the skip link so the keyboard reaches it (it is fixed, so DOM order
+       leaves its place unchanged): the host refetches it on the guide and starter events; guide.js adds the stale events
+       of ADR-0143 (a write may tick the step); a 204 keeps what shows. static/rd/js/guide.js loads through lazy.js while a card shows,
+       and guide-spotlight.js (the tour-step fade, T-UG14) while the card has numbered lines. #}
+    {% if guide_card is defined %}
+      <div id="guide-root"
+           hx-get="/guide/card"
+           hx-trigger="guide-changed from:body, starter-changed from:body"
+           hx-swap="innerHTML">
+        {% with card = guide_card() %}
+          {% if card %}
+            {% include "fragments/guide/card.html" %}
+          {% endif %}
+        {% endwith %}
+      </div>
+    {% endif %}
     <div class="rd-frame">
       <header class="rd-topbar">
         <div class="rd-topbar__start">
@@ -87,6 +106,7 @@
                hx-target="#modal-root"
                hx-swap="innerHTML"
                data-js="new-entry"
+               data-guide-target="new-entry"
                aria-keyshortcuts="n">[ new entry ]</a>
           {% endblock %}
           <span class="rd-help">
@@ -134,6 +154,7 @@
          hx-get="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
          hx-target="#modal-root"
          hx-swap="innerHTML"
+         data-guide-target="new-entry"
          aria-label="New entry">+</a>
       <a class="rd-tabbar__link"
          href="/plan"

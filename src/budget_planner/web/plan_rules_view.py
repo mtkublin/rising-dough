@@ -10,7 +10,7 @@ hues from ``domain.category_colors``. Templates print these values and do no mat
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Final
 
@@ -160,6 +160,7 @@ class RuleRowView:
     menu_title: str
     menu_sub: str
     menu_items: tuple[Mapping[str, str | bool], ...]
+    tour_first: bool = False  # the first rule of the page: slots 2 to 4 of the rules tour
 
 
 @dataclass(frozen=True, slots=True)
@@ -445,11 +446,21 @@ def rule_row(
 
 
 def group_rows(rows: Sequence[tuple[Cadence, RuleRowView]]) -> tuple[CadenceGroup, ...]:
-    """Rows (already sorted) under their cadence label, in fixed cadence order, empty ones out."""
-    return tuple(
-        CadenceGroup(cadence.value.upper(), tuple(r for c, r in rows if c is cadence))
+    """Rows (already sorted) under their cadence label, in fixed cadence order, empty ones out.
+
+    The first rule of the first group carries the rules tour's slots (`tour_first`).
+    """
+    groups = [
+        (cadence.value.upper(), tuple(r for c, r in rows if c is cadence))
         for cadence in CADENCE_ORDER
         if any(c is cadence for c, _ in rows)
+    ]
+    return tuple(
+        CadenceGroup(
+            label,
+            (replace(members[0], tour_first=True), *members[1:]) if i == 0 else members,
+        )
+        for i, (label, members) in enumerate(groups)
     )
 
 

@@ -1,0 +1,64 @@
+{# fragments/guide/notice.html: the Today entry notice (T-UG15, boards today-guide-later and today-guide-paused, ADR-0192).
+   Context: notice (web/guide_entry.py GuideNotice: kind later|paused|reoffer, text, levi), csrf_token.
+   later: [ start the guide ] posts /guide/start (303 to step 1), [ not now ] posts /guide/dismiss (HTMX removes the notice).
+   paused: [ resume ] posts /guide/resume (303 to the step), [ stop ] opens the confirm (GET /guide/stop-confirm into #modal-root).
+   reoffer (T-UG30, board today-reoffer): [ not now ] and [ show me what's new ] post /guide/reoffer (choice not_now|take).
+   The slot sits above the hero; the sleepy Levi badge shows only while the starter is shown. #}
+<div class="rd-guide-notice-slot" id="guide-notice-slot">
+  <div class="rd-guide-notice"
+       role="status"
+       data-guide-notice="{{ notice.kind }}">
+    <span class="rd-guide-notice__text">
+      {% if notice.levi %}
+        <span class="rd-starter rd-starter--badge"
+              data-state="sleepy"
+              data-starter-only>{% include "fragments/starter/badge-sleepy.html" %}</span>
+      {% endif %}
+      <span>{{ notice.text }}</span>
+    </span>
+    <span class="rd-guide-notice__actions">
+      {% if notice.is_reoffer %}
+        <form method="post"
+              action="/guide/reoffer"
+              hx-post="/guide/reoffer"
+              hx-target="#guide-notice-slot"
+              hx-swap="outerHTML">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="choice" value="not_now">
+          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">{{ notice.labels.not_now }}</button>
+        </form>
+        <form method="post"
+              action="/guide/reoffer"
+              hx-post="/guide/reoffer"
+              hx-swap="none">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="choice" value="take">
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.take }}</button>
+        </form>
+      {% elif notice.is_later %}
+        <form method="post"
+              action="/guide/dismiss"
+              hx-post="/guide/dismiss"
+              hx-target="#guide-notice-slot"
+              hx-swap="outerHTML">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">{{ notice.labels.not_now }}</button>
+        </form>
+        <form method="post" action="/guide/start">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.start }}</button>
+        </form>
+      {% else %}
+        <button class="rd-btn rd-btn--sm rd-btn--secondary-rule"
+                type="button"
+                hx-get="/guide/stop-confirm"
+                hx-target="#modal-root"
+                hx-swap="innerHTML">{{ notice.labels.stop }}</button>
+        <form method="post" action="/guide/resume">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.resume }}</button>
+        </form>
+      {% endif %}
+    </span>
+  </div>
+</div>

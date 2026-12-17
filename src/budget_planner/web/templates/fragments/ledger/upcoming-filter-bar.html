@@ -19,7 +19,7 @@
   <input type="hidden" name="view" value="upcoming">
   {% for key, value in filter_bar.hidden %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
   <div class="rd-filters__extra" id="f-extra">
-    <div class="rd-field">
+    <div class="rd-field" data-guide-pin="6">
       <label class="rd-field__label rd-field__label--plain" for="f-type">type</label>
       <span class="rd-select-wrap">
         <select class="rd-select" id="f-type" name="type">

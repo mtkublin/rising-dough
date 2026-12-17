@@ -9,7 +9,7 @@ so the templates do no arithmetic (G9, G23).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from types import MappingProxyType
@@ -225,6 +225,8 @@ class UpcomingRowView:
     menu_items: tuple[MenuItem, ...]
     undo_url: str | None
     linked: bool = False
+    tour_tag: bool = False  # the first tagged row of the page: slot 5 of the page tour (#350)
+    tour_first: bool = False  # the first row of the page: slots 3 and 4 of the page tour
 
 
 @dataclass(frozen=True, slots=True)
@@ -534,7 +536,28 @@ def day_views(
             )
         )
     groups.extend(_day_group(d, rows_of(d.rows), base_currency) for d in view.days)
-    return tuple(groups)
+    return _mark_tour_slots(tuple(groups))
+
+
+def _flag_row(
+    groups: tuple[UpcomingDayView, ...],
+    where: tuple[int, int],
+    flag: Callable[[UpcomingRowView], UpcomingRowView],
+) -> tuple[UpcomingDayView, ...]:
+    g, r = where
+    group = groups[g]
+    rows = (*group.rows[:r], flag(group.rows[r]), *group.rows[r + 1 :])
+    return (*groups[:g], replace(group, rows=rows), *groups[g + 1 :])
+
+
+def _mark_tour_slots(groups: tuple[UpcomingDayView, ...]) -> tuple[UpcomingDayView, ...]:
+    """Flag the page tour's rows: the first row (promote, menu) and the first tagged row (tags)."""
+    where = [(g, r) for g, grp in enumerate(groups) for r, _ in enumerate(grp.rows)]
+    if not where:
+        return groups
+    groups = _flag_row(groups, where[0], lambda row: replace(row, tour_first=True))
+    tagged = next((w for w in where if groups[w[0]].rows[w[1]].tags), None)
+    return _flag_row(groups, tagged, lambda row: replace(row, tour_tag=True)) if tagged else groups
 
 
 def promoted_txn_ids(view: UpcomingView) -> tuple[int, ...]:

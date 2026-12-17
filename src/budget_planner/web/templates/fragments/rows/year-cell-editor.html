@@ -6,6 +6,7 @@
    tier; data-recurring-label is the text of the editor's "every <month>" chip. #}
 <td class="rd-year__cell-wrap">
   <a class="rd-year-cell"
+     {% if cell.tour_first %}data-guide-pin="2"{% endif %}
      data-state="{{ cell.state }}"
      data-js="year-cell"
      data-action="{{ cell.action }}"

@@ -1,0 +1,304 @@
+"""Guide routes: the card actions and the card fragment (ADR-0143, ADR-0192).
+
+Every action is one service call; the answer is the card fragment with ``HX-Trigger:
+guide-changed`` for HTMX and a 303 to the step's page otherwise. ``GET /guide/card`` answers
+204 while no card shows.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from http import HTTPStatus
+from typing import Final, Literal
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import Response
+
+from budget_planner import clock
+from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.web import guide_copy_overlay as overlay_copy, guide_entry
+from budget_planner.web.auth_cookies import DEFAULT_LANDING
+from budget_planner.web.deps import current_user_id, get_db
+from budget_planner.web.dialogs import dialog_response
+from budget_planner.web.guide_flow import (
+    CARD_TEMPLATE,
+    action_response,
+    card_response,
+    finish_response,
+    step_url,
+)
+from budget_planner.web.guide_page import build_overlay_tour_card, build_tour_card
+from budget_planner.web.http_headers import HX_REDIRECT, HX_REFRESH
+from budget_planner.web.params import parse_int, query_int
+from budget_planner.web.rendering import is_hx_request, render
+
+router = APIRouter(tags=["guide"])
+
+_WELCOME = "fragments/guide/welcome.html"
+_STOP_CONFIRM = "fragments/guide/stop-confirm.html"
+
+_CHAPTERS: Final = (1, 2, 3, 4, 5, 6)
+
+
+@router.get("/guide/card")
+def card(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    return card_response(request, conn, user_id)
+
+
+@router.get("/guide/tour")
+def page_tour(
+    request: Request,
+    page: str = "",
+    overlay: str = "",
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The tour card of one page (#342) or, with `overlay`, of an overlay open on `page` (#599).
+
+    Reads only, `guide_state` is never written.
+    """
+    user = getattr(request.state, "user", None)
+    if overlay:
+        card = build_overlay_tour_card(conn, user_id, overlay)
+    else:
+        card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
+    if card is None:
+        return Response(status_code=HTTPStatus.NOT_FOUND)
+    return render(request, CARD_TEMPLATE, card=card)
+
+
+@router.post("/guide/tour/seen")
+def tour_seen(
+    request: Request,
+    overlay: str = "",
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`got it` on an overlay tour: remember it for this user (#599); the card closes."""
+    if overlay not in overlay_copy.OVERLAY_TOURS:
+        return Response(status_code=HTTPStatus.NOT_FOUND)
+    guide_svc.mark_tour_seen(conn, user_id, overlay)
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/start")
+def start(
+    request: Request,
+    scope: str = Form("all"),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    now = clock.utc_now()
+    chapter = None if scope == "all" else query_int("scope", scope, choices=_CHAPTERS)
+    if chapter is None:  # the whole guide again is "start over" (UG, settings preferences)
+        return action_response(request, conn, user_id, guide_svc.start_over(conn, user_id, now))
+    state = guide_svc.start(conn, user_id, now, scope=chapter)
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/next")
+def next_step(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.next_step(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/back")
+def back(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.back(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/skip")
+def skip(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.skip(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/pause")
+def pause(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.pause(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/resume")
+def resume(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.resume(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state, resumed=True)
+
+
+@router.post("/guide/stop")
+def stop(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.stop(conn, user_id, clock.utc_now())
+    if is_hx_request(request):  # the stop confirm's htmx post: leave the dialog for Today
+        response = Response(status_code=HTTPStatus.OK)
+        response.headers[HX_REDIRECT] = DEFAULT_LANDING
+        return response
+    return action_response(request, conn, user_id, state)
+
+
+@router.post("/guide/finish")
+def finish(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    state = guide_svc.finish(conn, user_id, clock.utc_now())
+    return finish_response(request, conn, user_id, state)
+
+
+@router.get("/guide/welcome")
+def welcome_dialog(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The guide welcome dialog; 204 while it is not due (seen, or Meet Levi still to answer)."""
+    if not guide_entry.welcome_due(conn, user_id):
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    return dialog_response(request, _WELCOME, guide_entry.welcome_context(conn, user_id))
+
+
+@router.post("/guide/welcome")
+def welcome(
+    request: Request,
+    choice: Literal["start", "later"] = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The welcome answer: seen either way; ``start`` also begins the whole guide.
+
+    ``later`` (also the dialog's close, by HTMX) leaves the offer as a notice on Today.
+    """
+    now = clock.utc_now()
+    if choice == "start":
+        guide_svc.mark_welcome_seen(conn, user_id, now)
+        return action_response(request, conn, user_id, guide_svc.start(conn, user_id, now))
+    guide_svc.defer_welcome(conn, user_id, now)
+    if is_hx_request(request):
+        response = Response(status_code=HTTPStatus.OK)
+        response.headers[HX_REFRESH] = "true"  # Today now carries the `later` notice
+        return response
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/dismiss")
+def dismiss(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`not now` on the `later` notice: the offer is dismissed."""
+    state = guide_svc.dismiss_offer(conn, user_id)
+    return action_response(request, conn, user_id, state)
+
+
+@router.get("/guide/stop-confirm")
+def stop_confirm(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The stop confirmation dialog (`stop` on the paused notice); `/guide/stop` confirms."""
+    return dialog_response(request, _STOP_CONFIRM, guide_entry.stop_confirm_context(conn, user_id))
+
+
+@router.post("/guide/task")
+def task(
+    request: Request,
+    step: str = Form(...),
+    task: str = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Record a sub-task tick (record-only; the theme tick of step 1)."""
+    guide_svc.record_task(conn, user_id, step, task)
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/reoffer")
+def reoffer(
+    request: Request,
+    choice: Literal["take", "not_now"] = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG7: ``take`` runs the steps changed since the user's version, ``not_now`` stops offering."""
+    if choice == "take":
+        state = guide_svc.start_changed(conn, user_id, clock.utc_now())
+        if is_hx_request(request):  # the notice's htmx post: go to the first changed step
+            response = Response(status_code=HTTPStatus.OK)
+            response.headers[HX_REDIRECT] = step_url(state)
+            return response
+        return action_response(request, conn, user_id, state)
+    guide_svc.dismiss_reoffer(conn, user_id)
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/anchor")
+def anchor(
+    request: Request,
+    category_id: str = Form(""),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG3: pin the salary category as the income anchor (the budget preference's setter)."""
+    preferences_svc.set_income_anchor_category_id(conn, user_id, parse_int(category_id))
+    return action_response(request, conn, user_id)
+
+
+@router.post("/guide/anchor-skip")
+def anchor_skip(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """UG3 "not now": move past the offer to the next step."""
+    state = guide_svc.next_step(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state)

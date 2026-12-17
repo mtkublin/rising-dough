@@ -330,6 +330,59 @@ def test_link_outside_the_package_and_its_base_fails(tmp_path: Path) -> None:
     assert _links_finding(tmp_path, "../../base-pkg/handoff.toml").startswith("FAIL links")
 
 
+def _sibling_finding(tmp_path: Path, target: str, *, declared: bool) -> str:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["art"]\n\n[[board]]', 1)
+    overrides = {"pages/goals.html": _page_linking(target)}
+    if declared:
+        overrides["handoff.toml"] = manifest
+    pkg = make_package(tmp_path, **overrides)
+    art = tmp_path / "art"
+    (art / "static" / "img").mkdir(parents=True)
+    (art / "static" / "img" / "levi.svg").write_text("<svg/>")
+    (art / "pages").mkdir()
+    (art / "pages" / "levi.html").write_text("<html></html>")
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    return next(line for line in found if line.split(":")[0].endswith(" links"))
+
+
+def test_declared_sibling_static_link_passes(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/static/img/levi.svg", declared=True).startswith(
+        "PASS links"
+    )
+
+
+def test_undeclared_sibling_link_fails_with_the_current_message(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/static/img/levi.svg", declared=False) == (
+        "FAIL links: pages/goals.html -> ../../art/static/img/levi.svg: "
+        "outside the package and its base"
+    )
+
+
+def test_declared_sibling_pages_link_still_fails_and_names_the_sibling(tmp_path: Path) -> None:
+    assert _sibling_finding(tmp_path, "../../art/pages/levi.html", declared=True) == (
+        "FAIL links: pages/goals.html -> ../../art/pages/levi.html: outside the package and its "
+        "base (declared siblings: art, static/ only)"
+    )
+
+
+def test_declared_sibling_that_does_not_exist_is_a_manifest_failure(tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["ghost"]\n\n[[board]]', 1)
+    pkg = make_package(tmp_path, **{"handoff.toml": manifest})
+    found = lines(check_handoff.run(pkg, render=False, refs=None, write_manifest=False))
+    assert "FAIL manifest: links_to ghost: no sibling package ghost next to the package" in found
+
+
+def test_render_roots_include_a_declared_sibling_static_and_not_its_pages(tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("\n[[board]]", '\nlinks_to = ["art"]\n\n[[board]]', 1)
+    pkg = make_package(tmp_path, **{"handoff.toml": manifest})
+    (tmp_path / "art" / "static").mkdir(parents=True)
+    (tmp_path / "art" / "pages").mkdir()
+    loaded = check_handoff.load(pkg, "base-pkg", ("art",))
+    roots = check_handoff._render_roots(loaded)
+    assert (tmp_path / "art" / "static").resolve().as_uri() + "/" in roots
+    assert all(not r.startswith((tmp_path / "art" / "pages").resolve().as_uri()) for r in roots)
+
+
 def test_every_page_is_reachable_from_index() -> None:
     texts = {
         "index.html": '<a href="pages/a.html">a</a>',
@@ -575,3 +628,60 @@ def test_crop_png_cuts_the_region_pixel_for_pixel(tmp_path: Path) -> None:
     assert check_handoff.png_size(inside) == (20, 20)
     assert VISUAL.compare(black, inside, ratio_limit=1.0, cluster_cap=10**6).ratio == 0.0
     assert VISUAL.compare(black, outside, ratio_limit=1.0, cluster_cap=10**6).ratio == 1.0
+
+
+def _tour_manifest(extra: str) -> Any:
+    manifest, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + extra))
+    assert problems == []
+    return manifest
+
+
+NEW_PAGE = """
+[[board]]
+artboard = "Newtab-light.dc.html"
+page = "pages/newtab.html"
+viewport = 1440
+theme = "light"
+adds = "tab"
+"""
+
+
+def test_an_added_surface_without_a_tour_board_fails() -> None:
+    manifest = _tour_manifest(NEW_PAGE)
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "FAIL tours: pages/newtab.html: adds a surface, no tour-* light or dark board"
+    )
+
+
+def test_an_added_surface_with_light_and_dark_tour_boards_passes() -> None:
+    tour = "".join(
+        f"""
+[[board]]
+artboard = "tour-newtab-{theme}.dc.html"
+page = "pages/steps/newtab-tour.html"
+viewport = 1440
+theme = "{theme}"
+tour_for = "pages/newtab.html"
+"""
+        for theme in ("light", "dark")
+    )
+    manifest = _tour_manifest(NEW_PAGE + tour)
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "PASS tours: 1 added surfaces with a tour board"
+    )
+
+
+def test_a_package_that_adds_nothing_passes_the_tour_rule() -> None:
+    manifest = _tour_manifest("")
+    assert check_handoff.check_tours(manifest.boards).line() == (
+        "PASS tours: 0 added surfaces with a tour board"
+    )
+
+
+def test_tour_keys_are_validated() -> None:
+    bad = NEW_PAGE.replace('adds = "tab"', 'adds = "widget"\ntour_for = "pages/x.html"')
+    _, problems = check_handoff.parse_manifest(tomllib.loads(MANIFEST + bad))
+    assert problems == [
+        "board 3: adds must be one of page, tab, view, overlay",
+        "board 3: tour_for needs a tour-* artboard and a page",
+    ]

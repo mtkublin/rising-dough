@@ -1,0 +1,1703 @@
+name = "guide"
+kind = "extension"
+base = "rising-dough-frontend"
+canvas = "https://claude.ai/artifact/KU63LRxEj9i8APcWTh6Cmb"
+spec = "docs/design/specs/guide.md"
+delivered = "2026-12-14"
+links_to = ["goals-starter", "starter-followups"]
+
+[[board]]
+artboard = "Ref-components.dc.html"
+page = "components.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Ref-components.light.dc.html"
+page = "components.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-flow.dc.html"
+page = "pages/entry/guide-welcome-flow.html"
+viewport = 1600
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-flow.light.dc.html"
+page = "pages/entry/guide-welcome-flow.html"
+viewport = 1600
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.p390.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.p390.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi.p320.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi.p320.light.dc.html"
+page = "pages/entry/guide-meet-levi.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.p390.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.p390.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome.p320.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome.p320.light.dc.html"
+page = "pages/entry/guide-welcome.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-plain.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-plain.light.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-welcome-plain.p390.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-welcome-plain.p390.light.dc.html"
+page = "pages/entry/guide-welcome-plain.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.light.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.p390.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-meet-levi-rollout.p390.light.dc.html"
+page = "pages/entry/guide-meet-levi-rollout.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-guide-later.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-later.light.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-guide-later.p390.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-later.p390.light.dc.html"
+page = "pages/entry/today-guide-later.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "today-guide-paused.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-paused.light.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-guide-paused.p390.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-guide-paused.p390.light.dc.html"
+page = "pages/entry/today-guide-paused.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-guide.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-guide.light.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "settings-preferences-guide.p390.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "settings-preferences-guide.p390.light.dc.html"
+page = "pages/entry/settings-preferences-guide.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "help-guide-entry.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "help-guide-entry.light.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "help-guide-entry.p390.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "help-guide-entry.p390.light.dc.html"
+page = "pages/entry/help-guide-entry.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-stop-confirm.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-stop-confirm.light.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-stop-confirm.p390.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-stop-confirm.p390.light.dc.html"
+page = "pages/states/guide-stop-confirm.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step01-make-it-yours-1440-dark.dc.html"
+page = "pages/steps/01-make-it-yours.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step01-make-it-yours-1440-light.dc.html"
+page = "pages/steps/01-make-it-yours.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-hidden.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-hidden.light.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-hidden.p390.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-hidden.p390.light.dc.html"
+page = "pages/steps/01-levi-hidden.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-off.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-off.light.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-01-levi-off.p390.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-01-levi-off.p390.light.dc.html"
+page = "pages/steps/01-levi-off.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.p390.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.p390.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-do.p320.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-do.p320.light.dc.html"
+page = "pages/steps/02-account-do.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-dialog.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-dialog.light.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-dialog.p390.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-dialog.p390.light.dc.html"
+page = "pages/steps/02-account-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-done.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-done.light.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-02-account-done.p390.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-02-account-done.p390.light.dc.html"
+page = "pages/steps/02-account-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step04-categories--do-1440-dark.dc.html"
+page = "pages/steps/04-categories--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step04-categories--do-1440-light.dc.html"
+page = "pages/steps/04-categories--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-04-categories-done.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-04-categories-done.light.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-04-categories-done.p390.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-04-categories-done.p390.light.dc.html"
+page = "pages/steps/04-categories-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-do.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-do.light.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-do.p390.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-do.p390.light.dc.html"
+page = "pages/steps/05-salary-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-dialog.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-dialog.light.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-05-salary-dialog.p390.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-05-salary-dialog.p390.light.dc.html"
+page = "pages/steps/05-salary-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step05-salary--done-anchor-offer-1440-dark.dc.html"
+page = "pages/steps/05-salary--done-anchor.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step05-salary--done-anchor-offer-1440-light.dc.html"
+page = "pages/steps/05-salary--done-anchor.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.p390.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.p390.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-do.p320.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-do.p320.light.dc.html"
+page = "pages/steps/06-budget-do.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-dialog.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-dialog.light.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-dialog.p390.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-dialog.p390.light.dc.html"
+page = "pages/steps/06-budget-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-done.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-done.light.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-06-budget-done.p390.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-06-budget-done.p390.light.dc.html"
+page = "pages/steps/06-budget-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-do.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-do.light.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-do.p390.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-do.p390.light.dc.html"
+page = "pages/steps/07-entry-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-dialog.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-dialog.light.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-07-entry-dialog.p390.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-07-entry-dialog.p390.light.dc.html"
+page = "pages/steps/07-entry-dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step07-ledger--tour-1440-dark.dc.html"
+page = "pages/steps/07-ledger--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step07-ledger--tour-1440-light.dc.html"
+page = "pages/steps/07-ledger--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--do-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--do-1440-light.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--do-390-dark.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--do-390-light.dc.html"
+page = "pages/steps/08-upcoming--do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--dialog-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--dialog-1440-light.dc.html"
+page = "pages/steps/08-upcoming--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step08-upcoming--done-1440-dark.dc.html"
+page = "pages/steps/08-upcoming--done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step08-upcoming--done-1440-light.dc.html"
+page = "pages/steps/08-upcoming--done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--do-1440-dark.dc.html"
+page = "pages/steps/09-rules--do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--do-1440-light.dc.html"
+page = "pages/steps/09-rules--do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--dialog-1440-dark.dc.html"
+page = "pages/steps/09-rules--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--dialog-1440-light.dc.html"
+page = "pages/steps/09-rules--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--tour-1440-dark.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--tour-1440-light.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step09-rules--tour-390-dark.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step09-rules--tour-390-light.dc.html"
+page = "pages/steps/09-rules--tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p390.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p390.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p320.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 320
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-ripple-tour.p320.light.dc.html"
+page = "pages/steps/10-ripple-tour.html"
+viewport = 320
+theme = "light"
+
+[[board]]
+artboard = "guide-10-forecast-tour.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-forecast-tour.light.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-10-forecast-tour.p390.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-10-forecast-tour.p390.light.dc.html"
+page = "pages/steps/10-forecast-tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-do.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-do.light.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-do.p390.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-do.p390.light.dc.html"
+page = "pages/steps/11-goal-do.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-done.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-done.light.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-11-goal-done.p390.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-11-goal-done.p390.light.dc.html"
+page = "pages/steps/11-goal-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "step12-today--tour-1440-dark.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "step12-today--tour-1440-light.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "step12-today--tour-390-dark.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "step12-today--tour-390-light.dc.html"
+page = "pages/steps/12-today--tour.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger.light.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger.p390.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger.p390.light.dc.html"
+page = "pages/states/guide-spot-ledger.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.light.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.p390.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-ledger-hover.p390.light.dc.html"
+page = "pages/states/guide-spot-ledger-hover.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today.light.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today.p390.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today.p390.light.dc.html"
+page = "pages/states/guide-spot-today.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today-hover.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today-hover.light.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-spot-today-hover.p390.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-spot-today-hover.p390.light.dc.html"
+page = "pages/states/guide-spot-today-hover.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-account.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-account.light.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-account.p390.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-account.p390.light.dc.html"
+page = "pages/states/guide-err-account.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-budget.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-budget.light.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-budget.p390.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-budget.p390.light.dc.html"
+page = "pages/states/guide-err-budget.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-entry.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-entry.light.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-entry.p390.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-entry.p390.light.dc.html"
+page = "pages/states/guide-err-entry.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-err-save-failed.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-save-failed.light.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-err-save-failed.p390.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-err-save-failed.p390.light.dc.html"
+page = "pages/states/guide-err-save-failed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-resumed.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-resumed.light.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-resumed.p390.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-resumed.p390.light.dc.html"
+page = "pages/states/guide-state-resumed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-off-path.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-off-path.light.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-off-path.p390.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-off-path.p390.light.dc.html"
+page = "pages/states/guide-state-off-path.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-dialog-closed.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-dialog-closed.light.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-dialog-closed.p390.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-dialog-closed.p390.light.dc.html"
+page = "pages/states/guide-state-dialog-closed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-existing-data.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-existing-data.light.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-existing-data.p390.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-existing-data.p390.light.dc.html"
+page = "pages/states/guide-state-existing-data.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-chapter-done.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-chapter-done.light.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-chapter-done.p390.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-chapter-done.p390.light.dc.html"
+page = "pages/states/guide-state-chapter-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-state-renamed.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-renamed.light.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-state-renamed.p390.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-state-renamed.p390.light.dc.html"
+page = "pages/states/guide-state-renamed.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-already-done.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-already-done.light.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-already-done.p390.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-already-done.p390.light.dc.html"
+page = "pages/states/guide-variant-already-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-1024.dc.html"
+page = "pages/states/guide-variant-tablet-1024.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-1024.light.dc.html"
+page = "pages/states/guide-variant-tablet-1024.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-dialog.dc.html"
+page = "pages/states/guide-variant-tablet-dialog.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-dialog.light.dc.html"
+page = "pages/states/guide-variant-tablet-dialog.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-768.dc.html"
+page = "pages/states/guide-variant-tablet-768.html"
+viewport = 768
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-768.light.dc.html"
+page = "pages/states/guide-variant-tablet-768.html"
+viewport = 768
+theme = "light"
+
+[[board]]
+artboard = "guide-variant-tablet-768-dialog.dc.html"
+page = "pages/states/guide-variant-tablet-768-dialog.html"
+viewport = 768
+theme = "dark"
+
+[[board]]
+artboard = "guide-variant-tablet-768-dialog.light.dc.html"
+page = "pages/states/guide-variant-tablet-768-dialog.html"
+viewport = 768
+theme = "light"
+
+# Deviations: numbered as in README "Deviations". A row without a page describes a board no page draws.
+
+[[deviation]]
+id = 3
+page = "pages/entry/help-guide-entry.html"
+reason = "The spec maps help-guide-entry to pages/entry/help-menu-guide (the tours canvas board, header menu, #328). This slice draws the base canvas board it names, the shortcuts sheet with the guide rows, as its own page."
+
+[[deviation]]
+id = 4
+reason = "Board Main (Guide · scenario, 1440 x 3700) is a scenario document, not a screen: no page draws it. Its steps table and Levi notes are in docs/design/specs/guide.md; the copy is COPY-DECK.md (#329)."
+
+[[deviation]]
+id = 5
+reason = "Base artboards replaced by the tours canvas boards (spec guide.md Changes) have no page: guide-01-make-it-yours, guide-03-accounts-tour, guide-04-categories-do and guide-05-salary-done, each in 1440 and p390, dark and light. Their phone layout follows the 1440 board on the shipped chrome (guide-tours D1)."
+
+[[deviation]]
+id = 7
+page = "pages/steps/01-done.html"
+no_board = true
+reason = "board draws the password task UG2 retired; redraw tracked in #744. The page keeps its steps 1 to 6 board chrome; guide-01-done (1440, p390; dark, light) is not measured."
+
+[[deviation]]
+id = 8
+page = "pages/steps/03-accounts-tour.html"
+no_board = true
+reason = "Built under pages/steps as the step 3 page; the tours board tour-accounts is drawn by pages/tours/accounts.html (#328), which this page is the step 3 variant of (the same board chrome, the links of a step page). take the guide leads to step 4; got it and close remove the card."
+
+[[deviation]]
+id = 9
+page = "pages/steps/05-salary--done-anchor.html"
+reason = "Named as in guide-tours.md; the brief lists it as guide-05-salary-done. The anchor offer links on to step 6, no state change is drawn."
+
+[[deviation]]
+id = 7
+page = "pages/steps/12-finish.html"
+no_board = true
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password), so the page cannot match the board and has no board of its own (like guide-err-password, deviation 14)."
+
+[[deviation]]
+id = 7
+page = "pages/steps/12-finish-plain.html"
+no_board = true
+reason = "The board draws the retired password task in the summary (password, theme and Levi; password and theme); removed per UG2 (operator decision, no temporary password), so the page cannot match the board and has no board of its own (like guide-err-password, deviation 14)."
+
+[[deviation]]
+id = 10
+reason = "Base canvas boards replaced by the tours canvas boards have no page: guide-07-ledger-tour, guide-08-do, guide-08-dialog, guide-08-done, guide-09-do, guide-09-dialog, guide-09-tour and guide-12-today-tour (each at 1440 and p390, plus p320 for the tour, dark and light). The tours boards step07-ledger--tour, step08-*, step09-* and step12-today--tour are built instead."
+
+[[deviation]]
+id = 11
+page = "pages/steps/11-goal-do.html"
+reason = "The canvas draws no new goal dialog (the goals dialog is the goals package's). The ring on [ new goal ] and the two goal kinds lead to the done page, as the ringed control leads to the next state on every step."
+
+[[deviation]]
+id = 12
+page = "pages/steps/10-forecast-tour.html"
+reason = "The projection chart is the board's simplified line (the board says so under it); the real chart is the base forecast."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-ledger.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-ledger-hover.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-today.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-spot-today-hover.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-state-existing-data.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-state-renamed.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 13
+page = "pages/states/guide-variant-tablet-768.html"
+reason = "The board draws the older Ledger or Today page of the base canvas (Ledger tabs actual, planned and recurring with date filters; Today with four pins), which the tours canvas replaced; the page follows the board it is measured against, see deviation 13."
+
+[[deviation]]
+id = 14
+reason = "Retired boards have no page: guide-err-password (no temporary password, UG2). The other retired boards (guide-01-invited, guide-04-categories-cant) are listed in the spec."
+
+[[board]]
+artboard = "tour-accounts-1440-dark.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-accounts-1440-light.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-upcoming-1440-dark.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-upcoming-1440-light.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-upcoming-390-dark.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-upcoming-390-light.dc.html"
+page = "pages/tours/ledger-upcoming.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-ledger-recently-deleted-1440-dark.dc.html"
+page = "pages/tours/ledger-recently-deleted.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-ledger-recently-deleted-1440-light.dc.html"
+page = "pages/tours/ledger-recently-deleted.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-year-1440-dark.dc.html"
+page = "pages/tours/plan-year.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-year-1440-light.dc.html"
+page = "pages/tours/plan-year.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-analytics-1440-dark.dc.html"
+page = "pages/tours/plan-analytics.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-analytics-1440-light.dc.html"
+page = "pages/tours/plan-analytics.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-goals-1440-dark.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-goals-1440-light.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-plan-goals-390-dark.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-plan-goals-390-light.dc.html"
+page = "pages/tours/plan-goals.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-goal-detail-1440-dark.dc.html"
+page = "pages/tours/goal-detail.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-goal-detail-1440-light.dc.html"
+page = "pages/tours/goal-detail.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-prefs-1440-dark.dc.html"
+page = "pages/tours/settings-prefs.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-prefs-1440-light.dc.html"
+page = "pages/tours/settings-prefs.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-fx-1440-dark.dc.html"
+page = "pages/tours/settings-fx.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-fx-1440-light.dc.html"
+page = "pages/tours/settings-fx.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-security-1440-dark.dc.html"
+page = "pages/tours/settings-security.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-security-1440-light.dc.html"
+page = "pages/tours/settings-security.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--admin-1440-dark.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--admin-1440-light.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--admin-390-dark.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--admin-390-light.dc.html"
+page = "pages/tours/settings-users.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-users--member-1440-dark.dc.html"
+page = "pages/tours/settings-member.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-users--member-1440-light.dc.html"
+page = "pages/tours/settings-member.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-settings-feedback-1440-dark.dc.html"
+page = "pages/tours/settings-feedback.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-settings-feedback-1440-light.dc.html"
+page = "pages/tours/settings-feedback.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-starter-drawer-1440-dark.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-starter-drawer-1440-light.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-starter-drawer-390-dark.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "tour-starter-drawer-390-light.dc.html"
+page = "pages/tours/starter-drawer.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "tour-paid-by-1440-dark.dc.html"
+page = "pages/tours/paid-by.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-paid-by-1440-light.dc.html"
+page = "pages/tours/paid-by.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-new-entry-1440-dark.dc.html"
+page = "pages/tours/new-entry.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-new-entry-1440-light.dc.html"
+page = "pages/tours/new-entry.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "tour-feedback-dialog-1440-dark.dc.html"
+page = "pages/tours/feedback-dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-feedback-dialog-1440-light.dc.html"
+page = "pages/tours/feedback-dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-reoffer-1440-dark.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "today-reoffer-1440-light.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "today-reoffer-390-dark.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "today-reoffer-390-light.dc.html"
+page = "pages/entry/today-reoffer.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "help-menu-guide-1440-dark.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "help-menu-guide-1440-light.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "help-menu-guide-390-dark.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "help-menu-guide-390-light.dc.html"
+page = "pages/entry/help-menu-guide.html"
+viewport = 390
+theme = "light"
+
+[[deviation]]
+id = 15
+reason = "Board PartHeader (the parts page of the tours canvas, 1440 x 90) is the header part every tour board imports, not a screen: no page draws it alone. Every tours and entry page draws it as the board does (brand, nav, Levi badge, [ new entry ], ?, settings, sign out)."
+
+[[deviation]]
+id = 16
+page = "pages/entry/help-menu-guide--menu.html"
+no_board = true
+reason = "Header and help menu follow 3.8.1 header D (docs/design/specs/starter-followups-3.8.1.md, #682); the guide boards predate it and are not redrawn. The page draws the guide rows tour this page and take the guide above the shipped rows of the ⋮ menu (popover, and the phone sheet); the boards draw the ? menu."
+
+[[deviation]]
+id = 17
+page = "pages/tours/starter-drawer.html"
+reason = "The board draws the Levi art as an empty 120 x 96 box (its placeholder renders nothing); the page keeps that box empty so pins and spacing match. The app draws the drawer's own art (goals-starter pages/starter/drawer.html)."

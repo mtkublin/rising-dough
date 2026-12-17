@@ -65,7 +65,8 @@ TODAY = date(2026, 11, 21)
 # whole starter evaluation on every page (61 on /accounts, 121 on /forecast, T-MT84). Exact
 # counts, measured after a warm-up request that writes the snapshot, at both sizes.
 _ACCOUNTS_BUDGET = 28
-_FORECAST_BUDGET = 88
+# +1: the forecast page reads the guide state row to record the ripple step (#348).
+_FORECAST_BUDGET = 89
 
 
 def seed_world(

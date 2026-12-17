@@ -17,6 +17,7 @@ the response.
 from __future__ import annotations
 
 import sqlite3
+from http import HTTPStatus
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -27,6 +28,7 @@ from budget_planner.domain.budgets import NewBudgetDefault, NewBudgetOneOffOverr
 from budget_planner.services import (
     budget_baselines as budget_baselines_service,
     categories as categories_service,
+    guide as guide_svc,
     preferences as preferences_svc,
 )
 from budget_planner.services.preferences import InvalidAnchorCategoryError
@@ -131,12 +133,12 @@ def create_override(
             ),
             Event.STARTER_CHANGED,
         )
-    return add_events(
-        override_dialogs.save(
-            request, conn, user_id, shown, form, today=clock.today_local(settings)
-        ),
-        Event.STARTER_CHANGED,
+    saved = override_dialogs.save(
+        request, conn, user_id, shown, form, today=clock.today_local(settings)
     )
+    if saved.status_code < HTTPStatus.BAD_REQUEST:  # a refused save changes nothing to tick
+        guide_svc.refresh(conn, user_id, clock.utc_now())  # a first default may tick guide step 6
+    return add_events(saved, Event.STARTER_CHANGED)
 
 
 @router.get("")
@@ -167,6 +169,7 @@ def set_default(
         NewBudgetDefault(category_id=category_id, amount=minor),
         clock.today_local(settings),
     )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a first default may tick guide step 6
     resp = Response(content="ok", media_type=HTML_MEDIA_TYPE)
     trigger(resp, Event.BUDGET_STALE, Event.STARTER_CHANGED)
     return resp

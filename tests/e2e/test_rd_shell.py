@@ -276,6 +276,7 @@ def test_help_menu_rows_arrows_and_escape_returns_focus(journey: Journey) -> Non
     button.click()
     texts = [" ".join(t.split()) for t in _loc(journey, shell.help_menu_rows).all_inner_texts()]
     assert texts == [
+        "take the guide",
         "keyboard shortcuts ?",
         "send feedback f",
         "your reports",
@@ -283,6 +284,8 @@ def test_help_menu_rows_arrows_and_escape_returns_focus(journey: Journey) -> Non
         "sign out",
     ]
     assert button.get_attribute("aria-expanded") == "true"
+    assert _loc(journey, shell.help_menu_take_guide).evaluate("el => el === document.activeElement")
+    page.keyboard.press("ArrowDown")
     assert _loc(journey, shell.help_menu_shortcuts).evaluate("el => el === document.activeElement")
     page.keyboard.press("ArrowDown")
     assert _loc(journey, shell.help_menu_feedback).evaluate("el => el === document.activeElement")
@@ -336,7 +339,7 @@ def test_phone_help_sheet_swaps_to_feedback_and_closes_with_focus_return(journey
     button = _loc(journey, shell.help_button)
     button.click()
     assert _loc(journey, shell.help_sheet).is_visible()
-    assert _loc(journey, shell.help_sheet_rows).count() == 5
+    assert _loc(journey, shell.help_sheet_rows).count() == 6
     assert _loc(journey, shell.help_sheet_caption).inner_text() == "MENU"
     _loc(journey, shell.help_sheet_close).click()
     assert _loc(journey, shell.help_sheet).is_visible() is False

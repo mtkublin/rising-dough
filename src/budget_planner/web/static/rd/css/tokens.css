@@ -215,6 +215,20 @@
   --track-content-max: 640px;   /* recurring detail row content */
   --size-px: 1px;
   --ring-selected: 0 0 0 2px var(--color-panel), 0 0 0 4px var(--color-ink); /* chosen colour swatch */
+
+  /* ── guide (docs/design/guide): ring on the control a step names, card width, spotlight dim ── */
+  --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
+  --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
+  --guide-card-w: 380px;
+  --guide-card-reserve: var(--guide-card-w); /* guide.js sets the measured card height on body */
+  --guide-dim: 0.7;
+  --guide-hole: var(--color-annotation);
+  --guide-veil: 0.45;
+  --guide-fade: 160ms;  /* the spotlight dim fades in and out (MOTION-SPEC) */
+  --ring-offset: 4px;           /* outline ring: gap to the control */
+  --ring-gap: 3px;              /* filled ring: gap drawn in --gap-c */
+  --offset-pin: -12px;
+  --offset-pin-sm: -6px;
   --size-field-basis: 12rem;
   --underline-offset: 3px;
   --offset-press: 1px;          /* button :active nudge */
@@ -351,6 +365,9 @@
     --ring-now: 0 0 0 0 transparent;
     --bar-save: #d7ff5c;
     --goal-rule-strong: #3a3a34;
+    --ring: var(--color-now-edge);
+    --guide-dim: 0.8;
+    --guide-hole: #4a4a43;
     --goal-edge-mix: 60%;
     --goal-edge-with: transparent;
     --shelf-plank: #3d3d38;
@@ -398,6 +415,9 @@
   --ring-now: 0 0 0 0 transparent;
   --bar-save: #d7ff5c;
   --goal-rule-strong: #3a3a34;
+  --ring: var(--color-now-edge);
+  --guide-dim: 0.8;
+  --guide-hole: #4a4a43;
   --goal-edge-mix: 60%;
   --goal-edge-with: transparent;
   --shelf-plank: #3d3d38;

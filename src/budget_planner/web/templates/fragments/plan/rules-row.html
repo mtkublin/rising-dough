@@ -17,7 +17,9 @@
   <td class="rd-row__amount">
     <span class="rd-amount">{{ row.amount_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
   </td>
-  <td class="rd-sched__due{% if row.overdue %} rd-rule-overdue{% endif %}">{{ row.next_text }}</td>
+  <td class="rd-sched__due{% if row.overdue %} rd-rule-overdue{% endif %}">
+    <span {% if row.tour_first %}data-guide-pin="2"{% endif %}>{{ row.next_text }}</span>
+  </td>
   <td class="rd-sched__status">
     {% if row.overrides_badge %}<span class="rd-tag">{{ row.overrides_badge }}</span>{% endif %}
   </td>
@@ -27,8 +29,9 @@
             aria-expanded="{{ 'true' if row.expanded else 'false' }}"
             aria-controls="{{ row.detail.expand_id }}"
             aria-label="{{ 'Hide' if row.expanded else 'Show' }} formula and overrides"
+            {% if row.tour_first %}data-guide-pin="3"{% endif %}
             data-js="expand"></button>
-    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items %}
+    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if row.tour_first else none) %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}
   </td>

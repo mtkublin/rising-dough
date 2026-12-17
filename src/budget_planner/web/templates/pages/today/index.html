@@ -3,16 +3,12 @@
    One hidden refresher fetches /today on ledger-stale / today-stale and swaps the bar, stats and net worth out of band (the hero refetches itself)
    (an edit or delete moves them); the afford form and the upcoming list (own URL) are left alone.
    The Meet Levi dialog (fragments/starter/welcome.html, S1.6) opens once: while starter.welcome is set a hidden loader fetches GET /starter/welcome into #modal-root.
+   The guide entry (T-UG15): guide_entry (web/guide_entry.py) adds the welcome loader and the later/paused notice above the hero.
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
 {% block data_view %}today{% endblock %}
 {% block title %}Today · Rising Dough{% endblock %}
-{% block head_extra %}
-  {# the Levi card's compact art and .rd-levi rules are page-scoped (stylesheet budget, T-MT75): not in the bundle #}
-  <link rel="stylesheet"
-        href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
-{% endblock %}
 {% block main %}
   <div hidden
        hx-get="/today"
@@ -26,11 +22,24 @@
          hx-trigger="load"
          hx-swap="none"></div>
   {% endif %}
+  {% if guide_entry.welcome_unseen %}
+    {# the guide welcome (T-UG15): answers 204 while Meet Levi is due; asked again once Meet Levi's [ say hi ] fires starter-changed #}
+    <div hidden
+         id="guide-welcome-loader"
+         hx-get="/guide/welcome"
+         hx-trigger="load, starter-changed from:body"
+         hx-swap="none"></div>
+  {% endif %}
   {% include "fragments/today/hero.html" %}
   <section class="rd-panel rd-today" aria-label="Period and net worth">
+    {% if guide_entry.notice %}
+      {% with notice = guide_entry.notice %}
+        {% include "fragments/guide/notice.html" %}
+      {% endwith %}
+    {% endif %}
     <div class="rd-today__period">
       <p class="rd-caption">{{ view.caption }}</p>
-      <p id="today-bar">
+      <p id="today-bar" data-guide-pin="2">
         <span class="rd-bar rd-bar--lg{% if view.bar.modifier %} {{ view.bar.modifier }}{% endif %}"
               role="img"
               aria-label="{{ view.bar.label }}">{{ view.bar.solid }}<span class="{{ view.bar.remainder_class }}" id="today-bar-remainder">{{ view.bar.remainder }}</span></span>
@@ -48,6 +57,7 @@
       <form class="rd-afford"
             method="get"
             action="/today"
+            data-guide-pin="3"
             hx-get="/today/afford"
             hx-trigger="input delay:250ms, submit"
             hx-target="#afford-result"
@@ -73,6 +83,9 @@
   </section>
   {# the summary band: Levi beside Goals from 56rem, stacked below (handoff rd-gsummary) #}
   <div class="rd-today-summary">
+    {# the Levi card's compact art and .rd-levi rules are page-scoped (stylesheet budget, T-MT75). The link sits in the body, just before the card: a head link blocks the hero's first paint (/today LCP, #749), a body link blocks only what follows it. #}
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
     {% include "fragments/today/starter-card.html" %}
     {% include "fragments/today/goals-card.html" %}
   </div>
@@ -80,7 +93,7 @@
            id="upcoming"
            data-skeleton-busy
            aria-labelledby="upcoming-title">
-    <div class="rd-section-head">
+    <div class="rd-section-head" data-guide-pin="{{ guide_slots.upcoming }}">
       <div class="rd-section-head__start">
         <h2 data-snapshot-keep class="rd-section-title" id="upcoming-title">Upcoming</h2>
         <div class="rd-segmented" role="group" aria-label="Upcoming range">
