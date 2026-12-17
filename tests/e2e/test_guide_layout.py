@@ -124,3 +124,34 @@ def test_closing_the_overlay_tour_card_leaves_the_dialog_open_and_intact(
     expect(dialog).to_be_visible()
     expect(send).to_be_visible()
     expect(message).to_have_value("still here")
+
+
+@pytest.mark.parametrize(("width", "height"), [(375, 800), (1440, 900)])
+def test_a_tab_pin_badge_is_clear_of_the_tab_label(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(f"{base_url}/ledger")
+    to_playwright(page, role("button", "Menu")).click()
+    sheet = "help-sheet" if width < 768 else "help-menu"
+    to_playwright(page, role("menuitem", "tour this page").inside(by_id(sheet))).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    page.wait_for_function("document.querySelector('.rd-tabs [data-guide-pin-on]') !== null")
+    pairs: list[list[Box]] = page.evaluate(
+        """() => [...document.querySelectorAll('.rd-tabs [data-guide-pin-on]')].map((tab) => {
+          const r = document.createRange();
+          r.selectNodeContents(tab);
+          const pin = getComputedStyle(tab, '::after');
+          const t = tab.getBoundingClientRect();
+          const left = t.left + parseFloat(pin.insetInlineStart) || t.left;
+          const top = t.top + parseFloat(pin.insetBlockStart);
+          const size = parseFloat(pin.width);
+          const l = r.getBoundingClientRect();
+          const h = parseFloat(pin.height);
+          return [[left, top, left + size, top + h], [l.left, l.top, l.right, l.bottom]];
+        })"""
+    )
+    assert pairs
+    for badge, label in pairs:
+        assert not _overlap(badge, label), f"pin {badge} covers the tab label {label}"
