@@ -47,23 +47,15 @@ pytestmark = pytest.mark.usefixtures("pinned_default_clock")
 # Slots that exist only with the data they describe. Each is named with its reason, so a pin that
 # vanishes for any other reason still fails.
 DATA_DEPENDENT: dict[str, dict[str, str]] = {
-    "/accounts": {
-        "2": "set aside and free show once a goal holds money in the account",
-        "3": "over shows only when goals hold more than the account has",
-    },
+    "/settings?tab=fx": {"3": "the empty note draws only while no FX rate is cached"},
+    "/accounts": {"3": "over shows only when goals hold more than the account has"},
     "/ledger?view=upcoming": {"5": "the tags slot needs a formula or an override row"},
     "/plan?tab=year": {"2": "the month cell editor needs a budgeted category row"},
     "/settings/feedback": {
         "2": "a report row needs a reporter marker and a feedback sink",
         "3": "the status of a report row, as the report slot",
     },
-    "/settings?tab=fx": {
-        "1": "the rates table draws only with cached FX rates",
-        "2": "the as-of column draws only with cached FX rates",
-    },
 }
-# Slots a member's page does not draw (the control behind them is admin-only).
-ADMIN_ONLY_SLOTS: dict[str, dict[str, str]] = {}
 
 
 def _slots(body: str, *, dialog: str | None = None) -> set[str]:
@@ -118,6 +110,17 @@ def seeded(db: sqlite3.Connection, _migrated: Settings) -> dict[str, int]:
             ),
         )
     transactions_repo.soft_delete(db, USER_ID, made.id)  # a deleted entry for the deleted tour
+    transactions_repo.create(  # money in the account, so a goal can hold some of it
+        db,
+        USER_ID,
+        NewTransaction(
+            operation_date=today,
+            category_id=inc.id,
+            account_id=acc.id,
+            amount=100_000,
+            description="salary",
+        ),
+    )
     plan_ids = [
         planned_repo.create(
             db,
@@ -157,6 +160,10 @@ def seeded(db: sqlite3.Connection, _migrated: Settings) -> dict[str, int]:
         NewGoal(kind=GoalKind.ENVELOPE, name="Old", target_amount=100000, currency="PLN"),
     )
     db.execute("UPDATE goals SET archived_at = '2026-01-01 00:00:00' WHERE id = ?", (archived.id,))
+    db.execute(  # cached rates draw the FX tour's table (pins 1 and 2)
+        "INSERT INTO fx_rates (date, from_ccy, to_ccy, rate) "
+        "VALUES ('2026-01-05', 'EUR', 'PLN', '4.25')"
+    )
     seed_other_user(_migrated)  # a second user: the users tour's menu slot sits on their row
     db.commit()
     return {"acc": acc.id, "exp": exp.id, "inc": inc.id, "plan": plan_ids[1], "goal": goal.id}
@@ -174,13 +181,18 @@ def test_every_page_tour_pin_exists_on_its_page(
 ) -> None:
     tour = copy.PAGE_TOURS[tour_id]
     client: TestClient = request.getfixturevalue("admin_client" if role == "admin" else "client")
+    if tour_id == "/accounts":  # a goal holds money in the account: allocated and free show (pin 2)
+        allocated = client.post(
+            f"/goals/{seeded['goal']}/allocate",
+            data={"account_id": str(seeded["acc"]), "amount": "5.00", "op_date": "2026-11-21"},
+        )
+        assert allocated.is_success, " ".join(allocated.text.split())[-900:]
     resp = client.get(_url(tour_id, seeded))
     if tour.admin_only and role == "member":
         assert resp.status_code in (403, 404), f"tour {tour_id!r}: a member must not get the page"
         return
     assert resp.status_code == 200, f"tour {tour_id!r}: GET {_url(tour_id, seeded)}"
-    skip = {**DATA_DEPENDENT, **(ADMIN_ONLY_SLOTS if role == "member" else {})}
-    assert _missing(tour_id, _pin_numbers(tour), _slots(resp.text), skip) == []
+    assert _missing(tour_id, _pin_numbers(tour), _slots(resp.text), DATA_DEPENDENT) == []
 
 
 @pytest.mark.parametrize("overlay", [t.tour_id for t in guide.GUIDE_OVERLAYS])
