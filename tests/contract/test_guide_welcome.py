@@ -241,6 +241,8 @@ def test_paused_notice_names_the_step_with_resume_and_stop(
     ]
     assert _html.resolve_one(today, ui.notice_stop).get("hx-get") == "/guide/stop-confirm"
     assert _html.exists(today, ui.notice_resume)
+    stop_classes = _html.resolve_one(today, ui.notice_stop).get("class")
+    assert stop_classes == ["rd-btn", "rd-btn--sm", "rd-btn--secondary-rule"]  # a bordered button
     assert _html.count(today, ui.welcome_loader) == 0
 
 

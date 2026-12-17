@@ -214,6 +214,7 @@ guide_section = by_id("guide-prefs")
 guide_take = role("button", "take", exact=True).inside(guide_section)
 guide_again = role("button", "again", exact=True).inside(guide_section)
 guide_start_over = role("button", "start over", exact=True).inside(guide_section)
+guide_start = role("button", "start", exact=True).inside(guide_section)
 guide_resume = role("button", "resume at step").inside(guide_section)
 
 

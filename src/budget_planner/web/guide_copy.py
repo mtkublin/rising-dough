@@ -753,6 +753,8 @@ NUMBER_WORDS: Final = (
 NOTICE_PAUSED: Final = "Guide paused at step {number} of {total} \N{MIDDLE DOT} {step}."
 NOTICE_RESUME: Final = "resume"
 NOTICE_STOP: Final = "stop"
+PREFS_START: Final = "start"  # Settings > preferences, a guide never started
+PREFS_START_OVER: Final = "start over"  # ... once a run exists
 STOP_TITLE: Final = "Stop the guide?"
 STOP_BODY: Final = (
     "What you've set up stays. The notice on Today goes away; the guide stays in "

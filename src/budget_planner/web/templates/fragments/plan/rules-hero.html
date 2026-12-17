@@ -1,5 +1,8 @@
-{# fragment: plan/rules-hero. Inputs: rules.hero (RulesHero). Swapped out-of-band by the filters (id rules-hero). #}
-<section class="rd-hero" id="rules-hero" aria-labelledby="rules-hero-label">
+{# fragment: plan/rules-hero. Inputs: rules.hero (RulesHero). Swapped out-of-band by the filters (id rules-hero); hero_oob adds the swap for a saved rule (form_responses). #}
+<section class="rd-hero"
+         id="rules-hero"
+         {% if hero_oob | default(false) %} hx-swap-oob="outerHTML"{% endif %}
+         aria-labelledby="rules-hero-label">
   <div class="rd-hero__body">
     <h1 class="rd-hero__label" id="rules-hero-label" data-guide-pin="1">recurring · per month</h1>
     <p class="rd-hero__figure-row">
