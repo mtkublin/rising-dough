@@ -76,6 +76,13 @@ def _docker_usable(docker: str | None) -> bool:
     return probe.returncode == 0
 
 
+# Docker Hub rate-limits anonymous pulls (#747): ubuntu:24.04 via the Google mirror, by digest.
+_UBUNTU = (
+    "mirror.gcr.io/library/ubuntu:24.04"
+    "@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18"
+)
+
+
 def _run_bash(script: str, tmp_path: Path) -> subprocess.CompletedProcess[str]:
     """Run under ubuntu:24.04 (bash 5.2, the drill host) if Docker works, else local bash."""
     file = tmp_path / "t.sh"
@@ -83,7 +90,16 @@ def _run_bash(script: str, tmp_path: Path) -> subprocess.CompletedProcess[str]:
     docker = shutil.which("docker")
     if docker and _docker_usable(docker):
         mount = f"{tmp_path}:/w:ro"
-        cmd = [docker, "run", "--rm", "-v", mount, "ubuntu:24.04", "bash", "/w/t.sh"]
+        cmd = [
+            docker,
+            "run",
+            "--rm",
+            "-v",
+            mount,
+            _UBUNTU,
+            "bash",
+            "/w/t.sh",
+        ]
     else:
         cmd = ["bash", str(file)]
     return subprocess.run(  # noqa: S603 - fixed argv, no user input
