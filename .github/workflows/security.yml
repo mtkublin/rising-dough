@@ -189,9 +189,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
-
+      # No buildx here (#747): `docker build --load` uses the runner daemon, and
+      # setup-buildx pulled moby/buildkit anonymously from Docker Hub (429).
       - name: Build image (local tag only, no push)
         run: |
           docker build --load -t rising-dough:scan -f Dockerfile .

@@ -48,6 +48,7 @@ goal names, is closed by: apply the recommended option, record it (`just orch de
 "Decisions and questions"), and file a follow-up issue the operator can use to override it. That record
 closes the gate. When the harness denies the recommended option (auto-mode), take the next option that
 needs no denied action; if none exists, park that item, finish everything else, file the follow-up.
+A new allowlist entry or suppression an item needs (the cause is unfixable without breaking another guard) is the same kind of call, not a harness denial: take the best judgement (the entry, named in the brief, with its ADR-0130 amendment in the same commit; or a code alternative), record it, file an `operator` follow-up to override or park it with `just orch question add` for the finish (before the PR merge or the release, per the goal).
 Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on a wait (`agent_guard` refuses both). Counts come from a command.
 
 ## The loop
