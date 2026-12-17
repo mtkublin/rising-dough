@@ -14,8 +14,9 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close
+from tests.ui_map.guide import card_close, card_link
 from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map.settings import theme_option
 
 pytestmark = pytest.mark.e2e
 
@@ -67,6 +68,44 @@ def test_the_card_leaves_the_starter_controls_clear_at_rest(
         assert not _overlap(box, card), f"control {box} is under the card {card}"
     theme = _box(page, "[data-guide-target=theme]")
     assert theme[1] >= 0, f"the ringed theme switch scrolled out of view: {theme}"
+
+
+@pytest.mark.parametrize(("width", "height"), [(1024, 768), (375, 800)])
+def test_the_ringed_control_stops_below_the_ring_margin(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _start(base_url, page)
+    page.goto(f"{base_url}/settings?tab=prefs")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "make_it_yours")
+    wait_for_htmx(page)
+    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    ring_margin = 2 + 4  # the 2 px ring drawn 4 px outside the control
+    option = to_playwright(page, theme_option("light")).bounding_box()
+    assert option is not None
+    assert option["y"] >= ring_margin, f"the ring is cut at the top edge: {option}"
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+def test_a_lone_got_it_sits_at_the_end_of_the_page_tour_card(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(f"{base_url}/accounts")
+    to_playwright(page, role("button", "Menu")).click()
+    menu = by_id("help-menu" if width >= 768 else "help-sheet")
+    to_playwright(page, role("menuitem", "tour this page").inside(menu)).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    link = to_playwright(page, card_link("got it")).bounding_box()
+    card = to_playwright(page, ASIDE).bounding_box()
+    assert link is not None
+    assert card is not None
+    gap = card["x"] + card["width"] - (link["x"] + link["width"])
+    assert 0 <= gap <= 24, (
+        f"got it {link} is not at the end of {card}"
+    )  # the card's padding, not centred
 
 
 @pytest.mark.parametrize("width", [1200, 1327, 1439])
