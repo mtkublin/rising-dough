@@ -137,7 +137,8 @@ def test_a_tab_pin_badge_is_clear_of_the_tab_label(
     sheet = "help-sheet" if width < 768 else "help-menu"
     to_playwright(page, role("menuitem", "tour this page").inside(by_id(sheet))).click()
     expect(to_playwright(page, ASIDE)).to_be_visible()
-    page.wait_for_function("document.querySelector('.rd-tabs [data-guide-pin-on]') !== null")
+    # a locator wait, not a string predicate: the prod CSP blocks unsafe-eval
+    page.locator(".rd-tabs [data-guide-pin-on]").first.wait_for(state="attached")
     pairs: list[list[Box]] = page.evaluate(
         """() => [...document.querySelectorAll('.rd-tabs [data-guide-pin-on]')].map((tab) => {
           const r = document.createRange();
