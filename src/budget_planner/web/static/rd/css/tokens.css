@@ -224,6 +224,7 @@
   --guide-dim: 0.7;
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
+  --guide-fade: 160ms;  /* the spotlight dim fades in and out (MOTION-SPEC) */
   --ring-offset: 4px;           /* outline ring: gap to the control */
   --ring-gap: 3px;              /* filled ring: gap drawn in --gap-c */
   --offset-pin: -12px;

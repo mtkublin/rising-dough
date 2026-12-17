@@ -23,6 +23,17 @@ class GuideNotice:
     levi: bool  # the sleepy badge shows while the starter is shown
 
     @property
+    def labels(self) -> dict[str, str]:
+        """The notice's button labels (guide_copy owns them)."""
+        return {
+            "start": copy.NOTICE_START,
+            "not_now": copy.NOTICE_NOT_NOW,
+            "take": copy.NOTICE_REOFFER_TAKE,
+            "resume": copy.NOTICE_RESUME,
+            "stop": copy.NOTICE_STOP,
+        }
+
+    @property
     def is_later(self) -> bool:
         return self.kind == "later"
 

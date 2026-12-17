@@ -25,7 +25,7 @@
               hx-swap="outerHTML">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="choice" value="not_now">
-          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">not now</button>
+          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">{{ notice.labels.not_now }}</button>
         </form>
         <form method="post"
               action="/guide/reoffer"
@@ -33,7 +33,7 @@
               hx-swap="none">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="choice" value="take">
-          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">show me what's new</button>
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.take }}</button>
         </form>
       {% elif notice.is_later %}
         <form method="post"
@@ -42,21 +42,21 @@
               hx-target="#guide-notice-slot"
               hx-swap="outerHTML">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">not now</button>
+          <button class="rd-btn rd-btn--sm rd-btn--quiet" type="submit">{{ notice.labels.not_now }}</button>
         </form>
         <form method="post" action="/guide/start">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">start the guide</button>
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.start }}</button>
         </form>
       {% else %}
         <button class="rd-btn rd-btn--sm rd-btn--quiet"
                 type="button"
                 hx-get="/guide/stop-confirm"
                 hx-target="#modal-root"
-                hx-swap="innerHTML">stop</button>
+                hx-swap="innerHTML">{{ notice.labels.stop }}</button>
         <form method="post" action="/guide/resume">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">resume</button>
+          <button class="rd-btn rd-btn--sm rd-btn--outline" type="submit">{{ notice.labels.resume }}</button>
         </form>
       {% endif %}
     </span>

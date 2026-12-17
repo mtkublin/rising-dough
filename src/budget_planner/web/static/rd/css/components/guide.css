@@ -323,6 +323,7 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 }
 
 .rd-guide-pins li[tabindex]:focus-visible {
+  border-radius: var(--radius-lg); /* the ring follows the card's round corners (#357) */
   outline: var(--border-width-focus) solid var(--ring);
   outline-offset: var(--ring-offset);
 }
@@ -333,8 +334,6 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   .rd-guide-notice { animation: rd-guide-fade-in var(--duration-base) var(--ease-out); }
 
   .rd-guide-spotlight {
-    --guide-fade: 160ms;
-
     animation: rd-guide-fade-in var(--guide-fade) var(--ease-out);
     transition:
       opacity var(--guide-fade) var(--ease-out),
@@ -398,6 +397,21 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   }
 
   .rd-guide-card--static { inset: auto; }
+
+  /* a toast sits above the sheet, never over its `skip` (#357: the sheet's height is the measured reserve) */
+  body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-toast-root {
+    inset-block-end: calc(
+      var(--size-tabbar) + var(--space-2) + var(--guide-card-reserve) + var(--space-2) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /* with a dialog open the pill takes the sheet's place above the tab bar, not the header's corner (#357) */
+  [data-guide-dialog="open"] .rd-guide-pill--fixed {
+    inset-block: auto calc(var(--size-tabbar) + var(--space-2));
+    inset-inline-end: var(--space-2);
+  }
+
+  #guide-prefs .rd-setting-line form:last-child { margin-inline-start: auto; } /* resume at N wraps right-aligned (board) */
 
   .rd-guide-card[popover] { inset-inline-start: var(--space-2); }
 
@@ -541,6 +555,11 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
 .rd-guide-chapter--done .rd-guide-chapter__mark { color: var(--color-now); }
 .rd-guide-chapter__count { color: var(--color-ink-muted); }
 .rd-guide-chapter__where { color: var(--color-ink-muted); font-size: var(--font-size-caption); }
+
+/* `start over` aligns its label with the chapter rows' left edge: the quiet button's padding is pulled back */
+#guide-prefs .rd-setting-line form:first-child .rd-btn--quiet {
+  margin-inline-start: calc(-1 * var(--space-3-5));
+}
 
 @media (width < 48rem) {
   .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }

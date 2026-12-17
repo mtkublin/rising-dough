@@ -68,6 +68,7 @@ function remove() {
 
 function draw() {
   frame = 0;
+  if (!document.querySelector('[data-guide-card]')) return remove(); // no card on screen: nothing to measure
   const numbered = lines();
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
