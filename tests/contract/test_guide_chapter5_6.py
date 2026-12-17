@@ -172,7 +172,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     _seed(client)
     _guide_on(db, "goal")
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["○ create a goal · optional", "○ set some money aside · optional"]
+    assert _lines(card) == ["○ create a goal optional", "○ set some money aside optional"]
     assert 'data-guide-ring="new-goal"' in card
     assert 'data-guide-target="new-goal"' in client.get("/plan?tab=goals").text
     assert _text(card, "[data-guide-cancelled]") == GOAL_CANCELLED
@@ -187,7 +187,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     ).is_success
 
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["✓ create a goal · Emergency fund", "✓ set some money aside · 500.00"]
+    assert _lines(card) == ["✓ create a goal Emergency fund", "✓ set some money aside 500.00"]
     assert (
         "500.00 of mBank Checking now belongs to the Emergency fund. Accounts shows it as "
         "allocated, and the rest as free."

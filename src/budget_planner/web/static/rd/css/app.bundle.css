@@ -3690,6 +3690,21 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   line-height: var(--line-height-body);
 }
 
+.rd-guide-tasks {
+  gap: 0;
+  border-block-start: var(--border-width) solid var(--color-rule);
+}
+
+.rd-guide-tasks li {
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: var(--size-cell);
+  border-block-end: var(--border-width) solid var(--color-rule);
+}
+
+.rd-guide-tasks li[data-done] > :nth-child(2) { color: var(--color-ink-muted); }
+.rd-guide-tasks__aside { flex: none; text-align: end; }
+
 .rd-guide-pins b { font-weight: var(--font-weight-medium); }
 
 /* ── pill (a minimised card) ── */

@@ -188,3 +188,10 @@ showOverlayCard(); // this module loads on the first card seen: its htmx:load ha
 measure();
 drawRing();
 syncDialog();
+// the overlay tour card's `close`: hides the card, remembers nothing (board: data-guide-dismiss)
+document.addEventListener('click', (event) => {
+  const close = event.target.closest?.('[data-guide-close]');
+  if (!close) return;
+  close.closest('[data-guide-card]')?.remove();
+  measure();
+});
