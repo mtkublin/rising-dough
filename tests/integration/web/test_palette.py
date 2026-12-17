@@ -8,8 +8,6 @@ Keyboard interaction itself lives in Playwright (see task plan §Validation).
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
@@ -48,10 +46,8 @@ def test_palette_js_loaded(client: TestClient) -> None:
         return src.split("?", 1)[0]
 
     bare = [_bare(s) for s in scripts]
-    assert any(src.endswith("js/boot.js") for src in bare)  # boot.js imports the rest (#749)
-    boot = Path("src/budget_planner/web/static/rd/js/boot.js").read_text(encoding="utf-8")
-    assert "'js/palette.js'" in boot
-    assert "'js/shortcuts.js'" in boot
+    assert any(src.endswith("js/palette.js") for src in bare)
+    assert any(src.endswith("js/shortcuts.js") for src in bare)
 
 
 def test_palette_nav_items_match_nav_partial(client: TestClient) -> None:

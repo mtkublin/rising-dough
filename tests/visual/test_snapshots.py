@@ -124,10 +124,6 @@ def _shoot(
         for pattern in FONT_HOSTS:  # hermetic: only the repo's local fonts
             page.route(pattern, lambda route: route.abort())
         page.goto(url, wait_until="networkidle", timeout=15000)
-        page.wait_for_function(  # boot.js wires the shared modules after the first frame (#749)
-            "document.documentElement.dataset.rdReady"
-            " || !document.querySelector('script[src*=\"boot.js\"]')"
-        )
         if dialog:
             page.evaluate(
                 "url => window.htmx.ajax('GET', url, {target: '#modal-root', swap: 'innerHTML'})",
