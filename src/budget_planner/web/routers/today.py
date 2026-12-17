@@ -71,7 +71,6 @@ def today(
     afford_state = today_data.afford_state(
         conn, user_id, today_d, amount, base_currency=base_ccy, display_timezone=tz
     )
-
     window_label, window_days = today_data.window_from(request)
     upcoming = today_data.list_upcoming(conn, user_id, today_d, window_days, fx)
     categories_by_id = today_data.categories_with_archived(conn, user_id)

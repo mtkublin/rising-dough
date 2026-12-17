@@ -87,6 +87,8 @@ EXCLUDED: Final[Mapping[str, str]] = {
     "/today/afford": _FRAGMENT,
     "/guide/card": "the guide's own card fragment",
     "/guide/tour": "the guide's own card fragment",
+    "/guide/stop-confirm": "the guide's stop confirm dialog",
+    "/guide/welcome": "the guide's welcome dialog",
     "/starter/checkins/control": _STARTER_FRAGMENT,
     "/starter/badge": _STARTER_FRAGMENT,
     "/starter/welcome": "the starter welcome dialog, shown once, not a page",
