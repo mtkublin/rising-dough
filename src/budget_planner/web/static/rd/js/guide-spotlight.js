@@ -52,6 +52,8 @@ function box(n) {
 }
 
 function mark() {
+  const listed = new Set(lines().map(number));
+  for (const el of document.querySelectorAll(SLOTS)) el.toggleAttribute('data-guide-pin-on', listed.has(Number(el.dataset.guidePin)));
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
   for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
     el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
@@ -59,6 +61,7 @@ function mark() {
 }
 
 function remove() {
+  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on'); // no lines, no badges
   svg?.remove();
   svg = null;
 }

@@ -9,10 +9,12 @@ from typing import Final
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.domain.errors import require_present
 from budget_planner.services import (
     accounts as accounts_service,
+    guide as guide_svc,
     planned as planned_service,
 )
 from budget_planner.web import entry_forms, form_responses, ledger_data
@@ -162,6 +164,7 @@ def create_planned(
             ),
         )
     created = entry_forms.save_planned(conn, user_id, check, description)
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a first planned entry may tick guide step 8
     title = description.strip() or require_present(check.category, "validated category").name
     return add_events(
         form_responses.created_planned_response(request, conn, user_id, created, title),
@@ -340,6 +343,7 @@ def promote_submit(
         return form_responses.promote_planned_dialog(
             request, conn, user_id, pl, acc, posted=posted, errors={"promotion": str(exc)}
         )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a promoted plan is a first entry: step 7
     html = saved_response(
         request,
         None,

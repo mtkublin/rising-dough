@@ -3590,8 +3590,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   gap: var(--space-2);
 }
 
+.rd-guide-card__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
 .rd-guide-card__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: auto;
@@ -3902,22 +3911,25 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 /* the ringed control, like a slot, stops above the fixed card when scrolled back into view (guide.js, dialog closed) */
 .rd-guide-target {
-  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 @media (width <= 48rem) {
   .rd-guide-target {
-    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
 
-/* a slot's number is a pseudo-element, out of flow, shown only while a card lists numbered lines (the tour) */
+/* a slot's number is a pseudo-element, out of flow, shown only on the slots the card's lines name (guide-spotlight.js marks them data-guide-pin-on) */
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;
 
   /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) and, at the top
      of its scroller (a dialog, the starter drawer), keeps its badge and spotlight hole in view */
-  scroll-margin-block: calc(var(--space-6) + var(--space-3)) calc(var(--guide-card-reserve) + var(--space-6) * 2);
+
+  /* physical scroll-margin-top/-bottom, not the logical scroll-margin-block(-end): WebKit drops a logical scroll-margin holding var() (#599) */
+  scroll-margin-top: calc(var(--space-6) + var(--space-3));
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 /* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
@@ -3934,14 +3946,20 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   }
 }
 
+/* a heading slot hugs its text, so its number sits right after it and the spotlight cuts the text, not the row */
+body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
 /* an inline slot (the tag span) hugs its tags on one line, so its spotlight hole never spills onto the next line */
-body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin] {
+body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__title) {
   display: inline-block;
   white-space: nowrap;
 }
 
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin]:where(:not(dialog [data-guide-pin]))::after {
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
   content: attr(data-guide-pin);
   position: absolute;
   inset-block-start: var(--offset-pin);
@@ -3961,19 +3979,25 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   line-height: 1;
 }
 
-/* a slot inside a sideways-scrolling table would clip its badge: the number sits inside the slot's corner there */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-table-scroll [data-guide-pin]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-table-scroll [data-guide-pin]::after {
+/* a slot inside a sideways-scrolling table or the tab row would clip its badge: the number sits inside the slot's corner there */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs) [data-guide-pin-on]::after,
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs) [data-guide-pin-on]::after {
   inset-block-start: 0;
   inset-inline-end: 0;
 }
 
+/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
+body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline-end: calc(-1 * var(--space-6));
+}
+
 @media (width <= 48rem) {
-  body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin]::after,
-  body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
+  body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
+  body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
 
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
-    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
 
@@ -6578,8 +6602,13 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
 .rd-panel--goals .rd-btn--primary,
 .rd-app--goals .rd-topbar .rd-btn--primary {
   border-color: var(--color-now-edge);
-  box-shadow: none;
   font-size: var(--font-size-heading);
+}
+
+/* not on a guide-ringed button: the filled ring is a box-shadow and this layer would win over it */
+.rd-panel--goals .rd-btn--primary:not(.rd-guide-ring--filled),
+.rd-app--goals .rd-topbar .rd-btn--primary:not(.rd-guide-ring--filled) {
+  box-shadow: none;
 }
 
 .rd-panel--goals .rd-btn--primary.rd-btn--lg {

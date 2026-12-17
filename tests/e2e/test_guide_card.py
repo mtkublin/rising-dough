@@ -7,6 +7,7 @@ card on screen.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import open_new_entry
+from tests.ui_map import rd_shell
 from tests.ui_map.locator import by_id, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -83,18 +85,9 @@ def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path])
     page.goto(f"{base_url}/ledger?view=upcoming")
     ring = "document.querySelector('[data-guide-card]').dataset.guideRing"
     assert page.evaluate(ring) == "new-entry"
-    page.evaluate(
-        """() => {
-          const b = document.createElement('button');
-          b.dataset.guideTarget = 'new-entry';
-          b.textContent = 'ring target';
-          document.getElementById('main').append(b);
-          const card = document.querySelector('[data-guide-card]');
-          card.dispatchEvent(new CustomEvent('htmx:load', { bubbles: true }));
-        }"""
-    )
-    expect(page.get_by_role("button", name="ring target")).to_have_class(
-        "rd-guide-target rd-guide-ring"
+    # the ring is on the real, drawn control the card names: the header [ new entry ]
+    expect(to_playwright(page, rd_shell.new_entry)).to_have_class(
+        re.compile(r"\brd-guide-target\b.*\brd-guide-ring\b")
     )
 
 

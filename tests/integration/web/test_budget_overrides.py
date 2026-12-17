@@ -227,7 +227,7 @@ def test_new_default_replaces_the_default(
 @pytest.mark.parametrize(
     "case",
     [
-        ({"tier": "one-off", "amount": "nope"}, "amount", "enter an amount of 0 or more"),
+        ({"tier": "one-off", "amount": "nope"}, "amount", "use a full amount, like 1,200.00"),
         ({"tier": "one-off", "amount": "-5"}, "amount", "enter an amount of 0 or more"),
         ({"tier": "monthly", "amount": "5"}, "tier", "choose where the override applies"),
         ({"tier": "recurring", "amount": "5", "month": "13"}, "month", "pick a month from 1 to 12"),

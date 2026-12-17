@@ -15,7 +15,7 @@ from fastapi.responses import RedirectResponse, Response
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc
-from budget_planner.web.guide_page import build_card
+from budget_planner.web.guide_page import build_card, build_finish_card
 from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.rendering import is_hx_request, render
 
@@ -44,14 +44,22 @@ def action_response(
     state: guide.GuideState | None = None,
     *,
     resumed: bool = False,
+    finished: bool = False,
 ) -> Response:
-    """The answer to a card action: card plus ``guide-changed`` (HTMX) or 303 to the step page."""
+    """The answer to a card action: card plus ``guide-changed`` (HTMX) or 303 to the step page.
+
+    `finished` answers with the finish summary (a run that just ended has no card of its own).
+    """
     if not is_hx_request(request):
         return RedirectResponse(
             step_url(state or guide_svc.state_for(conn, user_id)),
             status_code=HTTPStatus.SEE_OTHER,
         )
-    card = build_card(request, conn, user_id, resumed=resumed)
+    card = (
+        build_finish_card(request, conn, user_id)
+        if finished
+        else build_card(request, conn, user_id, resumed=resumed)
+    )
     response = (
         render(request, CARD_TEMPLATE, card=card)
         if card is not None
@@ -59,3 +67,10 @@ def action_response(
     )
     trigger(response, Event.GUIDE_CHANGED)
     return response
+
+
+def finish_response(
+    request: Request, conn: sqlite3.Connection, user_id: int, state: guide.GuideState
+) -> Response:
+    """The answer to `finish`: the summary once the run ended, else the card as it is."""
+    return action_response(request, conn, user_id, state, finished=state.status == "finished")

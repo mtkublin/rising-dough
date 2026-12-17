@@ -17,7 +17,11 @@ from typing import Final, get_args
 from budget_planner.config import Settings
 from budget_planner.domain import guide
 from budget_planner.services.settings_drawer import TabKind
-from budget_planner.web import guide_copy as copy, plan_rules_view
+from budget_planner.web import (
+    guide_copy as copy,
+    guide_copy_overlay as overlay_copy,
+    plan_rules_view,
+)
 from budget_planner.web.app import create_app
 from budget_planner.web.guide_view import tour_id
 from budget_planner.web.ledger_types import ViewKind
@@ -236,11 +240,11 @@ def test_no_tour_is_left_without_its_page() -> None:
 def test_every_overlay_has_a_tour_and_a_route_or_the_layout() -> None:
     registry = {t.tour_id for t in guide.GUIDE_OVERLAYS}
     assert registry == {*OVERLAY_ROUTES.values(), *LAYOUT_OVERLAYS}
-    assert sorted(registry - set(copy.OVERLAY_TOURS)) == []
-    assert sorted(set(copy.OVERLAY_TOURS) - registry) == []
-    assert sorted(registry - set(copy.OVERLAY_TOP_LINES)) == []
+    assert sorted(registry - set(overlay_copy.OVERLAY_TOURS)) == []
+    assert sorted(set(overlay_copy.OVERLAY_TOURS) - registry) == []
+    assert sorted(registry - set(overlay_copy.OVERLAY_TOP_LINES)) == []
     pins = {t.tour_id: [p.target for p in t.pins] for t in guide.GUIDE_OVERLAYS}
-    for overlay, tour in copy.OVERLAY_TOURS.items():
+    for overlay, tour in overlay_copy.OVERLAY_TOURS.items():
         assert [str(p.number) for p in tour.pins] == pins[overlay], (
             f"overlay {overlay!r} pins differ"
         )

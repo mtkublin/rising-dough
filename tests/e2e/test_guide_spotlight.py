@@ -109,7 +109,14 @@ def test_the_overlay_traps_nothing_and_goes_with_the_card(
     # the pause button sits above the overlay and still works
     to_playwright(page, role("button", "pause").inside(CARD)).click()
     expect(to_playwright(page, CARD)).to_have_count(0)
-    assert db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1") == "paused"
+    # the card leaves with the swap; the row is read until the pause is committed, not once
+    status = db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1")
+    for _ in range(50):
+        if status == "paused":
+            break
+        page.wait_for_timeout(100)
+        status = db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1")
+    assert status == "paused"
     expect(to_playwright(page, OVERLAY)).to_have_count(0)
 
 

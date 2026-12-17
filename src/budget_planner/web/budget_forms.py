@@ -49,6 +49,8 @@ def parse_override(
     """
     if tier not in _TIERS or (tier == "default" and not allow_default):
         return ParsedOverride(None, "invalid tier")
+    if amount.strip() and parse_amount_minor(amount, currency) is None:
+        return ParsedOverride(None, "unparseable amount")
     minor = non_negative_amount(amount, currency) if amount.strip() else None
     if minor is None:
         return ParsedOverride(None, "invalid amount")

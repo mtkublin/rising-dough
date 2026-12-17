@@ -162,9 +162,9 @@ def test_goals_page_has_the_tour_row_and_its_slots(
     _goal(db, "Old bike", archived=True)
     body = client.get(GOALS).text
     assert _html.exists(body, TOUR_ROW)
-    assert _pins(body) == {"1": "a", "2": "li", "3": "button", "4": "section", "5": "details"}
+    assert _pins(body) == {"1": "a", "2": "a", "3": "button", "4": "section", "5": "details"}
     soup = BeautifulSoup(body, "html.parser")
-    assert len(soup.select("li[data-guide-pin]")) == 1  # the first goal only
+    assert len(soup.select(".rd-goal-row__name[data-guide-pin]")) == 1  # the first goal only
 
 
 @covers("GET /plan")

@@ -13,7 +13,7 @@ import hashlib
 from collections.abc import Iterable, Mapping
 
 from budget_planner.domain import guide
-from budget_planner.web import guide_copy as copy
+from budget_planner.web import guide_copy as copy, guide_copy_overlay as overlay_copy
 
 BUMP: str = (
     "The guide catalogue changed (steps, routes, rings, tours or pins). Bump GUIDE_VERSION in "
@@ -43,7 +43,7 @@ def serialise() -> str:
         text = copy.STEP_COPY[step.key]
         lines.append(f"stepcopy|{step.key}|{_pins(text.pins)}|{_pins(text.done_pins)}")
     lines += _tour_lines("page", copy.PAGE_TOURS)
-    lines += _tour_lines("overlay", copy.OVERLAY_TOURS)
+    lines += _tour_lines("overlay", overlay_copy.OVERLAY_TOURS)
     lines += [
         f"registry|{t.tour_id}|{t.kind}|{int(t.admin_only)}|{int(t.needs_starter)}|"
         + ",".join(p.target for p in t.pins)

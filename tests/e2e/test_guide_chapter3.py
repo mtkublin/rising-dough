@@ -1,0 +1,150 @@
+"""E2E: guide chapter 3, steps 5 and 6 (#346, ADR-0192, docs/design/guide).
+
+Step 5: the ring on `[ new entry ]`, the dialog line, a real salary rule ticking the step, the
+anchor offer and the window after it. Step 6: the ring on the first open category, the dialog
+line, the cancelled line and a real budget save ticking the step. The page fixture serves the
+prod CSP and fails on any violation.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e import db_probe
+from tests.e2e.forms import wait_for_htmx
+from tests.e2e.ui_actions import choose_account, choose_category, fill_stable, save_entry
+from tests.ui_map import entries, plan_budget, plan_year, rd_shell
+from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+
+pytestmark = pytest.mark.e2e
+
+CARD = by_id("guide-card")
+ASIDE = role("complementary", "Guide").inside(CARD)
+RING = re.compile(r"\brd-guide-ring\b")
+SALARY_DIALOG_LINE = "Add your salary as a repeating income."
+SALARY_CANCELLED = (
+    "No salary yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
+)
+BUDGET_CANCELLED = (
+    "No budget yet. The dialog's closed, nothing was saved. Press set budget when you're ready."
+)
+DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
+
+
+def _seed(base_url: str, page: Page) -> None:
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"},
+    ).ok
+    for name, direction in (("Salary", "income"), ("Groceries", "expense")):
+        assert page.request.post(
+            f"{base_url}/categories", form={"name": name, "direction": direction}
+        ).ok
+
+
+def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> None:
+    _seed(base_url, page)
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(skips):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}{path}")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", step)
+    wait_for_htmx(page)
+
+
+def test_salary_rule_ticks_step_5_then_the_anchor_offer_shows_the_window(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    button = to_playwright(page, rd_shell.new_entry)
+    expect(button).to_have_class(RING)
+    button.click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    expect(page.get_by_text(SALARY_DIALOG_LINE)).to_be_visible()
+
+    to_playwright(page, entries.tab_repeats).click()
+    choose_category(page, "Salary")
+    choose_account(page, "Checking")
+    fill_stable(to_playwright(page, entries.hero_amount), "8500.00")
+    fill_stable(to_playwright(page, entries.field_note.inside(entries.dialog)), "Salary")
+    save_entry(page, "repeats")
+    expect(to_playwright(page, entries.dialog)).to_have_count(0)
+
+    expect(page.get_by_role("button", name="use Salary to start your periods")).to_be_visible()
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
+    assert ("salary", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
+
+    page.get_by_role("button", name="use Salary to start your periods").click()
+    expect(
+        page.get_by_text(re.compile(r"Your periods now start on the \d+(st|nd|rd|th)\."))
+    ).to_be_visible()
+    expect(page.get_by_role("button", name="not now")).to_have_count(0)
+
+
+def test_cancelling_the_new_entry_dialog_says_no_salary_was_saved(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_text(SALARY_CANCELLED)).to_be_visible()
+    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
+
+
+def test_budget_save_ticks_step_6_and_the_done_tour_shows_its_slots(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _on_step(base_url, page, skips=5, path="/plan?tab=budget", step="budget")
+    disclosure = page.get_by_text(re.compile(r"without a budget$"))
+    expect(disclosure).to_have_class(RING)
+    disclosure.click()
+    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
+    dialog = plan_year.set_dialog("Groceries")
+    expect(to_playwright(page, dialog)).to_be_visible()
+    expect(page.get_by_text("New default is the monthly amount from now on.")).to_be_visible()
+    to_playwright(page, plan_year.amount(dialog)).fill("1200.00")
+    with page.expect_response(
+        lambda r: "/budget/rules/" in r.url and r.request.method == "POST"
+    ) as resp:
+        to_playwright(page, plan_year.save(dialog)).click()
+    assert resp.value.ok, resp.value.text()
+
+    expect(page.get_by_text("Your budget is set.")).to_be_visible()
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Budget set · Levi's fed")
+    assert ("budget", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
+    assert (
+        db_probe.scalar(
+            db_path,
+            "SELECT amount FROM budget_defaults WHERE category_id = ? AND deleted_at IS NULL",
+            db_probe.category_id(db_path, "Groceries"),
+        )
+        == 120000
+    )
+    expect(to_playwright(page, plan_budget.period_trigger)).to_have_attribute("data-guide-pin", "1")
+    expect(to_playwright(page, plan_budget.bar("Groceries"))).to_have_attribute(
+        "data-guide-pin", "2"
+    )
+    expect(to_playwright(page, plan_budget.row_menu_button("Groceries"))).to_have_attribute(
+        "data-guide-pin", "3"
+    )
+
+
+def test_cancelling_the_override_dialog_says_no_budget_was_saved(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _on_step(base_url, page, skips=5, path="/plan?tab=budget", step="budget")
+    page.get_by_text(re.compile(r"without a budget$")).click()
+    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
+    expect(to_playwright(page, plan_year.set_dialog("Groceries"))).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_text(BUDGET_CANCELLED)).to_be_visible()
+    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM budget_defaults") == 0

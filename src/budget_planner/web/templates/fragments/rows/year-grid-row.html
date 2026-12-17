@@ -7,8 +7,6 @@
           {% if (row.category_color|category_color).name %}data-color="{{ (row.category_color|category_color).name }}"{% endif %}>{{ row.category_name }}</span>
   </th>
   {% for cell in row.cells %}
-    {% with first_cell = loop.first and first_row is defined and first_row %}
-      {% include "fragments/rows/year-cell-editor.html" %}
-    {% endwith %}
+    {% include "fragments/rows/year-cell-editor.html" %}
   {% endfor %}
 </tr>

@@ -268,7 +268,7 @@ def test_create_override_rejects_bad_amount(
     )
     assert r.status_code == 422
     assert _html.error_lines(r.text) == {
-        "field-amount-error": "▲ enter an amount of 0 or more",
+        "field-amount-error": "▲ use a full amount, like 1,200.00",
     }
     assert _budget_rows(db) == (0, 0, 0)
     assert _audit_count(db) == audit_before

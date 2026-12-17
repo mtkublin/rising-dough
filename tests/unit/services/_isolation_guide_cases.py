@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 from budget_planner.domain import guide as guide_domain
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.repositories import goals as goals_repo, guide as guide_repo
-from budget_planner.services import guide, guide_facts
+from budget_planner.services import guide, guide_facts, preferences as preferences_svc
 from tests.unit.services._isolation_registry import covers
-from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
+from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
 _NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 # the two-user world gives each user an account, own categories, an income and an expense rule,
@@ -228,3 +228,36 @@ def _case_tour_seen(conn: sqlite3.Connection, world: World) -> None:
     guide.mark_tour_seen(conn, OTHER_ID, "feedback")
     assert guide.tour_seen(conn, OTHER_ID, "feedback") is True
     assert guide.tour_seen(conn, OWNER_ID, "feedback") is False
+
+
+@covers("guide_facts.anchor_period")
+def _case_anchor_period(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = guide_facts.anchor_period(conn, OWNER_ID, WORLD_TODAY)
+    assert mine is not None
+    assert mine.start <= WORLD_TODAY < mine.end
+    preferences_svc.set_income_anchor_category_id(conn, OTHER_ID, None)  # theirs changes, not mine
+    assert guide_facts.anchor_period(conn, OWNER_ID, WORLD_TODAY) == mine
+    theirs = guide_facts.anchor_period(conn, OTHER_ID, WORLD_TODAY)
+    assert theirs is None or theirs.day != 0
+
+
+@covers("guide.running_step")
+def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    assert guide.running_step(conn, OWNER_ID) == "make_it_yours"
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert guide.running_step(conn, OWNER_ID) is None
+    assert guide.running_step(conn, OTHER_ID) == "make_it_yours"  # theirs keeps running
+
+
+@covers("guide.tour_opened")
+def _case_tour_opened(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.tour_opened(conn, OWNER_ID, _NOW, "ripple")  # the owner is not on that step
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
+    guide.tour_opened(conn, OTHER_ID, _NOW, "ripple")
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
+    _other_untouched(conn)

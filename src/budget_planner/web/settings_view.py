@@ -36,11 +36,11 @@ _PRESET_HEX: Final[Mapping[str, str]] = MappingProxyType(
     {preset.name: preset.cat for preset in category_colors.PRESETS}
 )
 _HEX_COLOUR: Final = re.compile(r"#[0-9a-fA-F]{6}")
-_GROUPS: Final[tuple[tuple[str, str, str], ...]] = (
-    ("expense", "Expense", "expense_categories"),
-    ("income", "Income", "income_categories"),
-    ("system", "System", "system_categories"),
-)
+_GROUPS: Final[tuple[tuple[str, str, str, int], ...]] = (
+    ("expense", "Expense", "expense_categories", 1),
+    ("income", "Income", "income_categories", 2),
+    ("system", "System", "system_categories", 3),
+)  # the last field is the guide tour's numbered line for the group (guide_copy._CATEGORY_PINS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +64,7 @@ class CategoryGroupView:
     caption: str
     count: int
     rows: tuple[CategoryRowView, ...]
+    guide_pin: int = 0  # the categories tour's line that names this group
 
 
 def category_row_view(category: Category) -> CategoryRowView:
@@ -86,7 +87,9 @@ def _members(context: Mapping[str, object], key: str) -> list[Category]:
 
 def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, ...]:
     """Expense, Income and System sections (empty ones omitted); archived rows are never listed."""
-    groups = tuple((key, title, _members(context, source)) for key, title, source in _GROUPS)
+    groups = tuple(
+        (key, title, _members(context, source), pin) for key, title, source, pin in _GROUPS
+    )
     return tuple(
         CategoryGroupView(
             key=key,
@@ -94,8 +97,9 @@ def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, .
             caption=f"{title} categories",
             count=len(members),
             rows=tuple(category_row_view(c) for c in members),
+            guide_pin=pin,
         )
-        for key, title, members in groups
+        for key, title, members, pin in groups
         if members
     )
 

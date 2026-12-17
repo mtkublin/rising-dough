@@ -18,13 +18,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import Final, Literal
 
+from budget_planner.domain import periods
+
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
+# Version bumps start after v3.9.0 ships.
 GUIDE_VERSION: Final = 1
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "520cf67355d6cdbb"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "ade6655ee771f540"  # pragma: allowlist secret
 
 GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
 DisplayStatus = GuideStatus | Literal["chapter_done"]
@@ -63,14 +67,14 @@ STEPS: Final[tuple[Step, ...]] = (
     Step("make_it_yours", 1, "/settings?tab=prefs", "explicit"),
     Step("account", 2, "/accounts", "do", ring="new-account"),
     Step("accounts_tour", 2, "/accounts", "tour"),
-    Step("categories", 3, "/settings?tab=categories", "do_tour"),
+    Step("categories", 3, "/settings?tab=categories", "do_tour", ring="new-category"),
     Step("salary", 3, "/ledger?view=upcoming", "do", ring="new-entry"),
-    Step("budget", 3, "/plan?tab=budget", "do_tour"),
+    Step("budget", 3, "/plan?tab=budget", "do_tour", ring="budget"),
     Step("entry", 4, "/ledger", "do_tour", ring="new-entry"),
     Step("planned", 4, "/ledger?view=upcoming", "do_tour", ring="new-entry"),
     Step("recurring", 4, "/plan/rules", "do_tour", ring="new-rule"),
-    Step("ripple", 5, "/plan?tab=budget", "tour"),
-    Step("goal", 5, "/plan?tab=goals", "do"),
+    Step("ripple", 5, "/plan?tab=budget", "tour", ring="tab:forecast"),
+    Step("goal", 5, "/plan?tab=goals", "do", ring="new-goal"),
     Step("today", 6, "/today", "tour"),
 )
 
@@ -98,7 +102,7 @@ class Tour:
 TOURS: Final[tuple[Tour, ...]] = ()
 
 # The four overlays with a tour (#599); a pin's `line` names the slot, the card copy is in
-# `web.guide_copy.OVERLAY_TOURS`. The starter drawer is not offered while the starter is hidden.
+# `web.guide_copy_overlay.OVERLAY_TOURS`. The starter drawer is not offered while it is hidden.
 GUIDE_OVERLAYS: Final[tuple[Tour, ...]] = (
     Tour(
         "starter-drawer",
@@ -141,6 +145,23 @@ class GuideFacts:
     planned_entries: int = 0
     recurring_expenses: int = 0  # active expense recurring rules
     goals: int = 0  # live goals
+    salary_category_id: int = 0  # category of the first active income rule; 0 without one
+    salary_day: int = 0  # that rule's day of the month; 0 when it has none
+    budget_category_id: int = 0  # first own expense category without a budget; 0 without one
+    budget_total_minor: int = 0  # sum of the saved default budgets
+    goal_name: str = ""  # first live goal; empty without one
+    allocated_minor: int = 0  # money set aside for goals, net of releases
+    allocated_account: str = ""  # the account holding the most of it; empty without any
+
+
+@dataclass(frozen=True)
+class AnchorPeriod:
+    """The pay period the step 5 done card names: its payday and `[start, end)`, `today` inside."""
+
+    day: int
+    start: date
+    end: date
+    days_left: int
 
 
 # The `GuideFacts` count each data-derived step needs to be at least 1.
@@ -166,6 +187,16 @@ def is_done(step: str, facts: GuideFacts) -> bool:
         if key == step:
             return int(getattr(facts, fact)) >= 1
     return False
+
+
+def payday_window(today: date, day: int) -> AnchorPeriod:
+    """The period the income anchor on `day` of the month would give: payday to payday."""
+    this_month = periods.clamp_day(today.year, today.month, day)
+    year, month = periods.shift_month(today.year, today.month, 0 if today >= this_month else -1)
+    start = periods.clamp_day(year, month, day)
+    next_year, next_month = periods.shift_month(year, month, 1)
+    end = periods.clamp_day(next_year, next_month, day)
+    return AnchorPeriod(day, start, end, periods.days_remaining(today, end))
 
 
 def derived_done_steps(facts: GuideFacts) -> tuple[str, ...]:

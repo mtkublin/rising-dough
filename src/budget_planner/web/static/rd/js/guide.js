@@ -44,9 +44,14 @@ function showOverlayCard() {
 
 function drawRing() {
   clearRing();
-  const key = card()?.dataset.guideRing;
+  // while a dialog is open the card may name another control to ring (the kind tab to pick)
+  const open = document.querySelector('dialog[open]') !== null;
+  const key = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
   if (!key) return;
-  const target = document.querySelector(`[data-guide-target="${CSS.escape(key)}"]`);
+  // the first match that is drawn: the header button is hidden on a phone, where the tab bar's + stands in
+  const target = [...document.querySelectorAll(`[data-guide-target="${CSS.escape(key)}"]`)].find(
+    (el) => el.getClientRects().length > 0,
+  );
   if (!target) return;
   target.classList.add(...RING);
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
@@ -74,12 +79,15 @@ function syncDialog() {
   const before = aside?.getBoundingClientRect();
   if (open) {
     saved = false;
-    const note = card()?.querySelector('[data-guide-cancelled]');
-    if (note) note.hidden = true; // a reopened dialog starts clean
+    for (const line of card()?.querySelectorAll('[data-guide-cancelled], [data-guide-failed]') ?? []) {
+      line.hidden = true; // a reopened dialog starts clean
+    }
     document.body.dataset.guideDialog = 'open';
+    drawRing();
   } else {
     delete document.body.dataset.guideDialog;
     for (const gone of document.querySelectorAll('dialog [data-guide-card]')) gone.remove(); // an overlay tour ends with its dialog
+    drawRing();
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
@@ -112,6 +120,15 @@ for (const name of SAVED) {
     if (name !== 'guide-changed') refetch();
   });
 }
+
+// a save the server failed (5xx) leaves the step open: say so on the card while the dialog is up
+// (app-toast.js clears isError for HTTP errors, so htmx:responseError never fires: read afterRequest)
+document.addEventListener('htmx:afterRequest', (event) => {
+  const { xhr, elt } = event.detail;
+  if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
+  const line = card()?.querySelector('[data-guide-failed]');
+  if (line) line.hidden = false;
+});
 
 new MutationObserver(syncDialog).observe(document.body, {
   subtree: true,

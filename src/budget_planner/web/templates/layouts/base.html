@@ -103,6 +103,7 @@
                hx-target="#modal-root"
                hx-swap="innerHTML"
                data-js="new-entry"
+               data-guide-target="new-entry"
                aria-keyshortcuts="n">[ new entry ]</a>
           {% endblock %}
           <span class="rd-help">
@@ -150,6 +151,7 @@
          hx-get="{{ new_entry_url | default('/add?when=happened&dialog=1') }}"
          hx-target="#modal-root"
          hx-swap="innerHTML"
+         data-guide-target="new-entry"
          aria-label="New entry">+</a>
       <a class="rd-tabbar__link"
          href="/plan"
