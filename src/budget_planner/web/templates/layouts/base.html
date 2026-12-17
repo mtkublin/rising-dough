@@ -40,7 +40,10 @@
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
     <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
-    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"></script>
+    {# htmx is deferred (before the module scripts, in document order): a parser-blocking script ahead of first paint
+       delays /today's LCP, and every htmx caller is deferred or a module (#357) #}
+    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"
+            defer></script>
     <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
     <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') | asset }}"
             defer></script>
