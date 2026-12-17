@@ -412,7 +412,7 @@ P5 (`just ci`) stays pending in CI; T-Q16 is marked done in `tasks.md` with "P5 
 
 ## Kept allowlist rows (G32)
 
-G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires every `[[permanent]]` and `[[framework]]` row in `tests/architecture/allowlists/*.toml` to carry a `reason` and to be named in this section. A new permanent or framework row is named here in the same change; the gate reads only this section, so a mention elsewhere does not count. The former list lived in ADR-0130 (frozen).
+G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires every `[[permanent]]` and `[[framework]]` row in `tests/architecture/allowlists/*.toml` to carry a `reason` and to be named in this section. A new permanent or framework row is named here in the same change; the gate reads only this section. The former list lived in ADR-0130 (frozen).
 
 - `src/budget_planner/config.py [hidden-cache]` (permanent, `functional_first.toml`: reason in the row)
 - `src/budget_planner/clock.py [module-state]` (permanent, `functional_first.toml`: reason in the row)
@@ -424,6 +424,7 @@ G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires eve
 - `src/budget_planner/web/routers/debug.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/dev_components.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/forecast.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
+- `src/budget_planner/web/routers/guide.py [module-singleton]` (framework)
 - `src/budget_planner/web/routers/health.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/ledger.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
 - `src/budget_planner/web/routers/plan.py [module-singleton]` (framework, `functional_first.toml`: reason in the row)
