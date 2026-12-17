@@ -192,6 +192,7 @@ The "cyclomatic-complexity gate: deferred" alternative above is superseded. `xen
 ## Amendment 2026-12-17 (#745)
 
 - `functional_first.toml` `[[framework]]`: `routers/guide.py` (FastAPI router).
+- Count correction (#745): `functional_first.toml` holds 23 `[[framework]]` rows, not the 21 listed in the 2026-11-22 inventory above (frozen body). The 2026-11-22 list plus `routers/guide.py` (this amendment) and `routers/starter.py` (named in `guards.md` `## Kept allowlist rows (G32)`) make 23.
 
 ## Amendment 2026-12-17 (#750): a mid-run allowlist entry is a precedence-rule call
 
