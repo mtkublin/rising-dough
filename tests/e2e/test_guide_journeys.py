@@ -364,6 +364,12 @@ def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) ->
 
 
 def _create_admin(page: Page, base_url: str) -> None:
+    browser = page.context.browser
+    if browser is not None and browser.browser_type.name == "webkit":
+        # Same cause as test_setup_page's WebKit xfail (conftest BROWSER_XFAILS): the setup
+        # server runs outside env=dev, its Secure __Host- CSRF cookie is not stored over plain
+        # http, so the setup POST never reaches /today.
+        pytest.xfail("webkit: Secure __Host- CSRF cookie is not stored by WebKit over plain http")
     page.goto(f"{base_url}/setup?token={TOKEN}")
     to_playwright(page, auth.setup_heading).wait_for(state="visible")
     to_playwright(page, auth.setup_name).fill("First Admin")
