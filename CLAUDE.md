@@ -49,7 +49,7 @@ Enforced by `tests/architecture/` and lint; a failing guard names the rule. Guar
 - **Money.** Positive integer minor units, direction from `category.direction` (reconciliation: only signed exception). Format, parse and round only via `domain.money`; no `/ 100`, `* 100`, `float`, `Decimal("100")` on money. Convert only via the FX owner; aggregates use `base_currency` (PLN) with cached historical rates. (G6, G27; ADR-0006, ADR-0008)
 - **Immutable by default.** Frozen dataclasses, no classes beyond DTOs/Protocols, no module-level mutable state. (G20)
 - **Suppressions.** Every `noqa` / `type: ignore` / `nosec` / `pragma: no cover` carries a reason on the same line. (G4)
-- **Allowlists only shrink.** `tests/architecture/allowlists/*.toml` and `per-file-ignores` are the debt inventory. No new entry or suppression without an ADR-0130 amendment naming it and the reason; fixed a violation: delete its entry in the same commit. (`_ratchet.py`)
+- **Allowlists only shrink.** `tests/architecture/allowlists/*.toml` and `per-file-ignores` are the debt inventory. No new entry or suppression without an ADR-0130 amendment naming it; fixed a violation: delete its entry in the same commit. Run exception: orchestrator precedence rule. (`_ratchet.py`)
 - **Tests assert values:** exact amounts, the audit row and stored sign, a second user's rows absent; HTTP tests assert body or DB state. (ADR-0131)
 
 Timestamps are UTC in the DB, transaction dates are naive `DATE`, display timezone defaults to `Europe/Warsaw` (ADR-0007).
