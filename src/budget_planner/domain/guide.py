@@ -29,6 +29,9 @@ GUIDE_VERSION: Final = 1
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
 GUIDE_CATALOGUE_HASH: Final = "ade6655ee771f540"  # pragma: allowlist secret
+# (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
+# changed here. The re-offer (UG7) runs only the steps changed after the user's version.
+STEP_CHANGED_IN: Final[tuple[tuple[str, int], ...]] = ()
 
 GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
 DisplayStatus = GuideStatus | Literal["chapter_done"]
@@ -353,10 +356,29 @@ def top_line(state: GuideState) -> str:
     return f"{keys.index(step.key) + 1}/{len(keys)} · {chapter.name}"
 
 
-def reoffer_due(state: GuideState, current_version: int) -> bool:
-    """A finished run on an older version, not yet dismissed for the current one (UG7)."""
+def changed_steps(
+    since: int,
+    current: int,
+    changed_in: tuple[tuple[str, int], ...],
+) -> tuple[str, ...]:
+    """Step keys whose catalogue entry changed after version `since`, up to `current`."""
+    recorded = {key for key, version in changed_in if since < version <= current}
+    return tuple(key for key in STEP_KEYS if key in recorded)
+
+
+def reoffer_due(
+    state: GuideState,
+    current_version: int,
+    changed_in: tuple[tuple[str, int], ...],
+    *,
+    started: bool,
+) -> bool:
+    """A run the user took (`started`), finished or stopped on an older version, with changed steps
+    since, and not yet dismissed for the current version (UG7)."""
     return (
-        state.status == "finished"
+        started
+        and state.status in ("finished", "dismissed")
         and state.version < current_version
         and state.reoffer_dismissed_version < current_version
+        and bool(changed_steps(state.version, current_version, changed_in))
     )

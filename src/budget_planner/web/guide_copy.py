@@ -731,6 +731,25 @@ WELCOME_LATER: Final = "later"
 NOTICE_LATER: Final = "The guide is here when you want it. About ten minutes."
 NOTICE_START: Final = "start the guide"
 NOTICE_NOT_NOW: Final = "not now"
+NOTICE_REOFFER: Final = (
+    "The guide has {count} new {stops} since you took it: {names}. About {minutes} {unit}."
+)
+NOTICE_REOFFER_TAKE: Final = "show me what's new"
+NUMBER_WORDS: Final = (
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+)
 NOTICE_PAUSED: Final = "Guide paused at step {number} of {total} \N{MIDDLE DOT} {step}."
 NOTICE_RESUME: Final = "resume"
 NOTICE_STOP: Final = "stop"

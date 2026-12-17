@@ -183,6 +183,25 @@ def start_over(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.G
         return _persist(conn, user_id, after, now, started=True)
 
 
+def reoffer_steps(conn: sqlite3.Connection, user_id: int) -> tuple[str, ...]:
+    """The steps the Today re-offer would run: changed since the user's version, else none."""
+    state = state_for(conn, user_id)
+    row = guide_repo.get_state(conn, user_id)
+    started = row is not None and row.started_at is not None
+    if not guide.reoffer_due(state, guide.GUIDE_VERSION, guide.STEP_CHANGED_IN, started=started):
+        return ()
+    return guide.changed_steps(state.version, guide.GUIDE_VERSION, guide.STEP_CHANGED_IN)
+
+
+def start_changed(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
+    """`show me what's new`: a run over the changed steps only; every other step counts as done."""
+    changed = reoffer_steps(conn, user_id)
+    if not changed:
+        return start(conn, user_id, now)  # nothing is due: a plain run of the whole guide
+    unchanged = [key for key in guide.STEP_KEYS if key not in changed]
+    return start(conn, user_id, now, done_steps=unchanged)
+
+
 def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.GuideState:
     """Mark every step whose rule is now true as done (with `done_at` = `now`); never un-ticks.
 

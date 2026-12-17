@@ -18,13 +18,17 @@ from budget_planner.web import guide_copy as copy
 
 @dataclass(frozen=True)
 class GuideNotice:
-    kind: Literal["later", "paused"]
+    kind: Literal["later", "paused", "reoffer"]
     text: str
     levi: bool  # the sleepy badge shows while the starter is shown
 
     @property
     def is_later(self) -> bool:
         return self.kind == "later"
+
+    @property
+    def is_reoffer(self) -> bool:
+        return self.kind == "reoffer"
 
 
 @dataclass(frozen=True)
@@ -44,10 +48,35 @@ def _where(state: guide.GuideState) -> tuple[int, int, str] | None:
     return keys.index(state.current_step) + 1, len(keys), title[:1].lower() + title[1:]
 
 
+def _lower_first(text: str) -> str:
+    return text[:1].lower() + text[1:]
+
+
+def _reoffer_text(changed: tuple[str, ...]) -> str:
+    """`The guide has three new stops since you took it: a, b and c. About three minutes.`"""
+    names = [_lower_first(copy.STEP_COPY[key].title) for key in changed]
+    listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    count = len(changed)
+    number = copy.NUMBER_WORDS[count] if count < len(copy.NUMBER_WORDS) else str(count)
+    return copy.NOTICE_REOFFER.format(
+        count=number,
+        stops="stop" if count == 1 else "stops",
+        names=listed,
+        minutes=number,
+        unit="minute" if count == 1 else "minutes",
+    )
+
+
 def notice_for(
-    state: guide.GuideState, *, deferred: bool, starter_shown: bool
+    state: guide.GuideState,
+    *,
+    deferred: bool,
+    starter_shown: bool,
+    reoffer: tuple[str, ...] = (),
 ) -> GuideNotice | None:
-    """`paused` while the run is paused; `later` after the welcome's `later`, not yet started."""
+    """`paused` while paused; `later` after the welcome's `later`; `reoffer` for a changed guide."""
+    if reoffer:
+        return GuideNotice("reoffer", _reoffer_text(reoffer), starter_shown)
     if state.status == "paused":
         where = _where(state)
         if where is None:
@@ -66,6 +95,7 @@ def entry_for(conn: sqlite3.Connection, user_id: int) -> GuideEntry:
         state,
         deferred=guide_svc.is_deferred(conn, user_id),
         starter_shown=preferences_svc.get_show_starter(conn, user_id),
+        reoffer=guide_svc.reoffer_steps(conn, user_id),
     )
     return GuideEntry(welcome_unseen=guide_svc.welcome_unseen(conn, user_id), notice=notice)
 
