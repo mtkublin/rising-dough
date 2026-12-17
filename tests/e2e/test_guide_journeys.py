@@ -186,8 +186,8 @@ def _pick_category(page: Page, category: str) -> None:
         chip = to_playwright(page, entries.category_group).get_by_text(category, exact=True).first
         expect(chip).to_be_visible()
         chip.click()  # the chip label the user clicks
+        quiesce(page)  # the hero follows the category; settle before the radio is read
         expect(recent).to_be_checked()
-        quiesce(page)
         return
     choose_category(page, category)
 
@@ -352,8 +352,7 @@ def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) ->
 
     assert db_probe.rows(
         db_path,
-        "SELECT g.status FROM guide_state g JOIN users u ON u.id = g.user_id"
-        " WHERE u.role = 'admin'",
+        "SELECT g.status FROM guide_state g JOIN users u ON u.id = g.user_id WHERE u.is_admin = 1",
     ) == [("finished",)]
     assert db_probe.rows(db_path, DONE_STEPS) == [(k,) for k in ALL_STEPS]
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM accounts") == 1
@@ -437,14 +436,15 @@ def test_j3_existing_user_has_no_welcome_and_starts_on_the_first_open_step(
     assert "account" in done
     assert "categories" in done
     assert "make_it_yours" not in done
-    # the preferences card (the page the run opens on) ticks the done steps
-    expect(to_playwright(page, settings.guide_section)).to_contain_text(
-        f"{len(done)} of {len(ALL_STEPS)} steps done"
-    )
     first_open = next(k for k in ALL_STEPS_ORDER if k not in done)
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", first_open)
     assert db_probe.scalar(db_path, "SELECT current_step FROM guide_state WHERE user_id = 1") == (
         first_open
+    )
+    # start over followed the 303 to the step's page; the preferences card ticks the done steps
+    page.goto(f"{base_url}/settings?tab=prefs")
+    expect(to_playwright(page, settings.guide_section)).to_contain_text(
+        f"{len(done)} of {len(ALL_STEPS)} steps done"
     )
 
 
