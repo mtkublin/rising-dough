@@ -3889,12 +3889,6 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
     );
   }
 
-  /* with a dialog open the pill takes the sheet's place above the tab bar, not the header's corner (#357) */
-  [data-guide-dialog="open"] .rd-guide-pill--fixed {
-    inset-block: auto calc(var(--size-tabbar) + var(--space-2));
-    inset-inline-end: var(--space-2);
-  }
-
   #guide-prefs .rd-setting-line form:last-child { margin-inline-start: auto; } /* resume at N wraps right-aligned (board) */
 
   .rd-guide-card[popover] { inset-inline-start: var(--space-2); }
