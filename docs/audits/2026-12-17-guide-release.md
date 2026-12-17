@@ -31,3 +31,22 @@ Dialog padding reserve below 90rem; hero pinned inline span 17 to 20 px; overlay
 Screenshots (scratchpad `a357/shots/`, viewed: step account, toast over sheet, pill dialog, focus ring, prefs guide paused 375): `<name>__<theme>-<width>.png`.
 
 ## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/guide,docs/design/guide/,docs/design/specs/guide.md
+CHECK-UI: PASS (colours, lengths, tokens; HINTs new-component/new-template/new-property are the guide's own handoff components and tokens, docs/design/guide + specs/guide.md, ADR-0192: not an undesigned change)
+ROUTES: /ledger[guide step 7 card, guide save 500, new-entry dialog open + pill, dialog save 500], /accounts[step 2 card + fed line, toast over phone sheet], /settings?tab=prefs[guide paused section], /today[paused notice], /ledger[page tour, line focus ring, Tab order], /ledger?view=upcoming[paid-by dialog, ArrowDown], /ledger[new-entry chip checked, happened/planned tab swap], /plan?tab=budget x 1440/1024/375 x light/dark
+Reviewed at 3acbe90b on scratch DBs (handoff seed guide-entry / guide-paused / guide-account, demo copy), frozen clock 2026-10-31. Screenshots: scratchpad `uir/shots/<case>__<width>-<theme>.png`; all viewed for 375 light/dark plus 1440 samples.
+Diagnostics: horizontalScroll false, overflowingElements 0, duplicateIds 0, requestFailures 0 on every row; consoleErrors 0 except the 500s this review forced.
+Checks:
+- c1351803 tick: checked chip renders `content: "✓" / ""`, ink fill, same as before (newentry-chip__1440-dark.png, all 6 rows).
+- 28d971c0: toast at 375 sits above the sheet (toast 386-418, sheet top 466; accounts-toast__375-dark.png); `start over` text left 130/74/54 vs chapter rows 129/73/53; `resume at step 7` wraps right-aligned at 375 (right 322 = rows right 322); tour line focus ring radius 28px (--radius-lg), 2px solid --ring (rust light, lime dark), follows the round corners (tour-focusline__375-dark.png); notice labels `stop` / `resume` render from copy constants (today-paused__375-light.png).
+- 7afb3833 paid-by: radiogroup on the wrapper div, 28 radios, ArrowDown moves focus and checked to the next candidate, visuals unchanged (paidby__375-light.png).
+- 65ffc46e pill: dialog open at 1024 and 375 the pill shows in the header corner (224,24-351,68 at 375; dialog sheet top 78), legible under the backdrop in light and dark (entry-dialog__375-light.png, entry-dialog__375-dark.png; baseline tests/visual/__snapshots__/guide-pill-dialog.375.dark.png viewed, matches); hidden at 1440 where the card slides left. It is inert under the modal backdrop (elementFromPoint = the dialog), as any page element while a modal is open.
+- 21a0cb5f htmx defer: no inline script or non-deferred script uses htmx (only theme.js runs before it); htmx.ajax dialogs, guide card posts, paid-by, the happened/planned tab swap and navigation all work with 0 console errors; no visible flash in captures.
+- Step 3b leftover: guide `skip` POST forced to 500 shows the error alert "Something went wrong on our side. Try again." and the card stays on 7/12 (entry-fail500__375-light.png, entry-fail500__1440-light.png); new-entry save forced to 500 with the guide running un-hides the card line "Not saved yet, so the step stays open..." (entry-dialog-fail500__375-light.png). No silent failure.
+FINDINGS:
+  - none (the visual-auditor's pill-hidden-at-375 finding is fixed at 65ffc46e, verified above)
+SUGGESTIONS:
+  - Pill under a modal is display-only (role=status, inert under the backdrop); spec row "Pill ... restores the card" reads as tappable. Worth one line in the spec or #748 that it is a status chip while a dialog is open.
+  - /ledger page tour at 375: ring pin "1" sits over the end of the `actual 61` chip label (tour-focusline__375-dark.png); pre-existing pin placement, candidate for #748.
+  - Phone toast with the sheet up lands mid-screen (top 386); fine per the round-2 call, but two stacked toasts there cover list rows; no action needed now.
+VERDICT: PASS
