@@ -57,6 +57,7 @@
 .rd-chip-option[aria-pressed="true"]::before,
 .rd-chip-option:has(input:checked)::before {
   content: "✓";
+  content: "✓" / ""; /* empty alt text: the tick stays out of the radio's accessible name (#357) */
 }
 
 .rd-chip-option input {

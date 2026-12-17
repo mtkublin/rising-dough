@@ -20,6 +20,7 @@ def test_event_values_are_the_wire_names_templates_listen_for() -> None:
         "BUDGET_STALE": "budget-stale",
         "DIALOG_CLOSE": "dialog-close",
         "FORECAST_STALE": "forecast-stale",
+        "GUIDE_CHANGED": "guide-changed",
         "LEDGER_STALE": "ledger-stale",
         "TODAY_STALE": "today-stale",
         "SETTINGS_CATEGORIES_STALE": "settings-categories-stale",

@@ -43,7 +43,7 @@ Locators come from `tests/ui_map/locator.py` (no CSS classes). New assertions us
 
 ## Visual baselines
 
-- Since ADR-0154 (done in T-UR65) the regression reference is the accepted app UI, not the handoff: `tests/visual/__snapshots__/<case>.<width>.<theme>.png`, 30 cases (`tests/visual/snapshot_routes.py`) x 1440/1024/375 x light/dark.
+- Since ADR-0154 (done in T-UR65) the regression reference is the accepted app UI, not the handoff: `tests/visual/__snapshots__/<case>.<width>.<theme>.png`, 53 cases (`tests/visual/snapshot_routes.py`) x 1440/1024/375 x light/dark.
 - Data: the handoff base seed (`tests/visual/handoff_seed.py`) on the frozen-clock server (`tests/visual/frozen_server.py`, 2026-10-31).
 - Baselines are made only by `visual.yml` `workflow_dispatch` with `update_baselines=true` on a work branch (an agent or the orchestrator may dispatch it, [ADR-0179](../adr/0179-fewer-operator-stops-handoffs-baselines-releases.md) §3), in the pinned container, Linux only (ADR-0027). The run uploads the `visual-baselines` artifact and never commits; an agent downloads it and commits the PNGs in a normal PR. No local-host baselines. `just visual` compares in docker; `just visual-update` regenerates.
 - The per-PR `visual` job compares each case (tolerance `MAX_DIFF_PIXEL_RATIO = 0.001` in `tests/visual/test_snapshots.py`); `visual-gate` is the required check. Run locally with `-m visual` (default addopts deselect it).

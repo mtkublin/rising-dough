@@ -15,11 +15,12 @@
       <section class="rd-card rd-card--outline" aria-labelledby="appearance-title">
         <h2 data-snapshot-keep class="rd-card__title" id="appearance-title">Appearance</h2>
         <div class="rd-card__body">
-          <div class="rd-setting-line">
+          <div class="rd-setting-line" data-guide-pin="1">
             <span class="rd-field__label" id="theme-label">theme</span>
             <div class="rd-segmented"
                  role="group"
                  aria-labelledby="theme-label"
+                 data-guide-target="theme"
                  data-js="theme-switch">
               <button type="button"
                       class="rd-segmented__option"
@@ -43,10 +44,14 @@
           {% include "fragments/forms/starter-form.html" %}
         </section>
       {% endif %}
+      {% if guide %}
+        {% include "fragments/guide/preferences-section.html" %}
+      {% endif %}
       <section class="rd-card rd-card--outline" aria-labelledby="workspace-title">
         <h2 data-snapshot-keep class="rd-card__title" id="workspace-title">Workspace</h2>
         <div class="rd-card__body">
-          <dl class="rd-kv">
+          <dl class="rd-kv"
+              {% if starter %}data-guide-pin="{{ starter.workspace_slot }}"{% endif %}>
             <div class="rd-kv__row">
               <dt class="rd-caption">BASE CURRENCY</dt>
               <dd>

@@ -220,9 +220,11 @@
   --ring: var(--color-now-edge);            /* 3:1 on white, panel and the apricot hero */
   --gap-c: var(--color-ground); /* surface under a ringed control; the tab bar sets its own */
   --guide-card-w: 380px;
+  --guide-card-reserve: var(--guide-card-w); /* guide.js sets the measured card height on body */
   --guide-dim: 0.7;
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
+  --guide-fade: 160ms;  /* the spotlight dim fades in and out (MOTION-SPEC) */
   --ring-offset: 4px;           /* outline ring: gap to the control */
   --ring-gap: 3px;              /* filled ring: gap drawn in --gap-c */
   --offset-pin: -12px;

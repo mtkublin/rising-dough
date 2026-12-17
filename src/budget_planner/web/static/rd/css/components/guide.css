@@ -22,9 +22,28 @@
   color: var(--color-ink);
 }
 
+/* A card fixed over the page never hides the last rows: the page ends one card height higher.
+   guide.js sets --guide-card-reserve on body to the measured height; the card width is the fallback
+   until it has measured. On the phone the sheet also sits above the tab bar. */
+body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
+  margin-block-end: calc(var(--guide-card-reserve) + var(--space-6));
+}
+
 .rd-guide-card--left {
   inset-inline: var(--space-6) auto;
 }
+
+/* An overlay tour card rides in the top layer (popover) above the dialog it explains: a clean
+   fixed box in the corner, never collapsed into the pill (#599). */
+.rd-guide-card[popover] {
+  margin: 0;
+  inset-block-start: auto;
+  inset-inline-start: auto;
+  overflow: visible;
+}
+
+/* the "tour" entry inside an overlay: right-aligned before the close button */
+[data-guide-overlay-tour] { margin-inline-start: auto; }
 
 .rd-guide-card--wide { --guide-card-w: var(--size-dialog-sm); }
 
@@ -49,6 +68,20 @@
   text-transform: uppercase;
 }
 
+/* the fed line: the starter's jar (real state) and the milestone it was fed by */
+.rd-guide-fed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-data);
+}
+
+.rd-guide-fed b {
+  color: var(--color-now);
+  font-weight: var(--font-weight-regular);
+}
+
 .rd-guide-card__title {
   font-family: var(--font-display);
   font-size: var(--font-size-title-sm);
@@ -65,6 +98,9 @@
   line-height: var(--line-height-body);
 }
 
+/* a cancelled dialog: its line takes the body's place, as body text (board guide-state-dialog-closed) */
+.rd-guide-card__body:has([data-guide-cancelled]:not([hidden])) > :not([data-guide-cancelled]) { display: none; }
+
 .rd-guide-card__actions {
   display: flex;
   flex-wrap: wrap;
@@ -73,8 +109,17 @@
   gap: var(--space-2);
 }
 
+.rd-guide-card__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
 .rd-guide-card__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: auto;
@@ -208,12 +253,38 @@
 
 .rd-guide-notice-slot { margin-block-end: var(--space-4); }
 
-/* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ── */
+/* first child of the Today panel: spans the grid, the panel's own spacing follows */
+.rd-today > .rd-guide-notice-slot {
+  grid-column: 1 / -1;
+  margin-block-end: 0;
+}
+
+/* ── spotlight (tour steps): ground colour at --guide-dim over the page, the hole outlined ──
+   guide-spotlight.js draws one rect per slot (data-guide-pin) in viewport coordinates, so the overlay is fixed. */
 .rd-guide-spotlight {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: var(--z-sticky);
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+}
+
+/* a specimen inside a figure (/dev/components) is drawn in the flow of its box */
+.rd-guide-spotlight-box {
+  position: relative;
+  width: 100%;
+  max-width: var(--size-dialog-sm);
+  aspect-ratio: 5 / 2;
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  overflow: hidden;
+}
+
+.rd-guide-spotlight--static {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
 }
 
 .rd-guide-spotlight__dim {
@@ -237,11 +308,37 @@
   opacity: var(--guide-veil);
 }
 
+/* a click outside the slots and the card clears the fade for the step; the pins stay */
+.rd-guide-spotlight[data-state="off"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* a card line and the pin it names are lit together (hover or focus on either) */
+.rd-guide-pins__on .rd-guide-pin,
+.rd-guide-pin--on {
+  box-shadow:
+    0 0 0 var(--border-width-focus) var(--color-ground),
+    0 0 0 calc(2 * var(--border-width-focus)) var(--ring);
+}
+
+.rd-guide-pins li[tabindex]:focus-visible {
+  border-radius: var(--radius-lg); /* the ring follows the card's round corners (#357) */
+  outline: var(--border-width-focus) solid var(--ring);
+  outline-offset: var(--ring-offset);
+}
+
 /* ── motion (MOTION-SPEC.md) ── */
 @media (prefers-reduced-motion: no-preference) {
   .rd-guide-card { animation: rd-guide-card-in var(--duration-base) var(--ease-out); }
   .rd-guide-notice { animation: rd-guide-fade-in var(--duration-base) var(--ease-out); }
-  .rd-guide-spotlight { animation: rd-guide-fade-in var(--duration-fast) var(--ease-out); }
+
+  .rd-guide-spotlight {
+    animation: rd-guide-fade-in var(--guide-fade) var(--ease-out);
+    transition:
+      opacity var(--guide-fade) var(--ease-out),
+      visibility var(--guide-fade) var(--ease-out);
+  }
 }
 
 @keyframes rd-guide-card-in {
@@ -255,15 +352,22 @@
   from { opacity: 0; }
 }
 
-/* A dialog open: the card moves left from 1200 px; below that the pill takes its place. */
+/* A dialog open: the page-guide step card moves left from 1200 px, below that the pill takes its place. The overlay
+   tour card (the popover in the dialog's top layer) moves left only from 1440 px, where it clears the dialog (#599). */
 @media (width >= 75rem) {
-  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) {
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static, [popover]) {
+    inset-inline: var(--space-6) auto;
+  }
+}
+
+@media (width >= 90rem) {
+  [data-guide-dialog="open"] .rd-guide-card[popover] {
     inset-inline: var(--space-6) auto;
   }
 }
 
 @media (width < 75rem) {
-  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) { display: none; }
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static, [popover]) { display: none; }
 
   [data-guide-dialog="open"] .rd-guide-pill--fixed {
     display: inline-flex;
@@ -271,8 +375,17 @@
   }
 }
 
+.rd-guide-card[popover] ~ .rd-guide-pill--fixed { display: none; }
+
 /* Phone: the card is a bottom sheet above the tab bar. */
 @media (width < 48rem) {
+  body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
+    /* .rd-app already pads the page end by the tab bar and space-6: only the rest of the sheet adds */
+    margin-block-end: calc(
+      var(--guide-card-reserve) + var(--size-tabbar) + var(--space-2) - var(--size-tabbar) - var(--space-6)
+    );
+  }
+
   .rd-guide-card {
     inset-inline: var(--space-2);
     inset-block-end: calc(var(--size-tabbar) + var(--space-2));
@@ -284,6 +397,17 @@
   }
 
   .rd-guide-card--static { inset: auto; }
+
+  /* a toast sits above the sheet, never over its `skip` (#357: the sheet's height is the measured reserve) */
+  body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-toast-root {
+    inset-block-end: calc(
+      var(--size-tabbar) + var(--space-2) + var(--guide-card-reserve) + var(--space-2) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  #guide-prefs .rd-setting-line form:last-child { margin-inline-start: auto; } /* resume at N wraps right-aligned (board) */
+
+  .rd-guide-card[popover] { inset-inline-start: var(--space-2); }
 
   .rd-guide-card__title {
     font-size: var(--font-size-brand-sm);
@@ -309,4 +433,129 @@
   }
 
   .rd-guide-pinned > .rd-guide-pin { inset-inline-end: var(--offset-pin-sm); }
+}
+
+/* the step's dialog line takes the body's place while its dialog is open */
+[data-guide-dialog-line] { display: none; }
+
+[data-guide-dialog="open"] [data-guide-dialog-line] { display: block; }
+
+[data-guide-dialog="open"] [data-guide-idle] { display: none; }
+
+/* the ringed control, like a slot, stops above the fixed card when scrolled back into view (guide.js, dialog closed) */
+.rd-guide-target {
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+}
+
+@media (width <= 48rem) {
+  .rd-guide-target {
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+}
+
+/* a slot's number is a pseudo-element, out of flow, shown only on the slots the card's lines name (guide-spotlight.js marks them data-guide-pin-on) */
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
+  position: relative;
+
+  /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) and, at the top
+     of its scroller (a dialog, the starter drawer), keeps its badge and spotlight hole in view */
+
+  /* physical scroll-margin-top/-bottom, not the logical scroll-margin-block(-end): WebKit drops a logical scroll-margin holding var() (#599) */
+  scroll-margin-top: calc(var(--space-6) + var(--space-3));
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+}
+
+/* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
+   so its content ends one card reserve lower (the same reserve a slot stops above; #599) */
+@media (width < 90rem) {
+  dialog[open]:has([data-guide-card] .rd-guide-pins) {
+    padding-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  }
+}
+
+@media (width <= 48rem) {
+  dialog[open]:has([data-guide-card] .rd-guide-pins) {
+    padding-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+}
+
+/* a heading slot hugs its text, so its number sits right after it and the spotlight cuts the text, not the row */
+body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+/* an inline slot (the tag span) hugs its tags on one line, so its spotlight hole never spills onto the next line */
+body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__title, .rd-report__status) {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
+  content: attr(data-guide-pin);
+  position: absolute;
+  inset-block-start: var(--offset-pin);
+  inset-inline-end: var(--offset-pin);
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
+  color: var(--color-ground);
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's corner there */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
+body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline-end: calc(-1 * var(--space-6));
+}
+
+@media (width <= 48rem) {
+  body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
+  body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
+
+  body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+}
+
+/* ── Settings > preferences: one chapter per row (board settings-preferences-guide) ── */
+.rd-guide-chapter {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-row);
+  border-block-start: var(--border-width) solid var(--color-rule);
+  font-size: var(--font-size-body);
+}
+
+.rd-guide-chapter__mark { color: var(--color-ink-muted); }
+.rd-guide-chapter--done .rd-guide-chapter__mark { color: var(--color-now); }
+.rd-guide-chapter__count { color: var(--color-ink-muted); }
+.rd-guide-chapter__where { color: var(--color-ink-muted); font-size: var(--font-size-caption); }
+
+/* `start over` aligns its label with the chapter rows' left edge: the quiet button's padding is pulled back */
+#guide-prefs .rd-setting-line form:first-child .rd-btn--quiet {
+  margin-inline-start: calc(-1 * var(--space-3-5));
+}
+
+@media (width < 48rem) {
+  .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }
+  .rd-guide-chapter__count { display: none; }
 }

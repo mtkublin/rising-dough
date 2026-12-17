@@ -873,6 +873,8 @@ After an upgrade, each signed-in user sees a one-line banner under the header sa
 
 > Plan: `plan:guide` ([#225](https://github.com/mtkublin/rising-dough/issues/225)), milestone 3.9.0. [ADR-0192: guide state, step completion and the overlay client](adr/0192-guide-state-completion-and-overlay.md). Design: spec `docs/design/specs/guide-tours.md`, package `docs/design/guide/`. Decisions UG1 to UG8 are the operator's, recorded in #225.
 
+**Status: built (guide release, v3.9.0)**
+
 The guide walks a user through setting up the app with their own money in 12 steps, about ten minutes, on the real pages. A card in the corner says what to do, a ring marks the control to press, and numbered pins explain the page. Nothing is simulated and nothing entered is ever undone. Every page also has a tour of its own.
 
 ### Scope

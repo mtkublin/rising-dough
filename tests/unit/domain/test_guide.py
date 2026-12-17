@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from budget_planner.domain import guide
@@ -59,10 +61,16 @@ def test_routes_and_rings() -> None:
     ]
     rings = {s.key: s.ring for s in guide.STEPS if s.ring}
     assert rings == {
+        "account": "new-account",
+        "categories": "new-category",
+        "make_it_yours": "theme",
         "salary": "new-entry",
+        "budget": "budget",
         "entry": "new-entry",
         "planned": "new-entry",
         "recurring": "new-rule",
+        "ripple": "tab:forecast",
+        "goal": "new-goal",
     }
 
 
@@ -221,20 +229,40 @@ def test_steps_stay_in_catalogue_order() -> None:
     assert state.steps == (("account", "done"), ("today", "done"))
 
 
+_CHANGED = (("goal", 2), ("budget", 2), ("today", 3))
+
+
+def _due(state: GuideState, version: int, *, started: bool = True) -> bool:
+    return guide.reoffer_due(state, version, _CHANGED, started=started)
+
+
 def test_reoffer_due_for_finished_older_version() -> None:
     state = GuideState(status="finished", version=1)
-    assert guide.reoffer_due(state, 2) is True
-    assert guide.reoffer_due(state, 1) is False
+    assert _due(state, 2) is True
+    assert _due(state, 1) is False
     dismissed = GuideState(status="finished", version=1, reoffer_dismissed_version=2)
-    assert guide.reoffer_due(dismissed, 2) is False
-    assert guide.reoffer_due(dismissed, 3) is True
+    assert _due(dismissed, 2) is False
+    assert _due(dismissed, 3) is True
 
 
-@pytest.mark.parametrize(
-    "status", ["in_progress", "paused", "dismissed", "not_started", "chapter_done"]
-)
-def test_reoffer_not_due_unless_finished(status: guide.GuideStatus) -> None:
-    assert guide.reoffer_due(GuideState(status=status, version=1), 2) is False
+def test_reoffer_due_for_a_stopped_run_only_when_it_was_started() -> None:
+    stopped = GuideState(status="dismissed", version=1)
+    assert _due(stopped, 2) is True
+    assert _due(stopped, 2, started=False) is False
+
+
+def test_changed_steps_and_no_reoffer_without_changed_steps() -> None:
+    assert guide.changed_steps(1, 2, _CHANGED) == ("budget", "goal")
+    assert guide.changed_steps(2, 3, _CHANGED) == ("today",)
+    assert guide.changed_steps(1, 2, ()) == ()
+    state = GuideState(status="finished", version=1)
+    assert guide.reoffer_due(state, 2, (), started=True) is False
+    assert guide.reoffer_due(state, 2, (("today", 3),), started=True) is False
+
+
+@pytest.mark.parametrize("status", ["in_progress", "paused", "not_started", "chapter_done"])
+def test_reoffer_not_due_unless_finished_or_stopped(status: guide.GuideStatus) -> None:
+    assert _due(GuideState(status=status, version=1), 2) is False
 
 
 def _facts(**kw: int | bool) -> guide.GuideFacts:
@@ -296,3 +324,24 @@ def test_no_data_trace_steps_are_never_derived() -> None:
 def test_is_done_rejects_unknown_step() -> None:
     with pytest.raises(ValueError, match="unknown guide step"):
         guide.is_done("nope", _facts())
+
+
+def test_payday_window_runs_payday_to_payday_around_today() -> None:
+    window = guide.payday_window(date(2026, 11, 20), 7)
+    assert (window.day, window.start, window.end, window.days_left) == (
+        7,
+        date(2026, 11, 7),
+        date(2026, 12, 7),
+        17,
+    )
+
+
+def test_payday_window_before_payday_opens_last_month_and_clamps_short_months() -> None:
+    before = guide.payday_window(date(2026, 11, 3), 7)
+    assert (before.start, before.end, before.days_left) == (
+        date(2026, 10, 7),
+        date(2026, 11, 7),
+        4,
+    )
+    short = guide.payday_window(date(2026, 2, 10), 31)
+    assert (short.start, short.end) == (date(2026, 1, 31), date(2026, 2, 28))

@@ -14,6 +14,12 @@
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
   <div class="rd-gdialog__head">
     <span class="rd-gdialog__title">your starter</span>
+    <a class="rd-btn rd-btn--sm rd-btn--on-bake"
+       href="/guide/tour?overlay=starter-drawer"
+       hx-get="/guide/tour?overlay=starter-drawer"
+       hx-target="#guide-root"
+       hx-swap="innerHTML"
+       data-guide-overlay-tour>tour</a>
     <button type="button"
             class="rd-btn rd-btn--icon rd-btn--on-bake"
             aria-label="Close"
@@ -27,11 +33,13 @@
            aria-label="{{ page.name }} the starter, {{ page.state }}">
         {% include "fragments/starter/art-" ~ page.state ~ ".html" %}
       </div>
-      <h2 class="rd-title rd-title--lg" id="starter-drawer-name">{{ page.name }}</h2>
+      <h2 class="rd-title rd-title--lg"
+          id="starter-drawer-name"
+          data-guide-pin="1">{{ page.name }}</h2>
       <span class="rd-body">{{ page.label }} · {{ page.line }}</span>
     </div>
     <div class="rd-stack">
-      <span class="rd-caption">RECENT FEEDS</span>
+      <span class="rd-caption" data-guide-pin="2">RECENT FEEDS</span>
       {% if page.feeds %}
         <ul class="rd-feeds" aria-label="Recent feeds">
           {% for feed in page.feeds %}
@@ -52,12 +60,12 @@
         </p>
       {% endif %}
     </div>
-    {% for caption, lines, label in (
-      (page.setup_caption, page.setup, "Getting set up"),
-      (page.achievements_caption, page.achievements, "Milestones")
+    {% for caption, lines, label, pin in (
+      (page.setup_caption, page.setup, "Getting set up", 3),
+      (page.achievements_caption, page.achievements, "Milestones", 4)
     ) %}
       <div class="rd-stack">
-        <span class="rd-caption">{{ caption }}</span>
+        <span class="rd-caption" data-guide-pin="{{ pin }}">{{ caption }}</span>
         <ul class="rd-milestones" aria-label="{{ label }}">
           {% for line in lines %}
             <li class="rd-milestone{% if not line.done %} rd-milestone--todo{% endif %}">

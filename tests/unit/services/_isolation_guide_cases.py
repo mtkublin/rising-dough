@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import UTC, datetime
+from unittest.mock import patch
 
 from budget_planner.domain import guide as guide_domain
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.repositories import goals as goals_repo, guide as guide_repo
-from budget_planner.services import guide, guide_facts
+from budget_planner.services import guide, guide_facts, preferences as preferences_svc
 from tests.unit.services._isolation_registry import covers
-from tests.unit.services.conftest import OTHER_ID, OWNER_ID, World
+from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
 _NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 # the two-user world gives each user an account, own categories, an income and an expense rule,
@@ -151,6 +152,15 @@ def _case_record_task(conn: sqlite3.Connection, world: World) -> None:
     assert guide_repo.get_step(conn, OTHER_ID, "ripple") is None
 
 
+@covers("guide.recorded_tasks")
+def _case_recorded_tasks(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.record_task(conn, OWNER_ID, "make_it_yours", "theme")
+    assert guide.recorded_tasks(conn, OWNER_ID, "make_it_yours") == ("theme",)
+    assert guide.recorded_tasks(conn, OTHER_ID, "make_it_yours") == ()
+
+
 @covers("guide.refresh")
 def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
     del world
@@ -165,6 +175,29 @@ def _case_refresh(conn: sqlite3.Connection, world: World) -> None:
     _other_untouched(conn)
 
 
+@covers("guide.start_over")
+def _case_start_over(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    state = guide.start_over(conn, OWNER_ID, _NOW)
+    # only the owner's data-true rules stay done; the tour-less steps reset
+    assert state.steps == tuple((k, "done") for k in _DERIVED)
+    _other_untouched(conn)
+
+
+@covers("guide.progress")
+def _case_progress(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    goals_repo.insert_goal(
+        conn,
+        OTHER_ID,
+        NewGoal(kind=GoalKind.NET_WORTH, name="theirs", target_amount=1000, currency="PLN"),
+    )
+    mine, theirs = guide.progress(conn, OWNER_ID), guide.progress(conn, OTHER_ID)
+    assert (mine.done, theirs.done, mine.total) == (len(_DERIVED), len(_DERIVED) + 1, 12)
+    assert theirs.chapters[4].done == mine.chapters[4].done + 1
+
+
 @covers("guide_facts.build")
 def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
     del world
@@ -176,3 +209,138 @@ def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
     mine, theirs = guide_facts.build(conn, OWNER_ID), guide_facts.build(conn, OTHER_ID)
     assert (mine.goals, theirs.goals) == (0, 1)
     assert (mine.accounts, mine.actual_entries, mine.planned_entries) == (1, 1, 1)
+
+
+@covers("guide.running_step_done")
+def _case_running_step_done(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.next_step(conn, OWNER_ID, _NOW)  # the owner is on `account`, true from their own data
+    assert guide.running_step_done(conn, OWNER_ID) == "account"
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert guide.running_step_done(conn, OWNER_ID) is None  # no card, no hold-back
+    _other_untouched(conn)
+
+
+@covers("guide.mark_tour_seen")
+def _case_mark_tour_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.mark_tour_seen(conn, OWNER_ID, "paid-by")
+    guide.mark_tour_seen(conn, OWNER_ID, "paid-by")  # a repeat changes nothing
+    rows = conn.execute("SELECT user_id, tour_id FROM guide_tours_seen").fetchall()
+    assert [tuple(r) for r in rows] == [(OWNER_ID, "paid-by")]
+    assert guide_repo.get_tour_seen(conn, OTHER_ID, "paid-by") is None
+
+
+@covers("guide.tour_seen")
+def _case_tour_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.mark_tour_seen(conn, OTHER_ID, "feedback")
+    assert guide.tour_seen(conn, OTHER_ID, "feedback") is True
+    assert guide.tour_seen(conn, OWNER_ID, "feedback") is False
+
+
+@covers("guide_facts.anchor_period")
+def _case_anchor_period(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = guide_facts.anchor_period(conn, OWNER_ID, WORLD_TODAY)
+    assert mine is not None
+    assert mine.start <= WORLD_TODAY < mine.end
+    preferences_svc.set_income_anchor_category_id(conn, OTHER_ID, None)  # theirs changes, not mine
+    assert guide_facts.anchor_period(conn, OWNER_ID, WORLD_TODAY) == mine
+    theirs = guide_facts.anchor_period(conn, OTHER_ID, WORLD_TODAY)
+    assert theirs is None or theirs.day != 0
+
+
+@covers("guide.running_step")
+def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    assert guide.running_step(conn, OWNER_ID) == "make_it_yours"
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert guide.running_step(conn, OWNER_ID) is None
+    assert guide.running_step(conn, OTHER_ID) == "make_it_yours"  # theirs keeps running
+
+
+@covers("guide.tour_opened")
+def _case_tour_opened(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.tour_opened(conn, OWNER_ID, _NOW, "ripple")  # the owner is not on that step
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
+    guide.tour_opened(conn, OTHER_ID, _NOW, "ripple")
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "ripple") == "todo"
+    _other_untouched(conn)
+
+
+@covers("guide.defer_welcome")
+def _case_defer_welcome(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    conn.execute("UPDATE guide_state SET welcome_seen_at = NULL")  # pre-seeded rows count as seen
+    _setup(conn)
+    guide.defer_welcome(conn, OWNER_ID, _NOW)
+    assert guide.is_deferred(conn, OWNER_ID) is True
+    assert guide.is_deferred(conn, OTHER_ID) is False
+    other = guide_repo.get_state(conn, OTHER_ID)
+    assert other is not None and other.welcome_seen_at is None
+
+
+@covers("guide.is_deferred")
+def _case_is_deferred(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.defer_welcome(conn, OTHER_ID, _NOW)
+    assert (guide.is_deferred(conn, OWNER_ID), guide.is_deferred(conn, OTHER_ID)) == (False, True)
+
+
+@covers("guide.welcome_unseen")
+def _case_welcome_unseen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    conn.execute("UPDATE guide_state SET welcome_seen_at = NULL WHERE user_id = ?", (OTHER_ID,))
+    assert guide.welcome_unseen(conn, OWNER_ID) is False  # the pre-seeded row counts as seen
+    assert guide.welcome_unseen(conn, OTHER_ID) is True
+
+
+@covers("guide.dismiss_offer")
+def _case_dismiss_offer(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide.dismiss_offer(conn, OWNER_ID)
+    assert guide.state_for(conn, OWNER_ID).status == "dismissed"
+    assert guide.state_for(conn, OTHER_ID).status == "not_started"
+
+
+def _both_finished_on_v1(conn: sqlite3.Connection) -> None:
+    _setup(conn)
+    conn.execute(
+        "UPDATE guide_state SET status = 'finished', current_step = NULL, version = 1,"
+        " started_at = '2026-01-02T00:00:00Z'"
+    )
+
+
+@covers("guide.reoffer_steps")
+def _case_reoffer_steps(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _both_finished_on_v1(conn)
+    conn.execute(
+        "UPDATE guide_state SET reoffer_dismissed_version = 2 WHERE user_id = ?", (OTHER_ID,)
+    )
+    with (
+        patch.object(guide_domain, "GUIDE_VERSION", 2),
+        patch.object(guide_domain, "STEP_CHANGED_IN", (("goal", 2),)),
+    ):
+        assert guide.reoffer_steps(conn, OWNER_ID) == ("goal",)
+        assert guide.reoffer_steps(conn, OTHER_ID) == ()
+
+
+@covers("guide.start_changed")
+def _case_start_changed(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _both_finished_on_v1(conn)
+    changed = (("goal", 2),)
+    with (
+        patch.object(guide_domain, "GUIDE_VERSION", 2),
+        patch.object(guide_domain, "STEP_CHANGED_IN", changed),
+    ):
+        state = guide.start_changed(conn, OWNER_ID, _NOW)
+    assert (state.status, state.current_step, state.version) == ("in_progress", "goal", 2)
+    other = guide.state_for(conn, OTHER_ID)
+    assert (other.status, other.version) == ("finished", 1)

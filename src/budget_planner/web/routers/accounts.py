@@ -14,12 +14,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.domain.errors import ValidationError
 from budget_planner.domain.snapshots import NewAccountSnapshot
 from budget_planner.services import (
     accounts as accounts_service,
     balance as balance_service,
+    guide as guide_svc,
 )
 from budget_planner.web import accounts_data, form_responses
 from budget_planner.web.account_forms import (
@@ -109,6 +111,7 @@ def create_account(
             base_currency=settings.base_currency,
             today=today,
         )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # the first account may tick guide step 2
     response = saved_response(
         request,
         _ROW,

@@ -88,8 +88,13 @@
 .rd-panel--goals .rd-btn--primary,
 .rd-app--goals .rd-topbar .rd-btn--primary {
   border-color: var(--color-now-edge);
-  box-shadow: none;
   font-size: var(--font-size-heading);
+}
+
+/* not on a guide-ringed button: the filled ring is a box-shadow and this layer would win over it */
+.rd-panel--goals .rd-btn--primary:not(.rd-guide-ring--filled),
+.rd-app--goals .rd-topbar .rd-btn--primary:not(.rd-guide-ring--filled) {
+  box-shadow: none;
 }
 
 .rd-panel--goals .rd-btn--primary.rd-btn--lg {

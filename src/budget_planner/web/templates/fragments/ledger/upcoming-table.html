@@ -57,7 +57,8 @@
           </thead>
           {% for day in day_groups %}
             <tbody class="rd-ledger__day">
-              <tr class="rd-row rd-row--day{% if day.pinned %} rd-up-day--pinned{% endif %}{% if day.is_today %} rd-up-day--today{% endif %}">
+              <tr class="rd-row rd-row--day{% if day.pinned %} rd-up-day--pinned{% endif %}{% if day.is_today %} rd-up-day--today{% endif %}"
+                  {% if day.pinned %}data-guide-pin="2"{% endif %}>
                 <th scope="rowgroup" colspan="4" class="rd-row__day">{{ day.label }}</th>
                 <td class="rd-row__net">{{ day.net_text }}</td>
               </tr>

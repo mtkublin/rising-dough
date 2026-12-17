@@ -43,6 +43,7 @@ from budget_planner.domain.budgets import (
 from budget_planner.domain.categories import NewCategory, PatchCategory
 from budget_planner.domain.category_colors import PRESETS
 from budget_planner.domain.enums import Cadence, Direction, OverrideState
+from budget_planner.domain.guide import GUIDE_VERSION
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import (
     AmountFormula,
@@ -57,6 +58,7 @@ from budget_planner.repositories import (
     accounts as accounts_repo,
     budgets as budgets_repo,
     categories as categories_repo,
+    guide as guide_repo,
     planned as planned_repo,
     recurring as recurring_repo,
     sessions as sessions_repo,
@@ -191,6 +193,9 @@ class SeedData:
     goals_over_allocated: bool = False  # a spend leaves Savings below what goals hold
     starter_launched: str | None = None  # day the starter launched (state row); None = lazily
     starter_name: str | None = None  # the starter's stored name; None keeps the default
+    # Guide state (T-UG26): "" = base (never started, welcome seen); a step key = a run open on
+    # that step; "paused:<step>" = paused there; "welcome" = Meet Levi and the guide welcome due.
+    guide: str = ""
 
 
 # value-inventory 2.2 (balances in PLN as the handoff prints them; the two EUR-named
@@ -598,6 +603,26 @@ def _starter_named(d: SeedData) -> SeedData:
     return replace(d, starter_name="Rye")
 
 
+def _guide_account(d: SeedData) -> SeedData:
+    return replace(d, guide="account")
+
+
+def _guide_today(d: SeedData) -> SeedData:
+    return replace(d, guide="today")
+
+
+def _guide_entry(d: SeedData) -> SeedData:
+    return replace(d, guide="entry")
+
+
+def _guide_paused(d: SeedData) -> SeedData:
+    return replace(d, guide="paused:entry")
+
+
+def _guide_welcome(d: SeedData) -> SeedData:
+    return replace(d, guide="welcome")
+
+
 def _empty_ledger(d: SeedData) -> SeedData:
     return replace(d, transactions=())
 
@@ -743,6 +768,11 @@ _MODIFIERS: Final = (
         _starter_named,
         "Settings preferences: the starter carries a stored name (Rye) in its section",
     ),
+    ("guide-account", _guide_account, "Guide card on step 2 (account) with the fed line"),
+    ("guide-today", _guide_today, "Guide run on step 12 (today): the spotlight tour"),
+    ("guide-entry", _guide_entry, "Guide run on step 7 (entry): the pill while a dialog is open"),
+    ("guide-paused", _guide_paused, "Guide paused on step 7: Settings preferences resume row"),
+    ("guide-welcome", _guide_welcome, "Meet Levi due, then the guide welcome (new user)"),
     ("goals-empty", _goals_empty, "Plan goals --empty: no goals at all"),
     (
         "over-allocated",
@@ -807,6 +837,33 @@ class SeedResult:
     db_path: Path
     session_token: str
     invite_token: str | None
+
+
+def _write_guide(conn: sqlite3.Connection, user_id: int, state: str, now: dt.datetime) -> None:
+    """Put the user's guide row in the named state (the repository owns the write and its audit)."""
+    row = guide_repo.get_state(conn, user_id)
+    if row is None:
+        raise RuntimeError("the migration gives the seeded user a guide row")
+    if state == "welcome":
+        guide_repo.save_state(conn, user_id, replace(row, welcome_seen_at=None))
+        return
+    status, _, step = state.rpartition(":")
+    guide_repo.save_state(
+        conn,
+        user_id,
+        replace(
+            row,
+            status=status or "in_progress",
+            current_step=step,
+            scope="all",
+            version=GUIDE_VERSION,
+            started_at=now,
+        ),
+    )
+    if step == "account":  # the step's own done card carries the fed line (Levi's milestone)
+        guide_repo.save_step(
+            conn, user_id, step, status="done", done_at=now, reason=None, tasks_json=None
+        )
 
 
 def _at(day: str, hour: int = 9) -> dt.datetime:
@@ -1100,9 +1157,10 @@ def build_seed(db_path: Path, *, modifiers: Iterable[str] = ()) -> SeedResult:
             preferences_service.set_income_anchor_category_id(
                 conn, OWNER_ID, cat[data.income_anchor]
             )
-            preferences_service.acknowledge_welcome(
-                conn, OWNER_ID
-            )  # Today shows no Meet Levi dialog
+            if data.guide != "welcome":  # Today shows no Meet Levi dialog
+                preferences_service.acknowledge_welcome(conn, OWNER_ID)
+            if data.guide:
+                _write_guide(conn, OWNER_ID, data.guide, frozen_now)
             if data.starter_launched is not None:
                 launched = _at(data.starter_launched, 10)
                 starter_repo.upsert_state(

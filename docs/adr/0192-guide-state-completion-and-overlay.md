@@ -1,6 +1,6 @@
 # ADR-0192: Guide State, Step Completion Derived From User Data, and the On-Demand Overlay Client
 
-- **Status**: Proposed (draft; numbered at merge with `just adr-number`). The run marks it Accepted before the PR is ready, on the operator's pre-approval of 2026-12-11 ("Run accepts it"), if it matches the decisions in #225 and #321; a new alternative or a security-model change becomes an operator question instead.
+- **Status**: Accepted (operator pre-approval of 2026-12-11 in #225; built in 3.9.0).
 - **Date**: 2026-12-14
 - **Relates to**: [ADR-0123](0123-frontend-stays-server-rendered-no-spa-framework.md) (no SPA), [ADR-0113](0113-csp-compatible-frontend.md) (CSP), [ADR-0143](0143-htmx-event-and-error-flash-contract.md) (HX events), [ADR-0160](0160-numbered-sql-migrations-frozen-checksums-fk-off-no-drop.md) (migrations), [ADR-0130](0130-prevention-regime-and-full-architectural-compliance.md) (purity), [ADR-0156](0156-docs-structure-lean-generators-and-issue-harness.md) §7-§8, [ADR-0027](0027-frontend-toolchain-hardening.md) (budgets), [ADR-0190](0190-starter-badge-state-cache.md) (starter badge), [ADR-0191](0191-whats-new-release-notes.md) (what's new)
 - **Tasks**: #321 (T-UG02), plan `guide`, Feature #225

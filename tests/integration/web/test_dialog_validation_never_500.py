@@ -202,7 +202,12 @@ def test_override_empty_or_text_amount_is_a_422_and_the_default_is_kept(
             headers=HX,
         )
         assert r.status_code == 422
-        assert _html.error_lines(r.text) == {"field-amount-error": "▲ enter an amount of 0 or more"}
+        message = (
+            "use a full amount, like 1,200.00"
+            if amount == "abc"
+            else "enter an amount of 0 or more"
+        )
+        assert _html.error_lines(r.text) == {"field-amount-error": f"▲ {message}"}
 
     default = budgets_repo.get_default(db, USER_ID, ids["rent"])
     assert default is not None

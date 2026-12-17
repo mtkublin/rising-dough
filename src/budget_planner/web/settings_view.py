@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from types import MappingProxyType
 from typing import Final, Protocol
@@ -36,11 +36,11 @@ _PRESET_HEX: Final[Mapping[str, str]] = MappingProxyType(
     {preset.name: preset.cat for preset in category_colors.PRESETS}
 )
 _HEX_COLOUR: Final = re.compile(r"#[0-9a-fA-F]{6}")
-_GROUPS: Final[tuple[tuple[str, str, str], ...]] = (
-    ("expense", "Expense", "expense_categories"),
-    ("income", "Income", "income_categories"),
-    ("system", "System", "system_categories"),
-)
+_GROUPS: Final[tuple[tuple[str, str, str, int], ...]] = (
+    ("expense", "Expense", "expense_categories", 1),
+    ("income", "Income", "income_categories", 2),
+    ("system", "System", "system_categories", 3),
+)  # the last field is the guide tour's numbered line for the group (guide_copy._CATEGORY_PINS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +64,7 @@ class CategoryGroupView:
     caption: str
     count: int
     rows: tuple[CategoryRowView, ...]
+    guide_pin: int = 0  # the categories tour's line that names this group
 
 
 def category_row_view(category: Category) -> CategoryRowView:
@@ -86,7 +87,9 @@ def _members(context: Mapping[str, object], key: str) -> list[Category]:
 
 def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, ...]:
     """Expense, Income and System sections (empty ones omitted); archived rows are never listed."""
-    groups = tuple((key, title, _members(context, source)) for key, title, source in _GROUPS)
+    groups = tuple(
+        (key, title, _members(context, source), pin) for key, title, source, pin in _GROUPS
+    )
     return tuple(
         CategoryGroupView(
             key=key,
@@ -94,8 +97,9 @@ def category_groups(context: Mapping[str, object]) -> tuple[CategoryGroupView, .
             caption=f"{title} categories",
             count=len(members),
             rows=tuple(category_row_view(c) for c in members),
+            guide_pin=pin,
         )
-        for key, title, members in groups
+        for key, title, members, pin in groups
         if members
     )
 
@@ -209,11 +213,12 @@ class FxRateRow:
     pair: str
     as_of: date
     rate_text: str
+    tour_first: bool = False  # the first rate: slots 1 and 2 of the fx page tour (#352)
 
 
 def fx_rate_rows(rates: Sequence[FxRate]) -> tuple[FxRateRow, ...]:
     """Cached rates as stored (``EUR → PLN``, the rate exactly as cached)."""
-    return tuple(
+    rows = tuple(
         FxRateRow(
             pair=f"{r.from_ccy} → {r.to_ccy}",
             as_of=r.date,
@@ -221,6 +226,7 @@ def fx_rate_rows(rates: Sequence[FxRate]) -> tuple[FxRateRow, ...]:
         )
         for r in rates
     )
+    return (replace(rows[0], tour_first=True), *rows[1:]) if rows else rows
 
 
 STARTER_PREFS_PATH: Final = "/settings/preferences/starter"
@@ -239,6 +245,16 @@ class StarterPrefsView:
     name: str
     caption: str
     error: str | None
+
+    @property
+    def guide_slot(self) -> int:
+        """The Guide slot of the preferences tour: 3, or 2 while the Starter pin drops out."""
+        return 3 if self.shown else 2
+
+    @property
+    def workspace_slot(self) -> int:
+        """The Workspace slot of the preferences tour: 4, or 3 while the Starter pin drops out."""
+        return 4 if self.shown else 3
 
 
 def starter_prefs_view(
@@ -322,6 +338,8 @@ class UserRowView:
     menu_id: str
     menu_sub: str
     menu_items: tuple[Mapping[str, object], ...]
+    tour_first: bool = False  # the first row: slot 3 (role) of the users page tour (#352)
+    tour_menu: bool = False  # the first row with a menu: slot 4 of the users page tour (#352)
 
 
 def _user_menu(user_id: int) -> tuple[Mapping[str, object], ...]:
@@ -363,7 +381,13 @@ def user_row_view(user: UserListing, *, me_id: int, tz: str) -> UserRowView:
 
 def user_rows(users: Sequence[UserListing], *, me_id: int, tz: str) -> tuple[UserRowView, ...]:
     """Roster rows in service order."""
-    return tuple(user_row_view(u, me_id=me_id, tz=tz) for u in users)
+    rows = tuple(user_row_view(u, me_id=me_id, tz=tz) for u in users)
+    if rows:
+        rows = (replace(rows[0], tour_first=True), *rows[1:])
+    for i, row in enumerate(rows):
+        if not row.is_me:
+            return (*rows[:i], replace(row, tour_menu=True), *rows[i + 1 :])
+    return rows
 
 
 INVITES_PATH: Final = "/settings/users/invites"

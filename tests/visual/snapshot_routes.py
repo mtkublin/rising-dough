@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from playwright.sync_api import Page
+
 from tests.visual.feedback_states import (
     attach_ticked_dialog,
     help_menu_open,
@@ -125,7 +127,58 @@ STARTER: Final = (
         modifiers=("starter-named",),
     ),
 )
-CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK, *GOALS, *STARTER)}
+_GUIDE_TIMEOUT_MS: Final = 15000
+
+
+def _say_hi(page: Page) -> None:
+    """Meet Levi answered with ``[ say hi ]``: the guide welcome follows it (T-UG15).
+
+    The case's server lives for the whole module and the answer is stored, so from the second
+    shot on Today opens the guide welcome directly: click only when Meet Levi is up.
+    """
+    page.wait_for_selector(
+        "#starter-welcome[open], #guide-welcome[open]", timeout=_GUIDE_TIMEOUT_MS
+    )
+    if page.query_selector("#starter-welcome[open]") is not None:
+        page.click("#starter-welcome button:has-text('say hi')")
+    page.wait_for_selector("#guide-welcome[open]", timeout=_GUIDE_TIMEOUT_MS)
+    page.mouse.move(0, 0)
+
+
+def _tour_this_page(page: Page) -> None:
+    """Header ``?`` then "tour this page": the page tour card (menu from 768 px, a sheet below)."""
+    page.click("button[data-js='help-menu']")
+    page.click("[data-guide-tour]:visible")
+    page.wait_for_selector(".rd-guide-card", timeout=_GUIDE_TIMEOUT_MS)
+    page.mouse.move(0, 0)
+
+
+def _dialog_with_card(page: Page) -> None:
+    """The new-entry dialog open over the running guide: the card moves aside or becomes a pill."""
+    page.evaluate(
+        "url => window.htmx.ajax('GET', url, {target: '#modal-root', swap: 'innerHTML'})",
+        OVERLAY_DIALOGS["pages/overlays/new-entry--happened.html"],
+    )
+    page.wait_for_selector("body[data-guide-dialog='open']", timeout=_GUIDE_TIMEOUT_MS)
+    page.mouse.move(0, 0)
+
+
+# Seed modifiers `guide-*` (handoff_seed): the guide row of the owner in a named state.
+GUIDE: Final = (
+    SnapshotCase("guide-card-fed", "/accounts", modifiers=("guide-account",)),
+    SnapshotCase("guide-spotlight", "/today", modifiers=("guide-today",)),
+    SnapshotCase(
+        "guide-pill-dialog", "/ledger", modifiers=("guide-entry",), recipe=_dialog_with_card
+    ),
+    SnapshotCase("guide-welcome", "/today", modifiers=("guide-welcome",), recipe=_say_hi),
+    SnapshotCase(
+        "guide-preferences",
+        PAGE_ROUTES["pages/settings/preferences.html"],
+        modifiers=("guide-paused",),
+    ),
+    SnapshotCase("guide-tour-security", "/settings/security", recipe=_tour_this_page),
+)
+CASES: Final = {case.name: case for case in (*PAGES, *DIALOGS, *FEEDBACK, *GOALS, *STARTER, *GUIDE)}
 THEME_NAMES: Final = THEMES
 VIEWPORT_NAMES: Final = tuple(VIEWPORTS)
 CASE_VIEWPORTS: Final = tuple(

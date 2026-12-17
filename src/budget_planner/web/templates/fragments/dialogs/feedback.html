@@ -10,6 +10,12 @@
   <header class="rd-dialog__band rd-dialog__band--slim">
     <div class="rd-dialog__band-head">
       <h2 class="rd-dialog__title" id="fb-h">send feedback</h2>
+      <a class="rd-btn rd-btn--sm rd-btn--on-bake"
+         href="/guide/tour?overlay=feedback"
+         hx-get="/guide/tour?overlay=feedback"
+         hx-target="#guide-root"
+         hx-swap="innerHTML"
+         data-guide-overlay-tour>tour</a>
       <button type="button"
               class="rd-dialog__close"
               aria-label="Close"
@@ -32,7 +38,7 @@
     <div class="rd-sheet-form__fields">
       <fieldset class="rd-field">
         <legend class="u-visually-hidden">type</legend>
-        <div class="rd-fb-type">
+        <div class="rd-fb-type" data-guide-pin="1">
           <label class="rd-fb-type__opt">
             <input type="radio" name="type" value="bug" checked>
             bug report
@@ -58,7 +64,7 @@
         </span>
         <p class="rd-field__error" id="fb-title-err" hidden></p>
       </div>
-      <div class="rd-field">
+      <div class="rd-field" data-guide-pin="2">
         <label class="rd-field__label" for="fb-where">where</label>
         <span class="rd-input">
           <input class="rd-input__control"
@@ -111,7 +117,7 @@
         <p class="rd-field__error" id="fb-desc-err" hidden></p>
       </div>
       <p class="rd-fb-public" id="fb-public">{{ fb.public_notice }}</p>
-      <div class="rd-fb-attach">
+      <div class="rd-fb-attach" data-guide-pin="3">
         <label class="rd-fb-attach__opt" for="fb-attach">
           <input class="rd-check"
                  id="fb-attach"

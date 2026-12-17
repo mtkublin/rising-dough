@@ -188,3 +188,7 @@ The "cyclomatic-complexity gate: deferred" alternative above is superseded. `xen
 - Operator decision (Q46 follow-up): T-Q271's narrowed excepts stay; an unexpected error type in a lifespan loop (retention purge, FX refresh) still ends that loop. It must not be silent. `web/background_tasks.watch` attaches a done-callback in each `start()`: a non-cancelled task that ended with an exception logs ERROR `background_task_crashed` (`task`, `error_type`, traceback) and reports the task name to the app, which records it in the per-app set `app.state.crashed_tasks` (created in `create_app`, no module state).
 - The app keeps serving, the job is not restarted (fail loudly; the operator restarts or deploys). `stop()` cancellation is silent. Expected `JOB_ERRORS` / FX provider errors are unchanged (logged, loop continues).
 - Health: `GET /health/fx` answers 503 `refresh_crashed` when `fx-refresh` crashed (ADR-0146 monitor). Retention is log-only (`background_task_crashed`, task `retention-purge`); `/health` stays a cheap liveness probe. No allowlist change.
+
+## Amendment 2026-12-17 (#745)
+
+- `functional_first.toml` `[[framework]]`: `routers/guide.py` (FastAPI router).

@@ -8,6 +8,7 @@
   {% for tab in tabs %}
     <a class="rd-tabs__tab"
        href="{{ tab.href }}"
-       {% if tab.current %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+       {% if tab.current %}aria-current="page"{% endif %}
+       {% if tab.tour_pin %}data-guide-pin="{{ tab.tour_pin }}"{% endif %}>{{ tab.label }}</a>
   {% endfor %}
 </nav>

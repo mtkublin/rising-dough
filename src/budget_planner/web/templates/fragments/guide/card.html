@@ -1,0 +1,119 @@
+{# fragments/guide/card.html: the guide card (T-UG13, ADR-0192, docs/design/guide).
+   Context: card (web/guide_view.py GuideCard). #guide-card is the swap target of every card action;
+   it holds the aside and the pill (the pill shows only while a dialog is open below 1200 px).
+   Every post action carries the CSRF token; pause is the header control, so a pause action in the
+   action list is not drawn twice. The ring target and the cancelled line are read by static/rd/js/guide.js. #}
+<div id="guide-card"
+     data-guide-card
+     data-guide-ring="{{ card.ring or '' }}"
+     data-guide-dialog-ring="{{ card.dialog_ring }}"
+     data-variant="{{ card.variant }}">
+  <aside class="rd-guide-card"
+         {% if card.is_overlay %}popover="manual"{% endif %}
+         data-guide-step="{{ card.step }}"
+         aria-label="Guide"
+         aria-live="polite">
+    <div class="rd-guide-card__top">
+      <span class="rd-guide-card__step">{{ card.top_line }}</span>
+      {% if card.pausable %}
+        <form method="post"
+              action="/guide/pause"
+              hx-post="/guide/pause"
+              hx-target="#guide-card"
+              hx-swap="outerHTML">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+          <button class="rd-guide-card__pause" type="submit" data-guide-pause>pause</button>
+        </form>
+      {% endif %}
+    </div>
+    <h2 class="rd-guide-card__title">{{ card.title }}</h2>
+    <div class="rd-guide-card__body">
+      {% if card.summary %}
+        <ul class="rd-guide-pins" aria-label="What you set up">
+          {% for row in card.summary %}
+            <li>
+              <span aria-hidden="true">{{ "✓" if row.done else "○" }}</span>
+              <span>{{ row.text }} <a class="rd-guide-card__step" href="{{ row.url }}">{{ row.page }}</a></span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if card.body %}<p {% if card.variant in ("do", "resumed") and card.dialog_line %} data-guide-idle{% endif %}>{{ card.body }}</p>{% endif %}
+      {% if card.variant in ("do", "resumed") and card.dialog_line %}<p data-guide-dialog-line>{{ card.dialog_line }}</p>{% endif %}
+      {% if card.tasks %}
+        <ul class="rd-guide-pins" aria-label="On this step">
+          {% for task in card.tasks %}
+            <li{% if task.done %} data-done{% endif %}>
+              <span aria-hidden="true">{{ "✓" if task.done else "○" }}</span>
+              <span>{{ task.label }}{% if task.hint %}<span class="rd-guide-card__step"> · <span{% if task.key %} data-guide-task-aside="{{ task.key }}"{% endif %}>{{ task.hint }}</span></span>{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if card.pins %}
+        <ol class="rd-guide-pins">
+          {% for pin in card.pins %}
+            <li>
+              <span class="rd-guide-pin">{{ pin.number }}</span>
+              <span><b>{{ pin.lead }}</b> {{ pin.text }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+      {% if card.hint %}<p class="rd-guide-card__step">{{ card.hint }}</p>{% endif %}
+      {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
+      {% if card.offer %}
+        <div class="rd-guide-card__offer">
+          {% for action in card.offer %}
+            <form method="post"
+                  action="{{ action.target }}"
+                  hx-post="{{ action.target }}"
+                  hx-target="#guide-card"
+                  hx-swap="outerHTML">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+              {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+              <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet' }}"
+                      type="submit">{{ action.label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if card.variant != "finish" %}
+        <p data-guide-cancelled hidden>{{ card.cancelled_line }}</p>
+        <p data-guide-failed hidden>{{ card.save_failed_line }}</p>
+      {% endif %}
+    </div>
+    {% if card.fed_line %}
+      <p class="rd-guide-fed" data-starter-only data-testid="guide-fed">
+        <span class="rd-starter rd-starter--badge"
+              data-state="{{ card.fed_state }}"
+              data-fed
+              aria-hidden="true">{% include "fragments/starter/badge-" ~ card.fed_state ~ ".html" %}</span>
+        <span><b>{{ card.fed_lead }}</b>{{ card.fed_tail }}</span>
+      </p>
+    {% endif %}
+    <div class="rd-guide-card__actions">
+      {% for action in card.actions if action.kind == "link" %}
+        <a class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' }}"
+           href="{{ action.target }}">{{ action.label }}</a>
+      {% endfor %}
+      <span class="rd-guide-card__nav">
+        {% for action in card.actions if action.kind == "post" and action.target != "/guide/pause" %}
+          <form method="post"
+                action="{{ action.target }}"
+                hx-post="{{ action.target }}"
+                hx-target="#guide-card"
+                hx-swap="outerHTML">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+            <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet' }}"
+                    type="submit">{{ action.label }}</button>
+          </form>
+        {% endfor %}
+      </span>
+    </div>
+  </aside>
+  <div class="rd-guide-pill rd-guide-pill--fixed"
+       role="status"
+       aria-label="Guide, {{ card.top_line }}">{{ card.pill_label }}</div>
+</div>

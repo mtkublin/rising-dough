@@ -10,7 +10,7 @@ from ``domain.category_colors``. Templates print these values and do no math.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
@@ -59,6 +59,7 @@ class LedgerTab:
     label: str
     href: str
     current: bool
+    tour_pin: int = 0  # the ledger tour's slot 1, on the actual tab of the actual view; 0 = none
 
 
 def ledger_tabs(view: ViewKind, counts: Mapping[str, int]) -> tuple[LedgerTab, ...]:
@@ -68,6 +69,7 @@ def ledger_tabs(view: ViewKind, counts: Mapping[str, int]) -> tuple[LedgerTab, .
             label=f"{kind} {counts[kind]}" if kind in counts else kind,
             href="/ledger" if kind == "actual" else f"/ledger?view={kind}",
             current=kind == view,
+            tour_pin=1 if kind == view == "actual" else 0,
         )
         for kind in view_kinds()
     )
@@ -195,6 +197,7 @@ class TxnRowView:
     menu_title: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
+    tour_first: bool = False  # the first row of the page: slots 2 and 3 of the ledger tour
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,6 +265,8 @@ def actual_days(
         if not days or days[-1][0] != row.operation_date:
             days.append((row.operation_date, []))
         days[-1][1].append(_txn_row_view(row))
+    if days:  # the first row of the page carries the ledger tour's row and menu slots
+        days[0][1][0] = replace(days[0][1][0], tour_first=True)
     out: list[TxnDayView] = []
     for day, views in days:
         net = day_nets.get(day.isoformat())
@@ -331,6 +336,7 @@ class DeletedRowView:
     restore_url: str
     status: str = ""
     when: str = ""
+    tour_first: bool = False  # the first row of the page: the page tour's slots 2 and 3 (#350)
 
 
 _DIRECTION_ARROWS: Final[Mapping[str, str]] = MappingProxyType(

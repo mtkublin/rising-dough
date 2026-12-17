@@ -1358,9 +1358,15 @@
       "via": "+ new rule"
     },
     {
+      "kind": "hx-get",
+      "name": "tour",
+      "target": "/guide/tour?overlay=new-entry",
+      "via": "+ new rule"
+    },
+    {
       "destructive": true,
       "kind": "hx-post",
-      "name": "new entry Amount PLN happened planned repeats category recen...",
+      "name": "new entry tour Amount PLN happened planned repeats category ...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/recurring",
       "via": "+ new rule"
@@ -2677,6 +2683,12 @@
       "name": "Levi",
       "skipped": "triggered by input or form event, not a click",
       "target": "/starter/badge",
+      "via": "open \u2192"
+    },
+    {
+      "kind": "hx-get",
+      "name": "tour",
+      "target": "/guide/tour?overlay=starter-drawer",
       "via": "open \u2192"
     },
     {

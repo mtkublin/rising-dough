@@ -75,7 +75,7 @@ def test_failed_save_rerenders_the_page_with_the_error(
     assert _html.exists(r.text, rd_shell.nav_desktop)
     assert _html.text_of(
         r.text, rd_dialogs.field_error(by_id("override-budget"), "amount")
-    ).endswith("enter an amount of 0 or more")
+    ).endswith("use a full amount, like 1,200.00")
     assert budgets_repo.get_default(db, USER_ID, cat_id) is None
 
 
@@ -128,7 +128,9 @@ def test_script_free_form_post_saves_the_default_and_audits_it(
     assert baseline.amount == 0
     entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
-    assert audit_total(db) == before + 2
+    # the default and its baseline, plus one audited guide_steps row per step the data now ticks
+    ticked = db.execute("SELECT COUNT(*) FROM guide_steps WHERE user_id = ?", (USER_ID,)).fetchone()
+    assert audit_total(db) == before + 2 + ticked[0]
     assert audit_count(db, "budget_default") == 1
     assert budgets_repo.list_defaults(db, other) == []
 
@@ -146,6 +148,6 @@ def test_script_free_form_post_with_a_bad_amount_rerenders_the_page(
     assert _html.exists(r.text, rd_shell.nav_desktop)
     assert _html.text_of(
         r.text, rd_dialogs.field_error(by_id("override-budget"), "amount")
-    ).endswith("enter an amount of 0 or more")
+    ).endswith("use a full amount, like 1,200.00")
     assert budgets_repo.get_default(db, USER_ID, cat_id) is None
     assert audit_total(db) == before

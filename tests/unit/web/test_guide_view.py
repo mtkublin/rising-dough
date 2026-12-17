@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 
 from budget_planner.domain import guide
-from budget_planner.web.guide_view import GuideCard, GuideStarter, card_view
+from budget_planner.web.guide_view import GuideCard, GuideStarter, card_view, finish_card
 
 LEVI = GuideStarter(show=True, name="Levi")
 HIDDEN = GuideStarter(show=False, name="Levi")
@@ -104,7 +104,11 @@ def test_hidden_starter_has_no_fed_line_and_no_dough_word() -> None:
 
 def test_hidden_starter_step_one_plain_and_today_pin_dropped() -> None:
     one = _card("make_it_yours", "/settings?tab=prefs", HIDDEN)
-    assert one.body == "Pick how it looks; the page changes as you choose."
+    assert one.body == (
+        "Pick how it looks; the page changes as you choose. "
+        "Levi stays hidden; you can bring him back below."
+    )
+    assert one.hint == ""  # no passkey hint while hidden
     assert one.tasks == ()
     today = _card("today", "/today", HIDDEN)
     assert [p.number for p in today.pins] == [1, 2, 3, 4, 5]
@@ -121,7 +125,7 @@ def test_hidden_starter_step_one_plain_and_today_pin_dropped() -> None:
 def test_step_one_tasks_with_starter_use_its_name() -> None:
     card = _card("make_it_yours", "/settings?tab=prefs", GuideStarter(True, "Bułka"))
     assert [(t.label, t.hint, t.done) for t in card.tasks] == [
-        ("pick a theme", "", False),
+        ("pick a theme", "system now", False),
         ("name Bułka", "optional", False),
     ]
     assert _labels(card) == ["skip", "keep these"]  # first step: no back
@@ -155,9 +159,41 @@ def test_tour_steps_have_a_primary_action() -> None:
     assert [a.label for a in _card("today", "/today").actions if a.primary] == ["finish"]
 
 
-def test_ripple_is_on_path_on_the_forecast_tab_too() -> None:
-    assert _card("ripple", "/plan?tab=forecast").ring is None
+def test_ripple_rings_the_forecast_tab_and_is_on_path_there_too() -> None:
+    assert _card("ripple", "/plan?tab=budget").ring == "tab:forecast"
     assert _card("ripple", "/plan?tab=forecast").variant == "tour"
+    assert [p.target for p in _card("ripple", "/plan?tab=budget").pins] == [
+        "spent",
+        "committed",
+        "left",
+    ]
+
+
+def test_goal_step_rings_new_goal_with_two_optional_tasks_and_may_be_skipped() -> None:
+    card = _card("goal", "/plan?tab=goals")
+    assert (card.variant, card.ring) == ("do", "new-goal")
+    assert [(t.label, t.hint, t.done) for t in card.tasks] == [
+        ("create a goal", "optional", False),
+        ("set some money aside", "optional", False),
+    ]
+    assert _labels(card) == ["back", "skip"]
+    assert card.fed_line is None  # the fed line shows on the done card
+
+
+def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> None:
+    facts = guide.GuideFacts(accounts=1, goals=1, goal_name="Emergency fund")
+    done = guide.GuideState("in_progress", "today", None, (("make_it_yours", "done"),))
+    card = finish_card(done, facts, LEVI, account="mBank Checking", currency="PLN")
+    assert [(r.done, r.text, r.url) for r in card.summary] == [
+        (True, "theme and Levi", "/settings?tab=prefs"),
+        (True, "mBank Checking", "/accounts"),
+        (False, "categories, salary, a budget", "/plan?tab=budget"),
+        (False, "a payment, a planned one, a repeating one", "/ledger"),
+        (True, "Emergency fund", "/plan?tab=goals"),
+    ]
+    plain = finish_card(done, facts, HIDDEN, account="", currency="PLN")
+    assert plain.summary[0].text == "theme"
+    assert (card.title, card.top_line) == ("You're set up.", "guide · done")
 
 
 def test_tasks_list_only_with_two_or_more() -> None:
@@ -176,13 +212,8 @@ def test_unavailable_step_offers_skip() -> None:
 def test_salary_done_offers_anchor_until_it_is_set() -> None:
     steps: tuple[tuple[str, guide.StepStatus], ...] = (("salary", "done"),)
     offered = _card("salary", "/ledger?view=upcoming", steps=steps)
-    assert _labels(offered) == [
-        "back",
-        "skip",
-        "use Salary to start your periods",
-        "not now",
-        "next",
-    ]
+    assert _labels(offered) == ["back", "skip", "next"]
+    assert [a.label for a in offered.offer] == ["use Salary to start your periods", "not now"]
     set_ = _card(
         "salary",
         "/ledger?view=upcoming",
@@ -190,6 +221,7 @@ def test_salary_done_offers_anchor_until_it_is_set() -> None:
         steps=steps,
     )
     assert _labels(set_) == ["back", "skip", "next"]
+    assert set_.offer == ()
     assert [a.label for a in set_.actions if a.primary] == ["next"]
 
 
