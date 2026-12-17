@@ -14,6 +14,7 @@ CHECK-UI: PASS
 ROUTES: upcoming[rest, lines 2, 4], recently-deleted[rest, line 3] x 1440/1024/375 x light/dark
 FINDINGS:
   - Re-review at 4604ca27: earlier RETURN closed; every badge whole, none clipped.
+  - Re-check at 790e0ce9: slot 4 on the ⋮ button, badge whole, spotlight hugs it, no shift (768 too).
 SUGGESTIONS:
   - Badges in the table cover the ⋮ top dot, the overdue net's cents and "override"'s tail.
 VERDICT: PASS
