@@ -29,3 +29,28 @@ Skill run at 997edf13 (merged into wi/feat/guide/docs-390). Scratch copy of `dat
 - Medium: /ledger tour at 375, pin badge "1" overlaps the "Actual 616" tab label; #751 says badges stay clear of tab labels (tour_ledger__375-light.png).
 - Low: /accounts tour at 1024, the tour card covers the pins on the right-hand table columns (tour_accounts__1024-light.png); check against the accepted deviations.
 - Not verified (gaps above): rules hero OOB after add, held-back toast, ruled task rows, phone toast stack, forced failing saves.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/guide,docs/design/guide/,docs/design/specs/guide.md
+CHECK-UI: PASS (colours, lengths, tokens; HINTs new-component/new-template/new-property are the guide's own handoff components and tokens, docs/design/guide + specs/guide.md: not an undesigned change)
+ROUTES: /settings?tab=prefs[guide never started, step 1 make_it_yours + Starter keep-clear, two toasts, paused], /ledger[page tour, tab pin], /plan/rules[page tour], /accounts[page tour], /today[feedback overlay tour, overlay close, guide running, paused notice, stop confirm] x 1440/1024/375 x light/dark
+Reviewed at d15ebbc2 (feat/guide 6ec7756d merged) on a scratch copy of data/demo.sqlite, Chromium, under the orch-390 heavy lock; boards rendered from docs/design/guide/pages (steps/01-make-it-yours, steps/07-ledger--tour, tours/feedback-dialog, tours/new-entry, tours/accounts). Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4120e2e7-fe07-4da3-a0cc-5aa72884aebd/scratchpad/uir/shots/
+Diagnostics: horizontalScroll false, duplicateIds 0, consoleErrors 0, requestFailures 0 on every row.
+Checks:
+- #751/6ec7756d tab pin: on /ledger the "1" sits before the label inside the tab at every width and theme; badge box vs label text range overlap 0 (6/6). Pins legible above the spotlight in both themes.
+- #752 page-tour header reads TOUR · LEDGER / TOUR · PLAN › RULES / TOUR · ACCOUNTS; task rows ruled (40 px rows, 1 px rule, right aside SYSTEM NOW / OPTIONAL) as on the 01-make-it-yours board; keep these is outline, skip a muted link; overlay card close removes the card, dialog stays open (6/6).
+- #752 Starter keep-clear: 1440 0 of 3 Starter controls under the card, theme ring clear; 1024 0 of 3; 375 1 of 3 (accepted: ringed control wins).
+- #752 phone toasts: two toasts stack from the top (8-40, 48-80) clear of the sheet; desktop toasts bottom-left, clear of the card.
+- #753 Preferences: start before a run, start over + resume at step 1 when paused; paused notice stop (secondary-rule) + resume (outline); stop opens the confirm dialog ("keep it" / "stop the guide").
+- #749 /today renders the Levi card with the body-placed starter-motion link, no styling loss in both themes.
+- Not exercised live: /plan/rules hero OOB after a saved rule (covered by tests/e2e/journeys/test_rules_hero_refresh.py), held-back toast.
+FINDINGS:
+  - RETURN handoff /ledger, /plan/rules, /accounts [page tour] @ 1440/1024/375 light+dark: the lone `got it` sits centred in the card; the tours boards (tours/accounts.html, tours/new-entry.html) and the rule's own comment put it at the right. Two auto margins split the free space: the new `.rd-guide-card__actions:not(...) > .rd-btn { margin-inline-start: auto }` plus the empty `.rd-guide-card__nav { margin-inline-start: auto }` (tour_ledger__1440-dark.png, tour_ledger__375-light.png; src/budget_planner/web/static/rd/css/components/guide.css:113, :128)
+  - RETURN UX /settings?tab=prefs [guide step 1, Starter keep-clear] @ 1024 and 375 light+dark: keepClear scrolls the ringed theme switch flush to the viewport top (box top 0); the 2 px ring, drawn 4 px outside it, loses its top edge, at 375 the "theme" label is off screen, and the phone toast stack (now from the top) lands on the control just used. The focal ring of the step is cut. scrollIntoView({block: 'nearest'}) after the region scroll ignores the ring offset; a scroll-margin-top on the target (ring offset + width + a space step) keeps it whole (step1__1024-light.png, step1__375-dark.png, zoom_step1__1024-light.png, zoom_step1__375-light.png, toasts__375-light.png; src/budget_planner/web/static/rd/js/guide.js:71-74, guide.css:472)
+  - Accepted (brief, a9698aef): "take the guide" only in the ⋮ menu; Starter on phone, ringed control wins; /accounts 1024 card over table pins = follow-up #755. Intent kept for each.
+SUGGESTIONS:
+  - Overlay tour card (#599, pre-existing): header reads SEND FEEDBACK where the boards draw TOUR · SEND FEEDBACK, and its `got it` is a quiet link where the boards draw outline-sm; align with the page-tour card or name it in the PR deviations (overlay__1440-light.png).
+  - Tab pin now sits inside the tab's start and the tab widens by space-6 + space-3 during a tour; the board draws it on the outer corner. Worth one line under PR #734 "Design deviations".
+  - skip / back render without the underline the boards draw on link buttons (step1__1440-light.png).
+  - Passkey footnote on the step 1 card is upper-case caption style; the board sets it in sentence case (pre-existing).
+VERDICT: RETURN
