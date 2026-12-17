@@ -436,7 +436,7 @@ def test_rendered_pages_link_first_party_css_and_js_with_the_version_query(world
         ".filter(u => u.includes('/static/'))"
     )
     assert any(u.split("?")[0].endswith("rd/css/app.bundle.css") for u in urls)
-    assert any(u.split("?")[0].endswith("rd/js/boot.js") for u in urls)
+    assert any(u.split("?")[0].endswith("rd/js/help-menu.js") for u in urls)
     assert [u for u in urls if not re.search(r"\?v=[^&]+$", u)] == []
 
 

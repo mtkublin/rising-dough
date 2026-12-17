@@ -40,6 +40,13 @@
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
     <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
+    {# htmx is deferred (before the module scripts, in document order): a parser-blocking script ahead of first paint
+       delays /today's LCP, and every htmx caller is deferred or a module (#357) #}
+    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"
+            defer></script>
+    <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
+    <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') | asset }}"
+            defer></script>
     {% block head_extra %}{% endblock %}
   </head>
   <body class="rd-app" hx-ext="csrf" data-today-local="{{ today_local() }}">
@@ -193,10 +200,54 @@
     {% with fb = feedback_dialog(self.data_view() | trim) %}
       {% include "fragments/dialogs/feedback.html" %}
     {% endwith %}
-    {# boot.js (#749): every shared module, then htmx and its csrf glue, load once the page has loaded, so ~75 KB
-       of scripts stay out of the first-paint network graph (Lighthouse LCP budget); a page's own scripts follow #}
     <script type="module"
-            src="{{ url_for('static', path='rd/js/boot.js') | asset }}"></script>
+            src="{{ url_for('static', path='rd/js/reveal.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/expand.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/filters.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/dialog.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/row-menu.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/help-menu.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/palette.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/shortcuts.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/amount-input.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/bulk-select.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/segmented.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/toast.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/app-toast.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/app-account-dialog.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/theme-switch.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/offline.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/category-preview.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/recurring-day.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/copy-secret.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/skeleton.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/app/color-rules.js') | asset }}"></script>
+    {# lazy.js loads feedback.js, combobox.js and formula.js on first use (T-MT86, requirements 10.2) #}
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/lazy.js') | asset }}"></script>
+    {# starter-motion.js: the header badge is on every page, so its fed flash needs this small module everywhere (CSS stays page-scoped) #}
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/starter-motion.js') | asset }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>
