@@ -25,6 +25,11 @@ SqlParams = Sequence[Any]
 
 # Same wait as the app connection (db/connection.py busy_timeout = 5000 ms).
 _BUSY_TIMEOUT_S = 5.0
+# boot.js (#749) wires the shared modules after the first frame: wait for html[data-rd-ready]
+READY_JS = (
+    "document.documentElement.dataset.rdReady"
+    " || !document.querySelector('script[src*=\"boot.js\"]')"
+)
 
 
 def today() -> date:
@@ -51,6 +56,7 @@ class World:
     def settle(self) -> None:
         """Wait for deferred scripts (htmx) so the next click is wired."""
         self.page.wait_for_load_state("networkidle")
+        self.page.wait_for_function(READY_JS)  # boot.js wired the shared modules (#749)
 
     def find(self, loc: Locator) -> Any:
         return to_playwright(self.page, loc)

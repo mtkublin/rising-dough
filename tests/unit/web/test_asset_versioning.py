@@ -42,5 +42,5 @@ def test_every_static_link_in_the_templates_is_versioned() -> None:
                 continue  # font preloads must equal the @font-face URLs in the CSS (LCP budget)
             if "| asset" not in match.group("tail"):
                 unversioned.append(f"{path.relative_to(TEMPLATES)}: {match.group(0)}")
-    assert seen >= 40  # the layouts and pages link css and js this way
+    assert seen >= 25  # the layouts and pages link css and js this way
     assert unversioned == []

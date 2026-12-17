@@ -40,6 +40,13 @@
     <link rel="stylesheet"
           href="{{ url_for('static', path='rd/app/overrides.css') | asset }}">
     <script src="{{ url_for('static', path='rd/js/theme.js') | asset }}"></script>
+    {# htmx is deferred (before the module scripts, in document order): a parser-blocking script ahead of first paint
+       delays /today's LCP, and every htmx caller is deferred or a module (#357) #}
+    <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js') | asset }}"
+            defer></script>
+    <script src="{{ url_for('static', path='rd/js/csrf.js') | asset }}" defer></script>
+    <script src="{{ url_for('static', path='rd/js/htmx-csrf.js') | asset }}"
+            defer></script>
     {% block head_extra %}{% endblock %}
   </head>
   <body class="rd-app" hx-ext="csrf" data-today-local="{{ today_local() }}">
@@ -193,7 +200,7 @@
     {% with fb = feedback_dialog(self.data_view() | trim) %}
       {% include "fragments/dialogs/feedback.html" %}
     {% endwith %}
-    {# boot.js (#749): every shared module, then htmx and its csrf glue, load once the page has loaded, so ~75 KB
+    {# boot.js (#749): the shared modules load once the page has loaded, so ~55 KB
        of scripts stay out of the first-paint network graph (Lighthouse LCP budget); a page's own scripts follow #}
     <script type="module"
             src="{{ url_for('static', path='rd/js/boot.js') | asset }}"></script>
