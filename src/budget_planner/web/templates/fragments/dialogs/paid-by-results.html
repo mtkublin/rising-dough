@@ -5,32 +5,31 @@
 <div id="paid-by-results" class="rd-up-results">
   <p class="rd-up-ctx" id="paid-by-ctx">{{ picker.ctx }}</p>
   {% if picker.candidates %}
-    <ul class="rd-up-cands"
-        id="paid-by-list"
-        role="radiogroup"
-        aria-label="Transactions">
-      {% for c in picker.candidates %}
-        <li>
-          <label class="rd-up-cand" data-snapshot-mask>
-            <input type="radio"
-                   name="txn_id"
-                   value="{{ c.value }}"
-                   aria-label="{{ c.label }}"
-                   {% if c.picked %}checked{% endif %}
-                   required>
-            <span class="rd-up-cand__date">{{ c.date_text }}</span>
-            <span class="rd-up-cand__desc">
-              <span class="rd-up-cand__name">{{ c.desc }}</span>
-              <span class="rd-up-cand__sub"><span class="rd-up-cand__phone-date">{{ c.date_text }} · </span>{{ c.sub }}</span>
-            </span>
-            <span class="rd-up-cand__amt">
-              <span class="rd-amount">{{ c.amount_text }} <span class="rd-amount__cur">{{ c.currency }}</span></span>
-              <span class="rd-up-cand__diff">{{ c.diff_text }}</span>
-            </span>
-          </label>
-        </li>
-      {% endfor %}
-    </ul>
+    <div role="radiogroup" aria-label="Transactions" id="paid-by-group">
+      <ul class="rd-up-cands" id="paid-by-list">
+        {% for c in picker.candidates %}
+          <li>
+            <label class="rd-up-cand" data-snapshot-mask>
+              <input type="radio"
+                     name="txn_id"
+                     value="{{ c.value }}"
+                     aria-label="{{ c.label }}"
+                     {% if c.picked %}checked{% endif %}
+                     required>
+              <span class="rd-up-cand__date">{{ c.date_text }}</span>
+              <span class="rd-up-cand__desc">
+                <span class="rd-up-cand__name">{{ c.desc }}</span>
+                <span class="rd-up-cand__sub"><span class="rd-up-cand__phone-date">{{ c.date_text }} · </span>{{ c.sub }}</span>
+              </span>
+              <span class="rd-up-cand__amt">
+                <span class="rd-amount">{{ c.amount_text }} <span class="rd-amount__cur">{{ c.currency }}</span></span>
+                <span class="rd-up-cand__diff">{{ c.diff_text }}</span>
+              </span>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
   {% else %}
     <div class="rd-empty" id="paid-by-empty">
       <p class="rd-empty__msg">{{ picker.empty_msg }}</p>
