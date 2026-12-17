@@ -192,3 +192,8 @@ The "cyclomatic-complexity gate: deferred" alternative above is superseded. `xen
 ## Amendment 2026-12-17 (#745)
 
 - `functional_first.toml` `[[framework]]`: `routers/guide.py` (FastAPI router).
+
+## Amendment 2026-12-17 (#750): a mid-run allowlist entry is a precedence-rule call
+
+- Operator decision: when an orchestrated item cannot pass a guard without a new allowlist entry or suppression (the cause cannot be fixed without breaking another guard), that is a judgement call under the orchestrator precedence rule (ADR-0187), not an operator stop and not a harness denial. The orchestrator picks the best option (the entry, named in the item brief, or a code alternative), records it (`just orch decision add`, the PR's "Decisions and questions") and files an `operator` follow-up issue to override it, or parks it with `just orch question add` for the finish (before the PR merge or the release, per the goal). Never a mid-run wait.
+- The entry still ships with its amendment in the same commit (section 3). Guard G42 `test_allowlist_entry_provenance.py`: an entry with `added = "YYYY-MM-DD"` on or after 2026-12-17 must carry a `reason` naming an issue `#<n>` and `ADR-0130`.
