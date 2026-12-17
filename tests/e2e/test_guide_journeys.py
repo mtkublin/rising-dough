@@ -449,7 +449,7 @@ def test_j3_existing_user_has_no_welcome_and_starts_on_the_first_open_step(
 
     page.goto(f"{base_url}/settings?tab=prefs")
     wait_for_htmx(page)
-    to_playwright(page, settings.guide_start_over).click()
+    to_playwright(page, settings.guide_start).click()
     expect(to_playwright(page, guide.card)).to_be_visible()
     done = [
         r[0]
