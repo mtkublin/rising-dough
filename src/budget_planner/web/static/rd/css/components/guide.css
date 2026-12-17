@@ -128,6 +128,9 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   margin-inline-start: auto;
 }
 
+/* an empty nav (a lone `got it`) takes no share of the free space, so the link sits at the end */
+.rd-guide-card__nav:not(:has(*)) { display: none; }
+
 .rd-guide-card__pause {
   min-height: var(--size-control);
   padding: 0 var(--space-1);
@@ -474,10 +477,20 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
+/* the ring is drawn outside the box: the ringed control stops this far below the top edge (guide.js keepClear) */
+.rd-guide-target {
+  scroll-margin-block-start: calc(var(--ring-offset) + var(--border-width-focus) + var(--space-2));
+}
+
 @media (width <= 48rem) {
   .rd-guide-target,
   [data-guide-keep-clear] {
     scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+  }
+
+  /* phone toasts stack from the top: the ringed control stops below one toast */
+  .rd-guide-target {
+    scroll-margin-block-start: calc(var(--ring-offset) + var(--border-width-focus) + var(--space-4) + var(--size-control));
   }
 }
 
