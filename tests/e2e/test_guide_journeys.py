@@ -69,6 +69,20 @@ ALL_STEPS = sorted(
         "today",
     ]
 )
+BADGE_STATE = {  # step -> the header badge's state on its card in the J1 walk (real points)
+    "make_it_yours": "sleepy",
+    "account": "sleepy",
+    "accounts_tour": "bubbly",
+    "categories": "bubbly",
+    "salary": "bubbly",
+    "budget": "bubbly",
+    "entry": "rising",
+    "planned": "rising",
+    "recurring": "rising",
+    "ripple": "rising",
+    "goal": "rising",
+    "today": "rising",
+}
 FED = {  # step -> the milestone the fed line names (None: no fed line on that step)
     "account": "Jar on the counter",
     "categories": "Own flavour",
@@ -144,6 +158,11 @@ def _on_step(page: Page, step: str, top: str, *, levi: bool) -> None:
     expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
         "aria-label", re.compile(rf"^Guide, {re.escape(top)} ")
     )
+    if levi:
+        # the header jar is read from the starter, never set by the guide (#349 AC3)
+        expect(to_playwright(page, starter.badge)).to_have_attribute(
+            "aria-label", f"Levi is {BADGE_STATE[step]}. Open starter"
+        )
 
 
 def _next(page: Page, step: str) -> None:
