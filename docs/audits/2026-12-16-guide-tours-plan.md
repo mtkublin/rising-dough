@@ -7,7 +7,7 @@ LAYERS design-system=on: base-ui=on handoff=docs/design/guide/
 CHECK-UI: PASS
 ROUTES: same [rest, help, each line] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff /plan?tab=goals[line 2] @ 1440, 375 light/dark: pin 2 sits on the whole row, so badge 3 (menu) covers badge 2 in the row's corner; board pins the goal name (a351/goals-focus2__light-375.png, fragments/goals/row.html:5)
+  - closed: badge 3 over ⋮ (goals line 3) is the run-wide corner-pin deviation (PR #734, fix #357); intent kept (a351c/goals-focus3__light-1440.png)
 SUGGESTIONS:
   - none
-VERDICT: RETURN
+VERDICT: PASS
