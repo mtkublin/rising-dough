@@ -27,3 +27,6 @@ SUGGESTIONS:
   - 1200-1439 px: the overlay card covers the right of save/link (listed deviation); fold into #357.
   - PR #734: drop the stale "page-tour card shows as the pill" clause.
 VERDICT: PASS
+
+## Merged-branch sweep (97661ea7)
+Overlay tours (paid-by, new entry, feedback, starter drawer) at 1440/1200/1199/1024/375, page tours (/today, /ledger?view=upcoming), #348 steps 10-12 and #347 step 7, light+dark (shots `a599e/`). Diagnostics: horizontalScroll=0 overflowingElements=0 duplicateIds=0 requestFailures=0; consoleErrors only the forced 500/422 saves. Badge rule holds: dialog badges whole, 0 page badges in overlay tours, none in dialogs for page tours; step 7 badges 1-3 on listed pins. `data-guide-pin-on` also marks closed-dialog slots, CSS scopes the badge. Same deviations as before: dialog padding reserve below 1440, hero pinned span 17 to 20 px, page height +card reserve, 375 budget slot 1 hidden by the hero, page-guide card behind the dialog at 1200 (#357).
