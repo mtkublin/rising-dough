@@ -3,6 +3,7 @@
    One hidden refresher fetches /today on ledger-stale / today-stale and swaps the bar, stats and net worth out of band (the hero refetches itself)
    (an edit or delete moves them); the afford form and the upcoming list (own URL) are left alone.
    The Meet Levi dialog (fragments/starter/welcome.html, S1.6) opens once: while starter.welcome is set a hidden loader fetches GET /starter/welcome into #modal-root.
+   The guide entry (T-UG15): guide_entry (web/guide_entry.py) adds the welcome loader and the later/paused notice above the hero.
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
@@ -26,8 +27,21 @@
          hx-trigger="load"
          hx-swap="none"></div>
   {% endif %}
+  {% if guide_entry.welcome_unseen %}
+    {# the guide welcome (T-UG15): answers 204 while Meet Levi is due; asked again once Meet Levi's [ say hi ] fires starter-changed #}
+    <div hidden
+         id="guide-welcome-loader"
+         hx-get="/guide/welcome"
+         hx-trigger="load, starter-changed from:body"
+         hx-swap="none"></div>
+  {% endif %}
   {% include "fragments/today/hero.html" %}
   <section class="rd-panel rd-today" aria-label="Period and net worth">
+    {% if guide_entry.notice %}
+      {% with notice = guide_entry.notice %}
+        {% include "fragments/guide/notice.html" %}
+      {% endwith %}
+    {% endif %}
     <div class="rd-today__period">
       <p class="rd-caption">{{ view.caption }}</p>
       <p id="today-bar" data-guide-pin="2">

@@ -1,0 +1,18 @@
+{# fragment: guide/stop-confirm: stop the guide? (T-UG15, board guide-stop-confirm, ADR-0192).
+   Context: title, body, keep, confirm (guide_entry.stop_confirm_context). Opened by GET /guide/stop-confirm into #modal-root.
+   The shared confirm shell (dialogs/dialog.html): [ keep it ] only closes; [ stop the guide ] posts /guide/stop
+   (dismissed; accounts and entries stay) and lands on Today. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-guide-stop",
+  title,
+  variant="confirm",
+  action="/guide/stop",
+  hx_post="/guide/stop",
+  actions=[
+    {"tone": "cancel", "label": keep},
+    {"tone": "primary", "label": confirm}
+  ]
+) %}
+  <p>{{ body }}</p>
+{% endcall %}

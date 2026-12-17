@@ -16,7 +16,8 @@ from datetime import datetime
 from typing import Literal
 
 from budget_planner.domain import guide
-from budget_planner.repositories import guide as guide_repo
+from budget_planner.domain.preferences import PREF_GUIDE_LATER
+from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
 from budget_planner.services import guide_facts
 
@@ -265,6 +266,39 @@ def mark_welcome_seen(conn: sqlite3.Connection, user_id: int, now: datetime) -> 
         row = _row_or_blank(conn, user_id)
         if row.welcome_seen_at is None:
             guide_repo.save_state(conn, user_id, replace(row, welcome_seen_at=now))
+
+
+def defer_welcome(conn: sqlite3.Connection, user_id: int, now: datetime) -> None:
+    """The welcome's `later` (also its ✕, Esc and backdrop): seen, and the offer waits on Today.
+
+    The marker is what tells this user from one who existed at the migration (that user also has
+    `welcome_seen_at` set, but was never offered the guide).
+    """
+    with db_transaction(conn):
+        mark_welcome_seen(conn, user_id, now)
+        preferences_repo.upsert(conn, user_id, PREF_GUIDE_LATER, "true")
+
+
+def is_deferred(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Whether the user answered the welcome with `later` (the `later` notice may show)."""
+    return preferences_repo.get(conn, user_id, PREF_GUIDE_LATER) is not None
+
+
+def welcome_unseen(conn: sqlite3.Connection, user_id: int) -> bool:
+    """A new user the guide welcome is still due for: no row or `welcome_seen_at` null."""
+    row = guide_repo.get_state(conn, user_id)
+    return (row is None or row.welcome_seen_at is None) and (
+        row is None or row.status == "not_started"
+    )
+
+
+def dismiss_offer(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:
+    """`not now` on the `later` notice: the offer is dismissed; nothing else changes."""
+    with db_transaction(conn):
+        row = _row_or_blank(conn, user_id)
+        if row.status == "not_started":
+            guide_repo.save_state(conn, user_id, replace(row, status="dismissed"))
+        return state_for(conn, user_id)
 
 
 def dismiss_reoffer(conn: sqlite3.Connection, user_id: int) -> None:

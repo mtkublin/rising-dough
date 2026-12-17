@@ -714,3 +714,24 @@ CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
         6: "today",
     }
 )
+
+# Entry points (COPY-DECK `entry.*`; the welcome band label is the board's).
+WELCOME_BAND: Final = "guide \N{MIDDLE DOT} welcome"
+WELCOME_TITLE: Final = "Let's set things up."
+WELCOME_SUB: Final = "About ten minutes, with your own money."
+WELCOME_LEVI: Final = "{name} comes along and gets fed at each step."
+WELCOME_START: Final = "[ start the guide ]"
+WELCOME_LATER: Final = "later"
+NOTICE_LATER: Final = "The guide is here when you want it. About ten minutes."
+NOTICE_START: Final = "start the guide"
+NOTICE_NOT_NOW: Final = "not now"
+NOTICE_PAUSED: Final = "Guide paused at step {number} of {total} \N{MIDDLE DOT} {step}."
+NOTICE_RESUME: Final = "resume"
+NOTICE_STOP: Final = "stop"
+STOP_TITLE: Final = "Stop the guide?"
+STOP_BODY: Final = (
+    "What you've set up stays. The notice on Today goes away; the guide stays in "
+    "Settings \N{RIGHTWARDS ARROW} preferences, at step {number}."
+)
+STOP_KEEP: Final = "keep it"
+STOP_CONFIRM: Final = "stop the guide"
