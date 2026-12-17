@@ -48,6 +48,10 @@ def category_option(name: str) -> Locator:
     return label(name, exact=True)
 
 
+def category_radio(name: str) -> Locator:
+    return role("radio", name, exact=True).inside(category_group)
+
+
 def promote_dialog(title: str) -> Locator:
     return role("dialog", title, exact=True)
 
