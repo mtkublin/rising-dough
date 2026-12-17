@@ -131,8 +131,16 @@ _GUIDE_TIMEOUT_MS: Final = 15000
 
 
 def _say_hi(page: Page) -> None:
-    """Meet Levi answered with ``[ say hi ]``: the guide welcome follows it (T-UG15)."""
-    page.click("#starter-welcome button:has-text('say hi')")
+    """Meet Levi answered with ``[ say hi ]``: the guide welcome follows it (T-UG15).
+
+    The case's server lives for the whole module and the answer is stored, so from the second
+    shot on Today opens the guide welcome directly: click only when Meet Levi is up.
+    """
+    page.wait_for_selector(
+        "#starter-welcome[open], #guide-welcome[open]", timeout=_GUIDE_TIMEOUT_MS
+    )
+    if page.query_selector("#starter-welcome[open]") is not None:
+        page.click("#starter-welcome button:has-text('say hi')")
     page.wait_for_selector("#guide-welcome[open]", timeout=_GUIDE_TIMEOUT_MS)
     page.mouse.move(0, 0)
 
