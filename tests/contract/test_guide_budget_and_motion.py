@@ -80,3 +80,9 @@ def test_guide_js_motion_checks_reduced_motion() -> None:
                 assert "reduce" in text, f"{name} animates without a reduced-motion check"
     guide = (STATIC / "js" / "guide.js").read_text(encoding="utf-8")
     assert "reduced() ||" in guide  # the card slide returns early under reduced motion
+
+
+def test_checked_tick_has_empty_alt_text_so_it_stays_out_of_accessible_names() -> None:
+    for name in ("chip.css", "category-picker.css"):
+        css = (STATIC / "css" / "components" / name).read_text(encoding="utf-8")
+        assert 'content: "✓" / "";' in css, f"{name}: the tick needs empty CSS alt text"

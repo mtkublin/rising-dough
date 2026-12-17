@@ -140,6 +140,15 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
           window.dispatchEvent(new Event('resize'));
         }"""
     )
+    # readiness: guide.js has measured the card (the reserve the slot's scroll-margin reads is the
+    # card's height, not the width fallback); a focus before that scrolls to a stale margin
+    page.wait_for_function(
+        """() => {
+          const card = document.querySelector('.rd-guide-card');
+          return getComputedStyle(document.documentElement)
+            .getPropertyValue('--guide-card-reserve').trim() === `${card.offsetHeight}px`;
+        }"""
+    )
     to_playwright(page, LINES).nth(1).focus()
     page.wait_for_function(
         """() => {

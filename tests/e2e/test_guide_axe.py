@@ -2,13 +2,11 @@
 
 Each page tour is opened from the header menu ("tour this page") at 1440 and 375, light and dark
 (``?theme=`` sets it, theme.js stores it). The started guide's card on /today is scanned the same
-way. A second check pins the category chip's accessible name: the checked tick is drawn by CSS and
-must not become part of the radio's name.
+way.
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -23,8 +21,10 @@ pytestmark = pytest.mark.e2e
 AXE = (Path(__file__).parent / "vendor" / "axe.min.js").read_text(encoding="utf-8")
 VIEWPORTS = {"1440": {"width": 1440, "height": 900}, "375": {"width": 375, "height": 800}}
 ROUTES = sorted(r for r in guide_copy.PAGE_TOURS if "{" not in r)
-_RUN = """async () => {
-  const r = await axe.run(document, {resultTypes: ['violations']});
+# the ASCII loaf: aria-hidden pure decoration (WCAG 1.4.3 exempts it), dimmed by the veil
+DECOR = ".rd-empty__loaf, .rd-hero__loaf"
+_RUN = """async (decor) => {
+  const r = await axe.run({exclude: [[decor]]}, {resultTypes: ['violations']});
   return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
     .map(v => `${v.id} ${v.impact} ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join('|')}`);
 }"""
@@ -36,7 +36,7 @@ CARD = role("complementary", "Guide").inside(by_id("guide-card"))
 def _axe(page: Page) -> list[str]:
     settle(page)
     page.evaluate(AXE)
-    found: list[str] = page.evaluate(_RUN)
+    found: list[str] = page.evaluate(_RUN, DECOR)
     return found
 
 
@@ -77,14 +77,3 @@ def test_started_guide_card_has_no_serious_axe_violations(
     page.goto(_url(base_url, "/today", theme))
     expect(to_playwright(page, CARD)).to_be_visible()
     assert [f"{size} {theme}: {v}" for v in _axe(page)] == []
-
-
-def test_checked_category_chip_name_has_no_tick(page: Page, live_server: tuple[str, Path]) -> None:
-    base_url, _ = live_server
-    page.goto(f"{base_url}/add?when=happened&dialog=1")
-    chips = page.locator(".rd-chip-option:has(input[type=radio])")
-    assert chips.count() > 0
-    chips.first.click()
-    radio = page.locator(".rd-chip-option input[type=radio]:checked")
-    expect(radio).to_have_count(1)
-    expect(radio).not_to_have_accessible_name(re.compile("✓"))

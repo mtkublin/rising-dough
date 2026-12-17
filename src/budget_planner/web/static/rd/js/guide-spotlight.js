@@ -132,9 +132,13 @@ document.addEventListener('mouseout', (event) => {
 });
 // a line focused or tapped brings its slot into the area the card leaves clear (scroll-margin in guide.css);
 // hover never scrolls
+// WebKit runs its own focus scroll after the focusin handlers, which undid a reveal made inside the event (#357):
+// the scroll waits one frame, so ours is the last
 function reveal(n) {
-  const slot = slotsOf(n).find((el) => el.getBoundingClientRect().width > 0);
-  slot?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  requestAnimationFrame(() => {
+    const slot = slotsOf(n).find((el) => el.getBoundingClientRect().width > 0);
+    slot?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 }
 document.addEventListener('focusin', (event) => {
   const li = lineOf(event);
