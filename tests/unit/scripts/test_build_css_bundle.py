@@ -47,7 +47,7 @@ def test_order_and_layers_kept(tmp_path: Path) -> None:
     ]
     pos = 0
     for layer, rule in blocks:
-        chunk = f"@layer {layer} {{\n{rule}\n}}\n"
+        chunk = f"@layer {layer} {{ {rule} }}"
         pos = out.index(chunk, pos) + len(chunk)
     assert "@import" not in out
 
