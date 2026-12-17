@@ -107,6 +107,14 @@ class GuideCard:
         return self.step.startswith(copy.OVERLAY_STEP_PREFIX)
 
     @property
+    def close_label(self) -> str:
+        return copy.LABEL_CLOSE
+
+    @property
+    def pause_label(self) -> str:
+        return copy.LABEL_PAUSE
+
+    @property
     def dialog_line(self) -> str:
         """The step's line while its dialog is open; empty when the step has none."""
         text = copy.STEP_COPY.get(self.step)
@@ -633,12 +641,12 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
     return GuideCard(
         "tour",
         tour.step,
-        copy.PAGE_TOUR_LINE,
+        copy.PAGE_TOUR_LINE.format(where=copy.PAGE_TOUR_WHERE[page]),
         tour.title,
         body,
         (),
         _pins(pins, starter),
-        (CardAction(copy.LABEL_DONE, "link", url or page, True),),
+        (CardAction(copy.LABEL_GOT_IT, "link", url or page, True),),
         None,
         None,
         pausable=False,

@@ -7,7 +7,14 @@ import dataclasses
 import pytest
 
 from budget_planner.domain import guide
-from budget_planner.web.guide_view import GuideCard, GuideStarter, card_view, finish_card
+from budget_planner.web import guide_copy
+from budget_planner.web.guide_view import (
+    GuideCard,
+    GuideStarter,
+    card_view,
+    finish_card,
+    page_tour_card,
+)
 
 LEVI = GuideStarter(show=True, name="Levi")
 HIDDEN = GuideStarter(show=False, name="Levi")
@@ -244,3 +251,14 @@ def test_resumed_note() -> None:
 @pytest.mark.parametrize("status", ["not_started", "paused", "dismissed", "finished"])
 def test_no_card_when_not_running(status: guide.GuideStatus) -> None:
     assert card_view(guide.GuideState(status, "entry"), NO_FACTS, "/ledger", LEVI) is None
+
+
+def test_a_page_tour_card_has_the_boards_header_and_a_got_it_action() -> None:
+    card = page_tour_card("/ledger?view=upcoming", LEVI)
+    assert card is not None
+    assert card.top_line == "tour \u00b7 ledger \u203a upcoming"
+    assert [(a.label, a.kind) for a in card.actions] == [("got it", "link")]
+
+
+def test_every_page_tour_names_where_it_is() -> None:
+    assert set(guide_copy.PAGE_TOUR_WHERE) == set(guide_copy.PAGE_TOURS)

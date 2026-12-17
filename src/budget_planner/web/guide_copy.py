@@ -456,10 +456,12 @@ MENU_TOUR: Final = "tour this page"
 MENU_TAKE: Final = "take the guide"
 MENU_TAKE_N: Final = "take the guide · {n} of {total}"
 MENU_TAKE_AGAIN: Final = "take the guide again"
-PAGE_TOUR_LINE: Final = "this page"
+PAGE_TOUR_LINE: Final = "tour \N{MIDDLE DOT} {where}"  # the tour boards header
+PAGE_TOUR_ARROW: Final = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
 PAGE_TOUR_BODY: Final = "What's on this page."
 LABEL_DONE: Final = "done"
 LABEL_GOT_IT: Final = "got it"
+LABEL_CLOSE: Final = "close"  # the overlay tour card's close control
 OVERLAY_STEP_PREFIX: Final = "overlay_"
 PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 
@@ -706,6 +708,30 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         "/settings/feedback": PageTourCopy(
             "settings_feedback", "Your reports", _SETTINGS_FEEDBACK_PINS, PAGE_TOUR_BODY
         ),
+    }
+)
+
+# Tour id -> the `where` of the tour card's header.
+PAGE_TOUR_WHERE: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/today": "today",
+        "/ledger": "ledger",
+        "/plan/rules": f"plan{PAGE_TOUR_ARROW}rules",
+        PLAN_TOUR_DEFAULT: f"plan{PAGE_TOUR_ARROW}budget",
+        "/plan?tab=forecast": f"plan{PAGE_TOUR_ARROW}forecast",
+        "/accounts": "accounts",
+        "/plan?tab=year": f"plan{PAGE_TOUR_ARROW}year",
+        "/plan?tab=analytics": f"plan{PAGE_TOUR_ARROW}analytics",
+        "/plan?tab=goals": f"plan{PAGE_TOUR_ARROW}goals",
+        GOAL_TOUR_ID: "goal",
+        "/ledger?view=upcoming": f"ledger{PAGE_TOUR_ARROW}upcoming",
+        "/ledger/recently-deleted": f"ledger{PAGE_TOUR_ARROW}recently deleted",
+        "/settings?tab=categories": f"settings{PAGE_TOUR_ARROW}categories",
+        "/settings?tab=prefs": f"settings{PAGE_TOUR_ARROW}preferences",
+        "/settings?tab=fx": f"settings{PAGE_TOUR_ARROW}currency & fx",
+        "/settings/security": f"settings{PAGE_TOUR_ARROW}security",
+        "/settings/users": f"settings{PAGE_TOUR_ARROW}users",
+        "/settings/feedback": f"settings{PAGE_TOUR_ARROW}feedback",
     }
 )
 

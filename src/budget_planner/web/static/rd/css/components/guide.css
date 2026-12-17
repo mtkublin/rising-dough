@@ -109,6 +109,9 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   gap: var(--space-2);
 }
 
+/* a lone link action (`got it`, `done`) sits right, where the boards put the nav */
+.rd-guide-card__actions:not(:has(.rd-guide-card__nav form)) > .rd-btn { margin-inline-start: auto; }
+
 .rd-guide-card__offer {
   display: flex;
   flex-wrap: wrap;
@@ -135,6 +138,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   font: inherit;
   text-decoration: underline;
   text-underline-offset: var(--underline-offset);
+}
+
+/* back / skip / not now: the boards' link buttons (muted text, no border, 10 px sides) */
+.rd-guide-card__link {
+  padding-inline: var(--space-2-5);
+  color: var(--color-ink-muted);
 }
 
 /* ── ring: 2 px, 4 px off the control; the filled variant draws a 3 px gap in --gap-c ── */
@@ -196,6 +205,21 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
+
+.rd-guide-tasks {
+  gap: 0;
+  border-block-start: var(--border-width) solid var(--color-rule);
+}
+
+.rd-guide-tasks li {
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: var(--size-cell);
+  border-block-end: var(--border-width) solid var(--color-rule);
+}
+
+.rd-guide-tasks li[data-done] > :nth-child(2) { color: var(--color-ink-muted); }
+.rd-guide-tasks__aside { flex: none; text-align: end; }
 
 .rd-guide-pins b { font-weight: var(--font-weight-medium); }
 
@@ -352,17 +376,20 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   from { opacity: 0; }
 }
 
-/* A dialog open: the page-guide step card moves left from 1200 px, below that the pill takes its place. The overlay
-   tour card (the popover in the dialog's top layer) moves left only from 1440 px, where it clears the dialog (#599). */
+/* A dialog open: from 1200 px the card (the page-guide step card, or the overlay tour card, a popover in the dialog's
+   top layer) moves left; below that the pill takes the step card's place. */
 @media (width >= 75rem) {
-  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static, [popover]) {
+  [data-guide-dialog="open"] .rd-guide-card:not(.rd-guide-card--static) {
     inset-inline: var(--space-6) auto;
   }
 }
 
-@media (width >= 90rem) {
-  [data-guide-dialog="open"] .rd-guide-card[popover] {
-    inset-inline: var(--space-6) auto;
+/* 1200 to 1439 px: a centred 520 or 560 px dialog would sit under the card on the left (card edge 404 px), so the
+   dialog centres in the room right of the card instead (#752; from 1440 px it clears the card where it is). */
+@media (75rem <= width < 90rem) {
+  [data-guide-dialog="open"]:has(.rd-guide-card:not(.rd-guide-card--static)) dialog[open] {
+    inset-inline: calc(var(--guide-card-w) + var(--space-6) * 2 + var(--space-4)) 0;
+    margin-inline: auto;
   }
 }
 
@@ -398,11 +425,10 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
   .rd-guide-card--static { inset: auto; }
 
-  /* a toast sits above the sheet, never over its `skip` (#357: the sheet's height is the measured reserve) */
+  /* With the sheet up a toast stacks from the top edge: at the foot it covered the sheet's `skip` (#357), above the
+     sheet two stacked toasts covered the rows there (#752). */
   body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-toast-root {
-    inset-block-end: calc(
-      var(--size-tabbar) + var(--space-2) + var(--guide-card-reserve) + var(--space-2) + env(safe-area-inset-bottom, 0px)
-    );
+    inset-block: calc(var(--space-2) + env(safe-area-inset-top, 0px)) auto;
   }
 
   #guide-prefs .rd-setting-line form:last-child { margin-inline-start: auto; } /* resume at N wraps right-aligned (board) */
@@ -443,12 +469,14 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 [data-guide-dialog="open"] [data-guide-idle] { display: none; }
 
 /* the ringed control, like a slot, stops above the fixed card when scrolled back into view (guide.js, dialog closed) */
-.rd-guide-target {
+.rd-guide-target,
+[data-guide-keep-clear] {
   scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 @media (width <= 48rem) {
-  .rd-guide-target {
+  .rd-guide-target,
+  [data-guide-keep-clear] {
     scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
@@ -465,9 +493,9 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
-/* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
-   so its content ends one card reserve lower (the same reserve a slot stops above; #599) */
-@media (width < 90rem) {
+/* Below 1200 px an overlay tour card stays in the corner over the lower part of its dialog (no pill for it): the dialog
+   scrolls its last slot clear of it, so its content ends one card reserve lower (the reserve a slot stops above; #599) */
+@media (width < 75rem) {
   dialog[open]:has([data-guide-card] .rd-guide-pins) {
     padding-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
   }

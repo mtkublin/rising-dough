@@ -37,6 +37,9 @@ def card_action(name: str) -> Locator:
     return role("button", name, exact=True).inside(card)
 
 
+card_close = role("button", "close", exact=True).inside(card)  # the overlay tour card's close
+
+
 def card_link(name: str) -> Locator:
     """A link of the card (`take me back`, `done`)."""
     return role("link", name, exact=True).inside(card)

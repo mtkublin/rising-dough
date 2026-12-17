@@ -43,8 +43,8 @@ def test_card_lists_the_tasks_the_hint_and_rings_the_theme_control(client: TestC
     page = client.get(PREFS).text
     text = _html.all_text(page, CARD)
     assert "1/12 · make it yours" in text
-    assert "○ pick a theme · system now" in text
-    assert "○ name Levi · optional" in text
+    assert "○ pick a theme system now" in text
+    assert "○ name Levi optional" in text
     assert OPTIONAL_HINT in text
     assert "keep these" in text
     assert 'data-guide-ring="theme"' in page
@@ -83,8 +83,8 @@ def test_saving_a_name_writes_it_and_ticks_the_name_task(
     ).fetchone()
     assert row["value"] == "Bułka"
     text = _card_text(client)
-    assert "✓ name Bułka · Bułka" in text
-    assert "○ pick a theme · system now" in text
+    assert "✓ name Bułka Bułka" in text
+    assert "○ pick a theme system now" in text
 
 
 @covers("POST /guide/next")
