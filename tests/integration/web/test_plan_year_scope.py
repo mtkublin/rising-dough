@@ -36,6 +36,12 @@ pytest_plugins = ("tests.contract.test_plan_support",)
 URL = "/plan?tab=year&year=2026"
 USER_ID = 1
 SAVED = 61_234
+EXPECTED_AUDIT = [
+    ("budget_default", "update"),
+    ("budget_period_baseline", "create"),
+    ("guide_step", "create"),
+    ("guide_step", "create"),
+]
 BASE = 50_000  # April resolves to the default before the first write
 
 
@@ -121,6 +127,11 @@ def test_inline_save_every_month_default_writes_the_default(
     # the default and its baseline, plus one audited guide_steps row per step the data now ticks
     ticked = db.execute("SELECT COUNT(*) FROM guide_steps WHERE user_id = ?", (USER_ID,)).fetchone()
     assert audit_total(db) == before + 2 + ticked[0]
+    written = db.execute(
+        "SELECT entity_type, operation FROM audit_log WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+        (USER_ID, 2 + ticked[0]),
+    ).fetchall()
+    assert sorted((r[0], r[1]) for r in written) == EXPECTED_AUDIT
 
 
 def test_inline_save_every_month_writes_the_recurring_tier(

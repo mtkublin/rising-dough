@@ -23,8 +23,8 @@ from tests.ui_map import _html, guide_entry as ui
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
 REOFFER_TEXT = (
-    "The guide has three new stops since you took it: set a budget, plan a payment and "
-    "set a goal. About three minutes."
+    "The guide has three new stops since you took it: set a budget, plan a one-off payment and "
+    "save for something. About three minutes."
 )
 
 
