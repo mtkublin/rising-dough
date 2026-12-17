@@ -14,8 +14,14 @@ from fastapi.testclient import TestClient
 
 from budget_planner import clock
 from budget_planner.domain.accounts import NewAccount
+from budget_planner.domain.categories import NewCategory
+from budget_planner.domain.enums import Direction
 from budget_planner.domain.goals import GoalKind, NewGoal
-from budget_planner.repositories import accounts as accounts_repo, goals as goals_repo
+from budget_planner.repositories import (
+    accounts as accounts_repo,
+    categories as categories_repo,
+    goals as goals_repo,
+)
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from tests.contract.conftest import covers
 from tests.ui_map import _html, starter as ui
@@ -103,6 +109,23 @@ def test_fed_line_shows_the_real_state_badge_is_fed_and_toast_is_held(
     ).fetchone()
     assert stamped is not None
     assert stamped["announced_at"] is not None
+
+
+@covers("GET /guide/card", "GET /starter/badge")
+def test_only_the_milestone_the_card_shows_is_held_back(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch
+    _guide_on(db, "account")
+    _account(db)
+    categories_repo.create(db, 1, NewCategory(name="Gym", direction=Direction.EXPENSE))
+    guide_svc.refresh(db, 1, clock.utc_now())
+    db.commit()
+
+    badge = client.get("/starter/badge", headers=HX)
+
+    toast = json.loads(badge.headers["HX-Trigger"])["toast"]
+    assert toast["message"] == "Own flavour. First own category, Levi's fed."  # not the account's
 
 
 @covers("GET /starter/badge")
