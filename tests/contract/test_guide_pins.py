@@ -21,9 +21,10 @@ from budget_planner.domain import guide
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import NewCategory
-from budget_planner.domain.enums import Direction
+from budget_planner.domain.enums import Cadence, Direction
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.domain.planned import NewPlannedTransaction
+from budget_planner.domain.recurring import NewRecurringRule
 from budget_planner.domain.transactions import NewTransaction
 from budget_planner.repositories import (
     accounts as accounts_repo,
@@ -31,6 +32,7 @@ from budget_planner.repositories import (
     categories as categories_repo,
     goals as goals_repo,
     planned as planned_repo,
+    recurring as recurring_repo,
     transactions as transactions_repo,
 )
 from budget_planner.web import guide_copy as copy, guide_copy_overlay as overlay_copy
@@ -50,7 +52,6 @@ DATA_DEPENDENT: dict[str, dict[str, str]] = {
         "3": "over shows only when goals hold more than the account has",
     },
     "/ledger?view=upcoming": {"5": "the tags slot needs a formula or an override row"},
-    "/plan/rules": dict.fromkeys(("2", "3", "4"), "the slots sit on the first rule row"),
     "/plan?tab=year": {"2": "the month cell editor needs a budgeted category row"},
     "/settings/feedback": {
         "2": "a report row needs a reporter marker and a feedback sink",
@@ -133,6 +134,18 @@ def seeded(db: sqlite3.Connection, _migrated: Settings) -> dict[str, int]:
     ]
     categories_repo.create(db, USER_ID, NewCategory(name="Free", direction=Direction.EXPENSE))
     budgets_repo.set_default(db, USER_ID, NewBudgetDefault(category_id=exp.id, amount=90000))
+    recurring_repo.create_rule(
+        db,
+        USER_ID,
+        NewRecurringRule(
+            cadence=Cadence.MONTHLY,
+            start_date=today - timedelta(days=40),
+            category_id=exp.id,
+            account_id=acc.id,
+            default_amount=50_000,
+            default_description="rent",
+        ),
+    )
     goal = goals_repo.insert_goal(
         db,
         USER_ID,
