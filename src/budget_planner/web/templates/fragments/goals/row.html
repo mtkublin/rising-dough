@@ -6,7 +6,9 @@
             class="rd-btn rd-btn--bare rd-goal-row__handle"
             aria-label="Reorder {{ row.name }}">≡</button>
   {% endif %}
-  <a class="rd-goal-row__name" href="{{ row.url }}">
+  <a class="rd-goal-row__name"
+     {% if row.tour_first %}data-guide-pin="2"{% endif %}
+     href="{{ row.url }}">
     <span class="rd-goal-tag"
           data-goal-color="{{ row.color }}">{% if row.color %}<span class="rd-goal-tag__cell" aria-hidden="true"></span>{% endif %}{{ row.name }}</span>
     <span class="rd-goal-row__kind">{{ row.kind_line }}</span>
@@ -19,7 +21,7 @@
     <span class="rd-gstatus__main">{{ row.status_main }}</span>
     <span class="rd-gstatus__detail">{{ row.status_detail }}</span>
   </span>
-  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu" %}
+  {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_label=row.name ~ " menu", trigger_class="rd-goal-row__menu", trigger_pin=(3 if row.tour_first else none) %}
     {% include "fragments/menus/row-menu.html" %}
   {% endwith %}
 </li>

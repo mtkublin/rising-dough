@@ -31,6 +31,7 @@ PREF_INCOME_ANCHOR_CATEGORY_ID: Final[str] = "income_anchor_category_id"
 PREF_SHOW_STARTER: Final[str] = "show_starter"
 PREF_STARTER_NAME: Final[str] = "starter_name"
 PREF_STARTER_WELCOMED: Final[str] = "starter_welcomed"  # welcome dialog acknowledged (S1.6)
+PREF_GUIDE_LATER: Final[str] = "guide_later"  # the guide welcome answered `later` (T-UG15)
 
 DEFAULT_SHOW_STARTER: Final[bool] = True
 DEFAULT_STARTER_NAME: Final[str] = "Levi"
@@ -48,6 +49,7 @@ def clean_starter_name(raw: str) -> str | None:
 __all__ = [
     "DEFAULT_SHOW_STARTER",
     "DEFAULT_STARTER_NAME",
+    "PREF_GUIDE_LATER",
     "PREF_INCOME_ANCHOR_CATEGORY_ID",
     "PREF_SHOW_STARTER",
     "PREF_STARTER_NAME",

@@ -18,6 +18,31 @@
     </div>
   </header>
   <div class="rd-dialog__body">
+    {# the same guide rows as the help menu, above the key list (T-UG17) #}
+    {% if guide_menu is defined %}
+      {% with gm = guide_menu() %}
+        {% if gm %}
+          <section aria-labelledby="shortcuts-guide">
+            <h3 class="rd-caption" id="shortcuts-guide">guide</h3>
+            <div class="rd-empty__actions">
+              {% if gm.tour_url %}
+                <a class="rd-btn"
+                   href="{{ gm.tour_url }}"
+                   hx-get="{{ gm.tour_url }}"
+                   hx-target="#guide-root"
+                   hx-swap="innerHTML"
+                   data-js="dialog-close"
+                   data-guide-tour>{{ gm.tour_label }}</a>
+              {% endif %}
+              <form method="post" action="{{ gm.take_action }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="rd-btn rd-btn--quiet">{{ gm.take_label }}</button>
+              </form>
+            </div>
+          </section>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
     <dl class="rd-keys">
       <div class="rd-keys__row">
         <dt><kbd class="rd-key">g</kbd><kbd class="rd-key">t</kbd></dt>

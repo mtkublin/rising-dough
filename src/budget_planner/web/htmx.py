@@ -31,6 +31,7 @@ class Event(StrEnum):
     BUDGET_STALE = "budget-stale"
     DIALOG_CLOSE = "dialog-close"
     FORECAST_STALE = "forecast-stale"
+    GUIDE_CHANGED = "guide-changed"
     LEDGER_STALE = "ledger-stale"
     TODAY_STALE = "today-stale"
     SETTINGS_CATEGORIES_STALE = "settings-categories-stale"

@@ -324,6 +324,7 @@
 
 .rd-msel__opt:has(input:checked) .rd-msel__box::before {
   content: "✓";
+  content: "✓" / ""; /* empty alt text: the tick stays out of the checkbox's accessible name (#357) */
 }
 
 .rd-msel__opt:has(input:focus-visible) {

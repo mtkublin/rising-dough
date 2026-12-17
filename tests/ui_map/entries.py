@@ -47,6 +47,12 @@ def category_option(name: str) -> Locator:
     return label(name, exact=True)
 
 
+def category_radio(name: str) -> Locator:
+    """A recent-category radio inside the category group (not a same-named formula checkbox)."""
+    # the checked chip's name carries its tick (CSS content): "✓ Groceries"
+    return role("radio", re.compile(rf"^(✓ )?{re.escape(name)}$")).inside(category_group)
+
+
 # --- promote dialogs ---
 def promote_dialog(title: str) -> Locator:
     return role("dialog", title, exact=True)

@@ -10,7 +10,8 @@
       hx-target="this"
       hx-swap="outerHTML">
   <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-  <div class="rd-setting-line">
+  <div class="rd-setting-line"
+       {% if starter.shown %}data-guide-pin="2"{% endif %}>
     <div>
       <span class="rd-field__label" id="starter-label">{{ starter.caption }}</span>
       <p class="rd-field__hint">Goals and the bakery shelf stay either way.</p>

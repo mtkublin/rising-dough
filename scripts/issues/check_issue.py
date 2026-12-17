@@ -42,12 +42,18 @@ LABELS = {
     "Owned files": "owned_files",
     "System model": "system_model",
     "Docs impact": "docs_impact",
+    "Guide impact": "guide_impact",
     "Links": "links",
     "Status": "status_section",
     "Repro": "repro",
     "Expected vs actual": "expected_actual",
 }
 DOCS_IMPACT = ("none", "requirements", "adr-new", "adr-amend", "reference")
+GUIDE_IMPACT = ("none", "tour-update", "new-tour", "new-step")
+# `area:` labels of user-facing screens (docs/reference/issue-taxonomy.md, "Guide impact").
+UI_AREAS = ("today", "ledger", "plan", "accounts", "settings", "auth", "goals", "feedback")
+UI_TEMPLATES = "src/budget_planner/web/templates/"
+_GUIDE_BLOCKER = re.compile(r"Blocked by[^\n]*(?:#\d+|T-UG\d+)", re.IGNORECASE)
 REQUIRED = {
     "Feature": ("why", "acceptance_criteria", "scope_out", "docs_impact", "status_section"),
     "Task": ("why", "acceptance_criteria", "owned_files", "docs_impact"),
@@ -235,6 +241,8 @@ def dor_problems(
     docs = fields.get("docs_impact")
     if _filled(docs) and docs not in DOCS_IMPACT:
         problems.append(f"docs impact must be one of {', '.join(DOCS_IMPACT)}: got {docs}")
+    if kind in ("Task", "Feature") and labels is not None:
+        problems += guide_impact_problems(fields, labels)
     if kind == "Task":
         if not TASK_TITLE.match(title):
             problems.append(f"task title must be an imperative, no T- prefix needed: {title!r}")
@@ -245,6 +253,32 @@ def dor_problems(
         if WAITING in labels:
             problems += waiting_dor_problems(fields)
     return problems
+
+
+def touches_ui(fields: dict[str, str], labels: Sequence[str]) -> bool:
+    """A UI `area:` label, or an owned file under the templates directory."""
+    if any(lb.removeprefix("area:") in UI_AREAS for lb in labels if lb.startswith("area:")):
+        return True
+    return UI_TEMPLATES in (fields.get("owned_files") or "")
+
+
+def guide_impact_problems(fields: dict[str, str], labels: Sequence[str]) -> list[str]:
+    """`Guide impact` (ADR-0192 rule 3): required for UI work, one of four values; a new tour or
+    step also names its guide task (Blocked by) or the tour in an acceptance criterion."""
+    value = fields.get("guide_impact")
+    if not _filled(value):
+        if touches_ui(fields, labels):
+            return ["missing field: guide_impact"]
+        return []
+    if value not in GUIDE_IMPACT:
+        return [f"guide impact must be one of {', '.join(GUIDE_IMPACT)}: got {value}"]
+    if value in ("new-tour", "new-step"):
+        names_tour = "tour" in (fields.get("acceptance_criteria") or "").lower()
+        if not (_GUIDE_BLOCKER.search(fields.get("links") or "") or names_tour):
+            return [
+                f"guide impact {value} needs a `Blocked by` guide task or an AC naming the tour"
+            ]
+    return []
 
 
 def taxonomy_problems(kind: str, labels: Sequence[str]) -> list[str]:

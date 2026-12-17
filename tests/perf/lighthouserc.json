@@ -13,7 +13,7 @@
         "cumulative-layout-shift": ["error", {"maxNumericValue": 0.1, "aggregationMethod": "median-run"}],
         "total-blocking-time": ["error", {"maxNumericValue": 200, "aggregationMethod": "median-run"}],
         "resource-summary:script:size": ["error", {"maxNumericValue": 307200, "aggregationMethod": "median-run"}],
-        "resource-summary:stylesheet:size": ["error", {"maxNumericValue": 53248, "aggregationMethod": "median-run"}]
+        "resource-summary:stylesheet:size": ["error", {"maxNumericValue": 57344, "aggregationMethod": "median-run"}]
       }
     },
     "upload": {

@@ -15,6 +15,7 @@
       <div class="rd-settings__head">
         {% include "fragments/nav/settings-tabs.html" %}
         <a class="rd-btn"
+           data-guide-target="new-category"
            href="/categories/new"
            hx-get="/categories/new"
            hx-target="#modal-root"
@@ -28,6 +29,7 @@
            hx-swap="outerHTML"
            hx-disinherit="hx-select hx-swap">
         <form class="rd-anchor"
+              data-guide-pin="4"
               method="post"
               action="/budget/preferences/income-anchor"
               hx-post="/budget/preferences/income-anchor"
@@ -52,7 +54,9 @@
         {% endif %}
         {% for group in groups %}
           <section class="rd-catlist" aria-labelledby="cg-{{ group.key }}">
-            <h2 class="rd-deleted__title" id="cg-{{ group.key }}">
+            <h2 class="rd-deleted__title"
+                id="cg-{{ group.key }}"
+                data-guide-pin="{{ group.guide_pin }}">
               {{ group.title }} <span class="rd-deleted__count">· {{ group.count }}</span>
             </h2>
             <table class="rd-ledger rd-ledger--catlist">

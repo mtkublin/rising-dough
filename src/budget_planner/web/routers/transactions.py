@@ -12,9 +12,11 @@ from datetime import date
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
     export as export_service,
+    guide as guide_svc,
     transactions as transactions_service,
 )
 from budget_planner.services.limit_preview import compute_limit_preview
@@ -139,6 +141,7 @@ def create_txn(
             ),
         )
     entry_forms.save_txn(conn, user_id, check, description)
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # a first entry may tick guide step 7
     return add_events(form_responses.created_txn_response(request), Event.STARTER_CHANGED)
 
 

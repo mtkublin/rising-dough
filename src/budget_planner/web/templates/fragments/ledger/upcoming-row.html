@@ -9,7 +9,8 @@
   <td class="rd-row__desc">
     <span class="rd-row__title">{{ row.title }}
       {% if row.tags %}
-        <span class="rd-up-title-tags">
+        <span class="rd-up-title-tags"
+              {% if row.tour_tag %} data-guide-pin="5"{% endif %}>
           {% for tag in row.tags %}<span class="rd-tag">{{ tag }}</span>{% endfor %}
         </span>
       {% endif %}
@@ -45,12 +46,13 @@
   <td class="rd-row__actions">
     {% if row.promote_url %}
       <a class="rd-btn rd-up-promote"
+         {% if row.tour_first %}data-guide-pin="3"{% endif %}
          href="{{ row.promote_url }}"
          hx-get="{{ row.promote_url }}"
          hx-target="#modal-root"
          hx-swap="innerHTML">promote</a>
     {% endif %}
-    {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items %}
+    {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if row.tour_first else none) %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}
   </td>

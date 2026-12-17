@@ -5,6 +5,7 @@ Policy: [ADR-0156](../adr/0156-docs-structure-lean-generators-and-issue-harness.
 - kind = native type; plan = `plan:<name>`; status = native status.
 - `track:product|platform|devex|ops`: exactly one per Feature, none on Tasks.
 - `area:*`: at least one per Task. Values: today, ledger, plan, accounts, settings, auth, onboarding, goals, feedback, email, security, data, infra, ci, docs, design.
+- `Guide impact` (form field, [ADR-0192](../adr/0192-guide-state-completion-and-overlay.md) rule 3): `none`, `tour-update`, `new-tour` or `new-step`; see `docs/design/specs/guide-tours.md`. Required when the issue has a UI area label (today, ledger, plan, accounts, settings, auth, goals, feedback) or owns files under `src/budget_planner/web/templates/`; other issues may leave it empty. `new-tour` and `new-step` also need `Blocked by` a guide task or an AC naming the tour.
 - `ideation` (no tasks yet) or `planned` (has tasks): exactly one per Feature. `parked` only with `ideation`, reasons in the body.
 - Flags: `operator` (human step; never dispatched), `needs-design` (blocked on a designer), `waiting` (date or event; never moved to Todo), `user-report` + `needs-triage` (a user report; never a work item, no DoR, never moved; triage removes `needs-triage` and links it from work items with `Reports: #n`, and its status mirrors that work: [feedback-triage runbook](runbooks/feedback-triage.md), ADR-0184).
 - An `ideation` Feature never moves to Todo.

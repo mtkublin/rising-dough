@@ -8,6 +8,9 @@
  *                  has wired the form, send shows its pending state and Enter does not post natively.
  * - combobox.js    on idle, or when a category picker ([data-js="combobox"]) is on the page or arrives by a swap.
  * - formula.js     on idle, or when a formula amount ([data-js="formula"]) is on the page or arrives by a swap.
+ * - guide.js       only while a guide card ([data-guide-card]) is on the page or arrives by a swap (T-UG13);
+ *                  never on idle, and no tap waits for it (card actions are plain forms).
+ * - guide-spotlight.js  only while a card with numbered lines (a tour step) shows (T-UG14); same rules as guide.js.
  */
 const VERSION = new URL(import.meta.url).search;
 const LAZY = ['combobox.js', 'formula.js', 'feedback.js'];
@@ -31,8 +34,13 @@ const ON_PAGE = [
   ['[data-js="formula"]', 'formula.js'],
 ];
 
+const ON_SIGHT = [
+  ['[data-guide-card]', 'guide.js'],
+  ['[data-guide-card] .rd-guide-pins .rd-guide-pin', 'guide-spotlight.js'], // a tour step: numbered lines (T-UG14)
+]; // loaded when seen; not prefetched, no tap held
+
 function scan(root) {
-  for (const [selector, name] of ON_PAGE) {
+  for (const [selector, name] of [...ON_PAGE, ...ON_SIGHT]) {
     if (!loaded.has(name) && (root.matches?.(selector) || root.querySelector?.(selector))) {
       load(name).catch(() => {});
     }

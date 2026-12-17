@@ -128,7 +128,7 @@ def test_invalid_amount_keeps_the_dialog_open_with_the_field_error(world: World)
 
     expect(world.find(dialog)).to_be_visible()
     expect(world.find(rd_dialogs.field_error(dialog, "amount"))).to_contain_text(
-        "enter an amount of 0 or more"
+        "use a full amount, like 1,200.00"
     )
     assert world.scalar("SELECT COUNT(*) FROM budget_one_off_overrides") == 0
 
@@ -486,6 +486,6 @@ def test_year_cell_editor_shows_the_error_of_a_failed_save(world: World) -> None
     dialog = plan_year.dialog("Groceries", f"Mar {year}")
     expect(world.find(dialog)).to_be_visible()
     expect(world.find(rd_dialogs.field_error(dialog, "amount"))).to_contain_text(
-        "enter an amount of 0 or more"
+        "use a full amount, like 1,200.00"
     )
     assert world.scalar("SELECT COUNT(*) FROM budget_one_off_overrides") == 0
