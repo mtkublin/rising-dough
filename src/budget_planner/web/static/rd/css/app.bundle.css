@@ -3911,12 +3911,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 /* the ringed control, like a slot, stops above the fixed card when scrolled back into view (guide.js, dialog closed) */
 .rd-guide-target {
-  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 @media (width <= 48rem) {
   .rd-guide-target {
-    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
 
@@ -3927,9 +3927,9 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   /* a slot scrolled into view stops above the fixed card (guide-spotlight.js: line focus or tap) and, at the top
      of its scroller (a dialog, the starter drawer), keeps its badge and spotlight hole in view */
 
-  /* start margin as scroll-margin-top, not the scroll-margin-block shorthand: WebKit drops a logical shorthand holding var() (#599) */
+  /* physical scroll-margin-top/-bottom, not the logical scroll-margin-block(-end): WebKit drops a logical scroll-margin holding var() (#599) */
   scroll-margin-top: calc(var(--space-6) + var(--space-3));
-  scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--space-6) * 2);
+  scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--space-6) * 2);
 }
 
 /* An overlay tour card covers the lower part of a dialog below 1440 px: the dialog scrolls its last slot clear of it,
@@ -3997,7 +3997,7 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
   body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
 
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
-    scroll-margin-block-end: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
+    scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 }
 
