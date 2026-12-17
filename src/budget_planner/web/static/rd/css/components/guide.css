@@ -514,11 +514,16 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   line-height: 1;
 }
 
-/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's start corner
-   there (a tab's count is at its end, so the number never covers it) */
+/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's corner there */
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
   inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+/* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on]::after,
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on]::after {
   inset-inline: 0 auto;
 }
 
