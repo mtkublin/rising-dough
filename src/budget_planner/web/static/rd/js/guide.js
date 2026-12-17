@@ -59,6 +59,16 @@ function drawRing() {
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
   // nearest, never centred: the CSS scroll-margin keeps the control above the fixed card; instant on load
   target.scrollIntoView({ block: 'nearest', behavior: swapped && !reduced() ? 'smooth' : 'auto' });
+  keepClear(key, target);
+}
+
+// A region the card must not cover (the Starter controls under the theme switch) stops above the card when the ringed
+// control stays on screen with it; where both cannot fit (the phone sheet) the ringed control wins.
+function keepClear(key, target) {
+  const region = document.querySelector(`[data-guide-keep-clear="${CSS.escape(key)}"]`);
+  if (!region || region.closest('dialog')) return;
+  region.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
 }
 
 let dialogOpen = false;

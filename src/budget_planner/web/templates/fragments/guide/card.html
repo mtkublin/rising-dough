@@ -72,7 +72,7 @@
                   hx-swap="outerHTML">
               <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
               {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-              <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet' }}"
+              <button class="rd-btn rd-btn--sm{{ '' if action.primary else ' rd-btn--quiet rd-guide-card__link' }}"
                       type="submit">{{ action.label }}</button>
             </form>
           {% endfor %}
@@ -94,8 +94,7 @@
     {% endif %}
     <div class="rd-guide-card__actions">
       {% for action in card.actions if action.kind == "link" %}
-        <a class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' }}"
-           href="{{ action.target }}">{{ action.label }}</a>
+        <a class="rd-btn rd-btn--sm" href="{{ action.target }}">{{ action.label }}</a>
       {% endfor %}
       <span class="rd-guide-card__nav">
         {% for action in card.actions if action.kind == "post" and action.target != "/guide/pause" %}
@@ -106,7 +105,7 @@
                 hx-swap="outerHTML">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-            <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet' }}"
+            <button class="rd-btn rd-btn--sm{{ '' if action.primary else ' rd-btn--quiet rd-guide-card__link' }}"
                     type="submit">{{ action.label }}</button>
           </form>
         {% endfor %}

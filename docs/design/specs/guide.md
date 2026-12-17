@@ -16,7 +16,7 @@ The guide walks a user through setting up the app with their own money in 12 ste
 | Card | `g-card`, `g-card--left` | Fixed in the bottom-right corner, `--guide-card-w` 380 px (440 px for the finish summary). Top line `n/12 · chapter`, title, body, tasks (tick, optional marker), actions, optional fed line. Phone: bottom sheet. With a dialog open on wide viewports (1200 px and up, Ref-motion) it slides left (`g-card--left`); below 1200 px a pill takes its place. |
 | Ring | `g-spot`, `g-spot--filled` | Outline on a control, filled on a primary button. Colour `--ring`. Added to the control named by the step's `data-guide-target`. |
 | Pins | `g-pin`, `g-pinned`, `g-pins` | Numbers 1..n on explained elements; the card lists the same numbers. The rest of the page dims (spotlight) and pinned items stay lit. |
-| Pill | `g-pill` | Collapsed card: `guide · n of 12`, restores the card. |
+| Pill | `g-pill` | Collapsed card: `guide · n of 12`. While a dialog is open below 1200 px it is display-only (`role="status"`, inert under the modal): the card returns when the dialog closes, never over the form being filled (decided in #752). |
 | Fed line | `g-fed` | One line under a done card, `Jar on the counter · Levi's fed`. Only while Levi is shown; no dough word otherwise. |
 | Notice | `g-notice` | Today strip: later, paused, re-offer. |
 
