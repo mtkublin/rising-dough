@@ -1,7 +1,9 @@
 # Visual audit: guide release sweep (#357)
 
-Skill run at 21a0cb5f (scratch copy of `data/demo.sqlite`, migrated; `just dev-demo` walkthrough done on that copy so the tracked file stays clean). Chromium, 1440 / 1024 / 768 / 375, light and dark, one fresh pass after the round-2 changes.
+Skill run at 21a0cb5f (scratch copy of `data/demo.sqlite`, migrated; `just dev-demo` walkthrough done on that copy so the tracked file stays clean). Chromium, 4 widths, light and dark, one pass after round 2.
 
+
+Screenshots: `a357/shots/r2-pill-dialog__light-375.png`, `a357/shots/pillprobe-375.png`, `uir/shots/entry-dialog__375-dark.png`.
 Routes: welcome after Meet Levi, later notice, start from the notice; the 12 step cards and rings (`/settings?tab=prefs`, `/accounts` x2, `/settings?tab=categories`, `/ledger?view=upcoming` x2, `/plan?tab=budget` x2 incl. forecast tab, `/ledger`, `/plan/rules`, `/plan?tab=goals`, `/today`); 18 page tours from the help menu (all PAGE_TOURS incl. upcoming, recently deleted, plan year/analytics/goals, goal detail, settings prefs/currency/security/users/feedback), rest and last-line focus; 4 overlay tours (new entry, feedback, starter drawer, paid-by); pill; paused notice and resume; re-offer notice (forced: scratch server patches `GUIDE_VERSION=2`, `STEP_CHANGED_IN`); Preferences guide section in four states.
 
 | Set | Rows (light + dark) | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures | axe serious/critical |
