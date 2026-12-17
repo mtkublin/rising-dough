@@ -24,6 +24,8 @@ const SLIDE_MS = 250;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const card = () => document.querySelector('[data-guide-card]');
 
+let swapped = false; // set once a card swap happened: the first ring is drawn without motion
+
 function clearRing() {
   for (const el of document.querySelectorAll('.rd-guide-target')) {
     el.classList.remove(...RING, FILLED);
@@ -55,7 +57,8 @@ function drawRing() {
   if (!target) return;
   target.classList.add(...RING);
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
-  target.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+  // nearest, never centred: the CSS scroll-margin keeps the control above the fixed card; instant on load
+  target.scrollIntoView({ block: 'nearest', behavior: swapped && !reduced() ? 'smooth' : 'auto' });
 }
 
 let dialogOpen = false;
@@ -167,8 +170,11 @@ document.addEventListener('htmx:load', (event) => {
   measure();
 });
 // a card removed by an empty swap fires no htmx:load of its own
-document.addEventListener('htmx:afterSwap', () => queueMicrotask(measure));
-drawRing();
+document.addEventListener('htmx:afterSwap', () => {
+  swapped = true;
+  queueMicrotask(measure);
+});
 showOverlayCard(); // this module loads on the first card seen: its htmx:load has already fired
 measure();
+drawRing();
 syncDialog();

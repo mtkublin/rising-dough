@@ -104,7 +104,11 @@ def test_hidden_starter_has_no_fed_line_and_no_dough_word() -> None:
 
 def test_hidden_starter_step_one_plain_and_today_pin_dropped() -> None:
     one = _card("make_it_yours", "/settings?tab=prefs", HIDDEN)
-    assert one.body == "Pick how it looks; the page changes as you choose."
+    assert one.body == (
+        "Pick how it looks; the page changes as you choose. "
+        "Levi stays hidden; you can bring him back below."
+    )
+    assert one.hint == ""  # no passkey hint while hidden
     assert one.tasks == ()
     today = _card("today", "/today", HIDDEN)
     assert [p.number for p in today.pins] == [1, 2, 3, 4, 5]
@@ -121,7 +125,7 @@ def test_hidden_starter_step_one_plain_and_today_pin_dropped() -> None:
 def test_step_one_tasks_with_starter_use_its_name() -> None:
     card = _card("make_it_yours", "/settings?tab=prefs", GuideStarter(True, "Bułka"))
     assert [(t.label, t.hint, t.done) for t in card.tasks] == [
-        ("pick a theme", "", False),
+        ("pick a theme", "system now", False),
         ("name Bułka", "optional", False),
     ]
     assert _labels(card) == ["skip", "keep these"]  # first step: no back

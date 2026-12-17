@@ -23,7 +23,15 @@
     }
   }
 
+  // guide step 1: once the theme task is ticked, its aside names the theme in use (replaces "system now")
+  function paintGuide(root) {
+    root.querySelectorAll('[data-done] [data-guide-task-aside="theme"]').forEach((aside) => {
+      aside.textContent = current();
+    });
+  }
+
   function init(root = document) {
+    paintGuide(root);
     root.querySelectorAll('[data-js="theme-switch"]').forEach((group) => {
       const value = current();
       group.querySelectorAll('[data-theme-value]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeValue === value)));
@@ -32,7 +40,16 @@
 
   document.addEventListener('click', (event) => {
     const option = event.target.closest('[data-js="theme-switch"] [data-theme-value]');
-    if (option) apply(option.dataset.themeValue);
+    if (!option) return;
+    apply(option.dataset.themeValue);
+    // guide step 1 (ADR-0192): picking a theme ticks its task, a record-only POST; the card swaps in place
+    if (document.querySelector('[data-guide-card][data-guide-ring="theme"]')) {
+      window.htmx?.ajax('POST', '/guide/task', {
+        target: '#guide-card',
+        swap: 'outerHTML',
+        values: { step: 'make_it_yours', task: 'theme' },
+      });
+    }
   });
 
   init();

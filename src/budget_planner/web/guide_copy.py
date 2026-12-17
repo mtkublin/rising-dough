@@ -60,9 +60,11 @@ CHAPTER_DONE_TITLE: Final = "{chapter}: done."
 CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
 CHAPTER_LINE: Final = "chapter {number} of {total}"
 
+TASK_KEY_THEME: Final = "theme"  # the task key `POST /guide/task` records
 TASK_THEME: Final = "pick a theme"
 TASK_NAME: Final = "name {name}"
 TASK_NAME_HINT: Final = "optional"
+TASK_THEME_HINT: Final = "system now"  # theme-switch.js writes the picked theme over it once ticked
 STEP1_PASSKEY_HINT: Final = (
     "Signing in on your phone too? A passkey in Settings \u203a security saves typing the "
     "password. Optional, any time."
@@ -72,6 +74,10 @@ STEP1_BODY_STARTER: Final = (
     "or give your starter one of your own."
 )
 STEP1_BODY_PLAIN: Final = "Pick how it looks; the page changes as you choose."
+STEP1_BODY_HIDDEN: Final = (
+    "Pick how it looks; the page changes as you choose. "
+    "{name} stays hidden; you can bring him back below."
+)
 
 ANCHOR_OFFER: Final = (
     "Salary repeats, so it's in Upcoming now. Your periods still run by calendar month. "

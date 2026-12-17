@@ -63,6 +63,7 @@ def test_routes_and_rings() -> None:
     assert rings == {
         "account": "new-account",
         "categories": "new-category",
+        "make_it_yours": "theme",
         "salary": "new-entry",
         "budget": "budget",
         "entry": "new-entry",

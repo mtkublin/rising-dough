@@ -44,6 +44,7 @@ class GuideStarter:
     show: bool
     name: str
     state: str = ""  # the starter's own `data-state`, read from the starter and never set here
+    name_set: bool = False  # the user gave the starter a name of their own
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,7 @@ class CardTask:
     label: str
     hint: str
     done: bool
+    key: str = ""  # `data-guide-task-aside`: the client may rewrite the aside of a ticked task
 
 
 @dataclass(frozen=True)
@@ -193,20 +195,34 @@ def _tasks(
     done: bool,
     facts: guide.GuideFacts | None = None,
     currency: str = "",
+    ticked: tuple[str, ...] = (),
 ) -> tuple[CardTask, ...]:
+    """Step 1's tasks: theme (ticked by its record-only POST) and, with the starter, its name."""
     if step == "goal":
         return _goal_tasks(facts, currency)
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
+    named = done or starter.name_set
     return (
-        CardTask(copy.TASK_THEME, "", done),
-        CardTask(copy.TASK_NAME.format(name=starter.name), copy.TASK_NAME_HINT, done),
+        CardTask(
+            copy.TASK_THEME,
+            copy.TASK_THEME_HINT,
+            done or copy.TASK_KEY_THEME in ticked,
+            copy.TASK_KEY_THEME,
+        ),
+        CardTask(
+            copy.TASK_NAME.format(name=starter.name),
+            starter.name if named else copy.TASK_NAME_HINT,
+            named,
+        ),
     )
 
 
 def _step_body(step: str, starter: GuideStarter) -> str:
     if step == "make_it_yours" and starter.show:
         return copy.STEP1_BODY_STARTER.format(name=starter.name)
+    if step == "make_it_yours":
+        return copy.STEP1_BODY_HIDDEN.format(name=starter.name)
     return copy.STEP_COPY[step].body
 
 
@@ -412,6 +428,7 @@ def _plain_card(
     *,
     resumed: bool,
     currency: str,
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard:
     """The step on its own page, waiting for the user."""
     key = step.key
@@ -425,12 +442,12 @@ def _plain_card(
         top,
         text.title,
         _step_body(key, starter),
-        _tasks(key, starter, done=False, facts=facts, currency=currency),
+        _tasks(key, starter, done=False, facts=facts, currency=currency, ticked=ticked),
         _pins(text.pins, starter),
         (*nav, primary) if primary else nav,
         _ring(step, facts),
         None,
-        copy.STEP1_PASSKEY_HINT if key == "make_it_yours" else "",
+        copy.STEP1_PASSKEY_HINT if key == "make_it_yours" and starter.show else "",
         copy.RESUMED_NOTE if resumed else "",
     )
 
@@ -445,12 +462,14 @@ def card_view(
     resumed: bool = False,
     period: guide.AnchorPeriod | None = None,
     currency: str = "",
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard | None:
     """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
 
     `existing` is the name of the user's first account, for the already-done line of the
     `account` step; `resumed` marks the first card after a resume; `period` is the pay period
-    the salary step's done card names; `currency` formats the goal step's amounts.
+    the salary step's done card names; `currency` formats the goal step's amounts; `ticked` are
+    the recorded sub-tasks of the current step.
     """
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
@@ -464,7 +483,9 @@ def card_view(
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing)
     if interrupt is not None:
         return interrupt
-    return _plain_card(state, step, top, starter, facts, resumed=resumed, currency=currency)
+    return _plain_card(
+        state, step, top, starter, facts, resumed=resumed, currency=currency, ticked=ticked
+    )
 
 
 @dataclass(frozen=True)

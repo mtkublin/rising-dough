@@ -13,6 +13,7 @@ from fastapi import Request
 
 from budget_planner import clock
 from budget_planner.domain.guide import display_status
+from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
     accounts as accounts_svc,
     guide as guide_svc,
@@ -108,10 +109,12 @@ def build_card(
         return None  # no card: read nothing of the starter
     # the badge read of a full-page render: the snapshot the header badge keeps, never the view
     seen = starter_svc.badge_state(conn, user_id, clock.utc_now(), request.app.state.settings)
+    name = preferences_svc.get_starter_name(conn, user_id)
     starter = GuideStarter(
         seen.shown,
-        preferences_svc.get_starter_name(conn, user_id),
+        name,
         seen.state.value if seen.shown else "",
+        name_set=name != DEFAULT_STARTER_NAME,
     )
     accounts = accounts_svc.list_all(conn, user_id)
     period = (
@@ -128,6 +131,7 @@ def build_card(
         resumed=resumed,
         period=period,
         currency=request.app.state.settings.base_currency,
+        ticked=guide_svc.recorded_tasks(conn, user_id, state.current_step or ""),
     )
 
 
