@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------------------
 # Debian 13 (trixie, current stable) base, Python stays 3.12; reaches prod only via the
 # drill-gate release path (ADR-0102, historical).
-FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS builder
+FROM mirror.gcr.io/library/python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -42,7 +42,7 @@ RUN uv sync \
 # ---------------------------------------------------------------------------
 # Stage 2 — runtime: minimal non-root image.
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS runtime
+FROM mirror.gcr.io/library/python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS runtime
 
 # `curl` for the container healthcheck (hits /health, see T-D01).
 # `ca-certificates` so outbound HTTPS (frankfurter FX etc.) works.
