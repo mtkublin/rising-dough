@@ -24,16 +24,16 @@
                 <caption class="u-visually-hidden">Cached FX rates</caption>
                 <thead>
                   <tr class="rd-row rd-row--head">
-                    <th scope="col" data-guide-pin="1">PAIR</th>
-                    <th scope="col" data-guide-pin="2">AS OF</th>
+                    <th scope="col">PAIR</th>
+                    <th scope="col">AS OF</th>
                     <th scope="col" class="rd-row__amount">RATE</th>
                   </tr>
                 </thead>
                 <tbody>
                   {% for rate in fx_rows %}
                     <tr class="rd-row">
-                      <th scope="row">{{ rate.pair }}</th>
-                      <td>{{ rate.as_of|date_fmt }}</td>
+                      <th scope="row" {% if rate.tour_first %}data-guide-pin="1"{% endif %}>{{ rate.pair }}</th>
+                      <td {% if rate.tour_first %}data-guide-pin="2"{% endif %}>{{ rate.as_of|date_fmt }}</td>
                       <td class="rd-row__amount">{{ rate.rate_text }}</td>
                     </tr>
                   {% endfor %}

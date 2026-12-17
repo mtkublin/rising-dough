@@ -18,16 +18,20 @@
       <div class="rd-settings__head">{% include "fragments/nav/settings-tabs.html" %}</div>
       <section class="rd-card rd-card--outline"
                id="password"
-               data-guide-pin="1"
                aria-labelledby="pw-title">
-        <h2 data-snapshot-keep class="rd-card__title" id="pw-title">Password</h2>
+        <h2 data-snapshot-keep
+            class="rd-card__title"
+            id="pw-title"
+            data-guide-pin="1">Password</h2>
         <div class="rd-card__body">{% include "fragments/forms/password-form.html" %}</div>
       </section>
       <section class="rd-card rd-card--outline"
                id="passkeys"
-               data-guide-pin="2"
                aria-labelledby="pk-title">
-        <h2 data-snapshot-keep class="rd-card__title" id="pk-title">Passkeys</h2>
+        <h2 data-snapshot-keep
+            class="rd-card__title"
+            id="pk-title"
+            data-guide-pin="2">Passkeys</h2>
         <div class="rd-card__body">
           {% if passkeys %}
             <div class="rd-table-scroll rd-table-scroll--flush"
@@ -82,9 +86,11 @@
       </section>
       <section class="rd-card rd-card--outline"
                id="sessions"
-               data-guide-pin="3"
                aria-labelledby="sess-title">
-        <h2 data-snapshot-keep class="rd-card__title" id="sess-title">Active sessions</h2>
+        <h2 data-snapshot-keep
+            class="rd-card__title"
+            id="sess-title"
+            data-guide-pin="3">Active sessions</h2>
         <div class="rd-card__body">
           <div class="rd-table-scroll rd-table-scroll--flush"
                tabindex="0"

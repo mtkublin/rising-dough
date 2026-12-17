@@ -6,7 +6,7 @@ Turns :class:`budget_planner.services.feedback.MineResult` into what
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Final
@@ -37,6 +37,7 @@ class ReportRowView:
     status_label: str
     status_key: str
     note: str | None
+    tour_first: bool = False  # the first report: slots 2 and 3 of the feedback page tour (#352)
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +81,8 @@ def your_reports_view(result: MineResult, tz: str) -> YourReportsView:
     """Rows newest first (issue numbers only grow), with the "{n} · newest first" line."""
     newest_first = sorted(result.rows, key=lambda r: r.number, reverse=True)
     rows = tuple(_report_line(r, tz) for r in newest_first)
+    if rows:
+        rows = (replace(rows[0], tour_first=True), *rows[1:])
     unavailable = result.unavailable and not rows
     return YourReportsView(
         rows=rows, count_line=f"{len(rows)} · newest first", unavailable=unavailable

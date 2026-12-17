@@ -52,7 +52,7 @@
               {% for r in reports.rows %}
                 <li>
                   <a class="rd-report"
-                     {% if loop.first %}data-guide-pin="2"{% endif %}
+                     {% if r.tour_first %}data-guide-pin="2"{% endif %}
                      href="{{ r.href }}"
                      hx-get="{{ r.href }}"
                      hx-target="#modal-root"
@@ -66,7 +66,7 @@
                           aria-hidden="true">{{ r.type_label }}{% if r.where %} · {{ r.where }}{% endif %}</span>
                     <span class="rd-report__date">{{ r.sent }}</span>
                     <span class="rd-report__status"
-                          {% if loop.first %}data-guide-pin="3"{% endif %}>
+                          {% if r.tour_first %}data-guide-pin="3"{% endif %}>
                       <span class="rd-rep-status{% if r.status_key == 'done' %} rd-rep-status--done{% elif r.status_key == 'wont_do' %} rd-rep-status--closed{% endif %}">{{ r.status_glyph }} {{ r.status_label }}</span>
                       {% if r.note %}<span class="rd-report__note">{{ r.note }}</span>{% endif %}
                     </span>

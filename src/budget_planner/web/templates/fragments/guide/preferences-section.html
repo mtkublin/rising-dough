@@ -5,9 +5,11 @@
    the step the run opens on. #}
 <section class="rd-card rd-card--outline"
          id="guide-prefs"
-         {% if starter %}data-guide-pin="{{ starter.guide_slot }}"{% endif %}
          aria-labelledby="guide-title">
-  <h2 data-snapshot-keep class="rd-card__title" id="guide-title">Guide</h2>
+  <h2 data-snapshot-keep
+      class="rd-card__title"
+      id="guide-title"
+      {% if starter %}data-guide-pin="{{ starter.guide_slot }}"{% endif %}>Guide</h2>
   <div class="rd-card__body">
     <p class="rd-caption" data-guide-count>{{ guide.count }}</p>
     <p class="rd-kv__note">
