@@ -53,4 +53,22 @@ SUGGESTIONS:
   - Tab pin now sits inside the tab's start and the tab widens by space-6 + space-3 during a tour; the board draws it on the outer corner. Worth one line under PR #734 "Design deviations".
   - skip / back render without the underline the boards draw on link buttons (step1__1440-light.png).
   - Passkey footnote on the step 1 card is upper-case caption style; the board sets it in sentence case (pre-existing).
-VERDICT: RETURN
+First-pass verdict (aab232f9): RETURN; superseded by the re-review below.
+
+### Re-review
+Reviewed at 8b21b909 (docs-390 aab232f9 + feat/guide + wi/feat/guide/752 adbf8fa6; fix d1d6784b: guide.css:131-132 empty nav hidden, guide.css:480-495 target scroll-margin-block-start, guide.js:71-76 keepClear honours it) on a fresh scratch copy of data/demo.sqlite, Chromium, under the orch-390 heavy lock. Screenshots: /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/4120e2e7-fe07-4da3-a0cc-5aa72884aebd/scratchpad/uir/re/shots/
+LAYERS design-system=on: base-ui=on handoff=docs/design/guide,docs/design/guide/,docs/design/specs/guide.md
+CHECK-UI: PASS (colours, lengths, tokens)
+ROUTES: /ledger[page tour, tab pin], /plan/rules[page tour], /accounts[page tour], /settings?tab=prefs[guide step 1, Starter keep-clear, one toast, two quick toasts] x 1440/1024/375 x light/dark
+Diagnostics: horizontalScroll false, duplicateIds 0, consoleErrors 0, requestFailures 0 on every row.
+Checks:
+- Finding 1 (lone `got it`) FIXED: on /ledger, /plan/rules, /accounts the empty nav computes display none and `got it` ends flush with the actions row's end (1440: 1318-1395 of 1057-1395; 1024: 902-979 of 641-979; 375: 273-350 of 25-350), both themes, matching tours/accounts.html and tours/new-entry.html (tour_accounts__1440-light.png, tour_ledger__375-dark.png, tour_plan_rules__1024-dark.png). Step-card nav unchanged: step 1 keeps `skip` + `keep these` at the end, nav display flex (step1__1440-light.png).
+- Finding 2 (ring cut at the top) FIXED: /settings?tab=prefs step 1 ringed theme switch box top 14 at 1024 (ring top 8) and 66 at 375 (ring top 60), scroll-margin-top 14px / 66px; full ring visible in both themes; the THEME label at 375 is on screen (38-54) (step1__1024-dark.png, step1__375-light.png). The theme switch itself emits no toast; a Starter save shows one phone toast at 8-40, clear of the label and the ring (starter_toast1__375-dark.png). 1024 toasts stay bottom-left, clear of the card and the switch (starter_toast2__1024-light.png).
+- Regression: tab pin on /ledger 375 badge 40-64 vs label 69-147, overlap 0 (6/6 widths x themes). Starter keep-clear at 1440: 0 of 3 Starter controls under the card, ring not under the card (step1__1440-light.png); 1024 0 of 3; 375 1 of 3 (accepted, ringed control wins).
+FINDINGS:
+  - Earlier RETURN findings 1 and 2: fixed (above).
+  - Accepted (brief, a9698aef): unchanged from the first pass.
+SUGGESTIONS:
+  - Two quick Starter saves at 375: the second phone toast (48-80) sits over the ring's top edge and the top 14 px of the theme switch (66-112) for its dwell time; the label stays clear and it auto-dismisses. The scroll margin reserves one toast by design; reserving two, or stacking later toasts under the first, would keep it whole (starter_toast2__375-light.png, synth2__375-dark.png; guide.css:493-495).
+  - First-pass suggestions stand (overlay card header and `got it` style, tab pin deviation line, link-button underline, passkey footnote case).
+VERDICT: PASS
