@@ -461,6 +461,7 @@ PAGE_TOUR_ARROW: Final = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
 PAGE_TOUR_BODY: Final = "What's on this page."
 LABEL_DONE: Final = "done"
 LABEL_GOT_IT: Final = "got it"
+LABEL_CLOSE: Final = "close"  # the overlay tour card's close control
 OVERLAY_STEP_PREFIX: Final = "overlay_"
 PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 

@@ -25,7 +25,7 @@ from budget_planner.repositories import (
 )
 from tests.contract.conftest import covers
 from tests.contract.ledger.support import USER_ID
-from tests.ui_map import _html
+from tests.ui_map import _html, guide as guide_map
 from tests.ui_map.locator import by_id
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db, _migrated
@@ -338,3 +338,11 @@ def test_each_overlay_is_named_by_its_title_only(
     assert names["#feedback"] == "send feedback"
     assert names["#starter-drawer"] == "Levi"
     assert names["#paid-by-dialog"] != "" and "tour" not in names["#paid-by-dialog"].split()
+
+
+@covers("GET /guide/tour")
+def test_overlay_card_close_button_has_its_accessible_name(client: TestClient) -> None:
+    resp = client.get("/guide/tour", params={"overlay": "feedback"}, headers={"HX-Request": "true"})
+    assert resp.status_code == 200
+    button = _html.resolve_one(resp.text, guide_map.card_close)
+    assert _html.accessible_name(button) == "close"

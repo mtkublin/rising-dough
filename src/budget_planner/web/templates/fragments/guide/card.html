@@ -22,10 +22,10 @@
               hx-target="#guide-card"
               hx-swap="outerHTML">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-          <button class="rd-guide-card__pause" type="submit" data-guide-pause>pause</button>
+          <button class="rd-guide-card__pause" type="submit" data-guide-pause>{{ card.pause_label }}</button>
         </form>
       {% elif card.is_overlay %}
-        <button class="rd-guide-card__pause" type="button" data-guide-close>close</button>
+        <button class="rd-guide-card__pause" type="button" data-guide-close>{{ card.close_label }}</button>
       {% endif %}
     </div>
     <h2 class="rd-guide-card__title">{{ card.title }}</h2>

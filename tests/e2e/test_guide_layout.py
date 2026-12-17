@@ -14,6 +14,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
+from tests.ui_map.guide import card_close
 from tests.ui_map.locator import by_id, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -102,3 +103,24 @@ def test_the_overlay_tour_card_clears_its_dialog_and_primary_button(
     primary = _box(page, "dialog[open] .rd-btn--primary")
     assert not _overlap(card, dialog), f"card {card} is over the dialog {dialog}"
     assert not _overlap(card, primary), f"card {card} is over the primary button {primary}"
+
+
+def test_closing_the_overlay_tour_card_leaves_the_dialog_open_and_intact(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 1440, "height": 800})
+    page.goto(f"{base_url}/today")
+    page.keyboard.press("f")
+    page.get_by_role("link", name="tour").first.click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_feedback")
+    dialog = page.get_by_role("dialog")
+    send = dialog.get_by_role("button", name="[ send ]")
+    expect(dialog).to_be_visible()
+    message = dialog.get_by_role("textbox").first
+    message.fill("still here")
+    to_playwright(page, card_close).click()
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
+    expect(dialog).to_be_visible()
+    expect(send).to_be_visible()
+    expect(message).to_have_value("still here")
