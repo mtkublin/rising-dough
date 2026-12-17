@@ -7,6 +7,8 @@ way.
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -24,6 +26,7 @@ pytestmark = pytest.mark.e2e
 AXE = (Path(__file__).parent / "vendor" / "axe.min.js").read_text(encoding="utf-8")
 VIEWPORTS = {"1440": {"width": 1440, "height": 900}, "375": {"width": 375, "height": 800}}
 ROUTES = sorted(r for r in guide_copy.PAGE_TOURS if "{" not in r)
+ADMIN_ONLY = {r for r in ROUTES if guide_copy.PAGE_TOURS[r].admin_only}
 # the ASCII loaf: aria-hidden pure decoration (WCAG 1.4.3 exempts it), dimmed by the veil
 DECOR = ".rd-empty__loaf, .rd-hero__loaf"
 _RUN = """async (decor) => {
@@ -32,7 +35,11 @@ _RUN = """async (decor) => {
     .map(v => `${v.id} ${v.impact} ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join('|')}`);
 }"""
 MENU = role("button", "Menu")
-TOUR_ROW = role("menuitem", "tour this page").inside(by_id("help-menu"))
+# the rows sit in the header menu on desktop and in the menu sheet below 768 px (help-menu.js)
+TOUR_ROWS = {
+    "1440": role("menuitem", "tour this page").inside(by_id("help-menu")),
+    "375": role("menuitem", "tour this page").inside(by_id("help-sheet")),
+}
 CARD = role("complementary", "Guide").inside(by_id("guide-card"))
 
 
@@ -52,20 +59,26 @@ def _url(base: str, route: str, theme: str) -> str:
 def test_page_tours_have_no_serious_axe_violations(
     page: Page, live_server: tuple[str, Path], size: str, theme: str
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
+    with closing(sqlite3.connect(db_path)) as conn:
+        is_admin = bool(conn.execute("SELECT is_admin FROM users WHERE id = 1").fetchone()[0])
+    expected = set(ROUTES) if is_admin else set(ROUTES) - ADMIN_ONLY
     page.set_viewport_size(VIEWPORTS[size])  # type: ignore[arg-type]
     failing: list[str] = []
-    for route in ROUTES:
+    scanned: set[str] = set()
+    for route in sorted(expected):
         resp = page.goto(_url(base_url, route, theme))
         if resp is None or resp.status != 200:
-            continue  # a page the seeded user does not get has no tour to scan
+            continue
         to_playwright(page, MENU).click()
-        row = to_playwright(page, TOUR_ROW)
+        row = to_playwright(page, TOUR_ROWS[size])
         if row.count() == 0:
             continue
         row.click()
         expect(to_playwright(page, CARD)).to_be_visible()
+        scanned.add(route)
         failing += [f"{route} @{size} {theme}: {v}" for v in _axe(page)]
+    assert sorted(expected - scanned) == [], "routes with no tour scanned (non-200 or no menu row)"
     assert failing == []
 
 

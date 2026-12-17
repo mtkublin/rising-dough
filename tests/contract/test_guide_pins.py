@@ -9,7 +9,8 @@ the pin number.
 from __future__ import annotations
 
 import sqlite3
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from bs4 import BeautifulSoup
@@ -22,6 +23,7 @@ from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import NewCategory
 from budget_planner.domain.enums import Cadence, Direction
+from budget_planner.domain.fx import NewFxRate
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringRule
@@ -30,6 +32,7 @@ from budget_planner.repositories import (
     accounts as accounts_repo,
     budgets as budgets_repo,
     categories as categories_repo,
+    fx as fx_repo,
     goals as goals_repo,
     planned as planned_repo,
     recurring as recurring_repo,
@@ -160,9 +163,8 @@ def seeded(db: sqlite3.Connection, _migrated: Settings) -> dict[str, int]:
         NewGoal(kind=GoalKind.ENVELOPE, name="Old", target_amount=100000, currency="PLN"),
     )
     db.execute("UPDATE goals SET archived_at = '2026-01-01 00:00:00' WHERE id = ?", (archived.id,))
-    db.execute(  # cached rates draw the FX tour's table (pins 1 and 2)
-        "INSERT INTO fx_rates (date, from_ccy, to_ccy, rate) "
-        "VALUES ('2026-01-05', 'EUR', 'PLN', '4.25')"
+    fx_repo.upsert_rate(  # a cached rate draws the FX tour's table (pins 1 and 2)
+        db, NewFxRate(date=date(2026, 1, 5), from_ccy="EUR", to_ccy="PLN", rate=Decimal("4.25"))
     )
     seed_other_user(_migrated)  # a second user: the users tour's menu slot sits on their row
     db.commit()
@@ -193,6 +195,15 @@ def test_every_page_tour_pin_exists_on_its_page(
         return
     assert resp.status_code == 200, f"tour {tour_id!r}: GET {_url(tour_id, seeded)}"
     assert _missing(tour_id, _pin_numbers(tour), _slots(resp.text), DATA_DEPENDENT) == []
+
+
+@covers("GET /settings")
+def test_fx_tour_pins_follow_the_cached_rate(client: TestClient, seeded: dict[str, int]) -> None:
+    """With one cached rate pins 1 and 2 draw and the empty note (pin 3 slot) does not."""
+    found = _slots(client.get("/settings?tab=fx").text)
+    assert {"1", "2"} <= found
+    assert "3" not in found
+    assert "4.25" in client.get("/settings?tab=fx").text
 
 
 @pytest.mark.parametrize("overlay", [t.tour_id for t in guide.GUIDE_OVERLAYS])
