@@ -3981,7 +3981,9 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   position: absolute;
   inset-block-start: var(--offset-pin);
   inset-inline-end: var(--offset-pin);
-  z-index: var(--z-raised);
+
+  /* above the spotlight overlay (--z-sticky), so the dim never washes a number out */
+  z-index: calc(var(--z-sticky) + 1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3996,11 +3998,17 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   line-height: 1;
 }
 
-/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's corner there */
+/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's start corner
+   there (a tab's count is at its end, so the number never covers it) */
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
   inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-inline: 0 auto;
+}
+
+/* a heading slot's number sits fully after its text, so it never covers a glyph of the h1 */
+body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin-on]::after {
+  inset-inline-end: calc(-1 * var(--space-6));
 }
 
 /* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
