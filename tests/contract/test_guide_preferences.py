@@ -56,6 +56,20 @@ def test_take_and_again_buttons_and_no_resume_while_running(
 
 
 @covers("GET /settings")
+def test_never_started_guide_offers_start_not_start_over(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    page = client.get(PREFS).text
+    assert _html.count(page, ui.guide_start) == 1
+    assert _html.count(page, ui.guide_start_over) == 0
+
+    guide_svc.start(db, 1, clock.utc_now(), scope=None)
+    page = client.get(PREFS).text
+    assert _html.count(page, ui.guide_start) == 0
+    assert _html.count(page, ui.guide_start_over) == 1
+
+
+@covers("GET /settings")
 def test_paused_run_offers_resume_at_its_step(client: TestClient, db: sqlite3.Connection) -> None:
     now = clock.utc_now()
     guide_svc.start(db, 1, now, scope=None, done_steps=_FIRST_THREE)

@@ -323,3 +323,38 @@ def test_formula_rule_states_its_next_amount_in_the_description_line(
         "150.00 PLN"
     )
     assert detail.find("p", class_="rd-formula__next") is None
+
+
+def test_saving_a_rule_on_the_rules_page_refreshes_the_hero_out_of_band(
+    client: TestClient, db: sqlite3.Connection, world: dict[str, int]
+) -> None:
+    account = db.execute("SELECT id FROM accounts WHERE user_id = ?", (USER_ID,)).fetchone()[0]
+    category = db.execute("SELECT id FROM categories WHERE name = ?", ("Rent 1",)).fetchone()[0]
+    form = {
+        "cadence": "monthly",
+        "start_date": "2026-12-07",
+        "category_id": category,
+        "account_id": account,
+        "default_amount": "250.00",
+        "default_description": "Gym",
+    }
+
+    on_rules = client.post(
+        "/recurring", data=form, headers={"HX-Request": "true", "HX-Current-URL": "/plan/rules"}
+    )
+
+    assert on_rules.status_code == 200
+    hero = BeautifulSoup(on_rules.text, "html.parser").find(id="rules-hero")
+    assert hero is not None
+    assert hero.get("hx-swap-oob") == "outerHTML"
+    text = " ".join(hero.get_text().split())
+    assert "\N{MINUS SIGN}1,250.00" in text
+    assert "2 rules" in text
+    page_hero = _html.text_of(client.get("/plan/rules").text, by_id("rules-hero"))
+    assert "\N{MINUS SIGN}1,250.00" in page_hero
+
+    elsewhere = client.post(
+        "/recurring", data=form, headers={"HX-Request": "true", "HX-Current-URL": "/today"}
+    )
+    assert elsewhere.status_code == 200
+    assert BeautifulSoup(elsewhere.text, "html.parser").find(id="rules-hero") is None

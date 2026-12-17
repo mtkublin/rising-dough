@@ -1,5 +1,5 @@
 {# fragment: guide/preferences-section (T-UG16, board settings-preferences-guide). Design-Ref: docs/design/guide/.
-   The Guide card of Settings > preferences: counts per chapter, take / again, resume, start over.
+   The Guide card of Settings > preferences: counts per chapter, take / again, resume, start (start over once a run exists).
    Inputs: guide (web.guide_view.PreferencesGuide), csrf_token. Every button is a form post to the guide
    routes, boosted so a rejected post shows the app's error flash; success follows the 303 to the page of
    the step the run opens on. #}
@@ -36,7 +36,7 @@
       <form method="post" action="/guide/start" hx-boost="true">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="scope" value="all">
-        <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">start over</button>
+        <button class="rd-btn rd-btn--quiet rd-btn--sm rd-link" type="submit">{{ guide.start_label }}</button>
       </form>
       {% if guide.resume_step %}
         <form method="post" action="/guide/resume" hx-boost="true">

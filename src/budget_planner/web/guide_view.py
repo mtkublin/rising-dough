@@ -711,6 +711,7 @@ class PreferencesGuide:
     count: str
     chapters: tuple[ChapterRow, ...]
     resume_step: int | None
+    start_label: str  # `start` before the first run, `start over` after
 
 
 def preferences_view(progress: GuideProgress) -> PreferencesGuide:
@@ -726,5 +727,8 @@ def preferences_view(progress: GuideProgress) -> PreferencesGuide:
         for c in progress.chapters
     )
     return PreferencesGuide(
-        f"{progress.done} of {progress.total} steps done", rows, progress.resume_step
+        f"{progress.done} of {progress.total} steps done",
+        rows,
+        progress.resume_step,
+        copy.PREFS_START_OVER if progress.started else copy.PREFS_START,
     )

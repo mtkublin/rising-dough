@@ -399,6 +399,7 @@ class GuideProgress:
     total: int
     chapters: tuple[ChapterProgress, ...]
     resume_step: int | None  # 1-based position of the paused run's step in the whole guide
+    started: bool = True  # False for a user who never started the guide (offer `start`)
 
 
 def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
@@ -418,4 +419,6 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     )
     current = state.current_step
     resume = guide.STEP_KEYS.index(current) + 1 if state.status == "paused" and current else None
-    return GuideProgress(len(done), len(guide.STEPS), chapters, resume)
+    return GuideProgress(
+        len(done), len(guide.STEPS), chapters, resume, state.status != "not_started"
+    )

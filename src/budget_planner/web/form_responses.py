@@ -11,6 +11,7 @@ import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import date
 from types import MappingProxyType
+from urllib.parse import urlparse
 
 from fastapi import Request
 from fastapi.responses import Response
@@ -26,7 +27,7 @@ from budget_planner.services import (
     upcoming_range,
 )
 from budget_planner.services.recurring_formula import FormulaFx
-from budget_planner.web import accounts_data, entry_forms
+from budget_planner.web import accounts_data, entry_forms, plan_rules_data, plan_rules_view
 from budget_planner.web.deps import today_for
 from budget_planner.web.dialogs import (
     dialog_response,
@@ -35,7 +36,7 @@ from budget_planner.web.dialogs import (
     saved_response,
 )
 from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
-from budget_planner.web.http_headers import HX_RESWAP
+from budget_planner.web.http_headers import HX_CURRENT_URL, HX_RESWAP
 from budget_planner.web.ledger_upcoming_view import upcoming_url
 from budget_planner.web.ledger_view import due_text
 from budget_planner.web.params import parse_int
@@ -434,7 +435,13 @@ def _view_in_upcoming(
 
 
 def _created_upcoming_response(
-    request: Request, conn: sqlite3.Connection, user_id: int, *, message: str, day: date
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    message: str,
+    day: date,
+    oob_html: str = "",
 ) -> Response:
     """A saved planned or repeating entry: dialog closes, the toast links to its Upcoming period."""
     today = today_for(request)
@@ -446,6 +453,7 @@ def _created_upcoming_response(
         message=message,
         events=(Event.FORECAST_STALE, Event.LEDGER_STALE),
         toast=toast_payload("success", message, action_url=link["action_url"]),
+        oob_html=oob_html,
     )
     refresh_unless_on(request, html, LEDGER_PATH)
     return html
@@ -476,6 +484,17 @@ def _rule_title(conn: sqlite3.Connection, user_id: int, rule: RecurringRule) -> 
     return category.name if category else "Rule"
 
 
+def _rules_hero_oob(request: Request, conn: sqlite3.Connection, user_id: int, today: date) -> str:
+    """On Plan > Rules the refreshed hero, out of band (the saved rule moves its figures)."""
+    current = urlparse(request.headers.get(HX_CURRENT_URL, "")).path
+    if not current.startswith(plan_rules_view.RULES_URL):
+        return ""
+    context = plan_rules_data.page_context(conn, user_id, request.app.state.settings, today, {})
+    template = request.app.state.jinja_env.get_template("fragments/plan/rules-hero.html")
+    rendered: str = template.render(rules=context["rules"], hero_oob=True)
+    return rendered
+
+
 def created_rule_response(
     request: Request, conn: sqlite3.Connection, user_id: int, rule: RecurringRule
 ) -> Response:
@@ -489,4 +508,5 @@ def created_rule_response(
             f" \N{MIDDLE DOT} first on {due_text(rule.next_due)}"
         ),
         day=rule.next_due,
+        oob_html=_rules_hero_oob(request, conn, user_id, today_for(request)),
     )

@@ -216,21 +216,24 @@ def drawer_page(view: DrawerView) -> DrawerPage:
     )
 
 
-def _guide_card_shows_fed(request: Request) -> bool:
-    """The guide card on screen is on a done step that feeds a milestone (#349).
+def _guide_card_fed_titles(request: Request) -> frozenset[str]:
+    """Titles of the milestones the guide card on screen announces in its fed line (#349).
 
-    The card's fed line announces it, so the toast is held back: ``announced_at`` is already
-    stamped by the badge sync, the badge still reacts (``data-fed``). Reads the guide state only.
+    The card is on a done step whose ``fed`` copy names the milestones it feeds (``a · b``); only
+    those toasts are held back, any other newly announced milestone still toasts. ``announced_at``
+    is already stamped by the badge sync, the badge still reacts (``data-fed``). Reads the guide
+    state only.
     """
     user = getattr(request.state, "user", None)
     if not isinstance(user, CurrentUser):
-        return False
+        return frozenset()
     conn = get_connection(request.app.state.settings)
     try:
         key = guide_svc.running_step_done(conn, user.id)
     finally:
         conn.close()
-    return key is not None and STEP_COPY[key].fed is not None
+    fed = None if key is None else STEP_COPY[key].fed
+    return frozenset(fed.split(" \N{MIDDLE DOT} ")) if fed else frozenset()
 
 
 def badge_response(request: Request, badge: BadgeView) -> Response:
@@ -243,8 +246,12 @@ def badge_response(request: Request, badge: BadgeView) -> Response:
     """
     if not badge.shown:
         return render(request, "fragments/starter/badge.html", state="", name="", fed=False)
-    held = _guide_card_shows_fed(request)  # the card's fed line announces it (#349)
-    toasts = [] if held else [milestone_toast_text(m, badge.name) for m in badge.announce]
+    held = _guide_card_fed_titles(request)  # the card's fed line announces these (#349)
+    toasts = [
+        milestone_toast_text(m, badge.name)
+        for m in badge.announce
+        if _MILESTONE_COPY[m][0] not in held
+    ]
     if len(toasts) > 1:  # name the first; the drawer link lists them all (a 3-line toast at 375)
         toasts = [f"{toasts[0]} +{len(toasts) - 1} more"]
     response = render(

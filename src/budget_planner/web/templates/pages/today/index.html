@@ -9,11 +9,6 @@
 {% extends "layouts/base.html" %}
 {% block data_view %}today{% endblock %}
 {% block title %}Today · Rising Dough{% endblock %}
-{% block head_extra %}
-  {# the Levi card's compact art and .rd-levi rules are page-scoped (stylesheet budget, T-MT75): not in the bundle #}
-  <link rel="stylesheet"
-        href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
-{% endblock %}
 {% block main %}
   <div hidden
        hx-get="/today"
@@ -88,6 +83,9 @@
   </section>
   {# the summary band: Levi beside Goals from 56rem, stacked below (handoff rd-gsummary) #}
   <div class="rd-today-summary">
+    {# the Levi card's compact art and .rd-levi rules are page-scoped (stylesheet budget, T-MT75). The link sits in the body, just before the card: a head link blocks the hero's first paint (/today LCP, #749), a body link blocks only what follows it. #}
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
     {% include "fragments/today/starter-card.html" %}
     {% include "fragments/today/goals-card.html" %}
   </div>
