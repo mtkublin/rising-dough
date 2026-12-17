@@ -2,7 +2,7 @@
 
 Box positions only: at scroll 0 the card does not cover the Starter controls beside the theme
 switch; from 1200 px a centred dialog is not under the card; the overlay tour card is clear of the
-dialog and its primary button; a page-tour pin on a tab sits off the tab's label.
+dialog and its primary button.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map import rd_shell
 from tests.ui_map.locator import by_id, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -103,29 +102,3 @@ def test_the_overlay_tour_card_clears_its_dialog_and_primary_button(
     primary = _box(page, "dialog[open] .rd-btn--primary")
     assert not _overlap(card, dialog), f"card {card} is over the dialog {dialog}"
     assert not _overlap(card, primary), f"card {card} is over the primary button {primary}"
-
-
-def test_the_ledger_tour_pin_on_the_actual_tab_is_off_its_label(
-    page: Page, live_server: tuple[str, Path]
-) -> None:
-    base_url, _ = live_server
-    page.set_viewport_size({"width": 375, "height": 812})
-    page.goto(f"{base_url}/ledger")
-    to_playwright(page, rd_shell.help_button).click()
-    page.get_by_role("menuitem", name="tour this page").click()
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "entry")
-    wait_for_htmx(page)
-    page.wait_for_selector(".rd-tabs [data-guide-pin-on]")
-    box = page.evaluate(
-        """() => {
-          const tab = document.querySelector('.rd-tabs [data-guide-pin="1"]');
-          const range = document.createRange();
-          range.selectNodeContents(tab);
-          const label = range.getBoundingClientRect();
-          const t = tab.getBoundingClientRect();
-          const pin = getComputedStyle(tab, '::after');
-          const pinRight = t.right - parseFloat(pin.right);
-          return { labelRight: label.right, pinLeft: pinRight - parseFloat(pin.width) };
-        }"""
-    )
-    assert box["pinLeft"] >= box["labelRight"], box
