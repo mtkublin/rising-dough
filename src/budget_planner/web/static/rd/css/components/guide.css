@@ -552,7 +552,14 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
 /* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on]::after {
-  inset-inline: 0 auto;
+  inset-block-start: calc((var(--size-control) - var(--space-6)) / 2);
+  inset-inline: var(--space-2) auto;
+}
+
+/* ...and the tab makes room for it, so the number sits before the label and never on a glyph (#751) */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on],
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on] {
+  padding-inline-start: calc(var(--space-6) + var(--space-3));
 }
 
 /* a heading slot's number sits fully after its text, so it never covers a glyph of the h1 */
