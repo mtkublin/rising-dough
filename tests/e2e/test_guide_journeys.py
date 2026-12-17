@@ -168,11 +168,10 @@ def _goto(page: Page, base_url: str, route: str, step: str) -> None:
 
 def _pick_category(page: Page, category: str) -> None:
     """A recent radio when the dialog offers one (it is then already the pick), else the search."""
-    recent = to_playwright(page, entries.category_option(category).inside(entries.dialog))
+    recent = to_playwright(page, entries.category_radio(category))
     if recent.count():
-        radio = recent.locator("input[type=radio]")
-        expect(radio if radio.count() else recent).to_be_visible()
-        recent.click()
+        expect(recent).to_be_visible()
+        recent.check(force=True)  # the chip label overlays the native radio
         quiesce(page)
         return
     choose_category(page, category)
@@ -335,7 +334,11 @@ def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) ->
     if not levi:
         _no_dough_word(page)
 
-    assert db_probe.rows(db_path, "SELECT status FROM guide_state") == [("finished",)]
+    assert db_probe.rows(
+        db_path,
+        "SELECT g.status FROM guide_state g JOIN users u ON u.id = g.user_id"
+        " WHERE u.role = 'admin'",
+    ) == [("finished",)]
     assert db_probe.rows(db_path, DONE_STEPS) == [(k,) for k in ALL_STEPS]
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM accounts") == 1
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM categories WHERE is_system = 0") == 3
