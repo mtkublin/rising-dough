@@ -51,10 +51,22 @@ def build_bundle(entry_text: str, read: Callable[[str], str]) -> str:
     return "".join(parts)
 
 
+_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+
+
+def minify(css: str) -> str:
+    """Drop comments, indentation and blank lines (render-blocking bytes, #749)."""
+    css = _COMMENT.sub("", css)
+    lines = (line.strip() for line in css.splitlines())
+    return " ".join(line for line in lines if line) + "\n"
+
+
 def build_dir(css_dir: Path) -> str:
     """Bundle text for the css directory (entry ``main.css``)."""
     entry = (css_dir / ENTRY).read_text(encoding="utf-8")
-    return build_bundle(entry, lambda rel: (css_dir / rel).read_text(encoding="utf-8"))
+    return _HEADER + minify(
+        build_bundle(entry, lambda rel: (css_dir / rel).read_text(encoding="utf-8"))
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

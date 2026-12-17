@@ -74,11 +74,18 @@ jobs:
           uv run pytest tests/e2e/test_lighthouse_budgets.py -q -s --no-cov
           --override-ini="addopts=-ra --strict-config --strict-markers"
 
+      # upload-artifact skips hidden directories: copy the reports to a visible path first (#749)
+      - name: Collect Lighthouse reports
+        if: always()
+        run: |
+          mkdir -p lighthouse-reports
+          cp -r .lighthouseci/. lighthouse-reports/ || true
+
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
         with:
           name: lighthouse-reports
-          path: .lighthouseci/
+          path: lighthouse-reports/
           if-no-files-found: ignore
           retention-days: 7
