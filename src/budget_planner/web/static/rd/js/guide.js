@@ -68,10 +68,12 @@ function keepClear(key, target) {
   const region = document.querySelector(`[data-guide-keep-clear="${CSS.escape(key)}"]`);
   if (!region || region.closest('dialog')) return;
   region.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  // WebKit rounds the scroll offset: a box left a fraction above the viewport is nudged a whole pixel down into view
+  // the ringed control wins: it stays at or below its scroll-margin (the ring is drawn outside the box); whole pixels,
+  // as WebKit rounds the scroll offset
+  const margin = Math.ceil(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+  if (target.getBoundingClientRect().top < margin) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   const top = target.getBoundingClientRect().top;
-  if (top < 0) window.scrollBy(0, Math.floor(top));
+  if (top < margin) window.scrollBy(0, Math.floor(top - margin));
 }
 
 let dialogOpen = false;
