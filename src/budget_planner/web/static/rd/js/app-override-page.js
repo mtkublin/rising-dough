@@ -7,6 +7,7 @@
     const dialog = document.querySelector('.rd-override-page dialog');
     if (dialog && window.RD && window.RD.dialog) window.RD.dialog.open(dialog);
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open);
-  else open();
+  // the dialog module is loaded by boot.js after `load`: open once it has signalled rd:ready
+  if (window.RD && window.RD.ready) open();
+  else document.addEventListener('rd:ready', open, { once: true });
 })();
