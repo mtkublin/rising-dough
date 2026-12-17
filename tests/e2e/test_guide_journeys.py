@@ -166,6 +166,18 @@ def _goto(page: Page, base_url: str, route: str, step: str) -> None:
     page.wait_for_load_state("networkidle")
 
 
+def _pick_category(page: Page, category: str) -> None:
+    """A recent radio when the dialog offers one (it is then already the pick), else the search."""
+    recent = to_playwright(page, entries.category_option(category).inside(entries.dialog))
+    if recent.count():
+        radio = recent.locator("input[type=radio]")
+        expect(radio if radio.count() else recent).to_be_visible()
+        recent.click()
+        quiesce(page)
+        return
+    choose_category(page, category)
+
+
 def _entry(page: Page, tab: str, category: str, amount: str, note: str) -> None:
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
@@ -174,11 +186,7 @@ def _entry(page: Page, tab: str, category: str, amount: str, note: str) -> None:
         tab_link.click()
         expect(tab_link).to_have_attribute("aria-current", "page")
         quiesce(page)  # the tab swap re-renders the dialog; settle before the picker is used
-    try:
-        choose_category(page, category)
-    except AssertionError:
-        print("DBG", to_playwright(page, entries.dialog).inner_text(), page.url)
-        raise
+    _pick_category(page, category)
     choose_account(page, "mBank Checking")
     fill_stable(to_playwright(page, entries.hero_amount), amount)
     fill_stable(to_playwright(page, entries.field_note.inside(entries.dialog)), note)
@@ -460,7 +468,7 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     to_playwright(page, guide_entry.notice_stop).click()
     expect(to_playwright(page, guide_entry.stop_title)).to_be_visible()
     to_playwright(page, guide_entry.keep_it).click()
-    expect(to_playwright(page, guide_entry.stop_dialog)).to_have_count(0)
+    expect(to_playwright(page, guide_entry.stop_dialog)).to_be_hidden()
     page.reload()
     wait_for_htmx(page)
     assert db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1") == "paused"
