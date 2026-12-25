@@ -75,3 +75,20 @@ def test_undo_of_a_deleted_planned_entry_shows_one_restored_toast(world: World) 
     world.wait_rows(
         "SELECT 1 FROM planned_transactions WHERE id = ? AND deleted_at IS NULL", (planned,)
     )
+
+
+def test_failed_undo_keeps_the_undo_button(world: World) -> None:
+    txn = world.transaction(world.account(), world.category(), "7.00", "undo-fails")
+    world.goto("/ledger?view=actual&date_from=2000-01-01&date_to=2099-12-31")
+    world.page.once("dialog", lambda d: d.accept())
+    world.find(ledger.row_menu(txn)).click()
+    world.find(ledger.row_action("delete")).click()
+    expect(world.find(ledger.row(txn))).to_have_count(0)
+
+    world.page.route("**/restore", lambda route: route.fulfill(status=500, body="boom"))
+    undo = world.find(role("button", "undo").inside(rd_shell.toast_root))
+    undo.click()
+
+    expect(world.find(rd_shell.flash_region)).to_contain_text("went wrong")
+    expect(undo).to_have_count(1)
+    assert world.scalar("SELECT deleted_at FROM transactions WHERE id = ?", (txn,))

@@ -55,13 +55,14 @@
           body: new URLSearchParams(body),
           headers: { 'X-CSRF-Token': String(body.get('_csrf_token')), 'HX-Request': 'true' },
         }).then((response) => {
-          toast.remove();
           if (!response.ok) {
+            /* the undo toast stays, so the user can retry; the error toast says what happened */
             document.dispatchEvent(
               new CustomEvent('toast', { detail: { variant: 'error', message: 'Could not undo. Reload the page and try again.' } }),
             );
             return;
           }
+          toast.remove();
           /* The restored data needs a fresh page, a reload drops the server's confirmation: carry its
              HX-Trigger toast across the reload (sessionStorage), replayed on the next load below. */
           try {
@@ -136,11 +137,13 @@
 
   /* The server-rendered undo form (fragments/toast/undo.html) swaps nothing, so the toast that offered
      the undo is removed here once the restore succeeded; the confirmation toast arrives by HX-Trigger.
-     A failed restore keeps it (the error flash/toast explains). */
+     A failed restore keeps it so the user can retry (the error flash explains). The shared error handler
+     below sets isError = false, so success is read from the response status (2xx), not from isError. */
   document.addEventListener('htmx:afterRequest', (event) => {
     const detail = event.detail || {};
     const elt = detail.elt;
-    if (!detail.successful || !(elt instanceof Element)) return;
+    const status = detail.xhr ? detail.xhr.status : 0;
+    if (status < 200 || status >= 300 || !(elt instanceof Element)) return;
     const form = elt.closest('.rd-toast form[hx-post]');
     if (form) form.closest('.rd-toast').remove();
   });

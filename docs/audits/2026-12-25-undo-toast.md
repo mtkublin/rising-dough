@@ -130,3 +130,4 @@ SUGGESTIONS:
   - The planned row's menu item says `skip`, but the confirm and the toast say "delete(d)". This mismatch was already
     there.
 VERDICT: PASS
+- Follow-up: the undo toast is removed only on a 2xx (xhr status, since the shared error handler sets `isError = false`) and kept on failure so the user can retry; e2e `test_failed_undo_keeps_the_undo_button` forces a 500 with `page.route`. Not run locally (budget spent).
