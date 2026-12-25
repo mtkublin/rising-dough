@@ -159,7 +159,7 @@ mutate-clean:
 # Gated merge of a finished item into the current work branch (T-Q304, ADR-0066):
 # merge --no-ff, guards + lint-imports + ruff + mypy, push, then prune.
 # ID: the issue number (703 or '#703' -> wi/<work>/703, merge(#703)) or a legacy T-id.
-# An issue-number item then closes at once (ADR draft close-item-issues-on-trunk-merge, #807): `issue-move <n> closed` with the merge
+# An issue-number item then closes at once (ADR draft NNNN-close-item-issues-on-trunk-merge, #807): `issue-move <n> closed` with the merge
 # sha as evidence. A refusal (an unticked AC) prints the reason and exits 1; the merge stays, tick the AC and
 # re-run `just issue-move <n> closed --evidence <sha>`. Legacy T-ids have no issue and are not closed here.
 merge-item ID MSG:
