@@ -37,8 +37,9 @@
         <button class="rd-guide-card__pause" type="button" data-guide-close>{{ card.close_label }}</button>
       {% endif %}
     </div>
-    {# after a resume htmx focuses the title (autofocus; guide.js again after the refetch), so keyboard and screen-reader users land on the card #}
-    <h2 class="rd-guide-card__title"
+    {# after a resume htmx focuses the title (autofocus; the refetch keeps it: htmx restores focus by id), so keyboard and screen-reader users land on the card #}
+    <h2 id="guide-card-title"
+        class="rd-guide-card__title"
         tabindex="-1"
         {% if card.variant == "resumed" %} autofocus{% endif %}>{{ card.title }}</h2>
     <div class="rd-guide-card__body">

@@ -6,6 +6,7 @@ guide-changed`` and a plain form post with a 303 to the page of the step the run
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from http import HTTPStatus
 from typing import Final
@@ -17,6 +18,7 @@ from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc
 from budget_planner.web.guide_card import GuideCard
 from budget_planner.web.guide_page import (
+    GUIDE_FOCUS_HEADER,
     build_card,
     build_finish_card,
     build_pill,
@@ -62,22 +64,25 @@ def _card_after(
     return build_card(request, conn, user_id, resumed=resumed, transient=transient)
 
 
-def _location(route: str) -> Response:
-    """The empty answer that takes the card to `route` (``HX-Location``)."""
+def _location(route: str, *, resumed: bool) -> Response:
+    """The empty answer that takes the card to `route` (``HX-Location``); after a resume the
+    request for the page carries the focus header so the card title takes focus."""
     response = Response(status_code=HTTPStatus.OK)
-    response.headers[HX_LOCATION] = route
+    response.headers[HX_LOCATION] = (
+        json.dumps({"path": route, "headers": {GUIDE_FOCUS_HEADER: "1"}}) if resumed else route
+    )
     return response
 
 
 def _card_or_pill(
     request: Request, conn: sqlite3.Connection, user_id: int, card: GuideCard | None
-) -> Response:
+) -> Response:  # a pill answers a pause: it takes focus (never on a plain page load)
     """The card, else a paused run's resume pill, else an empty answer."""
     if card is not None:
         return render(request, CARD_TEMPLATE, card=card)
     pill = build_pill(conn, user_id)
     if pill is not None:
-        return render(request, PILL_TEMPLATE, pill=pill)
+        return render(request, PILL_TEMPLATE, pill=pill, focus=True)
     return Response(status_code=HTTPStatus.OK)
 
 
@@ -108,7 +113,7 @@ def action_response(
         # a chapter-done card shows first on the page it ended on; its `continue` link navigates
         route = step_url(state or guide_svc.state_for(conn, user_id))
         if not on_step_page(request, route):
-            return _location(route)
+            return _location(route, resumed=resumed)
     response = _card_or_pill(request, conn, user_id, card)
     trigger(response, Event.GUIDE_CHANGED)
     return response

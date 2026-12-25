@@ -103,9 +103,24 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
         assert tabbar is not None and box is not None
         assert box["y"] + box["height"] <= tabbar["y"]
     assert _status(db_path) == "paused"
+    page.reload()  # a plain page load while paused never takes focus
+    expect(to_playwright(page, PILL)).not_to_be_focused()
+    pill = to_playwright(page, PILL)
     pill.click()
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
-    expect(to_playwright(page, role("heading", "Make your own categories"))).to_be_focused()
+    title = to_playwright(page, role("heading", "Make your own categories"))
+    # the phone peek hides the title: focus is then on the card's toggle, still inside the card
+    expect(to_playwright(page, ASIDE).locator(":focus")).to_have_count(1)
+    if size[0] >= PHONE_MAX:
+        expect(title).to_be_focused()
+    # pause again, then resume from Today: the card follows and its title takes focus
+    to_playwright(page, PAUSE).click()
+    page.goto(f"{base_url}/today")
+    to_playwright(page, PILL).click()
+    page.wait_for_url(re.compile(r"/settings\?tab=categories"))
+    expect(to_playwright(page, ASIDE).locator(":focus")).to_have_count(1)
+    if size[0] >= PHONE_MAX:
+        expect(title).to_be_focused()
     assert _status(db_path) == "in_progress"
 
 

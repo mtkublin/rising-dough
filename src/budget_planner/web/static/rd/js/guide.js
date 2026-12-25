@@ -227,14 +227,21 @@ function measure() {
   }
 }
 
-let resumedAt = 0;
-document.addEventListener('htmx:beforeRequest', (event) => {
-  if (event.detail.pathInfo?.requestPath === '/guide/resume') resumedAt = Date.now();
+const onCard = () => document.activeElement?.matches('#guide-card-title, [data-guide-peek-toggle]') ?? false;
+let titleFocused = false;
+document.addEventListener('htmx:beforeSwap', () => {
+  titleFocused = onCard();
 });
 
 document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
-    if (Date.now() - resumedAt < 2000) card()?.querySelector('.rd-guide-card__title')?.focus(); // resume: the card title takes focus (spec D10)
+    if (titleFocused || card()?.dataset.variant === 'resumed') {
+      // resume and the refetch after it: the title takes focus; the phone peek hides it, so its toggle does (D10)
+      const title = document.getElementById('guide-card-title');
+      title?.focus();
+      if (document.activeElement !== title) card()?.querySelector('[data-guide-peek-toggle]')?.focus();
+    }
+    titleFocused = false;
     drawRing();
     showOverlayCard();
     adoptStepCard();

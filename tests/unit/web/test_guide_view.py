@@ -89,6 +89,22 @@ def test_already_done_account_names_the_existing_one() -> None:
     assert next(a for a in card.actions if a.label == "next").primary
 
 
+def test_already_done_card_says_now_on_only_on_the_steps_page() -> None:
+    state = _state("account")
+    facts = guide.GuideFacts(accounts=1)
+    here = card_view(state, facts, "/accounts", LEVI, existing="mBank Checking")
+    assert here is not None and (here.variant, here.where) == ("already_done", "now on Accounts")
+    state = _state("categories")
+    facts = guide.GuideFacts(own_income_categories=1, own_expense_categories=1)
+    arrived = card_view(state, facts, "/settings?tab=categories", LEVI)
+    assert arrived is not None and (arrived.variant, arrived.where) == (
+        "already_done",
+        "now on Categories",
+    )
+    away = card_view(state, facts, "/ledger", LEVI)
+    assert away is not None and away.where == ""
+
+
 def test_fed_line_with_default_name() -> None:
     card = _card("entry", "/ledger", steps=(("entry", "done"),))
     assert card.variant == "done"

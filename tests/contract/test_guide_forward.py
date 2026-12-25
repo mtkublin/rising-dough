@@ -76,7 +76,10 @@ def test_next_at_a_chapters_end_shows_the_chapter_done_card_and_continue_navigat
     assert _html.exists(resp.text, guide_map.card_action("continue: Categories"))
     assert _html.resolve_one(resp.text, by_id("guide-card")).get("data-variant") == "chapter_done"
     resp = client.post("/guide/resume", headers=_hx_from("/accounts"))
-    assert resp.headers["HX-Location"] == "/settings?tab=categories"
+    assert json.loads(resp.headers["HX-Location"]) == {
+        "path": "/settings?tab=categories",
+        "headers": {"X-Guide-Focus": "1"},
+    }
     assert _state(db, 2) == other
 
 
@@ -120,13 +123,18 @@ def test_pause_answers_a_resume_pill_and_resume_navigates(
     )
     badge = pill.select_one(".rd-guide-pin")
     assert badge is not None and badge.get_text() == "3"  # the step badge
-    assert pill.has_attr("autofocus")  # htmx focuses it after the swap
+    assert pill.has_attr("autofocus")  # the pause answer: htmx focuses it after the swap
+    plain = _html.resolve_one(client.get("/today").text, PILL)
+    assert not plain.has_attr("autofocus")  # a plain page load never takes focus
     state = _state(db)
     assert state is not None and state["status"] == "paused"
     assert state["current_step"] == "categories"
     # resume from another page: the card follows the user to the step's page
     resp = client.post("/guide/resume", headers=_hx_from("/today"))
-    assert resp.headers["HX-Location"] == "/settings?tab=categories"
+    assert json.loads(resp.headers["HX-Location"]) == {
+        "path": "/settings?tab=categories",
+        "headers": {"X-Guide-Focus": "1"},
+    }
     state = _state(db)
     assert state is not None and state["status"] == "in_progress"
     assert state["current_step"] == "categories"
@@ -343,3 +351,17 @@ def test_step_7_draws_the_window_box_with_the_next_period(
     disclosure = card.select_one(".rd-disclosure")
     assert disclosure is not None and "Calendar months" not in disclosure.get_text()
     assert card.select_one(".rd-guide-window__muted") is not None  # muted, never the caption class
+
+
+@covers("GET /settings")
+def test_a_page_load_after_a_resume_asks_for_the_resumed_card_with_focus(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "categories")
+    page = client.get("/settings?tab=categories", headers={"X-Guide-Focus": "1"}).text
+    title = _html.resolve_one(page, role("heading", "Make your own categories"))
+    assert title.has_attr("autofocus")
+    plain = client.get("/settings?tab=categories").text
+    assert not _html.resolve_one(plain, role("heading", "Make your own categories")).has_attr(
+        "autofocus"
+    )

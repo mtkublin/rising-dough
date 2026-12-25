@@ -563,6 +563,7 @@ def _interrupt(
             actions,
             None,
             None,
+            where=_now_on(step) if _on_path(step, path) else "",
         )
     if _on_path(step, path):
         return None

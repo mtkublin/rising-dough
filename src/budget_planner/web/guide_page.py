@@ -41,6 +41,7 @@ from budget_planner.web.http_headers import HX_CURRENT_URL
 from budget_planner.web.middleware.auth import CurrentUser
 
 _RUNNING = ("in_progress", "chapter_done")
+GUIDE_FOCUS_HEADER = "X-Guide-Focus"  # sent by the HX-Location of a resume: land on the card
 
 
 def _current_path(request: Request) -> str:
@@ -217,6 +218,8 @@ def page_card(request: Request) -> GuideCard | None:
     path = f"{url.path}?{url.query}" if url.query else url.path
     conn = get_connection(request.app.state.settings)
     try:
-        return build_card(request, conn, user.id, path=path)
+        # a resume that moved the user here (guide_flow `_location`) asks for the resumed card
+        resumed = request.headers.get(GUIDE_FOCUS_HEADER) == "1"
+        return build_card(request, conn, user.id, path=path, resumed=resumed)
     finally:
         conn.close()
