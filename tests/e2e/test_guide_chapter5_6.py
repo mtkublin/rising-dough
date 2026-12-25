@@ -1,4 +1,4 @@
-"""E2E: guide chapters 5 and 6, steps 10 to 12 (#348, ADR-0192, docs/design/guide).
+"""E2E: guide chapters 5 and 6, steps 13 to 15 (#348, #775, ADR-0192, docs/design/guide).
 
 Step 10: the ripple slots on the budget hero, the ring on the forecast tab, the forecast open
 recording the step. Step 11: the ring on the goal control, a real goal ticking the step. Step 12:
@@ -51,11 +51,11 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_opening_the_forecast_records_step_10_and_shows_the_forecast_slots(
+def test_opening_the_forecast_records_step_13_and_shows_the_forecast_slots(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=9, path="/plan?tab=budget", step="ripple")
+    _on_step(base_url, page, skips=11, path="/plan?tab=budget", step="ripple")
     tab = to_playwright(page, FORECAST_TAB)
     expect(tab).to_have_class(RING)
     expect(to_playwright(page, hole(3))).to_have_count(1)  # spent, committed, left: 1 to 3
@@ -68,9 +68,9 @@ def test_opening_the_forecast_records_step_10_and_shows_the_forecast_slots(
     assert ("ripple", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
 
 
-def test_a_first_goal_ticks_step_11(page: Page, live_server: tuple[str, Path]) -> None:
+def test_a_first_goal_ticks_step_14(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=10, path="/plan?tab=goals", step="goal")
+    _on_step(base_url, page, skips=12, path="/plan?tab=goals", step="goal")
     expect(to_playwright(page, NEW_GOAL)).to_have_class(RING)
     # the goals page layer once reset box-shadow on this button, which hid the filled ring
     shadow = to_playwright(page, NEW_GOAL).evaluate("el => getComputedStyle(el).boxShadow")
@@ -101,7 +101,7 @@ def test_finish_shows_the_summary_and_closes_the_run(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=11, path="/today", step="today")
+    _on_step(base_url, page, skips=13, path="/today", step="today")
     for slot in range(1, 7):
         expect(to_playwright(page, hole(slot))).to_have_count(1)
     to_playwright(page, FINISH).click()
@@ -109,4 +109,4 @@ def test_finish_shows_the_summary_and_closes_the_run(
     expect(to_playwright(page, DONE_LINK)).to_have_attribute("href", "/today")
     assert db_probe.rows(
         db_path, "SELECT status, current_step, version, finished_at IS NOT NULL FROM guide_state"
-    ) == [("finished", None, 1, 1)]
+    ) == [("finished", None, 2, 1)]  # finishing stores GUIDE_VERSION 2

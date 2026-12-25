@@ -1,4 +1,4 @@
-"""Guide chapter 2 on /accounts (#344, ADR-0192): step 2, tour slots, copy."""
+"""Guide chapter 1 on /accounts (#344, #775, ADR-0192): steps 1 and 2, tour slots, copy."""
 
 from __future__ import annotations
 

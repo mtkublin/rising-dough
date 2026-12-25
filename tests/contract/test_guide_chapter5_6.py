@@ -1,4 +1,4 @@
-"""Guide steps 10 to 12: the ripple tour, the goal step and the Today finish (#348, ADR-0192)."""
+"""Guide steps 13 to 15: the ripple tour, the goal step and the Today finish (#348, #775)."""
 
 from __future__ import annotations
 
@@ -251,7 +251,7 @@ def test_finish_shows_the_summary_and_closes_the_run(
         "SELECT status, current_step, version, finished_at IS NOT NULL FROM guide_state"
         " WHERE user_id = 1"
     ).fetchone()
-    assert tuple(row) == ("finished", None, 1, 1)
+    assert tuple(row) == ("finished", None, 2, 1)  # finishing stores GUIDE_VERSION 2
     assert _lines(resp.text) == [
         "○ theme and Levi settings",
         "✓ mBank Checking accounts",

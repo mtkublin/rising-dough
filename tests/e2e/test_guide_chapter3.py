@@ -1,9 +1,9 @@
-"""E2E: guide chapter 3, steps 5 and 6 (#346, ADR-0192, docs/design/guide).
+"""E2E: guide steps 6 (pay) and 11 (budget) (#346, #775, ADR-0192, docs/design/guide).
 
-Step 5: the ring on `[ new entry ]`, the dialog line, a real salary rule ticking the step, the
-anchor offer and the window after it. Step 6: the ring on the first open category, the dialog
-line, the cancelled line and a real budget save ticking the step. The page fixture serves the
-prod CSP and fails on any violation.
+Step 6: the ring on `[ new entry ]`, the dialog line, a real pay rule ticking the step (the
+anchor is step 7, so no offer on its done card). Step 11: the ring on the first open category,
+the dialog line, the cancelled line and a real budget save ticking the step. The page fixture
+serves the prod CSP and fails on any violation.
 """
 
 from __future__ import annotations
@@ -25,10 +25,12 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
-SALARY_DIALOG_LINE = "Add your salary as a repeating income."
-SALARY_CANCELLED = (
-    "No salary yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
-)
+PAY_DIALOG_LINE = "Pick an income category, the amount, the start date and the cadence"
+PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
+# the seeded account and categories tick steps 1 and 3, so a run opens on step 2
+PAY_SKIPS = 4  # accounts_tour -> categories, entry, transfer, pay
+BUDGET_SKIPS = 9  # ... anchor, bill, planned, rules, budget
 BUDGET_CANCELLED = (
     "No budget yet. The dialog's closed, nothing was saved. Press set budget when you're ready."
 )
@@ -56,16 +58,16 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_salary_rule_ticks_step_5_then_the_anchor_offer_shows_the_window(
+def test_pay_rule_ticks_step_6_and_its_done_card_offers_no_anchor(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    _on_step(base_url, page, skips=PAY_SKIPS, path="/ledger?view=upcoming", step="pay")
     button = to_playwright(page, rd_shell.new_entry)
     expect(button).to_have_class(RING)
     button.click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
-    expect(page.get_by_text(SALARY_DIALOG_LINE)).to_be_visible()
+    expect(page.get_by_text(PAY_DIALOG_LINE)).to_be_visible()
 
     to_playwright(page, entries.tab_repeats).click()
     choose_category(page, "Salary")
@@ -75,34 +77,30 @@ def test_salary_rule_ticks_step_5_then_the_anchor_offer_shows_the_window(
     save_entry(page, "repeats")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(page.get_by_role("button", name="use Salary to start your periods")).to_be_visible()
+    expect(page.get_by_text(PAY_DONE)).to_be_visible()
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
-    assert ("salary", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
-
-    page.get_by_role("button", name="use Salary to start your periods").click()
-    expect(
-        page.get_by_text(re.compile(r"Your periods now start on the \d+(st|nd|rd|th)\."))
-    ).to_be_visible()
+    assert ("pay", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     expect(page.get_by_role("button", name="not now")).to_have_count(0)
+    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM user_preferences") == 0
 
 
-def test_cancelling_the_new_entry_dialog_says_no_salary_was_saved(
+def test_cancelling_the_new_entry_dialog_says_no_pay_was_saved(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    _on_step(base_url, page, skips=PAY_SKIPS, path="/ledger?view=upcoming", step="pay")
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     page.keyboard.press("Escape")
-    expect(page.get_by_text(SALARY_CANCELLED)).to_be_visible()
+    expect(page.get_by_text(PAY_CANCELLED)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
 
 
-def test_budget_save_ticks_step_6_and_the_done_tour_shows_its_slots(
+def test_budget_save_ticks_step_11_and_the_done_tour_shows_its_slots(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=5, path="/plan?tab=budget", step="budget")
+    _on_step(base_url, page, skips=BUDGET_SKIPS, path="/plan?tab=budget", step="budget")
     disclosure = page.get_by_text(re.compile(r"without a budget$"))
     expect(disclosure).to_have_class(RING)
     disclosure.click()
@@ -141,7 +139,7 @@ def test_cancelling_the_override_dialog_says_no_budget_was_saved(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=5, path="/plan?tab=budget", step="budget")
+    _on_step(base_url, page, skips=BUDGET_SKIPS, path="/plan?tab=budget", step="budget")
     page.get_by_text(re.compile(r"without a budget$")).click()
     to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
     expect(to_playwright(page, plan_year.set_dialog("Groceries"))).to_be_visible()
