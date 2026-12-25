@@ -555,7 +555,7 @@
     white-space: nowrap;
   }
 
-  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > :is(form, button) {
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > :is(form, [data-guide-close]) {
     grid-area: 1 / 3 / 3;
   }
 

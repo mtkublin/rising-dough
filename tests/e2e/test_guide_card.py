@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from budget_planner.web.guide_copy import STEP_COPY
 from tests.e2e import db_probe, server_clock
@@ -235,6 +235,37 @@ HITS = """el => {
 }"""
 
 
+def _toggle_the_peek(page: Page, aside: Locator, step: str, width: int) -> None:
+    """The adopted peek opens by pointer and keyboard through its ⌃ button (#780)."""
+    # keyboard users reach the peek's ⌃ button: Enter opens it, Enter again closes it
+    toggle = to_playwright(page, role("button", "Show the step", exact=True).inside(ASIDE))
+    if (
+        width == 375
+    ):  # a real pointer click on the button opens the peek and does not pause the guide
+        spot = toggle.bounding_box()
+        assert spot is not None
+        page.mouse.click(spot["x"] + spot["width"] / 2, spot["y"] + spot["height"] / 2)
+        expect(aside).to_have_attribute("data-guide-peek", "open")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(
+            to_playwright(page, role("button", "pause", exact=True).inside(ASIDE))
+        ).to_be_visible()
+        assert aside.evaluate("el => el.closest('dialog') !== null") is True
+        page.keyboard.press("Enter")  # the button keeps focus: Enter closes it again
+        expect(aside).to_have_attribute("data-guide-peek", "closed")
+    toggle.focus()
+    expect(toggle).to_be_focused()
+    title = to_playwright(page, role("heading", STEP_COPY[step].title, exact=True).inside(ASIDE))
+    expect(title).to_be_hidden()
+    page.keyboard.press("Enter")
+    expect(aside).to_have_attribute("data-guide-peek", "open")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(title).to_be_visible()
+    page.keyboard.press("Enter")
+    expect(aside).to_have_attribute("data-guide-peek", "closed")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+
+
 @pytest.mark.parametrize(("width", "height"), [(1024, 800), (375, 800)])
 @pytest.mark.parametrize(
     ("step", "skips", "path"), [("entry", 2, "/ledger"), ("pay", 4, "/ledger?view=upcoming")]
@@ -291,19 +322,7 @@ def test_the_adopted_card_never_covers_the_dialogs_controls_below_1200(
     save.scroll_into_view_if_needed()
     page.evaluate("document.querySelector('dialog[open]').scrollTo(0, 1e6)")
     assert save.evaluate(HITS) is True
-    # keyboard users reach the peek's ⌃ button: Enter opens it, Enter again closes it
-    toggle = to_playwright(page, role("button", "Show all points", exact=True).inside(ASIDE))
-    toggle.focus()
-    expect(toggle).to_be_focused()
-    title = to_playwright(page, role("heading", STEP_COPY[step].title, exact=True).inside(ASIDE))
-    expect(title).to_be_hidden()
-    page.keyboard.press("Enter")
-    expect(aside).to_have_attribute("data-guide-peek", "open")
-    expect(toggle).to_have_attribute("aria-expanded", "true")
-    expect(title).to_be_visible()
-    page.keyboard.press("Enter")
-    expect(aside).to_have_attribute("data-guide-peek", "closed")
-    expect(toggle).to_have_attribute("aria-expanded", "false")
+    _toggle_the_peek(page, aside, step, width)
     page.keyboard.press("Escape")
     page.wait_for_function("document.body.dataset.guideDialog === undefined")
     expect(to_playwright(page, ASIDE)).to_be_visible()

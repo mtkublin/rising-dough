@@ -20,7 +20,7 @@
               type="button"
               data-guide-peek-toggle
               aria-expanded="false"
-              aria-label="Show all points">⌃</button>
+              aria-label="{{ 'Show all points' if card.pins else 'Show the step' }}">⌃</button>
       {% if card.pausable %}
         <form method="post"
               action="/guide/pause"
