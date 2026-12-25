@@ -50,7 +50,9 @@ LABEL_NOT_NOW: Final = "not now"
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 SAVE_FAILED: Final = "Not saved yet, so the step stays open. Try again when you're back online."
 # Step -> the control the ring moves to while its dialog is open (`data-guide-target`).
-DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType({"planned": "kind-planned"})
+DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
+    {"salary": "kind-repeats", "entry": "kind-happened", "planned": "kind-planned"}
+)
 FED_LINE: Final = "{fed} · {name}'s fed"
 RESUMED_NOTE: Final = "Picked up where you left off."
 UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."

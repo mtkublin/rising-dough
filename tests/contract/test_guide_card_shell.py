@@ -44,3 +44,22 @@ def test_paused_guide_shows_no_card(client: TestClient) -> None:
 def test_card_shows_on_other_pages(client: TestClient, route: str) -> None:
     client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
     assert _html.exists(client.get(route).text, CARD)
+
+
+@pytest.mark.parametrize(
+    ("step", "ring"),
+    [("salary", "kind-repeats"), ("entry", "kind-happened"), ("planned", "kind-planned")],
+)
+@covers("GET /ledger", "POST /guide/skip")
+def test_the_card_carries_the_kind_tab_the_dialog_rings(
+    client: TestClient, step: str, ring: str
+) -> None:
+    client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
+    body = client.get("/ledger").text
+    for _ in range(12):
+        if f'data-guide-step="{step}"' in body:
+            break
+        client.post("/guide/skip", headers=HX)
+        body = client.get("/ledger").text
+    assert f'data-guide-step="{step}"' in body
+    assert f'data-guide-dialog-ring="{ring}"' in body
