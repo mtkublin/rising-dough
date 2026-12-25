@@ -150,3 +150,67 @@ def test_card_never_covers_the_last_row_at_full_scroll(
           return top === el || el.contains(top);
         }"""
     )
+
+
+# the box of the card and of the dialog, and what answers at the card's centre
+# (a backdrop or a dim on top would)
+DIALOG_GEOMETRY = """
+() => {
+  const aside = document.querySelector('.rd-guide-card');
+  const card = aside.getBoundingClientRect();
+  const dialog = document.querySelector('dialog[open]');
+  const field = dialog.querySelector('input:not([type=hidden])').getBoundingClientRect();
+  const hit = document.elementFromPoint(card.left + card.width / 2, card.top + card.height / 2);
+  const meets = (a, b) =>
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  return {
+    cardOnTop: Boolean(hit?.closest('.rd-guide-card')),
+    overDialog: meets(card, dialog.getBoundingClientRect()),
+    overField: meets(card, field),
+    opacity: getComputedStyle(aside).opacity,
+    ringed: document.querySelector('.rd-guide-ring')?.dataset.guideTarget ?? null,
+  };
+}
+"""
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "beside"), [(1440, 900, True), (1024, 800, False), (375, 800, False)]
+)
+def test_the_step_card_stays_usable_while_its_dialog_is_open(
+    page: Page, live_server: tuple[str, Path], width: int, height: int, beside: bool
+) -> None:
+    base_url, _ = live_server
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"},
+    ).ok
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
+    ).ok
+    _start(base_url, page)
+    for _ in range(4):  # on to the salary step: its dialog rings `repeats`
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    page.wait_for_load_state("networkidle")
+    open_new_entry(page)
+    page.wait_for_function("document.body.dataset.guideDialog === 'open'")
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    geometry = page.evaluate(DIALOG_GEOMETRY)
+    assert geometry["cardOnTop"] is True  # the card answers at its centre: no backdrop over it
+    assert geometry["opacity"] == "1"
+    assert geometry["overField"] is False
+    assert geometry["ringed"] == "kind-repeats"  # the dialog's asked-for tab is still ringed
+    if beside:
+        assert geometry["overDialog"] is False
+    to_playwright(page, PAUSE).focus()  # focusable while the dialog is open
+    assert page.evaluate("document.activeElement?.hasAttribute('data-guide-pause')") is True
+    page.keyboard.press("Escape")  # the card goes back to the page, with the cancelled line
+    page.wait_for_function("document.body.dataset.guideDialog === undefined")
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    assert page.evaluate(
+        "document.getElementById('guide-root').contains(document.querySelector('[data-guide-card]'))"
+    )
+    expect(page.get_by_text(CANCELLED)).to_be_visible()

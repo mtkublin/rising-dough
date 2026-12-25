@@ -35,16 +35,65 @@ function clearRing() {
 // An overlay tour card moves into the open dialog (a modal makes everything outside it inert) and is a
 // manual popover: the top layer puts it above the dialog's own content. It goes with the dialog.
 function showOverlayCard() {
-  const wrap = card();
-  const aside = wrap?.querySelector('.rd-guide-card[popover]');
+  // not the adopted step card (also a popover while its dialog is open, #780)
+  const aside = document.querySelector('.rd-guide-card[popover]:not([data-guide-adopted])');
+  const wrap = aside?.closest('[data-guide-card]');
   const dialog = document.querySelector('dialog[open]');
   if (!aside) return;
   // its dialog closed before the card arrived or settled: the tour ended with it, the step card comes back (#766)
   if (!dialog) return dropDialogCards();
-  for (const old of dialog.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
+  for (const old of document.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
+  stepWrap = null; // the overlay tour takes the step card's place; closing it refetches the step card (#766)
   if (wrap.parentNode !== dialog) dialog.append(wrap);
   if (!aside.matches(':popover-open')) aside.showPopover();
 }
+
+// The step card while its step's dialog is open (#780, spec guide-rework D4): a modal makes everything outside it inert
+// and its backdrop dims the page, so the card moves into the dialog. From 1200 px it is a manual popover (top layer,
+// left of the dialog); below, it is the in-flow strip at the top of the dialog, the pill is not used. It goes home
+// when the dialog closes (the wrap is kept: a dialog removed from the DOM takes its children with it).
+const WIDE = window.matchMedia('(min-width: 75rem)');
+let stepWrap = null;
+
+function adoptStepCard() {
+  const dialog = document.querySelector('dialog[open]');
+  const wraps = [...document.querySelectorAll('[data-guide-card]')];
+  // an overlay tour card is already a popover of its own: it is not adopted, and it replaces the step card
+  if (!dialog || wraps.some((w) => w.querySelector('.rd-guide-card[popover]:not([data-guide-adopted])'))) return;
+  // the newest card (not yet adopted) wins; a stale adopted one goes
+  const wrap = wraps.find((w) => !w.querySelector('[data-guide-adopted]')) ?? wraps[0];
+  const aside = wrap?.querySelector('.rd-guide-card');
+  if (!aside) return;
+  for (const old of wraps) if (old !== wrap) old.remove();
+  stepWrap = wrap;
+  if (wrap.parentNode !== dialog) dialog.prepend(wrap);
+  aside.dataset.guideAdopted = '';
+  if (WIDE.matches) {
+    aside.classList.remove('rd-guide-card--static');
+    aside.setAttribute('popover', 'manual');
+    if (!aside.matches(':popover-open')) aside.showPopover();
+  } else {
+    if (aside.matches(':popover-open')) aside.hidePopover();
+    aside.removeAttribute('popover');
+    aside.classList.add('rd-guide-card--static');
+  }
+}
+
+function releaseStepCard() {
+  const wrap = stepWrap;
+  stepWrap = null;
+  const aside = wrap?.querySelector('.rd-guide-card');
+  if (!wrap || !aside || !('guideAdopted' in aside.dataset)) return;
+  if (aside.matches(':popover-open')) aside.hidePopover();
+  aside.removeAttribute('popover');
+  aside.classList.remove('rd-guide-card--static');
+  delete aside.dataset.guideAdopted;
+  const root = document.getElementById('guide-root');
+  if (root && !root.querySelector('[data-guide-card]')) root.append(wrap);
+  else wrap.remove();
+}
+
+WIDE.addEventListener('change', adoptStepCard);
 
 function drawRing() {
   clearRing();
@@ -112,9 +161,11 @@ function syncDialog() {
       line.hidden = true; // a reopened dialog starts clean
     }
     document.body.dataset.guideDialog = 'open';
+    adoptStepCard();
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
+    releaseStepCard();
     dropDialogCards(); // an overlay tour ends with its dialog
     drawRing();
     if (!saved) {
@@ -200,6 +251,7 @@ document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
     drawRing();
     showOverlayCard();
+    adoptStepCard();
   }
   measure();
 });
