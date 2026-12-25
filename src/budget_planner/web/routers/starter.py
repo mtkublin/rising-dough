@@ -33,6 +33,7 @@ from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.params import parse_date
 from budget_planner.web.rendering import is_hx_request, render
 from budget_planner.web.starter_view import (
+    WELCOME_DISMISS_URL,
     WELCOME_HIDE_URL,
     WELCOME_URL,
     badge_response,
@@ -179,3 +180,19 @@ def welcome_hide(
             request, _WELCOME, welcome_context(conn, user_id), {"welcome": _WELCOME_ERROR}
         )
     return welcome_close(refresh=True)
+
+
+@router.post(WELCOME_DISMISS_URL)
+def welcome_dismiss(
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """X, Esc or backdrop close: store the ``[ say hi ]`` marker; nothing to swap."""
+    try:
+        preferences_svc.acknowledge_welcome(conn, user_id)
+    except preferences_svc.WelcomeSaveError:
+        return Response(status_code=500)
+    response = Response(status_code=204)
+    trigger(response, Event.STARTER_CHANGED)
+    return response

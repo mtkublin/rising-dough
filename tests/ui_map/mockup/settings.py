@@ -30,6 +30,27 @@ def anchor_option(name: str) -> Locator:
     return role("option", name, exact=True).inside(income_anchor)
 
 
+# The handoff's categories page has no starter offer (the guide's step 3 card has it, D8):
+# the app-only names mirror the app builders.
+anchor_calendar_option = _app.anchor_calendar_option
+starter_categories = _app.starter_categories
+starter_dialog = _app.starter_dialog
+starter_offer = _app.starter_offer
+starter_picks_error = _app.starter_picks_error
+starter_pick_any = _app.starter_pick_any
+starter_add = _app.starter_add
+
+
+def starter_name_field(element_id: str) -> Locator:
+    """Mirror of the app builder (no starter offer in the handoff)."""
+    return _app.starter_name_field(element_id)
+
+
+def starter_pick(name: str) -> Locator:
+    """Mirror of the app builder (no starter offer in the handoff)."""
+    return _app.starter_pick(name)
+
+
 any_link = role("link")
 
 # --- category overlays (pages/overlays/new-category, edit-category, archive-category) ---

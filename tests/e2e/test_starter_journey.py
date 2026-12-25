@@ -202,3 +202,51 @@ def test_app_dormant_levi_wakes_on_a_real_entry(world: World) -> None:
     page.wait_for_function(
         "document.querySelector('#starter-badge [data-state]').dataset.state !== 'dormant'"
     )
+
+
+def test_app_welcome_closed_with_esc_stays_closed_and_never_opens_over_a_guide(
+    world: World,
+) -> None:
+    starter = ui_starter
+    page = world.page
+    _forget_levi(world)
+
+    world.goto("/today")
+    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    page.wait_for_function(
+        "async () => (await (await fetch('/today')).text()).indexOf('starter-welcome-loader') < 0"
+    )
+    assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
+
+    world.goto("/today")
+    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+
+    # a running guide: the marker is unset again, yet the welcome is not offered
+    _forget_levi(world)
+    assert page.request.post(f"{world.base_url}/guide/start", form={"scope": "all"}).ok
+    assert world.scalar("SELECT status FROM guide_state WHERE user_id = 1") == "in_progress"
+    world.goto("/today")
+    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    assert world.rows(PREF_SQL, ("starter_welcomed",)) == []
+
+
+def test_app_hide_it_leaves_no_console_error(world: World) -> None:
+    starter = ui_starter
+    page = world.page
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _forget_levi(world)
+
+    world.goto("/today")
+    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
+    to_playwright(page, starter.hide_it).click()
+    page.wait_for_load_state("load")
+    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    page.wait_for_timeout(500)
+
+    assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
+    assert world.scalar(PREF_SQL, ("show_starter",)) == "false"
+    assert errors == []

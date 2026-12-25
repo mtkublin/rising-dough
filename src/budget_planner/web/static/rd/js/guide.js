@@ -38,7 +38,9 @@ function showOverlayCard() {
   const wrap = card();
   const aside = wrap?.querySelector('.rd-guide-card[popover]');
   const dialog = document.querySelector('dialog[open]');
-  if (!aside || !dialog) return;
+  if (!aside) return;
+  // its dialog closed before the card arrived or settled: the tour ended with it, the step card comes back (#766)
+  if (!dialog) return dropDialogCards();
   for (const old of dialog.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
   if (wrap.parentNode !== dialog) dialog.append(wrap);
   if (!aside.matches(':popover-open')) aside.showPopover();
@@ -89,6 +91,15 @@ function slide(aside, before) {
   );
 }
 
+// An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
+// Its card may not be in the dialog yet: htmx swaps it into #guide-root and fires htmx:load (which moves it) only after
+// the 20 ms settle, so a dialog closed in between (Esc) leaves it there; it is dropped wherever it is.
+function dropDialogCards() {
+  const gone = document.querySelectorAll('dialog [data-guide-card], [data-guide-card]:has(.rd-guide-card[popover])');
+  for (const overlay of gone) overlay.remove();
+  if (gone.length) refetch();
+}
+
 function syncDialog() {
   const open = document.querySelector('dialog[open]') !== null;
   if (open === dialogOpen) return;
@@ -104,7 +115,7 @@ function syncDialog() {
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
-    for (const gone of document.querySelectorAll('dialog [data-guide-card]')) gone.remove(); // an overlay tour ends with its dialog
+    dropDialogCards(); // an overlay tour ends with its dialog
     drawRing();
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
@@ -138,6 +149,14 @@ for (const name of SAVED) {
     if (name !== 'guide-changed') refetch();
   });
 }
+
+// `got it` on an overlay tour answers with the step card (or nothing): it lands in the dialog, so move it home
+document.addEventListener('htmx:afterRequest', (event) => {
+  if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour/seen')) {
+    queueMicrotask(dropDialogCards);
+    measure();
+  }
+});
 
 // a save the server failed (5xx) leaves the step open: say so on the card while the dialog is up
 // (app-toast.js clears isError for HTTP errors, so htmx:responseError never fires: read afterRequest)
@@ -197,6 +216,9 @@ syncDialog();
 document.addEventListener('click', (event) => {
   const close = event.target.closest?.('[data-guide-close]');
   if (!close) return;
-  close.closest('[data-guide-card]')?.remove();
+  const wrap = close.closest('[data-guide-card]');
+  const overlay = Boolean(wrap?.querySelector('.rd-guide-card[popover]'));
+  wrap?.remove();
+  if (overlay) refetch(); // the overlay tour had replaced the step card: restore it, empty when no guide runs (#766)
   measure();
 });

@@ -7,17 +7,19 @@ repeating the render blocks.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import date
 from types import MappingProxyType
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from fastapi import Request
 from fastapi.responses import Response
 
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.money import format_major
+from budget_planner.domain.periods import UpcomingRange
 from budget_planner.domain.planned import PlannedTransaction
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.transactions import Transaction
@@ -36,10 +38,10 @@ from budget_planner.web.dialogs import (
     saved_response,
 )
 from budget_planner.web.htmx import Event, refresh_unless_on, toast_payload, trigger
-from budget_planner.web.http_headers import HX_CURRENT_URL, HX_RESWAP
+from budget_planner.web.http_headers import HX_CURRENT_URL, HX_LOCATION, HX_RESWAP
 from budget_planner.web.ledger_upcoming_view import upcoming_url
 from budget_planner.web.ledger_view import due_text
-from budget_planner.web.params import parse_int
+from budget_planner.web.params import ParamError, parse_int
 from budget_planner.web.paths import (
     LEDGER_PATH,
     PLANNED_PATH,
@@ -48,6 +50,7 @@ from budget_planner.web.paths import (
     TRANSACTIONS_PATH,
 )
 from budget_planner.web.rendering import is_hx_request, render, render_context
+from budget_planner.web.upcoming_params import parse_upcoming_range
 
 PROMOTE_TEMPLATE = "pages/entries/promote.html"
 EDIT_PLANNED_TEMPLATE = "fragments/dialogs/edit-planned.html"
@@ -422,16 +425,55 @@ def created_txn_response(request: Request) -> Response:
     return html
 
 
+def _shown_range(
+    request: Request, conn: sqlite3.Connection, user_id: int, today: date
+) -> tuple[bool, UpcomingRange, dict[str, str]]:
+    """Whether the form was sent from Upcoming, the range it shows, and its query params."""
+    current = urlparse(request.headers.get(HX_CURRENT_URL, ""))
+    params = {k: v[0] for k, v in parse_qs(current.query).items()}
+    on_upcoming = current.path == LEDGER_PATH and params.get("view") == "upcoming"
+    if on_upcoming:
+        try:
+            return True, parse_upcoming_range(conn, user_id, params, today), params
+        except ParamError:
+            return False, upcoming_range.current(conn, user_id, today), {}
+    return False, upcoming_range.current(conn, user_id, today), {}
+
+
 def _view_in_upcoming(
-    conn: sqlite3.Connection, user_id: int, today: date, day: date
-) -> dict[str, str]:
-    """The toast's ``view`` link: Ledger > Upcoming at the pay period that holds ``day``."""
-    held = upcoming_range.holding(conn, user_id, today, day)
-    return {
-        "action_url": upcoming_url(
-            {"from": held.start.isoformat(), "to": held.last_day.isoformat()}
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    today: date,
+    day: date,
+    focus: str | None,
+) -> tuple[str, bool]:
+    """The Upcoming url that holds ``day`` (and the saved id), and whether it moves the page.
+
+    The shown range is kept when it holds ``day``; else the pay period that holds it, as a
+    ``step`` from the current period (``from``/``to`` when out of reach).
+    """
+    on_upcoming, shown, params = _shown_range(request, conn, user_id, today)
+    target = upcoming_range.following(conn, user_id, today, shown, day)
+    if target == shown:
+        url = upcoming_url(params)
+        moved = False
+    else:
+        steps = upcoming_range.steps_from_current(conn, user_id, today, target)
+        changes = (
+            {"step": str(steps) if steps else None}
+            if steps is not None
+            else {"from": target.start.isoformat(), "to": target.last_day.isoformat()}
         )
-    }
+        # the new range replaces the old one; the filters stay
+        url = upcoming_url(
+            params, {"all": None, "from": None, "to": None, "periods": None, **changes}
+        )
+        moved = on_upcoming
+    if focus is not None:
+        url += f"&focus={focus}"
+    return url, moved
 
 
 def _created_upcoming_response(
@@ -442,20 +484,30 @@ def _created_upcoming_response(
     message: str,
     day: date,
     oob_html: str = "",
+    focus: str | None = None,
 ) -> Response:
-    """A saved planned or repeating entry: dialog closes, the toast links to its Upcoming period."""
+    """A saved planned or repeating entry: dialog closes, the toast links to its Upcoming period.
+
+    Sent from Upcoming with the entry outside the shown range, the page moves to the period
+    that holds it (``HX-Location``).
+    """
     today = today_for(request)
-    link = _view_in_upcoming(conn, user_id, today, day)
+    url, moved = _view_in_upcoming(request, conn, user_id, today=today, day=day, focus=focus)
     html = saved_response(
         request,
         None,
         {},
         message=message,
         events=(Event.FORECAST_STALE, Event.LEDGER_STALE),
-        toast=toast_payload("success", message, action_url=link["action_url"]),
+        toast=toast_payload("success", message, action_url=url),
         oob_html=oob_html,
     )
     refresh_unless_on(request, html, LEDGER_PATH)
+    if moved:
+        # swap only ``#main``: the body also holds ``#toast-root``, which carries the confirmation
+        html.headers[HX_LOCATION] = json.dumps(
+            {"path": url, "target": "#main", "select": "#main", "swap": "outerHTML"}
+        )
     return html
 
 
@@ -473,6 +525,7 @@ def created_planned_response(
         user_id,
         message=f"planned \N{MIDDLE DOT} {title} saved for {due_text(planned.operation_date)}",
         day=planned.operation_date,
+        focus=f"p-{planned.id}",
     )
 
 

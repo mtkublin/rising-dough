@@ -35,6 +35,29 @@ category_default_colour = label("default colour")
 category_expense = label("\u2193 expense")
 category_income = label("\u2191 income")
 income_anchor = label("income anchor")
+anchor_calendar_option = role("option", "calendar months", exact=True)
+starter_categories = role(
+    "link", "starter categories", exact=True
+)  # the opener beside new category
+starter_dialog = role("dialog", "starter categories")
+starter_offer = by_id("starter-offer")
+starter_picks_error = by_id("field-picks-error")
+
+
+def starter_name_field(element_id: str) -> Locator:
+    """A starter row's name input, by its id (the tick's ``aria-labelledby`` target)."""
+    return by_id(element_id)
+
+
+starter_pick_any = role("checkbox").inside(starter_dialog)
+starter_add = role("button", "add these").inside(starter_dialog)
+
+
+def starter_pick(name: str) -> Locator:
+    """The tick of one starter row ("keep Salary")."""
+    return role("checkbox", f"keep {name}", exact=True).inside(starter_dialog)
+
+
 archive_dialog = role("alertdialog")
 archive_confirm = role("button", "archive", exact=True).inside(archive_dialog)
 modal_root = by_id("modal-root")

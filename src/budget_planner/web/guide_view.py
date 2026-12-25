@@ -234,10 +234,12 @@ def _step_body(step: str, starter: GuideStarter) -> str:
     return copy.STEP_COPY[step].body
 
 
-def _fed_line(step: str, starter: GuideStarter) -> str | None:
+def _fed_line(step: str, starter: GuideStarter, facts: guide.GuideFacts) -> str | None:
     fed = copy.STEP_COPY[step].fed
     if fed is None or not starter.show:
         return None
+    if step == "goal" and facts.allocated_minor > 0:
+        fed += copy.GOAL_FED_ALLOCATED
     return copy.FED_LINE.format(fed=fed, name=starter.name)
 
 
@@ -360,7 +362,7 @@ def _done_card(
             account=facts.allocated_account,
             goal=facts.goal_name,
         )
-    fed_line = _fed_line(key, starter)
+    fed_line = _fed_line(key, starter, facts)
     return GuideCard(
         "done",
         key,

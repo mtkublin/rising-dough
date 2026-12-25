@@ -5,7 +5,8 @@
    row menu button (its menu comes with the row actions). #}
 <tr class="{{ row.css_class }}"
     id="{{ row.dom_id }}"
-    data-state="{{ row.state }}">
+    data-state="{{ row.state }}"
+    {% if row.focus_id %}data-focus-id="{{ row.focus_id }}"{% endif %}>
   <td class="rd-row__desc">
     <span class="rd-row__title">{{ row.title }}
       {% if row.tags %}
