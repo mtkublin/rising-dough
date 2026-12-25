@@ -13,7 +13,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
-from tests.ui_map.locator import Locator, by_hole, by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import Locator, by_badge, by_hole, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -41,12 +41,12 @@ def test_feedback_tour_lights_the_dialog_slots_and_got_it_marks_it_seen(
     expect(to_playwright(page, ASIDE)).to_be_visible()  # in the top layer, above the dialog
     expect(to_playwright(page, SPOTLIGHT)).to_be_attached()
     # only the dialog's badges show during a dialog tour: no page slot carries a number
+    expect(to_playwright(page, by_badge(3).inside(DIALOG))).to_have_count(1)
     assert (
         page.evaluate(
-            """() => [...document.querySelectorAll('[data-guide-pin]')]
+            """() => [...document.querySelectorAll('[data-testid^="guide-badge-"]')]
           .filter((el) => !el.closest('dialog'))
-          .map((el) => getComputedStyle(el, '::after').content)
-          .filter((c) => c !== 'none' && c !== 'normal')"""
+          .map((el) => el.textContent)"""
         )
         == []
     )

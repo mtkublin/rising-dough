@@ -14,7 +14,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
-from tests.ui_map.locator import by_hole, by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import by_badge, by_hole, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -183,59 +183,42 @@ _GEOMETRY = """() => {
   });
   const badges = [];
   const covered = [];
-  for (const el of document.querySelectorAll('[data-guide-pin-on]')) {
-    const s = el.getBoundingClientRect();
-    const cs = getComputedStyle(el, '::after');
-    if (!s.width || cs.content === 'none') continue;
-    const w = parseFloat(cs.width);
-    const own = getComputedStyle(el).position !== 'static';
-    const cb = (own ? el : el.offsetParent).getBoundingClientRect();
-    const [tx, ty] = cs.translate === 'none' ? [0, 0] : cs.translate.split(' ').map(parseFloat);
-    const l = cb.left + parseFloat(cs.left) + tx;
-    const t = cb.top + parseFloat(cs.top) + (ty || 0);
-    const box = [l, t, l + w, t + parseFloat(cs.height)];
-    badges.push({ n: el.dataset.guidePin, box });
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.textContent.trim() || node.parentElement.closest('.rd-guide-pin')) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
-        // the glyphs the slot shows: the text box clipped to the slot's own box
-        const g = [
-          Math.max(r.left, s.left), Math.max(r.top, s.top),
-          Math.min(r.right, s.right), Math.min(r.bottom, s.bottom),
-        ];
-        // 0.5 px tolerance: a float touch on flat demo data is no overlap (#801)
-        const e = 0.5;
-        if (box[0] < g[2] - e && g[0] + e < box[2] && box[1] < g[3] - e && g[1] + e < box[3]) {
-          covered.push([el.dataset.guidePin, node.textContent.trim()]);
+  const outside = [];
+  for (const el of document.querySelectorAll('[data-testid^="guide-badge-"]')) {
+    const r = el.getBoundingClientRect();
+    const box = [r.left, r.top, r.right, r.bottom];
+    const n = el.dataset.testid.split('-').pop();
+    badges.push({ n, at: el.dataset.at, box });
+    const hole = holes.find((h) => h.n === n).box;
+    const seen = hole[0] >= 0 && hole[1] >= 0 && hole[2] <= innerWidth && hole[3] <= innerHeight;
+    if (seen && (box[0] < 0 || box[1] < 0 || box[2] > innerWidth || box[3] > innerHeight)) {
+      outside.push([n, box]);
+    }
+    for (const k of el.dataset.ns.split(' ')) {
+      for (const slot of document.querySelectorAll(`[data-guide-pin-on][data-guide-pin="${k}"]`)) {
+        const s = slot.getBoundingClientRect();
+        const walker = document.createTreeWalker(slot, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent.trim() || node.parentElement.closest('.rd-guide-pin')) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const q of range.getClientRects()) {
+            // the glyphs the slot shows: the text box clipped to the slot's own box
+            const g = [
+              Math.max(q.left, s.left), Math.max(q.top, s.top),
+              Math.min(q.right, s.right), Math.min(q.bottom, s.bottom),
+            ];
+            // 0.5 px tolerance: a float touch on flat demo data is no overlap (#801)
+            const e = 0.5;
+            if (box[0] < g[2] - e && g[0] + e < box[2] && box[1] < g[3] - e && g[1] + e < box[3]) {
+              covered.push([k, node.textContent.trim()]);
+            }
+          }
         }
       }
     }
   }
-  const clipped = [];
-  for (const b of badges) {
-    const slot = document.querySelector(`[data-guide-pin-on][data-guide-pin="${b.n}"]`);
-    let up = slot;  // a slot that clips itself counts too
-    while (up && up !== document.documentElement) {
-      const o = getComputedStyle(up);
-      if (o.overflowX !== 'visible' || o.overflowY !== 'visible') break;
-      up = up.parentElement;
-    }
-    if (!up || up === document.documentElement) continue;
-    const c = up.getBoundingClientRect();
-    const [l, t, r, bt] = b.box;
-    const rho = parseFloat(getComputedStyle(up).borderTopLeftRadius) || 0;
-    const outside = ([x, y]) => Math.hypot(
-      x - Math.min(Math.max(x, c.left + rho), c.right - rho),
-      y - Math.min(Math.max(y, c.top + rho), c.bottom - rho),
-    ) > rho + 0.5;  // a corner point outside the clip's rounded rect is cut off (#801)
-    if ([[l, t], [r, t], [l, bt], [r, bt]].some(outside)) {
-      clipped.push([b.n, b.box, [c.left, c.top, c.right, c.bottom]]);
-    }
-  }
-  return { holes, badges, covered, clipped };
+  return { holes, badges, covered, outside };
 }"""
 
 
@@ -324,7 +307,7 @@ def test_neighbouring_rings_and_badges_never_overlap(
                 for b in group[i + 1 :]:
                     assert not _hit(a["box"], b["box"]), f"{a} overlaps {b}"
         assert geo["covered"] == [], f"a badge covers text: {geo['covered']}"
-        assert geo["clipped"] == [], f"a badge is clipped by its scroll box: {geo['clipped']}"
+        assert geo["outside"] == [], f"a badge of a hole in view leaves it: {geo['outside']}"
         under = page.evaluate(_UNDER, ["net worth", "projected balance"])
         assert under == {}, f"a badge covers a hero label or sits under the bar: {under}"
         seen += len(geo["holes"])
@@ -338,33 +321,26 @@ def test_neighbouring_rings_and_badges_never_overlap(
 
 _UNDER = """(texts) => {
   const out = {};
-  for (const el of document.querySelectorAll('[data-guide-pin-on]')) {
-    const cs = getComputedStyle(el, '::after');
-    if (cs.content === 'none') continue;
-    const own = getComputedStyle(el).position !== 'static';
-    const cb = (own ? el : el.offsetParent).getBoundingClientRect();
-    const [tx, ty] = cs.translate === 'none' ? [0, 0] : cs.translate.split(' ').map(parseFloat);
-    const l = cb.left + parseFloat(cs.left) + tx;
-    const t = cb.top + parseFloat(cs.top) + (ty || 0);
-    const b = [l, t, l + parseFloat(cs.width), t + parseFloat(cs.height)];
+  for (const el of document.querySelectorAll('[data-testid^="guide-badge-"]')) {
+    const n = el.dataset.testid.split('-').pop();
+    const r = el.getBoundingClientRect();
+    const b = [r.left, r.top, r.right, r.bottom];
     for (const wall of ['.rd-tabbar', '[data-guide-card] .rd-guide-card:not([popover])']) {
       const w = document.querySelector(wall)?.getBoundingClientRect();
       const hit = w && b[0] < w.right && w.left < b[2] && b[1] < w.bottom && w.top < b[3];
-      if (hit && el.hasAttribute('data-guide-active')) {
-        (out[el.dataset.guidePin] ||= []).push('under the bar');
-      }
+      if (hit && el.hasAttribute('data-active')) (out[n] ||= []).push('under the bar');
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent.trim();
       if (!texts.some((x) => text.includes(x))) continue;
-      if (node.parentElement.closest('[data-guide-card]')) continue;
+      if (node.parentElement.closest('[data-guide-card], .rd-guide-badges')) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
+      for (const q of range.getClientRects()) {
         const e = 0.5;
-        if (b[0] < r.right - e && r.left + e < b[2] && b[1] < r.bottom - e && r.top + e < b[3]) {
-          (out[el.dataset.guidePin] ||= []).push(text);
+        if (b[0] < q.right - e && q.left + e < b[2] && b[1] < q.bottom - e && q.top + e < b[3]) {
+          (out[n] ||= []).push(text);
         }
       }
     }
@@ -450,7 +426,8 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     )
     page.wait_for_timeout(500)
     geo = page.evaluate(_GEOMETRY)
-    assert geo["clipped"] == [], f"a badge is cut by the hero's rounded corner: {geo['clipped']}"
+    assert geo["covered"] == [], f"a badge covers its target's text: {geo['covered']}"
+    assert geo["outside"] == [], f"a badge leaves the viewport: {geo['outside']}"
     ids = [h["n"] for h in geo["holes"]]
     holes_ns = page.evaluate(
         "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
@@ -464,17 +441,27 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     # D3: two points closer than 12 px share a hole and a `3·4` badge; further apart (the phone
     # stacks the formula toggle above the row menu) each keeps its own hole and badge
     badge_names = page.evaluate(
-        "() => [...document.querySelectorAll('[data-guide-pin-on]')]"
-        ".map((e) => e.dataset.guideBadge)"
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-badge-\"]')]"
+        ".map((e) => e.textContent)"
     )
     if width >= 768:
         assert "4" not in ids and "3" in ids, (ids, holes_ns, slots)
         assert "3·4" in badge_names, (badge_names, geo["holes"])
-        hole = next(h for h in geo["holes"] if h["n"] == "3")["box"]
-        badge = next(b for b in geo["badges"] if b["n"] == "3")["box"]
-        # the `3·4` badge follows the merged hole (any corner, or shifted along an edge),
-        # not slot 3's own anchor
-        assert hole[0] - 30 <= badge[0] and badge[2] <= hole[2] + 30, (hole, badge)
+        hole = to_playwright(page, by_hole(4)).bounding_box()
+        merged = to_playwright(page, by_badge(4))
+        expect(merged).to_have_text("3·4")
+        badge = merged.bounding_box()
+        assert hole is not None
+        assert badge is not None
+        # the `3·4` badge's end circle is centred on a corner of the merged hole (the
+        # reference's hole-pad + 12 px offset), top-left unless that covers text (D3)
+        corner = merged.get_attribute("data-at") or ""
+        assert corner in {"tl", "tr", "bl", "br"}, corner
+        hx = hole["x"] + (hole["width"] if corner[1] == "r" else 0)
+        hy = hole["y"] + (hole["height"] if corner[0] == "b" else 0)
+        bx = badge["x"] + (badge["width"] - 12 if corner[1] == "r" else 12)
+        assert abs(bx - hx) <= 2, (corner, hole, badge)
+        assert abs(badge["y"] + 12 - hy) <= 2, (corner, hole, badge)
     else:
         assert {"3", "4"} <= set(ids), (ids, holes_ns, slots)
         assert "3·4" not in badge_names, badge_names

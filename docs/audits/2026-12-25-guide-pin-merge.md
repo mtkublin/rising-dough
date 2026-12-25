@@ -1,11 +1,9 @@
 # Frontend visual audit: guide pin holes merge, badges flip off text (#801)
 
-Change: `guide-spotlight.js` merges lit holes that touch or overlap into one hole (testid of its first point) with one
-badge (`3·4`, `data-guide-badge`); the stepper still lists every point. After each draw it flips a badge that would sit
-on text, an icon or the step card, or leave the viewport, to the next free corner (`data-guide-flip` tr, bl; default top-left);
-`guide.css` draws the badge from `data-guide-badge`, widens it for a combined label and keeps a 4 px gap between the bar's
-last cell and its badge. Spec `docs/design/specs/guide-rework.md` D3. Guide JS: 7286 B gzip (guide.js plus
-guide-spotlight.js; limit 8000, 7400 kept for #804).
+Change: `guide-spotlight.js` merges lit holes closer than 12 px into one hole (testid of its first point) with one
+badge (`3·4`); the stepper still lists every point. Since round 5 each badge is a `.rd-guide-badge` span in a fixed
+layer beside the spotlight (`data-testid="guide-badge-<n>"`, `data-ns`, `data-at`), placed from the hole's rect (see
+round 5). Spec `docs/design/specs/guide-rework.md` D3. Guide JS: see round 5 (limit 8000, 7400 kept for #804).
 
 ## Measured
 
@@ -38,6 +36,30 @@ edge, and picks the least text overlap, with the step card and tab bar as obstac
 ancestor's border radius (the rules hero corner). A merged badge is placed from the group's corner
 (`--guide-shift`). Holes merge only when the gap is under 12 px. Tests: accounts and forecast at 375 probe hero labels and
 the bar; rules tour checks the rounded clip; a merged badge test on accounts at 375.
+
+## Round 5
+
+UI review RETURN fixes 1 and 3. The badges left the slots: the `::after` badge, its per-context insets (tabs, bar
+gutter, hero stat and figure, scroll-box top room), the `data-guide-flip` rules and `--guide-shift` are deleted. Each
+hole now gets one `.rd-guide-badge` in a fixed, `aria-hidden` layer that the script appends next to the SVG (the open
+dialog during a dialog tour); it stays when a click clears the dim. Badge geometry follows the reference
+(`.gr-badge--tl`, hole pad + 12 px): its end circle is centred on a corner of the hole. Spots, in order: `tl`, `tr`,
+`bl`, `br`, then beside the hole (`l`, `r`, vertically centred) and fully above or below it, aligned to its start or end
+(`tL`, `tR`, `bL`, `bR`). The first spot with no cost wins. Cost: 10^6 for leaving the viewport, and 10^6 for each
+other hole, earlier badge, step card or tab bar the badge would cover. Then the glyph area it covers, from
+`Range.getClientRects` over the page's text nodes plus icon, image and field boxes; text inside its own hole weighs 10^5
+per px². A merged badge is placed from the merged hole, never from a slot. While the page scrolls a badge keeps its spot
+and follows its hole; at scroll end it is placed again. Active badge: `--ring` with `--color-ink-deep` text (reference
+`.gr-badge--on`).
+
+- Finding 3: `test_rules_tour_merges_the_touching_holes_and_clears_the_next_date` asserts the `3·4` badge's end circle
+  on a corner of the merged hole within 2 px (the round 4 tolerance was 30 px).
+- Finding 1: at 375 the hero figure's hole spans the width, so the badge takes `l`, in the 6 px to 30 px gutter left
+  of the hole, clear of "net worth" and "projected balance" (`_UNDER` probe at every point, accounts and forecast).
+- Finding 2 (rounded clip) cannot recur: a badge in the fixed layer is never clipped by a slot's ancestor.
+- Guide JS: guide.js 2743 B + guide-spotlight.js 4651 B = 7394 B gzip (`gzip -9`; round 4: 7847 B).
+- Tests: `by_badge(n)` locator; the geometry probes read the badge boxes; the tab-label and dialog-tour tests read the
+  layer instead of `::after`.
 
 ## Five-signal sweep (ui-reviewer, f3a8f864)
 

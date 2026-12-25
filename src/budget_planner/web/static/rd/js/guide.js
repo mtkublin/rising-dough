@@ -1,8 +1,4 @@
-/*
- * Guide card client (ADR-0192, docs/design/guide), lazy-loaded while a card shows. Rings the control the card names
- * (data-guide-ring); keeps the card above an open dialog (data-guide-dialog) and says "nothing was saved" when a
- * dialog closes with no save. Card actions are plain HTMX forms (fragments/guide/card.html).
- */
+/* Guide card client (ADR-0192), lazy-loaded: rings the named control, keeps the card above a dialog, notes an unsaved close. */
 const RING = ['rd-guide-target', 'rd-guide-ring'];
 const FILLED = 'rd-guide-ring--filled';
 const SAVED = [

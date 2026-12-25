@@ -189,14 +189,12 @@ def test_a_tab_pin_badge_is_clear_of_the_tab_label(
         """() => [...document.querySelectorAll('.rd-tabs [data-guide-pin-on]')].map((tab) => {
           const r = document.createRange();
           r.selectNodeContents(tab);
-          const pin = getComputedStyle(tab, '::after');
-          const t = tab.getBoundingClientRect();
-          const left = t.left + parseFloat(pin.insetInlineStart) || t.left;
-          const top = t.top + parseFloat(pin.insetBlockStart);
-          const size = parseFloat(pin.width);
+          const badge = document.querySelector(
+            `[data-testid^="guide-badge-"][data-ns~="${tab.dataset.guidePin}"]`,
+          ).getBoundingClientRect();
           const l = r.getBoundingClientRect();
-          const h = parseFloat(pin.height);
-          return [[left, top, left + size, top + h], [l.left, l.top, l.right, l.bottom]];
+          const b = [badge.left, badge.top, badge.right, badge.bottom];
+          return [b, [l.left, l.top, l.right, l.bottom]];
         })"""
     )
     assert pairs
