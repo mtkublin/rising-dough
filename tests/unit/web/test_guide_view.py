@@ -275,3 +275,14 @@ def test_every_page_tour_names_where_it_is() -> None:
 def test_the_dialog_rings_the_kind_tab_to_pick(step: str, path: str, ring: str) -> None:
     assert _card(step, path).dialog_ring == ring
     assert set(guide_copy.DIALOG_RING) == {"salary", "entry", "planned"}
+
+
+def test_goal_fed_line_names_set_aside_only_when_money_was_set_aside() -> None:
+    steps = (("goal", "done"),)
+    none = _card("goal", "/goals", steps=steps)
+    assert none.fed_line == "Something to rise for · Levi's fed"
+    aside = guide.GuideFacts(goals=1, goal_name="Trip", allocated_minor=10_000)
+    card = _card("goal", "/goals", facts=aside, steps=steps)
+    assert card.fed_line == "Something to rise for · Set aside · Levi's fed"
+    assert _card("goal", "/goals", HIDDEN, facts=aside, steps=steps).fed_line is None
+    assert _card("goal", "/goals", HIDDEN, steps=steps).fed_line is None

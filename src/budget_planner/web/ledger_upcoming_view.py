@@ -227,6 +227,7 @@ class UpcomingRowView:
     linked: bool = False
     tour_tag: bool = False  # the first tagged row of the page: slot 5 of the page tour (#350)
     tour_first: bool = False  # the first row of the page: slots 3 and 4 of the page tour
+    focus_id: str = ""  # p-<planned id>: the saved entry's id the guide targets (#773)
 
 
 @dataclass(frozen=True, slots=True)
@@ -484,6 +485,7 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         if o.state == "skipped" and o.rule_id is not None
         else None,
         linked=linked_txn is not None,
+        focus_id=f"p-{o.planned_id}" if _is_planned(o) else "",
     )
 
 

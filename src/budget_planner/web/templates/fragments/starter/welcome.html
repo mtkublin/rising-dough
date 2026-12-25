@@ -2,17 +2,21 @@
    Standalone partial: it takes only this context dict and nothing from the page.
      name      the starter's name (default "Levi"); the title reads "Meet <name>."
      ack_url   POST target of [ say hi ] (marker set, dialog closes)
+     dismiss_url  POST target of the dialog's close event (X, Esc, backdrop): marker set, nothing swapped
      hide_url  POST target of "hide it" (marker set and show_starter false, the page refreshes)
      field_errors  (name, label, message) rows after a failed save (422), shown as a "▲" line; omit otherwise
    Open/close contract (for the guide plan's Levi step): GET /starter/welcome answers this partial through
    web/dialogs.py::dialog_response, so it lands in #modal-root and dialog.js calls showModal(); it writes nothing, so any page may open it.
    Today opens it once on load (a hidden hx-get in pages/today/index.html) while the marker is unset. [ say hi ] and "hide it" write the marker
-   (user preference starter_welcomed, never starter_state.welcomed_at); the close button, Esc and the backdrop only close and leave it unset.
+   (user preference starter_welcomed, never starter_state.welcomed_at); the close button, Esc and the backdrop post dismiss_url on the dialog's close event, which writes the same marker.
    The sheet and the Levi motion sheet are linked here, so they load only when the dialog is shown (stylesheet budget). Components: rd-dialog, rd-btn, rd-starter--card. #}
 <dialog class="rd-dialog rd-dialog--md rd-dialog--welcome"
         id="starter-welcome"
         aria-labelledby="starter-welcome-name"
         aria-modal="true"
+        hx-post="{{ dismiss_url }}"
+        hx-trigger="close"
+        hx-swap="none"
         data-js="modal">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
