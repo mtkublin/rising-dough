@@ -405,8 +405,12 @@ def transition_problems(
     return problems
 
 
+def _run(argv: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603 (fixed argv from the callers, no shell)
+
+
 def gh(*args: str) -> str:
-    proc = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)  # noqa: S603, S607  # nosec B603 B607 (fixed gh argv, no shell)
+    proc = _run(["gh", *args])
     if proc.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args)}: {proc.stderr.strip()}")
     return proc.stdout
@@ -443,23 +447,27 @@ def _linked_pr_state(number: int, repo: str) -> str:
 
 
 _MERGE_SUBJECT = re.compile(r"^merge\(#(\d+)\)")
+_REVERT_SUBJECT = re.compile(r'^Revert "merge\(#(\d+)\)')
 
 
 def parse_trunk_merges(log: str) -> dict[int, tuple[str, str]]:
     """Tab-separated ``sha``, ``subject`` lines (newest first) to ``{issue: (sha, subject)}``."""
     found: dict[int, tuple[str, str]] = {}
+    reverted: set[int] = set()
     for line in log.splitlines():
         sha, _, subject = line.partition("\t")
+        undone = _REVERT_SUBJECT.match(subject)
+        if undone:
+            reverted.add(int(undone.group(1)))
         match = _MERGE_SUBJECT.match(subject)
-        if match:
+        if match and int(match.group(1)) not in reverted:
             found.setdefault(int(match.group(1)), (sha, subject))
     return found
 
 
 def trunk_merges(trunk: str) -> dict[int, tuple[str, str]]:
     """The item merges on ``trunk`` (git edge)."""
-    argv = ["git", "log", trunk, "--merges", "--format=%H%x09%s"]
-    proc = subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603 (fixed git argv, no shell)
+    proc = _run(["git", "log", trunk, "--format=%H%x09%s"])
     if proc.returncode != 0:
         raise RuntimeError(f"git log {trunk}: {proc.stderr.strip()}")
     return parse_trunk_merges(proc.stdout)

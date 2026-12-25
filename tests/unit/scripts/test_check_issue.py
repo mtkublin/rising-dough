@@ -230,6 +230,13 @@ def test_parse_trunk_merges_reads_item_merge_subjects_newest_first() -> None:
     }
 
 
+def test_parse_trunk_merges_skips_a_merge_a_later_revert_undid() -> None:
+    log = "\n".join(
+        ['rrr\tRevert "merge(#9): nine"', "ddd\tmerge(#9): nine", "eee\tmerge(#8): eight"]
+    )
+    assert ci.parse_trunk_merges(log) == {8: ("eee", "merge(#8): eight")}
+
+
 def test_blocked_needs_a_reason_and_unknown_target_fails() -> None:
     reason = {"blocked_reason": "waits on #3"}
     assert ci.transition_problems("todo", "blocked", reason, "none") == []
