@@ -1,4 +1,4 @@
-/* Guide spotlight (ADR-0192, guide-rework D1-D3): the dim, holes and badges for the card's slots. */
+/* Guide spotlight (ADR-0192, guide-rework D1-D3): dim, holes and badges. */
 const RADIUS = 18;
 const LINES = '[data-guide-card] .rd-guide-pins li';
 const SLOTS = '[data-guide-pin]';
@@ -25,16 +25,13 @@ const make = (tag, attrs) => {
 };
 const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
-const overlay = () => document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]') !== null;
-const inScope = (el) => (overlay() ? el.closest('dialog[open]') !== null : el.closest('dialog') === null);
+const overlay = () => !!document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]');
+const inScope = (el) => (overlay() ? !!el.closest('dialog[open]') : !el.closest('dialog'));
 const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)].filter(inScope);
 
 function box(n) {
-  const p = token('--guide-hole-pad', 6);
   const rects = slotsOf(n).map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
-  if (!rects.length) return null;
-  const r = rects.reduce(union);
-  return { x: Math.round(r.left - p), y: Math.round(r.top - p), width: Math.round(r.right - r.left + 2 * p), height: Math.round(r.bottom - r.top + 2 * p) };
+  return rects.length ? grow(rects.reduce(union), token('--guide-hole-pad', 6)) : null;
 }
 
 function mark(groups) {
@@ -53,12 +50,13 @@ const short = () => matchMedia('(height < 31.25rem)').matches;
 const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const grow = (r, d) => ({ left: r.left - d, top: r.top - d, right: r.right + d, bottom: r.bottom + d });
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
 const union = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
 function lit(rects) {
   const groups = [];
   for (const s of [...rects].sort((a, b) => a.n - b.n)) {
-    const g = { ns: [s.n], r: rectOf(s.rect) };
+    const g = { ns: [s.n], r: s.rect };
     for (const o of groups.filter((o) => hits(o.r, g.r))) {
       groups.splice(groups.indexOf(o), 1);
       g.ns.push(...o.ns);
@@ -66,10 +64,10 @@ function lit(rects) {
     }
     groups.push(g);
   }
-  return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns: ns.sort((a, b) => a - b), rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
+  return groups.map(({ ns, r }) => ({ n: ns.sort((a, b) => a - b)[0], ns, rect: { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.right - r.left), height: Math.round(r.bottom - r.top), rx: RADIUS } }));
 }
 
-// D3: a hole's badge takes the first clear spot, else the least covered; it holds during a scroll
+// D3 badge: first clear spot, else least covered; hidden under the card
 const SPOTS = ['tl', 'tr', 'bl', 'br', 'l', 'r', 'tL', 'tR', 'bL', 'bR'];
 function spot(s, r, w, h) {
   const k = h / 2;
@@ -105,18 +103,21 @@ function badges(host, shown) {
   });
   layer.replaceChildren(...els);
   const holes = shown.map((g) => rectOf(g.rect));
-  const taken = [asideOf(), document.querySelector('.rd-tabbar')].map((e) => e?.getBoundingClientRect() ?? {});
+  const walls = [asideOf(), document.querySelector('.rd-tabbar')].map((e) => e?.getBoundingClientRect() ?? {});
+  const taken = [...walls];
+  const d = token('--guide-hole-pad', 6);
   const text = scrolling ? [] : ink();
   els.forEach((el, i) => {
     const r = holes[i];
     const fit = (s) => spot(s, r, el.offsetWidth, el.offsetHeight);
     const cost = (b) => (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight ? 1e6 : 0)
-      + [...taken, ...holes].filter((o) => o !== r && hits(o, b)).length * 1e6
+      + [...taken, ...holes].filter((o) => o !== r && hits(o, grow(b, d))).length * 1e6
       + text.reduce((sum, q) => sum + area(q, b) * (hits(q, r) ? 1e5 : 1), 0);
     const s = (scrolling && spots.get(el.textContent)) || SPOTS.map((s) => [s, cost(fit(s))]).reduce((m, o) => (o[1] < m[1] ? o : m))[0];
     spots.set(el.textContent, s);
     const b = fit(s);
-    taken.push(b);
+    el.hidden = walls.some((w) => hits(w, b) || area(w, r) * 2 > area(r, r));
+    if (!el.hidden) taken.push(b);
     el.dataset.at = s;
     el.style.left = `${b.left}px`;
     el.style.top = `${b.top}px`;
@@ -158,7 +159,7 @@ function place(rects, shown) {
   delete aside.dataset.guideAt;
   const hole = rectOf(shown.find((s) => s.ns.includes(act)).rect);
   const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
-  const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
+  const asked = target ? [grow(target, 8)] : [];
   if (!phone() && !rail) {
     const clearOf = (list) => CORNERS.find((c) => {
       aside.dataset.guideAt = c;

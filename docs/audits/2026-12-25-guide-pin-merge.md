@@ -61,6 +61,29 @@ and follows its hole; at scroll end it is placed again. Active badge: `--ring` w
 - Tests: `by_badge(n)` locator; the geometry probes read the badge boxes; the tab-label and dialog-tour tests read the
   layer instead of `::after`.
 
+## Round 7
+
+UI review round 5 RETURN fixes (the reviewer's record above is unchanged; no verdict here).
+
+- Badges touching: a candidate spot now tests other holes, placed badges, the card and the tab bar inflated by
+  `--guide-hole-pad` (6 px), so a badge keeps at least 6 px from another badge or another point's hole when any spot
+  allows it. New `test_accounts_badges_keep_4px_from_each_other_and_other_holes_at_1440` walks every point and asserts
+  a 4 px gap between visible badges and between a badge and any other hole.
+- Half a badge under the card: a badge whose hole is more than half under the step card, phone peek or tab bar is
+  hidden (`hidden`), and so is a badge whose chosen spot overlaps the card or the bar at all. A hidden badge reserves no
+  room. New `test_upcoming_badges_never_touch_the_card_at_1024` asserts at every point that no visible badge intersects
+  the card.
+- Guide JS: guide.js 2743 B + guide-spotlight.js 4647 B = 7390 B gzip. Trimmed to fit: the hole box built with
+  `grow`/`union` and rounded once in `lit()`, `grow` shared with the card's asked-for target, shorter comments.
+
+## Design deviations
+
+- Badge spots beyond D3's "top-left, flipping to top-right or bottom-left": `br`, beside the hole (`l`, `r`) and fully
+  above or below it (`tL`, `tR`, `bL`, `bR`). Reason: at 375 the hero figure's hole spans the width, so every D3 corner
+  covers the hero label (round 4 finding 1), and on dense rows (accounts 1024, rules 1440) each corner touches another
+  hole or text. Order still starts at top-left, so the D3 corners win whenever one is clear.
+- A badge whose hole is mostly under the card, peek or tab bar is hidden, as its hole is covered (round 5 finding 2).
+
 ## Five-signal sweep (ui-reviewer, f3a8f864)
 
 Scratch DB: migrated copy of `data/demo.sqlite` plus six fresh users (901 to 906), each seeded over HTTP like

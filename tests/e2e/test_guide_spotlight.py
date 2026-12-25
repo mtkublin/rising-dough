@@ -495,3 +495,73 @@ def test_accounts_badges_stay_off_free_and_net_worth(
     assert page.evaluate("() => document.body.innerText.includes('free')")
     under = page.evaluate(_UNDER, ["free", "net worth"])
     assert under == {}, under
+
+
+# the visible badges (a badge under the card hides): pairs closer than `gap` px to another
+# badge or to another point's hole, and any overlap with the card
+_CLEARANCE = """(gap) => {
+  const box = (r) => [r.left, r.top, r.right, r.bottom];
+  const near = (a, b, d) =>
+    a[0] < b[2] + d && b[0] < a[2] + d && a[1] < b[3] + d && b[1] < a[3] + d;
+  const badges = [...document.querySelectorAll('[data-testid^="guide-badge-"]')]
+    .filter((e) => e.getClientRects().length)
+    .map((e) => ({ n: e.dataset.testid.split('-').pop(), box: box(e.getBoundingClientRect()) }));
+  const holes = [...document.querySelectorAll('[data-testid^="guide-hole-"]')]
+    .map((e) => ({ n: e.dataset.testid.split('-').pop(), box: box(e.getBoundingClientRect()) }));
+  const aside = document.querySelector('[data-guide-card] .rd-guide-card');
+  const card = box(aside.getBoundingClientRect());
+  const out = [];
+  badges.forEach((a, i) => {
+    for (const b of badges.slice(i + 1)) if (near(a.box, b.box, gap)) out.push(['badge', a, b]);
+    for (const h of holes) if (h.n !== a.n && near(a.box, h.box, gap)) out.push(['hole', a, h]);
+    if (near(a.box, card, 0)) out.push(['card', a, card]);
+  });
+  return { shown: badges.length, out };
+}"""
+
+
+def _walk_points(page: Page, kinds: set[str]) -> int:
+    """Visit every point through the stepper; fail on a clearance of a kind in ``kinds``."""
+    shown = 0
+    for _ in range(8):
+        found = page.evaluate(_CLEARANCE, 4)
+        bad = [v for v in found["out"] if v[0] in kinds]
+        assert bad == [], bad
+        shown += found["shown"]
+        nxt = page.get_by_role("button", name="Next point")
+        if nxt.count() == 0 or not nxt.first.is_enabled():
+            break
+        nxt.first.click()
+        page.wait_for_timeout(400)
+    return shown
+
+
+def test_accounts_badges_keep_4px_from_each_other_and_other_holes_at_1440(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#801 r5: badges 2 and 4 touched edge to edge; badge 2 sat on hole 4's corner."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 1440, "height": 900})
+    _seed_tours(base_url, db_path, page)
+    _set_aside(base_url, db_path, page)
+    _start_tour(page, base_url, 1, "/accounts")
+    expect(to_playwright(page, by_badge(2))).to_be_visible()
+    assert _walk_points(page, {"badge", "hole"}) > 0
+
+
+def test_upcoming_badges_never_touch_the_card_at_1024(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#801 r5: hole 6 under the card left half a badge poking out beside it."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 1024, "height": 768})
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(8):  # as in the overlap test: on to the planned tour, then seed
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    _seed_tours(base_url, db_path, page)
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end, the badges after
+    assert _walk_points(page, {"card"}) > 0
