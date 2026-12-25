@@ -31,3 +31,4 @@ searchable_docs_baseline = 60001
 "#774" = { words = 649, reason = "set-aside labels visual audit record (G31, deleted at release)" }
 "#795" = { words = 497, reason = "accounts 1024 visual audit + UI review record (G31, deleted at release)" }
 "#796" = { words = 1407, reason = "undo-toast visual audit + UI review record (G31, deleted at release)" }
+"#800" = { words = 114, reason = "feedback failed-toast visual audit record (G31, deleted at release)" }
