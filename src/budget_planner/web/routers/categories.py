@@ -9,17 +9,23 @@ from fastapi.responses import HTMLResponse, Response
 
 from budget_planner import clock
 from budget_planner.domain.errors import ValidationError, require_present
-from budget_planner.services import categories as categories_service, guide as guide_svc
+from budget_planner.services import (
+    categories as categories_service,
+    guide as guide_svc,
+    starter_categories as starter_svc,
+)
 from budget_planner.services.category_forms import parse_category_patch, parse_new_category
 from budget_planner.web.category_dialogs import (
     create_from_picker,
     edit_category_invalid,
     new_category_invalid,
+    starter_not_offered,
 )
 from budget_planner.web.deps import current_user_id, get_db
 from budget_planner.web.dialogs import (
     MODAL_ROOT,
     dialog_response,
+    invalid_dialog_response,
     saved_response,
 )
 from budget_planner.web.errors import not_found_response
@@ -36,6 +42,8 @@ router = APIRouter(prefix="/categories", tags=["categories"])
 
 
 _DIALOG = "pages/settings/category-dialog.html"
+_STARTER_PATH = "/starter"
+_STARTER_DIALOG = "pages/settings/starter-categories.html"
 _ARCHIVE_DIALOG = "pages/settings/archive-category.html"
 _ROW = "fragments/rows/category-row.html"
 
@@ -88,6 +96,58 @@ def create_category(
         events=(Event.BUDGET_STALE, Event.SETTINGS_CATEGORIES_STALE),
     )
     # The category list refetches on settings-categories-stale; the flash is out of band.
+    response.headers[HX_RESWAP] = "none"
+    return add_events(response, Event.STARTER_CHANGED)
+
+
+@router.get(_STARTER_PATH, response_class=HTMLResponse)
+def starter_form(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The optional starter checklist dialog (F1.6b); not offered once an own category exists."""
+    if not starter_svc.is_offered(conn, user_id):
+        return starter_not_offered(request)
+    return dialog_response(
+        request, _STARTER_DIALOG, {"rows": starter_svc.checklist(), "errors": {}}
+    )
+
+
+@router.post(_STARTER_PATH)
+async def create_starter(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """Create the ticked starter categories under their edited names, all or none (F1.6b)."""
+    form = await request.form()
+    picks = [str(v) for v in form.getlist("pick")]
+    names = {
+        key[len(starter_svc.NAME_FIELD_PREFIX) :]: str(value)
+        for key, value in form.items()
+        if key.startswith(starter_svc.NAME_FIELD_PREFIX)
+    }
+    try:
+        starter_svc.create_selected(conn, user_id, picks, names)
+    except starter_svc.StarterNotOfferedError:
+        return starter_not_offered(request)
+    except ValidationError as exc:
+        return invalid_dialog_response(
+            request,
+            _STARTER_DIALOG,
+            {"rows": starter_svc.checklist(picks, names)},
+            exc.fields,
+        )
+    guide_svc.refresh(conn, user_id, clock.utc_now())  # the first own categories may tick step 3
+    response = saved_response(
+        request,
+        None,
+        {},
+        message="Starter categories added",
+        oob_html='<span id="starter-offer" hx-swap-oob="delete"></span>',  # no longer offered
+        events=(Event.BUDGET_STALE, Event.SETTINGS_CATEGORIES_STALE),
+    )
     response.headers[HX_RESWAP] = "none"
     return add_events(response, Event.STARTER_CHANGED)
 

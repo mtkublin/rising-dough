@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
 from budget_planner.repositories import preferences as preferences_repo, starter as starter_repo
+from budget_planner.services import guide as guide_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX
@@ -147,3 +148,50 @@ def test_failed_save_shows_a_visible_error_and_stores_nothing(
     )
     assert _marker(db) is None
     assert _show(db) is None
+
+
+@covers("POST /starter/welcome/dismiss")
+def test_dismiss_stores_the_marker_for_me_only(
+    client: TestClient, db: sqlite3.Connection, launched: str, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    assert _html.count(client.get("/today").text, LOADER) == 1
+
+    response = client.post("/starter/welcome/dismiss", headers=HX)
+
+    assert response.status_code == 204
+    assert _marker(db) == "true"
+    assert _show(db) is None
+    assert _welcomed_at(db) == launched
+    assert _marker(db, OTHER_USER_ID) is None
+    assert _html.count(client.get("/today").text, LOADER) == 0
+
+
+def test_dialog_posts_dismiss_on_close(client: TestClient) -> None:
+    dialog = _html.resolve_one(client.get("/starter/welcome", headers=HX).text, ui.welcome_dialog)
+
+    assert dialog.get("hx-post") == "/starter/welcome/dismiss"
+    assert dialog.get("hx-trigger") == "close"
+
+
+def test_not_offered_over_a_running_guide(client: TestClient, db: sqlite3.Connection) -> None:
+    assert _html.count(client.get("/today").text, LOADER) == 1
+    guide_svc.start(db, 1, LAUNCH)
+    db.commit()
+
+    assert _html.count(client.get("/today").text, LOADER) == 0
+    assert _marker(db) is None
+
+
+def test_dismiss_takes_the_header_token_alone_and_refuses_none(
+    client: TestClient, raw_client: TestClient, db: sqlite3.Connection
+) -> None:
+    refused = raw_client.post("/starter/welcome/dismiss", headers=HX)
+
+    assert refused.status_code == 403
+    assert _marker(db) is None
+
+    accepted = client.post("/starter/welcome/dismiss", headers=HX)  # header token, no form field
+
+    assert accepted.status_code == 204
+    assert _marker(db) == "true"
