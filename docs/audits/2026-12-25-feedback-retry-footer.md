@@ -1,17 +1,24 @@
 # Frontend visual audit: feedback dialog failed state, retry clear of the sticky send foot (#802)
 
-Change: `src/budget_planner/web/static/rd/css/components/feedback.css` only. One rule: `.rd-fb-alert` gets
-`scroll-margin-block-end` inside `@media (width < 48rem)`, the phone sheet where `[ send ]` is pinned in the foot. The value is
-a calc of existing tokens: `--border-width` + `--space-3` + `--size-control-lg` + `--space-4` + `env(safe-area-inset-bottom)`,
-which is the foot's own height (border, top padding, 48 px button, bottom padding, safe area). No new token, no literal px.
-`feedback.js` is unchanged: its `scrollIntoView({block: 'nearest'})` now honours the margin, so the alert lands above the
-foot. No template, layout or box size changed, so the rendered page and the idle state are the same as before.
+Change: `src/budget_planner/web/static/rd/css/components/feedback.css` only. One rule, in the phone block
+(`@media (width < 48rem)`): `.rd-fb-dialog .rd-fb-alert { flex: none; }`. The earlier scroll-margin rule is removed.
+
+Mechanism (corrected after the UI review RETURN on 0a6cc0f1): in the phone sheet the scrolling column
+(`.rd-sheet-form__fields`) is a flex column, and its bottom edge is the foot's top edge (the foot does not overlay the
+scroller). The error alert is a flex item with the default `flex-shrink: 1`, so it was squeezed to its 44 px minimum
+height while its content needs about 92 px. The second line of the message and `retry` then rendered outside the alert's
+bordered box, under the foot's top edge. The scroll-margin attempt only forced the scroller to its maximum scroll; it did
+not change the alert's box. `flex: none` keeps the alert at its content height, so the message and `retry` sit inside
+the border and the scroller scrolls them into view. No token and no literal px were added; no template or `feedback.js`
+change.
 
 ## Method
 
 - `tests/e2e/test_feedback_failed_toast.py` (Chromium, 375x800): a forced 503 on `POST /feedback`, then
   `retry` must hit-test true: `document.elementFromPoint` at the centre of `retry` lies inside `retry`.
-  Red run before the rule: the hit test returned false (the `[ send ]` foot is on top). Green run after the rule: 3 passed.
+  Red run (round 1, scroll-margin rule absent): the hit test returned false (the `[ send ]` foot is on top). Green run
+  (round 1): 3 passed. Round 2 extends the test (retry's box inside the alert's box; the message span inside the alert)
+  and changes the rule to `flex: none`; the round-2 test has no local run (the local e2e budget is spent), CI verifies it.
 - Measurement (temporary Playwright test on the app's live server, login via the shared `page` fixture; the file was
   deleted before the commit): `/today`, the feedback dialog opened, a title and details filled, then a 503 on the send.
   Five diagnostics read at the idle state and after the failed send; geometry read after the failed send. Screenshots: none
@@ -43,9 +50,11 @@ centred dialog from 768 px up.
 | 1024 | 780 | 52 | 760 | 711 to 755 | `BUTTON fb-retry` (true) |
 | 375 | 723 | 77 | 674 | 679 to 723 | `BUTTON fb-retry` (true) |
 
-At 375 the retry button (679 to 723) sits above the foot (723) with the alert ending at 674, so a tap lands on `retry`.
-The 77 px footer height is the calc value (1 + 12 + 48 + 16, safe area 0 in this browser). At 1024 the dialog is not a
-sticky sheet, and the hit test is true too.
+The table is the round-1 measurement (scroll-margin rule, now removed): at 375 the retry button sat at 679 to 723, flush
+with the foot's top (723), because the scroller only reached its maximum scroll; the alert was still squeezed, so this
+row does not show that retry is inside the alert. Round-2 measurement (reviewer, `flex: none`, no scroll margin): at 375
+the alert spans 637 to 735, the message and `retry` (686 to 730) sit inside it, and the hit test at retry's centre is
+true. The 1440 and 1024 rows are unchanged by the phone-only rule.
 
 ## Behaviour evidence
 
