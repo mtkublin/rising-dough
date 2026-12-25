@@ -281,9 +281,9 @@ def _walk(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     _goto(page, base_url, "/settings?tab=categories", "categories")  # 3 categories
     _on_step(page, "categories", "3 of 15", levi=levi)
     _new_category(page, "Groceries", income=False)
-    _new_category(page, "Rent", income=False)
     _new_category(page, "Salary", income=True)  # v2 ticks with one of each direction
     _done_card(page, "categories", levi=levi)
+    _new_category(page, "Rent", income=False)  # the third one may raise a milestone toast
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM categories WHERE is_system = 0") == 3
     _next(page, "categories")
 

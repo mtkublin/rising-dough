@@ -34,7 +34,7 @@ notice = role("status").inside(guide_entry.notice_slot)
 
 
 def card_action(name: str) -> Locator:
-    """A button of the card (`next`, `skip`, `back`, `pause`, `keep these`, `finish`, ...)."""
+    """A button of the card (`next`, `skip`, `back`, `pause`, `finish`, ...)."""
     return role("button", name, exact=True).inside(card)
 
 

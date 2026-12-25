@@ -165,6 +165,8 @@ def test_tour_steps_have_a_primary_action() -> None:
     assert tour.variant == "tour"
     assert [a.label for a in tour.actions if a.primary] == ["next"]
     assert len(tour.pins) == 6
+    for key, path in (("rules", "/plan/rules"), ("one_month", "/plan?tab=budget")):
+        assert [a.label for a in _card(key, path).actions if a.primary] == ["next"]
     assert [a.label for a in _card("today", "/today").actions if a.primary] == ["finish"]
 
 

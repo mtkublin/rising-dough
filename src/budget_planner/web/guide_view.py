@@ -243,11 +243,13 @@ def _fed_line(step: str, starter: GuideStarter, facts: guide.GuideFacts) -> str 
     return copy.FED_LINE.format(fed=fed, name=starter.name)
 
 
+# the tours that tick by reading (v2, #775); ripple ticks when the forecast opens
+_READ_ONLY_TOURS = frozenset({"accounts_tour", "rules", "one_month"})
+
+
 def _primary(key: str) -> CardAction | None:
     """The action that moves on by itself; steps waiting for the user's own action have none."""
-    if key == "make_it_yours":
-        return _post("next", copy.LABEL_KEEP_THESE, primary=True)
-    if key == "accounts_tour":
+    if key in _READ_ONLY_TOURS:
         return _post("next", copy.LABEL_NEXT, primary=True)
     if key == "today":
         return _post("finish", copy.LABEL_FINISH, primary=True)
