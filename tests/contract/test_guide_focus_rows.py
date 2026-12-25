@@ -186,3 +186,49 @@ def test_rules_pins_sit_on_the_guides_bill_rule_not_the_first_row(
     assert set(rows) == {f"rule:{rent_rule}", f"rule:{rent_rule + 1}"}
     assert rows[f"rule:{rent_rule}"].select_one("[data-guide-pin]") is not None
     assert rows[f"rule:{rent_rule + 1}"].select_one("[data-guide-pin]") is None
+
+
+def _funded(client: TestClient, name: str) -> None:
+    assert client.post(
+        "/accounts", data={"name": name, "currency": "PLN", "opening_balance": "1000.00"}
+    ).is_success
+
+
+def _allocate(client: TestClient, goal_id: int, account_id: int) -> None:
+    assert client.post(
+        f"/goals/{goal_id}/allocate",
+        data={"account_id": str(account_id), "amount": "500.00", "op_date": "2026-11-21"},
+    ).is_success
+
+
+def _aside_pin_owner(soup: BeautifulSoup) -> list[str]:
+    return [
+        str(row["data-guide-target"])
+        for el in soup.select('[data-guide-pin="2"]')
+        if (row := el.find_parent("tr")) is not None
+    ]
+
+
+@covers("GET /accounts")
+def test_aside_point_moves_to_the_first_row_that_shows_it_and_back_to_the_focus(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _funded(client, "Old")
+    _funded(client, "New")
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
+    db.execute("INSERT INTO accounts(user_id, name, currency) VALUES (2, 'Theirs', 'PLN')")
+    db.commit()
+    form = {"kind": "envelope", "name": "Fund", "target_amount": "5000.00", "currency": "PLN"}
+    assert client.post("/goals", data=form).is_success
+    goal = int(db.execute("SELECT id FROM goals").fetchone()[0])
+    old, new = _account_id(db, "Old"), _account_id(db, "New")
+    _allocate(client, goal, old)
+    soup = _soup(client.get("/accounts").text)
+    assert _aside_pin_owner(soup) == [f"account:{old}"]
+    assert [r["data-guide-target"] for r in soup.select("tr[data-guide-focus]")] == [
+        f"account:{new}"
+    ]
+    assert soup.select(f'tr[data-guide-target="account:{_account_id(db, "Theirs")}"]') == []
+    _allocate(client, goal, new)
+    soup = _soup(client.get("/accounts").text)
+    assert _aside_pin_owner(soup) == [f"account:{new}"]
