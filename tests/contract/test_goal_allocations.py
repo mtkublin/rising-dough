@@ -22,7 +22,7 @@ from budget_planner.repositories import accounts as accounts_repo, goals as goal
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX, audit_ops
-from tests.ui_map import _html
+from tests.ui_map import _html, accounts as accounts_ui
 from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
@@ -134,7 +134,7 @@ def test_allocate_dialog_lists_asset_accounts_with_their_free_balance(
         "Revolut \u00b7 1,400.00 EUR free",
     ]
     assert _html.form_of(r.text, FORM).get("action") == f"/goals/{gid}/allocate"
-    assert _html.exists(r.text, role("dialog", "allocate \u00b7 Vacation"))
+    assert _html.exists(r.text, role("dialog", "set aside \u00b7 Vacation"))
 
 
 @covers("POST /goals/{goal_id}/allocate")
@@ -466,7 +466,7 @@ def test_unarchive_toast_links_to_the_allocate_dialog(
     r = stubbed.post(f"/goals/{gid}/unarchive", headers=HX)
     toast = _triggers(r)["toast"]
     assert isinstance(toast, dict)
-    assert (toast["action_url"], toast["action_label"]) == (f"/goals/{gid}/allocate", "allocate")
+    assert (toast["action_url"], toast["action_label"]) == (f"/goals/{gid}/allocate", "set aside")
 
 
 # --- auth and CSRF -----------------------------------------------------------------------------
@@ -523,3 +523,26 @@ def test_post_without_csrf_token_is_403_and_changes_nothing(
     assert r.status_code == 403
     assert _count(db) == 0
     assert audit_ops(_migrated, "goal_allocation") == []
+
+
+@covers("GET /accounts", "GET /goals/{goal_id}")
+def test_set_aside_labels_on_accounts_and_goal_detail(
+    stubbed: TestClient, db: sqlite3.Connection
+) -> None:
+    gid, acct = _goal(db), _account(db, "Revolut", 140_000)
+    stubbed.post(f"/goals/{gid}/allocate", data=_form(acct, "300.00"), headers=HX)
+    accounts_page = stubbed.get("/accounts").text
+    assert _html.exists(accounts_page, accounts_ui.aside_column)
+    assert (
+        _html.text_of(accounts_page, accounts_ui.aside_cell(acct))
+        == "300.00 set aside · 1,100.00 free Vacation"
+    )
+    detail = stubbed.get(f"/goals/{gid}").text
+    for control in (
+        role("link", "[ set aside ]"),
+        role("link", "release", exact=True),
+        role("link", "edit", exact=True),
+    ):
+        assert _html.exists(detail, control)
+    assert not _html.exists(detail, role("link", "[ allocate ]"))
+    assert _html.exists(detail, role("heading", "History"))

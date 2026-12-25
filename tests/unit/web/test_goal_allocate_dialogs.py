@@ -40,7 +40,7 @@ AMOUNT = label("amount").inside(by_id("allocation-form"))
 ACCOUNT = by_id("field-account")
 RESULT = by_id("allocation-result")
 QUICK = role("button", "use ", exact=False)
-SUBMIT_ALLOCATE = role("button", "[ allocate ]", exact=True)
+SUBMIT_ALLOCATE = role("button", "[ set aside ]", exact=True)
 SUBMIT_RELEASE = role("button", "[ release ]", exact=True)
 
 
@@ -138,7 +138,7 @@ def test_allocate_dialog_lists_asset_accounts_with_their_free_balance(
     r = client.get(f"/goals/{seeded['laptop']}/allocate", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.count(r.text, role("dialog", "allocate · New laptop")) == 1
+    assert _html.count(r.text, role("dialog", "set aside · New laptop")) == 1
     assert _options(r.text) == [
         "choose an account",
         "Cash · 500.00 PLN free",

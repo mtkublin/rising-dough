@@ -534,7 +534,7 @@ def first_reach_toast(
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
     return _success_toast(
-        message, action_url=view.dialog_url(goal_id, release=False), action_label="allocate"
+        message, action_url=view.dialog_url(goal_id, release=False), action_label="set aside"
     )
 
 

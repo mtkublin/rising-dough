@@ -149,7 +149,7 @@ def test_menu_items_follow_the_spec_and_disable_the_ends(tab: goal_views.GoalsTa
     first, last = tab.live[0], tab.live[-1]
     labels = [i.get("label", "—") for i in first.menu_items]
     assert labels == [
-        "edit", "allocate", "release", "—", "move up", "move down", "—", "archive", "delete",
+        "edit", "set aside", "release", "—", "move up", "move down", "—", "archive", "delete",
     ]  # fmt: skip
     assert first.menu_items[4] == {"label": "move up", "disabled": True}
     assert first.menu_items[5]["hx_post"] == "/goals/order"
@@ -182,7 +182,7 @@ def test_one_goal_with_nothing_set_aside(conn: sqlite3.Connection) -> None:
     assert (row.saved, row.percent) == ("0.00", "0%")
     assert (row.status_main, row.status_detail) == (
         "○ ready when you are",
-        "allocate from an account to start",
+        "set money aside from an account to start",
     )
 
 
