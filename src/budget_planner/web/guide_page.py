@@ -7,11 +7,13 @@ serves a full-page render (``rendering``) on a short-lived connection, like the 
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
 
 from budget_planner import clock
+from budget_planner.domain.accounts import Account
 from budget_planner.domain.guide import display_status
 from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
@@ -95,6 +97,11 @@ def page_menu(request: Request) -> GuideMenu | None:
     return menu_view(state, f"{here}?{request.url.query}" if request.url.query else here)
 
 
+def _created_first(accounts: Sequence[Account]) -> str:
+    """The name of the earliest created live account (the guide's own), `""` without one."""
+    return min(accounts, key=lambda a: (a.created_at, a.id)).name if accounts else ""
+
+
 def build_card(
     request: Request,
     conn: sqlite3.Connection,
@@ -127,7 +134,7 @@ def build_card(
         guide_facts.build(conn, user_id),
         _current_path(request) if path is None else path,
         starter,
-        existing=accounts[0].name if accounts else "",
+        existing=_created_first(accounts),
         resumed=resumed,
         period=period,
         currency=request.app.state.settings.base_currency,
@@ -143,7 +150,7 @@ def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) 
         guide_svc.state_for(conn, user_id),
         guide_facts.build(conn, user_id),
         GuideStarter(shown, preferences_svc.get_starter_name(conn, user_id)),
-        account=accounts[0].name if accounts else "",
+        account=_created_first(accounts),
         currency=request.app.state.settings.base_currency,
     )
 
