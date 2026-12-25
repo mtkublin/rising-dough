@@ -50,15 +50,38 @@ No template touched in this round (the diff is `guide.js`, `dialog.css`, `app.bu
 ids after open, tour, close and save. Forced 404, 409 and 500 saves not run (no form was added or changed). The dialog's
 failing-save text was not examined.
 
-## Findings
+## Findings (re-measured on `6870940e`)
 
-- F1 (major, 375x800, planned step with the "recent" category chip row showing; dark, probably also light): the peek covers
-  the Save button at its furthest scroll. Save sits at 686..734 px, the peek at 710..792, and scrolling Save to the end does
-  not move it, so the bottom half of Save is under the peek (hit test false, click centre lands on the peek). The reserved
-  padding does not turn into scroll room in this state. Without the chip row (375 pay, 642..690) Save clears it, so the
-  defect depends on content height. Screenshot: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/a780b/dark-375-planned-scrolled.png`.
-- F2 (gap, not a defect found): the 375 save path did not complete in either re-measure (the category option was not found in
-  the combobox by my script), so "save returns the card to #guide-root" is measured at 1024 and 1440 only. At 375 close and
-  Esc are measured.
-- F3 (note): the full sweep's Save hit test was blank (my selector missed the "[ save ]" label); Save results come from
-  the four re-measure sweeps (light 375 pay and light 1024 entry: hit true, dark 1440 entry true, dark 375 planned false).
+Re-run by the UI reviewer on `6870940e` (rounds 6 to 8 fixes): fresh users on entry, pay and planned (planned with the
+recent chips SALARY and TRAVEL), 1440x900, 1024x800, 375x800, light and dark, 18 sweeps plus 3 saves and 2 tour-close
+runs. Diagnostics stay at zero in every row above (no horizontal scroll, 0 overflowing, 0 duplicate ids, 0 console
+errors, 0 request failures, no navigation). Screenshots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ui780/shots/<theme>-<width>-<step>-<state>.png`.
+
+- F1 (fixed): 375 planned with chips, Save at furthest scroll 598..646 against the peek top 710 (light and dark, hit
+  true); `scrollIntoView` stops at 654..702, 8 px clear (`dark-375-planned-scrolled.png`).
+- F2 (fixed): a save at 375 (light, planned) returns the one card to `#guide-root`, no reload; so do 1024 dark (entry)
+  and 1440 dark (pay).
+- F3 (closed): the Save hit test now reads the "[ save ]" label; every sweep has it.
+- Tour card close at 375 and 1024 (dark, pay): the adopted card comes back inside the dialog, `closed`, one card.
+
+## Design deviations
+
+1. Spec D4 below 1200 px draws the instruction as a strip at the top of the dialog body; this is a one-row peek docked
+   to the viewport bottom (step line plus the dialog's instruction line, pause beside them). Intent kept: the
+   instruction stays visible while the dialog is open and never covers its controls at rest. Run rule from the
+   orchestrator (#780 brief).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
+CHECK-UI: PASS
+ROUTES: /ledger[entry, dialog open, peek open, tour, close, save], /ledger?view=upcoming[pay, planned with chips, dialog open, peek open, tour, close, save] x 1440/1024/375 x light/dark
+FINDINGS:
+  - RETURN UX + base-ui /ledger?view=upcoming[pay, planned] and /ledger[entry] @ 1024 and 375, light and dark: the adopted peek opens and closes only on a pointer click on the aside. It has no toggle button, no tabindex and no aria-expanded; the only focusable inside the closed peek is pause, and Shift+Tab from pause goes to Save. Keyboard and screen-reader users cannot open it, so the step title, the full step text and back and skip are out of their reach while the dialog is open. The page peek (D2) uses the `⌃` expand button with aria-expanded for this, and dialog.css hides it here. (`/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ui780/shots/dark-1024-pay-open.png`, `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ui780/shots/light-375-planned-peekopen.png`, src/budget_planner/web/static/rd/js/guide.js:69-74, src/budget_planner/web/static/rd/css/components/dialog.css:562)
+  - Closed (orchestrator run rule in the #780 brief): the peek replaces the spec D4 in-dialog strip. The intent is kept (the instruction stays visible, controls stay clear at rest). Listed under Design deviations.
+  - Every run-rule measure passes on 6870940e: card beside the dialog at 1440 (24..404 vs 460..980); 82 px peek docked 8 px from the bottom below 1200; close, tour, three kind tabs and the first field hit at rest; dialog padding 130 px, Save scroll margin 98 px, Save clear at 375 planned with chips; one [data-guide-card] throughout; close, Esc and save return it to #guide-root.
+SUGGESTIONS:
+  - 1024: the closed peek spans the viewport (8..1016) while the dialog is 252..772, and the open peek jumps to the right corner (620..1000). Sizing the peek to the dialog's column would tie it to the dialog the spec strip belonged to.
+  - The closed peek gives no visual sign that it opens (no chevron). The fix for the RETURN finding covers this if it reuses the `⌃` button.
+  - guide.js:167 has a mis-indented `requestAnimationFrame(() =>` line left by the comment removal.
+  - Tab order in the dialog reaches the header's tour and Close after Save and the card's pause (base order, not this change).
+VERDICT: RETURN
