@@ -262,6 +262,21 @@ def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
     assert guide.running_step(conn, OTHER_ID) == "accounts_tour"  # theirs keeps running
 
 
+@covers("guide.focus_facts")
+def _case_focus_facts(conn: sqlite3.Connection, world: World) -> None:
+    _setup(conn)
+    mine = guide.focus_facts(conn, OWNER_ID, WORLD_TODAY)
+    theirs = guide.focus_facts(conn, OTHER_ID, WORLD_TODAY)
+    assert mine is not None
+    assert theirs is not None
+    assert mine.focus_account_id == world.owner.account_id
+    assert theirs.focus_account_id == world.other.account_id
+    assert mine.focus_account_id != theirs.focus_account_id
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert guide.focus_facts(conn, OWNER_ID, WORLD_TODAY) is None  # no run, no focus
+    assert guide.focus_facts(conn, OTHER_ID, WORLD_TODAY) is not None
+
+
 @covers("guide.tour_opened")
 def _case_tour_opened(conn: sqlite3.Connection, world: World) -> None:
     del world

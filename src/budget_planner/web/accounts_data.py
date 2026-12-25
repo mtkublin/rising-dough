@@ -23,6 +23,7 @@ from budget_planner.services import (
     fortune as fortune_service,
     fx as fx_service,
     goal_views,
+    guide as guide_service,
     reconciliation as reconciliation_service,
 )
 from budget_planner.services.accounts import AccountGoalFigures
@@ -166,6 +167,11 @@ def single_card(
     )
 
 
+def _focus_account_id(conn: sqlite3.Connection, user_id: int, today: date) -> int:
+    facts = guide_service.focus_facts(conn, user_id, today)
+    return facts.focus_account_id if facts else 0
+
+
 def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[str, object]:
     """Template context for the accounts list page: row view-models and the hero (T-UR08)."""
     today = clock.today_local(settings)
@@ -200,7 +206,9 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
         for a in ordered
     ]
     return {
-        "rows": mark_focus([account_row(c) for c in cards]),
+        "rows": mark_focus(
+            [account_row(c) for c in cards], _focus_account_id(conn, user_id, today)
+        ),
         **_hero_values(
             conn,
             user_id,

@@ -251,7 +251,7 @@ def _count_queries(conn: sqlite3.Connection, run: object) -> int:
 
 
 # N = 19 for a refresh that changes nothing (the card-render case): state 2, step rows 0, facts
-# at most FACTS_QUERY_BUDGET (16, see `guide_facts`); measured 17 with an entry, 18 with a
+# at most FACTS_QUERY_BUDGET (18, see `guide_facts`); measured 17 with an entry, 18 with a
 # transfer too.
 # Each newly ticked step adds its writes (select, insert, audit row): at most 6.
 REFRESH_QUERY_BUDGET = 19
@@ -374,3 +374,25 @@ def test_facts_query_budget_with_everything_present(conn: sqlite3.Connection) ->
     _txn(conn, A, transit_a.id, ids["first"])
     used = _count_queries(conn, lambda: guide_facts.build(conn, A))
     assert used <= guide_facts.FACTS_QUERY_BUDGET
+
+
+def _expense(cat_id: int, name: str) -> Category:
+    now = datetime(2026, 11, 1, tzinfo=UTC)
+    return Category(
+        id=cat_id,
+        user_id=A,
+        name=name,
+        direction=Direction.EXPENSE,
+        is_system=False,
+        color=None,
+        created_at=now,
+        updated_at=now,
+        deleted_at=None,
+    )
+
+
+def test_budget_target_prefers_the_first_category_by_name_with_activity() -> None:
+    apple, banana = _expense(1, "Apple"), _expense(2, "Banana")
+    assert guide_facts.budget_target([banana, apple], frozenset({2})) == 2
+    assert guide_facts.budget_target([banana, apple], frozenset()) == 1
+    assert guide_facts.budget_target([], frozenset()) == 0

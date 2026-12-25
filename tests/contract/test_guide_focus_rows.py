@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 import pytest
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
+from budget_planner.services import guide_facts
 from tests.contract.conftest import covers
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
@@ -109,3 +111,78 @@ def test_budget_rings_the_first_unbudgeted_category_by_name(
     assert summary is not None
     assert summary["data-guide-target"] == f"budget:{_category_id(db, 'Groceries')}"
     assert len(soup.select("tr[data-guide-target]")) == 2
+
+
+def _guide_on(db: sqlite3.Connection, step: str) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (1, 'in_progress', ?, 'all', 1)"
+        " ON CONFLICT (user_id) DO UPDATE SET status = 'in_progress',"
+        " current_step = excluded.current_step",
+        (step,),
+    )
+    db.commit()
+
+
+@covers("GET /plan")
+def test_budget_ring_is_the_first_category_with_spending_and_view_equals_facts(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _account(client, "Checking")
+    for name in ("Apple", "Banana"):
+        assert client.post("/categories", data={"name": name, "direction": "expense"}).is_success
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
+    db.execute("INSERT INTO categories(user_id, name, direction) VALUES (2, 'Aardvark', 'expense')")
+    db.commit()
+    banana = _category_id(db, "Banana")
+    apple = _category_id(db, "Apple")
+    resp = client.post(
+        "/transactions",
+        data={
+            "operation_date": "2026-11-20",
+            "amount": "10.00",
+            "category_id": banana,
+            "account_id": _account_id(db, "Checking"),
+        },
+    )
+    assert resp.status_code == 200
+    _guide_on(db, "budget")
+    soup = _soup(client.get("/plan?tab=budget").text)
+    summary = soup.select_one("summary[data-guide-target]")
+    assert summary is not None
+    assert summary["data-guide-target"] == f"budget:{banana}"
+    assert guide_facts.build(db, 1, date(2026, 11, 21)).budget_category_id == banana
+    markers = {r["data-guide-target"] for r in soup.select("tr[data-guide-target]")}
+    assert markers == {f"budget-line:{apple}", f"budget-line:{banana}"}
+
+
+@covers("GET /plan/rules")
+def test_rules_pins_sit_on_the_guides_bill_rule_not_the_first_row(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _account(client, "Checking")
+    for name in ("Rent", "Gym"):
+        assert client.post("/categories", data={"name": name, "direction": "expense"}).is_success
+    account = _account_id(db, "Checking")
+    # the page lists monthly rules first; the facts take the earliest due: Rent
+    for name, cadence, start in (
+        ("Rent", "quarterly", "2026-11-03"),
+        ("Gym", "monthly", "2026-11-25"),
+    ):
+        form = {
+            "cadence": cadence,
+            "start_date": start,
+            "category_id": _category_id(db, name),
+            "account_id": account,
+            "default_amount": "50.00",
+            "default_description": name,
+        }
+        assert client.post("/recurring", data=form).status_code == 200
+    rent_rule = int(db.execute("SELECT MIN(id) FROM recurring_rules").fetchone()[0])
+    assert guide_facts.build(db, 1, date(2026, 11, 21)).focus_bill_rule_id == rent_rule
+    _guide_on(db, "rules")
+    soup = _soup(client.get("/plan/rules").text)
+    rows = {r["data-guide-target"]: r for r in soup.select("tr[data-guide-target]")}
+    assert set(rows) == {f"rule:{rent_rule}", f"rule:{rent_rule + 1}"}
+    assert rows[f"rule:{rent_rule}"].select_one("[data-guide-pin]") is not None
+    assert rows[f"rule:{rent_rule + 1}"].select_one("[data-guide-pin]") is None

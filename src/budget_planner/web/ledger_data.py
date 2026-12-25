@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
+from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.domain import category_colors
 from budget_planner.domain.accounts import Account
@@ -33,6 +34,7 @@ from budget_planner.services import (
     accounts as accounts_service,
     categories as categories_service,
     fx as fx_service,
+    guide as guide_service,
     ledger_totals,
     occurrence_link,
     planned as planned_service,
@@ -300,6 +302,12 @@ def _page_keys(
     }
 
 
+def _focus_entry_id(conn: sqlite3.Connection, user_id: int, settings: Settings) -> int:
+    """The guide's newest actual entry while a run is on; 0 otherwise."""
+    facts = guide_service.focus_facts(conn, user_id, clock.today_local(settings))
+    return facts.focus_entry_id if facts else 0
+
+
 def _actual_keys(
     conn: sqlite3.Connection,
     user_id: int,
@@ -314,7 +322,9 @@ def _actual_keys(
     summary = filter_summary(filters, cats, accts)
     has_next = len(rows) == filters.page_size
     return {
-        "days": ledger_view.actual_days(rows, day_nets, settings.base_currency),
+        "days": ledger_view.actual_days(
+            rows, day_nets, settings.base_currency, _focus_entry_id(conn, user_id, settings)
+        ),
         "links": ledger_view.page_links(filters, has_next=has_next),
         "color_rules": category_colors.color_rules(r.category.color for r in rows if r.category),
         "no_matches": not rows and (summary.is_active or filters.page > 1),

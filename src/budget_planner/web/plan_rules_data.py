@@ -21,6 +21,7 @@ from budget_planner.services import (
     accounts as accounts_service,
     categories as categories_service,
     fx as fx_service,
+    guide as guide_svc,
     ledger_totals,
     pay_periods,
     recurring_formula as formula_svc,
@@ -158,6 +159,12 @@ def _hue_ids(rules: Sequence[RecurringRule]) -> tuple[int, ...]:
     return tuple(sorted(ids))
 
 
+def _focus_rule_id(conn: sqlite3.Connection, user_id: int, today: date) -> int:
+    """The guide's rule while a run is on: the first bill, else the first pay rule; else 0."""
+    facts = guide_svc.focus_facts(conn, user_id, today)
+    return (facts.focus_bill_rule_id or facts.focus_pay_rule_id) if facts else 0
+
+
 def page_for(
     conn: sqlite3.Connection,
     user_id: int,
@@ -192,7 +199,8 @@ def page_for(
     return plan_rules_view.PlanRulesView(
         hero=plan_rules_view.recurring_hero(totals, base_ccy),
         groups=plan_rules_view.group_rows(
-            [(r.cadence, row) for r, (row, _) in zip(shown, built, strict=True)]
+            [(r.cadence, row) for r, (row, _) in zip(shown, built, strict=True)],
+            _focus_rule_id(conn, user_id, today),
         ),
         bar=plan_rules_view.filter_bar(filters, categories=picks, accounts=pick_accounts),
         filtered=filters.active,

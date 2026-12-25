@@ -12,10 +12,11 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from budget_planner.domain import guide
+from budget_planner.domain.guide import GuideFacts
 from budget_planner.domain.preferences import PREF_GUIDE_LATER
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
@@ -278,6 +279,11 @@ def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.Guid
         if after.steps != before.steps:
             _write_changed_steps(conn, user_id, after, now)
         return after
+
+
+def focus_facts(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts | None:
+    """The facts the page views mark rows by (#779) while a guide run is on; else `None`."""
+    return guide_facts.build(conn, user_id, today) if running_step(conn, user_id) else None
 
 
 def running_step(conn: sqlite3.Connection, user_id: int) -> str | None:

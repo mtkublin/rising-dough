@@ -264,7 +264,10 @@ def _is_actual(row: TxnRow) -> bool:
 
 
 def actual_days(
-    rows: Sequence[TxnRow], day_nets: Mapping[str, int | None], base_currency: str
+    rows: Sequence[TxnRow],
+    day_nets: Mapping[str, int | None],
+    base_currency: str,
+    focus_id: int = 0,
 ) -> tuple[TxnDayView, ...]:
     """Group rows (already newest first) by operation date; the net is in the base currency."""
     days: list[tuple[date, list[TxnRowView]]] = []
@@ -272,7 +275,8 @@ def actual_days(
         if not days or days[-1][0] != row.operation_date:
             days.append((row.operation_date, []))
         days[-1][1].append(_txn_row_view(row))
-    newest = max((r.id for r in rows if _is_actual(r)), default=0)  # the guide's focus entry
+    actual_ids = {r.id for r in rows if _is_actual(r)}
+    newest = focus_id if focus_id in actual_ids else max(actual_ids, default=0)  # guide focus
     for _, views in days:
         views[:] = [replace(v, guide_focus=v.id == newest) for v in views]
     out: list[TxnDayView] = []
