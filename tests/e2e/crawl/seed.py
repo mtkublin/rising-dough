@@ -175,7 +175,9 @@ def seed_world(request: APIRequestContext, base_url: str, db_path: Path) -> Seed
         f"{base_url}/recurring",
         {
             "cadence": "monthly",
-            "start_date": d(-20),
+            # First occurrence today: always inside the default Upcoming range, the pay
+            # period (calendar month) holding today, whatever the month end (#794).
+            "start_date": d(0),
             "category_id": str(expense_id),
             "account_id": str(account_id),
             "default_amount": "55.00",
