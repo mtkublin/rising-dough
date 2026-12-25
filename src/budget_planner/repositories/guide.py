@@ -180,6 +180,55 @@ def save_step(
     )
 
 
+def rename_step(conn: sqlite3.Connection, user_id: int, old: str, new: str) -> GuideStepRow | None:
+    """Move the caller's ``old`` step row to the key ``new`` (status, ``done_at`` and tasks kept)
+    and audit it; ``None`` when the caller has no ``old`` row. A catalogue rename (GU1.7)."""
+    prev = get_step(conn, user_id, old)
+    if prev is None:
+        return None
+
+    def _rename(c: sqlite3.Connection) -> tuple[int, GuideStepRow]:
+        c.execute(
+            "UPDATE guide_steps SET step = ? WHERE user_id = ? AND step = ?", (new, user_id, old)
+        )
+        saved = get_step(c, user_id, new)
+        if saved is None:
+            raise LookupError(f"guide_step {new} vanished mid-mutation")
+        return saved.id, saved
+
+    return mutate(
+        conn,
+        entity_type="guide_step",
+        operation="update",
+        prev=prev,
+        action=_rename,
+        user_id=user_id,
+    )
+
+
+def delete_step(conn: sqlite3.Connection, user_id: int, step: str) -> None:
+    """Delete the caller's ``step`` row and audit it (a key the catalogue dropped, GU1.7).
+
+    Guide rows are bookkeeping, not user data (no soft delete); no row changes nothing.
+    """
+    prev = get_step(conn, user_id, step)
+    if prev is None:
+        return
+
+    def _delete(c: sqlite3.Connection) -> tuple[int, None]:
+        c.execute("DELETE FROM guide_steps WHERE user_id = ? AND step = ?", (user_id, step))
+        return prev.id, None
+
+    mutate(
+        conn,
+        entity_type="guide_step",
+        operation="delete",
+        prev=prev,
+        action=_delete,
+        user_id=user_id,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class TourSeenRow:
     id: int
