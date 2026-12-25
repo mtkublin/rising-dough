@@ -66,12 +66,16 @@ function adoptStepCard() {
   for (const a of aside.getAnimations()) a.finish(); // no replayed entry fade
 }
 
-// a tap on the docked peek opens or collapses it
+// the adopted peek's ⌃ button or row toggles it; capture stops guide-spotlight.js toggling twice
 document.addEventListener('click', (event) => {
   const aside = event.target.closest?.('[data-guide-adopted]');
-  if (!aside?.dataset.guidePeek || event.target.closest('a, button, form, input')) return;
-  aside.dataset.guidePeek = aside.dataset.guidePeek === 'open' ? 'closed' : 'open';
-});
+  const btn = event.target.closest?.('[data-guide-peek-toggle]');
+  if (!aside?.dataset.guidePeek || (!btn && event.target.closest('a, button, form, input'))) return;
+  if (btn) event.stopPropagation();
+  const open = aside.dataset.guidePeek !== 'open';
+  aside.dataset.guidePeek = open ? 'open' : 'closed';
+  aside.querySelector('[data-guide-peek-toggle]').setAttribute('aria-expanded', String(open));
+}, true);
 
 function releaseStepCard() {
   const wrap = stepWrap;
@@ -102,19 +106,17 @@ function drawRing() {
   if (!target) return;
   target.classList.add(...RING);
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
-  // nearest, never centred: the CSS scroll-margin keeps the control above the fixed card; instant on load
+  // nearest, never centred: scroll-margin keeps it above the card
   target.scrollIntoView({ block: 'nearest', behavior: swapped && !reduced() ? 'smooth' : 'auto' });
   keepClear(key, target);
 }
 
-// A region the card must not cover (the Starter controls under the theme switch) stops above the card when the ringed
-// control stays on screen with it; where both cannot fit (the phone sheet) the ringed control wins.
+// A region the card must not cover stops above it while the ringed control stays on screen; where both cannot fit, the ringed control wins.
 function keepClear(key, target) {
   const region = document.querySelector(`[data-guide-keep-clear="${CSS.escape(key)}"]`);
   if (!region || region.closest('dialog')) return;
   region.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  // the ringed control wins: it stays at or below its scroll-margin (the ring is drawn outside the box); whole pixels,
-  // as WebKit rounds the scroll offset
+  // the ringed control wins: at or below its scroll-margin; whole pixels (WebKit rounds)
   const margin = Math.ceil(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
   if (target.getBoundingClientRect().top < margin) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   const top = target.getBoundingClientRect().top;
@@ -163,8 +165,8 @@ function syncDialog() {
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
-      // the dialog reset the scroll and the cancelled line moved the card: bring the ringed control back above it
-          requestAnimationFrame(() =>
+      // the dialog reset the scroll: bring the ringed control back above the card
+      requestAnimationFrame(() =>
         requestAnimationFrame(() =>
           document.querySelector('.rd-guide-target')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }),
         ),
@@ -174,7 +176,7 @@ function syncDialog() {
   if (!open) slide(aside, before);
 }
 
-// A write may tick the step: the page's stale events are heard here (ADR-0143); the host refetches on guide-changed.
+// A write may tick the step: stale events are heard here (ADR-0143).
 let refetching = 0;
 function refetch() {
   clearTimeout(refetching);
@@ -199,8 +201,7 @@ document.addEventListener('htmx:afterRequest', (event) => {
   }
 });
 
-// a save the server failed (5xx) leaves the step open: say so on the card while the dialog is up
-// (htmx:responseError never fires there: read afterRequest)
+// a failed save (5xx) leaves the step open: say so on the card (read afterRequest)
 document.addEventListener('htmx:afterRequest', (event) => {
   const { xhr, elt } = event.detail;
   if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
@@ -220,7 +221,7 @@ const reserve = new CSSStyleSheet(); // constructed sheet: CSP-safe, no inline s
 const sizes = new ResizeObserver(() => measure());
 let watched = null;
 
-// :root gets the card's measured height (a constructed stylesheet) so the page ends above the fixed card
+// :root gets the card's height so the page ends above it
 function measure() {
   const aside = card()?.querySelector('.rd-guide-card');
   if (aside !== watched) {

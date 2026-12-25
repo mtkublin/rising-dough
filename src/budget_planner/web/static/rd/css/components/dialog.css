@@ -533,7 +533,7 @@
     inset-inline: var(--space-2);
     inset-block: auto calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 0 var(--space-2);
     width: auto;
@@ -556,10 +556,17 @@
   }
 
   .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > :is(form, button) {
+    grid-area: 1 / 3 / 3;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek] .rd-guide-card__expand {
+    display: inline-flex;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__expand {
     grid-area: 1 / 2 / 3;
   }
 
-  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > .rd-guide-card__expand,
   .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__title,
   .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__actions,
   .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-fed,
