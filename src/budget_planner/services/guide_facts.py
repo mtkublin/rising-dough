@@ -192,6 +192,16 @@ def _goal_facts(
     return (len(goals), name, *aside, *target)
 
 
+def _over_allocated(
+    conn: sqlite3.Connection, user_id: int, accounts: Sequence[Account], *, pairs: int
+) -> int:
+    """Asset accounts whose goals hold more than the balance; no query without set-aside money."""
+    if pairs == 0:
+        return 0
+    figures = accounts_svc.goal_figures(conn, user_id, accounts=accounts)
+    return sum(1 for f in figures.values() if f.over_allocated_by_minor > 0)
+
+
 def _anchor_choice(conn: sqlite3.Connection, user_id: int) -> AnchorChoice | None:
     """`set` under an income anchor, `calendar` once the anchor step was answered without one."""
     if preferences_svc.get_income_anchor_category_id(conn, user_id) is not None:
@@ -246,6 +256,7 @@ def _v2_facts(
         budget_overrides=len(budgets_repo.list_recurring(conn, user_id))
         + len(budgets_repo.list_one_off(conn, user_id)),
         goal_allocations=pairs,
+        over_allocated_accounts=_over_allocated(conn, user_id, accounts, pairs=pairs),
         focus_account_id=max((a.id for a in accounts), default=0),
         focus_entry_id=_newest_id(
             conn,

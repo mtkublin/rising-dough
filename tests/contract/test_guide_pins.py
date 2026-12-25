@@ -377,22 +377,8 @@ def _seed_step(db: sqlite3.Connection, key: str, today: date, uid: int = USER_ID
         )
 
 
-# Real first-run gaps, found by this test: the card lists a pin whose slot the page does not draw
-# for a fresh user. Strict xfail, so the case flips to a failure once the owning item fixes it.
-KNOWN_GAPS: dict[tuple[str, bool], str] = {
-    ("accounts_tour", False): "accounts_tour lists pins 2 (set-aside) and 3 (over) without a "
-    "`needs` fact; a fresh account draws neither slot (#786, owner of guide_copy.py)",
-}
-
-
-def _fresh_cases() -> list[object]:
-    return [
-        pytest.param(k, done, marks=pytest.mark.xfail(strict=True, reason=KNOWN_GAPS[(k, done)]))
-        if (k, done) in KNOWN_GAPS
-        else pytest.param(k, done)
-        for k in guide.STEP_KEYS
-        for done in (False, True)
-    ]
+def _fresh_cases() -> list[tuple[str, bool]]:
+    return [(k, done) for k in guide.STEP_KEYS for done in (False, True)]
 
 
 def _expected(pins: tuple[copy.PinCopy, ...], facts: guide.GuideFacts) -> list[copy.PinCopy]:
