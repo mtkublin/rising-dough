@@ -108,7 +108,9 @@ def test_next_back_skip_move_the_step_and_audit(client: TestClient, db: sqlite3.
     assert state is not None and state["current_step"] == "accounts_tour"
     assert _steps(db)["account"] == "done"
     assert _audits(db) > audits
-    resp = client.post("/guide/back", headers=HX)
+    resp = client.post(
+        "/guide/back", headers={**HX, "HX-Current-URL": "https://testserver/accounts"}
+    )
     assert resp.status_code == 200
     assert json.loads(resp.headers["HX-Trigger"]) == {"guide-changed": True}
     state = _state(db)

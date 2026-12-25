@@ -112,7 +112,7 @@ def next_step(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.next_step(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/back")
@@ -123,7 +123,7 @@ def back(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.back(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/skip")
@@ -134,7 +134,7 @@ def skip(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.skip(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/pause")
@@ -156,7 +156,7 @@ def resume(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.resume(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state, resumed=True)
+    return action_response(request, conn, user_id, state, resumed=True, navigate=True)
 
 
 @router.post("/guide/stop")
@@ -301,4 +301,4 @@ def anchor_skip(
 ) -> Response:
     """UG3 "not now": move past the offer to the next step."""
     state = guide_svc.next_step(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)

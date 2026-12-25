@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
+from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
 
 from budget_planner import clock
 from budget_planner.domain.accounts import Account
-from budget_planner.domain.guide import display_status
+from budget_planner.domain.guide import GuideState, display_status, scope_steps
 from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
     accounts as accounts_svc,
@@ -46,6 +47,45 @@ def _current_path(request: Request) -> str:
     """The page the card sits on (path and query), from ``HX-Current-URL``."""
     parsed = urlparse(request.headers.get(HX_CURRENT_URL, ""))
     return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
+
+
+def on_step_page(request: Request, route: str) -> bool:
+    """Whether the HTMX request came from the page `route` (path and query)."""
+    return _current_path(request) == route
+
+
+@dataclass(frozen=True)
+class ResumePill:
+    """The paused run's pill: ``guide · 4/12``; activating it resumes on the same step."""
+
+    label: str
+
+
+def pill_view(state: GuideState) -> ResumePill | None:
+    """The pill of a paused run, `None` for any other state."""
+    if state.status != "paused" or state.current_step is None:
+        return None
+    keys = [s.key for s in scope_steps(state.scope)]
+    if state.current_step not in keys:
+        return None
+    return ResumePill(f"guide \N{MIDDLE DOT} {keys.index(state.current_step) + 1}/{len(keys)}")
+
+
+def build_pill(conn: sqlite3.Connection, user_id: int) -> ResumePill | None:
+    """The resume pill for the user's stored state."""
+    return pill_view(guide_svc.state_for(conn, user_id))
+
+
+def page_pill(request: Request) -> ResumePill | None:
+    """The pill of a full-page render: `None` without a signed-in user or a paused run."""
+    user = getattr(request.state, "user", None)
+    if not isinstance(user, CurrentUser):
+        return None
+    conn = get_connection(request.app.state.settings)
+    try:
+        return build_pill(conn, user.id)
+    finally:
+        conn.close()
 
 
 def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:

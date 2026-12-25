@@ -25,6 +25,7 @@ ASIDE = role("complementary", "Guide").inside(CARD)
 PAUSE = role("button", "pause").inside(CARD)
 CANCELLED = "Closed without saving."  # the account step's own line (v2, #775)
 FIRST_STEP = "account"  # v2 step 1
+PILL = role("button", re.compile(r"^Resume the guide"))
 
 
 def _start(base_url: str, page: Page) -> None:
@@ -75,6 +76,26 @@ def test_pause_hides_the_card_and_stores_the_pause(
     assert _status(db_path) == "paused"
     page.reload()
     expect(to_playwright(page, CARD)).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (375, 800)], ids=["desktop", "phone"])
+def test_pause_leaves_a_pill_that_resumes_the_step(
+    page: Page, live_server: tuple[str, Path], size: tuple[int, int]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start(base_url, page)
+    for _ in range(2):  # account, accounts_tour: on to the categories step
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}/settings?tab=categories")
+    to_playwright(page, PAUSE).click()
+    pill = to_playwright(page, PILL)
+    expect(pill).to_be_in_viewport()
+    expect(pill).to_have_text("guide \N{MIDDLE DOT} 3/15")
+    assert _status(db_path) == "paused"
+    pill.click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    assert _status(db_path) == "in_progress"
 
 
 def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path]) -> None:

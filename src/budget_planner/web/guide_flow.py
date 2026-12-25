@@ -15,11 +15,18 @@ from fastapi.responses import RedirectResponse, Response
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc
-from budget_planner.web.guide_page import build_card, build_finish_card
+from budget_planner.web.guide_page import (
+    build_card,
+    build_finish_card,
+    build_pill,
+    on_step_page,
+)
 from budget_planner.web.htmx import Event, trigger
+from budget_planner.web.http_headers import HX_LOCATION
 from budget_planner.web.rendering import is_hx_request, render
 
 CARD_TEMPLATE: Final = "fragments/guide/card.html"
+PILL_TEMPLATE: Final = "fragments/guide/pill.html"
 _FALLBACK_URL: Final = "/today"
 
 
@@ -45,26 +52,38 @@ def action_response(
     *,
     resumed: bool = False,
     finished: bool = False,
+    navigate: bool = False,
 ) -> Response:
     """The answer to a card action: card plus ``guide-changed`` (HTMX) or 303 to the step page.
 
     `finished` answers with the finish summary (a run that just ended has no card of its own).
+    `navigate` is for an action that moves the run: when the step's page is not the one the
+    request came from, the card follows the user there (``HX-Location``) instead of swapping in
+    place. A paused run answers with its resume pill, never an empty body (#761).
     """
     if not is_hx_request(request):
         return RedirectResponse(
             step_url(state or guide_svc.state_for(conn, user_id)),
             status_code=HTTPStatus.SEE_OTHER,
         )
+    if navigate:
+        route = step_url(state or guide_svc.state_for(conn, user_id))
+        if not on_step_page(request, route):
+            response = Response(status_code=HTTPStatus.OK)
+            response.headers[HX_LOCATION] = route
+            return response
     card = (
         build_finish_card(request, conn, user_id)
         if finished
         else build_card(request, conn, user_id, resumed=resumed)
     )
-    response = (
-        render(request, CARD_TEMPLATE, card=card)
-        if card is not None
-        else Response(status_code=HTTPStatus.OK)
-    )
+    pill = build_pill(conn, user_id) if card is None else None
+    if card is not None:
+        response = render(request, CARD_TEMPLATE, card=card)
+    elif pill is not None:
+        response = render(request, PILL_TEMPLATE, pill=pill)
+    else:
+        response = Response(status_code=HTTPStatus.OK)
     trigger(response, Event.GUIDE_CHANGED)
     return response
 

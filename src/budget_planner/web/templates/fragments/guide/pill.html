@@ -1,0 +1,15 @@
+{# fragments/guide/pill.html: the paused run's resume pill (#761, docs/design/specs/guide.md).
+   Context: pill (web/guide_page.py ResumePill). It stays on every page while the run is paused;
+   activating it posts /guide/resume and the step's card replaces it. Its own id, so a card is never taken for it. #}
+<div id="guide-pill" data-guide-pill>
+  <form method="post"
+        action="/guide/resume"
+        hx-post="/guide/resume"
+        hx-target="#guide-pill"
+        hx-swap="outerHTML">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <button class="rd-guide-pill rd-guide-pill--shown rd-guide-pill--fixed"
+            type="submit"
+            aria-label="Resume the guide, {{ pill.label }}">{{ pill.label }}</button>
+  </form>
+</div>
