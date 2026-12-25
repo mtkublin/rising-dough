@@ -1,7 +1,7 @@
-f6df0d8986e46bf440ce0ef4883957471bf6d5608795543fcd0dd75be3dfb07e  ./README.md
+e2963d542c49e145c17e1818e574d830dcf6cd8c2f91e935286923d736b8e6cd  ./README.md
 3f9decaa19bd8898d6dbd7e4ec24f0ead957bbf7e9e2cb8c07cc59c9264322c1  ./components.html
-ae18f0667c192367115bbe0d8680d0e0a4be19e92677a0096af83e5cec10772e  ./handoff.toml
-8f24857f6175e4770d43f0be00d8d7735a2e67708f3de8025b9621a662a39b43  ./index.html
+c4aa631cddf0bbd4e6dfd5791d142fde176c0b12d172f904c20e4a409a7d6aee  ./handoff.toml
+851584d2841c7a1e30fdbb9ce498956d89ed244f59dad6f32afa2fce03deda7c  ./index.html
 d85fd142f82866509b294ce81ba2a2b401ed7b374ecc3f51616df6dcb4c68d65  ./pages/entry/today-later.html
 2862fc7869e4bedbd1524495766d8ea892bdeae2c28c27ec48403c62440dd32b  ./pages/entry/welcome-plain.html
 19aa83019c28e506e435e226b32a3c56c938fae3ebb28deea82317e9bd337106  ./pages/entry/welcome.html
@@ -10,6 +10,7 @@ de0bba19f39404f802d3cea08a60fbc1ccb42d5050ea51ce2d944a105e67a643  ./pages/states
 0308d8c18da967b17c42508b424fe2eaa1c8adfeb3673cfa6e22ffcc6a8d4fef  ./pages/states/out-of-range.html
 20feff5ce3abd3141e0ed048bb8829224ea3b49a483d25341c878efe651a45a9  ./pages/states/paused.html
 c05832cb2dbf70762e809606f315afb02d6947bc286926c302baa26e18ab87db  ./pages/states/prerequisite.html
+56365bc67a4b39f62133273bf3b5e03d3b992a671a0d88c6917e240ec67d611c  ./pages/steps/01-account-done.html
 be0bb14e8aaa27f3788e30c3f095c0f0df0e019e474a7fdcf3ff4273189e80a3  ./pages/steps/02-accounts-done.html
 7b07bc9d3ede04a82c077c77b291eebc29230ec90b09d625309de9b678be907b  ./pages/steps/03-categories-done.html
 ec4914cfd54d9a1ec2b41583f7d74368382300e43f8be3e4b2e52db2eea1270f  ./pages/steps/03-categories.html
@@ -20,6 +21,8 @@ bcc144493baa222fca76c2086fe6f584715d4d0544c52082f50b8ac538d839b3  ./pages/steps/
 af4cc594eed42ec34ca0f57c6245f0377b2ef079a6b717d3922e297b582aee0d  ./pages/steps/11-budget--dialog.html
 cfa6113d4a79217916b55b7246500df166c824a6c812fce1f2b28e5b384677ad  ./pages/steps/11-budget-done.html
 a6699b110da7f14c5c0a9a4d80506e28e1d3132b69727f8c47d86c65b2716196  ./pages/steps/11-budget.html
+47e022762daa3e8f896eb464a8ebd2ed778cacb207d2874c9d6b37d8e1e1892c  ./pages/steps/12-finish-plain.html
+bf4dd920922cf2963f2007f931533df7d81e573525eb8108798f99940608053c  ./pages/steps/12-finish.html
 5e15114d4dda0afdef6d5b0ef6832fa873dd2d23266fd4626260521706461699  ./pages/steps/12-one-month.html
 fa4a3ed3e74d73c6db0fd8732bb7a41fafdb722603f55d9d42fbabb93084448c  ./pages/tours/accounts--open.html
 0de5ec41aefa992ce0a7d8cdb91c43a6925c9d233c56a083d943605d90c86ecc  ./pages/tours/accounts--short.html

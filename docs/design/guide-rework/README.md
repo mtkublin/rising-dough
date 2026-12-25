@@ -39,6 +39,7 @@ Each package page carries every drawn size of its board: a `gr-v--wide` (1200 px
 1. `static/css/board.css` is a copy of `../guide/pages/steps/board.css` (the board chrome). `links_to` allows a sibling's `static/` only, and that file lives under the guide package's `pages/`. Keep the two in step until the guide package moves it to `static/`.
 2. The app's own page content (headers, tables, dialogs) is chrome for the guide and is marked `data-handoff-inert`; its behaviour is the base package's. Only the guide's controls are wired.
 3. Links to guide steps this package does not redraw (steps 1, 4, 5, 8, 10, 13 to 15) go to `index.html`; the `guide` package keeps those boards.
+4. Three pages have no canvas board (`no_board`, deviation 4): `pages/steps/01-account-done.html`, `12-finish.html`, `12-finish-plain.html`. They are drawn from the spec and the approved wording (step 1 done, finish card), without the retired password task (UG2); the canvas boards are follow-up #797. They supersede the guide package's `01-done` and `12-finish*` pages.
 
 ## Not in this package
 
