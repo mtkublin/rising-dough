@@ -300,10 +300,10 @@ def test_the_copy_names_no_data(what: str, pattern: re.Pattern[str]) -> None:
 
 
 def test_the_shipped_app_labels_are_quoted_as_they_are() -> None:
-    """3.10.0 keeps `recurring · per month` and `Delete this transaction?` (rename: #788)."""
+    """The guide never quotes the old labels; the app renamed them (#788)."""
     quoted = " ".join(s for _, s in _copy_strings())
-    assert "rules · per month" not in quoted
-    assert "Delete this entry?" not in quoted
+    assert "recurring · per month" not in quoted
+    assert "Delete this transaction" not in quoted
     assert "allocate" not in quoted.lower()
     assert "fiscal" not in quoted.lower()
 
