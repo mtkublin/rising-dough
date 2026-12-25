@@ -8,6 +8,7 @@ import sqlite3
 from fastapi.testclient import TestClient
 
 from budget_planner.config import Settings
+from budget_planner.services import starter_categories as svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX, USER_ID, audit_ops, fetch_all, make_category
 from tests.ui_map import _html, settings as ui
@@ -99,7 +100,8 @@ def test_dialog_is_409_once_an_own_category_exists(client: TestClient, _migrated
     make_category(_migrated)
     r = client.get("/categories/starter", headers=HX)
     assert r.status_code == 409
-    assert "already have categories" in r.text
+    assert _html.text_of(r.text, ui.flash_error) == f"▲ {svc.ALREADY_HAVE_MESSAGE}"
+    assert "toast" not in json.loads(r.headers["HX-Trigger"])
     assert r.headers["HX-Reswap"] == "none"
     trigger = json.loads(r.headers["HX-Trigger"])
     assert (trigger["dialog-close"], trigger["settings-categories-stale"]) == (True, True)
@@ -184,7 +186,8 @@ def test_resubmit_is_a_409_and_creates_no_duplicates(
     again = client.post("/categories/starter", data=_form(data), headers=HX)
     assert again.status_code == 409
     assert json.loads(again.headers["HX-Trigger"])["dialog-close"] is True
-    assert "already have categories" in again.text
+    assert _html.text_of(again.text, ui.flash_error) == f"▲ {svc.ALREADY_HAVE_MESSAGE}"
+    assert "toast" not in json.loads(again.headers["HX-Trigger"])
     assert _own(_migrated) == [("Salary", "income")]
 
 

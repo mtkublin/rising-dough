@@ -19,7 +19,8 @@ from budget_planner.services import (
 )
 from budget_planner.services.category_forms import parse_new_category
 from budget_planner.web.dialogs import MODAL_ROOT, invalid_dialog_response
-from budget_planner.web.htmx import Event, toast_payload, trigger
+from budget_planner.web.errors import flash_error_response
+from budget_planner.web.htmx import Event, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.paths import CATEGORIES_PATH
 from budget_planner.web.settings_view import category_form_view
@@ -100,14 +101,13 @@ def create_from_picker(
     return HTMLResponse(env.get_template(_PICKER_CREATED).render(**ctx, category=created))
 
 
-def starter_not_offered() -> Response:
-    """409: the starter set is offered only before the first own category; the toast says why."""
-    blocked = Response(status_code=409, content=starter_svc.ALREADY_HAVE_MESSAGE)
+def starter_not_offered(request: Request) -> Response:
+    """409: the set is offered only before the first own category.
+
+    The body is the error flash (the shell shows it instead of its generic 409 text, so there is
+    one message), the headers close the dialog and refetch the list so nothing is left to retry.
+    """
+    blocked = flash_error_response(request, starter_svc.ALREADY_HAVE_MESSAGE, 409)
     blocked.headers[HX_RESWAP] = "none"
-    trigger(
-        blocked,
-        Event.DIALOG_CLOSE,
-        Event.SETTINGS_CATEGORIES_STALE,
-        toast=toast_payload("error", starter_svc.ALREADY_HAVE_MESSAGE),
-    )
+    trigger(blocked, Event.DIALOG_CLOSE, Event.SETTINGS_CATEGORIES_STALE)
     return blocked

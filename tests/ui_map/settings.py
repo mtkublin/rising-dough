@@ -40,6 +40,9 @@ starter_categories = role(
     "link", "starter categories", exact=True
 )  # the opener beside new category
 starter_dialog = role("dialog", "starter categories")
+flash_error = role("alert").inside(
+    by_id("flash-region")
+)  # the one message of a refused starter submit
 starter_offer = by_id("starter-offer")
 starter_picks_error = by_id("field-picks-error")
 

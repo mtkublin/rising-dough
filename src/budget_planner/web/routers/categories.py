@@ -108,7 +108,7 @@ def starter_form(
 ) -> Response:
     """The optional starter checklist dialog (F1.6b); not offered once an own category exists."""
     if not starter_svc.is_offered(conn, user_id):
-        return starter_not_offered()
+        return starter_not_offered(request)
     return dialog_response(
         request, _STARTER_DIALOG, {"rows": starter_svc.checklist(), "errors": {}}
     )
@@ -131,7 +131,7 @@ async def create_starter(
     try:
         starter_svc.create_selected(conn, user_id, picks, names)
     except starter_svc.StarterNotOfferedError:
-        return starter_not_offered()
+        return starter_not_offered(request)
     except ValidationError as exc:
         return invalid_dialog_response(
             request,
