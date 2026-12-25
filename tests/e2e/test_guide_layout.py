@@ -16,7 +16,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
 from tests.ui_map.guide import card_close, card_link
-from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 from tests.ui_map.settings import theme_option
 
 pytestmark = pytest.mark.e2e
@@ -100,7 +100,7 @@ def test_a_lone_got_it_sits_at_the_end_of_the_page_tour_card(
     to_playwright(page, role("menuitem", "tour this page").inside(menu)).click()
     expect(to_playwright(page, ASIDE)).to_be_visible()
     if width < 768:  # the phone peek is collapsed: its actions show once it is open (#776 D2)
-        to_playwright(page, role("button", "more").inside(ASIDE)).click()
+        to_playwright(page, role("button", "Show all points").inside(ASIDE)).click()
     link = to_playwright(page, card_link("got it")).bounding_box()
     card = to_playwright(page, ASIDE).bounding_box()
     assert link is not None
@@ -262,6 +262,15 @@ def _settled_boxes(page: Page) -> Boxes:
     return previous
 
 
+def _drawn(page: Page) -> list[int]:
+    """The numbers of the points with a hole on screen, in order."""
+    drawn: list[int] = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".map((e) => Number(e.dataset.testid.split('-').pop()))"
+    )
+    return drawn
+
+
 def _assert_clear(boxes: Boxes) -> None:
     assert _area(boxes["card"], boxes["hole"]) == 0, f"card covers the active hole: {boxes}"
     hole, view = boxes["hole"], boxes["view"]
@@ -284,10 +293,7 @@ def test_the_card_is_clear_of_every_active_point(
     if width < 768:
         return  # the collapsed peek shows the active point only
     lines = to_playwright(page, role("listitem").inside(ASIDE))
-    drawn: list[int] = page.evaluate(
-        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
-        ".map((e) => Number(e.dataset.testid.split('-').pop()))"
-    )
+    drawn = _drawn(page)
     assert len(drawn) >= 4, drawn  # the tour's points with something on the page
     for n in drawn[1:]:  # pressing a line makes it active and re-places the card
         lines.nth(n - 1).click()
@@ -308,19 +314,25 @@ def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_scr
     card = boxes["card"]
     assert card[3] <= boxes["view"][3], f"the peek is under the tab bar: {boxes}"
     assert card[3] - card[1] <= PEEK_MAX, f"collapsed peek taller than the spec: {boxes}"
-    # collapsed: the count, the active point's line, the toggle and pause; one line only
+    # collapsed: the step line, the active point's line, the point stepper and expand, and pause
+    # (AC2 keeps it)
     expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(0)).to_be_visible()
     expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(1)).to_be_hidden()
     expect(to_playwright(page, role("button", "pause").inside(ASIDE))).to_be_in_viewport()
-    toggle = to_playwright(page, role("button", "more").inside(ASIDE))
+    for name in ("Previous point", "Next point"):
+        expect(to_playwright(page, role("button", name).inside(ASIDE))).to_be_in_viewport()
+    count = to_playwright(page, by_testid("guide-point-count").inside(ASIDE))
+    expect(count).to_be_hidden()  # the stepper's count is hidden in the collapsed peek
+    toggle = to_playwright(page, role("button", "Show all points").inside(ASIDE))
     expect(toggle).to_have_attribute("aria-expanded", "false")
     toggle.click()
     expect(aside).to_have_attribute("data-guide-peek", "open")
     opened = _settled_boxes(page)["card"]
     assert opened[3] - opened[1] <= 800 * 0.5, f"open peek taller than half the screen: {opened}"
-    expect(to_playwright(page, role("button", "less").inside(ASIDE))).to_have_attribute(
+    expect(to_playwright(page, role("button", "Show one point").inside(ASIDE))).to_have_attribute(
         "aria-expanded", "true"
     )
+    expect(count).to_have_text(f"1 of {len(_drawn(page))}")  # the points drawn on this page
     # open: every point listed, the actions in reach at the sheet's foot
     expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(1)).to_be_visible()
     expect(to_playwright(page, role("button", "skip").inside(ASIDE))).to_be_in_viewport()
@@ -340,3 +352,23 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     step = page.evaluate(f"(s) => ({BOX})(document.querySelector(s))", ".rd-guide-card__step")
     assert step[1] >= 0, f"the step counter is above the viewport: {step}"
     _assert_clear(boxes)
+
+
+def test_the_peek_stepper_moves_the_active_point_and_the_card_stays_clear(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _accounts_tour(base_url, page)
+    drawn = _drawn(page)
+    assert _settled_boxes(page)["n"] == drawn[0]
+    following = to_playwright(page, role("button", "Next point").inside(ASIDE))
+    for n in drawn[1:]:
+        following.click()
+        boxes = _settled_boxes(page)
+        assert boxes["n"] == n
+        _assert_clear(boxes)
+    following.click()  # past the last point the stepper stays on it
+    assert _settled_boxes(page)["n"] == drawn[-1]
+    to_playwright(page, role("button", "Previous point").inside(ASIDE)).click()
+    assert _settled_boxes(page)["n"] == drawn[-2]

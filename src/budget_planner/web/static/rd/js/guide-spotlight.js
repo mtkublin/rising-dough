@@ -8,7 +8,7 @@
  * - Focus or a tap on a line scrolls its slot into the area the card leaves clear (scroll-margin in guide.css); hover never scrolls.
  * - Placement (#776, D1/D2): the card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control; with none
  *   clear it stays in br and the page scrolls the active hole --guide-clear (16 px) above it. Phone: a peek bar (collapsed to the
- *   active point, `more` expands); short screens: a rail. The active point is the pressed line (default the first).
+ *   active point; ‹ › step, ⌃ expands); short screens: a rail. The active point is the pressed line (default the first).
  * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
  */
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +24,7 @@ let off = false;
 let frame = 0;
 let active = null;
 let settleNext = false;
+let points = []; // the numbers of the points drawn, in order (the stepper walks them)
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
 const CLEAR = 16; // --guide-clear
 
@@ -75,19 +76,9 @@ const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y 
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
 
-// the peek: collapsed to the active point on a phone, `more` opens it (D2); the button is added once per card
+// the peek: collapsed to the active point on a phone; ⌃ (card.html, data-guide-peek-toggle) opens it (D2)
 function peek(aside) {
-  let btn = aside.querySelector('[data-guide-peek-toggle]');
-  if (!btn) {
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'rd-guide-card__pause';
-    btn.dataset.guidePeekToggle = '';
-    btn.setAttribute('aria-expanded', 'false');
-    btn.textContent = 'more';
-    aside.querySelector('.rd-guide-card__step')?.after(btn);
-    aside.dataset.guidePeek = 'closed';
-  }
+  if (!aside.dataset.guidePeek) aside.dataset.guidePeek = 'closed';
 }
 
 // the page scrolls the active hole into the band the card leaves free, --guide-clear (16 px) from the card and the viewport
@@ -125,6 +116,10 @@ function place(rects) {
   const nums = rects.map((s) => s.n);
   const act = activeN(nums);
   for (const li of lines()) li.setAttribute('aria-current', String(number(li) === act));
+  points = nums;
+  const count = aside.querySelector('[data-guide-point-count]');
+  const label = `${nums.indexOf(act) + 1} of ${nums.length}`;
+  if (count && count.textContent !== label) count.textContent = label;
   const rail = short();
   if (phone() && !rail) peek(aside);
   delete aside.dataset.guideAt;
@@ -249,13 +244,20 @@ document.addEventListener('click', (event) => {
 });
 
 document.addEventListener('click', (event) => {
+  const by = event.target.closest?.('[data-guide-point-by]');
+  if (by && points.length) {
+    const at = points.indexOf(activeN(points));
+    const next = points[Math.min(points.length - 1, Math.max(0, at + Number(by.dataset.guidePointBy)))];
+    reveal(next);
+    return;
+  }
   const btn = event.target.closest?.('[data-guide-peek-toggle]');
   if (!btn) return;
   const aside = btn.closest('.rd-guide-card');
   const open = aside.dataset.guidePeek !== 'open';
   aside.dataset.guidePeek = open ? 'open' : 'closed';
   btn.setAttribute('aria-expanded', String(open));
-  btn.textContent = open ? 'less' : 'more';
+  btn.setAttribute('aria-label', open ? 'Show one point' : 'Show all points');
   settleNext = true;
   redraw();
 });

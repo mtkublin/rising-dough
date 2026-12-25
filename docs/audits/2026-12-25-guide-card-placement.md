@@ -2,9 +2,10 @@
 
 Change: `guide-spotlight.js` places the card in the first corner (br, bl, tr, tl) clear of the holes and the ringed
 control, and on every placement pass scrolls the least needed to bring the active hole into the band the card leaves
-free (16 px from the card, the viewport edge and the phone tab bar). `guide.css`: the collapsed phone peek is one row
-(count over the active line, `more`, pause), the open peek is at most half the screen, the short-screen rail is 300 px,
-and the D1/D2 lengths sit on `.rd-app` so the page margin beside the rail resolves. Spec:
+free (16 px from the card, the viewport edge and the phone tab bar). `card.html` renders the board's point stepper
+(‹ n of N ›) and the ⌃ expand (`aria-expanded`), shown in the phone peek only. `guide.css`: the collapsed peek is one
+row (step line over the active line, ‹ › ⌃, pause), the open peek is at most half the screen, the short-screen rail
+is 300 px. The D1/D2 lengths are in `tokens.css`, so the page margin beside the rail resolves. Spec:
 `docs/design/specs/guide-rework.md` D1, D2, D13; boards `docs/design/guide-rework/pages/tours/accounts*.html`.
 
 Run through the `frontend-visual-audit` skill (`scripts/audit_frontend.py` DIAGNOSTIC_JS, Playwright Chromium) on a
@@ -47,15 +48,26 @@ peek: 400 px of 800. Rail at 667x375: 300 x 359 px, top 8, step counter and paus
 
 ## Step 3b
 
-No template changed (diff: `guide-spotlight.js`, `guide.css`, the CSS bundle, two e2e files); no arithmetic, `float` or
-number added to a template. No HTMX swap target changed; the card's own swaps (pause) still land in `#guide-card`
+`card.html` gained only buttons and an empty count span that the script fills (`1 of 4`): no arithmetic, `float`
+or number in the template. No HTMX swap target changed; the card's own swaps (pause) still land in `#guide-card`
 (e2e `test_the_overlay_traps_nothing_and_goes_with_the_card` green). Result: ok.
 
 ## Screenshots (viewed: 1024 budget, 1024 today, 667x375 planned, 375 accounts collapsed and open, 667x375 accounts)
 
+Rerun after the stepper landed: 32 rows, all five signals 0/false, card vs hole 0 everywhere, collapsed peek 66 px.
+
 `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/776/shots/{1440x900,1024x768,375x812,667x375}_<step>.png`.
 Checked: the card sits in a corner clear of every lit point (1024 budget: tl, points 1 to 3 to its right and below);
 the peek is one row above the tab bar; the rail keeps the page on the left with the active hole beside it.
+
+## Design deviations
+
+- Pause stays in the collapsed peek (the board leaves it out): AC2 keeps pause reachable on every size.
+- The collapsed peek's first line is the step line (`3/12 · where the money is`, one line, ellipsis), not the board's
+  `2 of 15 · point 1 of 4`: the point is shown by the active line's numbered pin, and the stepper count (`1 of 4`)
+  shows once the peek is open, as the spec hides it while collapsed.
+- `check-ui` HINTs `.rd-guide-stepper` and the four `--guide-*` sizes as new: they come from the guide-rework package
+  (`gr-stepper`, its `tokens.css`), not the base design system, the same as the shipped `--guide-card-w`.
 
 ## Findings
 
