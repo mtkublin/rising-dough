@@ -38,4 +38,5 @@ searchable_docs_baseline = 60001
 "#779" = { words = 1349, reason = "guide focus rows visual audit record (G31, deleted at release)" }
 "#782" = { words = 970, reason = "guide budget walkthrough visual audit record (G31, deleted at release)" }
 "#802" = { words = 1134, reason = "feedback retry-footer visual audit + UI review record (G31, deleted at release)" }
+"#785" = { words = 1329, reason = "guide final wording visual audit + UI review record (G31, deleted at release)" }
 "#807" = { words = 59, reason = "close item issues on trunk merge: one line each in orchestration, taxonomy and the skill" }

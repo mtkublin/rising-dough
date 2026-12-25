@@ -24,8 +24,7 @@ pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, 
 
 # v2 order (#775): the planned payment (step 9) comes before the budget (step 11)
 REOFFER_TEXT = (
-    "The guide has three new stops since you took it: plan a one-off payment, set a budget and "
-    "a goal. About three minutes."
+    "The guide has three new stops since you took it: something planned, set a budget and a goal."
 )
 
 
@@ -85,7 +84,7 @@ def test_notice_shows_for_an_older_version_with_the_changed_stops(
     today = client.get("/today").text
 
     assert " ".join(_html.text_of(today, ui.notice_status).split()) == (
-        f"{REOFFER_TEXT} not now show me what's new"
+        f"{REOFFER_TEXT} not now show what's new"
     )
     assert _html.exists(today, ui.notice_reoffer_take)
     assert _html.exists(today, ui.notice_not_now)

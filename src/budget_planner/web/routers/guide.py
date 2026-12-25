@@ -234,15 +234,10 @@ def dismiss(
     return action_response(request, conn, user_id, state)
 
 
-@router.get("/guide/stop-confirm")
-def stop_confirm(
-    request: Request,
-    *,
-    conn: sqlite3.Connection = Depends(get_db),
-    user_id: int = Depends(current_user_id),
-) -> Response:
+@router.get("/guide/stop-confirm", dependencies=[Depends(current_user_id)])
+def stop_confirm(request: Request) -> Response:
     """The stop confirmation dialog (`stop` on the paused notice); `/guide/stop` confirms."""
-    return dialog_response(request, _STOP_CONFIRM, guide_entry.stop_confirm_context(conn, user_id))
+    return dialog_response(request, _STOP_CONFIRM, guide_entry.stop_confirm_context())
 
 
 @router.post("/guide/task")
