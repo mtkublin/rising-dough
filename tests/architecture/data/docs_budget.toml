@@ -22,4 +22,4 @@ searchable_docs_baseline = 60001
 [growth]
 "#750" = { words = 80, reason = "mid-run allowlist entry policy (G42)" }
 "#752" = { words = 1682, reason = "guide follow-ups visual audit + UI review record (run 390)" }
-"#773" = { words = 175, reason = "upcoming-follows-planned visual audit record (G31, deleted at release)" }
+"#773" = { words = 290, reason = "upcoming-follows-planned visual audit + UI review record (G31, deleted at release)" }

@@ -16,3 +16,14 @@ The one console error per viewport is the 422 of the failing save.
 
 ## Step 3b
 No arithmetic in the template; rendered amounts equal the saved values. Not verified: htmx following `HX-Location` in the browser (the script navigated to the header's URL); dark theme.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /ledger?view=upcoming[dialog open, next-period save, in-range save, 422, forced 500/409] x 1440/1024/375 x light/dark (Chromium, htmx followed HX-Location; scratch demo copy, port 8035)
+FINDINGS:
+  - RETURN base-ui /ledger?view=upcoming[next-period save] @ 1440/1024/375 light+dark: the success toast vanishes within 450 ms. The HX-Trigger toast lands in #toast-root, then HX-Location swaps body (layouts/base.html:168) and drops it; the row sits below the fold, so the save has no visible confirmation. An in-range save keeps its toast (r2-1440-dark-2-moved-600ms.png, r2-375-dark-2-moved-600ms.png, form_responses.py:503)
+SUGGESTIONS:
+  - After the move focus is on body and the row is off screen; scroll to or focus `focus=p-<id>` once a consumer exists.
+  - The moved URL drops active filters (form_responses.py:468).
+VERDICT: RETURN
