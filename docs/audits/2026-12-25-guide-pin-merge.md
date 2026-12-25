@@ -97,20 +97,55 @@ Geometry per point (badge box from `::after`, holes from the mask):
 Step 3b: no template changed (CSS and JS only); every `hx-target` on each page matches one element; no form changed,
 so no save path to force; no amounts rendered by the change.
 
+## Five-signal sweep, round 5 (ui-reviewer, c9c439e4)
+
+Scratch DB: migrated copy of `data/demo.sqlite`; user 951 seeded over HTTP (two accounts, three categories, entries, two
+planned, budgets, a goal with a 500.00 set-aside, a rent rule and a pay rule; guide not started), page tours opened
+with the help menu's `tour this page` request; users 952 and 953 walked to step 11 (done and do). Dialog tours: send
+feedback and new entry from /today. Chromium, reduced motion, light and dark; every point through `Next point`, then a
+click outside the card. Shots `<slug>__<width>__<theme>__p<n>.png` (plus `__full`, `__cleared`), all viewed. The
+branch moved to cb14c3f2 during the review (CSP guard entry, ADR-0113 note, #788 copy merge: rules hero label and a
+confirm prompt); no change to the badge code, so the sweep stands.
+
+| Route [state] | 1440 | 1024 | 375 |
+|---|---|---|---|
+| /accounts, /plan/rules, /plan?tab=budget, ?tab=forecast, ?tab=year, ?tab=analytics, ?tab=goals [page tours] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /goals/<id>, /ledger, /ledger?view=upcoming, /ledger/recently-deleted, /today [page tours] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /settings?tab=categories, ?tab=prefs, ?tab=fx, /settings/security, /settings/feedback [page tours] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan?tab=budget [step 11 do, step 11 done] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /today [feedback dialog tour, new entry dialog tour] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+
+Cells: horizontalScroll / overflowingElements / duplicateIds / consoleErrors / requestFailures, same in light and dark.
+
+Round 4 findings:
+
+- 1 fixed: at 375 no badge covers a glyph of "net worth" (/accounts badge 6 takes `l` in the gutter) or
+  "projected balance" (/plan?tab=forecast badge 1 takes `br`). Glyph rects (`Range.getClientRects`, sr-only skipped):
+  zero own-hole hits on every route except /settings?tab=prefs 375 badge 3 (2 px² of "today", not visible).
+- 2 fixed: no badge is cut; the /plan/rules hero badge takes `l`, whole.
+- 3 fixed: the merged `3·4` (/plan/rules 1440, 1024) and `1·2·5` (/accounts 375) badges have their end circle on the
+  merged hole's corner within 2 px.
+
+New behaviour: the `l` badge in the 375 gutter touches its hole and reads as its own; scroll moves badges with their
+holes with 0 px drift on every frame (both widths, every page tour and both dialog tours), and they are placed again at
+scroll end; dialog tours put the layer inside the dialog; a click outside clears the dim and keeps the badges; no two
+badge boxes intersect; active badge contrast 3.81:1 light (`--ring` on `--color-ink-deep`, as the reference
+`.gr-badge--on`), 16.5:1 dark; the look (pill, ground ring, ink, `--ring` active) matches `.gr-badge`.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
-CHECK-UI: PASS (HINT new-property `--guide-hole-pad`, named in spec D3)
-ROUTES: /accounts[accounts tour, set-aside], /plan/rules[rules tour], /plan?tab=budget[step 11 do, step 11 done], /ledger?view=upcoming[planned tour], /plan?tab=forecast[step 13] x 1440/1024/375 x light/dark
+CHECK-UI: PASS (HINT new-component `.rd-guide-badge` = reference `.gr-badge`, spec D3; HINT new-property `--guide-hole-pad`, spec D3)
+ROUTES: /accounts, /plan/rules, /plan?tab=budget, /plan?tab=forecast, /plan?tab=year, /plan?tab=analytics, /plan?tab=goals, /goals/<id>, /ledger, /ledger?view=upcoming, /ledger/recently-deleted, /today, /settings?tab=categories, /settings?tab=prefs, /settings?tab=fx, /settings/security, /settings/feedback [page tours, every point, dim cleared, scrolled]; /plan?tab=budget[step 11 do, done]; /today[feedback dialog tour, new entry dialog tour] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff D3/AC3 /accounts[accounts tour] @375 light, dark: badge 6 covers "net" of the "net worth" label; /plan?tab=forecast[step 13] @375 light, dark: badge 1 covers "pro" of "projected balance". The badge stays top-left; when no corner passes `covered()` the flip falls back to the default (accounts__375__light__p1.png, forecast__375__light__p1.png; guide-spotlight.js:115). The same fallback leaves badges 2 and 3 poking out under the phone peek on /plan/rules 375 point 1 (rules__375__light__p1.png).
-  - RETURN handoff D3 /plan/rules[rules tour] @1440, 1024 light, dark: badge 1 on the hero label chip sits on the hero's rounded corner and is cut by its `overflow: hidden` radius (base drew it top-right, whole). `covered()` checks a clipping ancestor's rectangle, not its radius (rules__1440__light__p1.png, rules__1024__light__p1.png; guide-spotlight.js:98, hero.css:4).
-  - RETURN handoff D3 /accounts[accounts tour] @375 light, dark: the merged `1·2·5` badge sits at slot 1's corner, half-way along the merged hole's top edge (badge x 195, hole x 26), not at the hole's top-left corner; not listed as a deviation (accounts__375__light__p2.png; guide.css `::after` anchors to the first slot).
+  - Round 4 findings 1, 2 and 3: fixed (see the round 5 sweep).
+  - RETURN handoff D3 /accounts[accounts tour] @1440 light, dark: badges 2 (`br` of the set-aside hole) and 4 (`bl` of the reconcile hole) touch edge to edge (1144-1168 x 239-263 and 1158-1182 x 263-287); their ground rings merge into one stacked pair, and badge 2 sits on hole 4's corner, so it reads as reconcile's number (accounts__1440__light__p1.png; guide-spotlight.js `badges()`: the cost counts only intersecting boxes, no gap between badges).
+  - RETURN handoff D3 /ledger?view=upcoming[planned tour] @1024 light, dark, points 1-3: hole 6 (type filter) is under the card and its badge takes `l`, half under the card's left edge, so a black half-disc pokes out beside the card (upcoming__1024__light__p1.png, p2, p3). Same class as round 4's badges peeking under the phone peek; when every spot is under the card the badge should hide or sit wholly under it (guide-spotlight.js `badges()`).
+  - RETURN handoff D3 (all routes): the spots grew past D3 ("top-left, flipping to top-right or bottom-left"): `br`, `l`/`r` beside the hole and `tL`/`tR`/`bL`/`bR` above or below it are used on most pages (e.g. /plan/rules 1440 badges 1 `l`, 2 `r`; /accounts 1024 badge 1 `tL`). The round 5 notes explain them, but PR #789 `## Design deviations` says "none yet"; list them there with the reason (no clear corner at 375, round 4 finding 1). They keep the design's intent, so the listed deviation closes this.
 SUGGESTIONS:
-  - Reduced motion, /accounts 375: the merged hole stays 24 px above its slots until a resize (set-aside line dimmed); base does the same (347 vs 371), so it is not from this branch. Redraw after `mark()` changes layout.
-  - /plan?tab=forecast 1024 point 2: the card overlaps the chart hole by 3 px instead of D1's 16 px clearance (#776 area).
-  - The merge test joins holes at exactly 12 px (accounts 1024 `2·4`); spec says closer than 12. Fine visually; align the wording or the threshold.
-  - /plan/rules 1024 point 1: badge `3·4` flips to bottom-left below the viewport, over the next row's toggle; `covered()` checks only the left and right edges.
-  - Budget 375: badge 1 overlaps the "budget" tab pill by about 7 px (a control, not text).
-  - `lit()` merges in one pass; a union that grows into an earlier group is not re-merged (guide-spotlight.js:77). Not seen on these routes.
-  - Nested targets still merge instead of ring-only (known gap); not visible on these routes, keep it tracked.
+  - Active badge, light: `--ring` with `--color-ink-deep` is 3.81:1 for a 1-2 digit label (under 4.5:1); it is the reference `.gr-badge--on` pair, so it is a designer question (dark 16.5:1).
+  - Spot changes at scroll end are discrete jumps; some badges alternate between two spots across consecutive scroll ends (feedback dialog tour 375 badge 1 `tL`/`tR` five times, /plan?tab=analytics 1440 four). Keeping the old spot while it is still clear would calm it.
+  - /accounts 1440: badge 6 stays `l` with its hole two thirds above the viewport, so the visible sliver of hole 6 has no number; `bl` was on screen.
+  - Dialog tours: the `l` spot can put a badge half on the backdrop (new entry 1024 badge 2 at the dialog's left edge); prefer spots inside the dialog box.
+  - Dialog tours have no point stepper, yet badge 1 keeps the active colour while the pointer lights another point (new entry 1024: badge 1 orange, hole 3 ringed). Let the active colour follow the lit point.
+  - Earlier, still open: accounts reduced-motion hole offset (base), forecast 1024 card 3 px over the chart hole (#776), nested targets merge instead of ring only.
 VERDICT: RETURN
