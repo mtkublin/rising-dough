@@ -14,7 +14,6 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
-from tests.e2e.guide_accounts import seed_accounts_with_goal_money
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -50,11 +49,10 @@ _FIXTURE = """() => {
 }"""
 
 
-def _tour_step(base_url: str, db_path: Path, page: Page) -> None:
+def _tour_step(base_url: str, page: Page) -> None:
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
     for _ in range(1):  # account: on to accounts_tour (v2 step 2)
         assert page.request.post(f"{base_url}/guide/skip").ok
-    seed_accounts_with_goal_money(base_url, db_path, page)  # all six lines: 2 and 3 need goal money
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
     page.evaluate(_FIXTURE)
@@ -63,8 +61,8 @@ def _tour_step(base_url: str, db_path: Path, page: Page) -> None:
 def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    base_url, db_path = live_server
-    _tour_step(base_url, db_path, page)
+    base_url, _ = live_server
+    _tour_step(base_url, page)
     overlay = to_playwright(page, OVERLAY)
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
@@ -95,8 +93,8 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
 
 
 def test_hover_on_slot_two_lights_line_two(page: Page, live_server: tuple[str, Path]) -> None:
-    base_url, db_path = live_server
-    _tour_step(base_url, db_path, page)
+    base_url, _ = live_server
+    _tour_step(base_url, page)
     to_playwright(page, SLOT_2).hover()
     expect(to_playwright(page, LINES).nth(1)).to_have_class("rd-guide-pins__on")
     expect(to_playwright(page, LINES).nth(0)).not_to_have_class("rd-guide-pins__on")
@@ -106,7 +104,7 @@ def test_the_overlay_traps_nothing_and_goes_with_the_card(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _tour_step(base_url, db_path, page)
+    _tour_step(base_url, page)
     expect(to_playwright(page, OVERLAY)).to_have_attribute("data-state", "on")
     # the pause button sits above the overlay and still works
     to_playwright(page, role("button", "pause").inside(CARD)).click()
@@ -125,12 +123,12 @@ def test_the_overlay_traps_nothing_and_goes_with_the_card(
 def test_focus_on_a_line_scrolls_its_slot_above_the_card(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    base_url, db_path = live_server
+    base_url, _ = live_server
     # the reveal is under test, not its animation: guide-spotlight.js scrolls with behavior 'auto'
     # under reduced motion, so the geometry settles in one frame (WebKit's smooth scroll raced the
     # native focus scroll and left the predicate unmet until the 30 s timeout, #344)
     page.emulate_media(reduced_motion="reduce")
-    _tour_step(base_url, db_path, page)
+    _tour_step(base_url, page)
     page.evaluate(
         """() => {
           const filler = Array.from({ length: 120 }, (_, i) => {
