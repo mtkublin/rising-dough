@@ -339,8 +339,7 @@ def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
 
     _goto(page, base_url, "/plan?tab=budget", "budget")  # 11 budget
     _on_step(page, "budget", "11 of 15", levi=levi)
-    page.get_by_text(re.compile(r"without a budget$")).click()
-    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
+    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()  # the list is open
     dialog = plan_year.set_dialog("Groceries")
     expect(to_playwright(page, dialog)).to_be_visible()
     to_playwright(page, plan_year.amount(dialog)).fill("1200.00")

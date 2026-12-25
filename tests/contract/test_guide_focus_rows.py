@@ -148,9 +148,13 @@ def test_budget_ring_is_the_first_category_with_spending_and_view_equals_facts(
     assert resp.status_code == 200
     _guide_on(db, "budget")
     soup = _soup(client.get("/plan?tab=budget").text)
-    summary = soup.select_one("summary[data-guide-target]")
-    assert summary is not None
-    assert summary["data-guide-target"] == f"budget:{banana}"
+    assert (
+        soup.select_one("summary[data-guide-target]") is None
+    )  # open list: the ring is on the row
+    assert soup.select_one("details[open]") is not None
+    button = soup.select_one("button[data-guide-target]")
+    assert button is not None
+    assert button["data-guide-target"] == f"budget:{banana}"
     assert guide_facts.build(db, 1, date(2026, 11, 21)).budget_category_id == banana
     markers = {r["data-guide-target"] for r in soup.select("tr[data-guide-target]")}
     assert markers == {f"budget-line:{apple}", f"budget-line:{banana}"}

@@ -273,6 +273,8 @@ class BudgetView:
     """The budgeted row the budget tour's slots sit on (the first one); 0 without."""
     focus_category_id: int = 0
     """The unbudgeted category the guide rings (first by name); 0 without."""
+    guided: bool = False
+    """The guide is on the budget step: the list opens, the ring is on its row (#782)."""
     ripple: bool = False
     """The guide is on the ripple step: the hero carries its slots, the budget tour's step aside."""
 
@@ -338,6 +340,8 @@ def budget_view(
     base_currency: str | None = None,
     edit_urls: Mapping[int, str] | None = None,
     focus_id: int = 0,
+    *,
+    guided: bool = False,
 ) -> BudgetView:
     """Derive the budget view from a :class:`MonthSummary` (``today`` places the day marker).
 
@@ -361,6 +365,7 @@ def budget_view(
         unbudgeted_lines=unbudgeted,
         pin_category_id=pin_category_id(lines),
         focus_category_id=focus_category_id(unbudgeted, focus_id),
+        guided=guided,
         unbudgeted_heading=f"{len(unbudgeted)} {noun} without a budget",
         left_per_day_minor=left_per_day(summary),
         spent_pct=spent_pct,

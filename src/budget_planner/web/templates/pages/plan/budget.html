@@ -68,9 +68,12 @@
       </table>
     </div>
     {% if budget.unbudgeted_lines %}
-      <details class="rd-disclosure rd-disclosure--table">
+      {# While the guide is on this step the list is open and the ring sits on the set-budget button
+         of the focus row (budget-line.html); the summary only carries it when nothing is open. #}
+      <details class="rd-disclosure rd-disclosure--table"
+               {% if budget.guided %}open{% endif %}>
         <summary class="rd-disclosure__summary"
-                 data-guide-target="budget:{{ budget.focus_category_id }}">{{ budget.unbudgeted_heading }}</summary>
+                 {% if not budget.guided %}data-guide-target="budget:{{ budget.focus_category_id }}"{% endif %}>{{ budget.unbudgeted_heading }}</summary>
         <div class="rd-disclosure__body rd-disclosure__body--table">
           <div class="rd-table-scroll"
                tabindex="0"
@@ -80,7 +83,9 @@
               <caption class="u-visually-hidden">Budget by category without a budget, {{ header.month_label }}</caption>
               <tbody>
                 {% for line in budget.unbudgeted_lines %}
-                  {% include "fragments/rows/budget-line.html" %}
+                  {% with focus_id=budget.focus_category_id if budget.guided else 0 %}
+                    {% include "fragments/rows/budget-line.html" %}
+                  {% endwith %}
                 {% endfor %}
               </tbody>
             </table>
