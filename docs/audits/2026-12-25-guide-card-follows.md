@@ -68,22 +68,21 @@ then the card, then the header nav.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
-CHECK-UI: PASS (HINT new-template `fragments/guide/pill.html`: drawn by the handoff, D10 State-paused)
-ROUTES: /accounts[do, tour, pill], /settings?tab=categories[arrival do, arrival done, pill], /ledger[off-path, arrival, add an account dialog, pill], /ledger?view=upcoming[step 6, prerequisite, step 7, how it works, forced 404/409/500, pill], /today[off-path, pill, notice], chapter end x 1440/1024/375 x light/dark
-Recorded deviations: `now on` with the short page name, and the header as a second `rd-guide-card__step` span,
-keep D6's intent (the page is named on arrival): accepted.
+CHECK-UI: PASS (HINT new-template `fragments/guide/pill.html`: D10 State-paused; HINT new-component `.rd-guide-window`: D9 `.gr-window`; both drawn by the handoff)
+ROUTES: /today[off-path, pill], /ledger[off-path, pill], /settings?tab=categories[arrival on a covered step, pill], /accounts[chapter end, pill], /ledger?view=upcoming[step 6 prerequisite, step 7, how it works, pill] x 1440/1024/375 x light/dark
+Round 3 at c7e0106a: the 8 round-1 states re-checked (60 captures in the reviewer scratchpad `ur777r3/shots/`, all
+viewed; horizontalScroll, overflowingElements, duplicateIds, consoleErrors, requestFailures 0 on every row) plus
+focus and flow probes. Closed: forward actions are `rd-btn--primary` (1); the chapter-done card shows and its
+`continue: Categories` goes to Categories with focus on the card title (3); focus moves to the pill after pause (4,
+half); the 375 pill sits at y 688-732, above the tab bar (5); the pill reads `3 guide · 3 of 15 · resume` (6); step 7
+draws the window box, `On payday: 10 dec – 9 jan, then 10 jan – 9 feb` and the muted `Calendar months: 1 dec – 31 dec`,
+equal to `anchor_preview` (7); off-path reads `This step is on Settings › categories.` (8). Recorded deviation (`now
+on` stays in the top row): intent kept, accepted.
 FINDINGS:
-  - RETURN handoff /today[off-path], /accounts[tour], /settings?tab=categories[done] @ 1440/1024/375 light, dark: the forward action (`continue: Categories`, `next: Categories`, `next: Ledger`, `add an income category`) is an outline `rd-btn rd-btn--sm`; Follow-off and Follow-done draw it as the filled primary (offpath-today-1440-light.png, follow-done-1440-light.png; card.html:127 ignores `action.primary` on links, card.html:140 gives the nav primary no `rd-btn--primary`)
-  - RETURN handoff /settings?tab=categories[arrival on a done step] @ 1440, 375 light, dark: `next: Categories` from Accounts lands with no `now on` line (D6, AC 5); only the do card sets `where` (arrive-done-categories-1440-light.png; guide_view.py:618)
-  - RETURN UX /accounts -> /settings?tab=categories[chapter end] @ 1440 light: `next` on the last step of a chapter run answers `HX-Location`, so the transient chapter-done card (`continue: Categories`) never shows; the user lands on Categories with only the pill (beh-chapter-done-1440-light.png; guide_flow.py:69)
-  - RETURN UX all routes[pause, pill resume] @ 1440 light: focus drops to `<body>` after pause and after the pill's resume; D10 and AC 11 want the pill, then the card title (beh.json `pause.focus`, `pill_resume.focus`; pill.html:5, guide_flow.py:69)
-  - RETURN UX all routes[pill] @ 375 light, dark: the pill (127 x 44 at y 744 of 812) sits on the tab bar and covers the `accounts` tab; D10 puts it above the tab bar (pill-ledger-375-light.png; pill.html:11)
-  - RETURN handoff all routes[pill] @ 1440/1024/375: the pill reads `guide · 3/15`; State-paused draws the step badge and `guide · 11 of 15 · resume`; not a recorded deviation (pill-today-1440-dark.png; guide_page.py:71)
-  - RETURN handoff /ledger?view=upcoming[step 7] @ 1440/1024/375 light, dark: the D9 window box is not drawn: no `On payday: … then …` line with the next window; `Calendar months` is an uppercase meta line under the disclosure (anchor-1440-light.png, anchor-how-375-dark.png; card.html:77)
-  - RETURN handoff /today, /ledger[off-path] @ all widths: the body names the step page short (`This step is on Categories.`); the copy doc and Follow-off use {step_page} (`Settings › categories`); the recorded deviation covers `now on` only (offpath-today-1440-light.png; guide_view.py:562)
+  - RETURN handoff /settings?tab=categories[arrival on a step the data already covers] @ 1440/1024/375 light, dark: still no `now on Categories` (round-1 finding 2). The fix sets `where` on `step_status == done` only; the card shown is the `already_done` variant, which has none. Reached by `next: Categories` from Accounts and by the chapter's `continue` (arrive-done-categories-1440-light.png, beh-chapter-continue-1440-light.png; guide_view.py:553)
+  - RETURN UX all routes[pill resume] @ 1440 light: after the pill's resume focus stays on `<body>`, on the step's page and from Today, by click and by Enter, at 0.5, 1.5 and 3 s (round-1 finding 4, resume half; D10, AC 11). The chapter's `continue` does focus the title (beh2 probe; guide.js:230, pill.html:5)
+  - RETURN UX all routes[paused, any page load] @ 1440/1024/375: the pill's `autofocus` takes focus on every full-page load while paused, so keyboard and screen-reader users start at the bottom-corner pill and the skip link is passed over; D10 moves focus to the pill only on collapse (pill-ledger-375-light.png shows the ring on load; pill.html:13)
 SUGGESTIONS:
-  - The `now on` span shares the top row, so `3 OF 15 · GIVE IT A SHAPE` wraps to two lines at 1440 and 1024 (arrive-categories-1440-light.png); its own line, as drawn, reads better.
-  - The step 6 prerequisite has neither the board's `▲` line nor `add category`; it links to Categories without coming back. That card is #805's.
-  - The card's failed line says `Try again when you're back online` on a 500 too.
-  - Follow-off also draws `pause` in the action row.
+  - Step 7 with `how it works` open is 774 px tall: at 1024 x 768 and 375 x 812 its top edge sits above the viewport (y −30, −22); the title stays visible (anchor-how-1024-light.png).
+  - The step 6 prerequisite (#805), the failed line's `back online` text on a 500, and the off-path `pause` in the action row stand from round 1.
 VERDICT: RETURN

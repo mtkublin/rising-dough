@@ -32,7 +32,7 @@ searchable_docs_baseline = 60001
 "#795" = { words = 497, reason = "accounts 1024 visual audit + UI review record (G31, deleted at release)" }
 "#778" = { words = 1372, reason = "guide v2 step cards visual audit record + UI review record (G31, deleted at release)" }
 "#796" = { words = 1407, reason = "undo-toast visual audit + UI review record (G31, deleted at release)" }
-"#777" = { words = 1300, reason = "guide card follows the user visual audit record (G31, deleted at release)" }
+"#777" = { words = 1244, reason = "guide card follows the user visual audit record (G31, deleted at release)" }
 "#780" = { words = 1436, reason = "guide dialog card visual audit record (G31, deleted at release)" }
 "#783" = { words = 825, reason = "guide pin overlap visual audit + UI review record (G31, deleted at release)" }
 "#800" = { words = 414, reason = "feedback failed-toast visual audit + UI review record (G31, deleted at release)" }
