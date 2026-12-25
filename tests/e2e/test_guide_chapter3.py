@@ -9,6 +9,7 @@ prod CSP and fails on any violation.
 from __future__ import annotations
 
 import re
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -183,8 +184,9 @@ def test_closing_an_overlay_tour_with_no_guide_run_leaves_the_root_empty(
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_new_entry")
     with page.expect_response(lambda r: r.url.endswith("/guide/card")) as refetched:
         to_playwright(page, role("button", "close").inside(ASIDE)).click()
-    assert refetched.value.text().strip() == ""
+    assert refetched.value.status == HTTPStatus.NO_CONTENT  # no guide run: nothing to draw
     expect(to_playwright(page, ASIDE)).to_have_count(0)
+    expect(to_playwright(page, by_id("guide-root"))).to_be_empty()
 
 
 # htmx fires htmx:load (which moves the overlay card into its dialog) only after the 20 ms
