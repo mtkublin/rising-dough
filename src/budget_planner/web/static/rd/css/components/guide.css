@@ -608,6 +608,12 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   inset-inline: 0 auto;
 }
 
+/* ...and the scroll box clips at its top edge, so while the guide numbers a slot inside it the box makes room for the badge above its first row (#783) */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]),
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]) {
+  padding-block-start: var(--space-6);
+}
+
 /* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on]::after {

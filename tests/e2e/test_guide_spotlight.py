@@ -7,12 +7,13 @@ will carry (``data-guide-pin="n"`` elements with a numbered pin inside).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -209,7 +210,23 @@ _GEOMETRY = """() => {
       }
     }
   }
-  return { holes, badges, covered };
+  const clipped = [];
+  for (const b of badges) {
+    const slot = document.querySelector(`[data-guide-pin-on][data-guide-pin="${b.n}"]`);
+    let up = slot.parentElement;
+    while (up && up !== document.documentElement) {
+      const o = getComputedStyle(up);
+      if (o.overflowX !== 'visible' || o.overflowY !== 'visible') break;
+      up = up.parentElement;
+    }
+    if (!up || up === document.documentElement) continue;
+    const c = up.getBoundingClientRect();
+    const [l, t, r, bt] = b.box;
+    if (l < c.left - 0.5 || t < c.top - 0.5 || r > c.right + 0.5 || bt > c.bottom + 0.5) {
+      clipped.push([b.n, b.box, [c.left, c.top, c.right, c.bottom]]);
+    }
+  }
+  return { holes, badges, covered, clipped };
 }"""
 
 
@@ -217,23 +234,62 @@ def _hit(a: list[float], b: list[float]) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
-def test_neighbouring_rings_and_badges_never_overlap(
-    page: Page, live_server: tuple[str, Path], width: int, height: int
-) -> None:
-    base_url, _ = live_server
-    page.set_viewport_size({"width": width, "height": height})
-    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
-    for _ in range(2):  # make_it_yours, account: on to accounts_tour
-        assert page.request.post(f"{base_url}/guide/skip").ok
-    for name in ("Everyday", "Savings"):
+def _seed_tours(base_url: str, db_path: Path, page: Page) -> None:
+    """Two accounts, three categories, entries, two planned and a budget for the tours' slots."""
+    post = page.request.post
+    for name, opening in (("Everyday", "4240.00"), ("Savings", "12000.00")):
         form: dict[str, str | float | bool] = {
             "name": name,
             "currency": "PLN",
-            "opening_balance": "100.00",
+            "opening_balance": opening,
         }
-        assert page.request.post(f"{base_url}/accounts", form=form).ok
-    page.goto(f"{base_url}/accounts")
+        assert post(f"{base_url}/accounts", form=form).ok
+    for name, direction in (("Salary", "income"), ("Groceries", "expense"), ("Rent", "expense")):
+        assert post(f"{base_url}/categories", form={"name": name, "direction": direction}).ok
+    account = str(db_probe.account_id(db_path, "Everyday"))
+    today = server_clock.today()
+    for name, amount, day, planned in (
+        ("Salary", "5000.00", today, False),
+        ("Groceries", "123.45", today, False),
+        ("Rent", "1800.00", today, False),
+        ("Groceries", "80.00", today + timedelta(days=3), True),
+        ("Rent", "1800.00", today + timedelta(days=9), True),
+    ):
+        form = {
+            "operation_date": day.isoformat(),
+            "category_id": str(db_probe.category_id(db_path, name)),
+            "account_id": account,
+            "amount": amount,
+            "description": f"{name} {day.isoformat()}",
+        }
+        assert post(f"{base_url}/{'planned' if planned else 'transactions'}", form=form).ok
+    for name, amount in (("Groceries", "900.00"), ("Rent", "1800.00")):
+        category = db_probe.category_id(db_path, name)
+        assert post(f"{base_url}/budget/defaults/{category}", form={"amount": amount}).ok
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
+@pytest.mark.parametrize(
+    ("skips", "path"),
+    [(2, "/accounts"), (5, "/plan?tab=budget"), (7, "/ledger?view=upcoming")],
+    ids=["accounts", "budget", "upcoming"],
+)
+def test_neighbouring_rings_and_badges_never_overlap(
+    page: Page,
+    live_server: tuple[str, Path],
+    *,
+    width: int,
+    height: int,
+    skips: int,
+    path: str,
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(skips):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    _seed_tours(base_url, db_path, page)
+    page.goto(f"{base_url}{path}")
     page.wait_for_function(
         "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
     )
@@ -246,6 +302,7 @@ def test_neighbouring_rings_and_badges_never_overlap(
                 for b in group[i + 1 :]:
                     assert not _hit(a["box"], b["box"]), f"{a} overlaps {b}"
         assert geo["covered"] == [], f"a badge covers text: {geo['covered']}"
+        assert geo["clipped"] == [], f"a badge is clipped by its scroll box: {geo['clipped']}"
         seen += len(geo["holes"])
         nxt = page.get_by_role("button", name="Next point")
         if nxt.count() == 0 or not nxt.first.is_enabled():
