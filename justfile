@@ -159,8 +159,26 @@ mutate-clean:
 # Gated merge of a finished item into the current work branch (T-Q304, ADR-0066):
 # merge --no-ff, guards + lint-imports + ruff + mypy, push, then prune.
 # ID: the issue number (703 or '#703' -> wi/<work>/703, merge(#703)) or a legacy T-id.
+# An issue-number item then closes at once (ADR draft close-item-issues-on-trunk-merge, #807): `issue-move <n> closed` with the merge
+# sha as evidence. A refusal (an unticked AC) prints the reason and exits 1; the merge stays, tick the AC and
+# re-run `just issue-move <n> closed --evidence <sha>`. Legacy T-ids have no issue and are not closed here.
 merge-item ID MSG:
-    bash scripts/ci/merge_item.sh "{{ID}}" "{{MSG}}"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sha="$(bash scripts/ci/merge_item.sh "{{ID}}" "{{MSG}}" | tee /dev/stderr | tail -n 1)"
+    n="$(printf '%s' "{{ID}}" | tr -d '#')"
+    case "$n" in
+        ''|*[!0-9]*) exit 0 ;;
+    esac
+    branch="$(git rev-parse --abbrev-ref HEAD)"
+    uv run python scripts/issues/check_issue.py "$n" --move closed \
+        --evidence "Merged into \`$branch\` by \`$sha\`: merge(#$n)" \
+        || { echo "merge #$n is in place at $sha but the issue stays open: fix the reason above, then just issue-move $n closed --evidence $sha" >&2; exit 1; }
+
+# Close every open item whose merge(#n) commit is on BRANCH (backfill for a run begun before that rule; #807).
+# just issue-close-merged origin/feat/guide-rework [--dry-run]
+issue-close-merged BRANCH *FLAGS:
+    uv run python scripts/issues/check_issue.py --close-merged "{{BRANCH}}" {{FLAGS}}
 
 # Executable Definition of Done for an item branch wi/<current>/<ID> (ADR-0150 §4, T-Q326).
 # ID as for merge-item. Pass the brief's owned globs (not expanded by the shell):

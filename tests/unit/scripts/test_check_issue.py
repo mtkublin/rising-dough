@@ -187,11 +187,47 @@ def test_closing_needs_merged_pr_and_all_criteria_ticked() -> None:
         "1 acceptance criteria not ticked"
     ]
     assert ci.transition_problems("in-review", "closed", ticked, "open") == [
-        "no merged pull request"
+        "no merged pull request or trunk merge commit"
     ]
     assert ci.transition_problems("in-review", "closed", {}, "merged") == [
         "no acceptance criteria to verify"
     ]
+
+
+def test_closing_accepts_a_trunk_merge_commit_as_evidence() -> None:
+    ticked = {"acceptance_criteria": "- [x] a"}
+    assert ci.transition_problems("in-progress", "closed", ticked, "trunk") == []
+
+
+def test_trunk_merge_closing_refuses_unticked_criteria() -> None:
+    assert ci.transition_problems("in-progress", "closed", good(), "trunk") == [
+        "1 acceptance criteria not ticked"
+    ]
+
+
+def test_trunk_merge_does_not_close_features_or_operator_issues() -> None:
+    base = {"acceptance_criteria": "- [x] a"}
+    refusal = ["feature or operator issue: closes with its pull request, not a trunk merge"]
+    feature = {**base, "issue_type": "Feature"}
+    operator = {**base, "labels": "area:ci,operator"}
+    assert ci.transition_problems("todo", "closed", feature, "trunk") == refusal
+    assert ci.transition_problems("todo", "closed", operator, "trunk") == refusal
+    assert ci.transition_problems("todo", "closed", feature, "merged") == []
+
+
+def test_parse_trunk_merges_reads_item_merge_subjects_newest_first() -> None:
+    log = "\n".join(
+        [
+            "bbb\tmerge(#12): newer",
+            "ccc\tMerge pull request #5 from x",
+            "aaa\tmerge(#12): older",
+            "ddd\tmerge(#7): seven",
+        ]
+    )
+    assert ci.parse_trunk_merges(log) == {
+        12: ("bbb", "merge(#12): newer"),
+        7: ("ddd", "merge(#7): seven"),
+    }
 
 
 def test_blocked_needs_a_reason_and_unknown_target_fails() -> None:

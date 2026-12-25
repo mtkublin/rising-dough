@@ -350,9 +350,16 @@ def _to_in_review(current: str, _f: dict[str, str], pr_state: str) -> list[str]:
 
 
 def _to_closed(_c: str, fields: dict[str, str], pr_state: str) -> list[str]:
+    """``pr_state`` merged: a merged PR; trunk: a ``merge(#n)`` commit on the trunk (#807)."""
     problems = []
-    if pr_state != "merged":
-        problems.append("no merged pull request")
+    if pr_state not in ("merged", "trunk"):
+        problems.append("no merged pull request or trunk merge commit")
+    if pr_state == "trunk":
+        labels = fields.get("labels", "").split(",")
+        if fields.get("issue_type") == "Feature" or "operator" in labels:
+            problems.append(
+                "feature or operator issue: closes with its pull request, not a trunk merge"
+            )
     ticks = criteria(fields.get("acceptance_criteria", ""))
     if not ticks:
         problems.append("no acceptance criteria to verify")
@@ -435,6 +442,29 @@ def _linked_pr_state(number: int, repo: str) -> str:
     return "open" if "OPEN" in states else "none"
 
 
+_MERGE_SUBJECT = re.compile(r"^merge\(#(\d+)\)")
+
+
+def parse_trunk_merges(log: str) -> dict[int, tuple[str, str]]:
+    """Tab-separated ``sha``, ``subject`` lines (newest first) to ``{issue: (sha, subject)}``."""
+    found: dict[int, tuple[str, str]] = {}
+    for line in log.splitlines():
+        sha, _, subject = line.partition("\t")
+        match = _MERGE_SUBJECT.match(subject)
+        if match:
+            found.setdefault(int(match.group(1)), (sha, subject))
+    return found
+
+
+def trunk_merges(trunk: str) -> dict[int, tuple[str, str]]:
+    """The item merges on ``trunk`` (git edge)."""
+    argv = ["git", "log", trunk, "--merges", "--format=%H%x09%s"]
+    proc = subprocess.run(argv, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603 (fixed git argv, no shell)
+    if proc.returncode != 0:
+        raise RuntimeError(f"git log {trunk}: {proc.stderr.strip()}")
+    return parse_trunk_merges(proc.stdout)
+
+
 def _view(number: int, repo: str) -> dict[str, Any]:
     flag = ["--repo", repo] if repo else []
     out = gh("issue", "view", str(number), *flag, "--json", "title,body,assignees,issueType,labels")
@@ -482,9 +512,11 @@ def status_args(number: int, key: str, repo: str = "") -> list[str]:
     return ["api", "--method", "PATCH", f"repos/{slug}/issues/{number}", "-f", f"status={name}"]
 
 
-def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list[str]:
+def move(
+    number: int, repo: str, state: str, reason: str, evidence: str, *, trunk: str = "HEAD"
+) -> list[str]:
     """Gate, then set the status and comment. Returns the problems; nothing is edited when any."""
-    problems = run(number, repo, state, reason)
+    problems = run(number, repo, state, reason, trunk=trunk)
     if problems:
         return problems
     flag = ["--repo", repo] if repo else []
@@ -495,7 +527,13 @@ def move(number: int, repo: str, state: str, reason: str, evidence: str) -> list
 
 
 def run(
-    number: int, repo: str, transition: str, reason: str, with_blockers: bool = False
+    number: int,
+    repo: str,
+    transition: str,
+    reason: str,
+    with_blockers: bool = False,
+    *,
+    trunk: str = "HEAD",
 ) -> list[str]:
     issue = _view(number, repo)
     fields = parse_form(issue["body"] or "")
@@ -523,14 +561,44 @@ def run(
             return dor
         return dor + blocker_problems(open_blockers) + _ideation_problems(fields)
     pr_state = _linked_pr_state(number, repo) if transition in ("in-review", "closed") else "none"
+    if transition == "closed" and pr_state != "merged" and number in trunk_merges(trunk):
+        pr_state = "trunk"
     return transition_problems(
         _status_of(number, repo), transition, fields, pr_state, dor, blockers=open_blockers
     )
 
 
+def _issue_is_open(number: int, repo: str) -> bool:
+    flag = ["--repo", repo] if repo else []
+    out = gh("issue", "view", str(number), *flag, "--json", "state")
+    return str(json.loads(out)["state"]) == "OPEN"
+
+
+def close_merged(trunk: str, repo: str, dry_run: bool) -> int:
+    """Close every open item whose ``merge(#n)`` commit is on ``trunk`` and whose checks pass."""
+    skipped = 0
+    for number, (sha, subject) in sorted(trunk_merges(trunk).items()):
+        if not _issue_is_open(number, repo):
+            continue
+        evidence = f"Merged into `{trunk}` by `{sha}`: {subject}"
+        problems = run(number, repo, "closed", "", trunk=trunk)
+        if problems:
+            skipped += 1
+            print(f"SKIP #{number} {sha[:10]}: {'; '.join(problems)}")
+        elif dry_run:
+            print(f"WOULD CLOSE #{number} {sha[:10]} {subject}")
+        else:
+            move(number, repo, "closed", "", evidence, trunk=trunk)
+            print(f"CLOSED #{number} {sha[:10]} {subject}")
+    return 1 if skipped else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("number", type=int)
+    parser.add_argument("number", type=int, nargs="?")
+    parser.add_argument("--trunk", default="HEAD")
+    parser.add_argument("--close-merged", default="", metavar="BRANCH")
+    parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--transition", default="")
     parser.add_argument("--repo", default="")
     parser.add_argument("--reason", default="")
@@ -539,11 +607,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--with-blockers", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.close_merged:
+            return close_merged(args.close_merged, args.repo, args.dry_run)
+        if args.number is None:
+            parser.error("issue number required")
         if args.move:
-            problems = move(args.number, args.repo, args.move, args.reason, args.evidence)
+            problems = move(
+                args.number, args.repo, args.move, args.reason, args.evidence, trunk=args.trunk
+            )
             args.transition = args.move
         else:
-            problems = run(args.number, args.repo, args.transition, args.reason, args.with_blockers)
+            problems = run(
+                args.number,
+                args.repo,
+                args.transition,
+                args.reason,
+                args.with_blockers,
+                trunk=args.trunk,
+            )
     except RuntimeError as exc:
         print(f"FAIL gh: {exc}")
         return 1
