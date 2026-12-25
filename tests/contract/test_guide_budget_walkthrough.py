@@ -153,9 +153,13 @@ def test_an_override_shows_its_mark_and_a_second_user_is_untouched(
     assert "one-off override" in str(october.get("aria-label", ""))
     november = _html.resolve_one(year, plan_year.cell("Groceries", "November"))
     assert november.get_text(strip=True) == "200.00"
-    for table in ("budget_defaults", "budget_one_off_overrides", "budget_recurring_overrides"):
-        count = db.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = 2").fetchone()[0]  # noqa: S608 - fixed table names
-        assert count == 0
+    queries = (
+        "SELECT COUNT(*) FROM budget_defaults WHERE user_id = ?",
+        "SELECT COUNT(*) FROM budget_one_off_overrides WHERE user_id = ?",
+        "SELECT COUNT(*) FROM budget_recurring_overrides WHERE user_id = ?",
+    )
+    for query in queries:
+        assert db.execute(query, (2,)).fetchone()[0] == 0
 
 
 @covers("GET /plan")
