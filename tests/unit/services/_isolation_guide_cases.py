@@ -16,17 +16,17 @@ from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 _NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 # the two-user world gives each user an account, own categories, an income and an expense rule,
 # a budget, an entry and a planned row, but no goal
-_DERIVED = ("account", "categories", "salary", "budget", "entry", "planned", "recurring")
+_DERIVED = ("account", "categories", "entry", "pay", "anchor", "bill", "planned", "budget")
 
 
 def _fresh(conn: sqlite3.Connection, user_id: int) -> None:
-    """Start the user on chapter 2 so the user has a step row, and mark welcome seen."""
+    """Start the user on the whole guide so the user has step rows (step 1 is done)."""
     guide.start(conn, user_id, _NOW, scope="all", done_steps=["account"])
 
 
 def _other_untouched(conn: sqlite3.Connection) -> None:
     state = guide.state_for(conn, OTHER_ID)
-    assert (state.status, state.current_step) == ("in_progress", "make_it_yours")
+    assert (state.status, state.current_step) == ("in_progress", "accounts_tour")
     assert state.steps == tuple((k, "done") for k in _DERIVED)
 
 
@@ -48,8 +48,8 @@ def _case_state_for(conn: sqlite3.Connection, world: World) -> None:
 def _case_start(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    state = guide.start(conn, OWNER_ID, _NOW, scope=3)
-    # chapter 3 (categories, salary, budget) is already true from the owner's data
+    state = guide.start(conn, OWNER_ID, _NOW, scope=2)
+    # chapter 2 (categories) is already true from the owner's data
     assert (state.status, state.current_step, state.chapter_end) == ("paused", "entry", True)
     _other_untouched(conn)
 
@@ -59,7 +59,7 @@ def _case_next_step(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
     guide.next_step(conn, OWNER_ID, _NOW)
-    assert guide.state_for(conn, OWNER_ID).current_step == "account"
+    assert guide.state_for(conn, OWNER_ID).current_step == "categories"
     _other_untouched(conn)
 
 
@@ -69,7 +69,7 @@ def _case_back(conn: sqlite3.Connection, world: World) -> None:
     _setup(conn)
     guide.next_step(conn, OWNER_ID, _NOW)
     guide.back(conn, OWNER_ID, _NOW)
-    assert guide.state_for(conn, OWNER_ID).current_step == "make_it_yours"
+    assert guide.state_for(conn, OWNER_ID).current_step == "accounts_tour"
     _other_untouched(conn)
 
 
@@ -78,7 +78,7 @@ def _case_skip(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
     guide.skip(conn, OWNER_ID, _NOW)
-    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "make_it_yours") == "skipped"
+    assert guide_domain.step_status(guide.state_for(conn, OWNER_ID), "accounts_tour") == "skipped"
     _other_untouched(conn)
 
 
@@ -156,9 +156,9 @@ def _case_record_task(conn: sqlite3.Connection, world: World) -> None:
 def _case_recorded_tasks(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    guide.record_task(conn, OWNER_ID, "make_it_yours", "theme")
-    assert guide.recorded_tasks(conn, OWNER_ID, "make_it_yours") == ("theme",)
-    assert guide.recorded_tasks(conn, OTHER_ID, "make_it_yours") == ()
+    guide.record_task(conn, OWNER_ID, "one_month", "override")
+    assert guide.recorded_tasks(conn, OWNER_ID, "one_month") == ("override",)
+    assert guide.recorded_tasks(conn, OTHER_ID, "one_month") == ()
 
 
 @covers("guide.refresh")
@@ -194,8 +194,8 @@ def _case_progress(conn: sqlite3.Connection, world: World) -> None:
         NewGoal(kind=GoalKind.NET_WORTH, name="theirs", target_amount=1000, currency="PLN"),
     )
     mine, theirs = guide.progress(conn, OWNER_ID), guide.progress(conn, OTHER_ID)
-    assert (mine.done, theirs.done, mine.total) == (len(_DERIVED), len(_DERIVED) + 1, 12)
-    assert theirs.chapters[4].done == mine.chapters[4].done + 1
+    assert (mine.done, theirs.done, mine.total) == (len(_DERIVED), len(_DERIVED) + 1, 15)
+    assert theirs.chapters[5].done == mine.chapters[5].done + 1  # chapter 6 holds the goal
 
 
 @covers("guide_facts.build")
@@ -215,8 +215,8 @@ def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
 def _case_running_step_done(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    guide.next_step(conn, OWNER_ID, _NOW)  # the owner is on `account`, true from their own data
-    assert guide.running_step_done(conn, OWNER_ID) == "account"
+    guide.next_step(conn, OWNER_ID, _NOW)  # the owner is on `categories`, true from their data
+    assert guide.running_step_done(conn, OWNER_ID) == "categories"
     guide.pause(conn, OWNER_ID, _NOW)
     assert guide.running_step_done(conn, OWNER_ID) is None  # no card, no hold-back
     _other_untouched(conn)
@@ -256,10 +256,10 @@ def _case_anchor_period(conn: sqlite3.Connection, world: World) -> None:
 def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
     del world
     _setup(conn)
-    assert guide.running_step(conn, OWNER_ID) == "make_it_yours"
+    assert guide.running_step(conn, OWNER_ID) == "accounts_tour"
     guide.pause(conn, OWNER_ID, _NOW)
     assert guide.running_step(conn, OWNER_ID) is None
-    assert guide.running_step(conn, OTHER_ID) == "make_it_yours"  # theirs keeps running
+    assert guide.running_step(conn, OTHER_ID) == "accounts_tour"  # theirs keeps running
 
 
 @covers("guide.tour_opened")

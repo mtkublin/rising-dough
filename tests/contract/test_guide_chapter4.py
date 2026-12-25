@@ -17,13 +17,8 @@ HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
 RAQUO = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
-ENTRY_CANCELLED = (
-    "No payment yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
-)
-PLANNED_CANCELLED = (
-    "No planned payment yet. The dialog's closed, nothing was saved. "
-    "Press [ new entry ] when you're ready."
-)
+ENTRY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+PLANNED_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 BILL_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 
 

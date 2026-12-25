@@ -18,10 +18,7 @@ HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/settings?tab=c
 PAGE = "/settings?tab=categories"
 GROCERIES = {"name": "Groceries", "direction": "expense"}
 SALARY = {"name": "Salary", "direction": "income"}
-CANCELLED = (
-    "No category yet. The dialog's closed, nothing was saved. "
-    "Press + new category when you're ready."
-)
+CANCELLED = "Closed without saving. Press + new category when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:

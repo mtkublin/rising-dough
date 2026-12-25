@@ -31,9 +31,7 @@ PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
 # the seeded account and categories tick steps 1 and 3, so a run opens on step 2
 PAY_SKIPS = 4  # accounts_tour -> categories, entry, transfer, pay
 BUDGET_SKIPS = 9  # ... anchor, bill, planned, rules, budget
-BUDGET_CANCELLED = (
-    "No budget yet. The dialog's closed, nothing was saved. Press set budget when you're ready."
-)
+BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
 
 

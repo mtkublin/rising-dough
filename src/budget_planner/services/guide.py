@@ -96,13 +96,8 @@ def _migrate(
     """
     current = row.current_step if row is not None else None
     scope = _scope_from_text(row.scope) if row is not None else None
-    keys = [r.step for r in rows]
-    renames = dict(guide.STEP_RENAMES)
-    done: set[str] = set()
-    if current is not None and current not in guide.STEP_KEYS and current not in renames:
-        done = {renames.get(r.step, r.step) for r in rows if r.status == "done"}
-        done |= set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
-    plan = guide.migrate_stored(current, scope, keys, done)
+    done = _done_for_removed(conn, user_id, current, rows)
+    plan = guide.migrate_stored(current, scope, [r.step for r in rows], done)
     with db_transaction(conn):
         for key in plan.drops:
             guide_repo.delete_step(conn, user_id, key)
@@ -114,6 +109,21 @@ def _migrate(
                 conn, user_id, replace(row, current_step=plan.current_step, scope=scope_text)
             )
     return row, guide_repo.list_steps(conn, user_id)
+
+
+def _done_for_removed(
+    conn: sqlite3.Connection,
+    user_id: int,
+    current: str | None,
+    rows: list[guide_repo.GuideStepRow],
+) -> set[str]:
+    """The done steps (stored, under their new keys, plus from data) that pick the first open
+    step for a current step on a removed key; empty (no facts read) for any other state."""
+    renames = dict(guide.STEP_RENAMES)
+    if current is None or current in guide.STEP_KEYS or current in renames:
+        return set()
+    done = {renames.get(r.step, r.step) for r in rows if r.status == "done"}
+    return done | set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
 
 
 def state_for(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:

@@ -20,9 +20,7 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your first account is in. Its balance is your net worth for now."
-CANCELLED_LINE = (
-    "No account yet. The dialog's closed, nothing was saved. Press + new account when you're ready."
-)
+CANCELLED_LINE = "Closed without saving. Press + new account when you're ready."
 DIALOG_LINE = "Name it the way your bank does, so it's easy to match when you reconcile."
 
 

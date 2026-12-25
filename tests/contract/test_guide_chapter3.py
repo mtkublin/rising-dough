@@ -19,9 +19,7 @@ UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
-BUDGET_CANCELLED = (
-    "No budget yet. The dialog's closed, nothing was saved. Press set budget when you're ready."
-)
+BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:

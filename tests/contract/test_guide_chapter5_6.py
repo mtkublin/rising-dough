@@ -22,9 +22,7 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
 HX_GOALS = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=goals"}
 HX_TODAY = {"HX-Request": "true", "HX-Current-URL": "https://testserver/today"}
-GOAL_CANCELLED = (
-    "No goal yet. The dialog's closed, nothing was saved. Press + new goal when you're ready."
-)
+GOAL_CANCELLED = "Closed without saving. Press + new goal when you're ready."
 SPENT_LINE = "1 Spent. █ is money that has left; it fills a category's bar as you log."
 COMMITTED_LINE = (
     "2 Committed. Planned and repeating payments aren't spent yet, but they're promised: ▒."

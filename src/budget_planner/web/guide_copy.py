@@ -1,9 +1,8 @@
 """Guide card copy (ADR-0192, requirements §19): every line the card shows, as data.
 
-Version 2 of the catalogue (#775): the new steps (transfer, anchor, rules, one month) and the
-renamed pay and bill steps carry interim copy from the approved wording; the final card copy
-and the state lines (off path, chapter done, unavailable) follow in later tasks.
-No logic here: `guide_view` picks and fills the lines.
+Version 2 (#775): the new steps and the renamed pay and bill steps carry interim copy from the
+approved wording; final card and state lines follow later. No logic here: `guide_view` picks
+and fills the lines.
 Lines that name the starter take a `{name}` slot and are only used while the starter is shown,
 so a hidden starter never reaches a dough word.
 """
@@ -49,6 +48,8 @@ LABEL_ANCHOR: Final = "use Salary to start your periods"
 LABEL_NOT_NOW: Final = "not now"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
+# a step's line after its dialog closed unsaved (wording v5, shared form)
+CLOSED_UNSAVED: Final = "Closed without saving. Press {control} when you're ready."
 SAVE_FAILED: Final = "Not saved yet, so the step stays open. Try again when you're back online."
 # Step -> the control the ring moves to while its dialog is open (`data-guide-target`).
 DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
@@ -81,7 +82,6 @@ STEP1_BODY_STARTER: Final = (
     "Pick how it looks; the page changes as you choose. Then {name}'s name: keep it, "
     "or give your starter one of your own."
 )
-STEP1_BODY_PLAIN: Final = "Pick how it looks; the page changes as you choose."
 STEP1_BODY_HIDDEN: Final = (
     "Pick how it looks; the page changes as you choose. "
     "{name} stays hidden; you can bring him back below."
@@ -292,10 +292,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Your first account is in. Its balance is your net worth for now.",
             fed="Jar on the counter",
             dialog="Name it the way your bank does, so it's easy to match when you reconcile.",
-            cancelled=(
-                "No account yet. The dialog's closed, nothing was saved. "
-                "Press + new account when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new account"),
         ),
         "accounts_tour": StepCopy(
             "What Accounts shows",
@@ -311,10 +308,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Your categories are in.",
             fed="Own flavour",
             done_pins=_CATEGORY_PINS,
-            cancelled=(
-                "No category yet. The dialog's closed, nothing was saved. "
-                "Press + new category when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new category"),
         ),
         "budget": StepCopy(
             "Set a budget",
@@ -329,18 +323,14 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "New default is the monthly amount from now on. This month only is for an "
                 "unusual month, later."
             ),
-            cancelled=(
-                "No budget yet. The dialog's closed, nothing was saved. "
-                "Press set budget when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="set budget"),
         ),
         "one_month": StepCopy(
             "Just this month",
             "Some periods differ. Open a budget line's \u22ee menu and pick edit budget, then a "
             "scope: every month (default) repeats each period, every month of that name covers "
             "it each year, this month only covers one period. The narrower one wins.",
-            "Your budget repeats every period. Change a single period any time from the "
-            "\u22ee menu.",
+            "Your budget repeats every period. Change one period from the \u22ee menu.",
         ),
         "entry": StepCopy(
             "Log a payment",
@@ -354,22 +344,15 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "Type the amount as a plain number. An expense category means money out, an "
                 "income category money in. The date is today unless you change it."
             ),
-            cancelled=(
-                "No payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "transfer": StepCopy(
             "Moving money",
-            "Move money between your own accounts, like into savings? Press [ new entry ], keep "
-            "happened, and pick the Transit category and the account it goes to. A transfer "
-            "isn't income or spending.",
+            "Moving money to your own account, like savings? Press [ new entry ], keep happened, "
+            "pick the Transit category and the account it goes to. It isn't income or spending.",
             "Your transfer is in. Both balances changed; your budget didn't.",
-            dialog=(
-                "With Transit picked, choose the destination account. Both accounts must use the "
-                "same currency."
-            ),
-            cancelled="Closed without saving. Press [ new entry ] when you're ready.",
+            dialog="With Transit picked, choose the destination account, in the same currency.",
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "pay": StepCopy(
             "Your pay",
@@ -381,14 +364,13 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "Pick an income category, the amount, the start date and the cadence: monthly, "
                 "quarterly or yearly. Repeats saves a rule, and each next date shows in Upcoming."
             ),
-            cancelled="Closed without saving. Press [ new entry ] when you're ready.",
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "anchor": StepCopy(
             "When your period starts",
             "A period is how long a budget lasts. Payday is a date of your pay's income "
             "category. Start your periods on payday, or keep calendar months.",
-            "Your periods are set. Change it any time in Settings \u203a categories, under income "
-            "anchor.",
+            "Your periods are set. Change it in Settings \u203a categories, income anchor.",
         ),
         "bill": StepCopy(
             "A regular bill",
@@ -399,7 +381,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "Pick an expense category. Fixed value is the same amount each time; formula "
                 "\u0192 takes a percentage of other rules' amounts, for things like tax."
             ),
-            cancelled="Closed without saving. Press [ new entry ] when you're ready.",
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "planned": StepCopy(
             "Plan a one-off payment",
@@ -413,10 +395,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "It counts against the budget before it happens, so the money isn't spent twice. "
                 "It waits in Upcoming until its day."
             ),
-            cancelled=(
-                "No planned payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "rules": StepCopy(
             "Your rules",
@@ -437,10 +416,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
             "Your first goal is set. Put money aside for it from any account.",
             fed="Something to rise for \u00b7 Set aside",
-            cancelled=(
-                "No goal yet. The dialog's closed, nothing was saved. "
-                "Press + new goal when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new goal"),
         ),
         "today": StepCopy(
             "Today, and you're done",

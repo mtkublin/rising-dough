@@ -319,20 +319,25 @@ def migrate_stored(
     is dropped (the new one wins). A chapter scope the current step is no longer in (chapter
     numbers changed meaning) becomes the whole guide.
     """
-    keys = tuple(stored_keys)
-    renames_map = dict(STEP_RENAMES)
-    renames = tuple(
-        (k, renames_map[k]) for k in keys if k in renames_map and renames_map[k] not in keys
-    )
-    drops = tuple(k for k in keys if k not in STEP_KEYS and k not in dict(renames))
+    renames, drops = _row_moves(tuple(stored_keys))
     if current_step is None:
         return StoredMigration(None, scope, renames, drops)
-    moved = renames_map.get(current_step)
+    moved = dict(STEP_RENAMES).get(current_step)
     if current_step in STEP_KEYS or moved is not None:
         current = moved or current_step
         kept = scope if current in {s.key for s in scope_steps(scope)} else None
         return StoredMigration(current, kept, renames, drops)
     return StoredMigration(resolve_step(current_step, None, done), None, renames, drops)
+
+
+def _row_moves(keys: tuple[str, ...]) -> tuple[tuple[tuple[str, str], ...], tuple[str, ...]]:
+    """The stored rows to rename and to drop; a rename onto an existing row is a drop."""
+    renames_map = dict(STEP_RENAMES)
+    renames = tuple(
+        (k, renames_map[k]) for k in keys if k in renames_map and renames_map[k] not in keys
+    )
+    drops = tuple(k for k in keys if k not in STEP_KEYS and k not in dict(renames))
+    return renames, drops
 
 
 def scope_steps(scope: int | None) -> tuple[Step, ...]:

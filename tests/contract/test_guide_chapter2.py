@@ -109,8 +109,7 @@ def test_the_account_step_card_rings_the_button_and_has_its_own_lines(
         "Name it the way your bank does, so it's easy to match when you reconcile."
     )
     assert _text(page, "[data-guide-cancelled]") == (
-        "No account yet. The dialog's closed, nothing was saved. "
-        "Press + new account when you're ready."
+        "Closed without saving. Press + new account when you're ready."
     )
 
 
