@@ -28,7 +28,7 @@ ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
 ACTUAL_TAB = role("link", re.compile(r"^actual"))
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
-FAILED_LINE = "Not saved yet, so the step stays open."
+FAILED_LINE = "Not saved: the app couldn't reach the server. Try again; the step stays open."
 BILL_CANCELLED = "Closed without saving. Press new entry when you're ready."
 UPCOMING = "/ledger?view=upcoming"
 # the seeded account ticks step 1 (two expense categories do not tick step 3), so a run opens on
