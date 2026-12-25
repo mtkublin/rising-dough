@@ -149,7 +149,7 @@ def test_menu_items_follow_the_spec_and_disable_the_ends(tab: goal_views.GoalsTa
     first, last = tab.live[0], tab.live[-1]
     labels = [i.get("label", "—") for i in first.menu_items]
     assert labels == [
-        "edit", "allocate", "release", "—", "move up", "move down", "—", "archive", "delete",
+        "edit", "set aside", "release", "—", "move up", "move down", "—", "archive", "delete",
     ]  # fmt: skip
     assert first.menu_items[4] == {"label": "move up", "disabled": True}
     assert first.menu_items[5]["hx_post"] == "/goals/order"
@@ -182,7 +182,7 @@ def test_one_goal_with_nothing_set_aside(conn: sqlite3.Connection) -> None:
     assert (row.saved, row.percent) == ("0.00", "0%")
     assert (row.status_main, row.status_detail) == (
         "○ ready when you are",
-        "allocate from an account to start",
+        "set money aside from an account to start",
     )
 
 
@@ -199,7 +199,7 @@ def test_unbacked_goal_names_the_account_and_marks_the_bar(conn: sqlite3.Connect
     # 7,000.00 allocated on 3,000.00: over-allocated by 4,000.00
     assert rows["Sofa"].status_main == "▲ 4,000.00 unbacked ▒"
     assert rows["Sofa"].status_detail == (
-        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+        "mBank Savings has 4,000.00 more set aside than it holds · release or top up"
     )
     assert (rows["Sofa"].bar_fill, rows["Sofa"].bar_warn, rows["Sofa"].bar_rest) == (
         "██",
@@ -209,5 +209,5 @@ def test_unbacked_goal_names_the_account_and_marks_the_bar(conn: sqlite3.Connect
     assert rows["Sofa"].bar_label == "60 percent saved, 4,000.00 unbacked"
     assert rows["Desk"].status_main == "▲ 1,000.00 unbacked ▒"
     assert rows["Desk"].status_detail == (
-        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+        "mBank Savings has 4,000.00 more set aside than it holds · release or top up"
     )

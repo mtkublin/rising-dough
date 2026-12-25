@@ -278,3 +278,65 @@ def test_finish_without_the_starter_names_no_levi(
     resp = client.post("/guide/finish", headers=HX_TODAY)
     assert _lines(resp.text)[0] == "○ theme settings"
     assert "Levi" not in resp.text
+
+
+@covers("POST /guide/finish")
+def test_finish_names_the_account_created_first_not_the_alphabetical_one(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    _seed(client)  # mBank Checking, created first
+    assert client.post(
+        "/accounts", data={"name": "Cash", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    seed_other_user(_migrated)
+    db.execute(
+        "INSERT INTO accounts(user_id, name, currency) VALUES (?, 'Aaa theirs', 'PLN')",
+        (OTHER_USER_ID,),
+    )
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert "✓ mBank Checking accounts" in _lines(resp.text)
+    assert "Cash" not in resp.text
+    assert "Aaa theirs" not in resp.text
+
+
+@covers("GET /guide/card")
+def test_the_account_step_already_done_line_names_the_account_created_first(
+    db: sqlite3.Connection, client: TestClient
+) -> None:
+    for name, created in (
+        ("mBank Checking", "2026-11-01 08:00:00"),
+        ("Cash", "2026-11-02 08:00:00"),
+    ):
+        db.execute(
+            "INSERT INTO accounts(user_id, name, currency, created_at) VALUES (1, ?, 'PLN', ?)",
+            (name, created),
+        )
+    db.commit()
+    _guide_on(db, "account")
+    card = client.get("/guide/card", headers=HX_TODAY).text
+    assert _text(card, ".rd-guide-card__body > p") == (
+        "You already have one: mBank Checking. Add another, or move on."
+    )
+
+
+@covers("POST /guide/finish")
+def test_finish_skips_a_deleted_older_account_and_reads_your_first_account_without_any(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    assert client.post(
+        "/accounts", data={"name": "Cash", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    db.execute("UPDATE accounts SET deleted_at = CURRENT_TIMESTAMP WHERE name = 'mBank Checking'")
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert "✓ Cash accounts" in _lines(resp.text)
+    assert "mBank" not in resp.text
+    db.execute("UPDATE accounts SET deleted_at = CURRENT_TIMESTAMP")
+    db.execute("UPDATE guide_state SET status = 'in_progress', current_step = 'today'")
+    db.commit()
+    again = client.post("/guide/finish", headers=HX_TODAY)
+    assert "○ your first account accounts" in _lines(again.text)
