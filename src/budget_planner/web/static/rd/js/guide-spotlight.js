@@ -1,9 +1,8 @@
 /*
- * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims, the slots the card's numbered
- * lines name stay lit through one aria-hidden svg mask (no inline style: CSP). Hover or focus on a line rings its slot; a click
- * elsewhere clears the dim. The card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control and the
- * page scrolls the least that puts the active hole --guide-clear from the card; it re-places at scroll end only. Phone: a peek;
- * short screens: a rail. Overlay tours scroll the slot into view (scroll-margin in guide.css). Reduced motion: no smooth scroll.
+ * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims and the slots the card's lines name
+ * stay lit through one aria-hidden svg mask (CSP: no inline style). Hover or focus on a line rings its slot; a click elsewhere
+ * clears the dim. The card takes the first corner clear of the holes and scrolls the page the least that puts the active hole
+ * --guide-clear from it. Phone: a peek; short screens: a rail. Reduced motion: no smooth scroll.
  */
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
@@ -18,6 +17,7 @@ let off = false;
 let frame = 0;
 let active = null;
 let settleNext = false;
+let undone = 0;
 let scrolling = false;
 let points = [];
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
@@ -52,8 +52,8 @@ function box(n) {
   };
 }
 
-function mark() {
-  const listed = new Set(lines().map(number));
+function mark(lit) {
+  const listed = new Set(lit);
   for (const el of document.querySelectorAll(SLOTS)) el.toggleAttribute('data-guide-pin-on', listed.has(Number(el.dataset.guidePin)));
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
   for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
@@ -68,9 +68,16 @@ const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ?
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+function lit(rects) {
+  const first = activeN(rects.map((s) => s.n));
+  const rank = (s) => (s.n === hovered ? 0 : s.n === first ? 1 : 2);
+  const shown = [];
+  for (const s of [...rects].sort((a, b) => rank(a) - rank(b))) {
+    if (!shown.some((o) => hits(rectOf(o.rect), rectOf(s.rect)))) shown.push(s);
+  }
+  return rects.filter((s) => shown.includes(s));
+}
 
-// the least page scroll that puts the active hole in the band the card leaves free (above a bottom card, below a top one,
-// anywhere beside it), --guide-clear from the card, the viewport edge and the phone tab bar
 function settle(aside, hole) {
   const card = aside.getBoundingClientRect();
   const gap = clear();
@@ -84,9 +91,10 @@ function settle(aside, hole) {
   else if (hole.bottom > hi) dy = Math.min(hole.bottom - hi, hole.top - lo);
   dy = (dy < 0 ? Math.ceil : Math.floor)(dy);
   if (dy) scrollBy({ top: dy, behavior: behavior() });
+  return dy;
 }
 
-function place(rects) {
+function place(rects, shown) {
   const aside = asideOf();
   if (!aside || !rects.length) return;
   const nums = rects.map((s) => s.n);
@@ -111,56 +119,59 @@ function place(rects) {
       const r = aside.getBoundingClientRect();
       return !list.some((h) => hits(r, h));
     });
-    const all = rects.map((s) => rectOf(s.rect));
+    const all = shown.map((s) => rectOf(s.rect));
     aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
   }
-  if (settleNext) settle(aside, hole);
-  settleNext = false;
+  if (settleNext) {
+    const dy = settle(aside, hole);
+    settleNext = dy !== 0 && dy !== undone;
+    undone = dy;
+  }
 }
 
 function remove() {
-  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on'); // no lines, no badges
+  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on');
   svg?.remove();
   svg = null;
 }
 
 function draw() {
   frame = 0;
-  if (!document.querySelector('[data-guide-card]')) return remove(); // no card on screen: nothing to measure
+  if (!document.querySelector('[data-guide-card]')) return remove();
   const numbered = lines();
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
-  for (const li of numbered) li.tabIndex = 0; // reachable by keyboard; focus rings the slot
+  for (const li of numbered) li.tabIndex = 0;
   const width = document.documentElement.clientWidth;
   const height = document.documentElement.clientHeight;
-  if (svg && !svg.isConnected) svg = null; // its dialog closed
+  if (svg && !svg.isConnected) svg = null;
   if (!svg) {
     svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', focusable: 'false', 'data-testid': 'guide-spotlight' });
   }
   const host = (overlay() && document.querySelector('dialog[open]')) || document.body;
-  if (svg.parentNode !== host) host.append(svg); // an overlay tour draws inside its dialog: the top layer
+  if (svg.parentNode !== host) host.append(svg);
   svg.dataset.state = off ? 'off' : 'on';
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const shown = lit(rects);
   const mask = make('mask', { id: 'guide-spotlight-mask' });
   mask.append(make('rect', { width, height, fill: 'white' }));
-  for (const { rect } of rects) mask.append(make('rect', { ...rect, fill: 'black' }));
+  for (const { rect } of shown) mask.append(make('rect', { ...rect, fill: 'black' }));
   const defs = make('defs', {});
   defs.append(mask);
   const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
-  for (const { n, rect } of rects) {
+  for (const { n, rect } of shown) {
     if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
     parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
-  mark();
-  if (!scrolling) place(rects); // the card re-places at scroll end only (D1)
+  mark(shown.map((s) => s.n));
+  if (!scrolling) place(rects, shown);
 }
 
 const redraw = () => {
   if (!frame) frame = requestAnimationFrame(draw);
 };
 
-// a new step brings the fade back; a swap of the same step keeps a cleared fade
 function sync() {
   const next = document.querySelector('[data-guide-card] [data-guide-step]')?.dataset.guideStep ?? null;
   if (next !== step) {
@@ -192,8 +203,6 @@ document.addEventListener('mouseover', (event) => {
 document.addEventListener('mouseout', (event) => {
   if ((lineOf(event) || slotOf(event)) && !(event.relatedTarget?.closest?.(`${LINES}, ${SLOTS}`))) light(null);
 });
-// a focused or tapped line makes its point active and re-places; an overlay tour's card is in the top layer, so its slot
-// scrolls into the area the card leaves clear (scroll-margin), a frame late so WebKit's own focus scroll comes first (#357)
 function reveal(n) {
   active = n;
   settleNext = true;
@@ -243,7 +252,6 @@ window.addEventListener('resize', () => {
   settleNext = true;
   redraw();
 });
-// the corner holds while the page scrolls; scrollend (or 150 ms of quiet where it is missing) re-places it
 let scrollTimer = 0;
 function scrollEnd() {
   clearTimeout(scrollTimer);
@@ -258,7 +266,6 @@ window.addEventListener('scroll', () => {
   redraw();
 }, { capture: true, passive: true });
 window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
-// card swaps land in #guide-root or an overlay's dialog: watch the body, ignore our own svg
 const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
 new MutationObserver((records) => {
   if (records.some((m) => !own(m))) sync();

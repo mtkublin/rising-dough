@@ -58,7 +58,10 @@ def test_opening_the_forecast_records_step_13_and_shows_the_forecast_slots(
     _on_step(base_url, page, skips=11, path="/plan?tab=budget", step="ripple")
     tab = to_playwright(page, FORECAST_TAB)
     expect(tab).to_have_class(RING)
-    expect(to_playwright(page, hole(3))).to_have_count(1)  # spent, committed, left: 1 to 3
+    # spent, committed, left: 1 to 3; point 3 lights when stepped to (a neighbour may hide)
+    to_playwright(page, role("button", "Next point").inside(ASIDE)).click()
+    to_playwright(page, role("button", "Next point").inside(ASIDE)).click()
+    expect(to_playwright(page, hole(3))).to_have_count(1)
     assert ("ripple", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
 
     tab.click()

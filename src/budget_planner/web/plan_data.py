@@ -138,6 +138,7 @@ def budget_view_for(
         settings.base_currency,
         edit_urls,
         focus_id=facts.budget_category_id if facts else 0,
+        guided=facts is not None and guide_svc.running_step(conn, user_id) == "budget",
     )
 
 
