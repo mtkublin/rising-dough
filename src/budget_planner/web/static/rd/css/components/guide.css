@@ -578,7 +578,7 @@ body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__tit
 
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
-  content: attr(data-guide-pin);
+  content: attr(data-guide-badge);
   position: absolute;
 
   /* fully outside the slot's top-right corner, so it never covers the slot's text or icon (#783) */
@@ -590,8 +590,9 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-6);
+  min-width: var(--space-6);
   height: var(--space-6);
+  padding-inline: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
@@ -640,7 +641,7 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
 
 /* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
 body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on] {
-  padding-inline-end: var(--space-6);
+  padding-inline-end: calc(var(--space-6) + var(--space-1));
   min-block-size: var(--space-6);
 }
 
@@ -655,6 +656,22 @@ body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
     inset-block-start: calc(-1 * var(--space-6));
     inset-inline: 0 auto;
   }
+}
+
+/* D3 flip: guide-spotlight.js sets data-guide-flip when the badge's first slot would sit on text, an icon or the card: the next free corner, outside the slot */
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="tl"]::after {
+  inset-block: calc(-1 * var(--space-6)) auto;
+  inset-inline: calc(-1 * var(--space-6)) auto;
+}
+
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="bl"]::after {
+  inset-block: auto calc(-1 * var(--space-6));
+  inset-inline: calc(-1 * var(--space-6)) auto;
+}
+
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="br"]::after {
+  inset-block: auto calc(-1 * var(--space-6));
+  inset-inline: auto calc(-1 * var(--space-6));
 }
 
 @media (width <= 48rem) {

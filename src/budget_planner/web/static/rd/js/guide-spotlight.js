@@ -52,9 +52,13 @@ function box(n) {
   };
 }
 
-function mark(lit) {
-  const listed = new Set(lit);
-  for (const el of document.querySelectorAll(SLOTS)) el.toggleAttribute('data-guide-pin-on', listed.has(Number(el.dataset.guidePin)));
+function mark(groups) {
+  const names = new Map(groups.map((g) => [g.n, g.ns.join('·')]));
+  for (const el of document.querySelectorAll(SLOTS)) {
+    const label = names.get(Number(el.dataset.guidePin));
+    el.toggleAttribute('data-guide-pin-on', label !== undefined);
+    if (label) el.dataset.guideBadge = label;
+  }
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
   for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
     el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
@@ -68,14 +72,50 @@ const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ?
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+const grow = (r, d) => ({ left: r.left - d, top: r.top - d, right: r.right + d, bottom: r.bottom + d });
+const union = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+// touching holes merge (D3)
 function lit(rects) {
-  const first = activeN(rects.map((s) => s.n));
-  const rank = (s) => (s.n === hovered ? 0 : s.n === first ? 1 : 2);
-  const shown = [];
-  for (const s of [...rects].sort((a, b) => rank(a) - rank(b))) {
-    if (!shown.some((o) => hits(rectOf(o.rect), rectOf(s.rect)))) shown.push(s);
+  const groups = [];
+  for (const s of [...rects].sort((a, b) => a.n - b.n)) {
+    const g = { ns: [s.n], r: rectOf(s.rect) };
+    for (const o of groups.filter((o) => hits(grow(o.r, 1), g.r))) {
+      groups.splice(groups.indexOf(o), 1);
+      g.ns.push(...o.ns);
+      g.r = union(g.r, o.r);
+    }
+    groups.push(g);
   }
-  return rects.filter((s) => shown.includes(s));
+  return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns, rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
+}
+
+// flip: next free corner (D3)
+const FLIPS = ['', 'tl', 'bl', 'br'];
+function covered(el, card) {
+  const cs = getComputedStyle(el, '::after');
+  const cb = (getComputedStyle(el).position === 'static' ? el.offsetParent : el).getBoundingClientRect();
+  const b = { left: cb.left + parseFloat(cs.left), top: cb.top + parseFloat(cs.top) };
+  b.right = b.left + parseFloat(cs.width);
+  b.bottom = b.top + parseFloat(cs.height);
+  if (b.left < 0 || b.right > innerWidth || hits(b, card)) return true;
+  return [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) =>
+    document.elementsFromPoint(x + (x === b.left ? 1 : -1), y + (y === b.top ? 1 : -1)).some((e) => {
+      if (e.contains(el) || el.contains(e) || e.closest('[data-guide-card]')) return false;
+      return e.matches('button, a, input, svg, img') || [...e.childNodes].some((t) => {
+        if (t.nodeType !== 3 || !t.textContent.trim()) return false;
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        return [...range.getClientRects()].some((r) => hits(grow(r, -0.5), b));
+      });
+    }));
+}
+function flip(groups) {
+  const card = asideOf()?.getBoundingClientRect() ?? {};
+  for (const { n } of groups) {
+    for (const el of slotsOf(n)) {
+      el.dataset.guideFlip = FLIPS.find((c) => ((el.dataset.guideFlip = c), !covered(el, card))) ?? '';
+    }
+  }
 }
 
 function settle(aside, hole) {
@@ -159,13 +199,17 @@ function draw() {
   const defs = make('defs', {});
   defs.append(mask);
   const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
-  for (const { n, rect } of shown) {
-    if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
-    parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
+  for (const { n, ns, rect } of shown) {
+    const on = ns.includes(hovered);
+    if (hovered !== null && !on) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
+    parts.push(make('rect', { class: `rd-guide-spotlight__hole${on ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': on ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
-  mark(shown.map((s) => s.n));
-  if (!scrolling) place(rects, shown);
+  mark(shown);
+  if (!scrolling) {
+    place(rects, shown);
+    flip(shown);
+  }
 }
 
 const redraw = () => {

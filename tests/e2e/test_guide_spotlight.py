@@ -203,7 +203,9 @@ _GEOMETRY = """() => {
           Math.max(r.left, s.left), Math.max(r.top, s.top),
           Math.min(r.right, s.right), Math.min(r.bottom, s.bottom),
         ];
-        if (box[0] < g[2] && g[0] < box[2] && box[1] < g[3] && g[1] < box[3]) {
+        // 0.5 px tolerance: a float touch on flat demo data is no overlap (#801)
+        const e = 0.5;
+        if (box[0] < g[2] - e && g[0] + e < box[2] && box[1] < g[3] - e && g[1] + e < box[3]) {
           covered.push([el.dataset.guidePin, node.textContent.trim()]);
         }
       }
@@ -309,3 +311,110 @@ def test_neighbouring_rings_and_badges_never_overlap(
         nxt.first.click()
         page.wait_for_timeout(400)
     assert seen > 0
+
+
+_UNDER = """(texts) => {
+  const out = {};
+  for (const el of document.querySelectorAll('[data-guide-pin-on]')) {
+    const cs = getComputedStyle(el, '::after');
+    if (cs.content === 'none') continue;
+    const own = getComputedStyle(el).position !== 'static';
+    const cb = (own ? el : el.offsetParent).getBoundingClientRect();
+    const l = cb.left + parseFloat(cs.left);
+    const t = cb.top + parseFloat(cs.top);
+    const b = [l, t, l + parseFloat(cs.width), t + parseFloat(cs.height)];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent.trim();
+      if (!texts.some((x) => text.includes(x))) continue;
+      if (node.parentElement.closest('[data-guide-card]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        const e = 0.5;
+        if (b[0] < r.right - e && r.left + e < b[2] && b[1] < r.bottom - e && r.top + e < b[3]) {
+          (out[el.dataset.guidePin] ||= []).push(text);
+        }
+      }
+    }
+  }
+  return out;
+}"""
+
+
+def _start_tour(page: Page, base_url: str, skips: int, path: str) -> None:
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(skips):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}{path}")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end, the badges flip after
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
+    page: Page, live_server: tuple[str, Path], *, width: int, height: int
+) -> None:
+    """#801: holes 3 and 4 are one hole with a `3·4` badge; badge 2 is off the date."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _seed_tours(base_url, db_path, page)
+    assert page.request.post(
+        f"{base_url}/recurring",
+        form={
+            "cadence": "monthly",
+            "start_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Rent")),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "default_amount": "1800.00",
+            "default_description": "Rent rule",
+        },
+    ).ok
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(14):  # seeded data ticks steps by itself: skip until the rules step shows
+        page.goto(f"{base_url}/plan/rules")
+        if to_playwright(page, ASIDE).get_attribute("data-guide-step") == "rules":
+            break
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)
+    geo = page.evaluate(_GEOMETRY)
+    ids = [h["n"] for h in geo["holes"]]
+    assert "4" not in ids and "3" in ids, ids  # 3 and 4 are one hole
+    badge_names = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-pin-on]')]"
+        ".map((e) => e.dataset.guideBadge)"
+    )
+    assert "3·4" in badge_names, (badge_names, geo["holes"])
+    nexts = page.evaluate("() => document.querySelector('[data-guide-pin=\"2\"]').textContent")
+    under = page.evaluate(_UNDER, [nexts.strip()])
+    assert "2" not in under, under
+    # the stepper still visits each point
+    seen = []
+    for _ in range(6):
+        seen.append(
+            page.evaluate("() => document.querySelector('[data-guide-point-count]').textContent")
+        )
+        nxt = page.get_by_role("button", name="Next point")
+        if nxt.count() == 0 or not nxt.first.is_enabled():
+            break
+        nxt.first.click()
+        page.wait_for_timeout(300)
+    assert len(seen) == 4, seen
+
+
+@pytest.mark.parametrize("width", [1440, 1024])
+def test_accounts_badges_stay_off_free_and_net_worth(
+    page: Page, live_server: tuple[str, Path], *, width: int
+) -> None:
+    """#801: badge 2 is off the set-aside 'free' amount and badge 6 off 'net worth'."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": 800})
+    _seed_tours(base_url, db_path, page)
+    _start_tour(page, base_url, 1, "/accounts")
+    under = page.evaluate(_UNDER, ["free", "net worth"])
+    assert under == {}, under
