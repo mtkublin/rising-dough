@@ -18,6 +18,7 @@ from budget_planner.domain.periods import (
 from budget_planner.services import forecast as forecast_svc, income as income_svc
 
 _STEP_PERIODS_HORIZON = 31  # days per pay period; sizes the boundary expansion
+_MAX_FOLLOW_STEPS = 24  # how far a saved entry may sit from the current period
 
 
 def forecast_horizon_months() -> int:
@@ -54,3 +55,32 @@ def stepped(
 def cleared(today: dt.date) -> UpcomingRange:
     """Return the cleared range: today to the 12-month forecast horizon."""
     return all_range(today, forecast_horizon_months())
+
+
+def containing(shown: UpcomingRange, day: dt.date, held: UpcomingRange) -> UpcomingRange:
+    """Return ``shown`` when it holds ``day``, else ``held`` (the period that holds ``day``).
+
+    Pure: the range Upcoming opens on after a planned entry dated ``day`` is saved.
+    """
+    return shown if shown.start <= day < shown.end else held
+
+
+def following(
+    conn: sqlite3.Connection, user_id: int, today: dt.date, shown: UpcomingRange, day: dt.date
+) -> UpcomingRange:
+    """Return the range to open after saving an entry dated ``day`` while ``shown`` is open."""
+    if shown.start <= day < shown.end:
+        return shown
+    return containing(shown, day, holding(conn, user_id, today, day))
+
+
+def steps_from_current(
+    conn: sqlite3.Connection, user_id: int, today: dt.date, target: UpcomingRange
+) -> int | None:
+    """Return the ``step`` count that reaches single-period ``target`` from the current period."""
+    base = current(conn, user_id, today)
+    order: list[int] = [0, *range(1, _MAX_FOLLOW_STEPS + 1), *range(-1, -_MAX_FOLLOW_STEPS - 1, -1)]
+    for n in order:
+        if (stepped(conn, user_id, today, base, n) if n else base).start == target.start:
+            return n
+    return None

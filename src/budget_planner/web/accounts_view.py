@@ -235,7 +235,7 @@ def over_notice(
 ) -> OverNotice:
     amount = format_figure(figures.over_allocated_by_minor, acc.currency)
     return OverNotice(
-        text=f"\u25b2 {acc.name} is over-allocated by {amount} {acc.currency}.",
+        text=f"\u25b2 {acc.name} has {amount} {acc.currency} more set aside than it holds.",
         release_href=_goal_href(figures, goal_ids),
     )
 

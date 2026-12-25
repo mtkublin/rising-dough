@@ -106,11 +106,11 @@ def test_over_allocated_savings_row_and_notice(
 ) -> None:
     _, html = _page(conn)
     savings = accounts.aside_cell(seeded["savings"])
-    assert _html.text_of(html, savings) == "▲ over by 3,000.00 28,000.00 allocated · 3 goals"
+    assert _html.text_of(html, savings) == "▲ over by 3,000.00 28,000.00 set aside · 3 goals"
     assert _html.texts(html, accounts.goals_link) == ["3 goals"]
     assert _html.count(html, accounts.over_notice) == 1  # Revolut is not over
     notice = _html.text_of(html, accounts.over_notice)
-    assert notice.startswith("▲ mBank Savings is over-allocated by 3,000.00 PLN.")
+    assert notice.startswith("▲ mBank Savings has 3,000.00 PLN more set aside than it holds.")
 
 
 def test_release_from_goals_links_to_the_goals_tab_when_several_hold_it(
@@ -127,7 +127,7 @@ def test_release_from_goals_links_to_the_goal_when_one_holds_it(conn: sqlite3.Co
     _, html = _page(conn)
     assert _html.resolve_one(html, accounts.release_from_goals)["href"] == f"/goals/{goal.id}"
     assert _html.text_of(html, accounts.aside_cell(acc)) == (
-        "▲ over by 500.00 1,500.00 allocated · Trip"
+        "▲ over by 500.00 1,500.00 set aside · Trip"
     )
 
 
@@ -136,7 +136,7 @@ def test_revolut_allocated_free_and_goal_name(
 ) -> None:
     _, html = _page(conn)
     cell = accounts.aside_cell(seeded["revolut"])
-    assert _html.text_of(html, cell) == "1,000.00 allocated · 1,400.00 free Vacation"
+    assert _html.text_of(html, cell) == "1,000.00 set aside · 1,400.00 free Vacation"
 
 
 def test_unallocated_asset_dash_and_liability_blank(
@@ -166,7 +166,7 @@ def test_free_when_not_over(conn: sqlite3.Connection) -> None:
         _hold(conn, _goal(conn, name), acc, amount)
     ctx, html = _page(conn)
     assert _html.text_of(html, accounts.aside_cell(acc)) == (
-        "20,700.00 allocated · 9,300.00 free 3 goals"
+        "20,700.00 set aside · 9,300.00 free 3 goals"
     )
     assert not _html.exists(html, accounts.over_notice)
     assert cast(AccountsHero, ctx["hero"]).set_aside_text == "set aside for goals 20,700.00"
@@ -216,5 +216,5 @@ def test_negative_asset_without_allocation_is_not_over_allocated(conn: sqlite3.C
     _hold(conn, _goal(conn, "Trip"), held, 40_000)
     _, html = _page(conn)
     assert _html.text_of(html, accounts.aside_cell(overdrawn)) == "—"
-    assert _html.text_of(html, accounts.aside_cell(held)) == "400.00 allocated · 600.00 free Trip"
+    assert _html.text_of(html, accounts.aside_cell(held)) == "400.00 set aside · 600.00 free Trip"
     assert not _html.exists(html, accounts.over_notice)

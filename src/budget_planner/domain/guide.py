@@ -141,6 +141,9 @@ class GuideState:
     chapter_end: bool = False  # transient, not persisted: a chapter run just ended
 
 
+AnchorChoice = Literal["set", "calendar"]
+
+
 @dataclass(frozen=True)
 class GuideFacts:
     """Counts and flags over one user's data (ADR-0192 decision 2), built by `guide_facts`."""
@@ -161,6 +164,22 @@ class GuideFacts:
     goal_name: str = ""  # first live goal; empty without one
     allocated_minor: int = 0  # money set aside for goals, net of releases
     allocated_account: str = ""  # the account holding the most of it; empty without any
+    # v2 facts (#771): additive, the 3.9.0 rules above keep working until the catalogue switch
+    own_income_categories: int = 0  # live, non-system income categories
+    own_expense_categories: int = 0  # live, non-system expense categories
+    transit_entries: int = 0  # entries in the Transit system category (transfers)
+    recurring_expense_rules: int = 0  # active expense recurring rules (bills)
+    anchor_choice: AnchorChoice | None = None  # "set" (anchor), "calendar" (chosen), else None
+    budget_overrides: int = 0  # live recurring and one-off budget overrides
+    goal_allocations: int = 0  # (goal, account) pairs with money net set aside
+    # newest live row per kind, the ids the tour points ring; 0 without one
+    focus_account_id: int = 0
+    focus_entry_id: int = 0  # newest actual entry, transfers and reconciliations excluded
+    focus_transfer_id: int = 0
+    focus_planned_id: int = 0
+    focus_pay_rule_id: int = 0  # first active income rule
+    focus_bill_rule_id: int = 0  # first active expense rule
+    focus_budget_category_id: int = 0  # category of the newest saved default budget
 
 
 @dataclass(frozen=True)

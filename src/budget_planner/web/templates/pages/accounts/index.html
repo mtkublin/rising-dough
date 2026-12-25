@@ -45,7 +45,7 @@
     <div class="rd-accounts__head{% if over_notices %} rd-gpanel-top{% endif %}">
       {% for notice in over_notices %}
         <div class="rd-gnotice" role="status">
-          <span><strong>{{ notice.text }}</strong> <span class="rd-muted">Goals hold more than the account has.</span></span>
+          <span><strong>{{ notice.text }}</strong> <span class="rd-muted">Release some from a goal or top up the account.</span></span>
           <a class="rd-btn rd-btn--ink" href="{{ notice.release_href }}">release from goals</a>
         </div>
       {% endfor %}
