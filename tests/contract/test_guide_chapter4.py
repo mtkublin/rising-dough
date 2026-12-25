@@ -1,4 +1,4 @@
-"""Guide steps 7 to 9, payment, planned and repeating payment (#347, ADR-0192)."""
+"""Guide steps 4, 8, 9 and 10: payment, bill, planned and the rules tour (#347, #775)."""
 
 from __future__ import annotations
 
@@ -17,17 +17,9 @@ HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
 RAQUO = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
-ENTRY_CANCELLED = (
-    "No payment yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
-)
-PLANNED_CANCELLED = (
-    "No planned payment yet. The dialog's closed, nothing was saved. "
-    "Press [ new entry ] when you're ready."
-)
-RULE_CANCELLED = (
-    "No repeating payment yet. The dialog's closed, nothing was saved. "
-    "Press + new rule when you're ready."
-)
+ENTRY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+PLANNED_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+BILL_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -173,18 +165,23 @@ def test_a_refused_save_keeps_steps_7_and_8_open(
 
 
 @covers("POST /recurring", "GET /guide/card")
-def test_an_expense_rule_ticks_step_9_and_an_income_rule_does_not(
+def test_an_expense_rule_ticks_the_bill_step_and_an_income_rule_does_not(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
-    _guide_on(db, "recurring")
+    _guide_on(db, "bill")
     assert client.post("/recurring", data=_rule(db, "Salary", "8500.00")).status_code == 200
-    assert _steps(db, 1, "recurring") == []
+    assert _steps(db, 1, "bill") == []
     assert client.post("/recurring", data=_rule(db, "Rent", "nope")).status_code == 422
-    assert _steps(db, 1, "recurring") == []
+    assert _steps(db, 1, "bill") == []
 
     assert client.post("/recurring", data=_rule(db, "Rent", "2400.00")).status_code == 200
-    assert _steps(db, 1, "recurring") == [("recurring", "done", True)]
+    assert _steps(db, 1, "bill") == [("bill", "done", True)]
+    card = client.get("/guide/card", headers=HX_UPCOMING).text
+    assert _text(card, "#guide-card .rd-guide-card__body p") == (
+        "Your bill repeats. It shows in Upcoming each time it comes due."
+    )
+    _guide_on(db, "rules")  # step 10 tours the rules the user just made
     card = client.get("/guide/card", headers=HX_RULES).text
     assert _lines(card) == [
         "1 Per month. What your rules move in a month; quarterly and yearly ones are spread "
@@ -205,11 +202,11 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
     db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
     db.commit()
     client.post("/transactions", data=_entry(db))
-    assert _steps(db, 2, "entry", "planned", "recurring") == []
+    assert _steps(db, 2, "entry", "planned", "bill") == []
     assert _steps(db, 1, "entry") == [("entry", "done", True)]
 
 
-@covers("GET /ledger", "GET /plan/rules")
+@covers("GET /ledger")
 @pytest.mark.parametrize(
     ("step", "path", "ring", "dialog", "cancelled"),
     [
@@ -217,7 +214,7 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
             "entry",
             "/ledger",
             "new-entry",
-            "Minus means money out. The date defaults to today.",
+            "Type the amount as a plain number. An expense category means money out,",
             ENTRY_CANCELLED,
         ),
         (
@@ -228,11 +225,11 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
             PLANNED_CANCELLED,
         ),
         (
-            "recurring",
-            "/plan/rules",
-            "new-rule",
-            "Repeats opens already picked. Like your salary, but money going out:",
-            RULE_CANCELLED,
+            "bill",
+            "/ledger?view=upcoming",
+            "new-entry",
+            "Pick an expense category. Fixed value is the same amount each time;",
+            BILL_CANCELLED,
         ),
     ],
 )

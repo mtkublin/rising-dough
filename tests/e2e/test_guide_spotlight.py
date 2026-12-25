@@ -50,7 +50,7 @@ _FIXTURE = """() => {
 
 def _tour_step(base_url: str, page: Page) -> None:
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
-    for _ in range(2):  # make_it_yours, account: on to accounts_tour
+    for _ in range(1):  # account: on to accounts_tour (v2 step 2)
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")

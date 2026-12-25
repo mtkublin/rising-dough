@@ -1,4 +1,4 @@
-"""Guide chapter 2 on /accounts (#344, ADR-0192): step 2, tour slots, copy."""
+"""Guide chapter 1 on /accounts (#344, #775, ADR-0192): steps 1 and 2, tour slots, copy."""
 
 from __future__ import annotations
 
@@ -109,8 +109,7 @@ def test_the_account_step_card_rings_the_button_and_has_its_own_lines(
         "Name it the way your bank does, so it's easy to match when you reconcile."
     )
     assert _text(page, "[data-guide-cancelled]") == (
-        "No account yet. The dialog's closed, nothing was saved. "
-        "Press + new account when you're ready."
+        "Closed without saving. Press + new account when you're ready."
     )
 
 

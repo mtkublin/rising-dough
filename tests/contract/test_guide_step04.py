@@ -1,4 +1,7 @@
-"""Guide step 4 on /settings?tab=categories (#345, ADR-0192): ring, tick, tour slots, copy."""
+"""Guide step 3 on /settings?tab=categories (#345, #775, ADR-0192): ring, tick, tour slots, copy.
+
+Version 2 ticks the step once the user has one own income and one own expense category.
+"""
 
 from __future__ import annotations
 
@@ -14,10 +17,8 @@ pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, 
 HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/settings?tab=categories"}
 PAGE = "/settings?tab=categories"
 GROCERIES = {"name": "Groceries", "direction": "expense"}
-CANCELLED = (
-    "No category yet. The dialog's closed, nothing was saved. "
-    "Press + new category when you're ready."
-)
+SALARY = {"name": "Salary", "direction": "income"}
+CANCELLED = "Closed without saving. Press + new category when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -50,7 +51,7 @@ def _text(html: str, selector: str) -> str:
 
 
 @covers("POST /categories", "GET /guide/card")
-def test_saving_the_first_own_category_ticks_step_4_with_the_fed_line(
+def test_one_income_and_one_expense_category_tick_step_3_with_the_fed_line(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _guide_on(db, "categories")
@@ -58,6 +59,8 @@ def test_saving_the_first_own_category_ticks_step_4_with_the_fed_line(
 
     saved = client.post("/categories", data=GROCERIES, headers=HX)
     assert saved.status_code == 200
+    assert _steps(db, 1) == []  # an expense alone is not enough in version 2
+    client.post("/categories", data=SALARY, headers=HX)
     assert _steps(db, 1) == [("categories", "done", True)]
 
     card = client.get("/guide/card", headers=HX).text
@@ -82,6 +85,7 @@ def test_a_second_users_category_ticks_nothing_for_the_first(
     db.commit()
     before = _steps(db, 2)
     client.post("/categories", data=GROCERIES, headers=HX)
+    client.post("/categories", data=SALARY, headers=HX)
     assert _steps(db, 2) == before == []
     assert _steps(db, 1) == [("categories", "done", True)]
 
@@ -108,7 +112,7 @@ def test_the_done_tour_has_slots_for_expense_income_system_and_the_anchor(
 ) -> None:
     _guide_on(db, "categories")
     client.post("/categories", data=GROCERIES, headers=HX)
-    client.post("/categories", data={"name": "Salary", "direction": "income"}, headers=HX)
+    client.post("/categories", data=SALARY, headers=HX)
     page = client.get(PAGE).text
     slots = {
         el["data-guide-pin"]: el.get_text(" ", strip=True).split(" ")[0]

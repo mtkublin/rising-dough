@@ -1,4 +1,4 @@
-"""Guide steps 5 and 6, salary then budget (#346, ADR-0192): rings, ticks, done cards, slots."""
+"""Guide steps 6, 7 and 11: pay, anchor, budget (#346, #775, ADR-0192): rings, ticks, slots."""
 
 from __future__ import annotations
 
@@ -17,18 +17,15 @@ HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=up
 HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=budget"}
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
+PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+# interim (#775): the anchor offer stays on the pay done card until #778's step 7 card
 OFFER = (
     "Salary repeats on the 7th, so it's in Upcoming now. Your periods still run by calendar "
-    "month. Start them on payday instead? Then the first is 7 nov → 7 dec, 16 days left."
+    "month. Start them on payday instead? Then the first is 7 nov \u2192 7 dec, 16 days left."
 )
 # no payday has landed yet, so the real period opens on the calendar month start (domain/periods)
 SET = "Your periods now start on the 7th. The first is November: 1 nov \u2192 7 dec, 16 days left."
-SALARY_CANCELLED = (
-    "No salary yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
-)
-BUDGET_CANCELLED = (
-    "No budget yet. The dialog's closed, nothing was saved. Press set budget when you're ready."
-)
+BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -87,15 +84,15 @@ def _salary_rule(db: sqlite3.Connection, **over: str) -> dict[str, str | int]:
 
 
 @covers("POST /recurring", "GET /guide/card", "POST /guide/anchor")
-def test_a_salary_rule_ticks_step_5_and_the_anchor_offer_then_names_the_real_window(
+def test_a_pay_rule_ticks_step_6_and_the_anchor_offer_then_names_the_real_window(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
-    _guide_on(db, "salary")
-    assert _steps(db, 1, "salary") == []
+    _guide_on(db, "pay")
+    assert _steps(db, 1, "pay") == []
 
     assert client.post("/recurring", data=_salary_rule(db)).status_code == 200
-    assert _steps(db, 1, "salary") == [("salary", "done", True)]
+    assert _steps(db, 1, "pay", "anchor") == [("pay", "done", True)]  # the anchor is step 7
 
     card = client.get("/guide/card", headers=HX).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == OFFER
@@ -110,6 +107,7 @@ def test_a_salary_rule_ticks_step_5_and_the_anchor_offer_then_names_the_real_win
         "skip",
         "next",
     ]
+    assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
     hidden = soup.select_one(".rd-guide-card__offer input[name=category_id]")
     assert hidden is not None
     assert hidden["value"] == str(_id(db, "Salary"))
@@ -117,43 +115,66 @@ def test_a_salary_rule_ticks_step_5_and_the_anchor_offer_then_names_the_real_win
     posted = client.post("/guide/anchor", data={"category_id": hidden["value"]}, headers=HX)
     assert posted.status_code == 200
     assert _text(posted.text, "#guide-card .rd-guide-card__body p") == SET
-    after = _soup(posted.text)
-    assert after.select(".rd-guide-card__offer") == []
-    assert [b.get_text(strip=True) for b in after.select(".rd-guide-card__nav button")] == [
-        "back",
-        "skip",
-        "next",
-    ]
+    assert _soup(posted.text).select(".rd-guide-card__offer") == []
+
+
+@covers("POST /guide/anchor-skip")
+def test_keeping_calendar_months_records_the_anchor_step_and_moves_to_the_bill(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "anchor")
+    moved = client.post("/guide/anchor-skip", headers=HX)
+    assert moved.status_code == 200
+    assert _steps(db, 1, "anchor") == [("anchor", "done", True)]
+    state = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
+    assert state[0] == "bill"
+    assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
+
+
+@covers("POST /guide/anchor", "POST /guide/start")
+def test_an_anchor_already_set_ticks_step_7_from_data(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    _guide_on(db, "pay")
+    client.post("/recurring", data=_salary_rule(db))
+    salary = str(_id(db, "Salary"))
+    assert client.post("/guide/anchor", data={"category_id": salary}, headers=HX).is_success
+    client.post("/guide/start", data={"scope": "4"}, headers=HX)
+    assert _steps(db, 1, "pay", "anchor") == [("anchor", "done", True), ("pay", "done", True)]
+    state = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
+    assert state[0] == "bill"
 
 
 @covers("POST /recurring")
 def test_a_refused_rule_keeps_the_step_open(client: TestClient, db: sqlite3.Connection) -> None:
     _seed(client)
-    _guide_on(db, "salary")
+    _guide_on(db, "pay")
     refused = client.post("/recurring", data=_salary_rule(db, default_amount="nope"))
     assert refused.status_code == 422
-    assert _steps(db, 1, "salary") == []
+    assert _steps(db, 1, "pay") == []
 
 
 @covers("POST /recurring")
-def test_a_second_users_salary_ticks_nothing_for_the_first(
+def test_a_second_users_pay_ticks_nothing_for_the_first(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
-    _guide_on(db, "salary")
+    _guide_on(db, "pay")
     db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
     db.commit()
-    assert _steps(db, 2, "salary") == []
+    assert _steps(db, 2, "pay") == []
     client.post("/recurring", data=_salary_rule(db))
-    assert _steps(db, 2, "salary") == []
-    assert _steps(db, 1, "salary") == [("salary", "done", True)]
+    assert _steps(db, 2, "pay") == []
+    assert _steps(db, 1, "pay") == [("pay", "done", True)]
 
 
 @covers("GET /ledger")
 def test_the_do_card_rings_new_entry_everywhere_and_has_its_dialog_and_cancelled_lines(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    _guide_on(db, "salary")
+    _guide_on(db, "pay")
     page = client.get(UPCOMING).text
     soup = _soup(page)
     card = soup.select_one("#guide-card")
@@ -161,13 +182,13 @@ def test_the_do_card_rings_new_entry_everywhere_and_has_its_dialog_and_cancelled
     assert card["data-guide-ring"] == "new-entry"
     targets = soup.select('[data-guide-target="new-entry"]')
     assert [t.get_text(strip=True) for t in targets] == ["[ new entry ]", "+"]
+    assert card["data-guide-dialog-ring"] == "kind-repeats"
     assert _text(page, "[data-guide-dialog-line]").startswith(
-        "This is [ new entry ], the way anything gets in. It has three kinds: happened, planned "
-        "and repeats. You'll use all three. Add your salary as a repeating income."
+        "Pick an income category, the amount, the start date and the cadence"
     )
-    assert _text(page, "[data-guide-cancelled]") == SALARY_CANCELLED
+    assert _text(page, "[data-guide-cancelled]") == PAY_CANCELLED
     body = _text(page, "#guide-card .rd-guide-card__body p")
-    assert body.startswith("Everything that moves money goes in through [ new entry ]. Press it")
+    assert body.startswith("Now the money that comes in regularly. Press [ new entry ]")
     assert "top right" not in body
 
 

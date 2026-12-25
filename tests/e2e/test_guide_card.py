@@ -23,8 +23,8 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 PAUSE = role("button", "pause").inside(CARD)
-CANCELLED = "nothing was saved"
-FIRST_STEP = "make_it_yours"
+CANCELLED = "Closed without saving."  # the step's own line (v2, #775)
+FIRST_STEP = "account"  # v2 step 1
 PHONE_MAX = 768
 
 
@@ -81,7 +81,7 @@ def test_pause_hides_the_card_and_stores_the_pause(
 def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, _ = live_server
     _start(base_url, page)
-    for _ in range(4):  # make_it_yours, account, accounts_tour, categories: on to the salary step
+    for _ in range(5):  # account, accounts_tour, categories, entry, transfer: on to the pay step
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/ledger?view=upcoming")
     ring = "document.querySelector('[data-guide-card]').dataset.guideRing"
@@ -136,7 +136,7 @@ def test_card_never_covers_the_last_row_at_full_scroll(
             },
         ).ok
     _start(base_url, page)
-    for _ in range(3):  # make_it_yours, account, accounts_tour: on to the tall categories step
+    for _ in range(1):  # the seeded account ticks step 1: accounts_tour, on to categories
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{base_url}/ledger")
@@ -190,11 +190,11 @@ def test_the_step_card_stays_usable_while_its_dialog_is_open(
         f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
     ).ok
     _start(base_url, page)
-    for _ in range(4):  # on to the salary step: its dialog rings `repeats`
+    for _ in range(5):  # on to the pay step: its dialog rings `repeats`
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{base_url}/ledger?view=upcoming")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     page.wait_for_load_state("networkidle")
     if width < PHONE_MAX:  # the phone has the tab bar's + in place of the header link
         to_playwright(page, rd_shell.tabbar_new_entry).click()

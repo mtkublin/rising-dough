@@ -1,4 +1,4 @@
-"""A stored guide step key the catalogue lacks resumes at a surviving step (#764, ADR-0192)."""
+"""A stored step key the catalogue lacks resumes at a surviving step (#764, #775, ADR-0192)."""
 
 from __future__ import annotations
 
@@ -42,4 +42,6 @@ def test_pages_render_with_an_unknown_stored_step(
     if status == "in_progress":
         assert _html.count(resp.text, CARD) == 1
     stored = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
-    assert stored["current_step"] == "gone"  # the row is not rewritten by a read
+    # v2 (#775): the first read migrates a key the catalogue lacks onto the first open step,
+    # once, in one transaction (the stored-key migration); before #775 the row stayed as stored
+    assert stored["current_step"] == "account"

@@ -1,12 +1,13 @@
 """E2E: where the guide card sits against the page it explains (#752, ADR-0192, docs/design/guide).
 
-Box positions only: at scroll 0 the card does not cover the Starter controls beside the theme
-switch; from 1200 px a centred dialog is not under the card; the overlay tour card is clear of the
-dialog and its primary button.
+Box positions only: at scroll 0 the card does not cover the ringed control of step 3; from
+1200 px a centred dialog is not under the card; the overlay tour card is clear of the dialog and
+its primary button.
 """
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TypedDict
 
@@ -15,12 +16,13 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close, card_link
+from tests.ui_map.guide import card_close, card_link, pin
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
-from tests.ui_map.settings import theme_option
+from tests.ui_map.settings import new_category
 
 pytestmark = pytest.mark.e2e
 
+TARGET = re.compile(r"\brd-guide-target\b")
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 BOX = "(el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }"
@@ -52,23 +54,22 @@ def _start(base_url: str, page: Page, *, skips: int = 0) -> None:
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768)])
-def test_the_card_leaves_the_starter_controls_clear_at_rest(
+def test_the_card_leaves_the_ringed_control_clear_at_rest(
     page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
+    # v2 (#775): no step rings the theme switch any more (it moved into the welcome), so the
+    # rest-position check runs on step 3's ringed [ new category ] on Settings > categories
     base_url, _ = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _start(base_url, page)
-    page.goto(f"{base_url}/settings?tab=prefs")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "make_it_yours")
+    _start(base_url, page, skips=2)  # account, accounts_tour: on to categories
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     card = _box(page, ".rd-guide-card")
-    controls = _boxes(page, "[data-guide-keep-clear] :is(button, input, a)")
-    assert controls
-    for box in controls:
-        assert not _overlap(box, card), f"control {box} is under the card {card}"
-    theme = _box(page, "[data-guide-target=theme]")
-    assert theme[1] >= 0, f"the ringed theme switch scrolled out of view: {theme}"
+    ringed = _box(page, "[data-guide-target=new-category]")
+    assert not _overlap(ringed, card), f"the ringed control {ringed} is under the card {card}"
+    assert ringed[1] >= 0, f"the ringed control scrolled out of view: {ringed}"
 
 
 @pytest.mark.parametrize(("width", "height"), [(1024, 768), (375, 800)])
@@ -77,15 +78,14 @@ def test_the_ringed_control_stops_below_the_ring_margin(
 ) -> None:
     base_url, _ = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _start(base_url, page)
-    page.goto(f"{base_url}/settings?tab=prefs")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "make_it_yours")
+    _start(base_url, page, skips=2)  # account, accounts_tour: on to categories
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     ring_margin = 2 + 4  # the 2 px ring drawn 4 px outside the control
-    option = to_playwright(page, theme_option("light")).bounding_box()
-    assert option is not None
-    assert option["y"] >= ring_margin, f"the ring is cut at the top edge: {option}"
+    ringed = _box(page, "[data-guide-target=new-category]")
+    assert ringed[1] >= ring_margin, f"the ring is cut at the top edge: {ringed}"
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
@@ -242,12 +242,12 @@ def _area(a: Box, b: Box) -> float:
 
 
 def _accounts_tour(base_url: str, page: Page) -> None:
-    _start(base_url, page, skips=2)
+    _start(base_url, page, skips=1)  # account: on to accounts_tour (v2 step 2)
     for form in ACCOUNTS:  # the tour's slots are on the first account row
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
-    page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
+    to_playwright(page, pin(1)).wait_for(state="attached")
 
 
 def _settled_boxes(page: Page) -> Boxes:
@@ -414,7 +414,7 @@ def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
         }
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.reload()
-    page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
+    to_playwright(page, pin(1)).wait_for(state="attached")
     start = _settled_boxes(page)
     corner = to_playwright(page, ASIDE).get_attribute("data-guide-at")
     seen: list[str] = page.evaluate(_SCROLL_SAMPLES)
