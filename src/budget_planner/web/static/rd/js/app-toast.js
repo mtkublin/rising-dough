@@ -134,6 +134,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', replayCarried);
   else replayCarried();
 
+  /* The server-rendered undo form (fragments/toast/undo.html) swaps nothing, so the toast that offered
+     the undo is removed here once the restore succeeded; the confirmation toast arrives by HX-Trigger.
+     A failed restore keeps it (the error flash/toast explains). */
+  document.addEventListener('htmx:afterRequest', (event) => {
+    const detail = event.detail || {};
+    const elt = detail.elt;
+    if (!detail.successful || !(elt instanceof Element)) return;
+    const form = elt.closest('.rd-toast form[hx-post]');
+    if (form) form.closest('.rd-toast').remove();
+  });
+
   /* HX-Trigger "dialog-close" (web/htmx.py Event.DIALOG_CLOSE): a 204 response leaves the confirm dialog
      open, so the server asks the page to close the dialog in #modal-root. */
   document.addEventListener('dialog-close', () => {

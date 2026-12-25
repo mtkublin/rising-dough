@@ -115,3 +115,8 @@ SUGGESTIONS:
     planned entry?" and the toast says "deleted". This copy mismatch was already there.
   - After the reload the browser restores the scroll position: good.
 VERDICT: RETURN
+
+## Round 3 (RETURN fix)
+
+- `app-toast.js`: on a successful `htmx:afterRequest` of the undo form, the toast that offered the undo is removed, so the "deleted [undo]" toast no longer stays beside "restored" (a failed restore keeps it).
+- e2e tightened: exactly one toast in #toast-root (the "restored" one) and the old undo button gone. Not run locally (budget spent); CI is the first run.

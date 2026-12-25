@@ -43,9 +43,12 @@ def test_undo_of_a_removed_set_aside_shows_restored_and_lists_the_row(world: Wor
 
 def _undo_and_expect_one_toast(world: World, text: str) -> None:
     world.page.once("dialog", lambda d: d.accept())
-    world.find(role("button", "undo").inside(rd_shell.toast_root)).click()
-    restored = role("status", re.compile(text)).inside(rd_shell.toast_root)
-    expect(world.find(restored)).to_have_count(1)
+    undo = world.find(role("button", "undo").inside(rd_shell.toast_root))
+    undo.click()
+    all_toasts = role("status").inside(rd_shell.toast_root)
+    expect(world.find(all_toasts)).to_have_count(1)
+    expect(world.find(all_toasts)).to_contain_text(re.compile(text))
+    expect(undo).to_have_count(0)
 
 
 def test_undo_of_a_deleted_transaction_shows_one_restored_toast(world: World) -> None:
