@@ -20,6 +20,7 @@
     <td class="rd-budget__status rd-budget__status--none rd-num">
       <button type="button"
               class="rd-btn"
+              {% if focus_id is defined and focus_id == line.line.category_id %}data-guide-target="budget:{{ focus_id }}"{% endif %}
               hx-get="/budget/rules/{{ line.line.category_id }}/overrides/new?year={{ year }}&amp;month={{ month }}&amp;tier=default"
               hx-target="#modal-root">set budget</button>
     </td>
