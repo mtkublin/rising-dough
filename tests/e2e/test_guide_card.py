@@ -15,7 +15,7 @@ from playwright.sync_api import Page, expect
 
 from budget_planner.web.guide_copy import STEP_COPY
 from tests.e2e import db_probe, server_clock
-from tests.e2e.ui_actions import open_new_entry
+from tests.e2e.ui_actions import fill_stable, open_new_entry, quiesce, save_entry
 from tests.ui_map import entries, rd_shell
 from tests.ui_map.locator import by_id, role, to_playwright
 
@@ -294,3 +294,66 @@ def test_the_adopted_card_never_covers_the_dialogs_controls_below_1200(
     page.keyboard.press("Escape")
     page.wait_for_function("document.body.dataset.guideDialog === undefined")
     expect(to_playwright(page, ASIDE)).to_be_visible()
+
+
+def test_the_phone_peek_clears_save_on_the_planned_step_with_the_recent_chips(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#780 audit F1/F2: with the chip row Save scrolls clear of the peek, and a save works."""
+    base_url, db_path = live_server
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"},
+    ).ok
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
+    ).ok
+    account = db_probe.scalar(db_path, "SELECT id FROM accounts WHERE name = 'Checking'")
+    category = db_probe.scalar(db_path, "SELECT id FROM categories WHERE name = 'Salary'")
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(category),
+            "account_id": str(account),
+            "amount": "10.00",
+            "description": "seed",
+        },
+    ).ok  # a used category: the dialog offers it as a recent chip
+    _start(base_url, page)
+    for _ in range(4):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.set_viewport_size({"width": 375, "height": 800})
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
+    page.wait_for_load_state("networkidle")
+    to_playwright(page, rd_shell.tabbar_new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    page.wait_for_function("document.body.dataset.guideDialog === 'open'")
+    page.evaluate(SETTLED)
+    chip = to_playwright(page, entries.category_radio("Salary"))
+    expect(chip).to_have_count(1)  # the recent chip row is showing
+    save = to_playwright(page, entries.save)
+    # focus and scroll-into-view stop at the sheet's scroll padding, not at the viewport edge
+    save.evaluate("el => el.scrollIntoView({ block: 'end', behavior: 'instant' })")
+    assert save.evaluate(HITS) is True
+    peek = to_playwright(page, ASIDE).bounding_box()
+    box = save.bounding_box()
+    assert peek is not None
+    assert box is not None
+    assert box["y"] + box["height"] <= peek["y"]  # Save ends above the peek's top
+    # F2: a save at 375 returns the card to the page
+    to_playwright(page, entries.category_group).get_by_text("Salary", exact=True).first.click()
+    quiesce(page)
+    fill_stable(to_playwright(page, entries.hero_amount), "12.00")
+    tab = (
+        "planned"
+        if to_playwright(page, entries.tab_planned).get_attribute("aria-current")
+        else "happened"
+    )
+    save_entry(page, tab)
+    page.wait_for_function("document.body.dataset.guideDialog === undefined")
+    expect(to_playwright(page, entries.dialog)).to_have_count(0)
+    assert page.evaluate(
+        "document.getElementById('guide-root').contains(document.querySelector('[data-guide-card]'))"
+    )
