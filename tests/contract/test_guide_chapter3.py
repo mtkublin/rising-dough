@@ -258,7 +258,8 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
         "1 The period. It takes the name of the month that holds most of its days.",
         "2 The bar. \u2588 is spent, \u2591 is the rest of the budget. Committed shows in the hero "
         "above and lowers what's left.",
-        "3 The \u22ee menu. Edit budget changes the amount or its scope; that's next.",
+        "3 The \u22ee menu. Edit budget changes the amount or its scope: every month, every month "
+        "of that name, or this month only.",
     ]
 
 

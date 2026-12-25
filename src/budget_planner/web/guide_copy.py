@@ -228,17 +228,9 @@ _BUDGET_DONE_PINS: Final = (
         3,
         "override",
         "The \u22ee menu.",
-        "Edit budget changes the amount or its scope; that's next.",
+        "Edit budget changes the amount or its scope: every month, every month of that name, or "
+        "this month only.",
     ),
-)
-
-_BUDGET_SCOPES_PIN: Final = PinCopy(  # the page tour only: it shares the menu's slot
-    4,
-    "scopes",
-    "Scopes.",
-    "Edit budget can cover every month, every month of that name, or this month only. The "
-    "narrower one wins.",
-    slot=3,
 )
 
 _LEDGER_PINS: Final = (
@@ -515,8 +507,7 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
         PLAN_TOUR_DEFAULT: PageTourCopy(
             "budget",
             "How this period is going",
-            (*_BUDGET_DONE_PINS, _BUDGET_SCOPES_PIN),
-            "Your budget for this period.",
+            body="Your budget for this period.",
         ),
         "/plan?tab=forecast": PageTourCopy(
             "ripple",
