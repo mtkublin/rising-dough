@@ -165,3 +165,21 @@
     font-size: inherit;
   }
 }
+
+/*
+ * Desktop-narrow band (64 to 75rem, #795): the panel is 928px at 1024 while the set-aside table
+ * sums to 1124px, which clipped the set-aside, reconcile and menu columns until scrolled. The
+ * tablet-band tracks (ledger.css) fit both tables here; 75rem and up keep the desktop tracks.
+ */
+@media (64rem <= width < 75rem) {
+  .rd-table-scroll .rd-ledger--accounts {
+    --track-min-md: 110px;
+    --track-min-sm: 104px;
+    --track-trend: 72px;
+    --track-checked: 76px;
+    --track-txns: 52px;
+    --track-reconcile: 96px;
+
+    min-width: 0;
+  }
+}
