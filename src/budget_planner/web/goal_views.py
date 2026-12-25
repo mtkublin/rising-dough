@@ -53,7 +53,7 @@ class GoalRow:
     menu_title: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
-    tour_first: bool = False  # the first live goal: slots 2 and 3 of the page tour (#351)
+    tour_first: bool = False  # the first live goal: slots 2, 3 (page tour, #351) and 6 (#778)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

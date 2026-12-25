@@ -16,7 +16,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close, card_link, pin
+from tests.ui_map.guide import NEXT_NAME, card_close, card_link, pin
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 from tests.ui_map.settings import new_category
 
@@ -271,6 +271,17 @@ def _drawn(page: Page) -> list[int]:
     return drawn
 
 
+def _listed(page: Page) -> list[int]:
+    """The numbers the card lists that have a slot on screen; the stepper visits each (D3)."""
+    listed: list[int] = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-card] .rd-guide-pins li')]"
+        ".map((li) => Number(li.querySelector('.rd-guide-pin')?.textContent))"
+        '.filter((n) => n && [...document.querySelectorAll(`[data-guide-pin="${n}"]`)]'
+        ".some((e) => e.getBoundingClientRect().width > 0))"
+    )
+    return listed
+
+
 def _assert_clear(boxes: Boxes) -> None:
     assert _area(boxes["card"], boxes["hole"]) == 0, f"card covers the active hole: {boxes}"
     hole, view = boxes["hole"], boxes["view"]
@@ -293,9 +304,11 @@ def test_the_card_is_clear_of_every_active_point(
     if width < 768:
         return  # the collapsed peek shows the active point only
     lines = to_playwright(page, role("listitem").inside(ASIDE))
-    drawn = _drawn(page)
-    assert len(drawn) >= 4, drawn  # the tour's points with something on the page
-    for n in drawn[1:]:  # pressing a line makes it active and re-places the card
+    listed = _listed(page)
+    assert len(listed) >= 4, (
+        listed
+    )  # the tour's points with something on the page; the holes drawn at rest can be fewer
+    for n in listed[1:]:  # pressing a line makes it active and re-places the card
         lines.nth(n - 1).click()
         boxes = _settled_boxes(page)
         assert boxes["n"] == n
@@ -332,7 +345,9 @@ def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_scr
     expect(to_playwright(page, role("button", "Show one point").inside(ASIDE))).to_have_attribute(
         "aria-expanded", "true"
     )
-    expect(count).to_have_text(f"1 of {len(_drawn(page))}")  # the points drawn on this page
+    expect(count).to_have_text(
+        f"1 of {len(_listed(page))}"
+    )  # every point the card lists, not only the drawn holes
     # open: every point listed, the actions in reach at the sheet's foot
     expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(1)).to_be_visible()
     expect(to_playwright(page, role("button", "skip").inside(ASIDE))).to_be_in_viewport()
@@ -349,7 +364,7 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     assert card[1] >= 0 and card[3] <= 375, f"rail outside the viewport: {boxes}"
     assert card[3] <= boxes["view"][3], f"the rail runs over the tab bar: {boxes}"
     # only the body scrolls: the stepper and the step's actions stay inside the rail, in view
-    for name in ("Previous point", "Next point", "skip", "next"):
+    for name in ("Previous point", "Next point", "skip", NEXT_NAME):
         button = to_playwright(page, role("button", name, exact=True).inside(ASIDE))
         expect(button).to_be_in_viewport()
         b = button.bounding_box()
@@ -369,19 +384,19 @@ def test_the_stepper_moves_the_active_point_and_the_card_stays_clear(
     base_url, _ = live_server
     page.set_viewport_size({"width": width, "height": height})
     _accounts_tour(base_url, page)
-    drawn = _drawn(page)
-    assert _settled_boxes(page)["n"] == drawn[0]
+    listed = _listed(page)
+    assert _settled_boxes(page)["n"] == listed[0]
     earlier = to_playwright(page, role("button", "Previous point").inside(ASIDE))
     following = to_playwright(page, role("button", "Next point").inside(ASIDE))
     expect(earlier).to_be_disabled()  # the first point: nothing before it
-    for n in drawn[1:]:
+    for n in listed[1:]:  # a hidden point becomes the active one when the stepper reaches it
         following.click()
         boxes = _settled_boxes(page)
         assert boxes["n"] == n
         _assert_clear(boxes)
     expect(following).to_be_disabled()  # the last point
     earlier.click()
-    assert _settled_boxes(page)["n"] == drawn[-2]
+    assert _settled_boxes(page)["n"] == listed[-2]
     expect(following).to_be_enabled()
 
 
