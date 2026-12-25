@@ -269,7 +269,7 @@ def test_finish_shows_the_summary_and_closes_the_run(
     assert _text(resp.text, ".rd-guide-card__body > p") == (
         "From here on: log what you spend, and look here before you buy something big."
     )
-    assert _text(resp.text, ".rd-guide-card__top") == "guide · done"
+    assert _text(resp.text, ".rd-guide-card__step") == "guide · done"
     assert [a.get_text() for a in _soup(resp.text).select(".rd-guide-card__actions a")] == ["done"]
     assert client.get("/guide/card", headers=HX_TODAY).status_code == 204  # no card once finished
 

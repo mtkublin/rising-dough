@@ -68,7 +68,6 @@ const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ?
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
-// overlapping holes show one at a time: hovered, then active, then the rest (D3); the stepper visits hidden points too
 function lit(rects) {
   const first = activeN(rects.map((s) => s.n));
   const rank = (s) => (s.n === hovered ? 0 : s.n === first ? 1 : 2);
@@ -79,8 +78,6 @@ function lit(rects) {
   return rects.filter((s) => shown.includes(s));
 }
 
-// the least page scroll that puts the active hole in the band the card leaves free (above a bottom card, below a top one,
-// anywhere beside it), --guide-clear from the card, the viewport edge and the phone tab bar
 function settle(aside, hole) {
   const card = aside.getBoundingClientRect();
   const gap = clear();
@@ -125,7 +122,7 @@ function place(rects, shown) {
     const all = shown.map((s) => rectOf(s.rect));
     aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
   }
-  if (settleNext) { // settle again after a layout shift, until in or stuck
+  if (settleNext) {
     const dy = settle(aside, hole);
     settleNext = dy !== 0 && dy !== undone;
     undone = dy;
@@ -133,26 +130,26 @@ function place(rects, shown) {
 }
 
 function remove() {
-  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on'); // no lines, no badges
+  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on');
   svg?.remove();
   svg = null;
 }
 
 function draw() {
   frame = 0;
-  if (!document.querySelector('[data-guide-card]')) return remove(); // no card on screen: nothing to measure
+  if (!document.querySelector('[data-guide-card]')) return remove();
   const numbered = lines();
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
-  for (const li of numbered) li.tabIndex = 0; // reachable by keyboard; focus rings the slot
+  for (const li of numbered) li.tabIndex = 0;
   const width = document.documentElement.clientWidth;
   const height = document.documentElement.clientHeight;
-  if (svg && !svg.isConnected) svg = null; // its dialog closed
+  if (svg && !svg.isConnected) svg = null;
   if (!svg) {
     svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', focusable: 'false', 'data-testid': 'guide-spotlight' });
   }
   const host = (overlay() && document.querySelector('dialog[open]')) || document.body;
-  if (svg.parentNode !== host) host.append(svg); // an overlay tour draws inside its dialog: the top layer
+  if (svg.parentNode !== host) host.append(svg);
   svg.dataset.state = off ? 'off' : 'on';
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   const shown = lit(rects);
@@ -168,14 +165,13 @@ function draw() {
   }
   svg.replaceChildren(...parts);
   mark(shown.map((s) => s.n));
-  if (!scrolling) place(rects, shown); // the card re-places at scroll end only (D1)
+  if (!scrolling) place(rects, shown);
 }
 
 const redraw = () => {
   if (!frame) frame = requestAnimationFrame(draw);
 };
 
-// a new step brings the fade back; a swap of the same step keeps a cleared fade
 function sync() {
   const next = document.querySelector('[data-guide-card] [data-guide-step]')?.dataset.guideStep ?? null;
   if (next !== step) {
@@ -207,8 +203,6 @@ document.addEventListener('mouseover', (event) => {
 document.addEventListener('mouseout', (event) => {
   if ((lineOf(event) || slotOf(event)) && !(event.relatedTarget?.closest?.(`${LINES}, ${SLOTS}`))) light(null);
 });
-// a focused or tapped line makes its point active and re-places; an overlay tour's card is in the top layer, so its slot
-// scrolls into the area the card leaves clear (scroll-margin), a frame late so WebKit's own focus scroll comes first (#357)
 function reveal(n) {
   active = n;
   settleNext = true;
@@ -258,7 +252,6 @@ window.addEventListener('resize', () => {
   settleNext = true;
   redraw();
 });
-// the corner holds while scrolling; scrollend (or 150 ms of quiet) re-places it
 let scrollTimer = 0;
 function scrollEnd() {
   clearTimeout(scrollTimer);
@@ -273,7 +266,6 @@ window.addEventListener('scroll', () => {
   redraw();
 }, { capture: true, passive: true });
 window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
-// card swaps land in #guide-root or a dialog: watch the body, not our svg
 const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
 new MutationObserver((records) => {
   if (records.some((m) => !own(m))) sync();

@@ -15,14 +15,12 @@
          aria-live="polite">
     <div class="rd-guide-card__top">
       <span class="rd-guide-card__step">{{ card.top_line }}</span>
-      {% if card.pins %}
-        {# the phone peek's expand (#776, spec guide-rework D2); shown under 768 px only #}
-        <button class="rd-btn rd-btn--icon rd-guide-card__expand"
-                type="button"
-                data-guide-peek-toggle
-                aria-expanded="false"
-                aria-label="Show all points">⌃</button>
-      {% endif %}
+      {# the peek's expand (#776, spec guide-rework D2, #780): the page phone peek and the dialog's adopted peek #}
+      <button class="rd-btn rd-btn--icon rd-guide-card__expand"
+              type="button"
+              data-guide-peek-toggle
+              aria-expanded="false"
+              aria-label="{{ 'Show all points' if card.pins else 'Show the step' }}">⌃</button>
       {% if card.pausable %}
         <form method="post"
               action="/guide/pause"
