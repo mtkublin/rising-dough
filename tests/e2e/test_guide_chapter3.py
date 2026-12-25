@@ -158,7 +158,7 @@ def test_closing_the_dialog_overlay_tour_brings_the_step_card_back(
     page: Page, live_server: tuple[str, Path], how: str
 ) -> None:
     base_url, _ = live_server
-    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    _on_step(base_url, page, skips=PAY_SKIPS, path="/ledger?view=upcoming", step="pay")
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
@@ -169,9 +169,9 @@ def test_closing_the_dialog_overlay_tour_brings_the_step_card_back(
         to_playwright(page, role("button", "got it").inside(ASIDE)).click()
     else:
         page.keyboard.press("Escape")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
-        "aria-label", re.compile(r"^Guide, 5/12 · give it a shape")
+        "aria-label", re.compile(r"^Guide, 6 of 15 · what's coming")
     )
 
 
@@ -207,12 +207,12 @@ def test_a_dialog_closed_before_the_overlay_card_settles_brings_the_step_card_ba
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, _ = live_server
-    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    _on_step(base_url, page, skips=PAY_SKIPS, path="/ledger?view=upcoming", step="pay")
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     page.evaluate(CLOSE_BEFORE_SETTLE)
     with page.expect_response(lambda r: r.url.endswith("/guide/card")):
         to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     expect(to_playwright(page, ASIDE)).to_have_count(1)

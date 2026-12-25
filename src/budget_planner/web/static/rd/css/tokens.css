@@ -225,6 +225,10 @@
   --guide-hole: var(--color-annotation);
   --guide-veil: 0.45;
   --guide-fade: 160ms;  /* the spotlight dim fades in and out (MOTION-SPEC) */
+  --guide-clear: 16px;          /* D1: hole to card when the page scrolls (docs/design/specs/guide-rework.md) */
+  --guide-peek-h: 64px;         /* D2: collapsed phone peek, plus padding */
+  --guide-peek-max: 50%;        /* D2: open phone peek */
+  --guide-rail-w: 300px;        /* D2: short-screen rail */
   --ring-offset: 4px;           /* outline ring: gap to the control */
   --ring-gap: 3px;              /* filled ring: gap drawn in --gap-c */
   --offset-pin: -12px;

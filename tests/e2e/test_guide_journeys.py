@@ -79,16 +79,19 @@ WALK_SKIPS = ("transfer", "anchor")  # J1 skips them: their cards are rebuilt by
 # The header badge's state on each card in the J1 walk, from the starter rules (domain/starter,
 # starter_tuning), all events on one day: welcome 10 + nothing overdue 8 = 18 (sleepy, < 25);
 # the account adds its setup milestone 10 + accounts in sync 8 = 36 (bubbly); the first category
-# +10 = 46; the first entry +10 and its check-in +5 = 61 (rising, >= 58). Every later milestone
-# only adds; overflowing (>= 89) needs a live goal event (a saving week or a goal reached), and
-# the walk makes neither, so it stays rising to the end.
+# +10 = 46; the first entry +10 = 56 (still bubbly, < 58 as the J1 run measured it:
+# the entry's check-in is not in the total yet). The transfer is skipped (no events), so
+# `transfer` and `pay` still show bubbly on their cards; the pay rule's milestone +10 lifts
+# it past 58 (rising) from `anchor` on. Every later milestone only adds; overflowing (>= 89)
+# needs a live goal event (a saving week or a goal reached), and the walk makes neither, so
+# it stays rising to the end.
 BADGE_STATE = {
     "account": "sleepy",
     "accounts_tour": "bubbly",
     "categories": "bubbly",
     "entry": "bubbly",
-    "transfer": "rising",
-    "pay": "rising",
+    "transfer": "bubbly",
+    "pay": "bubbly",
     "anchor": "rising",
     "bill": "rising",
     "planned": "rising",
