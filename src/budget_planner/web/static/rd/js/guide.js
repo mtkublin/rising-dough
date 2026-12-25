@@ -1,12 +1,7 @@
 /*
- * Guide card client (T-UG13, ADR-0192, docs/design/guide). Loaded through lazy.js while a card shows.
- * - Ring: the control marked data-guide-target="<key>" that the card names (data-guide-ring) gets
- *   rd-guide-target + rd-guide-ring (--filled on a filled button) and is scrolled to the middle of
- *   the view (smooth unless reduced motion). Redrawn after every card swap; never travels.
- * - Dialog: while a <dialog> is open the body carries data-guide-dialog="open" (CSS moves the card left
- *   from 1200 px, the overlay tour card from 1440 px; a pill takes its place below 1200 px); the card slides 250 ms, a jump under reduced motion.
- * - A dialog closed with no save in between shows the card's "nothing was saved" line (no server write).
- * Card actions are plain HTMX forms in fragments/guide/card.html; no inline script, no hx-on.
+ * Guide card client (ADR-0192, docs/design/guide), lazy-loaded while a card shows. Rings the control the card names
+ * (data-guide-ring); keeps the card above an open dialog (data-guide-dialog) and says "nothing was saved" when a
+ * dialog closes with no save. Card actions are plain HTMX forms (fragments/guide/card.html).
  */
 const RING = ['rd-guide-target', 'rd-guide-ring'];
 const FILLED = 'rd-guide-ring--filled';
@@ -32,68 +27,53 @@ function clearRing() {
   }
 }
 
-// An overlay tour card moves into the open dialog (a modal makes everything outside it inert) and is a
-// manual popover: the top layer puts it above the dialog's own content. It goes with the dialog.
+// An overlay tour card moves into the open dialog as a manual popover (top layer). It goes with the dialog.
 function showOverlayCard() {
-  // not the adopted step card (also a popover while its dialog is open, #780)
   const aside = document.querySelector('.rd-guide-card[popover]:not([data-guide-adopted])');
   const wrap = aside?.closest('[data-guide-card]');
   const dialog = document.querySelector('dialog[open]');
   if (!aside) return;
   // its dialog closed before the card arrived or settled: the tour ended with it, the step card comes back (#766)
   if (!dialog) return dropDialogCards();
-  for (const old of document.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
-  stepWrap = null; // the overlay tour takes the step card's place; closing it refetches the step card (#766)
   if (wrap.parentNode !== dialog) dialog.append(wrap);
   if (!aside.matches(':popover-open')) aside.showPopover();
 }
 
-// The step card while its step's dialog is open (#780, spec guide-rework D4): a modal makes everything outside it inert
-// and its backdrop dims the page, so the card moves into the dialog. From 1200 px it is a manual popover (top layer,
-// left of the dialog); below, it is the in-flow strip at the top of the dialog, the pill is not used. It goes home
-// when the dialog closes (the wrap is kept: a dialog removed from the DOM takes its children with it).
-const WIDE = window.matchMedia('(min-width: 75rem)');
+// #780: the open dialog's step card moves into it as a top-layer popover (a modal blocks and dims the page); one
+// [data-guide-card] only (a tour card replaces it); stepWrap survives a dialog leaving the DOM; closing returns it.
 let stepWrap = null;
+const OVERLAY = '.rd-guide-card[popover]:not([data-guide-adopted])';
 
 function adoptStepCard() {
   const dialog = document.querySelector('dialog[open]');
   const wraps = [...document.querySelectorAll('[data-guide-card]')];
-  // an overlay tour card is already a popover of its own: it is not adopted, and it replaces the step card
-  if (!dialog || wraps.some((w) => w.querySelector('.rd-guide-card[popover]:not([data-guide-adopted])'))) return;
-  // the newest card (not yet adopted) wins; a stale adopted one goes
-  const wrap = wraps.find((w) => !w.querySelector('[data-guide-adopted]')) ?? wraps[0];
-  const aside = wrap?.querySelector('.rd-guide-card');
-  if (!aside) return;
+  if (!dialog || !wraps.length) return;
+  const tour = wraps.find((w) => w.querySelector(OVERLAY));
+  const wrap = tour ?? wraps.find((w) => !w.querySelector('[data-guide-adopted]')) ?? wraps[0];
   for (const old of wraps) if (old !== wrap) old.remove();
+  if (tour) return (stepWrap = null);
+  const aside = wrap.querySelector('.rd-guide-card');
   stepWrap = wrap;
   if (wrap.parentNode !== dialog) dialog.prepend(wrap);
   aside.dataset.guideAdopted = '';
-  if (WIDE.matches) {
-    aside.classList.remove('rd-guide-card--static');
-    aside.setAttribute('popover', 'manual');
-    if (!aside.matches(':popover-open')) aside.showPopover();
-  } else {
-    if (aside.matches(':popover-open')) aside.hidePopover();
-    aside.removeAttribute('popover');
-    aside.classList.add('rd-guide-card--static');
-  }
+  aside.setAttribute('popover', 'manual');
+  if (aside.matches(':popover-open')) return;
+  aside.showPopover();
+  for (const a of aside.getAnimations()) a.finish(); // no replayed entry fade
 }
 
 function releaseStepCard() {
   const wrap = stepWrap;
   stepWrap = null;
-  const aside = wrap?.querySelector('.rd-guide-card');
-  if (!wrap || !aside || !('guideAdopted' in aside.dataset)) return;
+  const aside = wrap?.querySelector('[data-guide-adopted]');
+  if (!aside) return;
   if (aside.matches(':popover-open')) aside.hidePopover();
   aside.removeAttribute('popover');
-  aside.classList.remove('rd-guide-card--static');
   delete aside.dataset.guideAdopted;
   const root = document.getElementById('guide-root');
   if (root && !root.querySelector('[data-guide-card]')) root.append(wrap);
   else wrap.remove();
 }
-
-WIDE.addEventListener('change', adoptStepCard);
 
 function drawRing() {
   clearRing();
@@ -141,8 +121,7 @@ function slide(aside, before) {
 }
 
 // An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
-// Its card may not be in the dialog yet: htmx swaps it into #guide-root and fires htmx:load (which moves it) only after
-// the 20 ms settle, so a dialog closed in between (Esc) leaves it there; it is dropped wherever it is.
+// Its card may still sit in #guide-root (htmx:load moves it after the 20 ms settle): it is dropped wherever it is.
 function dropDialogCards() {
   const gone = document.querySelectorAll('dialog [data-guide-card], [data-guide-card]:has(.rd-guide-card[popover])');
   for (const overlay of gone) overlay.remove();
@@ -151,6 +130,7 @@ function dropDialogCards() {
 
 function syncDialog() {
   const open = document.querySelector('dialog[open]') !== null;
+  if (open) adoptStepCard();
   if (open === dialogOpen) return;
   dialogOpen = open;
   const aside = card()?.querySelector('.rd-guide-card');
@@ -161,7 +141,6 @@ function syncDialog() {
       line.hidden = true; // a reopened dialog starts clean
     }
     document.body.dataset.guideDialog = 'open';
-    adoptStepCard();
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
@@ -180,11 +159,10 @@ function syncDialog() {
       );
     }
   }
-  slide(aside, before);
+  if (!open) slide(aside, before);
 }
 
-// A write may tick the step: the host refetches on guide-changed and starter-changed (base.html); the
-// page's stale events are heard here, so the shell has no second listener per event (ADR-0143).
+// A write may tick the step: the page's stale events are heard here (ADR-0143); the host refetches on guide-changed.
 let refetching = 0;
 function refetch() {
   clearTimeout(refetching);
@@ -210,7 +188,7 @@ document.addEventListener('htmx:afterRequest', (event) => {
 });
 
 // a save the server failed (5xx) leaves the step open: say so on the card while the dialog is up
-// (app-toast.js clears isError for HTTP errors, so htmx:responseError never fires: read afterRequest)
+// (htmx:responseError never fires there: read afterRequest)
 document.addEventListener('htmx:afterRequest', (event) => {
   const { xhr, elt } = event.detail;
   if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
@@ -240,7 +218,9 @@ function measure() {
   }
   const others = document.adoptedStyleSheets.filter((s) => s !== reserve);
   if (aside) {
-    reserve.replaceSync(`:root { ${RESERVE}: ${aside.offsetHeight}px; }`);
+    reserve.replaceSync(
+      `:root { ${RESERVE}: ${aside.offsetHeight}px; } dialog:has([data-guide-adopted]) { padding-block-end: calc(var(${RESERVE}) + 3rem); }`,
+    );
     document.adoptedStyleSheets = [...others, reserve];
   } else {
     document.adoptedStyleSheets = others;

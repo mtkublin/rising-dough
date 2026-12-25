@@ -15,7 +15,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map import rd_shell
+from tests.ui_map import entries, rd_shell
 from tests.ui_map.locator import by_id, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -25,6 +25,7 @@ ASIDE = role("complementary", "Guide").inside(CARD)
 PAUSE = role("button", "pause").inside(CARD)
 CANCELLED = "nothing was saved"
 FIRST_STEP = "make_it_yours"
+PHONE_MAX = 768
 
 
 def _start(base_url: str, page: Page) -> None:
@@ -195,7 +196,11 @@ def test_the_step_card_stays_usable_while_its_dialog_is_open(
     page.goto(f"{base_url}/ledger?view=upcoming")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
     page.wait_for_load_state("networkidle")
-    open_new_entry(page)
+    if width < PHONE_MAX:  # the phone has the tab bar's + in place of the header link
+        to_playwright(page, rd_shell.tabbar_new_entry).click()
+        expect(to_playwright(page, entries.dialog)).to_be_visible()
+    else:
+        open_new_entry(page)
     page.wait_for_function("document.body.dataset.guideDialog === 'open'")
     expect(to_playwright(page, ASIDE)).to_be_visible()
     geometry = page.evaluate(DIALOG_GEOMETRY)

@@ -2,9 +2,9 @@
 
 Change: `src/budget_planner/web/static/rd/js/guide.js` only (spec `docs/design/specs/guide-rework.md` D4). While a
 `<dialog>` is open the step card moves into it, because a modal makes everything outside it inert and its backdrop
-dims the page. From 1200 px the card is a manual popover (top layer, left of the dialog, the existing
-`[data-guide-dialog="open"]` placement). Below 1200 px it is the existing `.rd-guide-card--static` card in flow at the
-top of the dialog (no pill). When the dialog closes the card goes back to `#guide-root` with its cancelled line. A
+dims the page. The card is a manual popover at every width (top layer: left of the dialog from 1200 px, the corner or phone sheet
+below, the existing popover placement; no pill). Below 1200 px the dialog gets bottom padding of the card's measured
+height so its last field scrolls clear. When the dialog closes the card goes back to `#guide-root` with its cancelled line. A
 dialog tour card replaces the step card while it shows; closing it refetches the step card, which is adopted again
 while the dialog stays open. No template, CSS or token change.
 
@@ -27,5 +27,5 @@ in `#guide-root` after Escape with the cancelled line.
 No arithmetic or `float` in templates (none touched). Rendered numbers are unchanged server values. A failing save
 still shows the card's save-failed line (the card stays in the dialog).
 
-Design reference: `docs/design/specs/guide-rework.md` D4. Departure: below 1200 px the strip is the existing static
-card (`.rd-guide-card--static`), not the `.gr-dstrip` class, which needs CSS owned by #783.
+Design reference: `docs/design/specs/guide-rework.md` D4. Departure: below 1200 px the card is the corner popover, not the
+`.gr-dstrip` strip, whose CSS is owned by #783.
