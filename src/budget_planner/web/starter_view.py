@@ -219,17 +219,17 @@ def drawer_page(view: DrawerView) -> DrawerPage:
 def _guide_card_fed_titles(request: Request) -> frozenset[str]:
     """Titles of the milestones the guide card on screen announces in its fed line (#349).
 
-    The card is on a done step whose ``fed`` copy names the milestones it feeds (``a · b``); only
+    The card is on a step (open or done) whose ``fed`` copy names its milestones (``a · b``); only
     those toasts are held back, any other newly announced milestone still toasts. ``announced_at``
-    is already stamped by the badge sync, the badge still reacts (``data-fed``). Reads the guide
-    state only.
+    is already stamped by the badge sync, the badge still reacts (``data-fed``). An open step holds
+    its milestones too (#798): the done card announces them once. Reads the guide state only.
     """
     user = getattr(request.state, "user", None)
     if not isinstance(user, CurrentUser):
         return frozenset()
     conn = get_connection(request.app.state.settings)
     try:
-        key = guide_svc.running_step_done(conn, user.id)
+        key = guide_svc.running_step_done(conn, user.id) or guide_svc.running_step(conn, user.id)
     finally:
         conn.close()
     fed = None if key is None else STEP_COPY[key].fed
