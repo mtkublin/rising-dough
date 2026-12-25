@@ -43,7 +43,7 @@ def test_planned_save_shows_its_toast(live_server: tuple[str, Path], page: Page,
     save_entry(page, "planned")
     expect(to_playwright(page, rd_shell.toast_root)).to_contain_text("flash-check saved for")
     expect(to_playwright(page, role("link", "view \u2192", exact=True))).to_have_attribute(
-        "href", re.compile(r"^/ledger\?view=upcoming&from=\d{4}-\d{2}-01&to=")
+        "href", re.compile(r"^/ledger\?view=upcoming(&step=-?\d+)?&focus=p-\d+$")
     )
     expect(to_playwright(page, entries.dialog)).not_to_be_visible()
     stored = db_probe.scalar(

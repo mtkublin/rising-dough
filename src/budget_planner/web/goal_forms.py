@@ -483,11 +483,11 @@ def submit_allocation(
 
 
 def allocation_message(*, release: bool, amount: int, account: Account, goal_name: str) -> str:
-    """Success line, e.g. ``Allocated 300.00 EUR to Vacation from Revolut``."""
+    """Success line, e.g. ``Set aside 300.00 EUR for Vacation from Revolut``."""
     money = format_money(amount, account.currency)
     if release:
         return f"Released {money} from {goal_name} to {account.name}"
-    return f"Allocated {money} to {goal_name} from {account.name}"
+    return f"Set aside {money} for {goal_name} from {account.name}"
 
 
 def _success_toast(message: str, **extra: str) -> dict[str, object]:
@@ -503,10 +503,11 @@ def deleted_allocation_toast(
     account = accounts_service.find_by_id(conn, user_id, allocation.account_id)
     name = account.name if account else ""
     ccy = account.currency if account else ""
-    kind = "Allocation" if allocation.amount > 0 else "Release"
-    sign = "+" if allocation.amount > 0 else "\u2212"
     money = format_money(abs(allocation.amount), ccy) if account else ""
-    message = f"{kind} deleted \u00b7 {sign}{money}, {name}."
+    if allocation.amount > 0:
+        message = f"Removed \u00b7 +{money} back to {name}."
+    else:
+        message = f"Release deleted \u00b7 \u2212{money}, {name}."
     return message, _success_toast(
         message, undo_url=f"{ALLOCATIONS_PATH}/{allocation.id}/{RESTORE_SEGMENT}"
     )
@@ -534,7 +535,7 @@ def first_reach_toast(
 def unarchive_toast(goal_id: int, message: str) -> dict[str, object]:
     """The bring-back toast with its ``allocate`` action link (goals-menus spec)."""
     return _success_toast(
-        message, action_url=view.dialog_url(goal_id, release=False), action_label="allocate"
+        message, action_url=view.dialog_url(goal_id, release=False), action_label="set aside"
     )
 
 
@@ -715,5 +716,5 @@ def restore_allocation_response(
         response.headers[HX_RESWAP] = "none"
         trigger(response, toast=toast_payload("error", "; ".join(exc.fields.values())))
         return response
-    trigger(response, *SAVED_EVENTS, toast=_success_toast("Allocation restored"))
+    trigger(response, *SAVED_EVENTS, toast=_success_toast("Restored"))
     return response
