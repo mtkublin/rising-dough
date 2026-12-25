@@ -252,7 +252,7 @@ def _txn_row_view(row: TxnRow) -> TxnRowView:
                 "hx_post": f"{base}/delete",
                 "hx_target": f"#txn-{row.id}",
                 "hx_swap": "outerHTML",
-                "hx_confirm": "Delete this transaction?",
+                "hx_confirm": "Delete this entry?",
                 "danger": True,
             },
         ),
