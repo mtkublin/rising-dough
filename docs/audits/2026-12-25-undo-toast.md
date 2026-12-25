@@ -84,3 +84,9 @@ SUGGESTIONS:
   - After the reload the browser restores the scroll position (category list stays at the archived row): good; keep it
     when the fix for the transaction flow lands.
 VERDICT: RETURN
+
+## Round 2 (RETURN fix)
+
+- `fragments/toast/undo.html`: the undo form gets `hx-swap="none"`, so htmx no longer swaps the empty restore body into `#toast-root` and erases the HX-Trigger toast (transaction and planned-entry undo).
+- `app-toast.js`: a failed undo (`!response.ok`) shows an error toast.
+- e2e added in `tests/e2e/journeys/test_goal_undo.py` (transaction and planned undo, exactly one "restored" toast); local e2e budget was spent before these two could run, so CI is their first run.

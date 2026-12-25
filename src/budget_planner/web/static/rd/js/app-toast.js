@@ -56,7 +56,12 @@
           headers: { 'X-CSRF-Token': String(body.get('_csrf_token')), 'HX-Request': 'true' },
         }).then((response) => {
           toast.remove();
-          if (!response.ok) return;
+          if (!response.ok) {
+            document.dispatchEvent(
+              new CustomEvent('toast', { detail: { variant: 'error', message: 'Could not undo. Reload the page and try again.' } }),
+            );
+            return;
+          }
           /* The restored data needs a fresh page, a reload drops the server's confirmation: carry its
              HX-Trigger toast across the reload (sessionStorage), replayed on the next load below. */
           try {
