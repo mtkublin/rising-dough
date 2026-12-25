@@ -19,7 +19,11 @@
 #
 # Keep this file sorted by cve within each list for easy diffing.
 
-pip_audit: []
+pip_audit:
+  - cve: CVE-2026-137940
+    scanner: pip_audit
+    reason: "dev-only dependency (group: dev), not shipped in the runtime image; no fixed release yet"
+    expires: 2027-01-24
 # Example (do not uncomment unless there is a real finding):
 #   - cve: CVE-2026-00000
 #     scanner: pip_audit
