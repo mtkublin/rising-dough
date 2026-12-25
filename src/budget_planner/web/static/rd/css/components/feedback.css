@@ -232,3 +232,14 @@
   margin-top: auto;
   padding-top: var(--space-4);
 }
+
+/* #802: a failed send scrolls the alert clear of the phone sheet's pinned foot
+   (border-width + space-3 top + size-control-lg button + space-4 bottom + safe area) */
+@media (width < 48rem) {
+  .rd-fb-alert {
+    scroll-margin-block-end: calc(var(--border-width) + var(--space-3) + var(--size-control-lg) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* #802: a failed send scrolls the alert clear of the phone sheet's pinned foot
+   (border-width + space-3 top + size-control-lg button + space-4 bottom + safe area) */

@@ -48,3 +48,31 @@ def test_failed_feedback_send_still_shows_the_line(world: World) -> None:
     world.find(feedback.send).click()
     expect(world.find(feedback.alert)).to_contain_text(FAILED)
     assert len(seen) == 1
+
+
+_PHONE = {"width": 375, "height": 800}
+# the element at retry's centre is retry itself (or inside it), not the sticky [ send ] foot
+_HIT_TEST = (
+    "(el) => { const r = el.getBoundingClientRect();"
+    " const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);"
+    " return top !== null && el.contains(top); }"
+)
+
+
+def test_failed_send_at_phone_width_leaves_retry_tappable(world: World) -> None:
+    world.page.set_viewport_size(_PHONE)  # type: ignore[arg-type]  # dict is a ViewportSize
+    world.goto("/today")
+    world.page.evaluate("document.getElementById('feedback').showModal()")
+    world.find(feedback.title).fill("Bar does not move")
+    world.find(feedback.details).fill("It stays put after an edit.")
+    world.page.route(
+        "**/feedback",
+        lambda route: route.fulfill(
+            status=503, content_type="application/json", body='{"errors": {}}'
+        ),
+    )
+    world.find(feedback.send).click()
+    expect(world.find(feedback.alert)).to_contain_text(FAILED)
+    expect(world.find(feedback.retry)).to_be_visible()
+    # #802: the alert scrolls clear of the sticky send foot, so retry is the element a tap lands on
+    assert world.find(feedback.retry).evaluate(_HIT_TEST) is True
