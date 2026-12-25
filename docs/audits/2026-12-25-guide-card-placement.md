@@ -106,3 +106,9 @@ SUGGESTIONS:
   - Non-active holes sit under the card where D1 allows it (/today @ 1024 point 5; /settings?tab=categories @ 1440x700
     point 4).
 VERDICT: PASS
+
+## Round 4 note
+- guide-spotlight.js trimmed under the 8000 B gzip budget (7819 B), no behaviour change.
+- Overlay tours scroll the focused slot clear of the card again (reveal()).
+- The stepper is not rendered on overlay (popover) cards (it did nothing there and made the card taller, which
+  risks the overlay clearance tests); card.html skips it when the card is an overlay.

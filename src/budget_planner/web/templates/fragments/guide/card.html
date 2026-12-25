@@ -105,7 +105,7 @@
       </p>
     {% endif %}
     <div class="rd-guide-card__actions">
-      {% if card.pins %}
+      {% if card.pins and not card.is_overlay %}
         {# the point stepper (#776, spec guide-rework D1/D2): moves the active point; guide-spotlight.js fills the count #}
         <span class="rd-guide-stepper">
           <button class="rd-btn rd-btn--icon rd-btn--icon-outline"
