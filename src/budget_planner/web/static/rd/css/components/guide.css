@@ -581,9 +581,9 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   content: attr(data-guide-badge);
   position: absolute;
 
-  /* fully outside the slot's top-right corner, so it never covers the slot's text or icon (#783) */
+  /* fully outside the slot's top-left corner (D3 default), so it never covers the slot's text or icon (#783) */
   inset-block-start: calc(-1 * var(--space-6));
-  inset-inline-end: calc(-1 * var(--space-6));
+  inset-inline-start: calc(-1 * var(--space-6));
 
   /* above the spotlight overlay (--z-sticky), so the dim never washes a number out */
   z-index: calc(var(--z-sticky) + 1);
@@ -628,15 +628,11 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   padding-inline-start: calc(var(--space-6) + var(--space-3));
 }
 
-/* a heading slot's number sits fully after its text, so it never covers a glyph of the h1 */
-body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin-on]::after {
-  inset-inline-end: calc(-1 * var(--space-6));
-}
 
-/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
+/* a stat in the hero note is inline text: its badge sits fully outside the text's top-left corner, so it never covers a glyph and no box moves */
 body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
   inset-block-start: calc(-1 * var(--space-6));
-  inset-inline-end: calc(-1 * var(--space-6));
+  inset-inline: calc(-1 * var(--space-6)) auto;
 }
 
 /* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
@@ -658,20 +654,20 @@ body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
   }
 }
 
-/* D3 flip: guide-spotlight.js sets data-guide-flip when the badge's first slot would sit on text, an icon or the card: the next free corner, outside the slot */
-body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="tl"]::after {
+/* D3: the active point's badge takes the ring colour, the others stay ink */
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-active]::after {
+  background: var(--ring);
+}
+
+/* D3 flip: guide-spotlight.js sets data-guide-flip when the badge's first slot would sit on text, an icon or the card: top-right, then bottom-left, outside the slot */
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="tr"]::after {
   inset-block: calc(-1 * var(--space-6)) auto;
-  inset-inline: calc(-1 * var(--space-6)) auto;
+  inset-inline: auto calc(-1 * var(--space-6));
 }
 
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="bl"]::after {
   inset-block: auto calc(-1 * var(--space-6));
   inset-inline: calc(-1 * var(--space-6)) auto;
-}
-
-body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="br"]::after {
-  inset-block: auto calc(-1 * var(--space-6));
-  inset-inline: auto calc(-1 * var(--space-6));
 }
 
 @media (width <= 48rem) {

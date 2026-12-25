@@ -1,10 +1,5 @@
-/*
- * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims and the slots the card's lines name
- * stay lit through one aria-hidden svg mask (CSP: no inline style). Hover or focus on a line rings its slot; a click elsewhere
- * clears the dim. Touching holes merge, badges flip off text (D3). The card takes the first corner clear of the holes.
- */
+/* Guide spotlight (ADR-0192, guide-rework D1-D3): dim mask with holes for the slots the card names; close holes merge, badges flip off text. */
 const NS = 'http://www.w3.org/2000/svg';
-const PAD = 12;
 const RADIUS = 18;
 const LINES = '[data-guide-card] .rd-guide-pins li';
 const SLOTS = '[data-guide-pin]';
@@ -20,7 +15,8 @@ let undone = 0;
 let scrolling = false;
 let points = [];
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
-const clear = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--guide-clear')) || 0;
+const token = (name, or) => parseFloat(getComputedStyle(document.body).getPropertyValue(name)) || or;
+const clear = () => token('--guide-clear', 0);
 
 const make = (tag, attrs) => {
   const node = document.createElementNS(NS, tag);
@@ -34,6 +30,7 @@ const inScope = (el) => (overlay() ? el.closest('dialog[open]') !== null : el.cl
 const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)].filter(inScope);
 
 function box(n) {
+  const PAD = token('--guide-hole-pad', 6);
   const rects = slotsOf(n)
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0);
@@ -84,10 +81,10 @@ function lit(rects) {
     }
     groups.push(g);
   }
-  return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns, rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
+  return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns: ns.sort((a, b) => a - b), rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
 }
 
-const FLIPS = ['', 'tl', 'bl', 'br'];
+const FLIPS = ['', 'tr', 'bl'];
 function covered(el, card) {
   const cs = getComputedStyle(el, '::after');
   const cb = (getComputedStyle(el).position === 'static' ? el.offsetParent : el).getBoundingClientRect();
@@ -153,6 +150,7 @@ function place(rects, shown) {
   if (phone() && !rail) aside.dataset.guidePeek ||= 'closed';
   delete aside.dataset.guideAt;
   const hole = rectOf(shown.find((s) => s.ns.includes(act)).rect);
+  for (const g of shown) for (const el of slotsOf(g.n)) el.toggleAttribute('data-guide-active', g.ns.includes(act));
   const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
   const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
   if (!phone() && !rail) {

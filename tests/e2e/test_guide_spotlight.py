@@ -81,12 +81,12 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
         "rd-guide-pin rd-guide-pin--on"
     )
     expect(to_playwright(page, SLOT_1).get_by_text("1", exact=True)).to_have_class("rd-guide-pin")
-    # the merged hole is the union of both slots' boxes: 12 px larger on every side, 18 px radius
+    # the merged hole is the union of both boxes, 6 px (--guide-hole-pad) larger each side, rx 18
     box_1 = to_playwright(page, SLOT_1).bounding_box()
     box_2 = to_playwright(page, SLOT_2).bounding_box()
     assert box_1 is not None
     assert box_2 is not None
-    assert float(merged.get_attribute("x") or "0") == round(min(box_1["x"], box_2["x"]) - 12)
+    assert float(merged.get_attribute("x") or "0") == round(min(box_1["x"], box_2["x"]) - 6)
     assert float(merged.get_attribute("rx") or "0") == 18
 
     to_playwright(page, OUTSIDE).click()
@@ -168,8 +168,8 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
         """() => {
           const slot = document.getElementById('spot-slot-2').getBoundingClientRect();
           const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
-          const bottom = Math.round(slot.bottom + 12);  // the hole's padding
-          const lap = card.left < slot.right + 12 && slot.left - 12 < card.right;
+          const bottom = Math.round(slot.bottom + 6);  // the hole's padding
+          const lap = card.left < slot.right + 6 && slot.left - 6 < card.right;
           return [bottom, (lap && card.top > innerHeight / 2 ? card.top : innerHeight) - 16];
         }"""
     )
@@ -359,7 +359,7 @@ def _start_tour(page: Page, base_url: str, skips: int, path: str) -> None:
 def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     page: Page, live_server: tuple[str, Path], *, width: int, height: int
 ) -> None:
-    """#801: holes 3 and 4 are one hole with a `3·4` badge; badge 2 is off the date."""
+    """#801: holes 3 and 4 merge when closer than 12 px; badge 2 is off the date."""
     base_url, db_path = live_server
     page.set_viewport_size({"width": width, "height": height})
     _seed_tours(base_url, db_path, page)
@@ -372,6 +372,17 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
             "account_id": str(db_probe.account_id(db_path, "Everyday")),
             "default_amount": "1800.00",
             "default_description": "Rent rule",
+        },
+    ).ok
+    assert page.request.post(  # the pay rule: pin 2 (next date) and the formula pin 3 need it
+        f"{base_url}/recurring",
+        form={
+            "cadence": "monthly",
+            "start_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Salary")),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "default_amount": "5000.00",
+            "default_description": "Pay rule",
         },
     ).ok
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
@@ -395,12 +406,18 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
         " const r = e.getBoundingClientRect();"
         " return [e.dataset.guidePin, e.tagName, r.width, r.height]; })"
     )
-    assert "4" not in ids and "3" in ids, (ids, holes_ns, slots)  # 3 and 4 are one hole
+    # D3: two points closer than 12 px share a hole and a `3·4` badge; further apart (the phone
+    # stacks the formula toggle above the row menu) each keeps its own hole and badge
     badge_names = page.evaluate(
         "() => [...document.querySelectorAll('[data-guide-pin-on]')]"
         ".map((e) => e.dataset.guideBadge)"
     )
-    assert "3·4" in badge_names, (badge_names, geo["holes"])
+    if width >= 768:
+        assert "4" not in ids and "3" in ids, (ids, holes_ns, slots)
+        assert "3·4" in badge_names, (badge_names, geo["holes"])
+    else:
+        assert {"3", "4"} <= set(ids), (ids, holes_ns, slots)
+        assert "3·4" not in badge_names, badge_names
     nexts = page.evaluate("() => document.querySelector('[data-guide-pin=\"2\"]').textContent")
     under = page.evaluate(_UNDER, [nexts.strip()])
     assert "2" not in under, under
