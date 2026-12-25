@@ -535,7 +535,9 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     assert _second_user(db_path) == before
 
     to_playwright(page, rd_shell.help_button).click()
-    to_playwright(page, rd_shell.help_menu_take_guide).click()
+    resume = to_playwright(page, rd_shell.help_menu_resume_guide)
+    expect(resume).to_have_text("resume the guide \u00b7 step 5 of 15")
+    resume.click()
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", step)
     assert (
         db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1")
