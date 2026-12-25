@@ -1,8 +1,8 @@
 """Guide card copy (ADR-0192, requirements §19): every line the card shows, as data.
 
-Steps 1 to 6 are the handoff package pages (`docs/design/guide/pages/steps/`, board copy);
-steps 7 to 12 and the state lines (off path, chapter done, unavailable) follow the same voice
-until the COPY-DECK page (#329) lands. No logic here: `guide_view` picks and fills the lines.
+Version 2 (#775): the new steps and the renamed pay and bill steps carry interim copy from the
+approved wording; final card and state lines follow later. No logic here: `guide_view` picks
+and fills the lines.
 Lines that name the starter take a `{name}` slot and are only used while the starter is shown,
 so a hidden starter never reaches a dough word.
 """
@@ -42,16 +42,22 @@ LABEL_SKIP: Final = "skip"
 LABEL_NEXT: Final = "next"
 LABEL_PAUSE: Final = "pause"
 LABEL_FINISH: Final = "finish"
-LABEL_KEEP_THESE: Final = "keep these"
 LABEL_KEEP_GOING: Final = "keep going"
 LABEL_ANCHOR: Final = "use Salary to start your periods"
 LABEL_NOT_NOW: Final = "not now"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
+# a step's line after its dialog closed unsaved (wording v5, shared form)
+CLOSED_UNSAVED: Final = "Closed without saving. Press {control} when you're ready."
 SAVE_FAILED: Final = "Not saved yet, so the step stays open. Try again when you're back online."
 # Step -> the control the ring moves to while its dialog is open (`data-guide-target`).
 DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
-    {"salary": "kind-repeats", "entry": "kind-happened", "planned": "kind-planned"}
+    {
+        "pay": "kind-repeats",
+        "bill": "kind-repeats",
+        "entry": "kind-happened",
+        "planned": "kind-planned",
+    }
 )
 GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once money is set aside
 FED_LINE: Final = "{fed} · {name}'s fed"
@@ -76,7 +82,6 @@ STEP1_BODY_STARTER: Final = (
     "Pick how it looks; the page changes as you choose. Then {name}'s name: keep it, "
     "or give your starter one of your own."
 )
-STEP1_BODY_PLAIN: Final = "Pick how it looks; the page changes as you choose."
 STEP1_BODY_HIDDEN: Final = (
     "Pick how it looks; the page changes as you choose. "
     "{name} stays hidden; you can bring him back below."
@@ -195,7 +200,8 @@ _CATEGORY_PINS: Final = (
         4,
         "anchor",
         "The income anchor",
-        "decides when your month starts: on the next date of that income. That's the next step.",
+        "decides when your periods start: on the paydays of that income. The guide asks you "
+        "about it in What's coming.",
     ),
 )
 
@@ -278,11 +284,6 @@ _RULES_PINS: Final = (
 
 STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
     {
-        "make_it_yours": StepCopy(
-            "Make it yours",
-            STEP1_BODY_PLAIN,
-            "Done. You can change any of it later in Settings.",
-        ),
         "account": StepCopy(
             "Add your first account",
             "Accounts are where your money actually sits: a bank account, savings, cash, a "
@@ -291,10 +292,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Your first account is in. Its balance is your net worth for now.",
             fed="Jar on the counter",
             dialog="Name it the way your bank does, so it's easy to match when you reconcile.",
-            cancelled=(
-                "No account yet. The dialog's closed, nothing was saved. "
-                "Press + new account when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new account"),
         ),
         "accounts_tour": StepCopy(
             "What Accounts shows",
@@ -310,28 +308,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Your categories are in.",
             fed="Own flavour",
             done_pins=_CATEGORY_PINS,
-            cancelled=(
-                "No category yet. The dialog's closed, nothing was saved. "
-                "Press + new category when you're ready."
-            ),
-        ),
-        "salary": StepCopy(
-            "Tell it when you're paid",
-            "Everything that moves money goes in through [ new entry ]. Press it now; "
-            "the next card says which kind to pick. Your salary comes first because it sets your "
-            "budget month: one payday to the next.",
-            ANCHOR_SET,
-            fed="On repeat",
-            dialog=(
-                "This is [ new entry ], the way anything gets in. It has three kinds: happened, "
-                "planned and repeats. You'll use all three. Add your salary as a repeating "
-                "income. Salary is the income anchor, so your budget month runs from one payday "
-                "to the next."
-            ),
-            cancelled=(
-                "No salary yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new category"),
         ),
         "budget": StepCopy(
             "Set a budget",
@@ -346,29 +323,70 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "New default is the monthly amount from now on. This month only is for an "
                 "unusual month, later."
             ),
-            cancelled=(
-                "No budget yet. The dialog's closed, nothing was saved. "
-                "Press set budget when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="set budget"),
+        ),
+        "one_month": StepCopy(
+            "Just this month",
+            "Some periods differ. Open a budget line's \u22ee menu and pick edit budget, then a "
+            "scope: every month (default) repeats each period, every month of that name covers "
+            "it each year, this month only covers one period. The narrower one wins.",
+            "Your budget repeats every period. Change one period from the \u22ee menu.",
         ),
         "entry": StepCopy(
             "Log a payment",
-            "Same [ new entry ] as for your salary, this time the happened kind: things that "
-            "already happened, like a shop or a bill you paid. On your phone it's the + at the "
-            "bottom.",
-            "Your first entry is in. It counts against this period's budget.",
+            "Log something that already happened: groceries, a coffee, money that came in. "
+            "Everything goes in through [ new entry ]. Press it; it opens on happened. On your "
+            "phone it's the + at the bottom.",
+            "Your first entry is in, in Actual: Ledger's list of what happened.",
             fed="First entry",
             done_pins=_LEDGER_PINS,
-            dialog="Minus means money out. The date defaults to today.",
-            cancelled=(
-                "No payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
+            dialog=(
+                "Type the amount as a plain number. An expense category means money out, an "
+                "income category money in. The date is today unless you change it."
             ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
+        ),
+        "transfer": StepCopy(
+            "Moving money",
+            "Moving money to your own account, like savings? Press [ new entry ], keep happened, "
+            "pick the Transit category and the account it goes to. It isn't income or spending.",
+            "Your transfer is in. Both balances changed; your budget didn't.",
+            dialog="With Transit picked, choose the destination account, in the same currency.",
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
+        ),
+        "pay": StepCopy(
+            "Your pay",
+            "Now the money that comes in regularly. Press [ new entry ] and pick repeats. Choose "
+            "an income category, the amount, the start date and how often.",
+            "Your pay repeats. Its next date is in Upcoming.",
+            fed="On repeat",
+            dialog=(
+                "Pick an income category, the amount, the start date and the cadence: monthly, "
+                "quarterly or yearly. Repeats saves a rule, and each next date shows in Upcoming."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
+        ),
+        "anchor": StepCopy(
+            "When your period starts",
+            "A period is how long a budget lasts. Payday is a date of your pay's income "
+            "category. Start your periods on payday, or keep calendar months.",
+            "Your periods are set. Change it in Settings \u203a categories, income anchor.",
+        ),
+        "bill": StepCopy(
+            "A regular bill",
+            "Now a bill that repeats: rent, a phone plan, a subscription. Press [ new entry ], "
+            "pick repeats, and choose an expense category.",
+            "Your bill repeats. It shows in Upcoming each time it comes due.",
+            dialog=(
+                "Pick an expense category. Fixed value is the same amount each time; formula "
+                "\u0192 takes a percentage of other rules' amounts, for things like tax."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
         "planned": StepCopy(
             "Plan a one-off payment",
-            "Something coming up once, like a dinner or a dentist? Press [ new entry ] again and "
-            "pick planned. We'll use a birthday dinner on 28 nov.",
+            "Something coming up once, like a dinner or a gift? Press [ new entry ] and pick "
+            "planned. Give it a due date later this period.",
             "On the day, press promote and it becomes a real entry.",
             fed="Planned ahead",
             done_pins=_PLANNED_DONE_PINS,
@@ -377,26 +395,13 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
                 "It counts against the budget before it happens, so the money isn't spent twice. "
                 "It waits in Upcoming until its day."
             ),
-            cancelled=(
-                "No planned payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
         ),
-        "recurring": StepCopy(
-            "Set up a repeating payment",
-            "Rules is where everything that repeats lives; your salary is already here. Now "
-            "something that goes out every month: press + new rule. We'll use rent.",
-            "Your rule is in. It shows in Upcoming each time it comes due.",
-            done_pins=_RULES_PINS,
-            dialog=(
-                "Repeats opens already picked. Like your salary, but money going out: rent, "
-                "subscriptions, a loan. Fixed is one amount; a formula works it out from your "
-                "income, for things like tax."
-            ),
-            cancelled=(
-                "No repeating payment yet. The dialog's closed, nothing was saved. "
-                "Press + new rule when you're ready."
-            ),
+        "rules": StepCopy(
+            "Your rules",
+            "Everything that repeats lives here, including your pay and your bill.",
+            "That's Rules. Next: your budget.",
+            pins=_RULES_PINS,
         ),
         "ripple": StepCopy(
             "What that changed",
@@ -411,10 +416,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
             "Your first goal is set. Put money aside for it from any account.",
             fed="Something to rise for",
-            cancelled=(
-                "No goal yet. The dialog's closed, nothing was saved. "
-                "Press + new goal when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="+ new goal"),
         ),
         "today": StepCopy(
             "Today, and you're done",
@@ -669,7 +671,7 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
     {
         "/today": PageTourCopy("today", "Today"),
         "/ledger": PageTourCopy("entry", "Ledger"),
-        "/plan/rules": PageTourCopy("recurring", "Rules"),
+        "/plan/rules": PageTourCopy("rules", "Rules"),
         PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
         "/plan?tab=forecast": PageTourCopy("ripple", "What that changed", _FORECAST_PINS),
         "/accounts": PageTourCopy("accounts_tour", "Accounts"),
@@ -741,12 +743,12 @@ PAGE_TOUR_WHERE: Final[Mapping[str, str]] = MappingProxyType(
 # Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
 CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
     {
-        1: "settings",
-        2: "accounts",
-        3: "categories · salary · budget",
-        4: "ledger",
-        5: "plan · goals",
-        6: "today",
+        1: "accounts",
+        2: "categories",
+        3: "ledger",
+        4: "ledger \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} upcoming",
+        5: "plan",
+        6: "goals · today",
     }
 )
 

@@ -126,7 +126,7 @@ def build_card(
     accounts = accounts_svc.list_all(conn, user_id)
     period = (
         guide_facts.anchor_period(conn, user_id, clock.today_local(request.app.state.settings))
-        if state.current_step == "salary"
+        if state.current_step == "pay"  # the pay done card carries the anchor offer (#778)
         else None
     )
     return card_view(

@@ -20,15 +20,12 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your first account is in. Its balance is your net worth for now."
-CANCELLED_LINE = (
-    "No account yet. The dialog's closed, nothing was saved. Press + new account when you're ready."
-)
+CANCELLED_LINE = "Closed without saving. Press + new account when you're ready."
 DIALOG_LINE = "Name it the way your bank does, so it's easy to match when you reconcile."
 
 
 def _on_account_step(base_url: str, page: Page) -> None:
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
-    assert page.request.post(f"{base_url}/guide/skip").ok  # make_it_yours: on to account
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "account")
 
@@ -59,7 +56,7 @@ def test_ring_dialog_line_and_a_real_save_ticks_the_step(
     )
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE user_id = 1"
-    ) == [("account", "done", 1), ("make_it_yours", "skipped", 0)]
+    ) == [("account", "done", 1)]
     expect(to_playwright(page, starter.toast_milestones)).to_have_count(0)
 
 
