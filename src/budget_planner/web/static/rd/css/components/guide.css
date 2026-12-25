@@ -518,6 +518,14 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   scroll-margin-block-start: calc(var(--ring-offset) + var(--border-width-focus) + var(--space-2));
 }
 
+/* the tab row scrolls (overflow-x: auto clips both axes), so a ringed tab, first or last, would lose its ring's edge: the row is padded by the ring's reach and pulled back by the same, so nothing moves (#783) */
+.rd-tabs:has(.rd-guide-target) {
+  --ring-reach: calc(var(--ring-offset) + var(--border-width-focus));
+
+  padding: var(--ring-reach);
+  margin: calc(-1 * var(--ring-reach));
+}
+
 @media (width <= 48rem) {
   .rd-guide-target,
   [data-guide-keep-clear] {
@@ -572,8 +580,10 @@ body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
   content: attr(data-guide-pin);
   position: absolute;
-  inset-block-start: var(--offset-pin);
-  inset-inline-end: var(--offset-pin);
+
+  /* fully outside the slot's top-right corner, so it never covers the slot's text or icon (#783) */
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline-end: calc(-1 * var(--space-6));
 
   /* above the spotlight overlay (--z-sticky), so the dim never washes a number out */
   z-index: calc(var(--z-sticky) + 1);
@@ -591,11 +601,17 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   line-height: 1;
 }
 
-/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's corner there */
+/* a slot inside a scrolling box would clip its badge at the box's side edge, and a number inside the slot would cover its text: it sits just above the slot, over the slot's own width, there */
 body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-block-start: calc(-1 * var(--space-6));
+  inset-inline: 0 auto;
+}
+
+/* ...and the scroll box clips at its top edge, so while the guide numbers a slot inside it the box makes room for the badge above its first row (#783) */
+body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]),
+body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]) {
+  padding-block-start: var(--space-6);
 }
 
 /* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
@@ -622,10 +638,26 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
   inset-inline-end: calc(-1 * var(--space-6));
 }
 
-@media (width <= 48rem) {
-  body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
-  body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
+/* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
+body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on] {
+  padding-inline-end: var(--space-6);
+  min-block-size: var(--space-6);
+}
 
+body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
+  inset-block-start: 0;
+  inset-inline: auto 0;
+}
+
+/* the hero's figure runs to the clip box of .rd-hero on a phone, so its badge sits over the figure's start, above its first line, never past the hero's edge (#783) */
+@media (width < 48rem) {
+  body:has([data-guide-card] .rd-guide-pins) :is(.rd-hero__figure, .rd-hero__figure-row)[data-guide-pin-on]::after {
+    inset-block-start: calc(-1 * var(--space-6));
+    inset-inline: 0 auto;
+  }
+}
+
+@media (width <= 48rem) {
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
     scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
