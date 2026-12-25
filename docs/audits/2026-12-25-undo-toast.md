@@ -60,33 +60,58 @@ listener (app-toast.js), and the replay dispatches the same event. Result: ok.
 Viewed: goal 1440 light and 375 dark after, skip 375 light after, category 1024 dark after, transaction 1440 light
 after (no toast). Checked: one toast bottom-left (desktop) or above the tab bar (375), legible in both themes.
 
-## UI review
-LAYERS design-system=on: base-ui=on handoff=none
-CHECK-UI: PASS
-ROUTES: /goals/5[set-aside delete -> undo], /ledger?view=upcoming[skip -> undo], /settings?tab=categories[archive -> undo], /ledger[transaction delete -> undo], each then [navigate away, back, reload] x 1440/1024/375 x light/dark
-Reviewed at 2330b028 on a migrated scratch copy of data/demo.sqlite, port 8039. JS-only change, no new component,
-token, template or pattern: no /designer gate. The replayed toast is the existing `.rd-toast`, same place and look as a
-toast from an HTMX response, legible in both themes.
-FINDINGS:
-  - RETURN UX (feedback) /ledger[transaction delete -> undo] @ 1440/1024/375 light/dark: undo restores the transaction
-    and its row, but the `Transaction restored` confirmation never shows, so issue #796 AC1 ("Undo on a toast shows
-    the server's confirmation toast") is not met for this flow. The brief says transaction restore goes through the
-    changed handler; it does not. Its undo toast is the server-rendered `fragments/toast/undo.html`, whose form
-    (`hx-target="#toast-root"`, src/budget_planner/web/templates/fragments/toast/undo.html:5-8) swaps the empty
-    restore body into `#toast-root` after the HX-Trigger toast was appended (src/budget_planner/web/routers/transactions.py:240-247).
-    Planned-entry delete (`routers/planned.py:261`) uses the same fragment, judged from the code, not rendered.
-    Fix in this item (widen the owned files to the fragment, e.g. swap `none` and drop the toast, or the outerHTML of
-    the toast only), or split it into a follow-up and close this with a decision line.
-    (txn_1440_light_after.png, txn_375_dark_after.png)
-SUGGESTIONS:
-  - A failed undo (`!response.ok`, app-toast.js:59) removes the toast and shows nothing. Pre-existing; an error toast
-    or the error flash would close the loop.
-  - After the reload the browser restores the scroll position (category list stays at the archived row): good; keep it
-    when the fix for the transaction flow lands.
-VERDICT: RETURN
-
 ## Round 2 (RETURN fix)
 
 - `fragments/toast/undo.html`: the undo form gets `hx-swap="none"`, so htmx no longer swaps the empty restore body into `#toast-root` and erases the HX-Trigger toast (transaction and planned-entry undo).
 - `app-toast.js`: a failed undo (`!response.ok`) shows an error toast.
 - e2e added in `tests/e2e/journeys/test_goal_undo.py` (transaction and planned undo, exactly one "restored" toast); local e2e budget was spent before these two could run, so CI is their first run.
+
+## Round 2 audit (d0a69a6e)
+
+Same harness, app restarted on the round-2 code; flows: transaction delete (`/ledger`), planned delete
+(`/ledger?view=upcoming&all=1`), goal, skip, category. 30 rows (5 flows x 1440/1024/375 x light/dark), all with
+horizontalScroll=false, overflowingElements=0, duplicateIds=0, consoleErrors=0, requestFailures=0; data restored and
+the row back in every row; 0 toasts after navigating away, back and reloading.
+
+| Flow | 1440 / 1024 / 375, light and dark: toasts 0.4 s after undo | still there at 9.6 s |
+|---|---|---|
+| transaction | `transaction deleted [undo]` + `Transaction restored` (2) | the `deleted [undo]` toast (375: both) |
+| planned | `Planned entry deleted [undo]` + `Planned entry restored` (2) | the `deleted [undo]` toast (375: both) |
+| goal | `Restored` (1) | none |
+| skip | `Skip undone` (1) | none |
+| category | `Category restored` (1) | none |
+
+Extra probes at 1440 light: a second press on the stale `undo` posts `/transactions/<id>/restore` again (200) and
+stacks a second `Transaction restored`; with the pointer moved away and focus cleared the `deleted [undo]` toast is
+still there 9 s later. A forced 500 on `/categories/<id>/restore` (375, light and dark) shows one error toast
+`Could not undo. Reload the page and try again.` and no reload.
+Screenshots: `.../scratchpad/uir796/shots2/{txn,planned,goal,skip,cat}_{1440,1024,375}_{light,dark}_{toast,after}.png`,
+`txn_second_undo_1440.png`, `cat_failed_undo_375_{light,dark}.png` (scratchpad
+`/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/`).
+Viewed: planned 375 dark after, txn second undo 1440, cat failed undo 375 dark.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /ledger[transaction delete -> undo], /ledger?view=upcoming&all=1[planned delete -> undo], /goals/5[set-aside delete -> undo], /ledger?view=upcoming[skip -> undo], /settings?tab=categories[archive -> undo, forced 500], each then [navigate away, back, reload] x 1440/1024/375 x light/dark
+Reviewed at d0a69a6e (round 2) on a migrated scratch copy of data/demo.sqlite, port 8039. No new component, token or
+pattern: no /designer gate. Goal, skip and category undo still show exactly one confirmation after the reload, with no
+stale replay. The round-1 finding is half fixed: `Transaction restored` and `Planned entry restored` now show.
+FINDINGS:
+  - RETURN UX (feedback, double toast) /ledger[transaction delete -> undo] and /ledger?view=upcoming&all=1[planned
+    delete -> undo] @ 1440/1024/375 light/dark: after undo two toasts show, the stale `transaction deleted [undo]` (or
+    `Planned entry deleted [undo]`) plus `... restored`. They say opposite things, and the stale one keeps a live undo
+    button that never auto-dismisses. A second press restores again and stacks a second `restored` toast. Cause:
+    `hx-swap="none"` (src/budget_planner/web/templates/fragments/toast/undo.html:9) stops the swap that used to remove
+    the undo toast, and nothing else removes it. The undo toast must go when undo succeeds, e.g. remove the closest
+    `.rd-toast` on `htmx:afterRequest` with a 2xx response, or target the toast itself (`hx-target="closest .rd-toast"`,
+    `hx-swap="delete"`). The new e2e checks only that one `restored` status exists, so it passes with this bug: it
+    should count every toast in `#toast-root`. (planned_375_dark_after.png, txn_1440_light_after.png,
+    txn_second_undo_1440.png)
+SUGGESTIONS:
+  - The error toast (`data-variant="error"`) looks the same as a success toast in both themes
+    (cat_failed_undo_375_dark.png); this is the app-wide toast style, so it needs its own issue, not this item.
+  - On the server-rendered undo toast the planned row's menu item says `skip`, but the confirm asks "Delete this
+    planned entry?" and the toast says "deleted". This copy mismatch was already there.
+  - After the reload the browser restores the scroll position: good.
+VERDICT: RETURN
