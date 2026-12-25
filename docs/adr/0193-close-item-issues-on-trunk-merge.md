@@ -1,4 +1,4 @@
-# ADR-NNNN: Close Item Issues When They Merge Into Their Trunk Branch
+# ADR-0193: Close Item Issues When They Merge Into Their Trunk Branch
 
 - **Status**: Proposed (draft; numbered at merge with `just adr-number`)
 - **Date**: 2026-12-25
