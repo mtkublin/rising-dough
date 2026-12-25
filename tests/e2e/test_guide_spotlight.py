@@ -190,8 +190,9 @@ _GEOMETRY = """() => {
     const w = parseFloat(cs.width);
     const own = getComputedStyle(el).position !== 'static';
     const cb = (own ? el : el.offsetParent).getBoundingClientRect();
-    const l = cb.left + parseFloat(cs.left);
-    const t = cb.top + parseFloat(cs.top);
+    const [tx, ty] = cs.translate === 'none' ? [0, 0] : cs.translate.split(' ').map(parseFloat);
+    const l = cb.left + parseFloat(cs.left) + tx;
+    const t = cb.top + parseFloat(cs.top) + (ty || 0);
     const box = [l, t, l + w, t + parseFloat(cs.height)];
     badges.push({ n: el.dataset.guidePin, box });
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -225,7 +226,12 @@ _GEOMETRY = """() => {
     if (!up || up === document.documentElement) continue;
     const c = up.getBoundingClientRect();
     const [l, t, r, bt] = b.box;
-    if (l < c.left - 0.5 || t < c.top - 0.5 || r > c.right + 0.5 || bt > c.bottom + 0.5) {
+    const rho = parseFloat(getComputedStyle(up).borderTopLeftRadius) || 0;
+    const outside = ([x, y]) => Math.hypot(
+      x - Math.min(Math.max(x, c.left + rho), c.right - rho),
+      y - Math.min(Math.max(y, c.top + rho), c.bottom - rho),
+    ) > rho + 0.5;  // a corner point outside the clip's rounded rect is cut off (#801)
+    if ([[l, t], [r, t], [l, bt], [r, bt]].some(outside)) {
       clipped.push([b.n, b.box, [c.left, c.top, c.right, c.bottom]]);
     }
   }
@@ -274,8 +280,13 @@ def _seed_tours(base_url: str, db_path: Path, page: Page) -> None:
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
 @pytest.mark.parametrize(
     ("skips", "path"),
-    [(1, "/accounts"), (10, "/plan?tab=budget"), (8, "/ledger?view=upcoming")],
-    ids=["accounts", "budget", "upcoming"],
+    [
+        (1, "/accounts"),
+        (10, "/plan?tab=budget"),
+        (8, "/ledger?view=upcoming"),
+        (11, "/plan?tab=forecast"),
+    ],
+    ids=["accounts", "budget", "upcoming", "forecast"],
 )
 def test_neighbouring_rings_and_badges_never_overlap(
     page: Page,
@@ -306,6 +317,8 @@ def test_neighbouring_rings_and_badges_never_overlap(
                     assert not _hit(a["box"], b["box"]), f"{a} overlaps {b}"
         assert geo["covered"] == [], f"a badge covers text: {geo['covered']}"
         assert geo["clipped"] == [], f"a badge is clipped by its scroll box: {geo['clipped']}"
+        under = page.evaluate(_UNDER, ["net worth", "projected balance"])
+        assert under == {}, f"a badge covers a hero label or sits under the bar: {under}"
         seen += len(geo["holes"])
         nxt = page.get_by_role("button", name="Next point")
         if nxt.count() == 0 or not nxt.first.is_enabled():
@@ -322,9 +335,16 @@ _UNDER = """(texts) => {
     if (cs.content === 'none') continue;
     const own = getComputedStyle(el).position !== 'static';
     const cb = (own ? el : el.offsetParent).getBoundingClientRect();
-    const l = cb.left + parseFloat(cs.left);
-    const t = cb.top + parseFloat(cs.top);
+    const [tx, ty] = cs.translate === 'none' ? [0, 0] : cs.translate.split(' ').map(parseFloat);
+    const l = cb.left + parseFloat(cs.left) + tx;
+    const t = cb.top + parseFloat(cs.top) + (ty || 0);
     const b = [l, t, l + parseFloat(cs.width), t + parseFloat(cs.height)];
+    for (const wall of ['.rd-tabbar', '[data-guide-card] .rd-guide-card:not([popover])']) {
+      const w = document.querySelector(wall)?.getBoundingClientRect();
+      if (w && b[0] < w.right && w.left < b[2] && b[1] < w.bottom && w.top < b[3]) {
+        (out[el.dataset.guidePin] ||= []).push('under the bar');
+      }
+    }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent.trim();
@@ -355,7 +375,7 @@ def _start_tour(page: Page, base_url: str, skips: int, path: str) -> None:
     page.wait_for_timeout(500)  # the card re-places at scroll end, the badges flip after
 
 
-@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
 def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     page: Page, live_server: tuple[str, Path], *, width: int, height: int
 ) -> None:
@@ -396,6 +416,7 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     )
     page.wait_for_timeout(500)
     geo = page.evaluate(_GEOMETRY)
+    assert geo["clipped"] == [], f"a badge is cut by the hero's rounded corner: {geo['clipped']}"
     ids = [h["n"] for h in geo["holes"]]
     holes_ns = page.evaluate(
         "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
@@ -469,3 +490,27 @@ def test_accounts_badges_stay_off_free_and_net_worth(
     assert page.evaluate("() => document.body.innerText.includes('free')")
     under = page.evaluate(_UNDER, ["free", "net worth"])
     assert under == {}, under
+
+
+def test_the_merged_badge_sits_at_the_merged_holes_corner(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#801: on a phone the `1·2·5` badge of /accounts follows the merged hole, not slot 1."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _seed_tours(base_url, db_path, page)
+    _start_tour(page, base_url, 1, "/accounts")
+    geo = page.evaluate(_GEOMETRY)
+    merged = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".filter((e) => e.dataset.ns.includes(' ')).map((e) => e.dataset.ns.split(' ')[0])"
+    )
+    assert merged, geo["holes"]
+    hole = next(h for h in geo["holes"] if h["n"] == merged[0])["box"]
+    badge = next(b for b in geo["badges"] if b["n"] == merged[0])["box"]
+    pad = 6  # the hole's padding around the slots
+    # outside the hole's top-left corner, or at a flipped corner / shifted along its edge
+    near_x = hole[0] + pad - 2 <= badge[2] <= hole[0] + pad + 2 + 56 or (
+        hole[2] - pad - 2 - 56 <= badge[0] <= hole[2] - pad + 2
+    )
+    assert near_x and hole[1] - 40 <= badge[1] <= hole[3] + 40, (hole, badge)

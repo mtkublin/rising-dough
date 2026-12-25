@@ -74,7 +74,7 @@ function lit(rects) {
   const groups = [];
   for (const s of [...rects].sort((a, b) => a.n - b.n)) {
     const g = { ns: [s.n], r: rectOf(s.rect) };
-    for (const o of groups.filter((o) => hits(grow(o.r, 1), g.r))) {
+    for (const o of groups.filter((o) => hits(o.r, g.r))) {
       groups.splice(groups.indexOf(o), 1);
       g.ns.push(...o.ns);
       g.r = union(g.r, o.r);
@@ -84,35 +84,56 @@ function lit(rects) {
   return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns: ns.sort((a, b) => a - b), rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
 }
 
-const FLIPS = ['', 'tr', 'bl'];
-function covered(el, card) {
+const SPOTS = ['', 'tr', 'bl', 'br'].flatMap((c) => [0, 1, 2].map((k) => [c, k]));
+const corner = (r, c) => [c.endsWith('l') ? r.left : r.right, c.startsWith('t') ? r.top : r.bottom];
+function cost(el, walls, c) {
   const cs = getComputedStyle(el, '::after');
   const cb = (getComputedStyle(el).position === 'static' ? el.offsetParent : el).getBoundingClientRect();
-  const b = { left: cb.left + parseFloat(cs.left), top: cb.top + parseFloat(cs.top) };
+  const [tx, ty] = cs.translate === 'none' ? [0, 0] : cs.translate.split(' ').map(parseFloat);
+  const b = { left: cb.left + parseFloat(cs.left) + tx, top: cb.top + parseFloat(cs.top) + (ty || 0) };
   b.right = b.left + parseFloat(cs.width);
   b.bottom = b.top + parseFloat(cs.height);
-  if (b.left < 0 || b.right > innerWidth || hits(b, card)) return true;
+  const pts = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
+  if (b.left < 0 || b.right > innerWidth || (c[0] === 'b' && b.bottom > innerHeight) || walls.some((w) => hits(b, w))) return Infinity;
   for (let p = el; p; p = p.parentElement) {
     const o = getComputedStyle(p);
     const r = p.getBoundingClientRect();
-    if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY) && (b.left < r.left || b.right > r.right || b.top < r.top || b.bottom > r.bottom)) return true;
+    const rho = parseFloat(o.borderTopLeftRadius) || 0;
+    const out = ([x, y]) => Math.hypot(x - Math.min(Math.max(x, r.left + rho), r.right - rho), y - Math.min(Math.max(y, r.top + rho), r.bottom - rho)) > rho;
+    if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY) && pts.some(out)) return Infinity;
   }
-  return [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) =>
-    document.elementsFromPoint(x + (x === b.left ? 1 : -1), y + (y === b.top ? 1 : -1)).some((e) => {
-      if (e.contains(el) || el.contains(e) || e.closest('[data-guide-card]')) return false;
-      return e.matches('button, a, input, svg, img') || [...e.childNodes].some((t) => {
+  let n = 0;
+  for (const [x, y] of [...pts, [(b.left + b.right) / 2, (b.top + b.bottom) / 2]]) {
+    for (const e of document.elementsFromPoint(x + (x === b.left ? 1 : -1), y + (y === b.top ? 1 : -1))) {
+      if (e.contains(el) || el.contains(e) || e.closest('[data-guide-card]')) continue;
+      if (e.matches('button, a, input, svg, img')) return Infinity;
+      if ([...e.childNodes].some((t) => {
         if (t.nodeType !== 3 || !t.textContent.trim()) return false;
         const range = document.createRange();
         range.selectNodeContents(t);
-        return [...range.getClientRects()].some((r) => hits(grow(r, -0.5), b));
-      });
-    }));
+        return [...range.getClientRects()].some((q) => hits(grow(q, -0.5), b));
+      })) n++;
+    }
+  }
+  return n;
 }
 function flip(groups) {
-  const card = asideOf()?.getBoundingClientRect() ?? {};
-  for (const { n } of groups) {
+  const walls = ['[data-guide-card] .rd-guide-card:not([popover])', '.rd-tabbar'].map((q) => document.querySelector(q)?.getBoundingClientRect() ?? {});
+  const pad = token('--guide-hole-pad', 6);
+  for (const { n, ns, rect } of groups) {
+    const hole = { left: rect.x + pad, top: rect.y + pad, right: rect.x + rect.width - pad, bottom: rect.y + rect.height - pad };
     for (const el of slotsOf(n)) {
-      el.dataset.guideFlip = FLIPS.find((c) => ((el.dataset.guideFlip = c), !covered(el, card))) ?? '';
+      const own = el.getBoundingClientRect();
+      const best = SPOTS.map(([c, k]) => {
+        const [hx, hy] = corner(hole, c);
+        const [sx, sy] = corner(own, c);
+        const dx = (ns.length > 1 ? hx - sx : 0) + (c.endsWith('l') ? 1 : -1) * k * 28;
+        el.dataset.guideFlip = c;
+        el.style.setProperty('--guide-shift', `${dx}px ${ns.length > 1 ? hy - sy : 0}px`);
+        return { c, dx, dy: ns.length > 1 ? hy - sy : 0, n: cost(el, walls, c) };
+      }).reduce((m, o) => (o.n < m.n ? o : m));
+      el.dataset.guideFlip = best.c;
+      el.style.setProperty('--guide-shift', `${best.dx}px ${best.dy}px`);
     }
   }
 }

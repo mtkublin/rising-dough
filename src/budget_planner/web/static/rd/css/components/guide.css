@@ -580,6 +580,7 @@ body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[
 body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
   content: attr(data-guide-badge);
   position: absolute;
+  translate: var(--guide-shift, none);
 
   /* fully outside the slot's top-left corner (D3 default), so it never covers the slot's text or icon (#783) */
   inset-block-start: calc(-1 * var(--space-6));
@@ -668,6 +669,11 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][d
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="bl"]::after {
   inset-block: auto calc(-1 * var(--space-6));
   inset-inline: calc(-1 * var(--space-6)) auto;
+}
+
+body:has([data-guide-card] .rd-guide-pins) [data-guide-pin-on][data-guide-pin][data-guide-flip="br"]::after {
+  inset-block: auto calc(-1 * var(--space-6));
+  inset-inline: auto calc(-1 * var(--space-6));
 }
 
 @media (width <= 48rem) {
