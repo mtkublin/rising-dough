@@ -126,9 +126,14 @@ def test_next_follows_the_user_to_the_next_page_and_resume_goes_back_to_the_step
 def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, _ = live_server
     _start(base_url, page)
+    # the pay step without an income category is the prerequisite card: seed one first
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
+    ).ok
     for _ in range(5):  # account, accounts_tour, categories, entry, transfer: on to the pay step
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/ledger?view=upcoming")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     ring = "document.querySelector('[data-guide-card]').dataset.guideRing"
     assert page.evaluate(ring) == "new-entry"
     # the ring is on the real, drawn control the card names: the header [ new entry ]

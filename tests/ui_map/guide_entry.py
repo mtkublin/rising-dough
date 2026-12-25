@@ -6,6 +6,8 @@ the stop-confirm dialog. Buttons are named by their copy-deck labels.
 
 from __future__ import annotations
 
+import re
+
 from tests.ui_map.locator import Locator, by_id, role
 
 welcome_loader = by_id("guide-welcome-loader")  # Today: hidden hx-get, 204 until the welcome is due
@@ -19,7 +21,7 @@ notice_slot = by_id("guide-notice-slot")
 notice_status = role("status").inside(notice_slot)
 notice_start: Locator = role("button", "start the guide", exact=True).inside(notice_slot)
 notice_not_now: Locator = role("button", "not now", exact=True).inside(notice_slot)
-notice_resume: Locator = role("button", "resume", exact=True).inside(notice_slot)
+notice_resume: Locator = role("button", re.compile(r"^resume(: .+)?$")).inside(notice_slot)
 notice_stop: Locator = role("button", "stop", exact=True).inside(notice_slot)
 
 stop_dialog = by_id("dlg-guide-stop")
