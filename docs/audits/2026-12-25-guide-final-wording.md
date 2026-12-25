@@ -41,12 +41,13 @@ Save failed: at 1440 the card shows `Not saved: the app couldn't reach the serve
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework-copy.md (wording v5 `04-wording-proposal.md`, r5 `04f`)
-CHECK-UI: PASS (colours, lengths, tokens; round 5, base origin/feat/guide-rework)
+CHECK-UI: PASS (colours, lengths, tokens; round 6, base origin/feat/guide-rework)
 ROUTES: /accounts[1 done], /settings?tab=categories[3 open, done; page tour], /ledger[4 open; 4 save failed], /plan?tab=budget[11 done; page tour, stepped 1 to 3 of 3, 375 peek and open], /plan?tab=goals[14 done, set aside], /today[15; page tour] x 1440/1024/375 x light/dark
 Round 3 findings re-checked, fixed: fed line, step 3 body and done points, step 4 body, SAVE_FAILED, afford cut, waiting table, Categories `Income anchor.` (round 3 shots).
 Round 5 (a7fc6a66): /plan?tab=budget page tour at 1440, 1024 and 375, light and dark, opened from the header ⋮ `tour this page`. The stepper counts `1 of 3` to `3 of 3`, `›` disabled at 3; each point expands fully when active (point 3 four lines, no ellipsis, card inside the viewport, no inner scroll); slot 3 rings the first row's ⋮. Point 3 reads `The ⋮ menu. Edit budget changes the amount or its scope: every month, every month of that name, or this month only.` No horizontal scroll, overflow, duplicate ids, console errors or failed requests (tour-budget-r5-p3__1440__light.png, __1440__dark.png, __375__light.png, __375__dark.png, tour-budget-r5-peek__375__dark.png). "Differences from v5" lists the fold, `every month of that name` for `every {month}` and the dropped `The narrower one wins.` (guide-rework-copy.md:315).
+Round 6 (e8bd2479): the spec's as-shipped row for /plan?tab=budget lists the three shipped points, point 3 equal to the rendered text (guide-rework-copy.md:141). No template or copy changed since round 5; the card.html change on the branch comes from the base merge (#780), not this item. No new render.
 FINDINGS:
-  - RETURN handoff /plan?tab=budget[page tour] @ all widths, both themes: the spec's "Every string, as shipped" page-tour row still lists the removed `4. Scopes.` point (four points), while the page renders three and the "Differences from v5" line says there is no separate Scopes point (docs/design/specs/guide-rework-copy.md:141; tour-budget-r5-p3__1440__light.png). Fix: drop point 4 from that row.
+  - Closed (round 5, RETURN handoff): spec row listed a removed `4. Scopes.` point; fixed at e8bd2479 (guide-rework-copy.md:141).
   - Closed (round 3, RETURN UX): Scopes point unreachable in slot 3; removed, its text folded into point 3, which steps and expands (tour-budget-r5-p3__1440__light.png, __375__dark.png).
   - Closed (round 3, RETURN handoff): `every month of that name` now listed in "Differences from v5" (guide-rework-copy.md:315).
   - Closed ESCALATE (round 2, step 3 body): answered by the run decision recorded in the spec ("Differences from v5": run decision 2026-12-25).
@@ -56,4 +57,4 @@ SUGGESTIONS:
   - Save failed at 1440: card `couldn't reach the server` vs dialog `Something went wrong on our side`; the card line only shows on a 5xx (guide.js:163-168). Designer follow-up on the v5 line.
   - Step 3 done showed `1 of 2` for three points on a fixture user without Transit; a real signup has it.
   - Carried from round 2: ⋮ menu `resume the guide · step 3 of 15` wraps at 1440; step 9 done numbers 3 and 4 in the next-period case; `DIALOG_CANCELLED` fallback at guide_card.py:130; 375 peek cuts a point above the fed line.
-VERDICT: RETURN
+VERDICT: PASS
