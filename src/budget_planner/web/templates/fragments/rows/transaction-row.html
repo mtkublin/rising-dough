@@ -1,7 +1,10 @@
 {# fragment: rows/transaction-row
    Inputs: row (ledger_view.TxnRowView). One transaction: select box, description + account,
    category chip, signed amount in the account currency, row menu (edit, delete). #}
-<tr class="rd-row rd-row--tx" id="txn-{{ row.id }}">
+<tr class="rd-row rd-row--tx"
+    id="txn-{{ row.id }}"
+    data-guide-target="entry:{{ row.id }}"
+    {% if row.guide_focus %}data-guide-focus{% endif %}>
   <td class="rd-row__select">
     <input type="checkbox"
            class="rd-check"
@@ -13,7 +16,7 @@
   </td>
   <td class="rd-row__desc">
     <span class="rd-row__title"
-          {% if row.tour_first %} data-guide-pin="2"{% endif %}>{{ row.title }}</span><span class="rd-row__sub">{{ row.sub }}</span>
+          {% if row.guide_focus %} data-guide-pin="2"{% endif %}>{{ row.title }}</span><span class="rd-row__sub">{{ row.sub }}</span>
   </td>
   <td class="rd-row__cat">
     <span class="rd-chip"
@@ -24,7 +27,7 @@
     <span class="rd-amount">{{ row.amount_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
   </td>
   <td class="rd-row__actions">
-    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_pin=(3 if row.tour_first else none) %}
+    {% with menu_id=row.menu_id, title=row.menu_title, sub=row.menu_sub, items=row.menu_items, trigger_pin=(3 if row.guide_focus else none) %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}
   </td>
