@@ -160,7 +160,7 @@ def _post(
 
 
 def _find_step(key: str) -> guide.Step:
-    return next(s for s in guide.STEPS if s.key == key)
+    return next(s for s in guide.STEPS if s.key == guide.resolve_step(key))
 
 
 def _on_path(step: guide.Step, path: str) -> bool:
@@ -683,7 +683,7 @@ def menu_view(state: guide.GuideState, page: str | None) -> GuideMenu:
     if state.status == "finished":
         label = copy.MENU_TAKE_AGAIN
     elif state.current_step is not None and running:
-        position = guide.STEP_KEYS.index(state.current_step) + 1
+        position = guide.STEP_KEYS.index(guide.resolve_step(state.current_step, state.scope)) + 1
         label = copy.MENU_TAKE_N.format(n=position, total=len(guide.STEPS))
     else:
         label = copy.MENU_TAKE
