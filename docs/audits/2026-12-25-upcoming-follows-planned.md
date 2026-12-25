@@ -23,11 +23,10 @@ htmx followed `HX-Location` (swap of `#main` only): URL `...&step=1&focus=p-3`, 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none
 CHECK-UI: PASS
-ROUTES: /ledger?view=upcoming[next-period save, in-range save, filtered move, Back, dialog reopen, 422, forced 500/409] x 1440/1024/375 x light/dark (round 2, 91558e7e; Chromium followed HX-Location; scratch demo copy, port 8035)
+ROUTES: /ledger?view=upcoming[next-period save, in-range save, filtered move, Back/Forward, dialog reopen, 422, forced 500/409] x 1440/1024/375 x light/dark (round 3, 37d0ad34; Chromium followed HX-Location; scratch demo copy, port 8035)
 FINDINGS:
-  - Round 1 RETURN (toast lost) closed: the toast stays 3 s, the row is centred, filters kept, and #main matches a full load of the same URL (label, hero, counts, tabs, nav, title).
-  - RETURN base-ui /ledger?view=upcoming[after a move, dialog reopen] @ 1440 light, 375 dark: while `focus=` stays in the URL, every htmx settle scrolls the page back to that row. Scrolled to the top, opening new entry moved scrollY 0 to 1619 (375: 2910), and closing it leaves the page there (p5-1440-light-b-after-close.png, app-ledger.js:55)
+  - Round 1 RETURN (toast lost) closed: the toast stays 3 s; #main matches a full load (label, hero, counts, tabs, nav, title); filters kept.
+  - Round 2 RETURN (scroll back on every settle) closed: the row is centred once and `focus` leaves the URL; at the top, opening and closing new entry keeps scrollY 0. Back and Forward restore range and account filter (1440-light-7-forward.png).
 SUGGESTIONS:
   - After a move the closed dialog stays in #modal-root (hidden); an in-range save empties it.
-  - Mark the focused row so it can be found once centred.
-VERDICT: RETURN
+VERDICT: PASS
