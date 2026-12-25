@@ -42,6 +42,7 @@ function showOverlayCard() {
 // #780: the open dialog's step card moves into it as a top-layer popover (a modal blocks and dims the page); one
 // [data-guide-card] only (a tour card replaces it); stepWrap survives a dialog leaving the DOM; closing returns it.
 let stepWrap = null;
+let peek = null; // the phone's one-row peek keeps the sheet off the dialog's fields: the state it replaced
 const OVERLAY = '.rd-guide-card[popover]:not([data-guide-adopted])';
 
 function adoptStepCard() {
@@ -58,6 +59,10 @@ function adoptStepCard() {
   aside.dataset.guideAdopted = '';
   aside.setAttribute('popover', 'manual');
   if (aside.matches(':popover-open')) return;
+  if (window.matchMedia('(width < 48rem)').matches) {
+    peek = [aside.dataset.guidePeek];
+    aside.dataset.guidePeek = 'closed';
+  }
   aside.showPopover();
   for (const a of aside.getAnimations()) a.finish(); // no replayed entry fade
 }
@@ -70,6 +75,9 @@ function releaseStepCard() {
   if (aside.matches(':popover-open')) aside.hidePopover();
   aside.removeAttribute('popover');
   delete aside.dataset.guideAdopted;
+  if (peek?.[0]) aside.dataset.guidePeek = peek[0];
+  else if (peek) delete aside.dataset.guidePeek;
+  peek = null;
   const root = document.getElementById('guide-root');
   if (root && !root.querySelector('[data-guide-card]')) root.append(wrap);
   else wrap.remove();
