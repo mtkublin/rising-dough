@@ -565,3 +565,21 @@ artboard = "State-paused-390-dark.dc.html"
 page = "pages/states/paused.html"
 viewport = 390
 theme = "dark"
+
+[[deviation]]
+id = 4
+page = "pages/steps/01-account-done.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Step 1 done card (wording v5: names the account and its balance, seeds step 5); supersedes guide/pages/steps/01-done.html, whose board drew the retired password task (UG2)."
+
+[[deviation]]
+id = 4
+page = "pages/steps/12-finish.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Finish card (wording v5: per-part rows, a skipped part shown as an open mark, passkey hint, no theme or password row); supersedes guide/pages/steps/12-finish.html."
+
+[[deviation]]
+id = 4
+page = "pages/steps/12-finish-plain.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Finish card with the starter hidden (no starter badge); supersedes guide/pages/steps/12-finish-plain.html."

@@ -9,6 +9,7 @@ prod CSP and fails on any violation.
 from __future__ import annotations
 
 import re
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import choose_account, choose_category, fill_stable, save_entry
-from tests.ui_map import entries, plan_budget, plan_year, rd_shell
+from tests.ui_map import entries, guide, plan_budget, plan_year, rd_shell
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -148,3 +149,68 @@ def test_cancelling_the_override_dialog_says_no_budget_was_saved(
     page.keyboard.press("Escape")
     expect(page.get_by_text(BUDGET_CANCELLED)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM budget_defaults") == 0
+
+
+@pytest.mark.parametrize("how", ["close", "escape", "got-it"])
+def test_closing_the_dialog_overlay_tour_brings_the_step_card_back(
+    page: Page, live_server: tuple[str, Path], how: str
+) -> None:
+    base_url, _ = live_server
+    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_new_entry")
+    if how == "close":
+        to_playwright(page, role("button", "close").inside(ASIDE)).click()
+    elif how == "got-it":
+        to_playwright(page, role("button", "got it").inside(ASIDE)).click()
+    else:
+        page.keyboard.press("Escape")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
+        "aria-label", re.compile(r"^Guide, 5/12 · give it a shape")
+    )
+
+
+def test_closing_an_overlay_tour_with_no_guide_run_leaves_the_root_empty(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_new_entry")
+    with page.expect_response(lambda r: r.url.endswith("/guide/card")) as refetched:
+        to_playwright(page, role("button", "close").inside(ASIDE)).click()
+    assert refetched.value.status == HTTPStatus.NO_CONTENT  # no guide run: nothing to draw
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
+    expect(to_playwright(page, by_id("guide-root"))).to_be_empty()
+
+
+# htmx fires htmx:load (which moves the overlay card into its dialog) only after the 20 ms
+# settle: a dialog closed between the swap and the settle (an early Esc) used to leave the
+# overlay card in #guide-root (#766)
+CLOSE_BEFORE_SETTLE = """
+document.addEventListener('htmx:afterSwap', (event) => {
+  if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour')) {
+    document.querySelector('dialog[open]')?.close('cancel');
+  }
+}, { once: true });
+"""
+
+
+def test_a_dialog_closed_before_the_overlay_card_settles_brings_the_step_card_back(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    page.evaluate(CLOSE_BEFORE_SETTLE)
+    with page.expect_response(lambda r: r.url.endswith("/guide/card")):
+        to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
+    expect(to_playwright(page, entries.dialog)).to_have_count(0)
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, ASIDE)).to_have_count(1)
