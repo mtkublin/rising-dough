@@ -69,20 +69,19 @@ then the card, then the header nav.
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-template `fragments/guide/pill.html`: D10 State-paused; HINT new-component `.rd-guide-window`: D9 `.gr-window`; both drawn by the handoff)
-ROUTES: /today[off-path, pill], /ledger[off-path, pill], /settings?tab=categories[arrival on a covered step, pill], /accounts[chapter end, pill], /ledger?view=upcoming[step 6 prerequisite, step 7, how it works, pill] x 1440/1024/375 x light/dark
-Round 3 at c7e0106a: the 8 round-1 states re-checked (60 captures in the reviewer scratchpad `ur777r3/shots/`, all
-viewed; horizontalScroll, overflowingElements, duplicateIds, consoleErrors, requestFailures 0 on every row) plus
-focus and flow probes. Closed: forward actions are `rd-btn--primary` (1); the chapter-done card shows and its
-`continue: Categories` goes to Categories with focus on the card title (3); focus moves to the pill after pause (4,
-half); the 375 pill sits at y 688-732, above the tab bar (5); the pill reads `3 guide · 3 of 15 · resume` (6); step 7
-draws the window box, `On payday: 10 dec – 9 jan, then 10 jan – 9 feb` and the muted `Calendar months: 1 dec – 31 dec`,
-equal to `anchor_preview` (7); off-path reads `This step is on Settings › categories.` (8). Recorded deviation (`now
-on` stays in the top row): intent kept, accepted.
+ROUTES: /settings?tab=categories[arrival by next, arrival by chapter continue, pill resume by click and Enter, pause], /today[pill resume by click and Enter, paused load], /ledger[paused load], /accounts[paused load] x 1440/1024/375 x light/dark
+Round 3 (c7e0106a) closed round-1 findings 1, 3, 5, 6, 7 and 8. Round 4 at 34d574e7 re-checks the three round-3
+RETURNs (66 probes in the reviewer scratchpad `ur777r4/shots/`; horizontalScroll, overflowingElements,
+duplicateIds, consoleErrors, requestFailures 0 on every row):
+- Closed: arriving on the data-covered categories step shows `now on Categories`, by `next: Categories` from Accounts
+  and by the chapter's `continue: Categories`, at every width and theme.
+- Closed: a fresh load of /today, /ledger or /accounts while paused leaves focus on `<body>`; pressing pause moves it
+  to the pill (all 6 width x theme rows).
+- Closed: resuming from the pill on Today moves to Categories and focuses `#guide-card-title`, by click and by Enter,
+  in all 12 rows.
 FINDINGS:
-  - RETURN handoff /settings?tab=categories[arrival on a step the data already covers] @ 1440/1024/375 light, dark: still no `now on Categories` (round-1 finding 2). The fix sets `where` on `step_status == done` only; the card shown is the `already_done` variant, which has none. Reached by `next: Categories` from Accounts and by the chapter's `continue` (arrive-done-categories-1440-light.png, beh-chapter-continue-1440-light.png; guide_view.py:553)
-  - RETURN UX all routes[pill resume] @ 1440 light: after the pill's resume focus stays on `<body>`, on the step's page and from Today, by click and by Enter, at 0.5, 1.5 and 3 s (round-1 finding 4, resume half; D10, AC 11). The chapter's `continue` does focus the title (beh2 probe; guide.js:230, pill.html:5)
-  - RETURN UX all routes[paused, any page load] @ 1440/1024/375: the pill's `autofocus` takes focus on every full-page load while paused, so keyboard and screen-reader users start at the bottom-corner pill and the skip link is passed over; D10 moves focus to the pill only on collapse (pill-ledger-375-light.png shows the ring on load; pill.html:13)
+  - RETURN UX /settings?tab=categories[pill resume on the step's own page] @ 1440/1024/375 light, dark: focus lands on `#guide-card-title` only some of the time. 5 of 12 sweep rows end on `<body>` (click: 1440 light, 1024 light and dark, 375 light; Enter: 1440 light), and 3 of 6 repeated clicks at 1440 light do too. The value is the same at 150 ms and at 2.5 s, so it is not a late focus. Each run answers `/guide/resume` then refetches `/guide/card`; the refetched card is not `resumed`, and `titleFocused` (read at `htmx:beforeSwap`) is true only when the first swap's autofocus won the race (resume-same-click-1440-light.png; guide.js:232, guide.js:238)
 SUGGESTIONS:
-  - Step 7 with `how it works` open is 774 px tall: at 1024 x 768 and 375 x 812 its top edge sits above the viewport (y −30, −22); the title stays visible (anchor-how-1024-light.png).
+  - Step 7 with `how it works` open is taller than the viewport at 1024 x 768 and 375 x 812 (round 3).
   - The step 6 prerequisite (#805), the failed line's `back online` text on a 500, and the off-path `pause` in the action row stand from round 1.
 VERDICT: RETURN
