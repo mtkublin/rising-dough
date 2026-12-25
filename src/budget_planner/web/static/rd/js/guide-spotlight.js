@@ -85,24 +85,39 @@ function peek(aside) {
     btn.dataset.guidePeekToggle = '';
     btn.setAttribute('aria-expanded', 'false');
     btn.textContent = 'more';
-    aside.querySelector('.rd-guide-card__top')?.prepend(btn);
+    aside.querySelector('.rd-guide-card__step')?.after(btn);
     aside.dataset.guidePeek = 'closed';
   }
 }
 
-// the page scrolls the active hole 16 px clear of the card: above a bottom card, below a top one; the hole stays on screen
-function settle(aside, hole) {
-  const card = aside.getBoundingClientRect();
+// the page scrolls the active hole into the band the card leaves free, --guide-clear (16 px) from the card and the viewport
+// edge: above a bottom card (phone peek, br, bl), below a top one (tr, tl), anywhere on screen beside the rail; the least
+// scroll that gets it there, so the page header stays in view whenever the hole allows. A rail over a hole in a table that
+// scrolls sideways scrolls that table instead.
+function settle(aside, hole, el) {
+  const { left, top, right, bottom } = aside.getBoundingClientRect();
+  const card = { left, top, right, bottom };
+  const beside = short() || !hits({ ...card, top: -Infinity, bottom: Infinity }, hole);
+  const above = !beside && !(aside.dataset.guideAt ?? '').startsWith('t');
+  const lo = CLEAR + (!beside && !above ? card.bottom : 0);
+  const bar = document.querySelector('.rd-tabbar');
+  const floor = bar?.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight; // the phone tab bar
+  const hi = Math.min(above ? card.top : innerHeight, floor) - CLEAR;
   let dy = 0;
-  if (hole.top < CLEAR) dy = hole.top - CLEAR;
-  else if (hole.bottom > innerHeight - CLEAR) dy = hole.bottom - (innerHeight - CLEAR);
-  const moved = { ...hole, top: hole.top - dy, bottom: hole.bottom - dy };
-  if (hits(card, moved)) {
-    if (card.top > innerHeight / 2) dy += Math.min(moved.bottom + CLEAR - card.top, moved.top);
-    else dy += moved.top - (card.bottom + CLEAR);
-  }
-  if (Math.abs(dy) >= 1) scrollBy({ top: Math.round(dy), behavior: reduced() ? 'auto' : 'smooth' });
+  if (hole.top < lo) dy = hole.top - lo;
+  else if (hole.bottom > hi) dy = Math.min(hole.bottom - hi, hole.top - lo);
+  const by = (dy < 0 ? Math.ceil : Math.floor)(dy);
+  if (by) scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' });
+  const strip = short() && hits(card, { ...hole, top: -Infinity, bottom: Infinity }) ? scroller(el) : null;
+  if (strip) strip.scrollBy({ left: Math.ceil(hole.right - (card.left - CLEAR)), behavior: reduced() ? 'auto' : 'smooth' });
 }
+
+const scroller = (el) => {
+  for (let e = el?.parentElement; e && e !== document.body; e = e.parentElement) {
+    if (e.scrollWidth > e.clientWidth && /auto|scroll/.test(getComputedStyle(e).overflowX)) return e;
+  }
+  return null;
+};
 
 function place(rects) {
   const aside = asideOf();
@@ -123,13 +138,9 @@ function place(rects) {
       return !list.some((h) => hits(r, h));
     });
     const all = rects.map((s) => rectOf(s.rect));
-    const corner = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]);
-    if (corner) aside.dataset.guideAt = corner;
-    else {
-      aside.dataset.guideAt = 'br';
-      if (settleNext) settle(aside, hole);
-    }
-  } else if (settleNext) settle(aside, hole);
+    aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
+  }
+  if (settleNext) settle(aside, hole, slotsOf(act)[0]);
   settleNext = false;
 }
 
