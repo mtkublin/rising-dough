@@ -101,7 +101,7 @@ _ACCOUNTS_TOUR: Final = (
         "Over.",
         "Your goals hold more than this account has. Release some from a goal, or reconcile "
         "if the balance is wrong.",
-        needs="over_allocated",
+        needs="over_held",
     ),
     PinCopy(
         4,

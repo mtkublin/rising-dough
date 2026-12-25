@@ -96,7 +96,7 @@ PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProx
         "two_rules": lambda f: f.active_recurring_income + f.recurring_expense_rules >= _TWO,
         "goal": lambda f: f.goals >= 1,
         "set_aside": lambda f: f.goal_allocations > 0,
-        "over_allocated": lambda f: f.over_allocated_accounts > 0,
+        "over_held": lambda f: f.over_allocated_accounts > 0,
     }
 )
 

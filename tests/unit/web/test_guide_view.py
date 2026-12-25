@@ -165,7 +165,20 @@ def test_tour_steps_have_a_primary_action() -> None:
     tour = _card("accounts_tour", "/accounts")
     assert tour.variant == "tour"
     assert [a.label for a in tour.actions if a.primary] == ["next: Categories"]
-    assert len(tour.pins) == 6
+    assert [p.target for p in tour.pins] == ["balance", "reconcile", "menu", "net-worth"]
+    held = _card(
+        "accounts_tour",
+        "/accounts",
+        facts=guide.GuideFacts(goal_allocations=1, over_allocated_accounts=1),
+    )
+    assert [(p.target, p.slot) for p in held.pins] == [
+        ("balance", 1),
+        ("set-aside", 2),
+        ("over", 3),
+        ("reconcile", 4),
+        ("menu", 5),
+        ("net-worth", 6),
+    ]
     rules = _card("rules", "/plan/rules", facts=guide.GuideFacts(active_recurring_income=1))
     assert [a.label for a in rules.actions if a.primary] == ["next: Budget"]
     assert [a.label for a in _card("one_month", "/plan?tab=budget").actions if a.primary] == [
@@ -658,6 +671,7 @@ def test_goal_done_names_money_set_aside_only_with_an_allocation() -> None:
         ),
         ("goal", NO_FACTS, guide.GuideFacts(goals=1)),
         ("set_aside", guide.GuideFacts(allocated_minor=100), guide.GuideFacts(goal_allocations=1)),
+        ("over_held", NO_FACTS, guide.GuideFacts(over_allocated_accounts=1)),
     ],
 )
 def test_each_needs_fact(needs: str, false: guide.GuideFacts, true: guide.GuideFacts) -> None:
