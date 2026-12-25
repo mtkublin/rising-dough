@@ -227,8 +227,14 @@ function measure() {
   }
 }
 
+let resumedAt = 0;
+document.addEventListener('htmx:beforeRequest', (event) => {
+  if (event.detail.pathInfo?.requestPath === '/guide/resume') resumedAt = Date.now();
+});
+
 document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
+    if (Date.now() - resumedAt < 2000) card()?.querySelector('.rd-guide-card__title')?.focus(); // resume: the card title takes focus (spec D10)
     drawRing();
     showOverlayCard();
     adoptStepCard();

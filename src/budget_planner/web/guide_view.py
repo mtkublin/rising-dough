@@ -28,6 +28,7 @@ from budget_planner.web.guide_card import (
     GuideStarter,
     SummaryRow,
     Variant,
+    WindowRow,
     find_step,
 )
 from budget_planner.web.guide_menu_view import (
@@ -345,7 +346,7 @@ def _anchor_card(
         return _prerequisite(
             state, "anchor", top, steps_copy.ANCHOR_MISSING, steps_copy.LABEL_ADD_PAY
         )
-    body, hint = _anchor_offer_lines(preview)
+    body, window = _anchor_offer_lines(preview)
     category = preview.category if preview else steps_copy.ANCHOR_SOME_INCOME
     offer = (
         _post("anchor-skip", steps_copy.LABEL_CALENDAR),
@@ -367,7 +368,7 @@ def _anchor_card(
         _nav(state, "anchor"),
         None,
         None,
-        hint=hint,
+        window=window,
         offer=offer,
         disclosure=CardDisclosure(
             steps_copy.ANCHOR_HOW_SUMMARY, steps_copy.ANCHOR_HOW.format(category=category)
@@ -375,15 +376,24 @@ def _anchor_card(
     )
 
 
-def _anchor_offer_lines(preview: guide.AnchorPreview | None) -> tuple[str, str]:
-    """The anchor step's body and calendar line; without the preview, the step's own body."""
+def _anchor_offer_lines(
+    preview: guide.AnchorPreview | None,
+) -> tuple[str, tuple[WindowRow, ...]]:
+    """The anchor step's body and window box; without the preview, the step's own body."""
     if preview is None:
-        return copy.STEP_COPY["anchor"].body, ""
+        return copy.STEP_COPY["anchor"].body, ()
     start, end = _window_days(preview.payday)
     body = steps_copy.ANCHOR_BODY if preview.starts_on_payday else steps_copy.ANCHOR_BODY_BEFORE
+    text = f"{start} \u2013 {end}"
+    if preview.next_window is not None:
+        then_start, then_end = _window_days(preview.next_window)
+        text += steps_copy.ANCHOR_PAYDAY_NEXT.format(start=then_start, end=then_end)
     month_start, month_end = _window_days(preview.calendar)
-    line = steps_copy.ANCHOR_CALENDAR_LINE.format(start=month_start, end=month_end)
-    return body.format(category=preview.category, start=start, end=end), line
+    rows = (
+        WindowRow(steps_copy.ANCHOR_PAYDAY_LEAD, text),
+        WindowRow(steps_copy.ANCHOR_CALENDAR_LEAD, f"{month_start} \u2013 {month_end}", muted=True),
+    )
+    return body.format(category=preview.category, start=start, end=end), rows
 
 
 def _transfer_blocked(
@@ -487,6 +497,7 @@ def _done_card(
     *,
     anchor: guide.AnchorPreview | None,
     currency: str,
+    where: str = "",
 ) -> GuideCard:
     text = copy.STEP_COPY[key]
     body = text.done_body
@@ -511,6 +522,7 @@ def _done_card(
         None,
         fed_line,
         fed_state=starter.state if fed_line else "",
+        where=where,
     )
 
 
@@ -559,7 +571,7 @@ def _interrupt(
         _post("pause", copy.LABEL_PAUSE),
     )
     here = steps_copy.PAGE_SHORT.get(path, steps_copy.OFF_PATH_HERE)
-    body = steps_copy.OFF_PATH_BODY.format(page=here, step_page=_page_short(step) or step.route)
+    body = steps_copy.OFF_PATH_BODY.format(page=here, step_page=_page_long(step))
     return GuideCard("off_path", key, top, title, body, (), (), actions, None, None)
 
 
@@ -572,6 +584,11 @@ def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
 
 def _page_short(step: guide.Step) -> str:
     return steps_copy.PAGE_SHORT.get(step.route, "")
+
+
+def _page_long(step: guide.Step) -> str:
+    """The step page's long name (`Settings \u203a categories`) for the off-path line."""
+    return steps_copy.PAGE_LONG.get(step.route, _page_short(step) or step.route)
 
 
 def _now_on(step: guide.Step) -> str:
@@ -646,7 +663,10 @@ def card_view(
         return _chapter_done(step)
     top = _top_line(state, key)
     if guide.step_status(state, key) == "done":
-        return _done_card(state, facts, key, top, starter, anchor=anchor, currency=currency)
+        arrived = _now_on(step) if _on_path(step, path) else ""
+        return _done_card(
+            state, facts, key, top, starter, anchor=anchor, currency=currency, where=arrived
+        )
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing, anchor=anchor)
     if interrupt is not None:
         return interrupt

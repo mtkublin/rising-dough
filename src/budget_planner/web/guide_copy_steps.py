@@ -24,6 +24,16 @@ PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
         "/today": "Today",
     }
 )
+# the long names the off-path line uses ({step_page}), by step route
+PAGE_LONG: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/settings?tab=categories": "Settings \u203a categories",
+        "/ledger?view=upcoming": "Ledger \u203a upcoming",
+        "/plan/rules": "Plan \u203a rules",
+        "/plan?tab=budget": "Plan \u203a budget",
+        "/plan?tab=goals": "Plan \u203a goals",
+    }
+)
 
 # Step 5, moving money (wording v5): unavailable below two accounts in one currency
 TRANSFER_UNAVAILABLE: Final = "Moving money needs two accounts in the same currency."
@@ -43,7 +53,9 @@ ANCHOR_BODY_BEFORE: Final = (
     "on payday, and this one would run from the 1st until your first payday: "
     "{start} \u2013 {end}."
 )
-ANCHOR_CALENDAR_LINE: Final = "Calendar months: {start} \u2013 {end}."
+ANCHOR_PAYDAY_LEAD: Final = "On payday:"
+ANCHOR_PAYDAY_NEXT: Final = ", then {start} \u2013 {end}"
+ANCHOR_CALENDAR_LEAD: Final = "Calendar months:"
 ANCHOR_HOW_SUMMARY: Final = "how it works"
 ANCHOR_HOW: Final = (
     "The income anchor is the income category whose paydays start your periods. A period starts "

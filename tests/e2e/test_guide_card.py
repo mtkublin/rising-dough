@@ -93,10 +93,19 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
     to_playwright(page, PAUSE).click()
     pill = to_playwright(page, PILL)
     expect(pill).to_be_in_viewport()
-    expect(pill).to_have_text("guide \N{MIDDLE DOT} 3/15")
+    expect(to_playwright(page, guide_ui.pill_text)).to_have_text(
+        "guide \N{MIDDLE DOT} 3 of 15 \N{MIDDLE DOT} resume"
+    )
+    expect(pill).to_be_focused()  # pause moves focus to the pill (spec D10)
+    if size[0] < PHONE_MAX:  # the pill rides above the tab bar, never on a tab
+        tabbar = to_playwright(page, rd_shell.nav_phone).bounding_box()
+        box = pill.bounding_box()
+        assert tabbar is not None and box is not None
+        assert box["y"] + box["height"] <= tabbar["y"]
     assert _status(db_path) == "paused"
     pill.click()
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    expect(to_playwright(page, role("heading", "Make your own categories"))).to_be_focused()
     assert _status(db_path) == "in_progress"
 
 

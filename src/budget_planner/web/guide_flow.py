@@ -15,6 +15,7 @@ from fastapi.responses import RedirectResponse, Response
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc
+from budget_planner.web.guide_card import GuideCard
 from budget_planner.web.guide_page import (
     build_card,
     build_finish_card,
@@ -44,6 +45,42 @@ def step_url(state: guide.GuideState) -> str:
     return step.route if step is not None else _FALLBACK_URL
 
 
+def _card_after(
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    state: guide.GuideState | None,
+    *,
+    resumed: bool,
+    finished: bool,
+) -> GuideCard | None:
+    """The card an action answers with: the finish summary, or the card of the stored state
+    (a chapter end is transient, so its state comes from the action)."""
+    if finished:
+        return build_finish_card(request, conn, user_id)
+    transient = state if state is not None and state.chapter_end else None
+    return build_card(request, conn, user_id, resumed=resumed, transient=transient)
+
+
+def _location(route: str) -> Response:
+    """The empty answer that takes the card to `route` (``HX-Location``)."""
+    response = Response(status_code=HTTPStatus.OK)
+    response.headers[HX_LOCATION] = route
+    return response
+
+
+def _card_or_pill(
+    request: Request, conn: sqlite3.Connection, user_id: int, card: GuideCard | None
+) -> Response:
+    """The card, else a paused run's resume pill, else an empty answer."""
+    if card is not None:
+        return render(request, CARD_TEMPLATE, card=card)
+    pill = build_pill(conn, user_id)
+    if pill is not None:
+        return render(request, PILL_TEMPLATE, pill=pill)
+    return Response(status_code=HTTPStatus.OK)
+
+
 def action_response(
     request: Request,
     conn: sqlite3.Connection,
@@ -66,24 +103,13 @@ def action_response(
             step_url(state or guide_svc.state_for(conn, user_id)),
             status_code=HTTPStatus.SEE_OTHER,
         )
-    if navigate:
+    card = _card_after(request, conn, user_id, state, resumed=resumed, finished=finished)
+    if navigate and (card is None or card.variant != "chapter_done"):
+        # a chapter-done card shows first on the page it ended on; its `continue` link navigates
         route = step_url(state or guide_svc.state_for(conn, user_id))
         if not on_step_page(request, route):
-            response = Response(status_code=HTTPStatus.OK)
-            response.headers[HX_LOCATION] = route
-            return response
-    card = (
-        build_finish_card(request, conn, user_id)
-        if finished
-        else build_card(request, conn, user_id, resumed=resumed)
-    )
-    pill = build_pill(conn, user_id) if card is None else None
-    if card is not None:
-        response = render(request, CARD_TEMPLATE, card=card)
-    elif pill is not None:
-        response = render(request, PILL_TEMPLATE, pill=pill)
-    else:
-        response = Response(status_code=HTTPStatus.OK)
+            return _location(route)
+    response = _card_or_pill(request, conn, user_id, card)
     trigger(response, Event.GUIDE_CHANGED)
     return response
 

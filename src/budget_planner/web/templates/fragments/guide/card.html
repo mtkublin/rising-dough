@@ -37,7 +37,10 @@
         <button class="rd-guide-card__pause" type="button" data-guide-close>{{ card.close_label }}</button>
       {% endif %}
     </div>
-    <h2 class="rd-guide-card__title">{{ card.title }}</h2>
+    {# after a resume htmx focuses the title (autofocus; guide.js again after the refetch), so keyboard and screen-reader users land on the card #}
+    <h2 class="rd-guide-card__title"
+        tabindex="-1"
+        {% if card.variant == "resumed" %} autofocus{% endif %}>{{ card.title }}</h2>
     <div class="rd-guide-card__body">
       {% if card.summary %}
         <ul class="rd-guide-pins" aria-label="What you set up">
@@ -124,7 +127,7 @@
         </span>
       {% endif %}
       {% for action in card.actions if action.kind == "link" %}
-        <a class="rd-btn rd-btn--sm"
+        <a class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' }}"
            href="{{ action.target }}"
            {% if action.dialog %}hx-get="{{ action.dialog }}" hx-target="#modal-root" hx-swap="innerHTML"{% endif %}>{{ action.label }}</a>
       {% endfor %}
@@ -137,7 +140,7 @@
                 hx-swap="outerHTML">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-            <button class="rd-btn rd-btn--sm{{ '' if action.primary else ' rd-btn--quiet rd-guide-card__link' }}"
+            <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else ' rd-btn--quiet rd-guide-card__link' }}"
                     type="submit">{{ action.label }}</button>
           </form>
         {% endfor %}

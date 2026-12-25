@@ -73,6 +73,16 @@ def find_step(key: str) -> guide.Step:
 
 
 @dataclass(frozen=True)
+class WindowRow:
+    """One line of the anchor step's window box (spec guide-rework D9): `On payday:` and its
+    windows, then the muted `Calendar months:` line."""
+
+    lead: str
+    text: str
+    muted: bool = False
+
+
+@dataclass(frozen=True)
 class CardDisclosure:
     """A collapsed `how it works` under the card body (spec guide-rework D9): closed by default,
     its text outside the card's word budget (wording v5: a collapsed disclosure is not counted)."""
@@ -110,6 +120,7 @@ class GuideCard:
     summary: tuple[SummaryRow, ...] = ()  # the finish card's ticks
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
     disclosure: CardDisclosure | None = None  # fragments/guide/disclosure.html draws it
+    window: tuple[WindowRow, ...] = ()  # the anchor step's window box
     where: str = ""  # `now on Categories` on arrival at the step's page (#777)
 
     @property

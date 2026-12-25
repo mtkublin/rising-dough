@@ -9,6 +9,7 @@ import pytest
 
 from budget_planner.domain import guide, periods
 from budget_planner.web import guide_copy
+from budget_planner.web.guide_card import WindowRow
 from budget_planner.web.guide_view import (
     PIN_NEEDS,
     CardAction,
@@ -105,6 +106,7 @@ def test_hidden_starter_has_no_fed_line_and_no_dough_word() -> None:
         assert card.fed_line is None
         text = " ".join(
             [card.title, card.body, card.hint, card.note]
+            + [f"{w.lead} {w.text}" for w in card.window]
             + [p.lead + p.text for p in card.pins]
             + [t.label for t in card.tasks]
         ).lower()
@@ -367,12 +369,14 @@ def test_anchor_preview_without_a_payday_on_or_before_today_starts_on_the_1st() 
     assert (preview.starts_on_payday, preview.next_payday) == (False, date(2026, 12, 28))
     assert preview.calendar == periods.PeriodWindow(date(2026, 12, 1), date(2027, 1, 1))
     assert preview.days_left == 10
+    assert preview.next_window == periods.PeriodWindow(date(2026, 12, 28), date(2027, 1, 28))
 
 
 def test_anchor_preview_from_a_landed_payday() -> None:
     preview = _preview(date(2026, 12, 10), date(2027, 1, 10))
     assert preview.payday == periods.PeriodWindow(date(2026, 12, 10), date(2027, 1, 10))
     assert (preview.starts_on_payday, preview.days_left) == (True, 23)
+    assert preview.next_window == periods.PeriodWindow(date(2027, 1, 10), date(2027, 2, 10))
 
 
 def test_anchor_card_names_both_windows_and_offers_the_two_choices() -> None:
@@ -386,7 +390,10 @@ def test_anchor_card_names_both_windows_and_offers_the_two_choices() -> None:
         "on payday, and this one would run from the 1st until your first payday: "
         "1 dec \u2013 27 dec."
     )
-    assert card.hint == "Calendar months: 1 dec \u2013 31 dec."
+    assert card.window == (
+        WindowRow("On payday:", "1 dec \u2013 27 dec, then 28 dec \u2013 27 jan"),
+        WindowRow("Calendar months:", "1 dec \u2013 31 dec", muted=True),
+    )
     assert card.offer == (
         CardAction("keep calendar months", "post", "/guide/anchor-skip"),
         CardAction("start on payday", "post", "/guide/anchor", True, (("category_id", "7"),)),
@@ -416,7 +423,7 @@ def test_anchor_card_on_a_payday_window() -> None:
 def test_anchor_card_without_the_preview_keeps_the_choices() -> None:
     facts = guide.GuideFacts(active_recurring_income=1, salary_category_id=7)
     card = _card("anchor", UPCOMING, facts=facts)
-    assert (card.variant, card.hint) == ("do", "")
+    assert (card.variant, card.window) == ("do", ())
     assert card.body == (
         "A period is how long a budget lasts. Payday is a date of your pay's income category. "
         "Start your periods on payday, or keep calendar months."

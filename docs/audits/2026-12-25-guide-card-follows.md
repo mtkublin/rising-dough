@@ -30,6 +30,16 @@ through `layouts/base.html`. The pill reuses the existing `rd-guide-pill` classe
   `/settings?tab=categories` with `now on Categories`; wandering to Today shows `continue: Categories`; pause then the
   pill on Today returns to the step's page. 4 passed at 1440 and 375.
 
+## Round 3 (UI review RETURN fixes)
+
+- Forward actions (`continue: X`, `next: X`, `add an income category`) draw `rd-btn--primary`. Arriving on a done step
+  shows `now on <page>`. A chapter's last `next` answers the chapter-done card (the transient state now reaches
+  `build_card`); its `continue: <page>` navigates. Off-path body uses the long name (`Settings › categories`).
+- Pill: step badge plus `guide · 11 of 15 · resume`, above the tab bar at < 48rem. Focus: the pill after pause
+  (`autofocus`), the card title after resume (`autofocus` plus `guide.js` after the refetch; JS 6784 B gzip).
+- Step 7: the window box `On payday: A – B, then C – D` and a muted `Calendar months:` line
+  (`AnchorPreview.next_window`). Recorded deviation: `now on` keeps the short page name; not moved to its own line.
+
 ## Visual sweep (ui-reviewer, 1b492dea)
 
 Scratch copy of `data/demo.sqlite`, migrated; user 1 = demo data (anchor preference cleared for step 7), users 2

@@ -56,9 +56,12 @@ def on_step_page(request: Request, route: str) -> bool:
 
 @dataclass(frozen=True)
 class ResumePill:
-    """The paused run's pill: ``guide · 4/12``; activating it resumes on the same step."""
+    """The paused run's pill: a step badge and ``guide · 4 of 12 · resume``; activating it
+    resumes on the same step."""
 
+    number: int
     label: str
+    aria_label: str
 
 
 def pill_view(state: GuideState) -> ResumePill | None:
@@ -68,7 +71,13 @@ def pill_view(state: GuideState) -> ResumePill | None:
     keys = [s.key for s in scope_steps(state.scope)]
     if state.current_step not in keys:
         return None
-    return ResumePill(f"guide \N{MIDDLE DOT} {keys.index(state.current_step) + 1}/{len(keys)}")
+    number = keys.index(state.current_step) + 1
+    where = f"{number} of {len(keys)}"
+    return ResumePill(
+        number,
+        f"guide \N{MIDDLE DOT} {where} \N{MIDDLE DOT} resume",
+        f"Resume the guide, step {where}",
+    )
 
 
 def build_pill(conn: sqlite3.Connection, user_id: int) -> ResumePill | None:
@@ -149,9 +158,12 @@ def build_card(
     *,
     resumed: bool = False,
     path: str | None = None,
+    transient: GuideState | None = None,
 ) -> GuideCard | None:
-    """The card for the user's stored state on the page; `None` when none shows."""
-    state = guide_svc.state_for(conn, user_id)
+    """The card for the user's stored state on the page; `None` when none shows.
+
+    `transient` is a chapter-end result of an action (never stored): its chapter-done card shows."""
+    state = transient or guide_svc.state_for(conn, user_id)
     if state.current_step is None or display_status(state) not in _RUNNING:
         return None  # no card: read nothing of the starter
     # the badge read of a full-page render: the snapshot the header badge keeps, never the view

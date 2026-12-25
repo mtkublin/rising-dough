@@ -17,7 +17,7 @@ from tests.ui_map.locator import by_id, role
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
 HX = {"HX-Request": "true"}
-PILL = role("button", re.compile(r"^Resume the guide, guide"))
+PILL = role("button", re.compile(r"^Resume the guide, step "))
 
 
 def _hx_from(path: str) -> dict[str, str]:
@@ -51,14 +51,32 @@ def _second_user(db: sqlite3.Connection) -> dict[str, Any] | None:
 def test_next_to_another_page_answers_hx_location(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    _start_at(client, db, "accounts_tour")
+    _start_at(client, db, "rules")
     other = _second_user(db)
-    resp = client.post("/guide/next", headers=_hx_from("/accounts"))
+    resp = client.post("/guide/next", headers=_hx_from("/plan/rules"))
     assert resp.status_code == 200
-    assert resp.headers["HX-Location"] == "/settings?tab=categories"
+    assert resp.headers["HX-Location"] == "/plan?tab=budget"
     assert resp.text == ""
     state = _state(db)
-    assert state is not None and state["current_step"] == "categories"
+    assert state is not None and state["current_step"] == "budget"
+    assert _state(db, 2) == other
+
+
+@covers("POST /guide/next", "POST /guide/resume")
+def test_next_at_a_chapters_end_shows_the_chapter_done_card_and_continue_navigates(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert client.post("/guide/start", data={"scope": "1"}).status_code in (200, 303)
+    db.execute("UPDATE guide_state SET current_step = 'accounts_tour' WHERE user_id = 1")
+    db.commit()
+    other = _second_user(db)
+    resp = client.post("/guide/next", headers=_hx_from("/accounts"))
+    assert "HX-Location" not in resp.headers
+    assert _html.resolve_one(resp.text, guide_map.card).get("data-guide-step") == "categories"
+    assert _html.exists(resp.text, guide_map.card_action("continue: Categories"))
+    assert _html.resolve_one(resp.text, by_id("guide-card")).get("data-variant") == "chapter_done"
+    resp = client.post("/guide/resume", headers=_hx_from("/accounts"))
+    assert resp.headers["HX-Location"] == "/settings?tab=categories"
     assert _state(db, 2) == other
 
 
@@ -95,7 +113,14 @@ def test_pause_answers_a_resume_pill_and_resume_navigates(
     resp = client.post("/guide/pause", headers=_hx_from("/settings?tab=categories"))
     assert resp.status_code == 200
     pill = _html.resolve_one(resp.text, PILL)
-    assert pill.get_text(strip=True) == "guide \N{MIDDLE DOT} 3/15"
+    assert pill.get("aria-label") == "Resume the guide, step 3 of 15"
+    assert (
+        _text(resp.text, guide_map.pill_text)
+        == "guide \N{MIDDLE DOT} 3 of 15 \N{MIDDLE DOT} resume"
+    )
+    badge = pill.select_one(".rd-guide-pin")
+    assert badge is not None and badge.get_text() == "3"  # the step badge
+    assert pill.has_attr("autofocus")  # htmx focuses it after the swap
     state = _state(db)
     assert state is not None and state["status"] == "paused"
     assert state["current_step"] == "categories"
@@ -159,7 +184,7 @@ def test_the_card_away_from_its_page_offers_continue_never_take_me_back(
     assert (
         _html.resolve_one(page, guide_map.card)
         .get_text(" ", strip=True)
-        .count("You're on Ledger. This step is on Categories.")
+        .count("You're on Ledger. This step is on Settings \u203a categories.")
         == 1
     )
 
@@ -244,3 +269,77 @@ def test_add_an_account_opens_the_new_account_dialog(
         "/accounts/new",
         "/accounts",
     )
+
+
+@covers("GET /settings")
+def test_forward_actions_are_the_filled_primary_button(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "pay")
+    add = _html.resolve_one(
+        client.get("/ledger?view=upcoming").text, guide_map.card_link("add an income category")
+    )
+    assert "rd-btn--primary" in add["class"]
+    _start_at(client, db, "accounts_tour")
+    page = client.get("/accounts").text
+    assert "rd-btn--primary" in _html.resolve_one(page, guide_map.next_action())["class"]
+    _start_at(client, db, "categories")
+    away = client.get("/ledger").text
+    cont = _html.resolve_one(away, guide_map.card_link("continue: Categories"))
+    assert "rd-btn--primary" in cont["class"]
+
+
+@covers("GET /settings")
+def test_arriving_on_a_done_step_says_now_on_that_page(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed_categories(client)
+    _start_at(client, db, "categories")
+    page = client.get("/settings?tab=categories").text
+    assert _html.resolve_one(page, guide_map.card).get("data-guide-step") == "categories"
+    assert _text(page, guide_map.where) == "now on Categories"
+    assert _html.count(client.get("/ledger").text, guide_map.where) == 0
+
+
+@covers("GET /ledger")
+def test_off_path_body_names_the_steps_long_page(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "categories")
+    away = client.get("/ledger").text
+    text = _html.resolve_one(away, guide_map.card).get_text(" ", strip=True)
+    assert "You're on Ledger. This step is on Settings \u203a categories." in text
+
+
+@covers("GET /ledger")
+def test_step_7_draws_the_window_box_with_the_next_period(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert client.post(
+        "/accounts", data={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    _seed_categories(client)
+    account = db.execute("SELECT id FROM accounts WHERE name = 'Checking'").fetchone()[0]
+    salary = db.execute("SELECT id FROM categories WHERE name = 'Salary'").fetchone()[0]
+    rule = {
+        "cadence": "monthly",
+        "start_date": "2026-12-01",
+        "category_id": salary,
+        "account_id": account,
+        "default_amount": "8500.00",
+        "default_description": "Salary",
+    }
+    assert client.post("/recurring", data=rule).status_code == 200
+    _start_at(client, db, "anchor")
+    page = client.get("/ledger?view=upcoming").text
+    day = r"\d{1,2} [a-z]{3}"
+    rows = [
+        t.get_text(" ", strip=True)
+        for t in _html.resolve_one(page, guide_map.window).find_all("span")
+    ]
+    assert re.fullmatch(rf"On payday: {day} \u2013 {day}, then {day} \u2013 {day}", rows[0])
+    assert re.fullmatch(rf"Calendar months: {day} \u2013 {day}", rows[1])
+    card = _html.resolve_one(page, guide_map.card)
+    disclosure = card.select_one(".rd-disclosure")
+    assert disclosure is not None and "Calendar months" not in disclosure.get_text()
+    assert card.select_one(".rd-guide-window__muted") is not None  # muted, never the caption class
