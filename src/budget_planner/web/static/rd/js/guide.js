@@ -104,7 +104,9 @@ function syncDialog() {
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
-    for (const gone of document.querySelectorAll('dialog [data-guide-card]')) gone.remove(); // an overlay tour ends with its dialog
+    const gone = document.querySelectorAll('dialog [data-guide-card]');
+    for (const overlay of gone) overlay.remove(); // an overlay tour ends with its dialog
+    if (gone.length) refetch(); // it had replaced the step card in #guide-root: bring the step card back (#766)
     drawRing();
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
@@ -197,6 +199,9 @@ syncDialog();
 document.addEventListener('click', (event) => {
   const close = event.target.closest?.('[data-guide-close]');
   if (!close) return;
-  close.closest('[data-guide-card]')?.remove();
+  const wrap = close.closest('[data-guide-card]');
+  const overlay = Boolean(wrap?.querySelector('.rd-guide-card[popover]'));
+  wrap?.remove();
+  if (overlay) refetch(); // the overlay tour had replaced the step card: restore it, empty when no guide runs (#766)
   measure();
 });
