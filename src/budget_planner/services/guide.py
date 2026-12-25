@@ -68,26 +68,83 @@ def _parse_status(text: str) -> guide.GuideStatus:
     return "not_started"
 
 
-def _stored_steps(
-    conn: sqlite3.Connection, user_id: int
+def _steps_of(
+    rows: Iterable[guide_repo.GuideStepRow],
 ) -> tuple[tuple[str, guide.StepStatus], ...]:
-    by_key = {s.step: _step_status(s.status) for s in guide_repo.list_steps(conn, user_id)}
+    by_key = {s.step: _step_status(s.status) for s in rows}
     # `todo` is the absence of a mark in the domain state
     return tuple((k, by_key[k]) for k in guide.STEP_KEYS if by_key.get(k, "todo") != "todo")
 
 
+def _stored_steps(
+    conn: sqlite3.Connection, user_id: int
+) -> tuple[tuple[str, guide.StepStatus], ...]:
+    return state_for(conn, user_id).steps
+
+
+def _migrate(
+    conn: sqlite3.Connection,
+    user_id: int,
+    row: guide_repo.GuideStateRow | None,
+    rows: list[guide_repo.GuideStepRow],
+) -> tuple[guide_repo.GuideStateRow | None, list[guide_repo.GuideStepRow]]:
+    """Store the catalogue's key map for this user (GU1.7, version 1 -> 2), in one transaction.
+
+    Renamed rows move to their new key, removed and unknown ones are deleted, and a current
+    step on a removed key moves to the first open step (stored done plus done from data).
+    Only this user's rows are read or written; `version` is left alone (the re-offer reads it).
+    """
+    current = row.current_step if row is not None else None
+    scope = _scope_from_text(row.scope) if row is not None else None
+    done = _done_for_removed(conn, user_id, current, rows)
+    plan = guide.migrate_stored(current, scope, [r.step for r in rows], done)
+    with db_transaction(conn):
+        for key in plan.drops:
+            guide_repo.delete_step(conn, user_id, key)
+        for old, new in plan.renames:
+            guide_repo.rename_step(conn, user_id, old, new)
+        if row is not None and (plan.current_step, plan.scope) != (current, scope):
+            scope_text = _ALL if plan.scope is None else str(plan.scope)
+            row = guide_repo.save_state(
+                conn, user_id, replace(row, current_step=plan.current_step, scope=scope_text)
+            )
+    return row, guide_repo.list_steps(conn, user_id)
+
+
+def _done_for_removed(
+    conn: sqlite3.Connection,
+    user_id: int,
+    current: str | None,
+    rows: list[guide_repo.GuideStepRow],
+) -> set[str]:
+    """The done steps (stored, under their new keys, plus from data) that pick the first open
+    step for a current step on a removed key; empty (no facts read) for any other state."""
+    renames = dict(guide.STEP_RENAMES)
+    if current is None or current in guide.STEP_KEYS or current in renames:
+        return set()
+    done = {renames.get(r.step, r.step) for r in rows if r.status == "done"}
+    return done | set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+
+
 def state_for(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:
-    """The caller's guide state; a user with no row is `not_started`."""
-    row = _row_or_blank(conn, user_id)
-    scope = _scope_from_text(row.scope)
-    # a stored key the catalogue no longer has resumes at its surviving step; the row is
-    # not rewritten until the next transition
-    current = None if row.current_step is None else guide.resolve_step(row.current_step, scope)
+    """The caller's guide state; a user with no row is `not_started`.
+
+    Stored keys of an older catalogue are migrated (and written) on the first read.
+    """
+    stored = guide_repo.get_state(conn, user_id)
+    rows = guide_repo.list_steps(conn, user_id)
+    if guide.needs_migration(
+        stored.current_step if stored is not None else None,
+        _scope_from_text(stored.scope) if stored is not None else None,
+        (r.step for r in rows),
+    ):
+        stored, rows = _migrate(conn, user_id, stored, rows)
+    row = stored or _blank_row_or_blank(user_id)
     return guide.GuideState(
         status=_parse_status(row.status),
-        current_step=current,
-        scope=scope,
-        steps=_stored_steps(conn, user_id),
+        current_step=row.current_step,
+        scope=_scope_from_text(row.scope),
+        steps=_steps_of(rows),
         version=row.version,
         reoffer_dismissed_version=row.reoffer_dismissed_version or 0,
     )
@@ -344,7 +401,13 @@ def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> None
 
 
 def record_task(conn: sqlite3.Connection, user_id: int, step: str, task: str) -> None:
-    """Tick a sub-task of `step`; ticking it again changes nothing."""
+    """Tick a sub-task of `step`; ticking it again changes nothing.
+
+    A step the catalogue removed (the theme task of the former step 1, now in the welcome)
+    records nothing, so an old page never fails on it.
+    """
+    if step in guide.REMOVED_STEPS:
+        return
     if step not in guide.STEP_KEYS:
         raise ValueError(f"unknown guide step: {step}")
     with db_transaction(conn):

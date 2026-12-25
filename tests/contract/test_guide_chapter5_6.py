@@ -1,4 +1,4 @@
-"""Guide steps 10 to 12: the ripple tour, the goal step and the Today finish (#348, ADR-0192)."""
+"""Guide steps 13 to 15: the ripple tour, the goal step and the Today finish (#348, #775)."""
 
 from __future__ import annotations
 
@@ -22,9 +22,7 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
 HX_GOALS = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=goals"}
 HX_TODAY = {"HX-Request": "true", "HX-Current-URL": "https://testserver/today"}
-GOAL_CANCELLED = (
-    "No goal yet. The dialog's closed, nothing was saved. Press + new goal when you're ready."
-)
+GOAL_CANCELLED = "Closed without saving. Press + new goal when you're ready."
 SPENT_LINE = "1 Spent. █ is money that has left; it fills a category's bar as you log."
 COMMITTED_LINE = (
     "2 Committed. Planned and repeating payments aren't spent yet, but they're promised: ▒."
@@ -251,9 +249,9 @@ def test_finish_shows_the_summary_and_closes_the_run(
         "SELECT status, current_step, version, finished_at IS NOT NULL FROM guide_state"
         " WHERE user_id = 1"
     ).fetchone()
-    assert tuple(row) == ("finished", None, 1, 1)
+    assert tuple(row) == ("finished", None, 2, 1)  # finishing stores GUIDE_VERSION 2
+    # v2: no theme row, the theme and Levi's name are set in the welcome (#775)
     assert _lines(resp.text) == [
-        "○ theme and Levi settings",
         "✓ mBank Checking accounts",
         "○ categories, salary, a budget plan",
         "○ a payment, a planned one, a repeating one ledger",
@@ -276,7 +274,7 @@ def test_finish_without_the_starter_names_no_levi(
     db.commit()
     _guide_on(db, "today")
     resp = client.post("/guide/finish", headers=HX_TODAY)
-    assert _lines(resp.text)[0] == "○ theme settings"
+    assert _lines(resp.text)[0] == "○ your first account accounts"  # no theme row in v2
     assert "Levi" not in resp.text
 
 

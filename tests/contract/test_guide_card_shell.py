@@ -28,7 +28,7 @@ def test_shell_renders_the_running_card_on_a_full_page(client: TestClient) -> No
     client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
     body = client.get("/today").text
     assert _html.exists(body, CARD)
-    assert 'data-guide-step="make_it_yours"' in body
+    assert 'data-guide-step="account"' in body  # v2 opens on step 1, the account
     assert 'hx-get="/guide/card"' in body
 
 
@@ -48,7 +48,12 @@ def test_card_shows_on_other_pages(client: TestClient, route: str) -> None:
 
 @pytest.mark.parametrize(
     ("step", "ring"),
-    [("salary", "kind-repeats"), ("entry", "kind-happened"), ("planned", "kind-planned")],
+    [
+        ("pay", "kind-repeats"),
+        ("bill", "kind-repeats"),
+        ("entry", "kind-happened"),
+        ("planned", "kind-planned"),
+    ],
 )
 @covers("GET /ledger", "POST /guide/skip")
 def test_the_card_carries_the_kind_tab_the_dialog_rings(
@@ -56,7 +61,7 @@ def test_the_card_carries_the_kind_tab_the_dialog_rings(
 ) -> None:
     client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
     body = client.get("/ledger").text
-    for _ in range(12):
+    for _ in range(15):
         if f'data-guide-step="{step}"' in body:
             break
         client.post("/guide/skip", headers=HX)
