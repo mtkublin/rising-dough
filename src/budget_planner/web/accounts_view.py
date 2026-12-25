@@ -9,8 +9,8 @@ trend polyline). The percentage comes from the canonical
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import cast
 
@@ -162,6 +162,13 @@ class AccountRow:
     menu_id: str
     menu_sub: str
     menu_items: tuple[dict[str, object], ...]
+    guide_focus: bool = False  # the account the guide's pins sit on (the newest), see mark_focus
+
+
+def mark_focus(rows: Sequence[AccountRow]) -> list[AccountRow]:
+    """Flag the newest account (highest id), the row the guide targets; no rows stay empty."""
+    newest = max((r.id for r in rows), default=0)
+    return [replace(r, guide_focus=r.id == newest) for r in rows]
 
 
 def type_label(account_type: str | None) -> str:
