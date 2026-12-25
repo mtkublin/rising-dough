@@ -230,3 +230,23 @@ def test_app_welcome_closed_with_esc_stays_closed_and_never_opens_over_a_guide(
     world.goto("/today")
     expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
     assert world.rows(PREF_SQL, ("starter_welcomed",)) == []
+
+
+def test_app_hide_it_leaves_no_console_error(world: World) -> None:
+    starter = ui_starter
+    page = world.page
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _forget_levi(world)
+
+    world.goto("/today")
+    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
+    to_playwright(page, starter.hide_it).click()
+    page.wait_for_load_state("load")
+    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    page.wait_for_timeout(500)
+
+    assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
+    assert world.scalar(PREF_SQL, ("show_starter",)) == "false"
+    assert errors == []

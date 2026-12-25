@@ -181,3 +181,17 @@ def test_not_offered_over_a_running_guide(client: TestClient, db: sqlite3.Connec
 
     assert _html.count(client.get("/today").text, LOADER) == 0
     assert _marker(db) is None
+
+
+def test_dismiss_takes_the_header_token_alone_and_refuses_none(
+    client: TestClient, raw_client: TestClient, db: sqlite3.Connection
+) -> None:
+    refused = raw_client.post("/starter/welcome/dismiss", headers=HX)
+
+    assert refused.status_code == 403
+    assert _marker(db) is None
+
+    accepted = client.post("/starter/welcome/dismiss", headers=HX)  # header token, no form field
+
+    assert accepted.status_code == 204
+    assert _marker(db) == "true"

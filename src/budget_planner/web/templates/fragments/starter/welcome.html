@@ -17,7 +17,6 @@
         hx-post="{{ dismiss_url }}"
         hx-trigger="close"
         hx-swap="none"
-        hx-include="find [name=_csrf_token]"
         data-js="modal">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
