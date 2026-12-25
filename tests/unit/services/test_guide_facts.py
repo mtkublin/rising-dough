@@ -8,10 +8,14 @@ from datetime import UTC, datetime
 
 from budget_planner.domain import guide
 from budget_planner.domain.accounts import NewAccount
-from budget_planner.domain.budgets import NewBudgetDefault
+from budget_planner.domain.budgets import (
+    NewBudgetDefault,
+    NewBudgetOneOffOverride,
+    NewBudgetRecurringOverride,
+)
 from budget_planner.domain.categories import Category, NewCategory
 from budget_planner.domain.enums import Cadence, Direction
-from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.domain.goals import GoalKind, NewGoal, NewGoalAllocation
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
@@ -20,6 +24,7 @@ from budget_planner.repositories import (
     accounts as accounts_repo,
     budgets as budgets_repo,
     categories as categories_repo,
+    goal_allocations as allocations_repo,
     goals as goals_repo,
     guide as guide_repo,
     planned as planned_repo,
@@ -141,6 +146,16 @@ def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
         salary_category_id=income.id,
         budget_total_minor=900,
         goal_name="g",
+        own_income_categories=1,
+        own_expense_categories=1,
+        recurring_expense_rules=2,
+        anchor_choice="set",
+        focus_account_id=account,
+        focus_entry_id=1,
+        focus_planned_id=1,
+        focus_pay_rule_id=1,
+        focus_bill_rule_id=2,
+        focus_budget_category_id=expense.id,
     )
 
 
@@ -234,10 +249,11 @@ def _count_queries(conn: sqlite3.Connection, run: object) -> int:
     return sum(1 for s in seen if s.lstrip().upper().startswith(("SELECT", "INSERT", "UPDATE")))
 
 
-# N = 12 for a refresh that changes nothing (the card-render case): state 2, step rows 0, facts 8
-# (accounts, categories, anchor, rules, budgets, entries, planned, goals), measured 10.
+# N = 19 for a refresh that changes nothing (the card-render case): state 2, step rows 0, facts
+# at most FACTS_QUERY_BUDGET (16, see `guide_facts`); measured 17 with an entry, 18 with a
+# transfer too.
 # Each newly ticked step adds its writes (select, insert, audit row): at most 6.
-REFRESH_QUERY_BUDGET = 12
+REFRESH_QUERY_BUDGET = 19
 PER_TICK_QUERIES = 6
 
 
@@ -257,3 +273,102 @@ def test_refresh_query_budget(conn: sqlite3.Connection) -> None:
     assert ticking <= REFRESH_QUERY_BUDGET + 4 * PER_TICK_QUERIES
     steady = _count_queries(conn, lambda: guide_svc.refresh(conn, A, LATER))
     assert steady <= REFRESH_QUERY_BUDGET
+
+
+def _seed_v2(conn: sqlite3.Connection, user_id: int) -> dict[str, int]:
+    """2 own income + 1 own expense category, a transfer, an override and a set-aside."""
+    first = _account(conn, user_id, "main")
+    second = _account(conn, user_id, "savings")
+    pay = _category(conn, user_id, "pay", Direction.INCOME)
+    _category(conn, user_id, "gift", Direction.INCOME)
+    food = _category(conn, user_id, "food")
+    _category(conn, user_id, "Transit", Direction.TRANSIT, system=True)
+    return {"first": first, "second": second, "pay": pay.id, "food": food.id}
+
+
+def test_v2_category_counts_split_by_direction_and_skip_system(conn: sqlite3.Connection) -> None:
+    _user(conn, A)
+    _user(conn, B)
+    _seed_v2(conn, A)
+    _category(conn, B, "other income", Direction.INCOME)
+    _category(conn, B, "other bill")
+    mine = guide_facts.build(conn, A)
+    assert (mine.own_income_categories, mine.own_expense_categories) == (2, 1)
+    assert mine.own_categories == 3
+    theirs = guide_facts.build(conn, B)
+    assert (theirs.own_income_categories, theirs.own_expense_categories) == (1, 1)
+
+
+def test_v2_fresh_user_has_no_v2_facts(conn: sqlite3.Connection) -> None:
+    _user(conn, A)
+    facts = guide_facts.build(conn, A)
+    assert (facts.anchor_choice, facts.transit_entries, facts.budget_overrides) == (None, 0, 0)
+    assert (facts.goal_allocations, facts.focus_account_id, facts.focus_transfer_id) == (0, 0, 0)
+
+
+def test_v2_transfers_overrides_and_anchor_choice_are_the_users_own(
+    conn: sqlite3.Connection,
+) -> None:
+    _user(conn, A)
+    _user(conn, B)
+    ids = _seed_v2(conn, A)
+    transit = _category(conn, B, "Transit", Direction.TRANSIT, system=True)
+    transit_a = next(
+        c for c in categories_repo.list_all(conn, A) if c.direction == Direction.TRANSIT
+    )
+    transactions_repo.create(
+        conn,
+        A,
+        NewTransaction(
+            operation_date=DAY,
+            category_id=transit_a.id,
+            account_id=ids["first"],
+            dest_account_id=ids["second"],
+            amount=40,
+            description="move",
+        ),
+    )
+    b_account = _account(conn, B)
+    _txn(conn, B, transit.id, b_account)
+    budgets_repo.set_one_off(
+        conn, A, NewBudgetOneOffOverride(category_id=ids["food"], year=2026, month=12, amount=70)
+    )
+    budgets_repo.set_recurring(
+        conn, A, NewBudgetRecurringOverride(category_id=ids["food"], month=12, amount=80)
+    )
+    facts = guide_facts.build(conn, A)
+    assert (facts.transit_entries, facts.actual_entries, facts.budget_overrides) == (1, 1, 2)
+    assert (facts.focus_transfer_id, facts.focus_entry_id) == (1, 0)
+    assert facts.anchor_choice is None
+    guide_repo.save_step(
+        conn, A, "anchor", status="done", done_at=NOW, reason=None, tasks_json=None
+    )
+    assert guide_facts.build(conn, A).anchor_choice == "calendar"
+    assert guide_facts.build(conn, B).anchor_choice is None
+    assert guide_facts.build(conn, B).budget_overrides == 0
+
+
+def test_v2_goal_allocations_count_pairs_with_money_set_aside(conn: sqlite3.Connection) -> None:
+    _user(conn, A)
+    _user(conn, B)
+    account = _account(conn, A)
+    goal = goals_repo.insert_goal(
+        conn, A, NewGoal(kind=GoalKind.NET_WORTH, name="g", target_amount=10, currency="PLN")
+    )
+    allocations_repo.insert(
+        conn, A, NewGoalAllocation(goal_id=goal.id, account_id=account, op_date=DAY, amount=300)
+    )
+    assert guide_facts.build(conn, A).goal_allocations == 1
+    assert guide_facts.build(conn, B).goal_allocations == 0
+
+
+def test_facts_query_budget_with_everything_present(conn: sqlite3.Connection) -> None:
+    _user(conn, A)
+    ids = _seed_v2(conn, A)
+    _txn(conn, A, ids["food"], ids["first"])
+    transit_a = next(
+        c for c in categories_repo.list_all(conn, A) if c.direction == Direction.TRANSIT
+    )
+    _txn(conn, A, transit_a.id, ids["first"])
+    used = _count_queries(conn, lambda: guide_facts.build(conn, A))
+    assert used <= guide_facts.FACTS_QUERY_BUDGET

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 
 from budget_planner.domain import guide
@@ -17,13 +18,18 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.budgets import BudgetDefault
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.guide import AnchorPeriod, GuideFacts
+from budget_planner.domain.guide import AnchorChoice, AnchorPeriod, GuideFacts
 from budget_planner.domain.periods import days_remaining
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
 from budget_planner.domain.transactions import TransactionFilter
-from budget_planner.repositories import goal_allocations as allocations_repo, goals as goals_repo
+from budget_planner.repositories import (
+    budgets as budgets_repo,
+    goal_allocations as allocations_repo,
+    goals as goals_repo,
+    guide as guide_repo,
+)
 from budget_planner.services import (
     accounts as accounts_svc,
     budget_overrides as budget_overrides_svc,
@@ -36,8 +42,10 @@ from budget_planner.services import (
 )
 
 # accounts, categories, income anchor preference, active rules, budget defaults, entries,
-# planned rows, goals, goal allocations
-FACTS_QUERY_BUDGET = 9
+# planned rows, goals, goal allocations (9); v2: anchor step row, recurring and one-off
+# overrides, transit count, newest actual entry, newest transfer (6), measured 16
+FACTS_QUERY_BUDGET = 16
+ANCHOR_STEP = "anchor"  # its `done` row without an anchor preference is the calendar choice
 
 
 def _rules_in(rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction) -> int:
@@ -83,16 +91,21 @@ def anchor_period(conn: sqlite3.Connection, user_id: int, today: date) -> Anchor
     return guide.payday_window(today, rule.day_of_month)
 
 
-def _set_aside(conn: sqlite3.Connection, user_id: int, accounts: dict[int, str]) -> tuple[int, str]:
-    """Net money set aside for goals and the name of the account holding the most of it."""
+def _set_aside(
+    conn: sqlite3.Connection, user_id: int, accounts: dict[int, str]
+) -> tuple[int, str, int]:
+    """Net money set aside, the account holding the most of it and the (goal, account) pairs
+    with money set aside."""
     per_account: dict[int, int] = {}
+    pairs = 0
     for _goal, _name, account_id, total in allocations_repo.sums_with_goal_names(conn, user_id):
         per_account[account_id] = per_account.get(account_id, 0) + total
+        pairs += 1 if total > 0 else 0
     held = {a: t for a, t in per_account.items() if t > 0}
     if not held:
-        return 0, ""
+        return 0, "", pairs
     top = max(held, key=lambda a: (held[a], -a))
-    return sum(held.values()), accounts.get(top, "")
+    return sum(held.values()), accounts.get(top, ""), pairs
 
 
 def _budget_total(defaults: Sequence[BudgetDefault]) -> int:
@@ -101,11 +114,81 @@ def _budget_total(defaults: Sequence[BudgetDefault]) -> int:
 
 def _goal_facts(
     conn: sqlite3.Connection, user_id: int, accounts: Sequence[Account]
-) -> tuple[int, str, int, str]:
-    """Goal count, the first live goal's name, money set aside and the account holding most."""
+) -> tuple[int, str, int, str, int]:
+    """Goal count, the first live goal's name, money set aside, the account holding most and
+    the pairs set aside."""
     goals = goals_repo.list_goals(conn, user_id, include_archived=True)
     name = next((g.name for g in goals if g.archived_at is None), "")
     return (len(goals), name, *_set_aside(conn, user_id, {a.id: a.name for a in accounts}))
+
+
+def _anchor_choice(conn: sqlite3.Connection, user_id: int) -> AnchorChoice | None:
+    """`set` under an income anchor, `calendar` once the anchor step was answered without one."""
+    if preferences_svc.get_income_anchor_category_id(conn, user_id) is not None:
+        return "set"
+    row = guide_repo.get_step(conn, user_id, ANCHOR_STEP)
+    return "calendar" if row is not None and row.status == "done" else None
+
+
+def _newest_id(
+    conn: sqlite3.Connection, user_id: int, filters: TransactionFilter, *, known: bool
+) -> int:
+    """Id of the newest entry matching `filters`; 0 (no query) when `known` says none."""
+    if not known:
+        return 0
+    found = transactions_svc.list_filtered(
+        conn, user_id, replace(filters, limit=1, order_desc=True)
+    )
+    return found[0].id if found else 0
+
+
+def _first_rule(rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction) -> int:
+    return next(
+        (r.id for r in rules if r.category_id in live and live[r.category_id].direction == way), 0
+    )
+
+
+def _v2_facts(
+    conn: sqlite3.Connection,
+    user_id: int,
+    *,
+    live: dict[int, Category],
+    rules: Sequence[RecurringRule],
+    defaults: Sequence[BudgetDefault],
+    accounts: Sequence[Account],
+    actual: int,
+    pairs: int,
+) -> GuideFacts:
+    """The v2 facts (#771) on an empty `GuideFacts`; `build` overlays the 3.9.0 ones."""
+    transit_filter = TransactionFilter(directions=(Direction.TRANSIT,))
+    transit = transactions_svc.count_filtered(conn, user_id, transit_filter)
+    planned = planned_svc.list_filtered(conn, user_id, PlannedFilter())
+    own = [c for c in live.values() if not c.is_system]
+    plain_ids = tuple(c.id for c in live.values() if c.direction != Direction.TRANSIT)
+    newest_default = max(defaults, key=lambda d: d.id, default=None)
+    return GuideFacts(
+        planned_entries=len(planned),
+        own_income_categories=sum(1 for c in own if c.direction == Direction.INCOME),
+        own_expense_categories=sum(1 for c in own if c.direction == Direction.EXPENSE),
+        transit_entries=transit,
+        recurring_expense_rules=_rules_in(rules, live, Direction.EXPENSE),
+        anchor_choice=_anchor_choice(conn, user_id),
+        budget_overrides=len(budgets_repo.list_recurring(conn, user_id))
+        + len(budgets_repo.list_one_off(conn, user_id)),
+        goal_allocations=pairs,
+        focus_account_id=max((a.id for a in accounts), default=0),
+        focus_entry_id=_newest_id(
+            conn,
+            user_id,
+            TransactionFilter(category_ids=plain_ids),
+            known=actual > transit and bool(plain_ids),
+        ),
+        focus_transfer_id=_newest_id(conn, user_id, transit_filter, known=transit > 0),
+        focus_planned_id=max((p.id for p in planned), default=0),
+        focus_pay_rule_id=_first_rule(rules, live, Direction.INCOME),
+        focus_bill_rule_id=_first_rule(rules, live, Direction.EXPENSE),
+        focus_budget_category_id=newest_default.category_id if newest_default else 0,
+    )
 
 
 def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
@@ -127,15 +210,25 @@ def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
     salary = _salary_rule(rules, live)
     defaults = budget_overrides_svc.list_defaults(conn, user_id)
     accounts = accounts_svc.list_all(conn, user_id)
-    goals, goal_name, allocated, allocated_account = _goal_facts(conn, user_id, accounts)
-    return GuideFacts(
+    goals, goal_name, allocated, allocated_account, pairs = _goal_facts(conn, user_id, accounts)
+    v2 = _v2_facts(
+        conn,
+        user_id,
+        live=live,
+        rules=rules,
+        defaults=defaults,
+        accounts=accounts,
+        actual=actual,
+        pairs=pairs,
+    )
+    return replace(
+        v2,
         accounts=len(accounts),
         own_categories=sum(1 for c in live.values() if not c.is_system),
         active_recurring_income=_rules_in(rules, live, Direction.INCOME),
         income_anchor_set=preferences_svc.get_income_anchor_category_id(conn, user_id) is not None,
         budget_this_period=len(defaults),
         actual_entries=actual,
-        planned_entries=len(planned_svc.list_filtered(conn, user_id, PlannedFilter())),
         recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
         goals=goals,
         salary_category_id=salary.category_id if salary else 0,

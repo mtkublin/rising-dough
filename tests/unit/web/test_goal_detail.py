@@ -135,7 +135,7 @@ def test_envelope_reached_shows_the_held_in_table_with_the_converted_row(
     assert "9,300.00 PLN of 8,000.00 · 116% · by 30 jun 2027" in text
     assert "HELD IN · 2 ACCOUNTS" in text
     assert _cells(html) == [
-        "ACCOUNT ALLOCATED IN PLN",
+        "ACCOUNT SET ASIDE IN PLN",
         "mBank Savings 5,000.00 PLN 5,000.00",
         "Revolut 1,000.00 EUR ≈ 4,300.00 at 4.30 today",
         "Total 9,300.00",
@@ -149,12 +149,12 @@ def test_history_is_newest_first_with_signed_amounts_and_the_base_equivalent(
     html = _page(client, seeded.ids["vacation"])
     rows = [" ".join(t.split()) for t in _html.texts(html, ui.history_rows)]
     expected = [
-        "14 NOV + allocate Revolut +400.00 EUR ≈ 1,720.00",
-        "10 OCT + allocate Revolut +600.00 EUR ≈ 2,580.00",
+        "14 NOV + set aside Revolut +400.00 EUR ≈ 1,720.00",
+        "10 OCT + set aside Revolut +600.00 EUR ≈ 2,580.00",
         "20 SEP \N{MINUS SIGN} release mBank Savings \N{MINUS SIGN}500.00 PLN \N{MINUS SIGN}500.00",
-        "01 SEP + allocate mBank Savings +1,500.00 PLN 1,500.00",
-        "01 AUG + allocate mBank Savings +2,000.00 PLN 2,000.00",
-        "15 JUN + allocate mBank Savings +2,000.00 PLN 2,000.00",
+        "01 SEP + set aside mBank Savings +1,500.00 PLN 1,500.00",
+        "01 AUG + set aside mBank Savings +2,000.00 PLN 2,000.00",
+        "15 JUN + set aside mBank Savings +2,000.00 PLN 2,000.00",
     ]
     assert len(rows) == len(expected)
     # each row ends with its popover menu text (title, sub, items); the row figures come first
@@ -295,7 +295,7 @@ def test_chart_bars_are_fixed_pills_with_a_base_cap() -> None:
 
 
 def test_allocation_history_is_one_landmark_not_two(client: TestClient, seeded: _Seed) -> None:
-    """axe landmark-unique: the section and its scroll region both named "Allocation history"."""
+    """axe landmark-unique: the section and its scroll region both named "History"."""
     html = _page(client, seeded.ids["vacation"])
     assert _html.count(html, ui.history) == 1
     assert _html.count(html, ui.history_heading) == 1
