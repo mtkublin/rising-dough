@@ -20,8 +20,11 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your first account is in. Its balance is your net worth for now."
-CANCELLED_LINE = "Closed without saving. Press + new account when you're ready."
-DIALOG_LINE = "Name it the way your bank does, so it's easy to match when you reconcile."
+CANCELLED_LINE = "Closed without saving. Press new account when you're ready."
+DIALOG_LINE = (
+    "Type the balance your bank shows for this account today as the opening balance. "
+    "Name it the way your bank does. A credit card? Set \u201ccounts as\u201d to liability."
+)
 
 
 def _on_account_step(base_url: str, page: Page) -> None:

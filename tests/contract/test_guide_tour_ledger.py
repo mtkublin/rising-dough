@@ -40,17 +40,19 @@ _TABLES = ("guide_state", "guide_steps", "audit_log")
 
 UPCOMING_LINES = [
     "1 The period. Step through periods, or open the picker to pick a range or show all.",
-    "2 Overdue stays on top until you promote, link or skip it.",
-    "3 Promote turns a row into a real entry dated today.",
-    "4 The menu. Paid by existing links a payment you already logged. Override changes one "
-    "month; skip drops it. Edit rule and open in rules go to the rule itself.",
-    "5 Tags. ƒ is worked out by a formula; ↻ has an override this month.",
-    "6 Type shows planned, repeating or overridden rows only.",
+    "2 Overdue. Stays on top until you promote it, link it with paid by existing, skip it "
+    "(a rule's date) or delete it (a planned item).",
+    "3 Promote. Turns a row into a happened entry. The due date and amount are filled in; "
+    "change them if needed.",
+    "4 The \u22ee menu. Paid by existing links an entry you already logged. Override this month "
+    "changes the amount; skip this month drops it.",
+    "5 Tags. ƒ: the amount comes from a formula. ↻: this date has an override.",
+    "6 Type. Filter to planned items, rules, or overridden dates.",
 ]
 DELETED_LINES = [
-    "1 90 days. Entries you delete wait here for 90 days.",
-    "2 Deleted shows when each one was deleted.",
-    "3 Restore puts the entry back where it was, with its date and account.",
+    "1 90 days. After that, it leaves this list and can't be restored.",
+    "2 Deleted. When you deleted each one.",
+    "3 Restore. Puts it back where it was.",
 ]
 
 

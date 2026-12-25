@@ -117,9 +117,8 @@ def test_hidden_starter_step_one_plain_and_today_pin_dropped() -> None:
     # v2 step 1 is the account (the former "make it yours" moved into the welcome, #775)
     one = _card("account", "/accounts", HIDDEN)
     assert one.body == (
-        "Accounts are where your money actually sits: a bank account, savings, cash, a "
-        "credit card. Start with the one you pay from most. The opening balance is what "
-        "it holds today."
+        "An account is where money sits: a bank account, savings, cash or a credit card. "
+        "Press new account and start with the one you pay from most."
     )
     assert one.hint == ""  # the passkey hint moves to the finish card (a later item)
     assert one.tasks == ()
@@ -204,8 +203,8 @@ def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> 
     # v2 has no theme row: the theme and Levi's name are set in the welcome (#775)
     assert [(r.done, r.text, r.url) for r in card.summary] == [
         (True, "mBank Checking", "/accounts"),
-        (False, "categories, salary, a budget", "/plan?tab=budget"),
-        (False, "a payment, a planned one, a repeating one", "/ledger"),
+        (False, "categories, a budget", "/plan?tab=budget"),
+        (False, "an entry, a planned item, a repeating entry", "/ledger"),
         (True, "Emergency fund", "/plan?tab=goals"),
     ]
     plain = finish_card(done, facts, HIDDEN, account="", currency="PLN")
@@ -241,7 +240,7 @@ def test_chapter_done_card() -> None:
     assert card is not None
     assert card.variant == "chapter_done"
     assert card.title == "where the money is: done."
-    assert card.body == "Next up is give it a shape. Carry on when you're ready."
+    assert card.body == "Next: give it a shape."
     assert _labels(card) == ["keep going", "pause"]
 
 
@@ -348,7 +347,12 @@ def test_transfer_done_pin_needs_the_transfer() -> None:
     card = _card("transfer", "/ledger", facts=made, steps=_done("transfer"))
     assert card.body == "Your transfer is in. Both balances changed; your budget didn't."
     assert [(p.number, p.target, p.lead, p.text) for p in card.pins] == [
-        (1, "transfer", "Your transfer.", "It never counts as income or spending.")
+        (
+            1,
+            "transfer",
+            "Your transfer.",
+            "One row, between your two accounts. It never counts as income or spending.",
+        )
     ]
     assert [a.label for a in card.actions if a.primary] == ["next: Upcoming"]
 

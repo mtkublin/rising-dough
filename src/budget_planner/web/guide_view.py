@@ -722,12 +722,12 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
     if tour is None:
         return None
     if tour.pins:
-        pins, body = tour.pins, tour.body
+        pins = tour.pins
     else:
         text = copy.STEP_COPY[tour.step]
-        step = _find_step(tour.step)
-        pins = (*text.pins, *text.done_pins)
-        body = _step_body(tour.step, starter) if step.kind == "tour" else copy.PAGE_TOUR_BODY
+        # a point the step shows both while doing and once done is one point of the tour
+        pins = tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
+    body = tour.body or _step_body(tour.step, starter)
     return GuideCard(
         "tour",
         tour.step,
@@ -756,7 +756,7 @@ def overlay_tour_card(overlay: str, starter: GuideStarter) -> GuideCard | None:
         "tour",
         tour.step,
         overlay_copy.OVERLAY_TOP_LINES[overlay],
-        tour.title,
+        _fill(tour.title, {"{name}": starter.name}),
         "",
         (),
         _pins(tour.pins, starter),

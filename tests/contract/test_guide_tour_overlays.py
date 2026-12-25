@@ -39,26 +39,28 @@ STARTER_LINES = [
     "1 Levi's mood. Rises when you keep the app up to date, sinks when it's left alone. "
     "Never because of how much you spend.",
     "2 Recent feeds. What fed Levi lately.",
-    "3 Getting set up. First steps in the app; the open one says where to do it.",
+    "3 Getting set up. First things to do in the app. The guide walks you through them.",
     "4 Milestones. Bigger moments, like the first goal you reach.",
 ]
 PAID_BY_LINES = [
     "1 Find it. Search the entries you already logged.",
-    "2 Pick one. Close matches by date and amount come first. Linking marks this month "
-    "paid; nothing is counted twice.",
-    "3 Promote instead if it isn't in the ledger yet.",
+    "2 Pick one. Entries closest in amount, then date, come first. Linking marks this item "
+    "paid, so nothing counts twice.",
+    "3 Not logged yet? Close this and promote the item instead.",
 ]
 NEW_ENTRY_LINES = [
-    "1 Kind. Happened is money that moved. Planned is a one-off still to come. "
-    "Repeats is a rule, like rent.",
-    "2 Direction. The category sets it: expense, income, or a transfer between your accounts.",
-    "3 The amount. Type it plain; the sign follows the direction. Press N anywhere to open this.",
+    "1 Kind. Happened is money that already moved. Planned is a one-off still to come. "
+    "Repeats saves a rule, like rent.",
+    "2 Direction. The category sets it: expense, income, or Transit for a transfer between "
+    "your accounts.",
+    "3 The amount. Type it as a plain number; the category decides in or out. Press N on any "
+    "page to open this dialog.",
 ]
 FEEDBACK_LINES = [
     "1 Type. A bug, or a feature you'd like.",
     "2 Where. Filled in with the page you came from; change it if needed.",
-    "3 Attach this page. A picture of the page, with amounts, names and notes masked, so we "
-    "can see what you saw. Replies show under Settings \u203a feedback.",
+    "3 Attach this page. A picture of the page with amounts, names and notes masked. Replies "
+    "show in Settings \u203a Feedback.",
 ]
 
 
@@ -132,11 +134,11 @@ def test_the_registry_lists_the_four_overlays() -> None:
         (
             "new-entry",
             "new entry",
-            "One button for all of it",
+            "One dialog for every entry",
             "overlay_new_entry",
             NEW_ENTRY_LINES,
         ),
-        ("feedback", "send feedback", "Tell us what broke", "overlay_feedback", FEEDBACK_LINES),
+        ("feedback", "send feedback", "Tell us what you found", "overlay_feedback", FEEDBACK_LINES),
     ],
 )
 @covers("GET /guide/tour")

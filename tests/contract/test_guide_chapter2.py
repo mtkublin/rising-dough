@@ -106,10 +106,11 @@ def test_the_account_step_card_rings_the_button_and_has_its_own_lines(
     )  # no accounts yet: the empty state's button
     assert len(soup.select('[data-guide-target="new-account"]')) == 1
     assert _text(page, "[data-guide-dialog-line]") == (
-        "Name it the way your bank does, so it's easy to match when you reconcile."
+        "Type the balance your bank shows for this account today as the opening balance. "
+        "Name it the way your bank does. A credit card? Set \u201ccounts as\u201d to liability."
     )
     assert _text(page, "[data-guide-cancelled]") == (
-        "Closed without saving. Press + new account when you're ready."
+        "Closed without saving. Press new account when you're ready."
     )
 
 

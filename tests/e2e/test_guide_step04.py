@@ -21,7 +21,7 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your categories are in."
-CANCELLED_LINE = "Closed without saving. Press + new category when you're ready."
+CANCELLED_LINE = "Closed without saving. Press new category when you're ready."
 
 
 def _on_categories_step(base_url: str, page: Page) -> None:

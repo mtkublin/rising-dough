@@ -18,7 +18,7 @@ HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/settings?tab=c
 PAGE = "/settings?tab=categories"
 GROCERIES = {"name": "Groceries", "direction": "expense"}
 SALARY = {"name": "Salary", "direction": "income"}
-CANCELLED = "Closed without saving. Press + new category when you're ready."
+CANCELLED = "Closed without saving. Press new category when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -125,5 +125,5 @@ def test_the_done_tour_has_slots_for_expense_income_system_and_the_anchor(
         "1 Expe",
         "2 Inco",
         "3 Syst",
-        "4 The ",
+        "4 Inco",
     ]

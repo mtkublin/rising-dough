@@ -29,7 +29,7 @@ RING = re.compile(r"\brd-guide-ring\b")
 ACTUAL_TAB = role("link", re.compile(r"^actual"))
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
 FAILED_LINE = "Not saved yet, so the step stays open."
-BILL_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+BILL_CANCELLED = "Closed without saving. Press new entry when you're ready."
 UPCOMING = "/ledger?view=upcoming"
 # the seeded account ticks step 1 (two expense categories do not tick step 3), so a run opens on
 # step 2: skips to the entry, bill and planned steps
@@ -101,7 +101,7 @@ def test_a_planned_entry_ticks_step_9_and_not_step_4(
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     to_playwright(page, entries.tab_planned).click()
     expect(to_playwright(page, entries.tab_planned)).to_have_attribute("aria-current", "page")
-    expect(page.get_by_text("Planned is for something you know is coming, once:")).to_be_visible()
+    expect(page.get_by_text("The due date is set a few days ahead;")).to_be_visible()
 
     choose_category(page, "Groceries")
     choose_account(page, "Checking")

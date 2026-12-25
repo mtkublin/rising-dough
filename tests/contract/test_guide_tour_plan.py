@@ -32,20 +32,21 @@ GOALS = "/plan?tab=goals"
 
 YEAR_LINES = [
     "1 The year. Step to last year or next.",
-    "2 A month. Click it to change one month, like more for eating out in December.",
-    "3 The marks. Plain is the default; ↻ and • are overrides you set.",
-    "4 No budget yet. Categories you haven't given an amount.",
+    "2 A month. Click it to change that month's amount, like more for gifts in December.",
+    "3 The marks. Plain is every month (default). ↻ is every month of that name. • is this "
+    "month only.",
+    "4 No budget yet. Expense categories without an amount.",
 ]
 ANALYTICS_LINES = [
-    "1 Range. One month, the year so far, or the last twelve months.",
+    "1 Range. month is the current period; year to date and 12 months follow calendar months.",
     "2 By category. What each category took, biggest first.",
-    "3 In vs out. Income and spending month by month; the bright one is now.",
-    "4 Largest items. The single payments that moved the month most.",
+    "3 In vs out. Income and spending, month by month. The current month is marked.",
+    "4 Largest items. The single entries that moved the period most.",
 ]
 GOALS_LINES = [
     "1 New goal. A target, an optional date, and the accounts that hold it.",
-    "2 A goal opens its detail: history, pace and where the money sits.",
-    "3 The menu. Allocate sets money aside from an account; release frees it. "
+    "2 A goal. Open it for its history, pace and where the money sits.",
+    "3 The \u22ee menu. Set aside moves money onto the goal from an account; release frees it. "
     "Edit, reorder, archive or delete here too.",
     "4 The shelf. One loaf for every goal you've reached. It stays when you archive the goal.",
     "5 Archived. Goals you put away; bring one back from its menu.",
@@ -54,8 +55,8 @@ DETAIL_LINES = [
     "1 How far. Set aside so far, against the target.",
     "2 Held in. Which accounts the money sits in. It stays there; the goal only earmarks it.",
     "3 Pace. What a month needs to hit the date, and how you're doing.",
-    "4 History. Every allocate and release; fix or delete one from its menu.",
-    "5 Allocate, release and the goal's menu: edit, archive, delete.",
+    "4 History. Every time you set money aside or released it. Fix or delete one from its menu.",
+    "5 Set aside, release, edit, archive. To delete a goal, use its \u22ee menu on Goals.",
 ]
 
 

@@ -27,7 +27,7 @@ CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
 PAY_DIALOG_LINE = "Pick an income category, the amount, the start date and the cadence"
-PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+PAY_CANCELLED = "Closed without saving. Press new entry when you're ready."
 # the seeded account and categories tick steps 1 and 3, so a run opens on step 2
 PAY_SKIPS = 4  # accounts_tour -> categories, entry, transfer, pay
 BUDGET_SKIPS = 9  # ... anchor, bill, planned, rules, budget
@@ -118,7 +118,7 @@ def test_budget_save_ticks_step_11_and_the_done_tour_shows_its_slots(
     to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
     dialog = plan_year.set_dialog("Groceries")
     expect(to_playwright(page, dialog)).to_be_visible()
-    expect(page.get_by_text("New default is the monthly amount from now on.")).to_be_visible()
+    expect(page.get_by_text("Keep every month (default) and save.")).to_be_visible()
     to_playwright(page, plan_year.amount(dialog)).fill("1200.00")
     with page.expect_response(
         lambda r: "/budget/rules/" in r.url and r.request.method == "POST"
