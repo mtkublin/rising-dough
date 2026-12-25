@@ -1,8 +1,7 @@
 /*
  * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims and the slots the card's lines name
  * stay lit through one aria-hidden svg mask (CSP: no inline style). Hover or focus on a line rings its slot; a click elsewhere
- * clears the dim. The card takes the first corner clear of the holes and scrolls the page the least that puts the active hole
- * --guide-clear from it. Phone: a peek; short screens: a rail. Reduced motion: no smooth scroll.
+ * clears the dim. Touching holes merge, badges flip off text (D3). The card takes the first corner clear of the holes.
  */
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
@@ -74,7 +73,6 @@ const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom 
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
 const grow = (r, d) => ({ left: r.left - d, top: r.top - d, right: r.right + d, bottom: r.bottom + d });
 const union = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
-// touching holes merge (D3)
 function lit(rects) {
   const groups = [];
   for (const s of [...rects].sort((a, b) => a.n - b.n)) {
@@ -89,7 +87,6 @@ function lit(rects) {
   return groups.map(({ ns, r }) => ({ n: Math.min(...ns), ns, rect: { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top, rx: RADIUS } }));
 }
 
-// flip: next free corner (D3)
 const FLIPS = ['', 'tl', 'bl', 'br'];
 function covered(el, card) {
   const cs = getComputedStyle(el, '::after');
@@ -98,6 +95,11 @@ function covered(el, card) {
   b.right = b.left + parseFloat(cs.width);
   b.bottom = b.top + parseFloat(cs.height);
   if (b.left < 0 || b.right > innerWidth || hits(b, card)) return true;
+  for (let p = el; p; p = p.parentElement) {
+    const o = getComputedStyle(p);
+    const r = p.getBoundingClientRect();
+    if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY) && (b.left < r.left || b.right > r.right || b.top < r.top || b.bottom > r.bottom)) return true;
+  }
   return [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].some(([x, y]) =>
     document.elementsFromPoint(x + (x === b.left ? 1 : -1), y + (y === b.top ? 1 : -1)).some((e) => {
       if (e.contains(el) || el.contains(e) || e.closest('[data-guide-card]')) return false;
@@ -150,7 +152,7 @@ function place(rects, shown) {
   const rail = short();
   if (phone() && !rail) aside.dataset.guidePeek ||= 'closed';
   delete aside.dataset.guideAt;
-  const hole = rectOf(rects.find((s) => s.n === act).rect);
+  const hole = rectOf(shown.find((s) => s.ns.includes(act)).rect);
   const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
   const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
   if (!phone() && !rail) {
@@ -202,7 +204,7 @@ function draw() {
   for (const { n, ns, rect } of shown) {
     const on = ns.includes(hovered);
     if (hovered !== null && !on) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
-    parts.push(make('rect', { class: `rd-guide-spotlight__hole${on ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': on ? 'on' : 'off', ...rect }));
+    parts.push(make('rect', { class: `rd-guide-spotlight__hole${on ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ns': ns.join(' '), 'data-ring': on ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
   mark(shown);

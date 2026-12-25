@@ -14,7 +14,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe, server_clock
-from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import by_hole, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -66,26 +66,28 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     overlay = to_playwright(page, OVERLAY)
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
-    # at rest: the active point's hole, unringed; the fixture's slots touch, so slot 2's hole hides
-    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
-    expect(to_playwright(page, by_testid("guide-hole-2"))).to_have_count(0)
+    # at rest: the fixture's slots touch, so one hole holds both pins, unringed
+    merged = to_playwright(page, by_hole(2))
+    expect(merged).to_have_count(1)
+    expect(merged).to_have_attribute("data-testid", "guide-hole-1")
+    expect(merged).to_have_attribute("data-ring", "off")
 
     to_playwright(page, LINES).nth(1).focus()
-    hole_2 = to_playwright(page, by_testid("guide-hole-2"))
-    expect(hole_2).to_have_attribute("data-ring", "on")
-    # the focused point is always lit with its ring; the touching neighbour hides instead
-    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_count(0)
+    # the focused point rings the hole that holds it; no veil hides a neighbour
+    expect(merged).to_have_attribute("data-ring", "on")
     expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(0)
     expect(to_playwright(page, by_testid("guide-veil-2"))).to_have_count(0)
     expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_have_class(
         "rd-guide-pin rd-guide-pin--on"
     )
     expect(to_playwright(page, SLOT_1).get_by_text("1", exact=True)).to_have_class("rd-guide-pin")
-    # the ringed hole is slot 2's box: 12 px larger on every side, whole pixels, 18 px radius
-    box = to_playwright(page, SLOT_2).bounding_box()
-    assert box is not None
-    assert float(hole_2.get_attribute("x") or "0") == round(box["x"] - 12)
-    assert float(hole_2.get_attribute("rx") or "0") == 18
+    # the merged hole is the union of both slots' boxes: 12 px larger on every side, 18 px radius
+    box_1 = to_playwright(page, SLOT_1).bounding_box()
+    box_2 = to_playwright(page, SLOT_2).bounding_box()
+    assert box_1 is not None
+    assert box_2 is not None
+    assert float(merged.get_attribute("x") or "0") == round(min(box_1["x"], box_2["x"]) - 12)
+    assert float(merged.get_attribute("rx") or "0") == 18
 
     to_playwright(page, OUTSIDE).click()
     expect(overlay).to_be_hidden()
@@ -384,7 +386,16 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     page.wait_for_timeout(500)
     geo = page.evaluate(_GEOMETRY)
     ids = [h["n"] for h in geo["holes"]]
-    assert "4" not in ids and "3" in ids, ids  # 3 and 4 are one hole
+    holes_ns = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".map((e) => [e.dataset.ns, e.getAttribute('x'), e.getAttribute('y')])"
+    )
+    slots = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-pin]')].map((e) => {"
+        " const r = e.getBoundingClientRect();"
+        " return [e.dataset.guidePin, e.tagName, r.width, r.height]; })"
+    )
+    assert "4" not in ids and "3" in ids, (ids, holes_ns, slots)  # 3 and 4 are one hole
     badge_names = page.evaluate(
         "() => [...document.querySelectorAll('[data-guide-pin-on]')]"
         ".map((e) => e.dataset.guideBadge)"
@@ -415,6 +426,29 @@ def test_accounts_badges_stay_off_free_and_net_worth(
     base_url, db_path = live_server
     page.set_viewport_size({"width": width, "height": 800})
     _seed_tours(base_url, db_path, page)
+    # one set-aside, so the account row shows its `free` amount
+    assert page.request.post(
+        f"{base_url}/goals",
+        form={
+            "kind": "envelope",
+            "name": "Emergency fund",
+            "target_amount": "5000.00",
+            "currency": "PLN",
+            "deadline": "",
+            "color": "",
+            "note": "",
+        },
+    ).ok
+    goal_id = db_probe.rows(db_path, "SELECT id FROM goals")[0][0]
+    assert page.request.post(
+        f"{base_url}/goals/{goal_id}/allocate",
+        form={
+            "account_id": str(db_probe.account_id(db_path, "Savings")),
+            "amount": "500.00",
+            "op_date": server_clock.today().isoformat(),
+        },
+    ).ok
     _start_tour(page, base_url, 1, "/accounts")
+    assert page.evaluate("() => document.body.innerText.includes('free')")
     under = page.evaluate(_UNDER, ["free", "net worth"])
     assert under == {}, under

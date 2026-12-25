@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-Kind = Literal["role", "label", "id", "testid"]
+Kind = Literal["role", "label", "id", "testid", "hole"]
 NameMatcher = str | re.Pattern[str]
 
 
@@ -59,6 +59,11 @@ def by_testid(value: str) -> Locator:
     return Locator("testid", value)
 
 
+def by_hole(n: int) -> Locator:
+    """The spotlight hole that lights pin ``n`` (a merged hole holds several pins)."""
+    return Locator("hole", str(n))
+
+
 def _css_id(value: str, prefix: bool) -> str:
     op = "^=" if prefix else "="
     return f'[id{op}"{value}"]'
@@ -76,6 +81,8 @@ def to_playwright(root: Any, loc: Locator) -> Any:
         if loc.pressed is not None:
             kwargs["pressed"] = loc.pressed
         return scope.get_by_role(loc.value, **kwargs)
+    if loc.kind == "hole":
+        return scope.locator(f'[data-testid^="guide-hole-"][data-ns~="{loc.value}"]')
     if loc.kind == "label":
         return scope.get_by_label(loc.value, exact=loc.exact)
     if loc.kind == "testid":

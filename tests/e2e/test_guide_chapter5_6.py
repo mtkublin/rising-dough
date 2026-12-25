@@ -16,7 +16,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
-from tests.ui_map.locator import Locator, by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import Locator, by_hole, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -32,7 +32,7 @@ DONE_LINK = role("link", "done", exact=True).inside(ASIDE)
 
 def hole(slot: int) -> Locator:
     """The spotlight hole the page draws for a numbered slot."""
-    return by_testid(f"guide-hole-{slot}")
+    return by_hole(slot)
 
 
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"

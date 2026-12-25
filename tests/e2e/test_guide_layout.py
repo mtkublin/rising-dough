@@ -213,7 +213,7 @@ _PIN_BOXES = """() => {
   const aside = document.querySelector('[data-guide-card] .rd-guide-card');
   const n = aside.querySelector('.rd-guide-pins li[aria-current="true"] .rd-guide-pin')
     .textContent.trim();
-  const hole = document.querySelector(`[data-testid="guide-hole-${n}"]`);
+  const hole = document.querySelector(`[data-testid^="guide-hole-"][data-ns~="${n}"]`);
   const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(hole.getAttribute(k)));
   const bar = document.querySelector('.rd-tabbar');
   const floor = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight;
@@ -260,15 +260,6 @@ def _settled_boxes(page: Page) -> Boxes:
         previous = current
     assert previous is not None
     return previous
-
-
-def _drawn(page: Page) -> list[int]:
-    """The numbers of the points with a hole on screen, in order."""
-    drawn: list[int] = page.evaluate(
-        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
-        ".map((e) => Number(e.dataset.testid.split('-').pop()))"
-    )
-    return drawn
 
 
 def _listed(page: Page) -> list[int]:

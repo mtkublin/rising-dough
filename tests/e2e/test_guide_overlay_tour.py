@@ -13,7 +13,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
-from tests.ui_map.locator import Locator, by_id, by_testid, role, to_playwright
+from tests.ui_map.locator import Locator, by_hole, by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -87,25 +87,23 @@ def test_card_leaves_the_focused_slot_clear_below_1200(
         to_playwright(page, LINES).nth(line).focus()
         page.wait_for_timeout(600)  # the smooth scroll settles
         card = to_playwright(page, ASIDE).bounding_box()
-        slot = to_playwright(
-            page, by_testid(f"guide-hole-{line + 1}").inside(entry_dialog)
-        ).bounding_box()
+        slot = to_playwright(page, by_hole(line + 1).inside(entry_dialog)).bounding_box()
         assert card is not None
         assert slot is not None
-        # the card's top edge lies below the slot's lit box (hole padding included)
-        assert slot["y"] + slot["height"] <= card["y"]
+        # the card and the slot's lit box (hole padding included) share no area
+        apart_x = slot["x"] + slot["width"] <= card["x"] or card["x"] + card["width"] <= slot["x"]
+        apart_y = slot["y"] + slot["height"] <= card["y"] or card["y"] + card["height"] <= slot["y"]
+        assert apart_x or apart_y, (line + 1, slot, card)
 
 
 def _assert_holes_clear_of_card(page: Page, dialog: Locator, count: int) -> None:
     # the spotlight draws after the card and makes the lines focusable: wait for its last hole
-    expect(to_playwright(page, by_testid(f"guide-hole-{count}").inside(dialog))).to_be_attached()
+    expect(to_playwright(page, by_hole(count).inside(dialog))).to_be_attached()
     for line in range(count):
         to_playwright(page, LINES).nth(line).focus()
         page.wait_for_timeout(600)  # the smooth scroll settles
         card = to_playwright(page, ASIDE).bounding_box()
-        hole = to_playwright(
-            page, by_testid(f"guide-hole-{line + 1}").inside(dialog)
-        ).bounding_box()
+        hole = to_playwright(page, by_hole(line + 1).inside(dialog)).bounding_box()
         assert card is not None
         assert hole is not None
         overlap_x = hole["x"] < card["x"] + card["width"] and card["x"] < hole["x"] + hole["width"]

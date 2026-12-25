@@ -15,10 +15,11 @@ guide-spotlight.js; limit 8000, 7400 kept for #804).
 - `test_accounts_badges_stay_off_free_and_net_worth` (1440 and 1024): passes. The seeded accounts have no set-aside, so
   the "free" line is absent there; the check mainly guards "net worth" and the hero note text.
 
-## Not measured (stated, not inferred)
+## Round 2 (CI run 51849069832 triage)
 
-The local e2e budget (4 runs) ended before the fresh /plan/rules test passed: its first runs showed the tour on the
-wrong step, then an empty rules table (the seeded `POST /recurring` may need more fields); the last edit (rule count
-assert, `day_of_month`, skip-until-step loop) was not run. The merged `3·4` hole, badge 2 off the next date, the budget
-done state badge 3 on the row menu, and the dark theme and 1024/375 sweeps are therefore verified only by the pr.yml
-e2e run and the orchestrator's visual-auditor.
+Fixed: `place()` uses the active point's merged hole; `covered()` rejects a badge outside its clipping ancestor; holes
+carry `data-ns` and tests use the `by_hole(n)` locator; the accounts test seeds one set-aside so `free` renders. JS 7376 B
+gzip. Local run: 45 passed, 6 failed (accounts and upcoming overlap at 1440/1024, rules tour). On /plan/rules only holes 1
+and 2 draw; pins 3 and 4 draw none, cause unconfirmed, e2e budget spent. Open for pr.yml.
+
+Deviation: badge default stays top-right (D3: top-left), per #783 corner rules.
