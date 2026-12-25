@@ -271,7 +271,7 @@ def _seed_tours(base_url: str, db_path: Path, page: Page) -> None:
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
 @pytest.mark.parametrize(
     ("skips", "path"),
-    [(2, "/accounts"), (5, "/plan?tab=budget"), (7, "/ledger?view=upcoming")],
+    [(1, "/accounts"), (10, "/plan?tab=budget"), (8, "/ledger?view=upcoming")],
     ids=["accounts", "budget", "upcoming"],
 )
 def test_neighbouring_rings_and_badges_never_overlap(
