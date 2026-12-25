@@ -53,12 +53,42 @@ sticky sheet, and the hit test is true too.
 - Failed send at 1024: same, with the alert and `retry` clear of the foot.
 - Red before the rule (the e2e hit test): `[ send ]` is the element at the retry centre.
 
-## UI review
-
-Pending: the orchestrator's visual-auditor and `ui-reviewer` (G33) run this record's routes after the merge into the
-item worktree. No verdict is recorded here; this record makes no PASS claim.
-
 ## Findings
 
 - Pre-existing, not from this change: `PRE.rd-hero__loaf` on `/today` overflows the 375 viewport by 1 element (idle
   state too). `horizontalScroll` is false, so the page does not scroll sideways. Follow-up for the operator to decide.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today[feedback dialog idle], /today[feedback dialog after forced 503 send], /today[after tapping retry, second 503] x 1440/1024/375 x light/dark
+EVIDENCE (Playwright on a migrated scratch copy of data/demo.sqlite; screenshots under the reviewer's scratchpad
+`r802/shots/`, `branch__<w>__<theme>__{idle,failed,retry-focus}.png`; base = the same page with the #802 rule
+cancelled through CSSOM, `base__...`):
+  - Diagnostics, every row: horizontalScroll=false, overflowingElements=0 (dialog open), duplicateIds=0,
+    requestFailures=0; consoleErrors=2, both the forced 503s (send, retry).
+  - 1440 and 1024, both themes: identical to the base (alert 730-784 / 706-760, retry inside it, hit test true);
+    the rule is phone-only (computed scroll-margin-block-end 0px).
+  - 375, both themes: scroller `.rd-sheet-form__fields` 100-735, foot 735-812, alert 642-686, retry 691-735, hit test
+    at retry centre and bottom true, a tap on retry resends (1 request). Base: alert 690-734, retry 739-783, hit false.
+    Tab from retry goes to `[ send ]`. Both themes legible; foot background is the panel token in each.
+FINDINGS:
+  - RETURN design-system/UX /today[feedback dialog after forced 503 send] @ 375 light and dark: the error alert is
+    shrunk to its 44 px min-height (flex-shrink 1 inside the scrolling flex column) while its content is 92 px, so the
+    second line "here." crosses the alert's error border and `retry` renders outside the bordered alert, under it
+    (shots `branch__375__light__failed.png`, `branch__375__dark__failed.png`; alert 642-686, text 655-695, retry
+    691-735; src/budget_planner/web/static/rd/css/components/feedback-report.css:375-381 with feedback.css:83-93).
+    This is also the real cause of #802: the foot does not overlay the scroller (scroller bottom 735 = foot top 735);
+    retry was hidden because it overflowed the shrunk alert past the scroller's bottom. The new rule
+    (feedback.css:238-242) works only by forcing the scroller to its maximum scroll (scrollTop 48 = max 48), and its
+    comment and this record's rationale ("the foot's own height") misstate the mechanism. Pre-existing visual (base
+    identical), but it is the defect this item set out to fix. Measured fix candidate: `flex: none` on
+    `.rd-fb-dialog .rd-fb-alert` in the phone block, with no scroll margin: alert 637-735 encloses the text and retry
+    (686-730), hit test true (`probe__375__light__flex-none-no-margin.png`). The e2e hit test stays a valid guard; add
+    an assertion that retry lies inside the alert's box.
+SUGGESTIONS:
+  - feedback.css:244-245: the #802 comment is duplicated after the rule as an orphan; drop it.
+  - 1024x768 (pre-existing, base identical): the centred dialog's foot starts at 780, below the 768 viewport, so
+    `[ send ]` is off-screen until the dialog scrolls (`branch__1024__dark__failed.png`).
+  - Known and not this item's: `/today` hero loaf overflow at 375 (follow-up filed).
+VERDICT: RETURN
