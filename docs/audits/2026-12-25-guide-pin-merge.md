@@ -30,3 +30,57 @@ Spec D3 applied: `--guide-hole-pad` 6 px (token in `tokens.css`, read by the scr
 The rules-tour test now seeds a pay rule (pin 3 needs two rules, pin 2 a pay rule) and asserts the spec: one `3·4`
 hole at 1440, two holes at 375 where the toggle and the menu are 36 px apart. Local run: 47 of 51 passed, the 4 failures
 were stale 12 px test values and the missing pay rule; all overlap cases (1440, 1024, 375) pass.
+
+## Five-signal sweep (ui-reviewer, f3a8f864)
+
+Scratch DB: migrated copy of `data/demo.sqlite` plus six fresh users (901 to 906), each seeded over HTTP like
+`_seed_tours` (two accounts, three categories, entries, two planned, budgets; 901 adds a 500.00 set-aside, 902 a rent
+rule and a pay rule; 904 has no budget so step 11 shows its do state), then walked to the step with `/guide/skip`.
+Chromium, reduced motion, light and dark (`color_scheme`); every point visited through `Next point`. Screenshots
+(viewport per point plus full page) are `<slug>__<width>__<theme>__p<n>.png`, all viewed.
+
+| Route [state] | 1440 | 1024 | 375 |
+|---|---|---|---|
+| /accounts [accounts tour, set-aside] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan/rules [rules tour, 2 rules + pay rule] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan?tab=budget [step 11 do] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan?tab=budget [step 11 done] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /ledger?view=upcoming [planned tour] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan?tab=forecast [step 13] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+
+Cells: horizontalScroll / overflowingElements / duplicateIds / consoleErrors / requestFailures, same in light and dark.
+
+Geometry per point (badge box from `::after`, holes from the mask):
+
+- Holes: no two overlap, none nested, each equals its slots' union plus 6 px within 1 px (one exception below).
+  Merges: rules `3·4` at 1440 and 1024, two holes at 375; upcoming `3·4` at 1440 and 1024 (matches Geometry-planned),
+  `4` alone at 375 (promote is in the ⋮ menu, D12); accounts `2·4` at 1024 (12 px gap) and `1·2·5` at 375.
+- Badges: no two overlap, none off the left or right edge, none over the card except rules 375 point 1 (below).
+  Active badge is `--ring` (orange light, lime dark); others ink; both legible in dark.
+- Badges over visible text: accounts 375 badge 6 on "net" of "net worth"; forecast 375 badge 1 on "pro" of
+  "projected balance". At 1440 and 1024 both sit against the first glyph without covering it. Other hits were sr-only
+  column headers ("Reconcile", "Actions", the budget table caption).
+- Card versus active hole: clear everywhere except forecast 1024 point 2 (chart, 3 px overlap).
+- Nested targets: none of the lit targets on these five routes sits inside another lit target at any width, so the
+  merge-instead-of-ring-only gap shows no doubled badge and no hole around a hole here.
+
+Step 3b: no template changed (CSS and JS only); every `hx-target` on each page matches one element; no form changed,
+so no save path to force; no amounts rendered by the change.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
+CHECK-UI: PASS (HINT new-property `--guide-hole-pad`, named in spec D3)
+ROUTES: /accounts[accounts tour, set-aside], /plan/rules[rules tour], /plan?tab=budget[step 11 do, step 11 done], /ledger?view=upcoming[planned tour], /plan?tab=forecast[step 13] x 1440/1024/375 x light/dark
+FINDINGS:
+  - RETURN handoff D3/AC3 /accounts[accounts tour] @375 light, dark: badge 6 covers "net" of the "net worth" label; /plan?tab=forecast[step 13] @375 light, dark: badge 1 covers "pro" of "projected balance". The badge stays top-left; when no corner passes `covered()` the flip falls back to the default (accounts__375__light__p1.png, forecast__375__light__p1.png; guide-spotlight.js:115). The same fallback leaves badges 2 and 3 poking out under the phone peek on /plan/rules 375 point 1 (rules__375__light__p1.png).
+  - RETURN handoff D3 /plan/rules[rules tour] @1440, 1024 light, dark: badge 1 on the hero label chip sits on the hero's rounded corner and is cut by its `overflow: hidden` radius (base drew it top-right, whole). `covered()` checks a clipping ancestor's rectangle, not its radius (rules__1440__light__p1.png, rules__1024__light__p1.png; guide-spotlight.js:98, hero.css:4).
+  - RETURN handoff D3 /accounts[accounts tour] @375 light, dark: the merged `1·2·5` badge sits at slot 1's corner, half-way along the merged hole's top edge (badge x 195, hole x 26), not at the hole's top-left corner; not listed as a deviation (accounts__375__light__p2.png; guide.css `::after` anchors to the first slot).
+SUGGESTIONS:
+  - Reduced motion, /accounts 375: the merged hole stays 24 px above its slots until a resize (set-aside line dimmed); base does the same (347 vs 371), so it is not from this branch. Redraw after `mark()` changes layout.
+  - /plan?tab=forecast 1024 point 2: the card overlaps the chart hole by 3 px instead of D1's 16 px clearance (#776 area).
+  - The merge test joins holes at exactly 12 px (accounts 1024 `2·4`); spec says closer than 12. Fine visually; align the wording or the threshold.
+  - /plan/rules 1024 point 1: badge `3·4` flips to bottom-left below the viewport, over the next row's toggle; `covered()` checks only the left and right edges.
+  - Budget 375: badge 1 overlaps the "budget" tab pill by about 7 px (a control, not text).
+  - `lit()` merges in one pass; a union that grows into an earlier group is not re-merged (guide-spotlight.js:77). Not seen on these routes.
+  - Nested targets still merge instead of ring-only (known gap); not visible on these routes, keep it tracked.
+VERDICT: RETURN
