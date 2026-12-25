@@ -71,19 +71,29 @@ ALL_STEPS_ORDER = [
     "today",
 ]
 ALL_STEPS = sorted(ALL_STEPS_ORDER)
+# v2 categories ticks only once an income category joins the expense one: the first category's
+# "Own flavour" milestone toasts while the step is still open (the card holds back only the
+# milestones of a done step), so its toast is still up on the done card
+TOAST_BEFORE_DONE = frozenset({"categories"})
 WALK_SKIPS = ("transfer", "anchor")  # J1 skips them: their cards are rebuilt by #778
-BADGE_STATE = {  # step -> the header badge's state on its card in the J1 walk (real points)
+# The header badge's state on each card in the J1 walk, from the starter rules (domain/starter,
+# starter_tuning), all events on one day: welcome 10 + nothing overdue 8 = 18 (sleepy, < 25);
+# the account adds its setup milestone 10 + accounts in sync 8 = 36 (bubbly); the first category
+# +10 = 46; the first entry +10 and its check-in +5 = 61 (rising, >= 58). Every later milestone
+# only adds; overflowing (>= 89) needs a live goal event (a saving week or a goal reached), and
+# the walk makes neither, so it stays rising to the end.
+BADGE_STATE = {
     "account": "sleepy",
     "accounts_tour": "bubbly",
     "categories": "bubbly",
     "entry": "bubbly",
-    "transfer": "bubbly",
-    "pay": "bubbly",
-    "anchor": "bubbly",
-    "bill": "bubbly",
-    "planned": "bubbly",
-    "rules": "bubbly",
-    "budget": "bubbly",
+    "transfer": "rising",
+    "pay": "rising",
+    "anchor": "rising",
+    "bill": "rising",
+    "planned": "rising",
+    "rules": "rising",
+    "budget": "rising",
     "one_month": "rising",
     "ripple": "rising",
     "goal": "rising",
@@ -178,14 +188,15 @@ def _next(page: Page, step: str) -> None:
 
 
 def _done_card(page: Page, step: str, *, levi: bool) -> None:
-    """The step ticked: fed line when Levi is shown (and no milestone toast), none when hidden."""
+    """The step ticked: fed line when Levi is shown (toasts per TOAST_BEFORE_DONE), else none."""
     fed = to_playwright(page, guide.fed_line)
     if levi and step in FED:
         expect(fed).to_contain_text(f"{FED[step]}")
         expect(fed).to_contain_text("Levi's fed")
     else:
         expect(fed).to_have_count(0)
-    expect(to_playwright(page, starter.toast_milestones)).to_have_count(0)
+    toasts = 1 if levi and step in TOAST_BEFORE_DONE else 0
+    expect(to_playwright(page, starter.toast_milestones)).to_have_count(toasts)
     if not levi:
         _no_dough_word(page)
 

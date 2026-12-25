@@ -103,6 +103,9 @@ def test_set_budget_default_scope_writes_the_default_and_audits_it(
     theirs = categories_repo.create(
         db, other, NewCategory(name="Theirs", direction=Direction.EXPENSE)
     )
+    # v2 (#775): the categories step needs one category of each direction; the fixture's is expense
+    income = client.post("/categories", data={"name": "Pay", "direction": "income"})
+    assert income.status_code == 200  # the client follows the redirect to the list
     before = audit_total(db)
 
     with clock.frozen(datetime(2026, 3, 15, 12, tzinfo=UTC)):

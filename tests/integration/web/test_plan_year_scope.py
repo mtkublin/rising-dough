@@ -39,8 +39,7 @@ SAVED = 61_234
 EXPECTED_AUDIT = [
     ("budget_default", "update"),
     ("budget_period_baseline", "create"),
-    ("guide_step", "create"),
-    ("guide_step", "create"),
+    ("guide_step", "create"),  # budget only: v2 categories needs an income one too (#775)
 ]
 BASE = 50_000  # April resolves to the default before the first write
 
@@ -125,11 +124,17 @@ def test_inline_save_every_month_default_writes_the_default(
     entries = audit_repo.list_entries(db, USER_ID, "budget_period_baseline", baseline.id)
     assert [str(e.operation) for e in entries] == [AuditOperation.CREATE]
     # the default and its baseline, plus one audited guide_steps row per step the data now ticks
-    ticked = db.execute("SELECT COUNT(*) FROM guide_steps WHERE user_id = ?", (USER_ID,)).fetchone()
-    assert audit_total(db) == before + 2 + ticked[0]
+    ticked = [
+        r[0]
+        for r in db.execute(
+            "SELECT step FROM guide_steps WHERE user_id = ? ORDER BY step", (USER_ID,)
+        )
+    ]
+    assert ticked == ["budget"]
+    assert audit_total(db) == before + 2 + len(ticked)
     written = db.execute(
         "SELECT entity_type, operation FROM audit_log WHERE user_id = ? ORDER BY id DESC LIMIT ?",
-        (USER_ID, 2 + ticked[0]),
+        (USER_ID, 2 + len(ticked)),
     ).fetchall()
     assert sorted((r[0], r[1]) for r in written) == EXPECTED_AUDIT
 
