@@ -641,6 +641,7 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
 /* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
 body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on] {
   padding-inline-end: var(--space-6);
+  min-block-size: var(--space-6);
 }
 
 body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
