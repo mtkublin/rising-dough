@@ -176,6 +176,17 @@ def test_ripple_rings_the_forecast_tab_and_is_on_path_there_too() -> None:
     ]
 
 
+def test_salary_and_entry_dialogs_ring_their_kind_tab() -> None:
+    assert _card("salary", "/ledger?view=upcoming").dialog_ring == "kind-repeats"
+    assert _card("entry", "/ledger").dialog_ring == "kind-happened"
+    assert _card("planned", "/ledger?view=upcoming").dialog_ring == "kind-planned"
+    assert guide_copy.DIALOG_RING == {
+        "salary": "kind-repeats",
+        "entry": "kind-happened",
+        "planned": "kind-planned",
+    }
+
+
 def test_goal_step_rings_new_goal_with_two_optional_tasks_and_may_be_skipped() -> None:
     card = _card("goal", "/plan?tab=goals")
     assert (card.variant, card.ring) == ("do", "new-goal")
