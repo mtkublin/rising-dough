@@ -12,6 +12,7 @@ from typing import Final
 HX_REQUEST: Final = "HX-Request"
 HX_CURRENT_URL: Final = "HX-Current-URL"
 HX_REDIRECT: Final = "HX-Redirect"
+HX_LOCATION: Final = "HX-Location"
 HX_RESWAP: Final = "HX-Reswap"
 HX_PUSH_URL: Final = "HX-Push-Url"
 HX_RETARGET: Final = "HX-Retarget"

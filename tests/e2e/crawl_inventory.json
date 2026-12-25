@@ -1726,7 +1726,7 @@
     },
     {
       "kind": "hx-get",
-      "name": "INCOME ANCHOR none Paycheck each period starts on its next d...",
+      "name": "INCOME ANCHOR calendar months Paycheck your periods start on...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/settings?tab=categories"
     },
@@ -1753,7 +1753,7 @@
     {
       "destructive": true,
       "kind": "hx-post",
-      "name": "INCOME ANCHOR none Paycheck each period starts on its next d...",
+      "name": "INCOME ANCHOR calendar months Paycheck your periods start on...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/budget/preferences/income-anchor"
     },

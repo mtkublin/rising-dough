@@ -93,6 +93,7 @@ NOT_PAGES: dict[str, str] = {
     "/budget/yearly": "redirect to /plan?tab=year (T-UR15a)",
     "/budget/rules/{category_id}/overrides/new": "dialog fragment",
     "/categories/new": "dialog fragment",
+    "/categories/starter": "dialog fragment (the optional starter checklist, #772)",
     "/categories/{category_id}/archive": "dialog fragment",
     "/categories/{category_id}/edit": "dialog fragment",
     "/forecast": "redirect to /plan?tab=forecast (T-UR15a)",

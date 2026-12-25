@@ -60,6 +60,7 @@ DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
         "planned": "kind-planned",
     }
 )
+GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once money is set aside
 FED_LINE: Final = "{fed} · {name}'s fed"
 RESUMED_NOTE: Final = "Picked up where you left off."
 UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
@@ -415,7 +416,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Optional. An envelope earmarks money in an account for one thing, so Today won't "
             "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
             "Your first goal is set. Put money aside for it from any account.",
-            fed="Something to rise for \u00b7 Set aside",
+            fed="Something to rise for",
             cancelled=CLOSED_UNSAVED.format(control="+ new goal"),
         ),
         "today": StepCopy(
