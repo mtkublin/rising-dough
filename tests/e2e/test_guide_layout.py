@@ -62,7 +62,7 @@ def test_the_card_leaves_the_ringed_control_clear_at_rest(
     page.goto(f"{base_url}/settings?tab=categories")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    page.locator(".rd-guide-target").first.wait_for(state="attached")
     card = _box(page, ".rd-guide-card")
     ringed = _box(page, "[data-guide-target=new-category]")
     assert not _overlap(ringed, card), f"the ringed control {ringed} is under the card {card}"
@@ -79,7 +79,7 @@ def test_the_ringed_control_stops_below_the_ring_margin(
     page.goto(f"{base_url}/settings?tab=categories")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    page.locator(".rd-guide-target").first.wait_for(state="attached")
     ring_margin = 2 + 4  # the 2 px ring drawn 4 px outside the control
     ringed = _box(page, "[data-guide-target=new-category]")
     assert ringed[1] >= ring_margin, f"the ring is cut at the top edge: {ringed}"
@@ -239,12 +239,12 @@ def _area(a: Box, b: Box) -> float:
 
 
 def _accounts_tour(base_url: str, page: Page) -> None:
-    _start(base_url, page, skips=2)
+    _start(base_url, page, skips=1)  # account: on to accounts_tour (v2 step 2)
     for form in ACCOUNTS:  # the tour's slots are on the first account row
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
-    page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
+    page.locator("[data-testid^='guide-hole-']").first.wait_for(state="attached")
 
 
 def _settled_boxes(page: Page) -> Boxes:
@@ -411,7 +411,7 @@ def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
         }
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.reload()
-    page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
+    page.locator("[data-testid^='guide-hole-']").first.wait_for(state="attached")
     start = _settled_boxes(page)
     corner = to_playwright(page, ASIDE).get_attribute("data-guide-at")
     seen: list[str] = page.evaluate(_SCROLL_SAMPLES)
