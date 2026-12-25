@@ -156,3 +156,13 @@ def test_an_override_shows_its_mark_and_a_second_user_is_untouched(
     for table in ("budget_defaults", "budget_one_off_overrides", "budget_recurring_overrides"):
         count = db.execute(f"SELECT COUNT(*) FROM {table} WHERE user_id = 2").fetchone()[0]  # noqa: S608 - fixed table names
         assert count == 0
+
+
+@covers("GET /plan")
+def test_step_12_puts_no_guide_key_on_set_budget_and_keeps_the_list_closed(
+    client: TestClient, db: sqlite3.Connection, ringed: int
+) -> None:
+    _guide_on(db, "one_month")
+    soup = BeautifulSoup(client.get(BUDGET).text, "html.parser")
+    assert soup.select_one("details.rd-disclosure[open]") is None
+    assert soup.select(f'button[data-guide-target="budget:{ringed}"]') == []

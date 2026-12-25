@@ -24,7 +24,8 @@ Measured with Playwright (Chromium) against the live test server (fresh user wit
 - None blocking. The first captures were taken during the card's fade-in.
 
 ## Design deviations
-- None.
+1. Step 11 `set budget` sits under the spotlight dim (period point on the card, `guide_copy.py:320`): owned by #799 (card copy and points after #778), which drops the period point or cuts a hole.
+2. Step 12 ⋮ and `edit budget` points with the menu open (D10): owned by #778 if it shows them there, else #799. On #778 the step 12 card (`guide_copy.py:356-362`) names the ⋮ menu and `edit budget` in its text and has the optional task `change one month` (`guide_copy_steps.py:77`, `guide_view.py:171-173`), but no ⋮ and `edit budget` points with the menu open, so #799 owns them.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
