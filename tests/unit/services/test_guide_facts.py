@@ -11,7 +11,7 @@ from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.budgets import NewBudgetDefault
 from budget_planner.domain.categories import Category, NewCategory
 from budget_planner.domain.enums import Cadence, Direction
-from budget_planner.domain.goals import GoalKind, NewGoal
+from budget_planner.domain.goals import GoalKind, NewGoal, NewGoalAllocation
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
@@ -20,6 +20,7 @@ from budget_planner.repositories import (
     accounts as accounts_repo,
     budgets as budgets_repo,
     categories as categories_repo,
+    goal_allocations as alloc_repo,
     goals as goals_repo,
     guide as guide_repo,
     planned as planned_repo,
@@ -257,3 +258,22 @@ def test_refresh_query_budget(conn: sqlite3.Connection) -> None:
     assert ticking <= REFRESH_QUERY_BUDGET + 4 * PER_TICK_QUERIES
     steady = _count_queries(conn, lambda: guide_svc.refresh(conn, A, LATER))
     assert steady <= REFRESH_QUERY_BUDGET
+
+
+def test_other_users_set_aside_does_not_count(conn: sqlite3.Connection) -> None:
+    _user(conn, A)
+    _user(conn, B)
+    for uid in (A, B):
+        _account(conn, uid)
+        goals_repo.insert_goal(
+            conn, uid, NewGoal(kind=GoalKind.NET_WORTH, name="g", target_amount=10, currency="PLN")
+        )
+    goal_b = goals_repo.list_goals(conn, B)[0]
+    account_b = accounts_repo.list_all(conn, B)[0]
+    alloc_repo.insert(
+        conn,
+        B,
+        NewGoalAllocation(goal_id=goal_b.id, account_id=account_b.id, op_date=DAY, amount=10_000),
+    )
+    assert guide_facts.build(conn, B).allocated_minor == 10_000
+    assert guide_facts.build(conn, A).allocated_minor == 0
