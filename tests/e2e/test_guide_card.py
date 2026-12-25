@@ -278,9 +278,6 @@ def test_the_adopted_card_never_covers_the_dialogs_controls_below_1200(
     expect(tour).to_have_count(1)
     close = to_playwright(page, role("button", "Close", exact=True).inside(entries.dialog))
     tabs = [entries.tab_happened, entries.tab_planned, entries.tab_repeats]
-    # opening focuses a field, which scrolls the sheet clear of the peek (scroll-padding): the
-    # header controls are measured at the sheet's top, where the user scrolls back to them
-    page.evaluate("document.querySelector('dialog[open]').scrollTo(0, 0)")
     for control in (close, tour, *(to_playwright(page, t) for t in tabs)):
         assert control.evaluate(HITS) is True
     line = STEP_COPY[step].dialog

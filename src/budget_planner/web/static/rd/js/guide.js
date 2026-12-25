@@ -231,7 +231,7 @@ function measure() {
   const others = document.adoptedStyleSheets.filter((s) => s !== reserve);
   if (aside) {
     reserve.replaceSync(
-      `:root { ${RESERVE}: ${aside.offsetHeight}px; } @media (width < 75rem) { dialog:has([data-guide-adopted]) { padding-block-end: calc(var(${RESERVE}) + 3rem); scroll-padding-block-end: calc(var(${RESERVE}) + 1rem); } }`,
+      `:root { ${RESERVE}: ${aside.offsetHeight}px; } @media (width < 75rem) { dialog:has([data-guide-adopted]) { padding-block-end: calc(var(${RESERVE}) + 3rem); } dialog:has([data-guide-adopted]) button[type=submit] { scroll-margin-block-end: calc(var(${RESERVE}) + 1rem); } }`,
     );
     document.adoptedStyleSheets = [...others, reserve];
   } else {
