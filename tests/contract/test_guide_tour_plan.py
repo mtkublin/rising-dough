@@ -162,9 +162,20 @@ def test_goals_page_has_the_tour_row_and_its_slots(
     _goal(db, "Old bike", archived=True)
     body = client.get(GOALS).text
     assert _html.exists(body, TOUR_ROW)
-    assert _pins(body) == {"1": "a", "2": "a", "3": "button", "4": "section", "5": "details"}
+    assert _pins(body) == {
+        "1": "a",
+        "2": "a",
+        "3": "button",
+        "4": "section",
+        "5": "details",
+        "6": "span",
+    }
     soup = BeautifulSoup(body, "html.parser")
     assert len(soup.select(".rd-goal-row__name[data-guide-pin]")) == 1  # the first goal only
+    amounts = soup.select(".rd-goal-row__amount[data-guide-pin='6']")
+    assert len(amounts) == 1  # not the second goal, not the archived one
+    assert amounts[0].find_parent(class_="rd-goal-row") is not None
+    assert len(soup.select("[data-guide-pin='6']")) == 1
 
 
 @covers("GET /plan")

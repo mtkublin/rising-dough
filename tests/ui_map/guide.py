@@ -17,6 +17,8 @@ the key).
 
 from __future__ import annotations
 
+import re
+
 from tests.ui_map import guide_entry
 from tests.ui_map.locator import Locator, by_id, by_testid, label, role
 
@@ -36,6 +38,15 @@ notice = role("status").inside(guide_entry.notice_slot)
 def card_action(name: str) -> Locator:
     """A button of the card (`next`, `skip`, `back`, `pause`, `finish`, ...)."""
     return role("button", name, exact=True).inside(card)
+
+
+# the forward button: `next`, or `next: Ledger` when the next step is on another page (#778, D6)
+NEXT_NAME = re.compile(r"^next(: .+)?$")
+
+
+def next_action() -> Locator:
+    """The card's forward button, whatever page it names."""
+    return role("button", NEXT_NAME).inside(card)
 
 
 card_close = role("button", "close", exact=True).inside(card)  # the overlay tour card's close
