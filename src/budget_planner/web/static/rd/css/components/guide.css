@@ -670,6 +670,13 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
   .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__body > :not(.rd-guide-pins),
   .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li:not([aria-current="true"]) { display: none; }
 
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li > span:last-child {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+
   .rd-guide-card[data-guide-peek="open"] { max-height: var(--guide-peek-max); }
 
   .rd-guide-card[data-guide-peek="open"] .rd-guide-card__actions {

@@ -205,7 +205,8 @@ def test_a_tab_pin_badge_is_clear_of_the_tab_label(
 
 _PIN_BOXES = """() => {
   const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
-  const slot = document.querySelector('[data-guide-pin="1"]').getBoundingClientRect();
+  const slot = [...document.querySelectorAll('[data-guide-pin="1"]')]
+    .filter((e) => e.getClientRects().length && !e.closest('dialog'))[0].getBoundingClientRect();
   const hole = [slot.left - 12, slot.top - 12, slot.right + 12, slot.bottom + 12];
   return { card: [card.left, card.top, card.right, card.bottom], hole };
 }"""
