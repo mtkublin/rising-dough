@@ -173,7 +173,7 @@ def test_allocate_from_a_liability_is_422(
     r = stubbed.post(f"/goals/{gid}/allocate", data=_form(card, "10.00"), headers=HX)
     assert r.status_code == 422
     assert _html.error_lines(r.text) == {
-        "field-account-error": "\u25b2 Only asset accounts can be allocated from."
+        "field-account-error": "\u25b2 Money can only be set aside from asset accounts."
     }
     assert _count(db) == 0
     assert audit_ops(_migrated, "goal_allocation") == []

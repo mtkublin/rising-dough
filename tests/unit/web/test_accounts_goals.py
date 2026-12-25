@@ -110,7 +110,7 @@ def test_over_allocated_savings_row_and_notice(
     assert _html.texts(html, accounts.goals_link) == ["3 goals"]
     assert _html.count(html, accounts.over_notice) == 1  # Revolut is not over
     notice = _html.text_of(html, accounts.over_notice)
-    assert notice.startswith("▲ mBank Savings is over-allocated by 3,000.00 PLN.")
+    assert notice.startswith("▲ mBank Savings has 3,000.00 PLN more set aside than it holds.")
 
 
 def test_release_from_goals_links_to_the_goals_tab_when_several_hold_it(

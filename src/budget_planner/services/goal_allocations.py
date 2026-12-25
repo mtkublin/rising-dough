@@ -44,7 +44,7 @@ def _check_target(goal: Goal, account: Account) -> None:
     if goal.archived_at is not None:
         raise _reject("goal", "An archived goal cannot hold allocations")
     if account.is_liability:
-        raise _reject("account", "Only asset accounts can be allocated from")
+        raise _reject("account", "Money can only be set aside from asset accounts")
 
 
 def _held(conn: sqlite3.Connection, user_id: int, goal_id: int, account_id: int) -> int:

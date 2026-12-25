@@ -106,8 +106,9 @@ def _over_detail(view: GoalProgressView) -> str:
     accounts = view.over_accounts
     if len(accounts) == 1:
         only = accounts[0]
-        return f"{only.name} is over-allocated by {format_figure(only.over_by, only.currency)}"
-    return f"{len(accounts)} accounts are over-allocated"
+        over = format_figure(only.over_by, only.currency)
+        return f"{only.name} has {over} more set aside than it holds"
+    return f"{len(accounts)} accounts have more set aside than they hold"
 
 
 def _status(view: GoalProgressView) -> tuple[str, str]:

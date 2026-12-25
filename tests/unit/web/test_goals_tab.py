@@ -199,7 +199,7 @@ def test_unbacked_goal_names_the_account_and_marks_the_bar(conn: sqlite3.Connect
     # 7,000.00 allocated on 3,000.00: over-allocated by 4,000.00
     assert rows["Sofa"].status_main == "▲ 4,000.00 unbacked ▒"
     assert rows["Sofa"].status_detail == (
-        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+        "mBank Savings has 4,000.00 more set aside than it holds · release or top up"
     )
     assert (rows["Sofa"].bar_fill, rows["Sofa"].bar_warn, rows["Sofa"].bar_rest) == (
         "██",
@@ -209,5 +209,5 @@ def test_unbacked_goal_names_the_account_and_marks_the_bar(conn: sqlite3.Connect
     assert rows["Sofa"].bar_label == "60 percent saved, 4,000.00 unbacked"
     assert rows["Desk"].status_main == "▲ 1,000.00 unbacked ▒"
     assert rows["Desk"].status_detail == (
-        "mBank Savings is over-allocated by 4,000.00 · release or top up"
+        "mBank Savings has 4,000.00 more set aside than it holds · release or top up"
     )
