@@ -50,7 +50,6 @@ def test_failed_feedback_send_still_shows_the_line(world: World) -> None:
     assert len(seen) == 1
 
 
-_PHONE = {"width": 375, "height": 800}
 # the element at retry's centre is retry itself (or inside it), not the sticky [ send ] foot
 _HIT_TEST = (
     "(el) => { const r = el.getBoundingClientRect();"
@@ -66,7 +65,7 @@ _TEXT_INSIDE = (
 
 
 def test_failed_send_at_phone_width_leaves_retry_tappable(world: World) -> None:
-    world.page.set_viewport_size(_PHONE)  # type: ignore[arg-type]  # dict is a ViewportSize
+    world.page.set_viewport_size({"width": 375, "height": 800})
     world.goto("/today")
     world.page.evaluate("document.getElementById('feedback').showModal()")
     world.find(feedback.title).fill("Bar does not move")
