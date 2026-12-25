@@ -7,6 +7,7 @@ its primary button.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TypedDict
 
@@ -15,11 +16,13 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close, card_link
+from tests.ui_map.guide import card_close, card_link, pin
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+from tests.ui_map.settings import new_category
 
 pytestmark = pytest.mark.e2e
 
+TARGET = re.compile(r"\brd-guide-target\b")
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 BOX = "(el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }"
@@ -62,7 +65,7 @@ def test_the_card_leaves_the_ringed_control_clear_at_rest(
     page.goto(f"{base_url}/settings?tab=categories")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.locator(".rd-guide-target").first.wait_for(state="attached")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     card = _box(page, ".rd-guide-card")
     ringed = _box(page, "[data-guide-target=new-category]")
     assert not _overlap(ringed, card), f"the ringed control {ringed} is under the card {card}"
@@ -79,7 +82,7 @@ def test_the_ringed_control_stops_below_the_ring_margin(
     page.goto(f"{base_url}/settings?tab=categories")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.locator(".rd-guide-target").first.wait_for(state="attached")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     ring_margin = 2 + 4  # the 2 px ring drawn 4 px outside the control
     ringed = _box(page, "[data-guide-target=new-category]")
     assert ringed[1] >= ring_margin, f"the ring is cut at the top edge: {ringed}"
@@ -244,7 +247,7 @@ def _accounts_tour(base_url: str, page: Page) -> None:
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
-    page.locator("[data-testid^='guide-hole-']").first.wait_for(state="attached")
+    to_playwright(page, pin(1)).wait_for(state="attached")
 
 
 def _settled_boxes(page: Page) -> Boxes:
@@ -411,7 +414,7 @@ def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
         }
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.reload()
-    page.locator("[data-testid^='guide-hole-']").first.wait_for(state="attached")
+    to_playwright(page, pin(1)).wait_for(state="attached")
     start = _settled_boxes(page)
     corner = to_playwright(page, ASIDE).get_attribute("data-guide-at")
     seen: list[str] = page.evaluate(_SCROLL_SAMPLES)
