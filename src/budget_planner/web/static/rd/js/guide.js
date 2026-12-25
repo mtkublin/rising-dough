@@ -39,10 +39,9 @@ function showOverlayCard() {
   if (!aside.matches(':popover-open')) aside.showPopover();
 }
 
-// #780: the open dialog's step card moves into it as a top-layer popover (a modal blocks and dims the page); one
-// [data-guide-card] only (a tour card replaces it); stepWrap survives a dialog leaving the DOM; closing returns it.
+// #780: the open dialog's step card moves into it as a popover (a modal would dim the page); a tour card replaces it.
 let stepWrap = null;
-let peek = null; // the phone's one-row peek keeps the sheet off the dialog's fields: the state it replaced
+let peek = null; // below 1200 px: the one-row peek's replaced state
 const OVERLAY = '.rd-guide-card[popover]:not([data-guide-adopted])';
 
 function adoptStepCard() {
@@ -59,13 +58,20 @@ function adoptStepCard() {
   aside.dataset.guideAdopted = '';
   aside.setAttribute('popover', 'manual');
   if (aside.matches(':popover-open')) return;
-  if (window.matchMedia('(width < 48rem)').matches) {
+  if (window.matchMedia('(width < 75rem)').matches) {
     peek = [aside.dataset.guidePeek];
     aside.dataset.guidePeek = 'closed';
   }
   aside.showPopover();
   for (const a of aside.getAnimations()) a.finish(); // no replayed entry fade
 }
+
+// a tap on the docked peek opens or collapses it
+document.addEventListener('click', (event) => {
+  const aside = event.target.closest?.('[data-guide-adopted]');
+  if (!aside?.dataset.guidePeek || event.target.closest('a, button, form, input')) return;
+  aside.dataset.guidePeek = aside.dataset.guidePeek === 'open' ? 'closed' : 'open';
+});
 
 function releaseStepCard() {
   const wrap = stepWrap;
@@ -89,7 +95,7 @@ function drawRing() {
   const open = document.querySelector('dialog[open]') !== null;
   const key = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
   if (!key) return;
-  // the first match that is drawn: the header button is hidden on a phone, where the tab bar's + stands in
+  // the first match drawn (the tab bar's + on a phone)
   const target = [...document.querySelectorAll(`[data-guide-target="${CSS.escape(key)}"]`)].find(
     (el) => el.getClientRects().length > 0,
   );
@@ -129,7 +135,6 @@ function slide(aside, before) {
 }
 
 // An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
-// Its card may still sit in #guide-root (htmx:load moves it after the 20 ms settle): it is dropped wherever it is.
 function dropDialogCards() {
   const gone = document.querySelectorAll('dialog [data-guide-card], [data-guide-card]:has(.rd-guide-card[popover])');
   for (const overlay of gone) overlay.remove();
@@ -159,8 +164,7 @@ function syncDialog() {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
       // the dialog reset the scroll and the cancelled line moved the card: bring the ringed control back above it
-      // (two frames: the reserve is re-measured after the layout change)
-      requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
         requestAnimationFrame(() =>
           document.querySelector('.rd-guide-target')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }),
         ),
@@ -227,7 +231,7 @@ function measure() {
   const others = document.adoptedStyleSheets.filter((s) => s !== reserve);
   if (aside) {
     reserve.replaceSync(
-      `:root { ${RESERVE}: ${aside.offsetHeight}px; } dialog:has([data-guide-adopted]) { padding-block-end: calc(var(${RESERVE}) + 3rem); }`,
+      `:root { ${RESERVE}: ${aside.offsetHeight}px; } @media (width < 75rem) { dialog:has([data-guide-adopted]) { padding-block-end: calc(var(${RESERVE}) + 3rem); } }`,
     );
     document.adoptedStyleSheets = [...others, reserve];
   } else {

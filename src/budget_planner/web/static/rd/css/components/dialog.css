@@ -524,3 +524,55 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--letter-spacing-secret);
 }
+
+/* #780: below 1200 px the dialog leaves no room beside it, so its adopted step card (guide.js adoptStepCard) is a one-row
+   peek docked to the viewport bottom: the step count over the step's own line, the pause beside them. Tapping it opens it
+   (guide.js). The dialog pads its end by the peek height (guide.js reserve), so Save scrolls clear. */
+@media (width < 75rem) {
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] {
+    inset-inline: var(--space-2);
+    inset-block: auto calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--space-2);
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding: var(--space-2-5) var(--space-4);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] :is(.rd-guide-card__top, .rd-guide-card__body) {
+    display: contents;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > .rd-guide-card__step {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > :is(form, button) {
+    grid-area: 1 / 2 / 3;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__top > .rd-guide-card__expand,
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__title,
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__actions,
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-fed,
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__body > :not([data-guide-dialog-line]) {
+    display: none;
+  }
+
+  .rd-guide-card[data-guide-adopted][data-guide-peek="closed"] .rd-guide-card__body > [data-guide-dialog-line] {
+    grid-area: 2 / 1;
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}

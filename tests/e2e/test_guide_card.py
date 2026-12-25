@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
+from budget_planner.web.guide_copy import STEP_COPY
 from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import open_new_entry
 from tests.ui_map import entries, rd_shell
@@ -153,6 +154,10 @@ def test_card_never_covers_the_last_row_at_full_scroll(
     )
 
 
+SETTLED = (
+    "Promise.all(document.querySelector('dialog[open]').getAnimations().map((a) => a.finished))"
+)
+
 # the box of the card and of the dialog, and what answers at the card's centre
 # (a backdrop or a dim on top would)
 DIALOG_GEOMETRY = """
@@ -190,7 +195,7 @@ def test_the_step_card_stays_usable_while_its_dialog_is_open(
         f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
     ).ok
     _start(base_url, page)
-    for _ in range(5):  # on to the pay step: its dialog rings `repeats`
+    for _ in range(4):  # on to the pay step: its dialog rings `repeats`
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.set_viewport_size({"width": width, "height": height})
     page.goto(f"{base_url}/ledger?view=upcoming")
@@ -202,6 +207,7 @@ def test_the_step_card_stays_usable_while_its_dialog_is_open(
     else:
         open_new_entry(page)
     page.wait_for_function("document.body.dataset.guideDialog === 'open'")
+    page.evaluate(SETTLED)  # the phone sheet slides in: measure it at rest
     expect(to_playwright(page, ASIDE)).to_be_visible()
     geometry = page.evaluate(DIALOG_GEOMETRY)
     assert geometry["cardOnTop"] is True  # the card answers at its centre: no backdrop over it
@@ -219,3 +225,72 @@ def test_the_step_card_stays_usable_while_its_dialog_is_open(
         "document.getElementById('guide-root').contains(document.querySelector('[data-guide-card]'))"
     )
     expect(page.get_by_text(CANCELLED)).to_be_visible()
+
+
+# an element answers at its own centre (nothing, a card or a backdrop, sits over it)
+HITS = """el => {
+  const r = el.getBoundingClientRect();
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return top === el || el.contains(top);
+}"""
+
+
+@pytest.mark.parametrize(("width", "height"), [(1024, 800), (375, 800)])
+@pytest.mark.parametrize(
+    ("step", "skips", "path"), [("entry", 2, "/ledger"), ("pay", 4, "/ledger?view=upcoming")]
+)
+def test_the_adopted_card_never_covers_the_dialogs_controls_below_1200(
+    page: Page,
+    live_server: tuple[str, Path],
+    *,
+    width: int,
+    height: int,
+    step: str,
+    skips: int,
+    path: str,
+) -> None:
+    """#780: below 1200 px the card is a one-row peek with the step's line; controls stay clear."""
+    base_url, _ = live_server
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Checking", "currency": "PLN", "opening_balance": "0.00"},
+    ).ok
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
+    ).ok
+    _start(base_url, page)
+    for _ in range(skips):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(f"{base_url}{path}")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", step)
+    page.wait_for_load_state("networkidle")
+    if width < PHONE_MAX:
+        to_playwright(page, rd_shell.tabbar_new_entry).click()
+        expect(to_playwright(page, entries.dialog)).to_be_visible()
+    else:
+        open_new_entry(page)
+    page.wait_for_function("document.body.dataset.guideDialog === 'open'")
+    page.evaluate(SETTLED)  # the phone sheet slides in: measure it at rest
+    aside = to_playwright(page, ASIDE)
+    expect(aside).to_have_attribute("data-guide-peek", "closed")
+    tour = to_playwright(page, role("link", "tour", exact=True).inside(entries.dialog))
+    expect(tour).to_have_count(1)
+    close = to_playwright(page, role("button", "Close", exact=True).inside(entries.dialog))
+    tabs = [entries.tab_happened, entries.tab_planned, entries.tab_repeats]
+    for control in (close, tour, *(to_playwright(page, t) for t in tabs)):
+        assert control.evaluate(HITS) is True
+    line = STEP_COPY[step].dialog
+    assert (
+        aside.evaluate("el => el.innerText").count(line) == 1
+    )  # the peek row shows the step's line
+    box = aside.bounding_box()
+    assert box is not None
+    assert box["y"] + box["height"] >= height - 16  # docked to the viewport bottom
+    save = to_playwright(page, entries.save)
+    save.scroll_into_view_if_needed()
+    page.evaluate("document.querySelector('dialog[open]').scrollTo(0, 1e6)")
+    assert save.evaluate(HITS) is True
+    page.keyboard.press("Escape")
+    page.wait_for_function("document.body.dataset.guideDialog === undefined")
+    expect(to_playwright(page, ASIDE)).to_be_visible()
