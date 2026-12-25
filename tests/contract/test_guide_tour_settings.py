@@ -33,38 +33,37 @@ CARD = by_id("guide-card")
 TOUR_ROW = role("menuitem", "tour this page").inside(by_id("help-sheet"))
 _TABLES = ("guide_state", "guide_steps", "audit_log", "users")
 
-GUIDE_LINE = (
-    "{} Guide. Take the setup guide again or one chapter of it, and pick up where you paused."
-)
-WORKSPACE = "Workspace. Base currency and timezone come from the server."
+GUIDE_LINE = "{} Guide. Take the guide or one chapter again, or resume where you paused."
+WORKSPACE = "Workspace. Base currency and timezone are set for the whole app."
 PREFS_LINES = [
     "1 Theme. System follows your device; light or dark fixes it.",
-    "2 Starter. Hide the starter everywhere, or rename it. Your data stays either way.",
+    "2 Levi. Rename your starter, or hide it everywhere. Your data stays either way.",
     GUIDE_LINE.format(3),
     f"4 {WORKSPACE}",
 ]
 PREFS_LINES_NO_STARTER = [PREFS_LINES[0], GUIDE_LINE.format(2), f"3 {WORKSPACE}"]
 FX_LINES = [
-    "1 Rates. Accounts in another currency count in PLN at these rates.",
-    "2 As of. Each entry uses the rate from its own day, so old months don't shift.",
-    "3 Refresh. Rates update when the app starts; nothing to do here.",
+    "1 Rates. Accounts in another currency count in your base currency at these rates.",
+    "2 As of. Spending uses the rate from each entry's own day, so past periods don't shift.",
+    "3 Refresh. Rates update by themselves once a day; nothing to do here.",
 ]
 SECURITY_LINES = [
-    "1 Password. Change it any time; other devices stay signed in.",
-    "2 Passkeys. Sign in with your face or fingerprint instead of typing. Add one per device.",
+    "1 Password. Change it any time. Your other devices are signed out; this one stays signed in.",
+    "2 Passkeys. Sign in with your face or fingerprint, no password. Add one on each device, "
+    "like your phone.",
     "3 Sessions. Every device signed in. Sign one out if you don't recognise it.",
 ]
 USERS_LINES = [
     "1 Add user. Makes the account now and shows a one-time password to hand over.",
     "2 Invite by email. Sends a link; they pick their own password.",
     "3 Role. Admins manage users; members don't see this page.",
-    "4 The menu. Edit name or role, reset a password, or delete a user. "
+    "4 The \u22ee menu. Edit name or role, reset a password, or delete a user. "
     "Each person's money stays their own.",
 ]
 FEEDBACK_LINES = [
     "1 Send feedback. A bug or an idea, with a picture of the page if you like. "
-    "Also in the ? menu on every page.",
-    "2 A report opens to show the replies.",
+    "Also in the \u22ee menu on every page.",
+    "2 A report. Open it to see the replies.",
     "3 Status. Open, planned or fixed, kept up to date for you.",
 ]
 
@@ -130,9 +129,9 @@ def _hide_starter(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("page", "step", "title", "lines"),
     [
-        (PREFS, "settings_prefs", "Make it yours", PREFS_LINES),
+        (PREFS, "settings_prefs", "Your preferences", PREFS_LINES),
         (FX, "settings_fx", "Other currencies", FX_LINES),
-        (SECURITY, "settings_security", "Keeping it yours", SECURITY_LINES),
+        (SECURITY, "settings_security", "Signing in safely", SECURITY_LINES),
         (USERS, "settings_users", "Who else uses it", USERS_LINES),
         (FEEDBACK, "settings_feedback", "Your reports", FEEDBACK_LINES),
     ],

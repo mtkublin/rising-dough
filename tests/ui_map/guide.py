@@ -28,7 +28,7 @@ card = role("complementary", "Guide", exact=True).inside(_card_root)  # `data-gu
 pill = label("Guide, ").inside(_card_root)
 card_top_line = pill  # the top line is the pill's name: "Guide, 3 of 15 · give it a shape"
 ring_target = _card_root  # holds `data-guide-ring`: the key of the control the card points at
-fed_line = by_testid("guide-fed")  # the starter-only line "First entry · Levi's fed"
+fed_line = by_testid("guide-fed")  # the starter-only line "First entry · Levi is fed"
 
 # Entry surfaces, by role and accessible name (see guide_entry).
 welcome = guide_entry.welcome_dialog

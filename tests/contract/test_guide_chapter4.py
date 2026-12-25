@@ -16,9 +16,9 @@ pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
 HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"}
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
-ENTRY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
-PLANNED_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
-BILL_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+ENTRY_CANCELLED = "Closed without saving. Press new entry when you're ready."
+PLANNED_CANCELLED = "Closed without saving. Press new entry when you're ready."
+BILL_CANCELLED = "Closed without saving. Press new entry when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -112,12 +112,13 @@ def test_a_first_entry_ticks_step_7_and_the_done_card_lists_the_ledger_tour(
     ]
 
     card = client.get("/guide/card", headers=HX_LEDGER).text
-    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi is fed"
     assert _lines(card) == [
-        "1 Actual is what happened. Upcoming, next to it, is what will: planned and repeating "
-        "payments.",
-        "2 A row opens to edit when you click it.",
-        "3 The menu has duplicate and delete. Deleted rows wait in recently deleted for 90 days.",
+        "1 Actual and Upcoming. Actual is what happened. Upcoming is what's still to come; "
+        "that's the next chapter.",
+        "2 Your entry. It's in Actual. Edit or delete it from its \u22ee menu.",
+        "3 The \u22ee menu. If you delete an entry, it waits 90 days in Recently deleted, where "
+        "you can restore it.",
     ]
 
 
@@ -139,12 +140,12 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     assert [tuple(r) for r in rows] == [(18000, "Birthday dinner")]
 
     card = client.get("/guide/card", headers=HX_UPCOMING).text
-    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi is fed"
     assert _lines(card) == [
-        "3 Promote. On the day, press it and the plan becomes a real entry, with the amount you "
-        "actually paid.",
-        "4 The menu. Already paid by card and logged? Pick paid by existing and link it to that "
-        "payment instead of logging it twice. Edit and delete live here too.",
+        "3 Promote. When it really happens, press it. You confirm the amount and date, and it "
+        "becomes a happened entry.",
+        "4 The \u22ee menu. Already logged the payment? Paid by existing links to it, so nothing "
+        "counts twice. Edit and delete are here too.",
     ]
 
 
@@ -223,7 +224,7 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
             "planned",
             "/ledger?view=upcoming",
             "new-entry",
-            "Planned is for something you know is coming, once: a dinner, a dentist, a gift.",
+            "The due date is set a few days ahead; change it if you like.",
             PLANNED_CANCELLED,
         ),
         (

@@ -35,15 +35,17 @@ FORECAST_LINES = [
     "in full.",
     "2 Each tooth runs from one pay to the next: spending pulls the line down, income lifts it.",
 ]
-GOALS_LINE = "Goals. Your top three and how far each is."
-UPCOMING_LINE = "Upcoming. Planned and repeating payments for the next 30 days."
+GOALS_LINE = "Goals. Your top three, and how far each one has come."
+UPCOMING_LINE = (
+    "Upcoming. Your pay, bills and planned items in the next 30 days. Switch to 7 days or all."
+)
 TODAY_LINES = [
-    "1 Per day. What's left in the budget, split over the days to payday. Check it before "
-    "you spend.",
-    "2 The period bar. The whole month at a glance.",
-    "3 Can I afford it? Type an amount; it checks the budget and money set aside for goals.",
-    "4 Levi. Fed by logging, saving and checking your accounts. Nothing to log today? Say so "
-    "here and the day still counts.",
+    "1 Per day. What's left in your budget, split over the days until payday.",
+    "2 The period bar. Where you are in this period.",
+    "3 Can I afford it? Type an amount for your new per-day figure. It warns you if it would "
+    "use money set aside for a goal.",
+    "4 Levi. Fed when you log, set money aside and reconcile. Nothing to log today? Press "
+    "nothing to log today and the day still counts.",
     f"5 {GOALS_LINE}",
     f"6 {UPCOMING_LINE}",
 ]
@@ -199,7 +201,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     ) in _text(card, ".rd-guide-card__body")
     assert _labels(card)[-1] == "next: Today"
     assert _text(card, '[data-testid="guide-fed"]') == (
-        "Something to rise for · Set aside · Levi's fed"
+        "Something to rise for · Set aside · Levi is fed"
     )
 
 
@@ -261,13 +263,13 @@ def test_finish_shows_the_summary_and_closes_the_run(
     # v2: no theme row, the theme and Levi's name are set in the welcome (#775)
     assert _lines(resp.text) == [
         "✓ mBank Checking accounts",
-        "○ categories, salary, a budget plan",
-        "○ a payment, a planned one, a repeating one ledger",
+        "○ categories, a budget plan",
+        "○ an entry, a planned item, a repeating entry ledger",
         "✓ Emergency fund goals",
     ]
     assert _text(resp.text, ".rd-guide-card__title") == "You're set up."
     assert _text(resp.text, ".rd-guide-card__body > p") == (
-        "From here on: log what you spend, and look here before you buy something big."
+        "From here on, log what you spend and check Today before you buy."
     )
     assert _text(resp.text, ".rd-guide-card__step") == "guide · done"
     assert [a.get_text() for a in _soup(resp.text).select(".rd-guide-card__actions a")] == ["done"]

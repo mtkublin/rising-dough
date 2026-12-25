@@ -21,7 +21,7 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your categories are in."
-CANCELLED_LINE = "Closed without saving. Press + new category when you're ready."
+CANCELLED_LINE = "Closed without saving. Press new category when you're ready."
 
 
 def _on_categories_step(base_url: str, page: Page) -> None:
@@ -57,7 +57,7 @@ def test_ring_then_a_real_save_ticks_the_step_and_the_tour_pins_show(
     to_playwright(page, settings.create_category).click()
     expect(dialog).to_have_count(0)
     expect(page.get_by_text(DONE_LINE)).to_be_visible()
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Own flavour · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Own flavour · Levi is fed")
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
     ) == [("categories", "done", 1)]
