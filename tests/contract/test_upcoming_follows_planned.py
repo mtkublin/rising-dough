@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 
 import pytest
@@ -86,7 +87,13 @@ def test_next_period_save_moves_upcoming_to_step_one(
     )
     new_id = _saved_id(_migrated)
     url = f"/ledger?view=upcoming&step=1&focus=p-{new_id}"
-    assert r.headers["HX-Location"] == url
+    # the swap targets main alone, so the toast root outside it survives
+    assert json.loads(r.headers["HX-Location"]) == {
+        "path": url,
+        "target": "#main",
+        "select": "#main",
+        "swap": "outerHTML",
+    }
     assert hx_events(r)["toast"]["action_url"] == url
 
     page = client.get(url, headers=HTMX)
@@ -113,3 +120,17 @@ def test_save_inside_the_shown_range_keeps_it(
     page = client.get("/ledger?view=upcoming", headers=HTMX)
     assert "\u2190 nov 01 nov \u2013 30 nov" in _html.text_of(page.text, ledger.range_bar)
     assert _html.exists(page.text, ledger.upcoming_row(f"p-{new_id}-2026-11-25"))
+
+
+@covers("POST /planned")
+def test_next_period_move_keeps_the_active_filters(
+    client: TestClient, seeded: Ids, _migrated: Settings
+) -> None:
+    headers = {
+        **FROM_UPCOMING,
+        "HX-Current-URL": "https://testserver/ledger?view=upcoming&type=planned&from=2026-11-01&to=2026-11-30",
+    }
+    r = client.post("/planned", data=_form(seeded, "2026-12-05", "filtered"), headers=headers)
+    new_id = _saved_id(_migrated)
+    path = json.loads(r.headers["HX-Location"])["path"]
+    assert path == f"/ledger?view=upcoming&step=1&type=planned&focus=p-{new_id}"

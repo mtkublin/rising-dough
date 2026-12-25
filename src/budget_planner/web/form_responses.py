@@ -7,6 +7,7 @@ repeating the render blocks.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Mapping, Sequence
 from datetime import date
@@ -465,7 +466,10 @@ def _view_in_upcoming(
             if steps is not None
             else {"from": target.start.isoformat(), "to": target.last_day.isoformat()}
         )
-        url = upcoming_url({}, changes)
+        # the new range replaces the old one; the filters stay
+        url = upcoming_url(
+            params, {"all": None, "from": None, "to": None, "periods": None, **changes}
+        )
         moved = on_upcoming
     if focus is not None:
         url += f"&focus={focus}"
@@ -500,7 +504,10 @@ def _created_upcoming_response(
     )
     refresh_unless_on(request, html, LEDGER_PATH)
     if moved:
-        html.headers[HX_LOCATION] = url
+        # swap only ``#main``: the body also holds ``#toast-root``, which carries the confirmation
+        html.headers[HX_LOCATION] = json.dumps(
+            {"path": url, "target": "#main", "select": "#main", "swap": "outerHTML"}
+        )
     return html
 
 

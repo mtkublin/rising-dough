@@ -27,3 +27,6 @@ SUGGESTIONS:
   - After the move focus is on body and the row is off screen; scroll to or focus `focus=p-<id>` once a consumer exists.
   - The moved URL drops active filters (form_responses.py:468).
 VERDICT: RETURN
+
+## Round 2 (toast and focus)
+htmx followed `HX-Location` (swap of `#main` only): URL `...&step=1&focus=p-3`, toast "planned · browser next saved for wed 20 jan" visible 1 s later, saved row inside the viewport, at 1440 and 375.

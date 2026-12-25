@@ -45,4 +45,14 @@
     const button = event.target instanceof Element ? event.target.closest('#paid-by-link') : null;
     if (button && button.getAttribute('aria-disabled') === 'true') event.preventDefault();
   });
+
+  /* A saved planned entry moves Upcoming to its period with ?focus=p-<id> (#773): bring its row into view. */
+  const focusSaved = () => {
+    const id = new URLSearchParams(window.location.search).get('focus');
+    const row = id ? document.querySelector(`[data-focus-id="${CSS.escape(id)}"]`) : null;
+    if (row) row.scrollIntoView({ block: 'center', behavior: 'auto' });
+  };
+  document.addEventListener('htmx:afterSettle', focusSaved);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', focusSaved);
+  else focusSaved();
 })();
