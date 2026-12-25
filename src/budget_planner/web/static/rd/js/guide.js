@@ -89,6 +89,13 @@ function slide(aside, before) {
   );
 }
 
+// An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
+function dropDialogCards() {
+  const gone = document.querySelectorAll('dialog [data-guide-card]');
+  for (const overlay of gone) overlay.remove();
+  if (gone.length) refetch();
+}
+
 function syncDialog() {
   const open = document.querySelector('dialog[open]') !== null;
   if (open === dialogOpen) return;
@@ -104,9 +111,7 @@ function syncDialog() {
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
-    const gone = document.querySelectorAll('dialog [data-guide-card]');
-    for (const overlay of gone) overlay.remove(); // an overlay tour ends with its dialog
-    if (gone.length) refetch(); // it had replaced the step card in #guide-root: bring the step card back (#766)
+    dropDialogCards(); // an overlay tour ends with its dialog
     drawRing();
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
@@ -140,6 +145,14 @@ for (const name of SAVED) {
     if (name !== 'guide-changed') refetch();
   });
 }
+
+// `got it` on an overlay tour answers with the step card (or nothing): it lands in the dialog, so move it home
+document.addEventListener('htmx:afterRequest', (event) => {
+  if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour/seen')) {
+    queueMicrotask(dropDialogCards);
+    measure();
+  }
+});
 
 // a save the server failed (5xx) leaves the step open: say so on the card while the dialog is up
 // (app-toast.js clears isError for HTTP errors, so htmx:responseError never fires: read afterRequest)

@@ -150,7 +150,7 @@ def test_cancelling_the_override_dialog_says_no_budget_was_saved(
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM budget_defaults") == 0
 
 
-@pytest.mark.parametrize("how", ["close", "escape"])
+@pytest.mark.parametrize("how", ["close", "escape", "got-it"])
 def test_closing_the_dialog_overlay_tour_brings_the_step_card_back(
     page: Page, live_server: tuple[str, Path], how: str
 ) -> None:
@@ -162,9 +162,26 @@ def test_closing_the_dialog_overlay_tour_brings_the_step_card_back(
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_new_entry")
     if how == "close":
         to_playwright(page, role("button", "close").inside(ASIDE)).click()
+    elif how == "got-it":
+        to_playwright(page, role("button", "got it").inside(ASIDE)).click()
     else:
         page.keyboard.press("Escape")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
     expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
         "aria-label", re.compile(r"^Guide, 5/12 · give it a shape")
     )
+
+
+def test_closing_an_overlay_tour_with_no_guide_run_leaves_the_root_empty(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "overlay_new_entry")
+    with page.expect_response(lambda r: r.url.endswith("/guide/card")) as refetched:
+        to_playwright(page, role("button", "close").inside(ASIDE)).click()
+    assert refetched.value.text().strip() == ""
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
