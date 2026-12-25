@@ -17,16 +17,17 @@ The one console error per viewport is the 422 of the failing save.
 ## Step 3b
 No arithmetic in the template; rendered amounts equal the saved values. Not verified: htmx following `HX-Location` in the browser (the script navigated to the header's URL); dark theme.
 
+## Round 2 (toast and focus)
+htmx followed `HX-Location` (swap of `#main` only): URL `...&step=1&focus=p-3`, toast "planned · browser next saved for wed 20 jan" visible 1 s later, saved row inside the viewport, at 1440 and 375.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=none
 CHECK-UI: PASS
-ROUTES: /ledger?view=upcoming[dialog open, next-period save, in-range save, 422, forced 500/409] x 1440/1024/375 x light/dark (Chromium, htmx followed HX-Location; scratch demo copy, port 8035)
+ROUTES: /ledger?view=upcoming[next-period save, in-range save, filtered move, Back, dialog reopen, 422, forced 500/409] x 1440/1024/375 x light/dark (round 2, 91558e7e; Chromium followed HX-Location; scratch demo copy, port 8035)
 FINDINGS:
-  - RETURN base-ui /ledger?view=upcoming[next-period save] @ 1440/1024/375 light+dark: the success toast vanishes within 450 ms. The HX-Trigger toast lands in #toast-root, then HX-Location swaps body (layouts/base.html:168) and drops it; the row sits below the fold, so the save has no visible confirmation. An in-range save keeps its toast (r2-1440-dark-2-moved-600ms.png, r2-375-dark-2-moved-600ms.png, form_responses.py:503)
+  - Round 1 RETURN (toast lost) closed: the toast stays 3 s, the row is centred, filters kept, and #main matches a full load of the same URL (label, hero, counts, tabs, nav, title).
+  - RETURN base-ui /ledger?view=upcoming[after a move, dialog reopen] @ 1440 light, 375 dark: while `focus=` stays in the URL, every htmx settle scrolls the page back to that row. Scrolled to the top, opening new entry moved scrollY 0 to 1619 (375: 2910), and closing it leaves the page there (p5-1440-light-b-after-close.png, app-ledger.js:55)
 SUGGESTIONS:
-  - After the move focus is on body and the row is off screen; scroll to or focus `focus=p-<id>` once a consumer exists.
-  - The moved URL drops active filters (form_responses.py:468).
+  - After a move the closed dialog stays in #modal-root (hidden); an in-range save empties it.
+  - Mark the focused row so it can be found once centred.
 VERDICT: RETURN
-
-## Round 2 (toast and focus)
-htmx followed `HX-Location` (swap of `#main` only): URL `...&step=1&focus=p-3`, toast "planned · browser next saved for wed 20 jan" visible 1 s later, saved row inside the viewport, at 1440 and 375.
