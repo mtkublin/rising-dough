@@ -406,7 +406,12 @@ def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
     base_url, _ = live_server
     page.set_viewport_size({"width": 1440, "height": 700})
     _accounts_tour(base_url, page)
-    for form in ACCOUNTS:  # a page long enough to scroll 400 px
+    for name in ("Travel", "Bills", "Cash"):  # a page long enough to scroll 400 px
+        form: dict[str, str | float | bool] = {
+            "name": name,
+            "currency": "PLN",
+            "opening_balance": "10.00",
+        }
         assert page.request.post(f"{base_url}/accounts", form=form).ok
     page.reload()
     page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
