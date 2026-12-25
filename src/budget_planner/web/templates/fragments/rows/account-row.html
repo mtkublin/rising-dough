@@ -33,9 +33,9 @@
           <span class="rd-muted">{{ row.aside.blank }}</span>
         {%- elif row.aside.over_text %}
           <span class="rd-gover-text" data-guide-pin="3">{{ row.aside.over_text }}</span>
-          <span class="rd-muted">{{ row.aside.allocated_text }} allocated · {% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
+          <span class="rd-muted">{{ row.aside.allocated_text }} set aside · {% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
         {%- else %}
-          <span {% if first_row is defined and first_row %} data-guide-pin="2"{% endif %}>{{ row.aside.allocated_text }} allocated <span class="rd-muted">· {{ row.aside.free_text }} free</span></span>
+          <span {% if first_row is defined and first_row %} data-guide-pin="2"{% endif %}>{{ row.aside.allocated_text }} set aside <span class="rd-muted">· {{ row.aside.free_text }} free</span></span>
           <span class="rd-muted">{% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
         {%- endif %}
       </span>
