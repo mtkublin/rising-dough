@@ -315,13 +315,13 @@
     },
     {
       "kind": "hx-get",
-      "name": "[ allocate ]",
-      "target": "/goals/{id}/allocate"
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
     },
     {
       "kind": "hx-get",
-      "name": "[ new entry ]",
-      "target": "/add?when=happened&dialog={n}"
+      "name": "[ set aside ]",
+      "target": "/goals/{id}/allocate"
     },
     {
       "kind": "hx-get",
@@ -396,42 +396,42 @@
       "kind": "button",
       "name": "Close",
       "target": "",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "button",
       "name": "cancel",
       "target": "",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "hx-get",
       "name": "",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "hx-get",
       "name": "choose an account Checking \u00b7 3,945.50 PLN free Savings \u00b7 4,7...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "destructive": true,
       "kind": "hx-post",
-      "name": "allocate \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 from ac...",
+      "name": "set aside \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 from a...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "destructive": true,
       "kind": "submit",
-      "name": "[ allocate ]",
+      "name": "[ set aside ]",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "button",
@@ -1480,12 +1480,6 @@
     },
     {
       "kind": "hx-get",
-      "name": "allocate",
-      "target": "/goals/{id}/allocate",
-      "via": "Holiday menu"
-    },
-    {
-      "kind": "hx-get",
       "name": "archive",
       "target": "/goals/{id}/archive",
       "via": "Holiday menu"
@@ -1506,6 +1500,12 @@
       "kind": "hx-get",
       "name": "release",
       "target": "/goals/{id}/release",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "set aside",
+      "target": "/goals/{id}/allocate",
       "via": "Holiday menu"
     },
     {
