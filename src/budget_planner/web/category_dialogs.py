@@ -19,7 +19,7 @@ from budget_planner.services import (
 )
 from budget_planner.services.category_forms import parse_new_category
 from budget_planner.web.dialogs import MODAL_ROOT, invalid_dialog_response
-from budget_planner.web.htmx import toast_payload, trigger
+from budget_planner.web.htmx import Event, toast_payload, trigger
 from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.paths import CATEGORIES_PATH
 from budget_planner.web.settings_view import category_form_view
@@ -104,5 +104,10 @@ def starter_not_offered() -> Response:
     """409: the starter set is offered only before the first own category; the toast says why."""
     blocked = Response(status_code=409, content=starter_svc.ALREADY_HAVE_MESSAGE)
     blocked.headers[HX_RESWAP] = "none"
-    trigger(blocked, toast=toast_payload("error", starter_svc.ALREADY_HAVE_MESSAGE))
+    trigger(
+        blocked,
+        Event.DIALOG_CLOSE,
+        Event.SETTINGS_CATEGORIES_STALE,
+        toast=toast_payload("error", starter_svc.ALREADY_HAVE_MESSAGE),
+    )
     return blocked

@@ -145,7 +145,7 @@ async def create_starter(
         None,
         {},
         message="Starter categories added",
-        oob_html='<a id="starter-categories-open" hx-swap-oob="delete"></a>',  # no longer offered
+        oob_html='<span id="starter-offer" hx-swap-oob="delete"></span>',  # no longer offered
         events=(Event.BUDGET_STALE, Event.SETTINGS_CATEGORIES_STALE),
     )
     response.headers[HX_RESWAP] = "none"

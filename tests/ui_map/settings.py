@@ -40,6 +40,15 @@ starter_categories = role(
     "link", "starter categories", exact=True
 )  # the opener beside new category
 starter_dialog = role("dialog", "starter categories")
+starter_offer = by_id("starter-offer")
+starter_picks_error = by_id("field-picks-error")
+
+
+def starter_name_field(element_id: str) -> Locator:
+    """A starter row's name input, by its id (the tick's ``aria-labelledby`` target)."""
+    return by_id(element_id)
+
+
 starter_pick_any = role("checkbox").inside(starter_dialog)
 starter_add = role("button", "add these").inside(starter_dialog)
 

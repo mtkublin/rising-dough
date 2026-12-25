@@ -23,12 +23,13 @@
           <input type="checkbox"
                  name="pick"
                  value="{{ row.key }}"
-                 aria-label="keep {{ row.name }}"
+                 aria-labelledby="starter-name-{{ row.key }}"
                  {% if row.ticked %}checked{% endif %}>
           <span aria-hidden="true">✓</span>
         </label>
         <span class="rd-input rd-checklist__name">
           <input class="rd-input__control"
+                 id="starter-name-{{ row.key }}"
                  name="name-{{ row.key }}"
                  type="text"
                  aria-label="name of {{ row.key|replace('-', ' ') }}"
@@ -41,6 +42,12 @@
       </li>
     {% endfor %}
   </ul>
-  {{ field_error("picks", errors) }}
+  {% if errors["picks"]|default(none) %}
+    <p class="rd-field__error"
+       id="field-picks-error"
+       role="alert"
+       tabindex="-1"
+       autofocus>▲ {{ errors["picks"] }}</p>
+  {% endif %}
   <p class="rd-field__hint">Prefer your own? Close this and press new category.</p>
 {% endcall %}

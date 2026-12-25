@@ -26,6 +26,11 @@ Note: the only console entries are the browser's "Failed to load resource ... 42
 ## Findings
 - None blocking. Screenshots of the failing saves were taken during the dialog's fade-in, so the dialog looks translucent in them; the DOM diagnostics are unaffected.
 
+## Design deviations
+1. `.rd-checklist*` in `pages/settings.css` instead of the package-only `.gr-checklist`: same grid, tokens and look.
+2. A native checkbox instead of `button[role=checkbox]`: same 20 px box and tick, native semantics, no JS.
+3. A `starter categories` button beside `+ new category` in the Settings head. It is not on board 03-categories, where the offer is the step 3 card (D8). Reason: F1.6b and #772 require Settings to offer the set without the guide. It shows only with no own category and removes itself when the list refetches.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-component `settings.css:301 .rd-checklist`, HINT new-template `starter-categories.html`: both drawn by the handoff, D8 / `pages/steps/03-starter-dialog.html`, so not a skipped designer). `check-handoff --parity` does not apply: it compares package boards with canvas renders (needs a refs dir), not the app; the package pages were rendered at 1440 and 390, light and dark, and compared by eye instead.

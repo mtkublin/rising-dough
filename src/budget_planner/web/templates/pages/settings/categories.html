@@ -22,13 +22,20 @@
              hx-target="#modal-root"
              hx-swap="innerHTML">+ new category</a>
           {% if not (groups | rejectattr("key", "equalto", "system") | list) %}
-            <a class="rd-btn"
-               id="starter-categories-open"
-               data-guide-target="starter-categories"
-               href="/categories/starter"
-               hx-get="/categories/starter"
-               hx-target="#modal-root"
-               hx-swap="innerHTML">starter categories</a>
+            <span id="starter-offer"
+                  hx-get="/settings?tab=categories"
+                  hx-trigger="settings-categories-stale from:body"
+                  hx-select="#starter-offer"
+                  hx-swap="outerHTML"
+                  hx-disinherit="hx-select hx-swap">
+              <a class="rd-btn"
+                 id="starter-categories-open"
+                 data-guide-target="starter-categories"
+                 href="/categories/starter"
+                 hx-get="/categories/starter"
+                 hx-target="#modal-root"
+                 hx-swap="innerHTML">starter categories</a>
+            </span>
           {% endif %}
         </div>
       </div>

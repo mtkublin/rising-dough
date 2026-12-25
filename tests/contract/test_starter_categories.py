@@ -15,8 +15,7 @@ from tests.ui_map import _html, settings as ui
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, db
 
 ANCHOR_NOTE = "your periods start on its paydays · saves on change"
-DEFAULT_TICKED = ["Salary", "Rent", "Groceries", "Eating out", "Transport"]
-ALL_ROWS = [*DEFAULT_TICKED, "Bills"]
+KEYS = ["salary", "rent", "groceries", "eating-out", "transport", "bills"]
 
 
 def _own(settings: Settings, user_id: int = USER_ID) -> list[tuple[str, str]]:
@@ -31,7 +30,7 @@ def _own(settings: Settings, user_id: int = USER_ID) -> list[tuple[str, str]]:
 
 def _ticked(html: str) -> list[str]:
     return [
-        _html.accessible_name(el)
+        str(el.get("value"))
         for el in _html.resolve(html, ui.starter_pick_any)
         if el.has_attr("checked")
     ]
@@ -77,10 +76,8 @@ def test_offer_shows_with_no_own_category_and_is_gone_with_one(
 def test_dialog_lists_the_set_with_bills_unticked_and_names_editable(client: TestClient) -> None:
     r = client.get("/categories/starter", headers=HX)
     assert r.status_code == 200
-    assert [_html.accessible_name(e) for e in _html.resolve(r.text, ui.starter_pick_any)] == [
-        f"keep {n}" for n in ALL_ROWS
-    ]
-    assert _ticked(r.text) == [f"keep {n}" for n in DEFAULT_TICKED]
+    assert [e.get("value") for e in _html.resolve(r.text, ui.starter_pick_any)] == KEYS
+    assert _ticked(r.text) == KEYS[:5]
     fields = _submitted(r.text)
     assert fields == [
         ("pick", "salary"),
@@ -103,6 +100,9 @@ def test_dialog_is_409_once_an_own_category_exists(client: TestClient, _migrated
     r = client.get("/categories/starter", headers=HX)
     assert r.status_code == 409
     assert "already have categories" in r.text
+    assert r.headers["HX-Reswap"] == "none"
+    trigger = json.loads(r.headers["HX-Trigger"])
+    assert (trigger["dialog-close"], trigger["settings-categories-stale"]) == (True, True)
 
 
 # --- the submit -------------------------------------------------------------------------------
@@ -183,6 +183,7 @@ def test_resubmit_is_a_409_and_creates_no_duplicates(
     assert client.post("/categories/starter", data=_form(data), headers=HX).status_code == 200
     again = client.post("/categories/starter", data=_form(data), headers=HX)
     assert again.status_code == 409
+    assert json.loads(again.headers["HX-Trigger"])["dialog-close"] is True
     assert "already have categories" in again.text
     assert _own(_migrated) == [("Salary", "income")]
 
@@ -199,3 +200,37 @@ def test_created_rows_are_ordinary_categories_renamable_and_deletable(
     assert _own(_migrated) == [("Flat", "expense")]
     assert client.post(f"/categories/{rent}/delete", headers=HX).status_code == 200
     assert _own(_migrated) == []
+
+
+@covers("GET /categories/starter")
+def test_each_tick_is_named_by_its_own_name_field(client: TestClient) -> None:
+    r = client.get("/categories/starter", headers=HX)
+    ticks = _html.resolve(r.text, ui.starter_pick_any)
+    assert [t.get("aria-labelledby") for t in ticks] == [
+        "starter-name-salary",
+        "starter-name-rent",
+        "starter-name-groceries",
+        "starter-name-eating-out",
+        "starter-name-transport",
+        "starter-name-bills",
+    ]
+    assert _html.exists(r.text, ui.starter_name_field("starter-name-eating-out"))
+
+
+@covers("POST /categories/starter")
+def test_untick_all_error_is_an_alert_that_takes_focus(client: TestClient) -> None:
+    r = client.post("/categories/starter", data=_form([("name-rent", "Rent")]), headers=HX)
+    err = _html.resolve_one(r.text, ui.starter_picks_error)
+    assert (err.get("role"), err.get("tabindex"), err.has_attr("autofocus")) == (
+        "alert",
+        "-1",
+        True,
+    )
+
+
+@covers("GET /settings")
+def test_offer_refetches_itself_so_it_vanishes_when_stale(client: TestClient) -> None:
+    r = client.get("/settings?tab=categories")
+    offer = _html.resolve_one(r.text, ui.starter_offer)
+    assert offer.get("hx-trigger") == "settings-categories-stale from:body"
+    assert (offer.get("hx-select"), offer.get("hx-swap")) == ("#starter-offer", "outerHTML")
