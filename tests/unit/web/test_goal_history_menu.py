@@ -139,7 +139,7 @@ def test_phone_menu_heading_names_the_amount_and_the_event(
 ) -> None:
     html = client.get(f"/goals/{seeded['vacation']}").text
     for row, title in (
-        (EUR_ROW, "+400.00 EUR \N{MIDDLE DOT} allocate"),
+        (EUR_ROW, "+400.00 EUR \N{MIDDLE DOT} set aside"),
         (RELEASE_ROW, "\N{MINUS SIGN}1,000.00 PLN \N{MIDDLE DOT} release"),
     ):
         menu = _html.resolve_one(html, by_id(f"goal-alloc-menu-{row}"))
@@ -161,8 +161,11 @@ def test_edit_dialog_shows_the_row_with_event_and_account_fixed(
 ) -> None:
     r = client.get(f"/goals/allocations/{EUR_ROW}/edit", headers=HX)
     assert r.status_code == 200
-    assert _html.text_of(r.text, DIALOG_TITLE).strip() == "edit allocation \N{MIDDLE DOT} Vacation"
-    assert _html.resolve_one(r.text, EVENT).get("value") == "+ allocate"
+    assert (
+        _html.text_of(r.text, DIALOG_TITLE).strip()
+        == "edit money set aside \N{MIDDLE DOT} Vacation"
+    )
+    assert _html.resolve_one(r.text, EVENT).get("value") == "+ set aside"
     assert _html.resolve_one(r.text, EVENT).has_attr("readonly")
     assert _html.resolve_one(r.text, ACCOUNT).get("value") == "Revolut"
     assert _html.resolve_one(r.text, AMOUNT).get("value") == "400.00"
@@ -220,7 +223,7 @@ def test_edit_saves_amount_and_date_and_audits_the_update(
     # the detail page shows the new progress and the new row
     detail = _html.page_text(client.get(f"/goals/{seeded['vacation']}").text)
     assert "6,150.00" in detail
-    assert "15 NOV + allocate Revolut +500.00 EUR \N{ALMOST EQUAL TO} 2,150.00" in " ".join(
+    assert "15 NOV + set aside Revolut +500.00 EUR \N{ALMOST EQUAL TO} 2,150.00" in " ".join(
         detail.split()
     )
 
