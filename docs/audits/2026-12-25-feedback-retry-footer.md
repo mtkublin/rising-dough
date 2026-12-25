@@ -71,33 +71,25 @@ true. The 1440 and 1024 rows are unchanged by the phone-only rule.
 LAYERS design-system=on: base-ui=on handoff=none
 CHECK-UI: PASS
 ROUTES: /today[feedback dialog idle], /today[feedback dialog after forced 503 send], /today[after tapping retry, second 503] x 1440/1024/375 x light/dark
-EVIDENCE (Playwright on a migrated scratch copy of data/demo.sqlite; screenshots under the reviewer's scratchpad
-`r802/shots/`, `branch__<w>__<theme>__{idle,failed,retry-focus}.png`; base = the same page with the #802 rule
-cancelled through CSSOM, `base__...`):
+EVIDENCE (round 2, e06b95a2; Playwright on a migrated scratch copy of data/demo.sqlite; screenshots under the
+reviewer's scratchpad `r802b/shots/`, `branch__<w>__<theme>__{idle,failed,retry-focus}.png`; base = the same page with
+the #802 rule cancelled by an inline `flex: 0 1 auto`, `base__...`):
   - Diagnostics, every row: horizontalScroll=false, overflowingElements=0 (dialog open), duplicateIds=0,
     requestFailures=0; consoleErrors=2, both the forced 503s (send, retry).
-  - 1440 and 1024, both themes: identical to the base (alert 730-784 / 706-760, retry inside it, hit test true);
-    the rule is phone-only (computed scroll-margin-block-end 0px).
-  - 375, both themes: scroller `.rd-sheet-form__fields` 100-735, foot 735-812, alert 642-686, retry 691-735, hit test
-    at retry centre and bottom true, a tap on retry resends (1 request). Base: alert 690-734, retry 739-783, hit false.
-    Tab from retry goes to `[ send ]`. Both themes legible; foot background is the panel token in each.
+  - 375, both themes: alert 637-735 (98 px, computed flex `0 0 auto`), message 650-690 and retry 686-730 inside it;
+    scroller 100-735, foot 735-812, so the alert's bottom border is visible above the foot. Hit test at retry's centre
+    and bottom: true; a tap on retry resends (1 request) and the line returns; Tab from retry goes to `[ send ]`.
+    Base: alert 690-734, retry 739-783 outside it, hit test false. The only other change at 375 is the scroll offset
+    (every field 53 px higher, the alert's extra height); dialog, scroller, foot and `[ send ]` boxes are identical.
+  - 1440 and 1024, both themes: every box identical to the base (alert 730-784 / 706-760, retry inside, hit test
+    true; computed flex `0 1 auto`): the rule is phone-only. Idle state identical at every width (alert hidden).
+  - Both themes legible; error border and text from the error tokens; foot background the panel token.
 FINDINGS:
-  - RETURN design-system/UX /today[feedback dialog after forced 503 send] @ 375 light and dark: the error alert is
-    shrunk to its 44 px min-height (flex-shrink 1 inside the scrolling flex column) while its content is 92 px, so the
-    second line "here." crosses the alert's error border and `retry` renders outside the bordered alert, under it
-    (shots `branch__375__light__failed.png`, `branch__375__dark__failed.png`; alert 642-686, text 655-695, retry
-    691-735; src/budget_planner/web/static/rd/css/components/feedback-report.css:375-381 with feedback.css:83-93).
-    This is also the real cause of #802: the foot does not overlay the scroller (scroller bottom 735 = foot top 735);
-    retry was hidden because it overflowed the shrunk alert past the scroller's bottom. The new rule
-    (feedback.css:238-242) works only by forcing the scroller to its maximum scroll (scrollTop 48 = max 48), and its
-    comment and this record's rationale ("the foot's own height") misstate the mechanism. Pre-existing visual (base
-    identical), but it is the defect this item set out to fix. Measured fix candidate: `flex: none` on
-    `.rd-fb-dialog .rd-fb-alert` in the phone block, with no scroll margin: alert 637-735 encloses the text and retry
-    (686-730), hit test true (`probe__375__light__flex-none-no-margin.png`). The e2e hit test stays a valid guard; add
-    an assertion that retry lies inside the alert's box.
+  - Round-1 RETURN (alert squeezed to 44 px at 375, retry outside the bordered alert) is fixed: see the 375 rows
+    above (`branch__375__light__failed.png`, `branch__375__dark__retry-focus.png`). The orphan comment is gone and
+    the comment at feedback.css:236-237 states the real mechanism. None open.
 SUGGESTIONS:
-  - feedback.css:244-245: the #802 comment is duplicated after the rule as an orphan; drop it.
   - 1024x768 (pre-existing, base identical): the centred dialog's foot starts at 780, below the 768 viewport, so
-    `[ send ]` is off-screen until the dialog scrolls (`branch__1024__dark__failed.png`).
-  - Known and not this item's: `/today` hero loaf overflow at 375 (follow-up filed).
-VERDICT: RETURN
+    `[ send ]` is off-screen until the dialog scrolls.
+  - Known and not this item's: `/today` hero loaf overflow at 375 (#803).
+VERDICT: PASS
