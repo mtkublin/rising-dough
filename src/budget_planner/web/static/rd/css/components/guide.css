@@ -638,7 +638,11 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
   inset-inline-end: calc(-1 * var(--space-6));
 }
 
-/* a bar clips itself (overflow hidden), so its badge stays inside the slot's top-right corner, not above it (#783) */
+/* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
+body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on] {
+  padding-inline-end: var(--space-6);
+}
+
 body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
   inset-block-start: 0;
   inset-inline: auto 0;
