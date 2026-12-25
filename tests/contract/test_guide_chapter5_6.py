@@ -278,3 +278,24 @@ def test_finish_without_the_starter_names_no_levi(
     resp = client.post("/guide/finish", headers=HX_TODAY)
     assert _lines(resp.text)[0] == "○ theme settings"
     assert "Levi" not in resp.text
+
+
+@covers("POST /guide/finish")
+def test_finish_names_the_account_created_first_not_the_alphabetical_one(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    _seed(client)  # mBank Checking, created first
+    assert client.post(
+        "/accounts", data={"name": "Cash", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    seed_other_user(_migrated)
+    db.execute(
+        "INSERT INTO accounts(user_id, name, currency) VALUES (?, 'Aaa theirs', 'PLN')",
+        (OTHER_USER_ID,),
+    )
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert "✓ mBank Checking accounts" in _lines(resp.text)
+    assert "Cash" not in resp.text
+    assert "Aaa theirs" not in resp.text
