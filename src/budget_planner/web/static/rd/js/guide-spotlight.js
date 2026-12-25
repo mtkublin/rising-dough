@@ -1,9 +1,8 @@
 /*
- * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims, the slots the card's numbered
- * lines name stay lit through one aria-hidden svg mask (no inline style: CSP); points whose holes would overlap show one at a time (#783). Hover or focus on a line rings its slot; a click
- * elsewhere clears the dim. The card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control and the
- * page scrolls the least that puts the active hole --guide-clear from the card; it re-places at scroll end only. Phone: a peek;
- * short screens: a rail. Overlay tours scroll the slot into view (scroll-margin in guide.css). Reduced motion: no smooth scroll.
+ * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims and the slots the card's lines name
+ * stay lit through one aria-hidden svg mask (CSP: no inline style). Hover or focus on a line rings its slot; a click elsewhere
+ * clears the dim. The card takes the first corner clear of the holes and scrolls the page the least that puts the active hole
+ * --guide-clear from it. Phone: a peek; short screens: a rail. Reduced motion: no smooth scroll.
  */
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
@@ -18,6 +17,7 @@ let off = false;
 let frame = 0;
 let active = null;
 let settleNext = false;
+let undone = 0;
 let scrolling = false;
 let points = [];
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
@@ -68,11 +68,12 @@ const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ?
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
-// points whose holes would overlap show one at a time: the active one, then each that clears those already shown (D3)
+// overlapping holes show one at a time: hovered, then active, then the rest (D3); the stepper visits hidden points too
 function lit(rects) {
   const first = activeN(rects.map((s) => s.n));
+  const rank = (s) => (s.n === hovered ? 0 : s.n === first ? 1 : 2);
   const shown = [];
-  for (const s of [...rects].sort((a, b) => (b.n === first) - (a.n === first))) {
+  for (const s of [...rects].sort((a, b) => rank(a) - rank(b))) {
     if (!shown.some((o) => hits(rectOf(o.rect), rectOf(s.rect)))) shown.push(s);
   }
   return rects.filter((s) => shown.includes(s));
@@ -93,6 +94,7 @@ function settle(aside, hole) {
   else if (hole.bottom > hi) dy = Math.min(hole.bottom - hi, hole.top - lo);
   dy = (dy < 0 ? Math.ceil : Math.floor)(dy);
   if (dy) scrollBy({ top: dy, behavior: behavior() });
+  return dy;
 }
 
 function place(rects, shown) {
@@ -123,8 +125,11 @@ function place(rects, shown) {
     const all = shown.map((s) => rectOf(s.rect));
     aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
   }
-  if (settleNext) settle(aside, hole);
-  settleNext = false;
+  if (settleNext) { // settle again after a layout shift, until in or stuck
+    const dy = settle(aside, hole);
+    settleNext = dy !== 0 && dy !== undone;
+    undone = dy;
+  }
 }
 
 function remove() {
@@ -253,7 +258,7 @@ window.addEventListener('resize', () => {
   settleNext = true;
   redraw();
 });
-// the corner holds while the page scrolls; scrollend (or 150 ms of quiet where it is missing) re-places it
+// the corner holds while scrolling; scrollend (or 150 ms of quiet) re-places it
 let scrollTimer = 0;
 function scrollEnd() {
   clearTimeout(scrollTimer);
@@ -268,7 +273,7 @@ window.addEventListener('scroll', () => {
   redraw();
 }, { capture: true, passive: true });
 window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
-// card swaps land in #guide-root or an overlay's dialog: watch the body, ignore our own svg
+// card swaps land in #guide-root or a dialog: watch the body, not our svg
 const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
 new MutationObserver((records) => {
   if (records.some((m) => !own(m))) sync();

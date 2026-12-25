@@ -66,17 +66,16 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     overlay = to_playwright(page, OVERLAY)
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
-    # at rest: one outlined hole per slot, none ringed
-    for n in (1, 2):
-        expect(to_playwright(page, by_testid(f"guide-hole-{n}"))).to_have_attribute(
-            "data-ring", "off"
-        )
+    # at rest: the active point's hole, unringed; the fixture's slots touch, so slot 2's hole hides
+    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
+    expect(to_playwright(page, by_testid("guide-hole-2"))).to_have_count(0)
 
     to_playwright(page, LINES).nth(1).focus()
     hole_2 = to_playwright(page, by_testid("guide-hole-2"))
     expect(hole_2).to_have_attribute("data-ring", "on")
-    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
-    expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(1)
+    # the focused point is always lit with its ring; the touching neighbour hides instead
+    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_count(0)
+    expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(0)
     expect(to_playwright(page, by_testid("guide-veil-2"))).to_have_count(0)
     expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_have_class(
         "rd-guide-pin rd-guide-pin--on"
