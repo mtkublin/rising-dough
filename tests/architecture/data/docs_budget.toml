@@ -24,5 +24,5 @@ searchable_docs_baseline = 60001
 "#752" = { words = 1682, reason = "guide follow-ups visual audit + UI review record (run 390)" }
 "#762" = { words = 730, reason = "menu accessible-names visual audit record (G31, deleted at release)" }
 "#765" = { words = 920, reason = "guide kind-ring visual audit + UI review record (G31, deleted at release)" }
-"#776" = { words = 810, reason = "guide card placement visual audit record (G31, deleted at release)" }
+"#776" = { words = 1041, reason = "guide card placement visual audit + UI review record (G31, deleted at release)" }
 "#774" = { words = 649, reason = "set-aside labels visual audit record (G31, deleted at release)" }

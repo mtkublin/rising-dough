@@ -73,3 +73,39 @@ the peek is one row above the tab bar; the rail keeps the page on the left with 
 
 None blocking. Observations, not from this change: on `/today` below 1440 the Meet Levi dialog is open on the demo
 user, so the card yields to the pill; on 667x375 the rail's actions are reached by scrolling inside the rail.
+
+## UI review
+
+LAYERS design-system=on: base-ui=on handoff=none (no Design-Ref trailer; judged against the brief's handoff: spec
+guide-rework D1, D2, D13 and docs/design/guide-rework/pages/tours/accounts*.html)
+CHECK-UI: PASS (HINTs: new-component .rd-guide-stepper; new-property --guide-clear, --guide-peek-h, --guide-peek-max,
+--guide-rail-w; all four sizes are the spec's Tokens section, so accepted)
+ROUTES: /accounts, /settings?tab=categories, /plan?tab=budget [budget, ripple], /ledger, /ledger?view=upcoming,
+/plan/rules, /today x 1440x900/1440x700/1024/768/375/667x375 x light/dark (96 captures, all five signals 0/false; card
+vs active hole 0 in every capture; peek 66 px, 8 px above the tab bar; open peek 406 of 812 px; keyboard order
+‹ › ⌃ pause, aria-expanded and the label toggle by Enter). Shots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur776/shots/`.
+FINDINGS:
+  - RETURN handoff /accounts and every tour @ 667x375 light+dark: the rail runs over the tab bar (19200 px2 overlap),
+    hiding plan and accounts; the board stops it above the bar below 48rem (guide-rework.css:144)
+    (667x375_light_accounts_tour.png, guide.css:724)
+  - RETURN handoff /accounts, /today @ 667x375 light+dark: the whole rail scrolls, so next/finish sit below its edge;
+    the board scrolls only the points and keeps the actions in view; not a listed deviation
+    (667x375_light_today.png, guide.css:730)
+  - RETURN handoff all tours @ 1440/1024/768/667x375: the ‹ n of N › stepper the boards draw on the desktop card and
+    the rail is hidden outside the phone peek; not a listed deviation (1024x768_light_accounts_tour.png vs board
+    accounts 1024, guide.css:52)
+  - RETURN handoff D1 /ledger @ 1024 light: placement re-runs on every scroll frame, not at scroll end, so the card
+    jumps corners mid-scroll (tr, bl, br, bl, tr in one down-and-up wheel scroll; 2 to 4 jumps on 9 of 32 tour x
+    width runs) (interact.jsonl scroll rows beside the shots, guide-spotlight.js:268)
+SUGGESTIONS:
+  - Collapsed peek at 375 shows one or two words of the point ("The period…", "Expense…") and a cut step line; pause
+    (kept, AC2) costs the width. Consider a shorter pause control or the board's lead word only.
+  - Stepper buttons are borderless rd-btn--icon; the board draws outlined circles (rd-btn--icon-outline exists).
+  - ‹ and › do nothing at the first and last point; mark them disabled.
+  - The count span is aria-live inside the aria-live card (card.html:28); AC11 wants the step line as the only live
+    region.
+  - Open peek actions are 3 px below the card edge on /accounts @ 375.
+  - One transient overlap seen on /accounts @ 768x1024 (point 5 under a bl card after stepping lines 1 to 4); not
+    reproduced alone.
+  - Add a Design-Ref trailer so check-ui finds the handoff layer.
+VERDICT: RETURN
