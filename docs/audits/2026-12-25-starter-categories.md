@@ -34,17 +34,17 @@ Note: the only console entries are the browser's "Failed to load resource ... 42
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-component `settings.css:301 .rd-checklist` and HINT new-template `starter-categories.html` are drawn by the handoff, D8 `pages/steps/03-starter-dialog.html`). `check-handoff --parity` does not apply (package boards against canvas renders, not the app); package pages compared by eye at 1440 and 390, both themes.
-ROUTES: /settings?tab=categories[empty, dialog, rename, untick-all error, blank-name error, after create, anchor select, keyboard, stale 409, forced 500] x 1440/1024/375 x light/dark
-Round 2 at 3e43bf7c: scratch copy of `data/demo.sqlite` (migrations applied, fresh user with the two system categories), port 8037, captures after a 1.6 s settle, reviewer scratchpad `ur772/shots-r2/` and `ur772/shots/r2-*`. 48 captures: horizontalScroll, overflowingElements, duplicateIds, requestFailures 0; console only the deliberate 422 lines.
-Round 1 holds: layout, copy, ticks (Bills unticked), errors in place with edits kept, toast and list after create, button gone, `calendar months` and the anchor note, Tab order, focus trap, Esc, 44 px targets, forced 500 toast.
-Round 2 live checks: after renaming Groceries the tick's accessible name is `Food and household` (CDP AX tree); after untick-all focus is on `#field-picks-error`; a stale submit closes the dialog, refetches the list and removes `#starter-offer`.
-Deviations 1 to 3 (record, `## Design deviations`) keep the design's intent: accepted. Round 1 RETURN (undeclared Settings-head button) closed by deviation 3.
+ROUTES: /settings?tab=categories[empty, dialog, rename, untick-all error, blank-name error, after create, anchor select, keyboard, stale POST 409, stale GET 409, forced 500] x 1440/1024/375 x light/dark
+Setup: scratch copy of `data/demo.sqlite` (migrations applied, fresh user with the two system categories), port 8037, captures after a 1.6 s settle, reviewer scratchpad `ur772/shots-r2/` (48 captures: horizontalScroll, overflowingElements, duplicateIds, requestFailures 0; console only the deliberate 422 and 409 lines) and `ur772/shots/r3-*`.
+Round 3 at 76271998 (Python only; templates and CSS unchanged since round 2): a stale submit (set created in another tab) closes the dialog, refetches the list, removes the button and shows one message, the error flash `▲ You already have categories of your own, so the starter set is not offered.`, no toast (1440 light, 1024 dark, 375 dark). A stale GET (button pressed after the set was created elsewhere) shows the same single flash, no dialog, button removed.
+Rounds 1 and 2 hold (spot-checked at 1440, 1024 and 375): layout, copy, ticks (Bills unticked), errors in place with edits kept, focus on `#field-picks-error` after untick-all, tick named by its edited input, `Starter categories added` flash and list after create, `calendar months` and the anchor note, Tab order, focus trap, Esc, 44 px targets.
+Deviations 1 to 3 (`## Design deviations`) keep the design's intent: accepted.
 FINDINGS:
-  - RETURN UX /settings?tab=categories[stale 409] @ 1440 light, 375 dark: the stale submit shows two error messages at once, the page flash `▲ That item changed in the meantime. Reload and try again.` and the toast `You already have categories of your own, so the starter set is not offered.` The flash is the shell's generic 409 text (`static/rd/js/app-toast.js:119`, used because the 409 body carries no flash) and its advice is wrong: the list is already refreshed and a retry cannot succeed. Breaks the one-visible-message rule (DUPERR, `app-toast.js:89`). Round 1 showed one message because the dialog stayed open. Fix: one message only, e.g. send the text as the error flash body (`web/errors.py` flash markup) instead of a toast, or a response the shell does not flash. (`ur772/shots/r2-stale-1440-light.png`, `r2-stale-375-dark.png`; `src/budget_planner/web/category_dialogs.py:103`)
+  - none open. Closed: round 1 RETURN (undeclared Settings-head button) by deviation 3; round 2 RETURN (two messages on a stale 409) by the single flash body (`r3-stale-post-1440-light.png`, `r3-stale-get-375-dark.png`).
 SUGGESTIONS:
   - Uneven rows: the `auto` kind column makes Salary's field 8 px wider (`settings.css:311`); the board has the same.
-  - The name field's own accessible name stays `name of groceries` after a rename; `name of the expense` or the direction would read better.
-  - After the stale close focus falls to `body` (1440) or `main` (375), since the trigger is gone; move it to `+ new category`.
+  - The name field's own accessible name stays `name of groceries` after a rename.
+  - After the stale close focus falls to `body` or `main` (the trigger is gone); `+ new category` would keep keyboard users in place.
   - With `calendar months` selected, `your periods start on its paydays` refers to nothing (wording owner #785).
-  - The 1024 head wraps the two buttons under the tabs (accepted by the coordinator as a suggestion).
-VERDICT: RETURN
+  - The 1024 head wraps the two buttons under the tabs.
+VERDICT: PASS
