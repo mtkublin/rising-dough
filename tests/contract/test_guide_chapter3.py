@@ -254,7 +254,9 @@ def test_the_do_card_rings_the_first_open_category_and_has_its_slots_and_lines(
     assert card is not None
     assert card["data-guide-ring"] == f"budget:{groceries}"
     targets = soup.select(f'[data-guide-target="budget:{groceries}"]')
-    assert [" ".join(t.get_text().split()) for t in targets] == ["2 categories without a budget"]
+    assert [" ".join(t.get_text().split()) for t in targets] == [
+        "set budget"
+    ]  # the open list's row (#782)
     assert [
         el["data-guide-pin"] for el in soup.select("[data-guide-pin]:not(dialog [data-guide-pin])")
     ] == ["1"]  # the page's slots; the feedback dialog's are an overlay tour (#599)

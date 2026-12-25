@@ -106,10 +106,9 @@ def test_budget_save_ticks_step_11_and_the_done_tour_shows_its_slots(
 ) -> None:
     base_url, db_path = live_server
     _on_step(base_url, page, skips=BUDGET_SKIPS, path="/plan?tab=budget", step="budget")
-    disclosure = page.get_by_text(re.compile(r"without a budget$"))
-    expect(disclosure).to_have_class(RING)
-    disclosure.click()
-    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
+    set_budget = to_playwright(page, plan_budget.set_budget_button("Groceries"))
+    expect(set_budget).to_have_class(RING)  # the list is open, the ring sits on the row (#782)
+    set_budget.click()
     dialog = plan_year.set_dialog("Groceries")
     expect(to_playwright(page, dialog)).to_be_visible()
     expect(page.get_by_text("New default is the monthly amount from now on.")).to_be_visible()
@@ -145,7 +144,6 @@ def test_cancelling_the_override_dialog_says_no_budget_was_saved(
 ) -> None:
     base_url, db_path = live_server
     _on_step(base_url, page, skips=BUDGET_SKIPS, path="/plan?tab=budget", step="budget")
-    page.get_by_text(re.compile(r"without a budget$")).click()
     to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
     expect(to_playwright(page, plan_year.set_dialog("Groceries"))).to_be_visible()
     page.keyboard.press("Escape")
