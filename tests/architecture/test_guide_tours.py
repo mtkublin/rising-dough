@@ -98,6 +98,7 @@ EXCLUDED: Final[Mapping[str, str]] = {
     "/accounts/{account_id}/edit": _DIALOG,
     "/accounts/{account_id}/reconcile": _DIALOG,
     "/categories/new": _DIALOG,
+    "/categories/starter": _DIALOG,
     "/categories/{category_id}/edit": _DIALOG,
     "/categories/{category_id}/archive": _DIALOG,
     "/transactions/{txn_id}/edit": _DIALOG,

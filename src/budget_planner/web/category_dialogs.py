@@ -13,9 +13,14 @@ from fastapi.responses import HTMLResponse, Response
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.errors import ValidationError
-from budget_planner.services import categories as categories_service
+from budget_planner.services import (
+    categories as categories_service,
+    starter_categories as starter_svc,
+)
 from budget_planner.services.category_forms import parse_new_category
 from budget_planner.web.dialogs import MODAL_ROOT, invalid_dialog_response
+from budget_planner.web.htmx import toast_payload, trigger
+from budget_planner.web.http_headers import HX_RESWAP
 from budget_planner.web.paths import CATEGORIES_PATH
 from budget_planner.web.settings_view import category_form_view
 
@@ -93,3 +98,11 @@ def create_from_picker(
         body = env.get_template(_PICKER_ERROR).render(**ctx, message=message)
         return HTMLResponse(body, status_code=422)
     return HTMLResponse(env.get_template(_PICKER_CREATED).render(**ctx, category=created))
+
+
+def starter_not_offered() -> Response:
+    """409: the starter set is offered only before the first own category; the toast says why."""
+    blocked = Response(status_code=409, content=starter_svc.ALREADY_HAVE_MESSAGE)
+    blocked.headers[HX_RESWAP] = "none"
+    trigger(blocked, toast=toast_payload("error", starter_svc.ALREADY_HAVE_MESSAGE))
+    return blocked
