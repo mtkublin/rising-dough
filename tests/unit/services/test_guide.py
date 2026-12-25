@@ -163,3 +163,36 @@ def test_a_second_users_rows_are_unchanged_by_every_action(conn: sqlite3.Connect
     guide_svc.start(conn, USER, NOW, scope=6)
     guide_svc.finish(conn, USER, NOW)
     assert _snapshot(conn, OTHER) == before
+
+
+def _store(conn: sqlite3.Connection, status: str, key: str) -> None:
+    _two_users(conn)
+    guide_svc.start(conn, USER, NOW)
+    conn.execute(
+        "UPDATE guide_state SET status = ?, current_step = ? WHERE user_id = ?",
+        (status, key, USER),
+    )
+    conn.execute(
+        "INSERT INTO guide_steps (user_id, step, status, done_at) VALUES (?, 'gone', 'done', ?)",
+        (USER, NOW.isoformat()),
+    )
+
+
+def test_paused_user_on_an_unknown_key_resumes_at_step_one(conn: sqlite3.Connection) -> None:
+    _store(conn, "paused", "gone")
+    state = guide_svc.state_for(conn, USER)
+    assert (state.status, state.current_step) == ("paused", guide.STEP_KEYS[0])
+    prog = guide_svc.progress(conn, USER)
+    assert prog.resume_step == 1
+    assert prog.done == 0  # the removed key's done row is not counted
+    row = guide_repo.get_state(conn, USER)
+    assert row is not None and row.current_step == "gone"  # read does not rewrite
+
+
+def test_in_progress_user_on_an_unknown_key_maps_to_the_scope_start(
+    conn: sqlite3.Connection,
+) -> None:
+    _store(conn, "in_progress", "gone")
+    conn.execute("UPDATE guide_state SET scope = '3' WHERE user_id = ?", (USER,))
+    state = guide_svc.state_for(conn, USER)
+    assert (state.status, state.current_step) == ("in_progress", "categories")
