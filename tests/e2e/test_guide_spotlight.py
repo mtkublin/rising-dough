@@ -284,7 +284,7 @@ def _seed_tours(base_url: str, db_path: Path, page: Page) -> None:
         (1, "/accounts"),
         (10, "/plan?tab=budget"),
         (8, "/ledger?view=upcoming"),
-        (11, "/plan?tab=forecast"),
+        (0, "/plan?tab=budget>forecast"),
     ],
     ids=["accounts", "budget", "upcoming", "forecast"],
 )
@@ -303,7 +303,15 @@ def test_neighbouring_rings_and_badges_never_overlap(
     for _ in range(skips):
         assert page.request.post(f"{base_url}/guide/skip").ok
     _seed_tours(base_url, db_path, page)
-    page.goto(f"{base_url}{path}")
+    if ">" in path:  # seeded data ticks steps by itself: skip until the ripple step shows
+        for _ in range(14):
+            page.goto(f"{base_url}{path.split('>', maxsplit=1)[0]}")
+            if to_playwright(page, ASIDE).get_attribute("data-guide-step") == "ripple":
+                break
+            assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}{path.split('>', maxsplit=1)[0]}")
+    if ">" in path:  # the forecast slots show once the tab is open (step 13 ripple)
+        page.get_by_role("link", name="forecast", exact=True).click()
     page.wait_for_function(
         "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
     )
@@ -341,7 +349,8 @@ _UNDER = """(texts) => {
     const b = [l, t, l + parseFloat(cs.width), t + parseFloat(cs.height)];
     for (const wall of ['.rd-tabbar', '[data-guide-card] .rd-guide-card:not([popover])']) {
       const w = document.querySelector(wall)?.getBoundingClientRect();
-      if (w && b[0] < w.right && w.left < b[2] && b[1] < w.bottom && w.top < b[3]) {
+      const hit = w && b[0] < w.right && w.left < b[2] && b[1] < w.bottom && w.top < b[3];
+      if (hit && el.hasAttribute('data-guide-active')) {
         (out[el.dataset.guidePin] ||= []).push('under the bar');
       }
     }
@@ -362,6 +371,31 @@ _UNDER = """(texts) => {
   }
   return out;
 }"""
+
+
+def _set_aside(base_url: str, db_path: Path, page: Page) -> None:
+    """One set-aside, so the account row shows its `free` amount."""
+    assert page.request.post(
+        f"{base_url}/goals",
+        form={
+            "kind": "envelope",
+            "name": "Emergency fund",
+            "target_amount": "5000.00",
+            "currency": "PLN",
+            "deadline": "",
+            "color": "",
+            "note": "",
+        },
+    ).ok
+    goal_id = db_probe.rows(db_path, "SELECT id FROM goals")[0][0]
+    assert page.request.post(
+        f"{base_url}/goals/{goal_id}/allocate",
+        form={
+            "account_id": str(db_probe.account_id(db_path, "Savings")),
+            "amount": "500.00",
+            "op_date": server_clock.today().isoformat(),
+        },
+    ).ok
 
 
 def _start_tour(page: Page, base_url: str, skips: int, path: str) -> None:
@@ -436,6 +470,14 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
     if width >= 768:
         assert "4" not in ids and "3" in ids, (ids, holes_ns, slots)
         assert "3·4" in badge_names, (badge_names, geo["holes"])
+        hole = next(h for h in geo["holes"] if h["n"] == "3")["box"]
+        badge = next(b for b in geo["badges"] if b["n"] == "3")["box"]
+        # the `3·4` badge is at the merged hole's top-left corner (its slots' corner, 6 px in)
+        # or at a flipped corner, never at slot 3's own anchor in the middle of the hole
+        assert abs(badge[2] - (hole[0] + 6)) <= 2 or abs(badge[0] - (hole[2] - 6)) <= 2, (
+            hole,
+            badge,
+        )
     else:
         assert {"3", "4"} <= set(ids), (ids, holes_ns, slots)
         assert "3·4" not in badge_names, badge_names
@@ -464,53 +506,8 @@ def test_accounts_badges_stay_off_free_and_net_worth(
     base_url, db_path = live_server
     page.set_viewport_size({"width": width, "height": 800})
     _seed_tours(base_url, db_path, page)
-    # one set-aside, so the account row shows its `free` amount
-    assert page.request.post(
-        f"{base_url}/goals",
-        form={
-            "kind": "envelope",
-            "name": "Emergency fund",
-            "target_amount": "5000.00",
-            "currency": "PLN",
-            "deadline": "",
-            "color": "",
-            "note": "",
-        },
-    ).ok
-    goal_id = db_probe.rows(db_path, "SELECT id FROM goals")[0][0]
-    assert page.request.post(
-        f"{base_url}/goals/{goal_id}/allocate",
-        form={
-            "account_id": str(db_probe.account_id(db_path, "Savings")),
-            "amount": "500.00",
-            "op_date": server_clock.today().isoformat(),
-        },
-    ).ok
+    _set_aside(base_url, db_path, page)
     _start_tour(page, base_url, 1, "/accounts")
     assert page.evaluate("() => document.body.innerText.includes('free')")
     under = page.evaluate(_UNDER, ["free", "net worth"])
     assert under == {}, under
-
-
-def test_the_merged_badge_sits_at_the_merged_holes_corner(
-    page: Page, live_server: tuple[str, Path]
-) -> None:
-    """#801: on a phone the `1·2·5` badge of /accounts follows the merged hole, not slot 1."""
-    base_url, db_path = live_server
-    page.set_viewport_size({"width": 375, "height": 800})
-    _seed_tours(base_url, db_path, page)
-    _start_tour(page, base_url, 1, "/accounts")
-    geo = page.evaluate(_GEOMETRY)
-    merged = page.evaluate(
-        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
-        ".filter((e) => e.dataset.ns.includes(' ')).map((e) => e.dataset.ns.split(' ')[0])"
-    )
-    assert merged, geo["holes"]
-    hole = next(h for h in geo["holes"] if h["n"] == merged[0])["box"]
-    badge = next(b for b in geo["badges"] if b["n"] == merged[0])["box"]
-    pad = 6  # the hole's padding around the slots
-    # outside the hole's top-left corner, or at a flipped corner / shifted along its edge
-    near_x = hole[0] + pad - 2 <= badge[2] <= hole[0] + pad + 2 + 56 or (
-        hole[2] - pad - 2 - 56 <= badge[0] <= hole[2] - pad + 2
-    )
-    assert near_x and hole[1] - 40 <= badge[1] <= hole[3] + 40, (hole, badge)

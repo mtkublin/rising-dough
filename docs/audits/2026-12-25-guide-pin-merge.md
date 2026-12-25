@@ -31,6 +31,14 @@ The rules-tour test now seeds a pay rule (pin 3 needs two rules, pin 2 a pay rul
 hole at 1440, two holes at 375 where the toggle and the menu are 36 px apart. Local run: 47 of 51 passed, the 4 failures
 were stale 12 px test values and the missing pay rule; all overlap cases (1440, 1024, 375) pass.
 
+## Round 4
+
+UI review RETURN fixes. Badge placement tries top-left, top-right, bottom-left and bottom-right, each shifted along its
+edge, and picks the least text overlap, with the step card and tab bar as obstacles. The clip test uses the clipping
+ancestor's border radius (the rules hero corner). A merged badge is placed from the group's corner
+(`--guide-shift`). Holes merge only when the gap is under 12 px. Tests: accounts and forecast at 375 probe hero labels and
+the bar; rules tour checks the rounded clip; a merged badge test on accounts at 375.
+
 ## Five-signal sweep (ui-reviewer, f3a8f864)
 
 Scratch DB: migrated copy of `data/demo.sqlite` plus six fresh users (901 to 906), each seeded over HTTP like

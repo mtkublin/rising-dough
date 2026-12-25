@@ -94,19 +94,21 @@ function cost(el, walls, c) {
   b.right = b.left + parseFloat(cs.width);
   b.bottom = b.top + parseFloat(cs.height);
   const pts = [[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]];
-  if (b.left < 0 || b.right > innerWidth || (c[0] === 'b' && b.bottom > innerHeight) || walls.some((w) => hits(b, w))) return Infinity;
+  let n = 0;
+  if (b.left < 0 || b.right > innerWidth || (c[0] === 'b' && b.bottom > innerHeight) || walls.some((w) => hits(b, w))) n += 50;
   for (let p = el; p; p = p.parentElement) {
     const o = getComputedStyle(p);
     const r = p.getBoundingClientRect();
     const rho = parseFloat(o.borderTopLeftRadius) || 0;
     const out = ([x, y]) => Math.hypot(x - Math.min(Math.max(x, r.left + rho), r.right - rho), y - Math.min(Math.max(y, r.top + rho), r.bottom - rho)) > rho;
-    if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY) && pts.some(out)) return Infinity;
+    if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY) && pts.some(out)) n += 50;
   }
-  let n = 0;
-  for (const [x, y] of [...pts, [(b.left + b.right) / 2, (b.top + b.bottom) / 2]]) {
+  const mx = (b.left + b.right) / 2;
+  const my = (b.top + b.bottom) / 2;
+  for (const [x, y] of [...pts, [mx, my], [mx, b.top], [mx, b.bottom], [b.left, my], [b.right, my]]) {
     for (const e of document.elementsFromPoint(x + (x === b.left ? 1 : -1), y + (y === b.top ? 1 : -1))) {
       if (e.contains(el) || el.contains(e) || e.closest('[data-guide-card]')) continue;
-      if (e.matches('button, a, input, svg, img')) return Infinity;
+      if (e.matches('button, a, input, svg, img')) n += 20;
       if ([...e.childNodes].some((t) => {
         if (t.nodeType !== 3 || !t.textContent.trim()) return false;
         const range = document.createRange();
