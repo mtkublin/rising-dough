@@ -165,11 +165,11 @@ class AccountRow:
     guide_focus: bool = False  # the account the guide's pins sit on (the newest), see mark_focus
 
 
-def mark_focus(rows: Sequence[AccountRow], focus_id: int = 0) -> list[AccountRow]:
-    """Flag the guide's account (`focus_id`, from the facts) or, off the page, the newest."""
-    ids = {r.id for r in rows}
-    target = focus_id if focus_id in ids else max(ids, default=0)
-    return [replace(r, guide_focus=r.id == target) for r in rows]
+def mark_focus(rows: Sequence[AccountRow]) -> list[AccountRow]:
+    """Flag the guide's account: the newest (highest id), the rule `GuideFacts.focus_account_id`
+    uses, so view and facts agree without building the facts on every accounts request."""
+    newest = max((r.id for r in rows), default=0)
+    return [replace(r, guide_focus=r.id == newest) for r in rows]
 
 
 def type_label(account_type: str | None) -> str:

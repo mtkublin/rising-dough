@@ -161,7 +161,7 @@ def _hue_ids(rules: Sequence[RecurringRule]) -> tuple[int, ...]:
 
 def _focus_rule_id(conn: sqlite3.Connection, user_id: int, today: date) -> int:
     """The guide's rule while a run is on: the first bill, else the first pay rule; else 0."""
-    facts = guide_svc.focus_facts(conn, user_id, today)
+    facts = guide_svc.focus_facts(conn, user_id, today, ("rules",))
     return (facts.focus_bill_rule_id or facts.focus_pay_rule_id) if facts else 0
 
 

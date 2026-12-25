@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from budget_planner import clock
 from budget_planner.domain import guide
 from budget_planner.domain.accounts import Account
 from budget_planner.domain.budgets import BudgetDefault
@@ -100,7 +99,7 @@ def _budget_target(
     live: dict[int, Category],
     defaults: Sequence[BudgetDefault],
     rules: Sequence[RecurringRule],
-    today: date | None,
+    today: date,
 ) -> int:
     budgeted = {d.category_id for d in defaults}
     open_own = [
@@ -108,8 +107,7 @@ def _budget_target(
         for c in live.values()
         if not c.is_system and c.direction == Direction.EXPENSE and c.id not in budgeted
     ]
-    when = today or clock.utc_now().date()
-    active = _active_in_period(conn, user_id, tuple(c.id for c in open_own), rules, when)
+    active = _active_in_period(conn, user_id, tuple(c.id for c in open_own), rules, today)
     return budget_target(open_own, active)
 
 
@@ -250,10 +248,10 @@ def _salary_facts(rules: Sequence[RecurringRule], live: dict[int, Category]) -> 
     return (salary.category_id, salary.day_of_month or 0) if salary else (0, 0)
 
 
-def build(conn: sqlite3.Connection, user_id: int, today: date | None = None) -> GuideFacts:
+def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
     """The caller's `GuideFacts`; another user's rows never count.
 
-    `today` places the budget step's period (the current UTC date when omitted).
+    `today` places the budget step's period.
     """
     categories = categories_svc.list_all(conn, user_id, include_deleted=True)
     live = {c.id: c for c in categories if c.deleted_at is None}

@@ -131,7 +131,7 @@ def build_card(
     )
     return card_view(
         state,
-        guide_facts.build(conn, user_id),
+        guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings)),
         _current_path(request) if path is None else path,
         starter,
         existing=_created_first(accounts),
@@ -148,7 +148,7 @@ def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) 
     shown = preferences_svc.get_show_starter(conn, user_id)
     return finish_card(
         guide_svc.state_for(conn, user_id),
-        guide_facts.build(conn, user_id),
+        guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings)),
         GuideStarter(shown, preferences_svc.get_starter_name(conn, user_id)),
         account=_created_first(accounts),
         currency=request.app.state.settings.base_currency,

@@ -131,7 +131,7 @@ def budget_view_for(
         for line in summary.lines
         if line.budgeted_minor is not None
     }
-    facts = guide_svc.focus_facts(conn, user_id, today)
+    facts = guide_svc.focus_facts(conn, user_id, today, ("budget", "one_month"))
     return view_models.budget_view(
         summary,
         today,

@@ -304,7 +304,9 @@ def _page_keys(
 
 def _focus_entry_id(conn: sqlite3.Connection, user_id: int, settings: Settings) -> int:
     """The guide's newest actual entry while a run is on; 0 otherwise."""
-    facts = guide_service.focus_facts(conn, user_id, clock.today_local(settings))
+    facts = guide_service.focus_facts(
+        conn, user_id, clock.today_local(settings), ("entry", "transfer")
+    )
     return facts.focus_entry_id if facts else 0
 
 
