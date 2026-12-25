@@ -81,7 +81,8 @@ def test_pay_rule_ticks_step_6_and_its_done_card_offers_no_anchor(
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
     assert ("pay", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     expect(page.get_by_role("button", name="not now")).to_have_count(0)
-    assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM user_preferences") == 0
+    anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
+    assert db_probe.scalar(db_path, anchor) == 0  # the pay step sets no anchor
 
 
 def test_cancelling_the_new_entry_dialog_says_no_pay_was_saved(

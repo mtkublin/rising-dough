@@ -56,7 +56,7 @@ def test_ring_then_a_real_save_ticks_the_step_and_the_tour_pins_show(
     to_playwright(page, settings.new_category).click()
     expect(dialog).to_be_visible()
     to_playwright(page, settings.form_name).fill("Salary")
-    to_playwright(page, settings.form_income).check()
+    to_playwright(page, settings.form_income).check(force=True)  # the radio is visually hidden
     to_playwright(page, settings.create_category).click()
     expect(dialog).to_have_count(0)
     expect(page.get_by_text(DONE_LINE)).to_be_visible()
