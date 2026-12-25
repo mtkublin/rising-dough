@@ -15,4 +15,6 @@ Policy: [ADR-0156](../adr/0156-docs-structure-lean-generators-and-issue-harness.
 - [Dashboard](https://mtkublin.github.io/rising-dough/) ([ADR](../adr/0185-project-dashboard-on-pages.md)).
 - A release is not a task: plans hold no release task ([release-and-environments.md](release-and-environments.md)). Bootstrap-stack applies from the operator laptop stay `operator` tasks ([ADR-0179](../adr/0179-fewer-operator-stops-handoffs-baselines-releases.md)).
 
+An item issue closes when its `merge(#n)` commit lands on its trunk branch (work branch or `main`) with every AC ticked; Features and `operator` issues close by their own rules.
+
 Enforced by `scripts/issues/check_issue.py`: structural (form completeness, taxonomy; skipped for `needs-triage`) and transition (open blockers and ideation, only on the move to Todo). Operator and ideation issues are never dispatched.
