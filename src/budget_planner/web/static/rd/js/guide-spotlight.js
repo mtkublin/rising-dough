@@ -8,7 +8,8 @@
  * - Focus or a tap on a line scrolls its slot into the area the card leaves clear (scroll-margin in guide.css); hover never scrolls.
  * - Placement (#776, D1/D2): the card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control; with none
  *   clear it stays in br and the page scrolls the active hole --guide-clear (16 px) above it. Phone: a peek bar (collapsed to the
- *   active point; ‹ › step, ⌃ expands); short screens: a rail. The active point is the pressed line (default the first).
+ *   active point; ⌃ expands); short screens: a rail. The active point is the pressed line or the ‹ › stepper's (default the
+ *   first). The card re-places on open, resize, point change and scroll end; during a scroll its corner holds.
  * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
  */
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +25,7 @@ let off = false;
 let frame = 0;
 let active = null;
 let settleNext = false;
+let scrolling = false; // a scroll is under way: placement waits for its end
 let points = []; // the numbers of the points drawn, in order (the stepper walks them)
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
 const CLEAR = 16; // --guide-clear
@@ -120,6 +122,10 @@ function place(rects) {
   const count = aside.querySelector('[data-guide-point-count]');
   const label = `${nums.indexOf(act) + 1} of ${nums.length}`;
   if (count && count.textContent !== label) count.textContent = label;
+  const at = nums.indexOf(act);
+  for (const btn of aside.querySelectorAll('[data-guide-point-by]')) {
+    btn.disabled = Number(btn.dataset.guidePointBy) < 0 ? at <= 0 : at >= nums.length - 1; // no step past the ends
+  }
   const rail = short();
   if (phone() && !rail) peek(aside);
   delete aside.dataset.guideAt;
@@ -174,7 +180,7 @@ function draw() {
   }
   svg.replaceChildren(...parts);
   mark();
-  place(rects);
+  if (!scrolling) place(rects); // the holes follow every frame; the card re-places at scroll end only (D1)
 }
 
 const redraw = () => {
@@ -265,7 +271,21 @@ window.addEventListener('resize', () => {
   settleNext = true;
   redraw();
 });
-window.addEventListener('scroll', redraw, { capture: true, passive: true });
+// while the page scrolls the corner holds; `scrollend` (or 150 ms without a scroll, where it is missing) re-places it
+let scrollTimer = 0;
+function scrollEnd() {
+  clearTimeout(scrollTimer);
+  if (!scrolling) return;
+  scrolling = false;
+  redraw();
+}
+window.addEventListener('scroll', () => {
+  scrolling = true;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(scrollEnd, 150);
+  redraw();
+}, { capture: true, passive: true });
+window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
 // every card swap lands in #guide-root or, for an overlay tour, in its dialog (the card moved there; its swap replaces the
 // card itself, so htmx's own event may fire on a node already gone): watch the whole body and ignore our own svg
 const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));

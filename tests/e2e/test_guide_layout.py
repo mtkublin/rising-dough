@@ -347,6 +347,14 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     boxes = _settled_boxes(page)
     card = boxes["card"]
     assert card[1] >= 0 and card[3] <= 375, f"rail outside the viewport: {boxes}"
+    assert card[3] <= boxes["view"][3], f"the rail runs over the tab bar: {boxes}"
+    # only the body scrolls: the stepper and the step's actions stay inside the rail, in view
+    for name in ("Previous point", "Next point", "skip", "next"):
+        button = to_playwright(page, role("button", name, exact=True).inside(ASIDE))
+        expect(button).to_be_in_viewport()
+        b = button.bounding_box()
+        assert b is not None
+        assert card[1] <= b["y"] and b["y"] + b["height"] <= card[3], f"{name} {b} outside {card}"
     assert card[2] - card[0] <= 300, f"rail wider than --guide-rail-w: {boxes}"
     expect(to_playwright(page, role("button", "pause").inside(ASIDE))).to_be_in_viewport()
     step = page.evaluate(f"(s) => ({BOX})(document.querySelector(s))", ".rd-guide-card__step")
@@ -354,21 +362,59 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     _assert_clear(boxes)
 
 
-def test_the_peek_stepper_moves_the_active_point_and_the_card_stays_clear(
-    page: Page, live_server: tuple[str, Path]
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (667, 375), (375, 800)])
+def test_the_stepper_moves_the_active_point_and_the_card_stays_clear(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
     base_url, _ = live_server
-    page.set_viewport_size({"width": 375, "height": 800})
+    page.set_viewport_size({"width": width, "height": height})
     _accounts_tour(base_url, page)
     drawn = _drawn(page)
     assert _settled_boxes(page)["n"] == drawn[0]
+    earlier = to_playwright(page, role("button", "Previous point").inside(ASIDE))
     following = to_playwright(page, role("button", "Next point").inside(ASIDE))
+    expect(earlier).to_be_disabled()  # the first point: nothing before it
     for n in drawn[1:]:
         following.click()
         boxes = _settled_boxes(page)
         assert boxes["n"] == n
         _assert_clear(boxes)
-    following.click()  # past the last point the stepper stays on it
-    assert _settled_boxes(page)["n"] == drawn[-1]
-    to_playwright(page, role("button", "Previous point").inside(ASIDE)).click()
+    expect(following).to_be_disabled()  # the last point
+    earlier.click()
     assert _settled_boxes(page)["n"] == drawn[-2]
+    expect(following).to_be_enabled()
+
+
+# a smooth scroll of the page, sampling the card's corner every frame until scrollend
+_SCROLL_SAMPLES = """async () => {
+  const aside = document.querySelector('[data-guide-card] .rd-guide-card');
+  const ended = new Promise((r) => addEventListener('scrollend', r, { once: true }));
+  scrollTo({ top: 400, behavior: 'smooth' });
+  const seen = [];
+  for (let i = 0; i < 240 && scrollY < 399; i++) {
+    await new Promise((r) => requestAnimationFrame(r));
+    seen.push(aside.dataset.guideAt);
+  }
+  await ended;
+  return seen;
+}"""
+
+
+def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 1440, "height": 700})
+    _accounts_tour(base_url, page)
+    for form in ACCOUNTS:  # a page long enough to scroll 400 px
+        assert page.request.post(f"{base_url}/accounts", form=form).ok
+    page.reload()
+    page.wait_for_function("document.querySelector('[data-testid^=\"guide-hole-\"]') !== null")
+    start = _settled_boxes(page)
+    corner = to_playwright(page, ASIDE).get_attribute("data-guide-at")
+    seen: list[str] = page.evaluate(_SCROLL_SAMPLES)
+    assert len(seen) >= 3, seen  # the scroll ran over several frames
+    assert set(seen) == {corner}, f"the card moved during the scroll: {seen}"
+    end = _settled_boxes(page)
+    assert end["hole"] != start["hole"]  # the page did scroll
+    assert _area(end["card"], end["hole"]) == 0, f"card covers the hole after the scroll: {end}"

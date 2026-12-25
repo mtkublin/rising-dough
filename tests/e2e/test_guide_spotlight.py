@@ -161,6 +161,7 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
     )
     # the least scroll (#776 D1): the slot's hole stops --guide-clear above a bottom card, or
     # 16 px inside the viewport's foot beside a card elsewhere; the page above stays in view
+    page.wait_for_timeout(300)  # the card re-places at scroll end (D1), after the 150 ms fallback
     hole_bottom, floor = page.evaluate(
         """() => {
           const slot = document.getElementById('spot-slot-2').getBoundingClientRect();

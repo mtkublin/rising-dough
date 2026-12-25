@@ -3,9 +3,12 @@
 Change: `guide-spotlight.js` places the card in the first corner (br, bl, tr, tl) clear of the holes and the ringed
 control, and on every placement pass scrolls the least needed to bring the active hole into the band the card leaves
 free (16 px from the card, the viewport edge and the phone tab bar). `card.html` renders the board's point stepper
-(‹ n of N ›) and the ⌃ expand (`aria-expanded`), shown in the phone peek only. `guide.css`: the collapsed peek is one
+(‹ n of N ›, outline buttons, disabled at the ends) in the actions row on every card with points, and the ⌃ expand
+(`aria-expanded`) in the phone peek only. The card re-places at scroll end (`scrollend`, 150 ms fallback); during a
+scroll its corner holds. `guide.css`: the collapsed peek is one
 row (step line over the active line, ‹ › ⌃, pause), the open peek is at most half the screen, the short-screen rail
-is 300 px. The D1/D2 lengths are in `tokens.css`, so the page margin beside the rail resolves. Spec:
+is 300 px and stops above the tab bar under 48rem; in the rail and the open peek only the body scrolls, so the
+stepper and the actions stay in view. The D1/D2 lengths are in `tokens.css`, so the page margin beside the rail resolves. Spec:
 `docs/design/specs/guide-rework.md` D1, D2, D13; boards `docs/design/guide-rework/pages/tours/accounts*.html`.
 
 Run through the `frontend-visual-audit` skill (`scripts/audit_frontend.py` DIAGNOSTIC_JS, Playwright Chromium) on a
@@ -55,6 +58,9 @@ or number in the template. No HTMX swap target changed; the card's own swaps (pa
 ## Screenshots (viewed: 1024 budget, 1024 today, 667x375 planned, 375 accounts collapsed and open, 667x375 accounts)
 
 Rerun after the stepper landed: 32 rows, all five signals 0/false, card vs hole 0 everywhere, collapsed peek 66 px.
+Rerun after the UI review (round 3): 32 rows, all five signals 0/false, card vs hole 0 everywhere; rail at 667x375
+ends at 295 px, above the tab bar, with ‹ › back skip next inside it; a smooth 400 px scroll at 1440x700 keeps `bl`
+on every frame and re-places to `br` at its end. Viewed: `r667.png`, `o375.png`, `c375.png`, `d1440.png`.
 
 `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/776/shots/{1440x900,1024x768,375x812,667x375}_<step>.png`.
 Checked: the card sits in a corner clear of every lit point (1024 budget: tl, points 1 to 3 to its right and below);
@@ -66,13 +72,15 @@ the peek is one row above the tab bar; the rail keeps the page on the left with 
 - The collapsed peek's first line is the step line (`3/12 · where the money is`, one line, ellipsis), not the board's
   `2 of 15 · point 1 of 4`: the point is shown by the active line's numbered pin, and the stepper count (`1 of 4`)
   shows once the peek is open, as the spec hides it while collapsed.
+- The stepper counts the points drawn on the page (`1 of 5` on accounts at 1440, where the card lists 6): a point
+  with nothing to show has no hole to step to; dropping and renumbering such lines is D12 (#779).
 - `check-ui` HINTs `.rd-guide-stepper` and the four `--guide-*` sizes as new: they come from the guide-rework package
   (`gr-stepper`, its `tokens.css`), not the base design system, the same as the shipped `--guide-card-w`.
 
 ## Findings
 
 None blocking. Observations, not from this change: on `/today` below 1440 the Meet Levi dialog is open on the demo
-user, so the card yields to the pill; on 667x375 the rail's actions are reached by scrolling inside the rail.
+user, so the card yields to the pill.
 
 ## UI review
 
