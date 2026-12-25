@@ -6,6 +6,13 @@
 
 /* ── card ── */
 .rd-guide-card {
+  /* D1/D2 sizes (docs/design/specs/guide-rework.md) */
+
+  --guide-clear: 16px;
+  --guide-peek-h: 64px;
+  --guide-peek-max: 50%;
+  --guide-rail-w: 300px;
+
   position: fixed;
   inset-inline-end: var(--space-6);
   inset-block-end: var(--space-6);
@@ -28,6 +35,28 @@
 body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   margin-block-end: calc(var(--guide-card-reserve) + var(--space-6));
 }
+
+/* D1: guide-spotlight.js sets data-guide-at to the corner clear of the active point's hole (br is the default) */
+.rd-guide-card[data-guide-at="bl"] { inset-inline: var(--space-6) auto; }
+
+.rd-guide-card[data-guide-at="tr"] { inset-block: var(--space-6) auto; }
+
+.rd-guide-card[data-guide-at="tl"] {
+  inset-block: var(--space-6) auto;
+  inset-inline: var(--space-6) auto;
+}
+
+/* D1: only the active point is spelled out; the others keep one line */
+.rd-guide-pins li[aria-current="false"] > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.rd-guide-pins li[aria-current="true"] { background: var(--color-ground); }
+
+.rd-guide-card [data-guide-peek-toggle] { display: none; }
 
 .rd-guide-card--left {
   inset-inline: var(--space-6) auto;
@@ -619,4 +648,53 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
 @media (width < 48rem) {
   .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }
   .rd-guide-chapter__count { display: none; }
+}
+
+/* D2 phone (< 768 px, tall enough): the sheet is a peek bar above the tab bar and its safe-area inset; collapsed it shows the
+   count, the active point and the toggle; open it is at most half the screen, scrolls inside and keeps its actions in reach */
+@media (width < 48rem) and (height >= 31.25rem) {
+  .rd-guide-card[data-guide-peek] {
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    gap: var(--space-2);
+  }
+
+  .rd-guide-card[data-guide-peek] [data-guide-peek-toggle] { display: inline-flex; align-items: center; }
+
+  .rd-guide-card[data-guide-peek="closed"] {
+    min-height: var(--guide-peek-h);
+    padding: var(--space-2-5) var(--space-4);
+  }
+
+  .rd-guide-card[data-guide-peek="closed"] :is(.rd-guide-card__title, .rd-guide-card__actions, .rd-guide-fed),
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__body > :not(.rd-guide-pins),
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li:not([aria-current="true"]) { display: none; }
+
+  .rd-guide-card[data-guide-peek="open"] { max-height: var(--guide-peek-max); }
+
+  .rd-guide-card[data-guide-peek="open"] .rd-guide-card__actions {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-5));
+    padding-block: var(--space-3);
+    background: var(--color-raised);
+  }
+}
+
+/* D2 short screens (< 500 px tall: landscape phone, 200 % zoom): a rail on the right, the page keeps the rest */
+@media (height < 31.25rem) {
+  .rd-guide-card:not(.rd-guide-card--static, [popover]) {
+    inset-block: var(--space-2);
+    inset-inline: auto calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    width: var(--guide-rail-w);
+    max-width: 50%;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+    overflow-y: auto;
+    border-radius: var(--radius-period);
+  }
+
+  body:has(.rd-guide-card:not(.rd-guide-card--static, [popover])) .rd-main {
+    margin-block-end: 0;
+    margin-inline-end: calc(var(--guide-rail-w) + var(--space-4));
+  }
 }

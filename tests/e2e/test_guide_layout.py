@@ -199,3 +199,84 @@ def test_a_tab_pin_badge_is_clear_of_the_tab_label(
     assert pairs
     for badge, label in pairs:
         assert not _overlap(badge, label), f"pin {badge} covers the tab label {label}"
+
+
+# ── card placement against the active pin (#776, docs/design/specs/guide-rework.md D1, D2) ──
+
+_PIN_BOXES = """() => {
+  const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
+  const slot = document.querySelector('[data-guide-pin="1"]').getBoundingClientRect();
+  const hole = [slot.left - 12, slot.top - 12, slot.right + 12, slot.bottom + 12];
+  return { card: [card.left, card.top, card.right, card.bottom], hole };
+}"""
+Boxes = dict[str, Box]
+
+
+def _accounts_tour(base_url: str, page: Page) -> None:
+    _start(base_url, page, skips=2)
+    page.goto(f"{base_url}/accounts")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
+    # the pins are only on the page once the spotlight has marked them
+    page.wait_for_function("document.querySelector('[data-guide-pin-on]') !== null")
+
+
+def _settled_boxes(page: Page) -> Boxes:
+    previous: Boxes = {}
+    for _ in range(40):  # the smooth scroll and the corner change end
+        page.wait_for_timeout(100)
+        current: Boxes = page.evaluate(_PIN_BOXES)
+        if current == previous:
+            break
+        previous = current
+    return previous
+
+
+@pytest.mark.parametrize(
+    ("width", "height"), [(1440, 900), (1440, 700), (1024, 768), (768, 1024), (375, 800)]
+)
+def test_the_card_is_clear_of_the_active_pin(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _accounts_tour(base_url, page)
+    boxes = _settled_boxes(page)
+    assert not _overlap(boxes["card"], boxes["hole"]), f"card covers the active pin: {boxes}"
+    assert boxes["hole"][1] >= 0, f"the active pin is above the viewport: {boxes}"
+
+
+def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_screen(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _accounts_tour(base_url, page)
+    aside = to_playwright(page, ASIDE)
+    expect(aside).to_have_attribute("data-guide-peek", "closed")
+    collapsed = aside.bounding_box()
+    assert collapsed is not None
+    tabbar = _box(page, ".rd-tabbar")
+    assert collapsed["y"] + collapsed["height"] <= tabbar[1]
+    assert collapsed["height"] <= 64 + 2 * 12 + 2
+    to_playwright(page, role("button", "more").inside(ASIDE)).click()
+    expect(aside).to_have_attribute("data-guide-peek", "open")
+    opened = aside.bounding_box()
+    assert opened is not None
+    assert opened["height"] <= 800 * 0.5 + 1
+    expect(to_playwright(page, role("button", "less").inside(ASIDE))).to_have_attribute(
+        "aria-expanded", "true"
+    )
+
+
+def test_a_short_landscape_screen_docks_the_card_as_a_rail(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 667, "height": 375})
+    _accounts_tour(base_url, page)
+    boxes = _settled_boxes(page)
+    card = boxes["card"]
+    assert card[1] >= 0
+    assert card[3] <= 375
+    assert card[2] - card[0] <= 300 + 1
+    assert not _overlap(card, boxes["hole"])

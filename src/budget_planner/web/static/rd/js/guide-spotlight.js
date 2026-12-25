@@ -6,6 +6,9 @@
  * - Hover or focus on card line n rings slot n (and its pin) and veils the others; hover on slot n lights line n.
  * - A click outside the slots and the card clears the fade for the step (data-state="off"; the pins stay); the next step restores it.
  * - Focus or a tap on a line scrolls its slot into the area the card leaves clear (scroll-margin in guide.css); hover never scrolls.
+ * - Placement (#776, D1/D2): the card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control; with none
+ *   clear it stays in br and the page scrolls the active hole --guide-clear (16 px) above it. Phone: a peek bar (collapsed to the
+ *   active point, `more` expands); short screens: a rail. The active point is the pressed line (default the first).
  * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
  */
 const NS = 'http://www.w3.org/2000/svg';
@@ -19,6 +22,10 @@ let hovered = null;
 let step = null;
 let off = false;
 let frame = 0;
+let active = null;
+let settleNext = false;
+const CORNERS = ['br', 'bl', 'tr', 'tl'];
+const CLEAR = 16; // --guide-clear
 
 const make = (tag, attrs) => {
   const node = document.createElementNS(NS, tag);
@@ -60,6 +67,72 @@ function mark() {
   }
 }
 
+const asideOf = () => document.querySelector('[data-guide-card] .rd-guide-card:not([popover], .rd-guide-card--static)');
+const phone = () => matchMedia('(width < 48rem)').matches;
+const short = () => matchMedia('(height < 31.25rem)').matches;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
+const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+
+// the peek: collapsed to the active point on a phone, `more` opens it (D2); the button is added once per card
+function peek(aside) {
+  let btn = aside.querySelector('[data-guide-peek-toggle]');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rd-guide-card__pause';
+    btn.dataset.guidePeekToggle = '';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = 'more';
+    aside.querySelector('.rd-guide-card__top')?.prepend(btn);
+    aside.dataset.guidePeek = 'closed';
+  }
+}
+
+// the page scrolls the active hole 16 px clear of the card: above a bottom card, below a top one; the hole stays on screen
+function settle(aside, hole) {
+  const card = aside.getBoundingClientRect();
+  let dy = 0;
+  if (hole.top < CLEAR) dy = hole.top - CLEAR;
+  else if (hole.bottom > innerHeight - CLEAR) dy = hole.bottom - (innerHeight - CLEAR);
+  const moved = { ...hole, top: hole.top - dy, bottom: hole.bottom - dy };
+  if (hits(card, moved)) {
+    if (card.top > innerHeight / 2) dy += Math.min(moved.bottom + CLEAR - card.top, moved.top);
+    else dy += moved.top - (card.bottom + CLEAR);
+  }
+  if (Math.abs(dy) >= 1) scrollBy({ top: Math.round(dy), behavior: reduced() ? 'auto' : 'smooth' });
+}
+
+function place(rects) {
+  const aside = asideOf();
+  if (!aside || !rects.length) return;
+  const nums = rects.map((s) => s.n);
+  const act = activeN(nums);
+  for (const li of lines()) li.setAttribute('aria-current', String(number(li) === act));
+  const rail = short();
+  if (phone() && !rail) peek(aside);
+  delete aside.dataset.guideAt;
+  const hole = rectOf(rects.find((s) => s.n === act).rect);
+  const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
+  const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
+  if (!phone() && !rail) {
+    const clearOf = (list) => CORNERS.find((c) => {
+      aside.dataset.guideAt = c;
+      const r = aside.getBoundingClientRect();
+      return !list.some((h) => hits(r, h));
+    });
+    const all = rects.map((s) => rectOf(s.rect));
+    const corner = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]);
+    if (corner) aside.dataset.guideAt = corner;
+    else {
+      aside.dataset.guideAt = 'br';
+      if (settleNext) settle(aside, hole);
+    }
+  } else if (settleNext) settle(aside, hole);
+  settleNext = false;
+}
+
 function remove() {
   for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on'); // no lines, no badges
   svg?.remove();
@@ -95,6 +168,7 @@ function draw() {
   }
   svg.replaceChildren(...parts);
   mark();
+  place(rects);
 }
 
 const redraw = () => {
@@ -108,6 +182,8 @@ function sync() {
     step = next;
     off = false;
     hovered = null;
+    active = null;
+    settleNext = true;
   }
   redraw();
 }
@@ -136,10 +212,9 @@ document.addEventListener('mouseout', (event) => {
 // WebKit runs its own focus scroll after the focusin handlers, which undid a reveal made inside the event (#357):
 // the scroll waits one frame, so ours is the last
 function reveal(n) {
-  requestAnimationFrame(() => {
-    const slot = slotsOf(n).find((el) => el.getBoundingClientRect().width > 0);
-    slot?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
+  active = n;
+  settleNext = true;
+  redraw();
 }
 document.addEventListener('focusin', (event) => {
   const li = lineOf(event);
@@ -162,7 +237,21 @@ document.addEventListener('click', (event) => {
   svg.dataset.state = 'off';
 });
 
-window.addEventListener('resize', redraw);
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest?.('[data-guide-peek-toggle]');
+  if (!btn) return;
+  const aside = btn.closest('.rd-guide-card');
+  const open = aside.dataset.guidePeek !== 'open';
+  aside.dataset.guidePeek = open ? 'open' : 'closed';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'less' : 'more';
+  settleNext = true;
+  redraw();
+});
+window.addEventListener('resize', () => {
+  settleNext = true;
+  redraw();
+});
 window.addEventListener('scroll', redraw, { capture: true, passive: true });
 // every card swap lands in #guide-root or, for an overlay tour, in its dialog (the card moved there; its swap replaces the
 // card itself, so htmx's own event may fire on a node already gone): watch the whole body and ignore our own svg
