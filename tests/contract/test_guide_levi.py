@@ -207,3 +207,24 @@ def test_early_steps_run_on_a_sleepy_badge_without_a_fed_line(
     assert card.status_code == 200
     assert _html.count(card.text, FED) == 0  # nothing was fed yet
     assert _badge_span(client.get("/starter/badge", headers=HX).text)["data-state"] == "sleepy"
+
+
+@covers("GET /guide/card", "GET /starter/badge")
+def test_open_step_holds_its_milestone_toast_and_done_card_names_it_once(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    client.get("/starter/badge", headers=HX)  # launch
+    _guide_on(db, "categories")
+    categories_repo.create(db, 1, NewCategory(name="Gym", direction=Direction.EXPENSE))
+    guide_svc.refresh(db, 1, clock.utc_now())
+    db.commit()
+
+    badge = client.get("/starter/badge", headers=HX)  # the step is still open (no income yet)
+
+    assert "HX-Trigger" not in badge.headers  # the card's fed line announces it, once
+    categories_repo.create(db, 1, NewCategory(name="Gig", direction=Direction.INCOME))
+    guide_svc.refresh(db, 1, clock.utc_now())
+    db.commit()
+    card = client.get("/guide/card", headers=HX)
+    fed = _html.resolve_one(card.text, FED)
+    assert fed.get_text(" ", strip=True).count("Own flavour") == 1
