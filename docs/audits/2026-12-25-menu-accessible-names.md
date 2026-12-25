@@ -34,3 +34,13 @@ Routes: `/today`, `/ledger?view=actual`. Each opens the header ⋮ (desktop `#he
 ## Notes
 - The first two audit runs were invalid and are not counted here: the scratch copy was at migration 21 (missing guide tables, OperationalError in the server log), and then the Starter welcome dialog blocked the ⋮ click. The driver now migrates the scratch copy to head and dismisses open dialogs with Escape before opening the menu.
 - Not checked here: the ui-reviewer verdict (run by the orchestrator, G33); forced failing saves and money formatting (not in scope of a menu-only change).
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=none
+CHECK-UI: PASS
+ROUTES: /today[⋮ menu open], /ledger?view=actual[⋮ menu open] x 1440/1024/375 x light/dark (scratch copy of data/demo.sqlite, port 8034, review at f19d2e6c; screenshots `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/762-review/shots/<width>__<theme>__<route>__{closed,open}.png`)
+FINDINGS:
+  - none. Accessibility tree (Playwright aria_snapshot, all 12 rows): menuitems read "tour this page", "take the guide", "keyboard shortcuts", "send feedback", "your reports", "settings", "sign out", no trailing shortcut letter; exact-name lookup finds one row each. aria-keyshortcuts is "?", "f", "g s" on the three rows. Chips are aria-hidden, still drawn at 1440 and 1024 in both themes (tokens, legible in dark), hidden in the 375 sheet by the existing menu.css rule. The ? and f keys still open #shortcuts and #feedback (shortcuts.js handles ? before the aria-keyshortcuts lookup, so no double action). Diagnostics 0 on every row; no visible change from the base UI.
+SUGGESTIONS:
+  - 375 sheet: on open the focus sits on a button outside the menu items and ArrowDown does not move into the list (desktop popover moves through the items). Pre-existing, not changed here; worth an issue for sheet keyboard reach.
+VERDICT: PASS
