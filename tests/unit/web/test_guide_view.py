@@ -262,3 +262,16 @@ def test_a_page_tour_card_has_the_boards_header_and_a_got_it_action() -> None:
 
 def test_every_page_tour_names_where_it_is() -> None:
     assert set(guide_copy.PAGE_TOUR_WHERE) == set(guide_copy.PAGE_TOURS)
+
+
+@pytest.mark.parametrize(
+    ("step", "path", "ring"),
+    [
+        ("salary", "/plan/rules", "kind-repeats"),
+        ("entry", "/ledger", "kind-happened"),
+        ("planned", "/ledger?view=upcoming", "kind-planned"),
+    ],
+)
+def test_the_dialog_rings_the_kind_tab_to_pick(step: str, path: str, ring: str) -> None:
+    assert _card(step, path).dialog_ring == ring
+    assert set(guide_copy.DIALOG_RING) == {"salary", "entry", "planned"}
