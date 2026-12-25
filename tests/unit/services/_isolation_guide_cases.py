@@ -255,6 +255,16 @@ def _case_anchor_period(conn: sqlite3.Connection, world: World) -> None:
     assert theirs is None or theirs.day != 0
 
 
+@covers("guide_facts.anchor_preview")
+def _case_anchor_preview(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    mine = guide_facts.anchor_preview(conn, OWNER_ID, WORLD_TODAY)
+    assert mine is not None
+    assert mine.payday.start <= WORLD_TODAY < mine.payday.end
+    preferences_svc.set_income_anchor_category_id(conn, OTHER_ID, None)  # theirs changes, not mine
+    assert guide_facts.anchor_preview(conn, OWNER_ID, WORLD_TODAY) == mine
+
+
 @covers("guide.running_step")
 def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
     del world

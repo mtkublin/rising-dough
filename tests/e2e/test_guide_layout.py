@@ -16,7 +16,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close, card_link, pin
+from tests.ui_map.guide import NEXT_NAME, card_close, card_link, pin
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 from tests.ui_map.settings import new_category
 
@@ -349,7 +349,7 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     assert card[1] >= 0 and card[3] <= 375, f"rail outside the viewport: {boxes}"
     assert card[3] <= boxes["view"][3], f"the rail runs over the tab bar: {boxes}"
     # only the body scrolls: the stepper and the step's actions stay inside the rail, in view
-    for name in ("Previous point", "Next point", "skip", "next"):
+    for name in ("Previous point", "Next point", "skip", NEXT_NAME):
         button = to_playwright(page, role("button", name, exact=True).inside(ASIDE))
         expect(button).to_be_in_viewport()
         b = button.bounding_box()

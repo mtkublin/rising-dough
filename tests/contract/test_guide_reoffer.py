@@ -25,7 +25,7 @@ pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, 
 # v2 order (#775): the planned payment (step 9) comes before the budget (step 11)
 REOFFER_TEXT = (
     "The guide has three new stops since you took it: plan a one-off payment, set a budget and "
-    "save for something. About three minutes."
+    "a goal. About three minutes."
 )
 
 
