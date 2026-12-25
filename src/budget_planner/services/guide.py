@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
+from budget_planner import clock
 from budget_planner.domain import guide
+from budget_planner.domain.guide import GuideFacts
 from budget_planner.domain.preferences import PREF_GUIDE_LATER
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
@@ -123,7 +125,7 @@ def _done_for_removed(
     if current is None or current in guide.STEP_KEYS or current in renames:
         return set()
     done = {renames.get(r.step, r.step) for r in rows if r.status == "done"}
-    return done | set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+    return done | set(guide.derived_done_steps(_facts(conn, user_id)))
 
 
 def state_for(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:
@@ -227,7 +229,7 @@ def start(
     chapter = None if scope is None or scope == _ALL else int(scope)
     with db_transaction(conn):
         stored_done = {k for k, s in _stored_steps(conn, user_id) if s == "done"}
-        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        derived = guide.derived_done_steps(_facts(conn, user_id))
         after = guide.start(
             chapter, stored_done | set(derived) | set(done_steps), guide.GUIDE_VERSION
         )
@@ -239,7 +241,7 @@ def start_over(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.G
     while its rule is still true in the user's data (tour and explicit steps have no rule).
     """
     with db_transaction(conn):
-        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        derived = guide.derived_done_steps(_facts(conn, user_id))
         after = guide.start(None, derived, guide.GUIDE_VERSION)
         return _persist(conn, user_id, after, now, started=True)
 
@@ -272,12 +274,25 @@ def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.Guid
     with db_transaction(conn):
         before = state_for(conn, user_id)
         after = before
-        for key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+        for key in guide.derived_done_steps(_facts(conn, user_id)):
             if guide.step_status(after, key) != "done":
                 after = guide.mark_done(after, key)
         if after.steps != before.steps:
             _write_changed_steps(conn, user_id, after, now)
         return after
+
+
+def focus_facts(
+    conn: sqlite3.Connection, user_id: int, today: date, steps: Collection[str]
+) -> GuideFacts | None:
+    """The facts a page marks its focus row by (#779), only while the run is on one of the
+    page's `steps`; any other time `None` and no facts are built."""
+    return guide_facts.build(conn, user_id, today) if running_step(conn, user_id) in steps else None
+
+
+def _facts(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
+    """Facts for the derived done rules, which never read the date the budget ring uses."""
+    return guide_facts.build(conn, user_id, clock.utc_now().date())
 
 
 def running_step(conn: sqlite3.Connection, user_id: int) -> str | None:
@@ -438,7 +453,7 @@ def running_step_done(conn: sqlite3.Connection, user_id: int) -> str | None:
         return None
     if guide.step_status(state, key) == "done":
         return key
-    if key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+    if key in guide.derived_done_steps(_facts(conn, user_id)):
         return key
     return None
 
@@ -473,7 +488,7 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     """Done counts of the caller's guide: stored done steps plus those their data already shows."""
     state = state_for(conn, user_id)
     done = {k for k, s in state.steps if s == "done"}
-    done |= set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+    done |= set(guide.derived_done_steps(_facts(conn, user_id)))
     chapters = tuple(
         ChapterProgress(
             c.number,

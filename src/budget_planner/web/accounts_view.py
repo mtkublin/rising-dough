@@ -9,8 +9,8 @@ trend polyline). The percentage comes from the canonical
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import cast
 
@@ -162,6 +162,29 @@ class AccountRow:
     menu_id: str
     menu_sub: str
     menu_items: tuple[dict[str, object], ...]
+    guide_focus: bool = False  # the account the guide's pins sit on (the newest), see mark_focus
+    guide_aside: bool = False  # pin 2: this row shows "set aside · free", see mark_focus
+    guide_over: bool = False  # pin 3: this row shows the over-set-aside text
+
+
+def mark_focus(rows: Sequence[AccountRow]) -> list[AccountRow]:
+    """Flag the guide's account: the newest (highest id), the rule `GuideFacts.focus_account_id`
+    uses, so view and facts agree without building the facts on every accounts request."""
+    newest = max((r.id for r in rows), default=0)
+    aside = _pin_row(
+        rows, newest, lambda r: bool(r.aside and r.aside.held and not r.aside.over_text)
+    )
+    over = _pin_row(rows, newest, lambda r: bool(r.aside and r.aside.held and r.aside.over_text))
+    return [
+        replace(r, guide_focus=r.id == newest, guide_aside=r.id == aside, guide_over=r.id == over)
+        for r in rows
+    ]
+
+
+def _pin_row(rows: Sequence[AccountRow], focus_id: int, shows: Callable[[AccountRow], bool]) -> int:
+    """The row a point sits on: the focus row when it shows the text, else the first that does."""
+    showing = [r.id for r in rows if shows(r)]
+    return focus_id if focus_id in showing else next(iter(showing), 0)
 
 
 def type_label(account_type: str | None) -> str:

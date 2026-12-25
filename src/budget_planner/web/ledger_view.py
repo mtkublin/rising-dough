@@ -197,7 +197,9 @@ class TxnRowView:
     menu_title: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
-    tour_first: bool = False  # the first row of the page: slots 2 and 3 of the ledger tour
+    guide_focus: bool = (
+        False  # the newest actual entry of the page: slots 2 and 3 of the ledger tour
+    )
     tour_transfer: bool = False  # the newest transfer: slot 4, the guide's step 5 point (#778)
 
 
@@ -267,8 +269,16 @@ def _flag_transfer(days: list[tuple[date, list[TxnRowView]]], rows: Sequence[Txn
                 return
 
 
+def _is_actual(row: TxnRow) -> bool:
+    """A real entry: not a transfer (transit), which the guide's entry step never targets."""
+    return row.category is None or row.category.direction is not Direction.TRANSIT
+
+
 def actual_days(
-    rows: Sequence[TxnRow], day_nets: Mapping[str, int | None], base_currency: str
+    rows: Sequence[TxnRow],
+    day_nets: Mapping[str, int | None],
+    base_currency: str,
+    focus_id: int = 0,
 ) -> tuple[TxnDayView, ...]:
     """Group rows (already newest first) by operation date; the net is in the base currency."""
     days: list[tuple[date, list[TxnRowView]]] = []
@@ -276,8 +286,10 @@ def actual_days(
         if not days or days[-1][0] != row.operation_date:
             days.append((row.operation_date, []))
         days[-1][1].append(_txn_row_view(row))
-    if days:  # the first row of the page carries the ledger tour's row and menu slots
-        days[0][1][0] = replace(days[0][1][0], tour_first=True)
+    actual_ids = {r.id for r in rows if _is_actual(r)}
+    newest = focus_id if focus_id in actual_ids else max(actual_ids, default=0)  # guide focus
+    for _, views in days:
+        views[:] = [replace(v, guide_focus=v.id == newest) for v in views]
     _flag_transfer(days, rows)
     out: list[TxnDayView] = []
     for day, views in days:
