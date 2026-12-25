@@ -154,6 +154,21 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
         """() => {
           const slot = document.getElementById('spot-slot-2').getBoundingClientRect();
           const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
-          return slot.top >= 0 && slot.bottom <= card.top;
+          const clear = slot.bottom <= card.top || slot.top >= card.bottom
+            || slot.right <= card.left || slot.left >= card.right;
+          return slot.top >= 0 && slot.bottom <= innerHeight && clear;
         }"""
     )
+    # the least scroll (#776 D1): the slot's hole stops --guide-clear above a bottom card, or
+    # 16 px inside the viewport's foot beside a card elsewhere; the page above stays in view
+    page.wait_for_timeout(300)  # the card re-places at scroll end (D1), after the 150 ms fallback
+    hole_bottom, floor = page.evaluate(
+        """() => {
+          const slot = document.getElementById('spot-slot-2').getBoundingClientRect();
+          const card = document.querySelector('.rd-guide-card').getBoundingClientRect();
+          const bottom = Math.round(slot.bottom + 12);  // the hole's padding
+          const lap = card.left < slot.right + 12 && slot.left - 12 < card.right;
+          return [bottom, (lap && card.top > innerHeight / 2 ? card.top : innerHeight) - 16];
+        }"""
+    )
+    assert floor - 2 <= hole_bottom <= floor + 1, (hole_bottom, floor)

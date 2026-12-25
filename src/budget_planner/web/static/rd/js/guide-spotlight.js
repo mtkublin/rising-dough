@@ -1,12 +1,9 @@
 /*
- * Guide spotlight (T-UG14, ADR-0192, docs/design/guide): on a tour step the page fades to --ground at --guide-dim and the slots the
- * card's numbered lines name ([data-guide-pin="n"]) stay lit. Loaded through lazy.js while a card with numbered lines shows.
- * - One fixed, aria-hidden svg (pointer-events none, never takes focus): a mask cuts one rounded hole per slot (12 px pad, 18 px
- *   radius, whole pixels), redrawn on resize, scroll and after a swap. Geometry is svg attributes; no inline style anywhere (CSP).
- * - Hover or focus on card line n rings slot n (and its pin) and veils the others; hover on slot n lights line n.
- * - A click outside the slots and the card clears the fade for the step (data-state="off"; the pins stay); the next step restores it.
- * - Focus or a tap on a line scrolls its slot into the area the card leaves clear (scroll-margin in guide.css); hover never scrolls.
- * - The 160 ms fade (opacity only) is CSS and absent under prefers-reduced-motion. One listener per event, delegated on document.
+ * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims, the slots the card's numbered
+ * lines name stay lit through one aria-hidden svg mask (no inline style: CSP). Hover or focus on a line rings its slot; a click
+ * elsewhere clears the dim. The card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control and the
+ * page scrolls the least that puts the active hole --guide-clear from the card; it re-places at scroll end only. Phone: a peek;
+ * short screens: a rail. Overlay tours scroll the slot into view (scroll-margin in guide.css). Reduced motion: no smooth scroll.
  */
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 12;
@@ -19,6 +16,12 @@ let hovered = null;
 let step = null;
 let off = false;
 let frame = 0;
+let active = null;
+let settleNext = false;
+let scrolling = false;
+let points = [];
+const CORNERS = ['br', 'bl', 'tr', 'tl'];
+const clear = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--guide-clear')) || 0;
 
 const make = (tag, attrs) => {
   const node = document.createElementNS(NS, tag);
@@ -27,12 +30,10 @@ const make = (tag, attrs) => {
 };
 const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
-// an overlay tour lights the slots of the open dialog; a page tour the page's own, never a dialog's (#599)
 const overlay = () => document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]') !== null;
 const inScope = (el) => (overlay() ? el.closest('dialog[open]') !== null : el.closest('dialog') === null);
 const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)].filter(inScope);
 
-// the box of the slot's element(s), padded and rounded to whole pixels
 function box(n) {
   const rects = slotsOf(n)
     .map((el) => el.getBoundingClientRect())
@@ -58,6 +59,63 @@ function mark() {
   for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
     el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
   }
+}
+
+const asideOf = () => document.querySelector('[data-guide-card] .rd-guide-card:not([popover], .rd-guide-card--static)');
+const phone = () => matchMedia('(width < 48rem)').matches;
+const short = () => matchMedia('(height < 31.25rem)').matches;
+const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
+const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+
+// the least page scroll that puts the active hole in the band the card leaves free (above a bottom card, below a top one,
+// anywhere beside it), --guide-clear from the card, the viewport edge and the phone tab bar
+function settle(aside, hole) {
+  const card = aside.getBoundingClientRect();
+  const gap = clear();
+  const beside = short() || hole.right <= card.left || card.right <= hole.left;
+  const above = !beside && !(aside.dataset.guideAt ?? '').startsWith('t');
+  const lo = gap + (beside || above ? 0 : card.bottom);
+  const bar = document.querySelector('.rd-tabbar');
+  const hi = Math.min(above ? card.top : innerHeight, bar?.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight) - gap;
+  let dy = 0;
+  if (hole.top < lo) dy = hole.top - lo;
+  else if (hole.bottom > hi) dy = Math.min(hole.bottom - hi, hole.top - lo);
+  dy = (dy < 0 ? Math.ceil : Math.floor)(dy);
+  if (dy) scrollBy({ top: dy, behavior: behavior() });
+}
+
+function place(rects) {
+  const aside = asideOf();
+  if (!aside || !rects.length) return;
+  const nums = rects.map((s) => s.n);
+  const act = activeN(nums);
+  for (const li of lines()) li.setAttribute('aria-current', String(number(li) === act));
+  points = nums;
+  const at = nums.indexOf(act);
+  const count = aside.querySelector('[data-guide-point-count]');
+  if (count && count.textContent !== `${at + 1} of ${nums.length}`) count.textContent = `${at + 1} of ${nums.length}`;
+  for (const btn of aside.querySelectorAll('[data-guide-point-by]')) {
+    btn.disabled = btn.dataset.guidePointBy < 0 ? at <= 0 : at >= nums.length - 1;
+  }
+  const rail = short();
+  if (phone() && !rail) aside.dataset.guidePeek ||= 'closed';
+  delete aside.dataset.guideAt;
+  const hole = rectOf(rects.find((s) => s.n === act).rect);
+  const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
+  const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
+  if (!phone() && !rail) {
+    const clearOf = (list) => CORNERS.find((c) => {
+      aside.dataset.guideAt = c;
+      const r = aside.getBoundingClientRect();
+      return !list.some((h) => hits(r, h));
+    });
+    const all = rects.map((s) => rectOf(s.rect));
+    aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
+  }
+  if (settleNext) settle(aside, hole);
+  settleNext = false;
 }
 
 function remove() {
@@ -95,6 +153,7 @@ function draw() {
   }
   svg.replaceChildren(...parts);
   mark();
+  if (!scrolling) place(rects); // the card re-places at scroll end only (D1)
 }
 
 const redraw = () => {
@@ -108,6 +167,8 @@ function sync() {
     step = next;
     off = false;
     hovered = null;
+    active = null;
+    settleNext = true;
   }
   redraw();
 }
@@ -131,15 +192,13 @@ document.addEventListener('mouseover', (event) => {
 document.addEventListener('mouseout', (event) => {
   if ((lineOf(event) || slotOf(event)) && !(event.relatedTarget?.closest?.(`${LINES}, ${SLOTS}`))) light(null);
 });
-// a line focused or tapped brings its slot into the area the card leaves clear (scroll-margin in guide.css);
-// hover never scrolls
-// WebKit runs its own focus scroll after the focusin handlers, which undid a reveal made inside the event (#357):
-// the scroll waits one frame, so ours is the last
+// a focused or tapped line makes its point active and re-places; an overlay tour's card is in the top layer, so its slot
+// scrolls into the area the card leaves clear (scroll-margin), a frame late so WebKit's own focus scroll comes first (#357)
 function reveal(n) {
-  requestAnimationFrame(() => {
-    const slot = slotsOf(n).find((el) => el.getBoundingClientRect().width > 0);
-    slot?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
+  active = n;
+  settleNext = true;
+  redraw();
+  if (overlay()) requestAnimationFrame(() => slotsOf(n).find((el) => el.getBoundingClientRect().width)?.scrollIntoView({ block: 'nearest', behavior: behavior() }));
 }
 document.addEventListener('focusin', (event) => {
   const li = lineOf(event);
@@ -162,10 +221,44 @@ document.addEventListener('click', (event) => {
   svg.dataset.state = 'off';
 });
 
-window.addEventListener('resize', redraw);
-window.addEventListener('scroll', redraw, { capture: true, passive: true });
-// every card swap lands in #guide-root or, for an overlay tour, in its dialog (the card moved there; its swap replaces the
-// card itself, so htmx's own event may fire on a node already gone): watch the whole body and ignore our own svg
+document.addEventListener('click', (event) => {
+  const by = event.target.closest?.('[data-guide-point-by]');
+  if (by && points.length) {
+    const at = points.indexOf(activeN(points));
+    const next = points[Math.min(points.length - 1, Math.max(0, at + Number(by.dataset.guidePointBy)))];
+    reveal(next);
+    return;
+  }
+  const btn = event.target.closest?.('[data-guide-peek-toggle]');
+  if (!btn) return;
+  const aside = btn.closest('.rd-guide-card');
+  const open = aside.dataset.guidePeek !== 'open';
+  aside.dataset.guidePeek = open ? 'open' : 'closed';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? 'Show one point' : 'Show all points');
+  settleNext = true;
+  redraw();
+});
+window.addEventListener('resize', () => {
+  settleNext = true;
+  redraw();
+});
+// the corner holds while the page scrolls; scrollend (or 150 ms of quiet where it is missing) re-places it
+let scrollTimer = 0;
+function scrollEnd() {
+  clearTimeout(scrollTimer);
+  if (!scrolling) return;
+  scrolling = false;
+  redraw();
+}
+window.addEventListener('scroll', () => {
+  scrolling = true;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(scrollEnd, 150);
+  redraw();
+}, { capture: true, passive: true });
+window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
+// card swaps land in #guide-root or an overlay's dialog: watch the body, ignore our own svg
 const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
 new MutationObserver((records) => {
   if (records.some((m) => !own(m))) sync();

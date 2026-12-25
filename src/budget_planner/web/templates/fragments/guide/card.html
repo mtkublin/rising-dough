@@ -15,6 +15,14 @@
          aria-live="polite">
     <div class="rd-guide-card__top">
       <span class="rd-guide-card__step">{{ card.top_line }}</span>
+      {% if card.pins %}
+        {# the phone peek's expand (#776, spec guide-rework D2); shown under 768 px only #}
+        <button class="rd-btn rd-btn--icon rd-guide-card__expand"
+                type="button"
+                data-guide-peek-toggle
+                aria-expanded="false"
+                aria-label="Show all points">⌃</button>
+      {% endif %}
       {% if card.pausable %}
         <form method="post"
               action="/guide/pause"
@@ -97,6 +105,22 @@
       </p>
     {% endif %}
     <div class="rd-guide-card__actions">
+      {% if card.pins and not card.is_overlay %}
+        {# the point stepper (#776, spec guide-rework D1/D2): moves the active point; guide-spotlight.js fills the count #}
+        <span class="rd-guide-stepper">
+          <button class="rd-btn rd-btn--icon rd-btn--icon-outline"
+                  type="button"
+                  data-guide-point-by="-1"
+                  aria-label="Previous point">‹</button>
+          <span class="rd-guide-stepper__count"
+                data-guide-point-count
+                data-testid="guide-point-count"></span>
+          <button class="rd-btn rd-btn--icon rd-btn--icon-outline"
+                  type="button"
+                  data-guide-point-by="1"
+                  aria-label="Next point">›</button>
+        </span>
+      {% endif %}
       {% for action in card.actions if action.kind == "link" %}
         <a class="rd-btn rd-btn--sm" href="{{ action.target }}">{{ action.label }}</a>
       {% endfor %}
