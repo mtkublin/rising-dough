@@ -142,12 +142,15 @@ def _budget_total(defaults: Sequence[BudgetDefault]) -> int:
 
 def _goal_facts(
     conn: sqlite3.Connection, user_id: int, accounts: Sequence[Account]
-) -> tuple[int, str, int, str, int]:
-    """Goal count, the first live goal's name, money set aside, the account holding most and
-    the pairs set aside."""
+) -> tuple[int, str, int, str, int, int, str]:
+    """Goal count, the first live goal's name, money set aside, the account holding most, the
+    pairs set aside and the first live goal's target with its currency."""
     goals = goals_repo.list_goals(conn, user_id, include_archived=True)
-    name = next((g.name for g in goals if g.archived_at is None), "")
-    return (len(goals), name, *_set_aside(conn, user_id, {a.id: a.name for a in accounts}))
+    first = next((g for g in goals if g.archived_at is None), None)
+    name = first.name if first else ""
+    aside = _set_aside(conn, user_id, {a.id: a.name for a in accounts})
+    target = (first.target_amount, first.currency) if first else (0, "")
+    return (len(goals), name, *aside, *target)
 
 
 def _anchor_choice(conn: sqlite3.Connection, user_id: int) -> AnchorChoice | None:
@@ -219,26 +222,28 @@ def _v2_facts(
     )
 
 
+def _entry_count(conn: sqlite3.Connection, user_id: int, categories: Sequence[Category]) -> int:
+    """The user's own entries; reconciliation rows are the app's, not the user's."""
+    ids = tuple(
+        c.id for c in categories if not (c.is_system and c.name == RECONCILIATION_CATEGORY_NAME)
+    )
+    if not ids:
+        return 0
+    return transactions_svc.count_filtered(conn, user_id, TransactionFilter(category_ids=ids))
+
+
 def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
     """The caller's `GuideFacts`; another user's rows never count."""
     categories = categories_svc.list_all(conn, user_id, include_deleted=True)
     live = {c.id: c for c in categories if c.deleted_at is None}
     rules = recurring_rules_svc.list_rules(conn, user_id, active_only=True)
-    # reconciliation rows are the app's, not the user's entries
-    entry_category_ids = tuple(
-        c.id for c in categories if not (c.is_system and c.name == RECONCILIATION_CATEGORY_NAME)
-    )
-    actual = (
-        transactions_svc.count_filtered(
-            conn, user_id, TransactionFilter(category_ids=entry_category_ids)
-        )
-        if entry_category_ids
-        else 0
-    )
+    actual = _entry_count(conn, user_id, categories)
     salary = _salary_rule(rules, live)
     defaults = budget_overrides_svc.list_defaults(conn, user_id)
     accounts = accounts_svc.list_all(conn, user_id)
-    goals, goal_name, allocated, allocated_account, pairs = _goal_facts(conn, user_id, accounts)
+    goals, goal_name, allocated, allocated_account, pairs, target, target_ccy = _goal_facts(
+        conn, user_id, accounts
+    )
     v2 = _v2_facts(
         conn,
         user_id,
@@ -265,6 +270,8 @@ def build(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
         budget_category_id=_budget_target(live, {d.category_id for d in defaults}),
         budget_total_minor=_budget_total(defaults),
         goal_name=goal_name,
+        goal_target_minor=target,
+        goal_currency=target_ccy,
         allocated_minor=allocated,
         allocated_account=allocated_account,
     )

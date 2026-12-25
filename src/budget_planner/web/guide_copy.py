@@ -23,6 +23,7 @@ class PinCopy:
     text: str
     starter_only: bool = False
     needs: str = ""  # the `guide_view.PIN_NEEDS` fact the point shows on; empty: always shown
+    slot: int = 0  # the page's `data-guide-pin` the line lights; 0: the same as `number`
 
 
 @dataclass(frozen=True)
@@ -269,20 +270,20 @@ _RULES_PINS: Final = (
         "Your pay's next date. It stays in Upcoming until you promote it.",
         needs="pay_rule",
     ),
-    PinCopy(
+    PinCopy(  # slot 3: the row's formula and overrides toggle (rules-row.html)
         3,
+        "formula",
+        "\u0192 formula.",
+        "A rule can take a percentage of other rules' amounts, like tax on your pay.",
+        needs="two_rules",
+    ),
+    PinCopy(  # slot 4: the row's \u22ee menu
+        4,
         "menu",
         "The \u22ee menu.",
         "Edit or delete your bill. To skip one month or change one month's amount, pick view in "
         "upcoming.",
         needs="bill_rule",
-    ),
-    PinCopy(
-        4,
-        "formula",
-        "\u0192 formula.",
-        "A rule can take a percentage of other rules' amounts, like tax on your pay.",
-        needs="two_rules",
     ),
 )
 
@@ -293,13 +294,19 @@ _TRANSFER_DONE_PINS: Final = (
         "Your transfer.",
         "It never counts as income or spending.",
         needs="transfer",
+        slot=4,  # the newest transfer row's amount (transaction-row.html)
     ),
 )
 
 _GOAL_DONE_PINS: Final = (
-    PinCopy(1, "goal", "{goal}.", "How far you are. Open it for history and pace.", needs="goal"),
+    PinCopy(1, "goal", "{goal}.", "{how_far} Open it for history and pace.", needs="goal", slot=2),
     PinCopy(
-        2, "set-aside", "Set aside.", "{amount} so far. Release frees it again.", needs="set_aside"
+        2,
+        "set-aside",
+        "Set aside.",
+        "{amount} so far. Release frees it again.",
+        needs="set_aside",
+        slot=6,
     ),
 )
 

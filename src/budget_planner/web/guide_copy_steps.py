@@ -75,6 +75,9 @@ ANCHOR_DONE_CALENDAR_PLAIN: Final = (
     "Settings \u203a Categories, under income anchor."
 )
 TASK_ONE_MONTH: Final = "change one month"
+OPTIONAL_TOP: Final = " \u00b7 optional"  # steps 5 and 14 (wording v5 top line)
+GOAL_HOW_FAR: Final = "How far you are toward {target}."
+GOAL_HOW_FAR_PLAIN: Final = "How far you are."
 ANCHOR_MISSING: Final = (
     "This step needs an income with a date. Add your pay now and the guide brings you back here."
 )
@@ -118,9 +121,9 @@ FINISH_LEDGER_RULE: Final = "a repeating one"
 
 # Shared card states and the help menu rows (#342)
 RESUMED_NOTE: Final = "Picked up where you left off."
-UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
-ALREADY_DONE_ONE: Final = "You already have one: {existing}. Add another, or move on."
-ALREADY_DONE: Final = "This is already in place from your data. Move on, or add more."
+UNAVAILABLE_BODY: Final = "This step can't be done here. Skip it and go on."
+ALREADY_DONE_ONE: Final = "You already have {existing}. Add another, or go on."
+ALREADY_DONE: Final = "Your data already covers this step. Go on, or add more."
 CHAPTER_DONE_TITLE: Final = "{chapter}: done."
 CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
 CHAPTER_LINE: Final = "chapter {number} of {total}"

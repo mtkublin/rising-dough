@@ -198,6 +198,7 @@ class TxnRowView:
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
     tour_first: bool = False  # the first row of the page: slots 2 and 3 of the ledger tour
+    tour_transfer: bool = False  # the newest transfer: slot 4, the guide's step 5 point (#778)
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,6 +257,16 @@ def _txn_row_view(row: TxnRow) -> TxnRowView:
     )
 
 
+def _flag_transfer(days: list[tuple[date, list[TxnRowView]]], rows: Sequence[TxnRow]) -> None:
+    """The newest transfer on the page (rows are newest first) carries the guide's slot 4."""
+    transit = {r.id for r in rows if r.category and r.category.direction is Direction.TRANSIT}
+    for _day, views in days:
+        for i, view in enumerate(views):
+            if view.id in transit:
+                views[i] = replace(view, tour_transfer=True)
+                return
+
+
 def actual_days(
     rows: Sequence[TxnRow], day_nets: Mapping[str, int | None], base_currency: str
 ) -> tuple[TxnDayView, ...]:
@@ -267,6 +278,7 @@ def actual_days(
         days[-1][1].append(_txn_row_view(row))
     if days:  # the first row of the page carries the ledger tour's row and menu slots
         days[0][1][0] = replace(days[0][1][0], tour_first=True)
+    _flag_transfer(days, rows)
     out: list[TxnDayView] = []
     for day, views in days:
         net = day_nets.get(day.isoformat())

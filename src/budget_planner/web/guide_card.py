@@ -49,10 +49,11 @@ class CardTask:
 
 @dataclass(frozen=True)
 class CardPin:
-    number: int
+    number: int  # the line's label, 1..k: presentation only, renumbered when a point drops
     target: str
     lead: str
     text: str
+    slot: int = 0  # the page's `data-guide-pin` the line lights, never renumbered
 
 
 @dataclass(frozen=True)

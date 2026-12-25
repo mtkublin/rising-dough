@@ -28,7 +28,7 @@ from budget_planner.domain import periods
 GUIDE_VERSION: Final = 2
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "a02ec6a478e05431"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "0e22cebc0854e34a"  # pragma: allowlist secret
 # (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
 # changed here. The re-offer (UG7) runs only the steps changed after the user's version.
 # Version 2: the new steps (transfer, anchor, rules, one_month) and the steps whose rule, page
@@ -183,6 +183,8 @@ class GuideFacts:
     budget_category_id: int = 0  # first own expense category without a budget; 0 without one
     budget_total_minor: int = 0  # sum of the saved default budgets
     goal_name: str = ""  # first live goal; empty without one
+    goal_target_minor: int = 0  # that goal's target, minor units of `goal_currency`; 0 without
+    goal_currency: str = ""
     allocated_minor: int = 0  # money set aside for goals, net of releases
     allocated_account: str = ""  # the account holding the most of it; empty without any
     # v2 facts (#771): additive, the 3.9.0 rules above keep working until the catalogue switch

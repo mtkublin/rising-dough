@@ -100,6 +100,12 @@ PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProx
 )
 
 
+def _pin_shown(p: copy.PinCopy, starter: GuideStarter, facts: guide.GuideFacts | None) -> bool:
+    if p.starter_only and not starter.show:
+        return False
+    return facts is None or not p.needs or PIN_NEEDS[p.needs](facts)
+
+
 def _pins(
     pins: tuple[copy.PinCopy, ...],
     starter: GuideStarter,
@@ -108,16 +114,17 @@ def _pins(
 ) -> tuple[CardPin, ...]:
     """Starter-only pins drop out while the starter is hidden, and with `facts` a pin whose
     `needs` fact is false; the rest are renumbered. `fill` fills the `{slot}`s of lead and text."""
-    kept = [
-        p
-        for p in pins
-        if (starter.show or not p.starter_only)
-        and (facts is None or not p.needs or PIN_NEEDS[p.needs](facts))
-    ]
+    kept = [p for p in pins if _pin_shown(p, starter, facts)]
     slots = {"{name}": starter.name, **{f"{{{k}}}": v for k, v in (fill or {}).items()}}
     first = kept[0].number if kept else 0
     return tuple(
-        CardPin(first + i, p.target, _fill(p.lead, slots), _fill(p.text, slots))
+        CardPin(
+            first + i,
+            p.target,
+            _fill(p.lead, slots),
+            _fill(p.text, slots),
+            p.slot or p.number,
+        )
         for i, p in enumerate(kept)
     )
 
@@ -132,15 +139,13 @@ def _goal_tasks(facts: guide.GuideFacts | None, currency: str) -> tuple[CardTask
     """The goal step's two optional tasks; ticked from the goal and the money set aside."""
     if facts is None:
         return (
-            CardTask(steps_copy.TASK_GOAL_CREATE, steps_copy.TASK_OPTIONAL, False),
+            CardTask(steps_copy.TASK_GOAL_CREATE, "", False),  # v5: only task 2 is optional
             CardTask(steps_copy.TASK_GOAL_ALLOCATE, steps_copy.TASK_OPTIONAL, False),
         )
     made = facts.goals >= 1
     aside = facts.goal_allocations > 0
     return (
-        CardTask(
-            steps_copy.TASK_GOAL_CREATE, facts.goal_name if made else steps_copy.TASK_OPTIONAL, made
-        ),
+        CardTask(steps_copy.TASK_GOAL_CREATE, facts.goal_name if made else "", made),
         CardTask(
             steps_copy.TASK_GOAL_ALLOCATE,
             money.format_figure(facts.allocated_minor, currency)
@@ -233,6 +238,14 @@ def _nav(state: guide.GuideState, key: str) -> tuple[CardAction, ...]:
     first = guide.scope_steps(state.scope)[0].key == key
     back = () if first else (_post("back", copy.LABEL_BACK),)
     return (*back, _post("skip", copy.LABEL_SKIP))
+
+
+_OPTIONAL_STEPS: Final = frozenset({"transfer", "goal"})  # v5: their top line adds "optional"
+
+
+def _top_line(state: guide.GuideState, key: str) -> str:
+    top = guide.top_line(state)
+    return f"{top}{steps_copy.OPTIONAL_TOP}" if key in _OPTIONAL_STEPS else top
 
 
 def _chapter_done(step: guide.Step) -> GuideCard:
@@ -412,7 +425,15 @@ def _prerequisite(state: guide.GuideState, key: str, top: str, body: str, add: s
 def _goal_done(facts: guide.GuideFacts, currency: str) -> tuple[str, dict[str, str]]:
     """The goal step's done body and its pin slots; money set aside only once a pair holds it."""
     amount = money.format_figure(facts.allocated_minor, currency)
-    fill = {"goal": facts.goal_name, "amount": amount}
+    how_far = (
+        steps_copy.GOAL_HOW_FAR.format(
+            target=money.format_figure(facts.goal_target_minor, facts.goal_currency)
+            + f" {facts.goal_currency}"
+        )
+        if facts.goal_target_minor > 0
+        else steps_copy.GOAL_HOW_FAR_PLAIN
+    )
+    fill = {"goal": facts.goal_name, "amount": amount, "how_far": how_far}
     if facts.goal_allocations > 0:
         body = steps_copy.GOAL_DONE_ALLOCATED.format(
             amount=amount, account=facts.allocated_account, goal=facts.goal_name
@@ -470,7 +491,7 @@ def _interrupt(
     """Unavailable, already-done (from data) and off-path cards; `None` for the plain step."""
     key = step.key
     title = copy.STEP_COPY[key].title
-    top = guide.top_line(state)
+    top = _top_line(state, key)
     nav = _nav(state, key)
     if guide.step_status(state, key) == "unavailable":
         return GuideCard(
@@ -579,7 +600,7 @@ def card_view(
     step = _find_step(key)
     if state.chapter_end:
         return _chapter_done(step)
-    top = guide.top_line(state)
+    top = _top_line(state, key)
     if guide.step_status(state, key) == "done":
         return _done_card(state, facts, key, top, starter, anchor=anchor, currency=currency)
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing, anchor=anchor)

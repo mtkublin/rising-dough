@@ -83,7 +83,7 @@ def test_already_done_account_names_the_existing_one() -> None:
     card = card_view(state, facts, "/accounts", LEVI, existing="mBank Checking")
     assert card is not None
     assert card.variant == "already_done"
-    assert card.body == "You already have one: mBank Checking. Add another, or move on."
+    assert card.body == "You already have mBank Checking. Add another, or go on."
     assert "next" in _labels(card)
     assert next(a for a in card.actions if a.label == "next").primary
 
@@ -190,7 +190,7 @@ def test_goal_step_rings_new_goal_with_two_optional_tasks_and_may_be_skipped() -
     card = _card("goal", "/plan?tab=goals")
     assert (card.variant, card.ring) == ("do", "new-goal")
     assert [(t.label, t.hint, t.done) for t in card.tasks] == [
-        ("create a goal", "optional", False),
+        ("create a goal", "", False),
         ("set money aside", "optional", False),
     ]
     assert _labels(card) == ["back", "skip"]
@@ -222,7 +222,7 @@ def test_tasks_list_only_with_two_or_more() -> None:
 def test_unavailable_step_offers_skip() -> None:
     card = _card("goal", "/plan?tab=goals", steps=(("goal", "unavailable"),))
     assert card.variant == "unavailable"
-    assert card.body == "You can't do this one here. Skip it and carry on."
+    assert card.body == "This step can't be done here. Skip it and go on."
     assert _labels(card) == ["back", "skip"]
     assert card.ring is None
 
@@ -530,9 +530,11 @@ def test_rules_pins_follow_their_facts() -> None:
     assert [(p.number, p.target, p.lead) for p in card.pins] == [
         (1, "per-month", "Per month."),
         (2, "next", "Next."),
-        (3, "menu", "The \u22ee menu."),
-        (4, "formula", "\u0192 formula."),
+        (3, "formula", "\u0192 formula."),
+        (4, "menu", "The \u22ee menu."),
     ]
+    # each line lights its own page slot (rules-hero 1, rules-row next 2, toggle 3, menu 4)
+    assert [(p.number, p.slot) for p in card.pins] == [(1, 1), (2, 2), (3, 3), (4, 4)]
     assert card.body == "Everything that repeats lives here, including your pay and your bill."
 
 
@@ -667,3 +669,51 @@ def test_every_pin_of_the_v2_cards_declares_a_known_needs_fact() -> None:
         text = guide_copy.STEP_COPY[key]
         for pin in (*text.pins, *text.done_pins):
             assert pin.needs in PIN_NEEDS, (key, pin.target)
+
+
+# --- #778 round 3: a line lights its page slot; the label number is presentation only ---
+
+
+def test_rules_with_only_a_bill_keeps_the_menu_on_its_slot() -> None:
+    card = _card("rules", "/plan/rules", facts=guide.GuideFacts(recurring_expense_rules=1))
+    assert [(p.number, p.lead, p.slot) for p in card.pins] == [
+        (1, "Per month.", 1),
+        (2, "The \u22ee menu.", 4),  # the pay point dropped: the label renumbers, the slot stays
+    ]
+
+
+def test_transfer_point_lights_the_transfer_row_slot() -> None:
+    made = dataclasses.replace(TWO_PLN, transit_entries=1, actual_entries=1)
+    card = _card("transfer", "/ledger", facts=made, steps=_done("transfer"))
+    assert [(p.number, p.slot) for p in card.pins] == [(1, 4)]  # not the actual tab (slot 1)
+
+
+def test_goal_points_light_the_goal_name_and_the_amount() -> None:
+    aside = guide.GuideFacts(
+        goals=1,
+        goal_name="Trip",
+        goal_target_minor=200_000,
+        goal_currency="PLN",
+        allocated_minor=50_000,
+        goal_allocations=1,
+        allocated_account="Everyday",
+    )
+    card = card_view(
+        _state("goal", steps=_done("goal")), aside, "/plan?tab=goals", LEVI, currency="PLN"
+    )
+    assert card is not None
+    assert [(p.number, p.lead, p.text, p.slot) for p in card.pins] == [
+        (1, "Trip.", "How far you are toward 2,000.00 PLN. Open it for history and pace.", 2),
+        (2, "Set aside.", "500.00 so far. Release frees it again.", 6),
+    ]
+
+
+def test_optional_steps_say_so_on_the_top_line() -> None:
+    assert _card("transfer", "/ledger", facts=TWO_PLN).top_line == (
+        "5 of 15 \u00b7 log what happened \u00b7 optional"
+    )
+    assert _card("goal", "/plan?tab=goals").top_line == (
+        "14 of 15 \u00b7 goals and your day \u00b7 optional"
+    )
+    assert _card("goal", "/plan?tab=goals").pill_label == "guide \u00b7 14 of 15"
+    assert _card("pay", "/ledger?view=upcoming").top_line == "6 of 15 \u00b7 what's coming"
