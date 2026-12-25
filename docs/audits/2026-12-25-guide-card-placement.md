@@ -84,36 +84,25 @@ user, so the card yields to the pill.
 
 ## UI review
 
-LAYERS design-system=on: base-ui=on handoff=none (no Design-Ref trailer; judged against the brief's handoff: spec
-guide-rework D1, D2, D13 and docs/design/guide-rework/pages/tours/accounts*.html)
-CHECK-UI: PASS (HINTs: new-component .rd-guide-stepper; new-property --guide-clear, --guide-peek-h, --guide-peek-max,
---guide-rail-w; all four sizes are the spec's Tokens section, so accepted)
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md (boards: pages/tours/accounts*.html)
+CHECK-UI: PASS (HINTs .rd-guide-stepper and the four --guide-* sizes: the spec's Tokens and Components, accepted)
 ROUTES: /accounts, /settings?tab=categories, /plan?tab=budget [budget, ripple], /ledger, /ledger?view=upcoming,
-/plan/rules, /today x 1440x900/1440x700/1024/768/375/667x375 x light/dark (96 captures, all five signals 0/false; card
-vs active hole 0 in every capture; peek 66 px, 8 px above the tab bar; open peek 406 of 812 px; keyboard order
-‹ › ⌃ pause, aria-expanded and the label toggle by Enter). Shots: `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur776/shots/`.
+/plan/rules, /today x 1440x900/1440x700/1024/768/375 (+open peek)/667x375 x light/dark, round 3 at 1dfeb063.
+112 captures: all five signals 0/false; the active hole is never under the card; the stepper, actions and pause sit
+inside the card and the viewport everywhere (open peek 342 to 406 of 812 px, actions pinned); the rail and the peek
+are clear of the tab bar (overlap 0, was 19200 px2); ‹ is disabled on the first point, both at `1 of 1`; no
+aria-live inside the card. Smooth scroll on every tour at 1024 and 1440: the corner holds for the whole scroll and
+changes once at scroll end. /accounts @ 768x1024 lines 1 to 6 in order, light and dark: card over the active hole 0
+every time (the round 2 overlap does not reproduce). Shots: scratchpad ur776/shots (round 2 in shots-r2).
 FINDINGS:
-  - RETURN handoff /accounts and every tour @ 667x375 light+dark: the rail runs over the tab bar (19200 px2 overlap),
-    hiding plan and accounts; the board stops it above the bar below 48rem (guide-rework.css:144)
-    (667x375_light_accounts_tour.png, guide.css:724)
-  - RETURN handoff /accounts, /today @ 667x375 light+dark: the whole rail scrolls, so next/finish sit below its edge;
-    the board scrolls only the points and keeps the actions in view; not a listed deviation
-    (667x375_light_today.png, guide.css:730)
-  - RETURN handoff all tours @ 1440/1024/768/667x375: the ‹ n of N › stepper the boards draw on the desktop card and
-    the rail is hidden outside the phone peek; not a listed deviation (1024x768_light_accounts_tour.png vs board
-    accounts 1024, guide.css:52)
-  - RETURN handoff D1 /ledger @ 1024 light: placement re-runs on every scroll frame, not at scroll end, so the card
-    jumps corners mid-scroll (tr, bl, br, bl, tr in one down-and-up wheel scroll; 2 to 4 jumps on 9 of 32 tour x
-    width runs) (interact.jsonl scroll rows beside the shots, guide-spotlight.js:268)
+  - Round 2 RETURNs closed: rail above the tab bar, only the body scrolls, stepper on every card, re-place at scroll
+    end (b0ab6a51). New deviation (stepper counts drawn points; D12 is #779) keeps D1's intent: accepted.
 SUGGESTIONS:
-  - Collapsed peek at 375 shows one or two words of the point ("The period…", "Expense…") and a cut step line; pause
-    (kept, AC2) costs the width. Consider a shorter pause control or the board's lead word only.
-  - Stepper buttons are borderless rd-btn--icon; the board draws outlined circles (rd-btn--icon-outline exists).
-  - ‹ and › do nothing at the first and last point; mark them disabled.
-  - The count span is aria-live inside the aria-live card (card.html:28); AC11 wants the step line as the only live
-    region.
-  - Open peek actions are 3 px below the card edge on /accounts @ 375.
-  - One transient overlap seen on /accounts @ 768x1024 (point 5 under a bl card after stepping lines 1 to 4); not
-    reproduced alone.
-  - Add a Design-Ref trailer so check-ui finds the handoff layer.
-VERDICT: RETURN
+  - Collapsed peek at 375 still shows one or two words of the point ("Balance.…") next to ‹ › ⌃ pause.
+  - In the rail on /ledger?view=upcoming @ 667x375 the body opens on the intro and the active point is scrolled out
+    of view; scroll the active line into the body.
+  - With Playwright wheel ticks more than 150 ms apart the card re-places between ticks (/ledger @ 1024: tr, br, bl,
+    br); a real wheel or trackpad scroll holds.
+  - Non-active holes sit under the card where D1 allows it (/today @ 1024 point 5; /settings?tab=categories @ 1440x700
+    point 4).
+VERDICT: PASS
