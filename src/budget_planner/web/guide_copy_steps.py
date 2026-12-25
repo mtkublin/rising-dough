@@ -1,0 +1,132 @@
+"""Guide card copy of the v2 step cards (#778, wording v5): plain lines only.
+
+Split out of `guide_copy` (file size, G25): the pins and `STEP_COPY` stay there; the lines here
+are picked and filled by `guide_view`. No logic here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Final
+
+LABEL_NEXT_TO: Final = "next: {page}"  # the forward button when the next step is on another page
+# the one-word page names the forward buttons use (wording v5 {page_short}), by step route
+PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/accounts": "Accounts",
+        "/settings?tab=categories": "Categories",
+        "/ledger": "Ledger",
+        "/ledger?view=upcoming": "Upcoming",
+        "/plan/rules": "Rules",
+        "/plan?tab=budget": "Budget",
+        "/plan?tab=goals": "Goals",
+        "/today": "Today",
+    }
+)
+
+# Step 5, moving money (wording v5): unavailable below two accounts in one currency
+TRANSFER_UNAVAILABLE: Final = "Moving money needs two accounts in the same currency."
+TRANSFER_ONE_ACCOUNT: Final = "You have one account."
+TRANSFER_CURRENCIES: Final = "Your accounts use different currencies."
+LABEL_ADD_ACCOUNT: Final = "add another account"
+ADD_ACCOUNT_URL: Final = "/accounts"
+
+# Step 7, when your period starts (wording v5, spec guide-rework D9)
+ANCHOR_BODY: Final = (
+    "A period is how long a budget lasts. Payday is a date of {category} income. Start periods "
+    "on payday, and this one would run {start} \u2013 {end}."
+)
+ANCHOR_BODY_BEFORE: Final = (
+    "A period is how long a budget lasts. Payday is a date of {category} income. Start periods "
+    "on payday, and this one would run from the 1st until your first payday: "
+    "{start} \u2013 {end}."
+)
+ANCHOR_CALENDAR_LINE: Final = "Calendar months: {start} \u2013 {end}."
+ANCHOR_HOW_SUMMARY: Final = "how it works"
+ANCHOR_HOW: Final = (
+    "The income anchor is the income category whose paydays start your periods. A period starts "
+    "on your latest {category} payday on or before today, received or still scheduled, and ends "
+    "the day before the next one. Before your first payday, it starts on the 1st of the month. "
+    "With no later payday scheduled, it runs one month. A period takes the name of the month "
+    "that holds most of its days."
+)
+ANCHOR_SOME_INCOME: Final = "income"  # the how-it-works {category} until the preview arrives
+LABEL_ANCHOR: Final = "start on payday"
+LABEL_CALENDAR: Final = "keep calendar months"
+ANCHOR_DONE: Final = (
+    "Your periods now start on payday. This one is {month}: {start} \u2013 {end}, {left}."
+)
+ANCHOR_DONE_BEFORE: Final = (
+    "From now on, each period runs payday to payday. Until your first payday on {payday}, this "
+    "one runs {start} \u2013 {end}."
+)
+ANCHOR_DONE_BEFORE_UNDATED: Final = (
+    "From now on, each period runs payday to payday. Until your first payday, this one runs "
+    "{start} \u2013 {end}."
+)
+ANCHOR_DONE_CALENDAR: Final = (
+    "Your periods run by calendar month: {start} \u2013 {end}. To start them on payday later, "
+    "go to Settings \u203a Categories, under income anchor."
+)
+ANCHOR_ALREADY: Final = (
+    "Your periods already start on {category} paydays. This one runs {start} \u2013 {end}."
+)
+ANCHOR_MISSING: Final = (
+    "This step needs an income with a date. Add your pay now and the guide brings you back here."
+)
+LABEL_ADD_PAY: Final = "add your pay"
+ADD_PAY_URL: Final = "/add?when=repeats"
+# Step 10, rules: no rule yet
+RULES_MISSING: Final = "Nothing repeats yet. Add your pay or a bill first."
+LABEL_ADD_RULE: Final = "add a rule"
+
+# Step 12, just this month: once a period is changed (a single task is not a list)
+ONE_MONTH_DONE_OVERRIDE: Final = (
+    "Your change is in. Plan \u203a Year marks this month only with \u2022 and every month of "
+    "that name with \u21bb."
+)
+
+DAYS_LEFT_ONE: Final = "1 day left"
+DAYS_LEFT: Final = "{days} days left"
+
+GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once money is set aside
+TASK_GOAL_CREATE: Final = "create a goal"
+TASK_GOAL_ALLOCATE: Final = "set money aside"
+TASK_OPTIONAL: Final = "optional"
+GOAL_DONE_ALLOCATED: Final = (
+    "{amount} in {account} is set aside for {goal}. Accounts shows it as set aside; the rest "
+    "is free."
+)
+
+FINISH_LINE: Final = "guide \u00b7 done"
+FINISH_TITLE: Final = "You're set up."
+FINISH_BODY: Final = "From here on: log what you spend, and look here before you buy something big."
+FINISH_ACCOUNT: Final = "your first account"
+FINISH_PLAN: Final = "categories, salary, a budget"
+FINISH_LEDGER: Final = "a payment, a planned one, a repeating one"
+FINISH_GOAL: Final = "a goal"
+FINISH_PLAN_CATEGORIES: Final = "{count} categories"
+FINISH_PLAN_SALARY: Final = "salary"
+FINISH_PLAN_BUDGET: Final = "a {amount} budget"
+FINISH_LEDGER_ENTRY: Final = "a payment"
+FINISH_LEDGER_PLANNED: Final = "a planned one"
+FINISH_LEDGER_RULE: Final = "a repeating one"
+
+# Shared card states and the help menu rows (#342)
+RESUMED_NOTE: Final = "Picked up where you left off."
+UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
+ALREADY_DONE_ONE: Final = "You already have one: {existing}. Add another, or move on."
+ALREADY_DONE: Final = "This is already in place from your data. Move on, or add more."
+CHAPTER_DONE_TITLE: Final = "{chapter}: done."
+CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
+CHAPTER_LINE: Final = "chapter {number} of {total}"
+MENU_TOUR: Final = "tour this page"
+MENU_TAKE: Final = "take the guide"
+MENU_TAKE_N: Final = "take the guide · {n} of {total}"
+MENU_TAKE_AGAIN: Final = "take the guide again"
+
+# Pages other than the step's route where the step's card is on path.
+EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {"ripple": ("/plan?tab=forecast",)}
+)

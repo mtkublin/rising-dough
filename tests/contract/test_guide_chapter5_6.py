@@ -22,16 +22,18 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
 HX_GOALS = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=goals"}
 HX_TODAY = {"HX-Request": "true", "HX-Current-URL": "https://testserver/today"}
-GOAL_CANCELLED = "Closed without saving. Press + new goal when you're ready."
-SPENT_LINE = "1 Spent. █ is money that has left; it fills a category's bar as you log."
+GOAL_CANCELLED = "Closed without saving. Press new goal when you're ready."
+# the v2 step cards (#778, wording v5)
+SPENT_LINE = "1 Spent. Money spent this period in budgeted categories."
 COMMITTED_LINE = (
-    "2 Committed. Planned and repeating payments aren't spent yet, but they're promised: ▒."
+    "2 Committed. Bills and planned items due this period, or overdue, that you haven't "
+    "promoted. They lower what's left now."
 )
-LEFT_LINE = "3 Left. The ░ cells. Today divides this by the days left."
+LEFT_LINE = "3 Left. Budget minus spent and committed. Today splits it over the days left."
 FORECAST_LINES = [
-    "1 The projection assumes planned and repeating payments happen and every budget is "
-    "spent in full.",
-    "2 Each tooth is a month: spending pulls the line down, income lifts it.",
+    "1 The projection assumes your bills and planned items happen, and every budget is spent "
+    "in full.",
+    "2 Each tooth runs from one pay to the next: spending pulls the line down, income lifts it.",
 ]
 GOALS_LINE = "Goals. Your top three and how far each is."
 UPCOMING_LINE = "Upcoming. Planned and repeating payments for the next 30 days."
@@ -147,8 +149,8 @@ def test_opening_the_forecast_records_step_10_and_shows_the_forecast_tour(
     assert _pins(body) == {"1": ["p"], "2": ["figure"]}
     card = client.get("/guide/card", headers=HX_FORECAST).text
     assert _lines(card) == FORECAST_LINES
-    assert _labels(card) == ["back", "skip", "next"]
-    assert _text(card, ".rd-guide-card__title") == "What that changed"
+    assert _labels(card) == ["back", "skip", "next: Goals"]
+    assert _text(card, ".rd-guide-card__title") == "The ripple"
 
 
 @covers("GET /plan")
@@ -170,7 +172,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     _seed(client)
     _guide_on(db, "goal")
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["○ create a goal optional", "○ set some money aside optional"]
+    assert _lines(card) == ["○ create a goal optional", "○ set money aside optional"]
     assert 'data-guide-ring="new-goal"' in card
     assert 'data-guide-target="new-goal"' in client.get("/plan?tab=goals").text
     assert _text(card, "[data-guide-cancelled]") == GOAL_CANCELLED
@@ -185,11 +187,17 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     ).is_success
 
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["✓ create a goal Emergency fund", "✓ set some money aside 500.00"]
+    assert _lines(card) == [
+        "✓ create a goal Emergency fund",
+        "✓ set money aside 500.00",
+        "1 Emergency fund. How far you are. Open it for history and pace.",
+        "2 Set aside. 500.00 so far. Release frees it again.",
+    ]
     assert (
-        "500.00 of mBank Checking now belongs to the Emergency fund. Accounts shows it as "
-        "allocated, and the rest as free."
+        "500.00 in mBank Checking is set aside for Emergency fund. Accounts shows it as set "
+        "aside; the rest is free."
     ) in _text(card, ".rd-guide-card__body")
+    assert _labels(card)[-1] == "next: Today"
     assert _text(card, '[data-testid="guide-fed"]') == (
         "Something to rise for · Set aside · Levi's fed"
     )

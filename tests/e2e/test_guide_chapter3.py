@@ -1,9 +1,9 @@
 """E2E: guide steps 6 (pay) and 11 (budget) (#346, #775, ADR-0192, docs/design/guide).
 
 Step 6: the ring on `[ new entry ]`, the dialog line, a real pay rule ticking the step (the
-anchor is step 7, so no offer on its done card). Step 11: the ring on the first open category,
-the dialog line, the cancelled line and a real budget save ticking the step. The page fixture
-serves the prod CSP and fails on any violation.
+anchor is step 7, so no offer on its done card); step 7's start on payday stores the anchor.
+Step 11: the ring on the first open category, the dialog line, the cancelled line and a real
+budget save ticking the step. The page fixture serves the prod CSP and fails on any violation.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_pay_rule_ticks_step_6_then_the_anchor_offer_shows_the_window(
+def test_pay_rule_ticks_step_6_then_step_7_sets_the_anchor(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
@@ -75,18 +75,24 @@ def test_pay_rule_ticks_step_6_then_the_anchor_offer_shows_the_window(
     save_entry(page, "repeats")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    # interim (#775): the anchor offer rides on the pay done card until #778's step 7 card
-    expect(page.get_by_role("button", name="use Salary to start your periods")).to_be_visible()
+    # the anchor is step 7 (#778): the pay done card carries no offer, its next stays on Upcoming
+    expect(to_playwright(page, guide.card_action("start on payday"))).to_have_count(0)
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
     assert ("pay", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
     assert db_probe.scalar(db_path, anchor) == 0  # saving the pay sets no anchor
 
-    page.get_by_role("button", name="use Salary to start your periods").click()
-    expect(
-        page.get_by_text(re.compile(r"Your periods now start on the \d+(st|nd|rd|th)\."))
-    ).to_be_visible()
-    expect(page.get_by_role("button", name="not now")).to_have_count(0)
+    to_playwright(page, guide.card_action("next")).click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "anchor")
+    with page.expect_response(
+        lambda r: r.url.endswith("/guide/anchor") and r.request.method == "POST"
+    ) as posted:
+        to_playwright(page, guide.card_action("start on payday")).click()
+    assert posted.value.status == HTTPStatus.OK, (posted.value.status, posted.value.text()[:300])
+    expect(to_playwright(page, guide.card_action("start on payday"))).to_have_count(0)
+    salary = db_probe.scalar(db_path, "SELECT id FROM categories WHERE name = 'Salary'")
+    stored = "SELECT value FROM user_preferences WHERE key = 'income_anchor_category_id'"
+    assert db_probe.scalar(db_path, stored) == str(salary)
 
 
 def test_cancelling_the_new_entry_dialog_says_no_pay_was_saved(

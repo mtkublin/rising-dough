@@ -22,6 +22,7 @@ class PinCopy:
     lead: str
     text: str
     starter_only: bool = False
+    needs: str = ""  # the `guide_view.PIN_NEEDS` fact the point shows on; empty: always shown
 
 
 @dataclass(frozen=True)
@@ -43,8 +44,6 @@ LABEL_NEXT: Final = "next"
 LABEL_PAUSE: Final = "pause"
 LABEL_FINISH: Final = "finish"
 LABEL_KEEP_GOING: Final = "keep going"
-LABEL_ANCHOR: Final = "use Salary to start your periods"
-LABEL_NOT_NOW: Final = "not now"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 # a step's line after its dialog closed unsaved (wording v5, shared form)
@@ -57,17 +56,10 @@ DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
         "bill": "kind-repeats",
         "entry": "kind-happened",
         "planned": "kind-planned",
+        "transfer": "kind-happened",  # a transfer is a happened entry in the Transit category
     }
 )
-GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once money is set aside
 FED_LINE: Final = "{fed} · {name}'s fed"
-RESUMED_NOTE: Final = "Picked up where you left off."
-UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
-ALREADY_DONE_ONE: Final = "You already have one: {existing}. Add another, or move on."
-ALREADY_DONE: Final = "This is already in place from your data. Move on, or add more."
-CHAPTER_DONE_TITLE: Final = "{chapter}: done."
-CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
-CHAPTER_LINE: Final = "chapter {number} of {total}"
 
 TASK_KEY_THEME: Final = "theme"  # the task key `POST /guide/task` records
 TASK_THEME: Final = "pick a theme"
@@ -87,21 +79,14 @@ STEP1_BODY_HIDDEN: Final = (
     "{name} stays hidden; you can bring him back below."
 )
 
-ANCHOR_OFFER: Final = (
-    "Salary repeats, so it's in Upcoming now. Your periods still run by calendar month. "
-    "Start them on payday instead?"
+ANCHOR_CHANGE: Final = "Change it in Settings \u203a Categories, under income anchor."
+ANCHOR_PIN: Final = PinCopy(
+    1,
+    "period",
+    "This period.",
+    "Upcoming shows {month}, {start} \u2013 {end}. Step through periods with the arrows.",
+    needs="anchor_choice",
 )
-ANCHOR_SET: Final = "Salary repeats, so it's in Upcoming now. Your periods start on payday."
-ANCHOR_OFFER_DAY: Final = (
-    "Salary repeats on the {day}, so it's in Upcoming now. Your periods still run by calendar "
-    "month. Start them on payday instead?"
-)
-ANCHOR_THEN: Final = "Then the first is {window}."
-ANCHOR_SET_DAY: Final = "Your periods now start on the {day}."
-ANCHOR_FIRST: Final = "The first is {month}: {window}."
-PERIOD_WINDOW: Final = "{start} \u2192 {end}, {left}"
-DAYS_LEFT_ONE: Final = "1 day left"
-DAYS_LEFT: Final = "{days} days left"
 
 _ACCOUNTS_TOUR: Final = (
     PinCopy(1, "balance", "Balance.", "What the account holds today."),
@@ -160,29 +145,37 @@ _TODAY_PINS: Final = (
 )
 
 _RIPPLE_PINS: Final = (
-    PinCopy(
-        1, "spent", "Spent.", "\u2588 is money that has left; it fills a category's bar as you log."
-    ),
+    PinCopy(1, "spent", "Spent.", "Money spent this period in budgeted categories.", needs="page"),
     PinCopy(
         2,
         "committed",
         "Committed.",
-        "Planned and repeating payments aren't spent yet, but they're promised: \u2592.",
+        "Bills and planned items due this period, or overdue, that you haven't promoted. They "
+        "lower what's left now.",
+        needs="page",
     ),
-    PinCopy(3, "left", "Left.", "The \u2591 cells. Today divides this by the days left."),
+    PinCopy(
+        3,
+        "left",
+        "Left.",
+        "Budget minus spent and committed. Today splits it over the days left.",
+        needs="page",
+    ),
 )
 _FORECAST_PINS: Final = (
     PinCopy(
         1,
         "projection",
         "The projection",
-        "assumes planned and repeating payments happen and every budget is spent in full.",
+        "assumes your bills and planned items happen, and every budget is spent in full.",
+        needs="page",
     ),
     PinCopy(
         2,
         "tooth",
         "Each tooth",
-        "is a month: spending pulls the line down, income lifts it.",
+        "runs from one pay to the next: spending pulls the line down, income lifts it.",
+        needs="page",
     ),
 )
 
@@ -265,21 +258,49 @@ _RULES_PINS: Final = (
         1,
         "per-month",
         "Per month.",
-        "What your rules move in a month; quarterly and yearly ones are spread over it.",
+        "What your rules add up to in a month. Quarterly and yearly ones are spread across the "
+        "months.",
+        needs="rule",
     ),
     PinCopy(
         2,
         "next",
         "Next.",
-        "The next date the rule is due. It shows in Ledger \u203a upcoming until you promote it.",
+        "Your pay's next date. It stays in Upcoming until you promote it.",
+        needs="pay_rule",
     ),
     PinCopy(
         3,
-        "overrides",
-        "Open a rule",
-        "to see its overrides: a different amount for one month, like a bonus.",
+        "menu",
+        "The \u22ee menu.",
+        "Edit or delete your bill. To skip one month or change one month's amount, pick view in "
+        "upcoming.",
+        needs="bill_rule",
     ),
-    PinCopy(4, "menu", "The menu", "edits the rule from a date on, ends it, or deletes it."),
+    PinCopy(
+        4,
+        "formula",
+        "\u0192 formula.",
+        "A rule can take a percentage of other rules' amounts, like tax on your pay.",
+        needs="two_rules",
+    ),
+)
+
+_TRANSFER_DONE_PINS: Final = (
+    PinCopy(
+        1,
+        "transfer",
+        "Your transfer.",
+        "It never counts as income or spending.",
+        needs="transfer",
+    ),
+)
+
+_GOAL_DONE_PINS: Final = (
+    PinCopy(1, "goal", "{goal}.", "How far you are. Open it for history and pace.", needs="goal"),
+    PinCopy(
+        2, "set-aside", "Set aside.", "{amount} so far. Release frees it again.", needs="set_aside"
+    ),
 )
 
 STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
@@ -327,10 +348,11 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
         ),
         "one_month": StepCopy(
             "Just this month",
-            "Some periods differ. Open a budget line's \u22ee menu and pick edit budget, then a "
+            "Some periods differ. Open a budget line's \u22ee menu, pick edit budget, then a "
             "scope: every month (default) repeats each period, every month of that name covers "
             "it each year, this month only covers one period. The narrower one wins.",
-            "Your budget repeats every period. Change one period from the \u22ee menu.",
+            "Your budget repeats every period. Change a single period any time from the \u22ee "
+            "menu.",
         ),
         "entry": StepCopy(
             "Log a payment",
@@ -348,11 +370,16 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
         ),
         "transfer": StepCopy(
             "Moving money",
-            "Moving money to your own account, like savings? Press [ new entry ], keep happened, "
-            "pick the Transit category and the account it goes to. It isn't income or spending.",
+            "Move money between your own accounts, like into savings? Press new entry, keep "
+            "happened, and pick the Transit category and the account it goes to. A transfer "
+            "isn't income or spending.",
             "Your transfer is in. Both balances changed; your budget didn't.",
-            dialog="With Transit picked, choose the destination account, in the same currency.",
-            cancelled=CLOSED_UNSAVED.format(control="[ new entry ]"),
+            done_pins=_TRANSFER_DONE_PINS,
+            dialog=(
+                "With Transit picked, choose the destination account. Both accounts must use "
+                "the same currency."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
         ),
         "pay": StepCopy(
             "Your pay",
@@ -370,7 +397,8 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "When your period starts",
             "A period is how long a budget lasts. Payday is a date of your pay's income "
             "category. Start your periods on payday, or keep calendar months.",
-            "Your periods are set. Change it in Settings \u203a categories, income anchor.",
+            "Your periods are set. " + ANCHOR_CHANGE,
+            done_pins=(ANCHOR_PIN,),
         ),
         "bill": StepCopy(
             "A regular bill",
@@ -404,19 +432,22 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             pins=_RULES_PINS,
         ),
         "ripple": StepCopy(
-            "What that changed",
-            "Open forecast to see the same payments as a balance over time.",
-            "",
+            "The ripple",
+            "Here's what your entries did to this period. Then open the forecast tab to see "
+            "where your balance is heading.",
+            "That's the ripple. Next: a goal, if you're saving for one.",
             pins=_RIPPLE_PINS,
             done_pins=_FORECAST_PINS,
         ),
         "goal": StepCopy(
-            "Save for something",
-            "Optional. An envelope earmarks money in an account for one thing, so Today won't "
-            "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
-            "Your first goal is set. Put money aside for it from any account.",
+            "A goal",
+            "Saving for something? A goal holds a target and an optional date. Press new goal. "
+            "Not saving yet? Skip it.",
+            "{goal} is set. To set money aside, open its \u22ee menu and pick set aside. The "
+            "money stays in the account. Can I afford it? on Today warns before you spend it.",
             fed="Something to rise for",
-            cancelled=CLOSED_UNSAVED.format(control="+ new goal"),
+            done_pins=_GOAL_DONE_PINS,
+            cancelled=CLOSED_UNSAVED.format(control="new goal"),
         ),
         "today": StepCopy(
             "Today, and you're done",
@@ -427,40 +458,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
     }
 )
 
-TASK_GOAL_CREATE: Final = "create a goal"
-TASK_GOAL_ALLOCATE: Final = "set some money aside"
-TASK_OPTIONAL: Final = "optional"
-GOAL_DONE_ALLOCATED: Final = (
-    "{amount} of {account} now belongs to the {goal}. Accounts shows it as allocated, and "
-    "the rest as free."
-)
-
-FINISH_LINE: Final = "guide \u00b7 done"
-FINISH_TITLE: Final = "You're set up."
-FINISH_BODY: Final = "From here on: log what you spend, and look here before you buy something big."
-FINISH_THEME_STARTER: Final = "theme and {name}"
-FINISH_THEME: Final = "theme"
-FINISH_ACCOUNT: Final = "your first account"
-FINISH_PLAN: Final = "categories, salary, a budget"
-FINISH_LEDGER: Final = "a payment, a planned one, a repeating one"
-FINISH_GOAL: Final = "a goal"
-FINISH_PLAN_CATEGORIES: Final = "{count} categories"
-FINISH_PLAN_SALARY: Final = "salary"
-FINISH_PLAN_BUDGET: Final = "a {amount} budget"
-FINISH_LEDGER_ENTRY: Final = "a payment"
-FINISH_LEDGER_PLANNED: Final = "a planned one"
-FINISH_LEDGER_RULE: Final = "a repeating one"
-
-# Pages other than the step's route where the step's card is on path.
-EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
-    {"ripple": ("/plan?tab=forecast",)}
-)
-
-# Help menu and shortcuts sheet rows (#342, board help-guide-entry) and the page tours.
-MENU_TOUR: Final = "tour this page"
-MENU_TAKE: Final = "take the guide"
-MENU_TAKE_N: Final = "take the guide · {n} of {total}"
-MENU_TAKE_AGAIN: Final = "take the guide again"
+# The page tours (#342, board help-guide-entry); the menu rows are in guide_copy_steps.
 PAGE_TOUR_LINE: Final = "tour \N{MIDDLE DOT} {where}"  # the tour boards header
 PAGE_TOUR_ARROW: Final = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
 PAGE_TOUR_BODY: Final = "What's on this page."

@@ -8,7 +8,9 @@ import pytest
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
+from budget_planner.config import Settings
 from tests.contract.conftest import covers
+from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, audit_ops, seed_other_user
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
@@ -18,13 +20,13 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
-# interim (#775): the anchor offer stays on the pay done card until #778's step 7 card
-OFFER = (
-    "Salary repeats on the 7th, so it's in Upcoming now. Your periods still run by calendar "
-    "month. Start them on payday instead? Then the first is 7 nov \u2192 7 dec, 16 days left."
+PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
+# step 7 (#778): the card's own body until guide_page passes the anchor preview (#777)
+ANCHOR_BODY = (
+    "A period is how long a budget lasts. Payday is a date of your pay's income category. "
+    "Start your periods on payday, or keep calendar months."
 )
-# no payday has landed yet, so the real period opens on the calendar month start (domain/periods)
-SET = "Your periods now start on the 7th. The first is November: 1 nov \u2192 7 dec, 16 days left."
+ANCHOR_ALREADY = "This is already in place from your data. Move on, or add more."
 BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
 
@@ -83,39 +85,77 @@ def _salary_rule(db: sqlite3.Connection, **over: str) -> dict[str, str | int]:
     return {**form, **over}
 
 
-@covers("POST /recurring", "GET /guide/card", "POST /guide/anchor")
-def test_a_pay_rule_ticks_step_6_and_the_anchor_offer_then_names_the_real_window(
+@covers("POST /recurring", "GET /guide/card")
+def test_a_pay_rule_ticks_step_6_and_its_done_card_carries_no_anchor_offer(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
     _guide_on(db, "pay")
-    assert _steps(db, 1, "pay") == []
-
     assert client.post("/recurring", data=_salary_rule(db)).status_code == 200
     assert _steps(db, 1, "pay", "anchor") == [("pay", "done", True)]  # the anchor is step 7
 
     card = client.get("/guide/card", headers=HX).text
-    assert _text(card, "#guide-card .rd-guide-card__body p") == OFFER
+    assert _text(card, "#guide-card .rd-guide-card__body p") == PAY_DONE
     assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi's fed"
     soup = _soup(card)
-    assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__offer button")] == [
-        "use Salary to start your periods",
-        "not now",
-    ]
+    assert soup.select(".rd-guide-card__offer") == []
     assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__nav button")] == [
         "back",
         "skip",
         "next",
     ]
-    assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
+
+
+def _anchor_rows(db: sqlite3.Connection) -> list[tuple[int, str, str]]:
+    return [
+        (int(r[0]), r[1], r[2])
+        for r in db.execute(
+            "SELECT user_id, key, value FROM user_preferences ORDER BY user_id"
+        ).fetchall()
+    ]
+
+
+@covers("GET /guide/card", "POST /guide/anchor")
+def test_start_on_payday_on_step_7_stores_the_anchor_audited_for_this_user_only(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    _seed(client)
+    _guide_on(db, "pay")
+    client.post("/recurring", data=_salary_rule(db))
+    _guide_on(db, "anchor")
+    _guide_on(db, "anchor", user_id=OTHER_USER_ID)
+
+    card = client.get("/guide/card", headers=HX).text
+    assert _text(card, "#guide-card .rd-guide-card__body p") == ANCHOR_BODY
+    soup = _soup(card)
+    assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__offer button")] == [
+        "keep calendar months",
+        "start on payday",
+    ]
     hidden = soup.select_one(".rd-guide-card__offer input[name=category_id]")
     assert hidden is not None
-    assert hidden["value"] == str(_id(db, "Salary"))
+    salary = _id(db, "Salary")
+    assert hidden["value"] == str(salary)
 
     posted = client.post("/guide/anchor", data={"category_id": hidden["value"]}, headers=HX)
     assert posted.status_code == 200
-    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == SET
+    assert _anchor_rows(db) == [(1, "income_anchor_category_id", str(salary))]
+    assert audit_ops(_migrated, "user_preference")[-1][0] == "create"
+    owners = db.execute(
+        "SELECT DISTINCT user_id FROM audit_log WHERE entity_type = 'user_preference'"
+    ).fetchall()
+    assert [int(r[0]) for r in owners] == [1]
+    # the route sets the anchor and stays (moving on is #777's): step 7 reads done from the data
+    assert _steps(db, 1, "anchor") == []
+    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == ANCHOR_ALREADY
     assert _soup(posted.text).select(".rd-guide-card__offer") == []
+    # the second user's run and preferences are untouched
+    assert _steps(db, OTHER_USER_ID, "anchor") == []
+    other = db.execute(
+        "SELECT status, current_step FROM guide_state WHERE user_id = ?", (OTHER_USER_ID,)
+    ).fetchone()
+    assert tuple(other) == ("in_progress", "anchor")
 
 
 @covers("POST /guide/anchor-skip")
@@ -130,6 +170,10 @@ def test_keeping_calendar_months_records_the_anchor_step_and_moves_to_the_bill(
     state = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
     assert state[0] == "bill"
     assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
+    audited = db.execute(
+        "SELECT user_id, operation FROM audit_log WHERE entity_type = 'guide_step' ORDER BY id"
+    ).fetchall()
+    assert [(int(r[0]), r[1]) for r in audited][-1:] == [(1, "create")]  # the calendar choice
 
 
 @covers("POST /guide/anchor", "POST /guide/start")

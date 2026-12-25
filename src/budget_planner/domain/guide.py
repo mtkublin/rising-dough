@@ -28,7 +28,7 @@ from budget_planner.domain import periods
 GUIDE_VERSION: Final = 2
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "d289dc9bca5c4085"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "a02ec6a478e05431"  # pragma: allowlist secret
 # (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
 # changed here. The re-offer (UG7) runs only the steps changed after the user's version.
 # Version 2: the new steps (transfer, anchor, rules, one_month) and the steps whose rule, page
@@ -201,6 +201,7 @@ class GuideFacts:
     focus_pay_rule_id: int = 0  # first active income rule
     focus_bill_rule_id: int = 0  # first active expense rule
     focus_budget_category_id: int = 0  # category of the newest saved default budget
+    same_currency_accounts: int = 0  # most live accounts sharing one currency (transfer step)
 
 
 @dataclass(frozen=True)
@@ -211,6 +212,38 @@ class AnchorPeriod:
     start: date
     end: date
     days_left: int
+
+
+@dataclass(frozen=True)
+class AnchorPreview:
+    """What the anchor step shows (#778): the window each choice gives, from the period rule.
+
+    `payday` is the window the income anchor on `category` gives today, computed by
+    `periods.period_from_boundaries` over that category's paydays, so the preview equals the
+    period the app uses once the anchor is set. `calendar` is today's calendar month.
+    """
+
+    category: str
+    payday: periods.PeriodWindow
+    starts_on_payday: bool  # False: no payday on or before today, the window opens on the 1st
+    next_payday: date | None  # the payday ending the window; None when none is scheduled
+    calendar: periods.PeriodWindow
+    days_left: int  # in the payday window, counting today
+
+
+def anchor_preview(category: str, boundaries: Iterable[date], today: date) -> AnchorPreview:
+    """The anchor step's windows for `category`'s paydays (`boundaries`) on `today`."""
+    paydays = frozenset(boundaries)
+    window = periods.period_from_boundaries(paydays, today)
+    calendar = periods.period_from_boundaries((), today)
+    return AnchorPreview(
+        category,
+        window,
+        window.start in paydays,
+        window.end if window.end in paydays else None,
+        calendar,
+        periods.days_remaining(today, window.end),
+    )
 
 
 def _rule_facts(f: GuideFacts) -> tuple[tuple[str, bool], ...]:
