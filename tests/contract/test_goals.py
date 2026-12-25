@@ -494,9 +494,9 @@ def test_archive_then_bring_back(
     toast = _triggers(r)["toast"]
     assert toast == {
         "variant": "success",
-        "message": "Vacation is back. Nothing is allocated yet.",
+        "message": "Vacation is back. Nothing is set aside yet.",
         "action_url": f"/goals/{gid}/allocate",
-        "action_label": "allocate",
+        "action_label": "set aside",
     }
     row = _row(db, gid)
     assert (row["archived_at"], row["sort_order"]) == (None, 4)
