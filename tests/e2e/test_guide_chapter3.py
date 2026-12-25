@@ -185,3 +185,30 @@ def test_closing_an_overlay_tour_with_no_guide_run_leaves_the_root_empty(
         to_playwright(page, role("button", "close").inside(ASIDE)).click()
     assert refetched.value.text().strip() == ""
     expect(to_playwright(page, ASIDE)).to_have_count(0)
+
+
+# htmx fires htmx:load (which moves the overlay card into its dialog) only after the 20 ms
+# settle: a dialog closed between the swap and the settle (an early Esc) used to leave the
+# overlay card in #guide-root (#766)
+CLOSE_BEFORE_SETTLE = """
+document.addEventListener('htmx:afterSwap', (event) => {
+  if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour')) {
+    document.querySelector('dialog[open]')?.close('cancel');
+  }
+}, { once: true });
+"""
+
+
+def test_a_dialog_closed_before_the_overlay_card_settles_brings_the_step_card_back(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    _on_step(base_url, page, skips=4, path="/ledger?view=upcoming", step="salary")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    page.evaluate(CLOSE_BEFORE_SETTLE)
+    with page.expect_response(lambda r: r.url.endswith("/guide/card")):
+        to_playwright(page, role("link", "tour").inside(entries.dialog)).click()
+    expect(to_playwright(page, entries.dialog)).to_have_count(0)
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "salary")
+    expect(to_playwright(page, ASIDE)).to_have_count(1)

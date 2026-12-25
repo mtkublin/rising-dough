@@ -38,7 +38,9 @@ function showOverlayCard() {
   const wrap = card();
   const aside = wrap?.querySelector('.rd-guide-card[popover]');
   const dialog = document.querySelector('dialog[open]');
-  if (!aside || !dialog) return;
+  if (!aside) return;
+  // its dialog closed before the card arrived or settled: the tour ended with it, the step card comes back (#766)
+  if (!dialog) return dropDialogCards();
   for (const old of dialog.querySelectorAll('[data-guide-card]')) if (old !== wrap) old.remove();
   if (wrap.parentNode !== dialog) dialog.append(wrap);
   if (!aside.matches(':popover-open')) aside.showPopover();
@@ -90,8 +92,10 @@ function slide(aside, before) {
 }
 
 // An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
+// Its card may not be in the dialog yet: htmx swaps it into #guide-root and fires htmx:load (which moves it) only after
+// the 20 ms settle, so a dialog closed in between (Esc) leaves it there; it is dropped wherever it is.
 function dropDialogCards() {
-  const gone = document.querySelectorAll('dialog [data-guide-card]');
+  const gone = document.querySelectorAll('dialog [data-guide-card], [data-guide-card]:has(.rd-guide-card[popover])');
   for (const overlay of gone) overlay.remove();
   if (gone.length) refetch();
 }
