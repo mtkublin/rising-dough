@@ -147,3 +147,5 @@ LABEL_RESUME_TO: Final = "resume: {page}"
 PAY_MISSING: Final = "Your pay needs an income category. Add one first."
 LABEL_ADD_INCOME_CATEGORY: Final = "add an income category"
 CATEGORIES_URL: Final = "/settings?tab=categories"
+OFF_PATH_BODY: Final = "You're on {page}. This step is on {step_page}."
+OFF_PATH_HERE: Final = "another page"  # a page without a short name

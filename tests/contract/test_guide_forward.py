@@ -156,6 +156,12 @@ def test_the_card_away_from_its_page_offers_continue_never_take_me_back(
     assert link.get("href") == "/settings?tab=categories"
     assert _html.count(page, guide_map.where) == 0
     assert "take me back" not in page
+    assert (
+        _html.resolve_one(page, guide_map.card)
+        .get_text(" ", strip=True)
+        .count("You're on Ledger. This step is on Categories.")
+        == 1
+    )
 
 
 @covers("GET /ledger")

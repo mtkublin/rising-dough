@@ -86,7 +86,8 @@
                   hx-swap="outerHTML">
               <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
               {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-              <button class="rd-btn rd-btn--sm" type="submit">{{ action.label }}</button>
+              <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' }}"
+                      type="submit">{{ action.label }}</button>
             </form>
           {% endfor %}
         </div>

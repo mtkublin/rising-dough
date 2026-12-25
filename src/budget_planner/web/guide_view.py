@@ -558,9 +558,9 @@ def _interrupt(
         CardAction(_continue_label(step), "link", step.route, True),
         _post("pause", copy.LABEL_PAUSE),
     )
-    return GuideCard(
-        "off_path", key, top, title, _step_body(key, starter), (), (), actions, None, None
-    )
+    here = steps_copy.PAGE_SHORT.get(path, steps_copy.OFF_PATH_HERE)
+    body = steps_copy.OFF_PATH_BODY.format(page=here, step_page=_page_short(step) or step.route)
+    return GuideCard("off_path", key, top, title, body, (), (), actions, None, None)
 
 
 def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
