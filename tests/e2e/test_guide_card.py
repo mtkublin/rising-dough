@@ -17,7 +17,7 @@ from budget_planner.web.guide_copy import STEP_COPY
 from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import fill_stable, open_new_entry, quiesce, save_entry
 from tests.ui_map import entries, guide as guide_ui, rd_shell
-from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map.locator import by_id, focus_inside, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -110,7 +110,7 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     title = to_playwright(page, role("heading", "Make your own categories"))
     # the phone peek hides the title: focus is then on the card's toggle, still inside the card
-    expect(to_playwright(page, ASIDE).locator(":focus")).to_have_count(1)
+    expect(focus_inside(page, ASIDE)).to_have_count(1)
     if size[0] >= PHONE_MAX:
         expect(title).to_be_focused()
     # pause again, then resume from Today: the card follows and its title takes focus
@@ -118,7 +118,7 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
     page.goto(f"{base_url}/today")
     to_playwright(page, PILL).click()
     page.wait_for_url(re.compile(r"/settings\?tab=categories"))
-    expect(to_playwright(page, ASIDE).locator(":focus")).to_have_count(1)
+    expect(focus_inside(page, ASIDE)).to_have_count(1)
     if size[0] >= PHONE_MAX:
         expect(title).to_be_focused()
     assert _status(db_path) == "in_progress"
