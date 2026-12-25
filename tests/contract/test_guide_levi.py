@@ -95,7 +95,7 @@ def test_fed_line_shows_the_real_state_badge_is_fed_and_toast_is_held(
     card = client.get("/guide/card", headers=HX)
     assert card.status_code == 200
     fed = _html.resolve_one(card.text, FED)
-    assert fed.get_text(" ", strip=True) == "Jar on the counter · Levi's fed"
+    assert fed.get_text(" ", strip=True) == "Jar on the counter · Levi is fed"
     assert fed.has_attr("data-starter-only")
     assert _jar(card.text)["data-state"] == "bubbly"  # the starter's own state: 26 points
     assert _jar(card.text).has_attr("data-fed")

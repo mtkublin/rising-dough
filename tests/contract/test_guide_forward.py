@@ -207,12 +207,12 @@ def test_step_6_without_an_income_category_is_the_prerequisite_card(
     card = _html.resolve_one(page, guide_map.card)
     assert card.get("data-guide-step") == "pay"
     assert "Your pay needs an income category. Add one first." in card.get_text()
-    link = _html.resolve_one(page, guide_map.card_link("add an income category"))
+    link = _html.resolve_one(page, guide_map.card_link("add a category"))
     assert link.get("href") == "/settings?tab=categories"
     assert _state(db, 2) == other
     _seed_categories(client)
     page = client.get("/ledger?view=upcoming").text
-    assert _html.count(page, guide_map.card_link("add an income category")) == 0
+    assert _html.count(page, guide_map.card_link("add a category")) == 0
     assert _text(page, guide_map.where) == "now on Upcoming"
 
 
@@ -285,7 +285,7 @@ def test_forward_actions_are_the_filled_primary_button(
 ) -> None:
     _start_at(client, db, "pay")
     add = _html.resolve_one(
-        client.get("/ledger?view=upcoming").text, guide_map.card_link("add an income category")
+        client.get("/ledger?view=upcoming").text, guide_map.card_link("add a category")
     )
     assert "rd-btn--primary" in add["class"]
     _start_at(client, db, "accounts_tour")
@@ -359,9 +359,7 @@ def test_a_page_load_after_a_resume_asks_for_the_resumed_card_with_focus(
 ) -> None:
     _start_at(client, db, "categories")
     page = client.get("/settings?tab=categories", headers={"X-Guide-Focus": "1"}).text
-    title = _html.resolve_one(page, role("heading", "Make your own categories"))
+    title = _html.resolve_one(page, role("heading", "Your categories"))
     assert title.has_attr("autofocus")
     plain = client.get("/settings?tab=categories").text
-    assert not _html.resolve_one(plain, role("heading", "Make your own categories")).has_attr(
-        "autofocus"
-    )
+    assert not _html.resolve_one(plain, role("heading", "Your categories")).has_attr("autofocus")

@@ -20,8 +20,11 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your first account is in. Its balance is your net worth for now."
-CANCELLED_LINE = "Closed without saving. Press + new account when you're ready."
-DIALOG_LINE = "Name it the way your bank does, so it's easy to match when you reconcile."
+CANCELLED_LINE = "Closed without saving. Press new account when you're ready."
+DIALOG_LINE = (
+    "Type the balance your bank shows for this account today as the opening balance. "
+    "Name it the way your bank does. A credit card? Set \u201ccounts as\u201d to liability."
+)
 
 
 def _on_account_step(base_url: str, page: Page) -> None:
@@ -52,7 +55,7 @@ def test_ring_dialog_line_and_a_real_save_ticks_the_step(
     expect(dialog).to_have_count(0)
     expect(page.get_by_text(DONE_LINE)).to_be_visible()
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text(
-        "Jar on the counter · Levi's fed"
+        "Jar on the counter · Levi is fed"
     )
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE user_id = 1"

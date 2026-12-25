@@ -12,9 +12,9 @@ from tests.ui_map.locator import Locator, by_id, role
 
 welcome_loader = by_id("guide-welcome-loader")  # Today: hidden hx-get, 204 until the welcome is due
 welcome_dialog = by_id("guide-welcome")
-welcome_title = role("heading", "Let's set things up.", level=2, exact=True)
+welcome_title = role("heading", "Welcome.", level=2, exact=True)
 welcome_levi_art = role("img", "Levi the starter, bubbly", exact=True).inside(welcome_dialog)
-start_button = role("button", "[ start the guide ]", exact=True).inside(welcome_dialog)
+start_button = role("button", "start the guide", exact=True).inside(welcome_dialog)
 later_button = role("button", "later", exact=True).inside(welcome_dialog)
 
 notice_slot = by_id("guide-notice-slot")
@@ -26,6 +26,6 @@ notice_stop: Locator = role("button", "stop", exact=True).inside(notice_slot)
 
 stop_dialog = by_id("dlg-guide-stop")
 stop_title = role("heading", "Stop the guide?", level=2, exact=True).inside(stop_dialog)
-keep_it = role("button", "keep it", exact=True).inside(stop_dialog)
+keep_it = role("button", "keep going", exact=True).inside(stop_dialog)
 stop_it = role("button", "stop the guide", exact=True).inside(stop_dialog)
-notice_reoffer_take: Locator = role("button", "show me what's new", exact=True).inside(notice_slot)
+notice_reoffer_take: Locator = role("button", "show what's new", exact=True).inside(notice_slot)

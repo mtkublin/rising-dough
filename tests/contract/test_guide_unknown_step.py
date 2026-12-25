@@ -38,7 +38,7 @@ def test_pages_render_with_an_unknown_stored_step(
     resp = client.get(path)
     assert resp.status_code == 200
     rows = [t.strip() for t in _html.texts(resp.text, role("menuitem").inside(SHEET))]
-    assert f"take the guide · 1 of {len(guide.STEPS)}" in rows
+    assert f"resume the guide · step 1 of {len(guide.STEPS)}" in rows
     if status == "in_progress":
         assert _html.count(resp.text, CARD) == 1
     stored = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()

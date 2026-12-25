@@ -19,7 +19,7 @@ HX = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=up
 HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=budget"}
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
-PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
+PAY_CANCELLED = "Closed without saving. Press new entry when you're ready."
 PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
 # step 7 (#778, #777): the windows of the pay's income category, on the pinned 2026-11-21
 ANCHOR_BODY = (
@@ -95,7 +95,7 @@ def test_a_pay_rule_ticks_step_6_and_its_done_card_carries_no_anchor_offer(
 
     card = client.get("/guide/card", headers=HX).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == PAY_DONE
-    assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi is fed"
     soup = _soup(card)
     assert soup.select(".rd-guide-card__offer") == []
     assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__nav button")] == [
@@ -234,7 +234,7 @@ def test_the_do_card_rings_new_entry_everywhere_and_has_its_dialog_and_cancelled
     )
     assert _text(page, "[data-guide-cancelled]") == PAY_CANCELLED
     body = _text(page, "#guide-card .rd-guide-card__body p")
-    assert body.startswith("Now the money that comes in regularly. Press [ new entry ]")
+    assert body.startswith("Now the money that comes in regularly. Press new entry")
     assert "top right" not in body
 
 
@@ -252,13 +252,13 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
 
     card = client.get("/guide/card", headers=HX_BUDGET).text
     assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your budget is set.")
-    assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi is fed"
     assert [li.get_text(" ", strip=True) for li in _soup(card).select(".rd-guide-pins li")] == [
-        "1 The period is named after the month most of its days fall in.",
-        "2 The bar has ten cells. \u2591 is what's left; it fills with \u2588 as you spend and "
-        "\u2592 as payments are promised.",
-        "3 Override lives in the row's \u22ee menu: change this month only, or the default from "
-        "now on.",
+        "1 The period. It takes the name of the month that holds most of its days.",
+        "2 The bar. \u2588 is spent, \u2591 is the rest of the budget. Committed shows in the hero "
+        "above and lowers what's left.",
+        "3 The \u22ee menu. Edit budget changes the amount or its scope: every month, every month "
+        "of that name, or this month only.",
     ]
 
 
@@ -306,7 +306,9 @@ def test_the_do_card_rings_the_first_open_category_and_has_its_slots_and_lines(
     assert [
         el["data-guide-pin"] for el in soup.select("[data-guide-pin]:not(dialog [data-guide-pin])")
     ] == ["1"]  # the page's slots; the feedback dialog's are an overlay tour (#599)
-    assert _text(page, "[data-guide-dialog-line]").startswith("New default is the monthly amount")
+    assert _text(page, "[data-guide-dialog-line]").startswith(
+        "Keep every month (default) and save."
+    )
     assert _text(page, "[data-guide-cancelled]") == BUDGET_CANCELLED
 
 

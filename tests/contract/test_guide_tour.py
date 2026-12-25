@@ -86,10 +86,10 @@ def test_take_label_counts_the_step_and_a_running_guide_resumes(
 ) -> None:
     client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
     body = client.get("/today").text
-    assert _rows(body)[1] == "take the guide · 1 of 15"
+    assert _rows(body)[1] == "resume the guide · step 1 of 15"
     assert 'action="/guide/resume"' in body
     client.post("/guide/pause", headers=HX)
-    assert _rows(client.get("/today").text)[1] == "take the guide · 1 of 15"
+    assert _rows(client.get("/today").text)[1] == "resume the guide · step 1 of 15"
     resp = client.post("/guide/resume", follow_redirects=False)
     assert resp.headers["location"] == "/accounts"  # step 1's page
     row = db.execute("SELECT status FROM guide_state WHERE user_id = 1").fetchone()

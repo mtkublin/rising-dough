@@ -96,7 +96,7 @@ def test_a_first_goal_ticks_step_14(page: Page, live_server: tuple[str, Path]) -
     assert ("goal", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     page.reload()
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text(
-        "Something to rise for · Levi's fed"
+        "Something to rise for · Levi is fed"
     )
 
 
