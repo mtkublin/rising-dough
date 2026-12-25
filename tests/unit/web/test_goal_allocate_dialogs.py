@@ -218,7 +218,7 @@ def test_allocate_saves_the_event_in_the_account_currency(
         *before,
         (seeded["emergency"], seeded["revolut"], 30_000, "2026-11-20"),
     ]
-    assert "Allocated 300.00 EUR to Emergency fund from Revolut" in _html.page_text(r.text)
+    assert "Set aside 300.00 EUR for Emergency fund from Revolut" in _html.page_text(r.text)
 
 
 def test_amount_above_free_is_422_with_the_error_and_the_quick_fix(

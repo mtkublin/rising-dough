@@ -161,7 +161,10 @@ def test_edit_dialog_shows_the_row_with_event_and_account_fixed(
 ) -> None:
     r = client.get(f"/goals/allocations/{EUR_ROW}/edit", headers=HX)
     assert r.status_code == 200
-    assert _html.text_of(r.text, DIALOG_TITLE).strip() == "edit set aside \N{MIDDLE DOT} Vacation"
+    assert (
+        _html.text_of(r.text, DIALOG_TITLE).strip()
+        == "edit money set aside \N{MIDDLE DOT} Vacation"
+    )
     assert _html.resolve_one(r.text, EVENT).get("value") == "+ set aside"
     assert _html.resolve_one(r.text, EVENT).has_attr("readonly")
     assert _html.resolve_one(r.text, ACCOUNT).get("value") == "Revolut"

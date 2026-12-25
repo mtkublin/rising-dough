@@ -74,7 +74,7 @@ def _dialog_context(
         "allocation": row,
         "account": account,
         "limit": limit,
-        "title": f"edit set aside {_DOT} {detail.view.goal.name}",
+        "title": f"edit money set aside {_DOT} {detail.view.goal.name}",
         "action": edit_url(row.id),
         "preview_url": edit_url(row.id),
         "event_label": "+ set aside" if allocate else "\N{MINUS SIGN} release",
@@ -175,7 +175,7 @@ def edit_from_allocation_form(
             settings=settings,
             today=today,
         )
-        return "Allocation saved"
+        return "Saved"
 
     return submit_allocation(
         request, template=ALLOCATION_EDIT, context=context, parsed=parsed, write=write

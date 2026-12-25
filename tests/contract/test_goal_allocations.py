@@ -395,7 +395,7 @@ def test_delete_soft_deletes_the_row_audits_it_and_toasts(
     assert trig["today-stale"] is True
     toast = trig["toast"]
     assert isinstance(toast, dict)
-    assert toast["message"] == "Allocation deleted · +400.00 EUR, Revolut."
+    assert toast["message"] == "Removed · +400.00 EUR back to Revolut."
     assert _rows(db) == []
     assert db.execute("SELECT deleted_at FROM goal_allocations WHERE id = 1").fetchone()[0]
     assert audit_ops(_migrated, "goal_allocation") == [("create", 1), ("delete", 1)]
