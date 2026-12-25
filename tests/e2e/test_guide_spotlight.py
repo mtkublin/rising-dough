@@ -7,12 +7,13 @@ will carry (``data-guide-pin="n"`` elements with a numbered pin inside).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e import db_probe
+from tests.e2e import db_probe, server_clock
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -65,17 +66,16 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     overlay = to_playwright(page, OVERLAY)
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
-    # at rest: one outlined hole per slot, none ringed
-    for n in (1, 2):
-        expect(to_playwright(page, by_testid(f"guide-hole-{n}"))).to_have_attribute(
-            "data-ring", "off"
-        )
+    # at rest: the active point's hole, unringed; the fixture's slots touch, so slot 2's hole hides
+    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
+    expect(to_playwright(page, by_testid("guide-hole-2"))).to_have_count(0)
 
     to_playwright(page, LINES).nth(1).focus()
     hole_2 = to_playwright(page, by_testid("guide-hole-2"))
     expect(hole_2).to_have_attribute("data-ring", "on")
-    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_attribute("data-ring", "off")
-    expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(1)
+    # the focused point is always lit with its ring; the touching neighbour hides instead
+    expect(to_playwright(page, by_testid("guide-hole-1"))).to_have_count(0)
+    expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(0)
     expect(to_playwright(page, by_testid("guide-veil-2"))).to_have_count(0)
     expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_have_class(
         "rd-guide-pin rd-guide-pin--on"
@@ -172,3 +172,140 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
         }"""
     )
     assert floor - 2 <= hole_bottom <= floor + 1, (hole_bottom, floor)
+
+
+_GEOMETRY = """() => {
+  const holes = [...document.querySelectorAll('[data-testid^="guide-hole-"]')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { n: e.dataset.testid.split('-').pop(), box: [r.left, r.top, r.right, r.bottom] };
+  });
+  const badges = [];
+  const covered = [];
+  for (const el of document.querySelectorAll('[data-guide-pin-on]')) {
+    const s = el.getBoundingClientRect();
+    const cs = getComputedStyle(el, '::after');
+    if (!s.width || cs.content === 'none') continue;
+    const w = parseFloat(cs.width);
+    const own = getComputedStyle(el).position !== 'static';
+    const cb = (own ? el : el.offsetParent).getBoundingClientRect();
+    const l = cb.left + parseFloat(cs.left);
+    const t = cb.top + parseFloat(cs.top);
+    const box = [l, t, l + w, t + parseFloat(cs.height)];
+    badges.push({ n: el.dataset.guidePin, box });
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim() || node.parentElement.closest('.rd-guide-pin')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        // the glyphs the slot shows: the text box clipped to the slot's own box
+        const g = [
+          Math.max(r.left, s.left), Math.max(r.top, s.top),
+          Math.min(r.right, s.right), Math.min(r.bottom, s.bottom),
+        ];
+        if (box[0] < g[2] && g[0] < box[2] && box[1] < g[3] && g[1] < box[3]) {
+          covered.push([el.dataset.guidePin, node.textContent.trim()]);
+        }
+      }
+    }
+  }
+  const clipped = [];
+  for (const b of badges) {
+    const slot = document.querySelector(`[data-guide-pin-on][data-guide-pin="${b.n}"]`);
+    let up = slot;  // a slot that clips itself counts too
+    while (up && up !== document.documentElement) {
+      const o = getComputedStyle(up);
+      if (o.overflowX !== 'visible' || o.overflowY !== 'visible') break;
+      up = up.parentElement;
+    }
+    if (!up || up === document.documentElement) continue;
+    const c = up.getBoundingClientRect();
+    const [l, t, r, bt] = b.box;
+    if (l < c.left - 0.5 || t < c.top - 0.5 || r > c.right + 0.5 || bt > c.bottom + 0.5) {
+      clipped.push([b.n, b.box, [c.left, c.top, c.right, c.bottom]]);
+    }
+  }
+  return { holes, badges, covered, clipped };
+}"""
+
+
+def _hit(a: list[float], b: list[float]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _seed_tours(base_url: str, db_path: Path, page: Page) -> None:
+    """Two accounts, three categories, entries, two planned and a budget for the tours' slots."""
+    post = page.request.post
+    for name, opening in (("Everyday", "4240.00"), ("Savings", "12000.00")):
+        form: dict[str, str | float | bool] = {
+            "name": name,
+            "currency": "PLN",
+            "opening_balance": opening,
+        }
+        assert post(f"{base_url}/accounts", form=form).ok
+    for name, direction in (("Salary", "income"), ("Groceries", "expense"), ("Rent", "expense")):
+        assert post(f"{base_url}/categories", form={"name": name, "direction": direction}).ok
+    account = str(db_probe.account_id(db_path, "Everyday"))
+    today = server_clock.today()
+    for name, amount, day, planned in (
+        ("Salary", "5000.00", today, False),
+        ("Groceries", "123.45", today, False),
+        ("Rent", "1800.00", today, False),
+        ("Groceries", "80.00", today + timedelta(days=3), True),
+        ("Rent", "1800.00", today + timedelta(days=9), True),
+    ):
+        form = {
+            "operation_date": day.isoformat(),
+            "category_id": str(db_probe.category_id(db_path, name)),
+            "account_id": account,
+            "amount": amount,
+            "description": f"{name} {day.isoformat()}",
+        }
+        assert post(f"{base_url}/{'planned' if planned else 'transactions'}", form=form).ok
+    for name, amount in (("Groceries", "900.00"), ("Rent", "1800.00")):
+        category = db_probe.category_id(db_path, name)
+        assert post(f"{base_url}/budget/defaults/{category}", form={"amount": amount}).ok
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
+@pytest.mark.parametrize(
+    ("skips", "path"),
+    [(1, "/accounts"), (10, "/plan?tab=budget"), (8, "/ledger?view=upcoming")],
+    ids=["accounts", "budget", "upcoming"],
+)
+def test_neighbouring_rings_and_badges_never_overlap(
+    page: Page,
+    live_server: tuple[str, Path],
+    *,
+    width: int,
+    height: int,
+    skips: int,
+    path: str,
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(skips):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    _seed_tours(base_url, db_path, page)
+    page.goto(f"{base_url}{path}")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(400)  # the card re-places at scroll end
+    seen = 0
+    for _ in range(8):  # every point, one at a time through the stepper
+        geo = page.evaluate(_GEOMETRY)
+        for group in (geo["holes"], geo["badges"]):
+            for i, a in enumerate(group):
+                for b in group[i + 1 :]:
+                    assert not _hit(a["box"], b["box"]), f"{a} overlaps {b}"
+        assert geo["covered"] == [], f"a badge covers text: {geo['covered']}"
+        assert geo["clipped"] == [], f"a badge is clipped by its scroll box: {geo['clipped']}"
+        seen += len(geo["holes"])
+        nxt = page.get_by_role("button", name="Next point")
+        if nxt.count() == 0 or not nxt.first.is_enabled():
+            break
+        nxt.first.click()
+        page.wait_for_timeout(400)
+    assert seen > 0

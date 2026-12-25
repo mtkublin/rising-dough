@@ -19,7 +19,7 @@ const SLIDE_MS = 250;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const card = () => document.querySelector('[data-guide-card]');
 
-let swapped = false; // set once a card swap happened: the first ring is drawn without motion
+let swapped = false;
 
 function clearRing() {
   for (const el of document.querySelectorAll('.rd-guide-target')) {
@@ -27,21 +27,18 @@ function clearRing() {
   }
 }
 
-// An overlay tour card moves into the open dialog as a manual popover (top layer). It goes with the dialog.
 function showOverlayCard() {
   const aside = document.querySelector('.rd-guide-card[popover]:not([data-guide-adopted])');
   const wrap = aside?.closest('[data-guide-card]');
   const dialog = document.querySelector('dialog[open]');
   if (!aside) return;
-  // its dialog closed before the card arrived or settled: the tour ended with it, the step card comes back (#766)
   if (!dialog) return dropDialogCards();
   if (wrap.parentNode !== dialog) dialog.append(wrap);
   if (!aside.matches(':popover-open')) aside.showPopover();
 }
 
-// #780: the open dialog's step card moves into it as a popover (a modal would dim the page); a tour card replaces it.
 let stepWrap = null;
-let peek = null; // below 1200 px: the one-row peek's replaced state
+let peek = null;
 const OVERLAY = '.rd-guide-card[popover]:not([data-guide-adopted])';
 
 function adoptStepCard() {
@@ -63,10 +60,9 @@ function adoptStepCard() {
     aside.dataset.guidePeek = 'closed';
   }
   aside.showPopover();
-  for (const a of aside.getAnimations()) a.finish(); // no replayed entry fade
+  for (const a of aside.getAnimations()) a.finish();
 }
 
-// the adopted peek's ⌃ button or row toggles it; capture stops guide-spotlight.js toggling twice
 document.addEventListener('click', (event) => {
   const aside = event.target.closest?.('[data-guide-adopted]');
   const btn = event.target.closest?.('[data-guide-peek-toggle]');
@@ -95,28 +91,23 @@ function releaseStepCard() {
 
 function drawRing() {
   clearRing();
-  // while a dialog is open the card may name another control to ring (the kind tab to pick)
   const open = document.querySelector('dialog[open]') !== null;
   const key = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
   if (!key) return;
-  // the first match drawn (the tab bar's + on a phone)
   const target = [...document.querySelectorAll(`[data-guide-target="${CSS.escape(key)}"]`)].find(
     (el) => el.getClientRects().length > 0,
   );
   if (!target) return;
   target.classList.add(...RING);
   if (target.classList.contains('rd-btn--primary')) target.classList.add(FILLED);
-  // nearest, never centred: scroll-margin keeps it above the card
   target.scrollIntoView({ block: 'nearest', behavior: swapped && !reduced() ? 'smooth' : 'auto' });
   keepClear(key, target);
 }
 
-// A region the card must not cover stops above it while the ringed control stays on screen; where both cannot fit, the ringed control wins.
 function keepClear(key, target) {
   const region = document.querySelector(`[data-guide-keep-clear="${CSS.escape(key)}"]`);
   if (!region || region.closest('dialog')) return;
   region.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  // the ringed control wins: at or below its scroll-margin; whole pixels (WebKit rounds)
   const margin = Math.ceil(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
   if (target.getBoundingClientRect().top < margin) target.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   const top = target.getBoundingClientRect().top;
@@ -136,7 +127,6 @@ function slide(aside, before) {
   );
 }
 
-// An overlay tour had replaced the step card in #guide-root: dropping it brings the step card back (#766).
 function dropDialogCards() {
   const gone = document.querySelectorAll('dialog [data-guide-card], [data-guide-card]:has(.rd-guide-card[popover])');
   for (const overlay of gone) overlay.remove();
@@ -153,19 +143,18 @@ function syncDialog() {
   if (open) {
     saved = false;
     for (const line of card()?.querySelectorAll('[data-guide-cancelled], [data-guide-failed]') ?? []) {
-      line.hidden = true; // a reopened dialog starts clean
+      line.hidden = true;
     }
     document.body.dataset.guideDialog = 'open';
     drawRing();
   } else {
     delete document.body.dataset.guideDialog;
     releaseStepCard();
-    dropDialogCards(); // an overlay tour ends with its dialog
+    dropDialogCards();
     drawRing();
     if (!saved) {
       const note = card()?.querySelector('[data-guide-cancelled]');
       if (note) note.hidden = false;
-      // the dialog reset the scroll: bring the ringed control back above the card
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
           document.querySelector('.rd-guide-target')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }),
@@ -176,7 +165,6 @@ function syncDialog() {
   if (!open) slide(aside, before);
 }
 
-// A write may tick the step: stale events are heard here (ADR-0143).
 let refetching = 0;
 function refetch() {
   clearTimeout(refetching);
@@ -193,7 +181,6 @@ for (const name of SAVED) {
   });
 }
 
-// `got it` on an overlay tour answers with the step card (or nothing): it lands in the dialog, so move it home
 document.addEventListener('htmx:afterRequest', (event) => {
   if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour/seen')) {
     queueMicrotask(dropDialogCards);
@@ -201,7 +188,6 @@ document.addEventListener('htmx:afterRequest', (event) => {
   }
 });
 
-// a failed save (5xx) leaves the step open: say so on the card (read afterRequest)
 document.addEventListener('htmx:afterRequest', (event) => {
   const { xhr, elt } = event.detail;
   if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
@@ -217,11 +203,10 @@ new MutationObserver(syncDialog).observe(document.body, {
 });
 
 const RESERVE = '--guide-card-reserve';
-const reserve = new CSSStyleSheet(); // constructed sheet: CSP-safe, no inline style attribute
+const reserve = new CSSStyleSheet();
 const sizes = new ResizeObserver(() => measure());
 let watched = null;
 
-// :root gets the card's height so the page ends above it
 function measure() {
   const aside = card()?.querySelector('.rd-guide-card');
   if (aside !== watched) {
@@ -248,22 +233,20 @@ document.addEventListener('htmx:load', (event) => {
   }
   measure();
 });
-// a card removed by an empty swap fires no htmx:load of its own
 document.addEventListener('htmx:afterSwap', () => {
   swapped = true;
   queueMicrotask(measure);
 });
-showOverlayCard(); // this module loads on the first card seen: its htmx:load has already fired
+showOverlayCard();
 measure();
 drawRing();
 syncDialog();
-// the overlay tour card's `close`: hides the card, remembers nothing (board: data-guide-dismiss)
 document.addEventListener('click', (event) => {
   const close = event.target.closest?.('[data-guide-close]');
   if (!close) return;
   const wrap = close.closest('[data-guide-card]');
   const overlay = Boolean(wrap?.querySelector('.rd-guide-card[popover]'));
   wrap?.remove();
-  if (overlay) refetch(); // the overlay tour had replaced the step card: restore it, empty when no guide runs (#766)
+  if (overlay) refetch();
   measure();
 });
