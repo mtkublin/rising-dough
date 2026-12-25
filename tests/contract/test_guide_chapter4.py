@@ -16,7 +16,6 @@ pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
 HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"}
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
-RAQUO = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
 ENTRY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 PLANNED_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
 BILL_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
@@ -184,13 +183,16 @@ def test_an_expense_rule_ticks_the_bill_step_and_an_income_rule_does_not(
     _guide_on(db, "rules")  # step 10 tours the rules the user just made
     card = client.get("/guide/card", headers=HX_RULES).text
     assert _lines(card) == [
-        "1 Per month. What your rules move in a month; quarterly and yearly ones are spread "
-        "over it.",
-        f"2 Next. The next date the rule is due. It shows in Ledger {RAQUO} upcoming until "
-        "you promote it.",
-        "3 Open a rule to see its overrides: a different amount for one month, like a bonus.",
-        "4 The menu edits the rule from a date on, ends it, or deletes it.",
-    ]
+        "1 Per month. What your rules add up to in a month. Quarterly and yearly ones are "
+        "spread across the months.",
+        "2 Next. Your pay's next date. It stays in Upcoming until you promote it.",
+        "3 \u0192 formula. A rule can take a percentage of other rules' amounts, like tax on "
+        "your pay.",
+        "4 The \u22ee menu. Edit or delete your bill. To skip one month or change one month's "
+        "amount, pick view in upcoming.",
+    ]  # #778: each point shows on its fact (a pay rule, a bill, two rules)
+    nav = _soup(card).select(".rd-guide-card__nav button")
+    assert [b.get_text(strip=True) for b in nav] == ["back", "skip", "next: Budget"]
 
 
 @covers("POST /transactions")

@@ -232,3 +232,11 @@
   margin-top: auto;
   padding-top: var(--space-4);
 }
+
+/* #802: in the phone sheet the alert keeps its content height (flex-shrink squeezed it to its 44 px minimum,
+   so retry spilled out of the bordered box) */
+@media (width < 48rem) {
+  .rd-fb-dialog .rd-fb-alert {
+    flex: none;
+  }
+}

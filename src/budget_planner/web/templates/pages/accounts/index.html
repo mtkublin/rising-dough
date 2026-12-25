@@ -82,9 +82,7 @@
           </thead>
           <tbody>
             {% for row in rows %}
-              {% with first_row = loop.first %}
-                {% include "fragments/rows/account-row.html" %}
-              {% endwith %}
+              {% include "fragments/rows/account-row.html" %}
             {% endfor %}
           </tbody>
         </table>
