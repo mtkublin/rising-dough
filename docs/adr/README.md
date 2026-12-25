@@ -117,6 +117,7 @@ Status line convention: `Accepted (amended by ADR-N ...)`; a dated addendum at t
 | 0190 | [Starter Badge State Is a Persisted Snapshot Keyed by a Source Fingerprint](0190-starter-badge-state-cache.md) (Proposed; relates to ADR-0019, ADR-0022) |
 | 0191 | [What's New: Release Notes in the Repo, a Per-User Seen Version, Tours Checked Into the Notes](0191-whats-new-release-notes.md) (relates to ADR-0109, ADR-0177, ADR-0021, ADR-0022, ADR-0160) |
 | 0192 | [Guide State, Step Completion Derived From User Data, and the On-Demand Overlay Client](0192-guide-state-completion-and-overlay.md) (Accepted; relates to ADR-0123, ADR-0113, ADR-0143, ADR-0160) |
+| NNNN | [Close Item Issues When They Merge Into Their Trunk Branch](NNNN-close-item-issues-on-trunk-merge.md) (Proposed; amends ADR-0156, ADR-0150, ADR-0178) |
 
 ## Historical
 
