@@ -35,3 +35,4 @@ searchable_docs_baseline = 60001
 "#800" = { words = 414, reason = "feedback failed-toast visual audit + UI review record (G31, deleted at release)" }
 "#779" = { words = 1349, reason = "guide focus rows visual audit record (G31, deleted at release)" }
 "#802" = { words = 1134, reason = "feedback retry-footer visual audit + UI review record (G31, deleted at release)" }
+"#785" = { words = 1541, reason = "guide final wording visual audit + UI review record (G31, deleted at release)" }
