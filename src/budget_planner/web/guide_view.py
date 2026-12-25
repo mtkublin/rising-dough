@@ -163,6 +163,9 @@ def _tasks(
     """Step 1's tasks: theme (ticked by its record-only POST) and, with the starter, its name."""
     if step == "goal":
         return _goal_tasks(facts, currency)
+    if step == "one_month":  # the one optional task of step 12 shows as a single row (v5)
+        changed = facts is not None and facts.budget_overrides > 0
+        return (CardTask(steps_copy.TASK_ONE_MONTH, steps_copy.TASK_OPTIONAL, changed),)
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
     named = done or starter.name_set
@@ -249,14 +252,9 @@ def _chapter_done(step: guide.Step) -> GuideCard:
     )
 
 
-def _already_done(
-    existing: str, key: str, facts: guide.GuideFacts, anchor: guide.AnchorPreview | None
-) -> str:
+def _already_done(existing: str, key: str) -> str:
     if key == "account" and existing:
         return steps_copy.ALREADY_DONE_ONE.format(existing=existing)
-    if key == "anchor" and facts.anchor_choice == "set" and anchor is not None:
-        start, end = _window_days(anchor.payday)
-        return steps_copy.ANCHOR_ALREADY.format(category=anchor.category, start=start, end=end)
     return steps_copy.ALREADY_DONE
 
 
@@ -280,8 +278,10 @@ def _anchor_window(facts: guide.GuideFacts, preview: guide.AnchorPreview) -> per
 
 def _anchor_done(facts: guide.GuideFacts, preview: guide.AnchorPreview | None) -> str:
     """The anchor step's done body: the real window of the choice and where to change it."""
-    if preview is None:
-        return copy.STEP_COPY["anchor"].done_body
+    if preview is None:  # the stored choice alone, until the card has the windows
+        if facts.anchor_choice == "set":
+            return f"{steps_copy.ANCHOR_DONE_PLAIN} {copy.ANCHOR_CHANGE}"
+        return steps_copy.ANCHOR_DONE_CALENDAR_PLAIN
     if facts.anchor_choice != "set":
         start, end = _window_days(preview.calendar)
         return steps_copy.ANCHOR_DONE_CALENDAR.format(start=start, end=end)
@@ -478,6 +478,9 @@ def _interrupt(
         )
     if key == "transfer" and (blocked := _transfer_blocked(state, facts, top)) is not None:
         return blocked
+    if key == "anchor" and guide.is_done(key, facts):
+        # the choice just made (or made before) reads as done: its period-specific done text
+        return _done_card(state, facts, key, top, starter, anchor=anchor, currency="")
     if guide.is_done(key, facts):
         actions = (*nav, _next(state, key))
         return GuideCard(
@@ -485,7 +488,7 @@ def _interrupt(
             key,
             top,
             title,
-            _already_done(existing, key, facts, anchor),
+            _already_done(existing, key),
             (),
             (),
             actions,

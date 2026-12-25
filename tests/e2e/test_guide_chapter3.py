@@ -82,7 +82,7 @@ def test_pay_rule_ticks_step_6_then_step_7_sets_the_anchor(
     anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
     assert db_probe.scalar(db_path, anchor) == 0  # saving the pay sets no anchor
 
-    to_playwright(page, guide.card_action("next")).click()
+    to_playwright(page, guide.next_action()).click()
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "anchor")
     with page.expect_response(
         lambda r: r.url.endswith("/guide/anchor") and r.request.method == "POST"

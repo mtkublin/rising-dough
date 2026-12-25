@@ -135,6 +135,7 @@ def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
     )
     assert guide_facts.build(conn, A) == guide.GuideFacts(
         accounts=1,
+        same_currency_accounts=1,
         own_categories=2,
         active_recurring_income=1,
         income_anchor_set=True,

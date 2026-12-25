@@ -1,6 +1,6 @@
 """E2E: the v2 step cards of the guide (#778, spec docs/design/specs/guide-rework.md).
 
-Step 5 (moving money) with one account is unavailable and offers `add another account` and
+Step 5 (moving money) with one account is unavailable and offers `add an account` and
 `skip`; step 7 (when your period starts) offers `keep calendar months` and `start on payday`,
 and keeping calendar months records the step and moves on to the bill. The page fixture serves
 the prod CSP and fails on any violation.
@@ -72,7 +72,7 @@ def test_moving_money_with_one_account_is_unavailable_with_a_way_to_add_one(
     card = to_playwright(page, guide.card)
     expect(card.get_by_text(TRANSFER_BODY, exact=True)).to_be_visible()
     expect(to_playwright(page, guide.card_action("skip"))).to_be_visible()
-    add = to_playwright(page, guide.card_link("add another account"))
+    add = to_playwright(page, guide.card_link("add an account"))
     expect(add).to_be_visible()
     add.click()
     page.wait_for_url(f"{base_url}/accounts")

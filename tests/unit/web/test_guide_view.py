@@ -215,8 +215,8 @@ def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> 
 
 
 def test_tasks_list_only_with_two_or_more() -> None:
-    for key in guide.STEP_KEYS:
-        assert len(_card(key, "/x").tasks) != 1
+    for key in guide.STEP_KEYS:  # step 12's one optional task is a single row (v5)
+        assert len(_card(key, "/x").tasks) != 1 or key == "one_month"
 
 
 def test_unavailable_step_offers_skip() -> None:
@@ -335,7 +335,7 @@ def test_transfer_is_unavailable_below_two_same_currency_accounts(
     card = _card("transfer", "/ledger", facts=facts)
     assert (card.variant, card.body, card.ring) == ("unavailable", body, None)
     assert card.actions == (
-        CardAction("add another account", "link", "/accounts", True),
+        CardAction("add an account", "link", "/accounts", True),
         CardAction("back", "post", "/guide/back"),
         CardAction("skip", "post", "/guide/skip"),
     )
@@ -483,15 +483,43 @@ def test_anchor_done_with_calendar_months() -> None:
     ]
 
 
-def test_anchor_already_set_from_data() -> None:
+def test_anchor_chosen_but_not_stored_done_shows_the_done_text() -> None:
+    # start on payday sets the anchor and stays on step 7: the card reads done from the data
     facts = guide.GuideFacts(anchor_choice="set", income_anchor_set=True)
-    preview = _preview(date(2026, 12, 10))
+    preview = _preview(date(2026, 12, 10), date(2027, 1, 10))
     card = card_view(_state("anchor"), facts, UPCOMING, LEVI, anchor=preview)
     assert card is not None
     assert (card.variant, card.body) == (
-        "already_done",
-        "Your periods already start on Salary paydays. This one runs 10 dec \u2013 9 jan.",
+        "done",
+        "Your periods now start on payday. This one is December: 10 dec \u2013 9 jan, 23 days "
+        "left. Change it in Settings \u203a Categories, under income anchor.",
     )
+    assert [a.label for a in card.actions if a.primary] == ["next"]
+
+
+@pytest.mark.parametrize(
+    ("choice", "body"),
+    [
+        (
+            "set",
+            "Your periods now start on payday. Change it in Settings \u203a Categories, under "
+            "income anchor.",
+        ),
+        (
+            "calendar",
+            "Your periods run by calendar month. To start them on payday later, go to "
+            "Settings \u203a Categories, under income anchor.",
+        ),
+    ],
+)
+def test_anchor_done_from_the_stored_choice_without_the_preview(
+    choice: guide.AnchorChoice, body: str
+) -> None:
+    facts = guide.GuideFacts(anchor_choice=choice, income_anchor_set=choice == "set")
+    for state in (_state("anchor"), _state("anchor", steps=_done("anchor"))):
+        card = card_view(state, facts, UPCOMING, LEVI)
+        assert card is not None
+        assert (card.variant, card.body, card.pins) == ("done", body, ())
 
 
 def test_rules_pins_follow_their_facts() -> None:
@@ -516,6 +544,18 @@ def test_rules_without_a_rule_is_the_prerequisite_card() -> None:
         (),
     )
     assert _labels(card) == ["add a rule", "back", "skip"]
+
+
+def test_one_month_shows_its_single_optional_task() -> None:
+    card = _card("one_month", "/plan?tab=budget")
+    assert [(t.label, t.hint, t.done) for t in card.tasks] == [
+        ("change one month", "optional", False)
+    ]
+    changed = guide.GuideFacts(budget_overrides=1)
+    done = _card("one_month", "/plan?tab=budget", facts=changed, steps=_done("one_month"))
+    assert [(t.label, t.hint, t.done) for t in done.tasks] == [
+        ("change one month", "optional", True)
+    ]
 
 
 def test_one_month_done_with_and_without_an_override() -> None:

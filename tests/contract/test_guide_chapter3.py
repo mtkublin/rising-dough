@@ -26,7 +26,10 @@ ANCHOR_BODY = (
     "A period is how long a budget lasts. Payday is a date of your pay's income category. "
     "Start your periods on payday, or keep calendar months."
 )
-ANCHOR_ALREADY = "This is already in place from your data. Move on, or add more."
+ANCHOR_SET = (
+    "Your periods now start on payday. Change it in Settings \u203a Categories, under income "
+    "anchor."
+)
 BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
 
@@ -146,9 +149,9 @@ def test_start_on_payday_on_step_7_stores_the_anchor_audited_for_this_user_only(
         "SELECT DISTINCT user_id FROM audit_log WHERE entity_type = 'user_preference'"
     ).fetchall()
     assert [int(r[0]) for r in owners] == [1]
-    # the route sets the anchor and stays (moving on is #777's): step 7 reads done from the data
+    # the route sets the anchor and stays (moving on is #777's): step 7 shows its done text
     assert _steps(db, 1, "anchor") == []
-    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == ANCHOR_ALREADY
+    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == ANCHOR_SET
     assert _soup(posted.text).select(".rd-guide-card__offer") == []
     # the second user's run and preferences are untouched
     assert _steps(db, OTHER_USER_ID, "anchor") == []

@@ -36,9 +36,9 @@ Keep calendar months: POST /guide/anchor-skip, step row `done`, no anchor prefer
 Templates: no arithmetic, no `float` in `disclosure.html`. Hx targets: every `hx-target` on all pages matches one element. Duplicate ids after both anchor swaps: none. Numbers: goal set aside 300.00 on the card equals the 30000 minor units stored; `anchor_preview` (service) is Dec 1 to Jan 7 payday window, Dec 1 to Jan 1 calendar, 13 days left, but no card draws it yet (#777), so no rendered window to compare. JPY not exercised: no card prints a money figure in another currency.
 
 ## Findings
+Round 2 (#778): findings 1, 2 and 6 are fixed in the item; the step 5 button now reads `add an account` (v5); 4 is not this item's; the contrast of `keep calendar months` and the hidden `data-guide-failed` line need card.html, guide.css or guide.js (#780, #783).
 1. Medium, step 7 done: both done cards print the shared text `This is already in place from your data. Move on, or add more.` (start on payday and keep calendar months after back), not the v5 done text (`Your periods now start on payday...`, `Your periods run by calendar month...`; keep calendar months prints `Your periods are set. Change it in Settings...`). Not in the deviations above.
 2. Medium, step 12: no `change one month - optional` task row and no done text, before or after a one-month override (POST /budget/rules/<id>/overrides tier=one-off, 900.00 saved); the card body is identical. v5 has the task, `has {amount} for {month} only` and the no-override done text.
-3. Low, step 5 unavailable button is `add another account`, v5 says `add an account`; the different-currency variant was not exercised.
 4. Low, the stale feedback toast `Couldn't send. Your report is still here.` shows on every failed save; not from this item.
 5. Low, `keep calendar months` is a quiet link with low contrast in dark at 375.
 6. High (CI), `tests/unit/services/test_guide_facts.py::test_counts_each_fact_from_the_users_data` fails at a9045b6c: `GuideFacts` now has `same_currency_accounts=1`, the expected value says 0 (the pytest hook caught it; the rest of the suite passed, 10391).

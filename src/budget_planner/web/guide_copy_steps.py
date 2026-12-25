@@ -29,7 +29,7 @@ PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
 TRANSFER_UNAVAILABLE: Final = "Moving money needs two accounts in the same currency."
 TRANSFER_ONE_ACCOUNT: Final = "You have one account."
 TRANSFER_CURRENCIES: Final = "Your accounts use different currencies."
-LABEL_ADD_ACCOUNT: Final = "add another account"
+LABEL_ADD_ACCOUNT: Final = "add an account"
 ADD_ACCOUNT_URL: Final = "/accounts"
 
 # Step 7, when your period starts (wording v5, spec guide-rework D9)
@@ -69,9 +69,12 @@ ANCHOR_DONE_CALENDAR: Final = (
     "Your periods run by calendar month: {start} \u2013 {end}. To start them on payday later, "
     "go to Settings \u203a Categories, under income anchor."
 )
-ANCHOR_ALREADY: Final = (
-    "Your periods already start on {category} paydays. This one runs {start} \u2013 {end}."
+ANCHOR_DONE_PLAIN: Final = "Your periods now start on payday."
+ANCHOR_DONE_CALENDAR_PLAIN: Final = (
+    "Your periods run by calendar month. To start them on payday later, go to "
+    "Settings \u203a Categories, under income anchor."
 )
+TASK_ONE_MONTH: Final = "change one month"
 ANCHOR_MISSING: Final = (
     "This step needs an income with a date. Add your pay now and the guide brings you back here."
 )
