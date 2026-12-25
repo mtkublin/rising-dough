@@ -28,6 +28,7 @@ card = role("complementary", "Guide", exact=True).inside(_card_root)  # `data-gu
 pill = label("Guide, ").inside(_card_root)
 card_top_line = pill  # the top line is the pill's name: "Guide, 3 of 15 · give it a shape"
 ring_target = _card_root  # holds `data-guide-ring`: the key of the control the card points at
+where = by_testid("guide-where")  # the arrival header: "now on Categories" (#777)
 fed_line = by_testid("guide-fed")  # the starter-only line "First entry · Levi's fed"
 
 # Entry surfaces, by role and accessible name (see guide_entry).
@@ -53,7 +54,7 @@ card_close = role("button", "close", exact=True).inside(card)  # the overlay tou
 
 
 def card_link(name: str) -> Locator:
-    """A link of the card (`take me back`, `done`)."""
+    """A link of the card (`continue: Budget`, `done`)."""
     return role("link", name, exact=True).inside(card)
 
 

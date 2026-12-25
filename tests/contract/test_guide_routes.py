@@ -82,10 +82,19 @@ def test_start_writes_state_and_audit_and_redirects_to_the_first_step(
 
 @covers("POST /guide/start")
 def test_start_htmx_answers_the_card_and_guide_changed(client: TestClient) -> None:
-    resp = client.post("/guide/start", data={"scope": "3"}, headers=HX)
+    # chapter 3 opens on the ledger: started from there the card swaps in place
+    here = {**HX, "HX-Current-URL": "https://testserver/ledger"}
+    resp = client.post("/guide/start", data={"scope": "3"}, headers=here)
     assert resp.status_code == 200
     assert json.loads(resp.headers["HX-Trigger"]) == {"guide-changed": True}
     assert _html.exists(resp.text, CARD)
+
+
+@covers("POST /guide/start")
+def test_start_from_another_page_follows_the_user_to_the_steps_page(client: TestClient) -> None:
+    resp = client.post("/guide/start", data={"scope": "3"}, headers=HX)
+    assert resp.status_code == 200
+    assert resp.headers["HX-Location"] == "/ledger"
 
 
 @covers("POST /guide/start")

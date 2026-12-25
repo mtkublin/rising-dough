@@ -190,7 +190,9 @@ document.addEventListener('htmx:afterRequest', (event) => {
 
 document.addEventListener('htmx:afterRequest', (event) => {
   const { xhr, elt } = event.detail;
-  if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
+  if (!xhr) return;
+  const offerFailed = xhr.status >= 400 && elt.closest?.('.rd-guide-card__offer');
+  if (!offerFailed && (xhr.status < 500 || !elt.closest?.('dialog[open]'))) return;
   const line = card()?.querySelector('[data-guide-failed]');
   if (line) line.hidden = false;
 });

@@ -16,8 +16,22 @@ through `layouts/base.html`. The pill reuses the existing `rd-guide-pill` classe
   on `/settings?tab=categories`, the pill is in the viewport with text `guide · 3/15`, `status = paused`; clicking it
   restores the card of step `categories` and `status = in_progress`. 3 passed.
 
+## Round 2 (the card follows to the next step's page)
+
+- Header: the card on its step's page reads `now on <page>` (`data-testid="guide-where"`); away from it, the one link
+  reads `continue: <page>` (no card text contains `take me back`). The paused notice reads `resume: <page>`.
+- Step 6 without an income category is the prerequisite card (`add an income category`, one forward action). Step 7
+  `POST /guide/anchor` sets the anchor and moves on like `anchor-skip`; `guide_page` passes `anchor_preview` on step 7.
+- `start`, `start over` and the welcome's start follow the `HX-Location` rule of `next`. `add an account`, `add your
+  pay` open their dialogs (`hx-get` into `#modal-root`). `keep calendar months` is a secondary `rd-btn rd-btn--sm`.
+  `guide.js` unhides the failed line when a card-offer post answers 4xx or 5xx. The card stays before the header nav.
+- Contract (`test_guide_forward.py`, 13 passed): header, off-path link, prerequisite, start rule, anchor advance, card
+  order, dialog links, a second user's state unchanged. E2E (`test_guide_card.py`): next from Accounts lands on
+  `/settings?tab=categories` with `now on Categories`; wandering to Today shows `continue: Categories`; pause then the
+  pill on Today returns to the step's page. 4 passed at 1440 and 375.
+
 ## Visual sweep
 
 The routes `/today`, `/ledger`, `/accounts`, `/settings?tab=categories` at 1440, 1024 and 375, in both themes, are
-swept by the visual-auditor the orchestrator sends into this worktree; its findings and the UI review verdict are
-appended to this record.
+swept by the visual-auditor the orchestrator sends into this worktree (horizontalScroll, overflowingElements,
+duplicateIds, consoleErrors, requestFailures); its findings and the UI review verdict are appended to this record.

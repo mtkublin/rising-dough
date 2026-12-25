@@ -15,6 +15,9 @@
          aria-live="polite">
     <div class="rd-guide-card__top">
       <span class="rd-guide-card__step">{{ card.top_line }}</span>
+      {% if card.where %}<span class="rd-guide-card__step"
+      data-guide-where
+      data-testid="guide-where">{{ card.where }}</span>{% endif %}
       {# the peek's expand (#776, spec guide-rework D2, #780): the page phone peek and the dialog's adopted peek #}
       <button class="rd-btn rd-btn--icon rd-guide-card__expand"
               type="button"
@@ -47,6 +50,7 @@
         </ul>
       {% endif %}
       {% if card.body %}<p {% if card.variant in ("do", "resumed") and card.dialog_line %} data-guide-idle{% endif %}>{{ card.body }}</p>{% endif %}
+      {% include "fragments/guide/disclosure.html" %}
       {% if card.variant in ("do", "resumed") and card.dialog_line %}<p data-guide-dialog-line>{{ card.dialog_line }}</p>{% endif %}
       {% if card.tasks %}
         <ul class="rd-guide-pins rd-guide-tasks" aria-label="On this step">
@@ -82,8 +86,7 @@
                   hx-swap="outerHTML">
               <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
               {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-              <button class="rd-btn rd-btn--sm{{ '' if action.primary else ' rd-btn--quiet rd-guide-card__link' }}"
-                      type="submit">{{ action.label }}</button>
+              <button class="rd-btn rd-btn--sm" type="submit">{{ action.label }}</button>
             </form>
           {% endfor %}
         </div>
@@ -120,7 +123,9 @@
         </span>
       {% endif %}
       {% for action in card.actions if action.kind == "link" %}
-        <a class="rd-btn rd-btn--sm" href="{{ action.target }}">{{ action.label }}</a>
+        <a class="rd-btn rd-btn--sm"
+           href="{{ action.target }}"
+           {% if action.dialog %}hx-get="{{ action.dialog }}" hx-target="#modal-root" hx-swap="innerHTML"{% endif %}>{{ action.label }}</a>
       {% endfor %}
       <span class="rd-guide-card__nav">
         {% for action in card.actions if action.kind == "post" and action.target != "/guide/pause" %}

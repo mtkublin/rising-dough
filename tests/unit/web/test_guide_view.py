@@ -64,12 +64,12 @@ def test_card_is_frozen() -> None:
         card.title = "x"  # type: ignore[misc]  # frozen on purpose
 
 
-def test_off_path_has_no_ring_and_takes_back_to_the_step() -> None:
+def test_off_path_has_no_ring_and_continues_on_the_steps_page() -> None:
     card = _card("budget", "/accounts")
     assert card.variant == "off_path"
     assert card.ring is None
     back = card.actions[0]
-    assert (back.label, back.kind, back.target) == ("take me back", "link", "/plan?tab=budget")
+    assert (back.label, back.kind, back.target) == ("continue: Budget", "link", "/plan?tab=budget")
 
 
 def test_on_path_ring_is_the_step_target() -> None:
@@ -157,7 +157,7 @@ def test_step_one_tasks_with_starter_use_its_name() -> None:
     ],
 )
 def test_wait_for_user_steps_have_no_primary_action(key: str, path: str) -> None:
-    card = _card(key, path)
+    card = _card(key, path, facts=guide.GuideFacts(own_income_categories=1))
     assert not [a for a in card.actions if a.primary]
     assert _labels(card)[-1] == "skip"
 
@@ -242,7 +242,7 @@ def test_chapter_done_card() -> None:
     assert card.variant == "chapter_done"
     assert card.title == "where the money is: done."
     assert card.body == "Next up is give it a shape. Carry on when you're ready."
-    assert _labels(card) == ["keep going", "pause"]
+    assert _labels(card) == ["continue: Categories", "pause"]
 
 
 def test_resumed_note() -> None:
@@ -335,7 +335,7 @@ def test_transfer_is_unavailable_below_two_same_currency_accounts(
     card = _card("transfer", "/ledger", facts=facts)
     assert (card.variant, card.body, card.ring) == ("unavailable", body, None)
     assert card.actions == (
-        CardAction("add an account", "link", "/accounts", True),
+        CardAction("add an account", "link", "/accounts", True, dialog="/accounts/new"),
         CardAction("back", "post", "/guide/back"),
         CardAction("skip", "post", "/guide/skip"),
     )
@@ -433,7 +433,9 @@ def test_anchor_without_a_pay_rule_is_the_prerequisite_card() -> None:
         "This step needs an income with a date. Add your pay now and the guide brings you back "
         "here."
     )
-    assert card.actions[0] == CardAction("add your pay", "link", "/add?when=repeats", True)
+    assert card.actions[0] == CardAction(
+        "add your pay", "link", "/add?when=repeats", True, dialog="/add?when=repeats"
+    )
     assert _labels(card) == ["add your pay", "back", "skip"]
 
 

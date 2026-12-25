@@ -31,6 +31,7 @@ TRANSFER_ONE_ACCOUNT: Final = "You have one account."
 TRANSFER_CURRENCIES: Final = "Your accounts use different currencies."
 LABEL_ADD_ACCOUNT: Final = "add an account"
 ADD_ACCOUNT_URL: Final = "/accounts"
+ADD_ACCOUNT_DIALOG: Final = "/accounts/new"  # `add an account` opens the new-account dialog (#777)
 
 # Step 7, when your period starts (wording v5, spec guide-rework D9)
 ANCHOR_BODY: Final = (
@@ -136,3 +137,13 @@ MENU_TAKE_AGAIN: Final = "take the guide again"
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {"ripple": ("/plan?tab=forecast",)}
 )
+
+
+# The card follows the user (#777, spec guide-rework D6): arrival header, off-path action,
+# the prerequisite of step 6 and the resume button (wording v5)
+NOW_ON: Final = "now on {page}"
+LABEL_CONTINUE: Final = "continue: {page}"
+LABEL_RESUME_TO: Final = "resume: {page}"
+PAY_MISSING: Final = "Your pay needs an income category. Add one first."
+LABEL_ADD_INCOME_CATEGORY: Final = "add an income category"
+CATEGORIES_URL: Final = "/settings?tab=categories"

@@ -164,19 +164,20 @@ def build_card(
         name_set=name != DEFAULT_STARTER_NAME,
     )
     accounts = accounts_svc.list_all(conn, user_id)
-    period = (
-        guide_facts.anchor_period(conn, user_id, clock.today_local(request.app.state.settings))
-        if state.current_step == "pay"  # the pay done card carries the anchor offer (#778)
+    today = clock.today_local(request.app.state.settings)
+    anchor = (
+        guide_facts.anchor_preview(conn, user_id, today)
+        if state.current_step == "anchor"  # step 7 names the windows of the choice (#778)
         else None
     )
     return card_view(
         state,
-        guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings)),
+        guide_facts.build(conn, user_id, today),
         _current_path(request) if path is None else path,
         starter,
         existing=_created_first(accounts),
         resumed=resumed,
-        period=period,
+        anchor=anchor,
         currency=request.app.state.settings.base_currency,
         ticked=guide_svc.recorded_tasks(conn, user_id, state.current_step or ""),
     )

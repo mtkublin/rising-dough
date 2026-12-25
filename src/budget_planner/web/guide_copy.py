@@ -38,13 +38,12 @@ class StepCopy:
     cancelled: str = ""  # the line after the dialog closed with nothing saved
 
 
-TAKE_ME_BACK: Final = "take me back"
+LABEL_CONTINUE: Final = "continue"  # off-path action without a short page name (#777)
 LABEL_BACK: Final = "back"
 LABEL_SKIP: Final = "skip"
 LABEL_NEXT: Final = "next"
 LABEL_PAUSE: Final = "pause"
 LABEL_FINISH: Final = "finish"
-LABEL_KEEP_GOING: Final = "keep going"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 # a step's line after its dialog closed unsaved (wording v5, shared form)

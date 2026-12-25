@@ -7,10 +7,11 @@ import re
 import sqlite3
 from typing import Any
 
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
 from tests.contract.conftest import covers
-from tests.ui_map import _html
+from tests.ui_map import _html, guide as guide_map
 from tests.ui_map.locator import by_id, role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
@@ -124,3 +125,116 @@ def test_pill_is_absent_when_the_run_is_not_paused(
 ) -> None:
     _start_at(client, db, "categories")
     assert _html.count(client.get("/ledger").text, PILL) == 0
+
+
+def _text(source: str, loc: Any) -> str:
+    return str(_html.resolve_one(source, loc).get_text(strip=True))
+
+
+def _seed_categories(client: TestClient) -> None:
+    for name, direction in (("Salary", "income"), ("Groceries", "expense")):
+        assert client.post("/categories", data={"name": name, "direction": direction}).is_success
+
+
+@covers("GET /settings")
+def test_the_card_on_its_steps_page_says_now_on_that_page(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "categories")
+    page = client.get("/settings?tab=categories").text
+    assert _text(page, guide_map.where) == "now on Categories"
+    assert _html.count(page, guide_map.card_link("continue: Categories")) == 0
+
+
+@covers("GET /ledger")
+def test_the_card_away_from_its_page_offers_continue_never_take_me_back(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "categories")
+    page = client.get("/ledger").text
+    link = _html.resolve_one(page, guide_map.card_link("continue: Categories"))
+    assert link.get("href") == "/settings?tab=categories"
+    assert _html.count(page, guide_map.where) == 0
+    assert "take me back" not in page
+
+
+@covers("GET /ledger")
+def test_step_6_without_an_income_category_is_the_prerequisite_card(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "pay")
+    other = _second_user(db)
+    page = client.get("/ledger?view=upcoming").text
+    card = _html.resolve_one(page, guide_map.card)
+    assert card.get("data-guide-step") == "pay"
+    assert "Your pay needs an income category. Add one first." in card.get_text()
+    link = _html.resolve_one(page, guide_map.card_link("add an income category"))
+    assert link.get("href") == "/settings?tab=categories"
+    assert _state(db, 2) == other
+    _seed_categories(client)
+    page = client.get("/ledger?view=upcoming").text
+    assert _html.count(page, guide_map.card_link("add an income category")) == 0
+    assert _text(page, guide_map.where) == "now on Upcoming"
+
+
+@covers("POST /guide/start")
+def test_start_follows_the_same_navigate_rule(client: TestClient, db: sqlite3.Connection) -> None:
+    resp = client.post("/guide/start", data={"scope": "all"}, headers=_hx_from("/today"))
+    assert resp.headers["HX-Location"] == "/accounts"
+    resp = client.post("/guide/start", data={"scope": "all"}, headers=_hx_from("/accounts"))
+    assert "HX-Location" not in resp.headers
+    assert _html.exists(resp.text, by_id("guide-card"))
+
+
+@covers("POST /guide/anchor")
+def test_anchor_post_sets_the_preference_and_moves_on_like_anchor_skip(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed_categories(client)
+    _start_at(client, db, "anchor")
+    other = _second_user(db)
+    salary = db.execute("SELECT id FROM categories WHERE name = 'Salary'").fetchone()[0]
+    resp = client.post(
+        "/guide/anchor",
+        data={"category_id": str(salary)},
+        headers=_hx_from("/accounts"),
+    )
+    assert resp.headers["HX-Location"] == "/ledger?view=upcoming"
+    state = _state(db)
+    assert state is not None and state["current_step"] == "bill"
+    pref = db.execute(
+        "SELECT value FROM user_preferences WHERE user_id = 1 AND key = 'income_anchor_category_id'"
+    ).fetchone()
+    assert pref is not None and pref[0] == str(salary)
+    assert _state(db, 2) == other
+
+
+@covers("GET /ledger")
+def test_the_card_comes_before_the_header_nav_and_add_your_pay_opens_new_entry(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "anchor")  # no pay rule yet: the prerequisite card
+    page = client.get("/ledger?view=upcoming").text
+    assert page.index('id="guide-card"') < page.index('aria-label="Main"')
+    add = BeautifulSoup(page, "html.parser").select_one("#guide-card a[hx-get]")
+    assert add is not None
+    assert (add.get_text(strip=True), add["hx-get"], add["hx-target"]) == (
+        "add your pay",
+        "/add?when=repeats",
+        "#modal-root",
+    )
+
+
+@covers("GET /accounts")
+def test_add_an_account_opens_the_new_account_dialog(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _start_at(client, db, "transfer")
+    soup = BeautifulSoup(client.get("/ledger").text, "html.parser")
+    link = soup.select_one("#guide-card a[hx-get]")
+    assert link is not None
+    assert (link.get_text(strip=True), link["hx-get"], link["href"]) == (
+        "add an account",
+        "/accounts/new",
+        "/accounts",
+    )
