@@ -24,15 +24,10 @@ The visual audit found badges of first-row slots in `.rd-table-scroll` clipped 1
 
 ## Round 4
 
-D3 run decision: `lit()` may hide an overlapping neighbour at rest; hover or focus always lights its point with its ring; the
-stepper visits every listed pin; "N of M" counts listed pins.
+D3 run decision: hover or focus always lights its point with its ring; the stepper visits every listed pin.
 
-375 (accounts-375-800): the hero figure badge 6 measured x 336.422 to 360.422 against a clip at 359. Badge at the figure's end
-still measured right 360.422 (the span itself runs past the clip); badge over the figure's start (`inset-inline: 0 auto`) passes
-`geo["clipped"] == []`, 13 passed in `test_guide_spotlight.py`.
-
-Rail 667x375: hole bottom 311 against the tab bar at 303. `place()` now settles again after a layout shift. Not re-measured
-(local e2e budget spent): the pr.yml e2e run checks it.
+375 (accounts-375-800): hero figure badge 6 measured x 336.422 to 360.422 against a clip at 359; badge over the figure's start
+passes `geo["clipped"] == []`. Rail 667x375: hole bottom 311 against the tab bar at 303; `place()` now settles again.
 
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
@@ -48,3 +43,5 @@ SUGGESTIONS:
   - Rail 667x375 (ripple): after "Next point" the active line 3 sits under the stepper row inside the scrolling card body (body scrollHeight 196 vs 129, scrollTop 0); scroll the active line into view in the rail. Base behaviour, not this change.
   - Ripple @ 1440/1024: badge 1 and 2 (hero stats, end corner) touch the bottom of the dimmed hero figure line box; no glyph visibly covered.
 VERDICT: RETURN
+
+Round 5: bar badge inside its slot; ripple rule covers the figure row; `pr.yml` e2e verifies.

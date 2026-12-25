@@ -638,9 +638,15 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
   inset-inline-end: calc(-1 * var(--space-6));
 }
 
+/* a bar clips itself (overflow hidden), so its badge stays inside the slot's top-right corner, not above it (#783) */
+body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
+  inset-block-start: 0;
+  inset-inline: auto 0;
+}
+
 /* the hero's figure runs to the clip box of .rd-hero on a phone, so its badge sits over the figure's start, above its first line, never past the hero's edge (#783) */
 @media (width < 48rem) {
-  body:has([data-guide-card] .rd-guide-pins) .rd-hero__figure[data-guide-pin-on]::after {
+  body:has([data-guide-card] .rd-guide-pins) :is(.rd-hero__figure, .rd-hero__figure-row)[data-guide-pin-on]::after {
     inset-block-start: calc(-1 * var(--space-6));
     inset-inline: 0 auto;
   }

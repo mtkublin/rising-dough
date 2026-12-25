@@ -212,7 +212,7 @@ _GEOMETRY = """() => {
   const clipped = [];
   for (const b of badges) {
     const slot = document.querySelector(`[data-guide-pin-on][data-guide-pin="${b.n}"]`);
-    let up = slot.parentElement;
+    let up = slot;  // a slot that clips itself counts too
     while (up && up !== document.documentElement) {
       const o = getComputedStyle(up);
       if (o.overflowX !== 'visible' || o.overflowY !== 'visible') break;
