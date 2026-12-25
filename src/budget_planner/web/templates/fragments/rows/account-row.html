@@ -1,7 +1,10 @@
 {# fragment: rows/account-row (one account in the accounts table, credit-limit line included)
    Inputs: row (accounts_view.AccountRow; row.aside is the set-aside cell, None without allocations). The row menu is the shared menus/row-menu fragment;
-   its items open the account dialogs in #modal-root (T-UR08b). first_row (the table's first row) carries the accounts tour's slots (data-guide-pin). #}
-<tr class="rd-row rd-row--account" id="account-{{ row.id }}">
+   its items open the account dialogs in #modal-root (T-UR08b). guide_focus (the newest account) carries the accounts tour's slots (data-guide-pin). #}
+<tr class="rd-row rd-row--account"
+    id="account-{{ row.id }}"
+    data-guide-target="account:{{ row.id }}"
+    {% if row.guide_focus %}data-guide-focus{% endif %}>
   <td class="rd-row__desc">
     <span class="rd-row__title">{{ row.name }}</span>
     <span class="rd-row__sub">{{ row.subtitle }}</span>
@@ -22,7 +25,7 @@
   </td>
   <td class="rd-account__txns">{{ row.txn_count }}</td>
   <td class="rd-row__amount"
-      {% if first_row is defined and first_row %} data-guide-pin="1"{% endif %}>
+      {% if row.guide_focus %} data-guide-pin="1"{% endif %}>
     <span class="rd-amount{% if row.negative %} rd-amount--negative{% endif %}">{{ row.balance_text }} <span class="rd-amount__cur">{{ row.currency }}</span></span>
     {%- if row.after_text %}<span class="rd-amount__note">→ {{ row.after_text }} after planned</span>{% endif %}
   </td>
@@ -32,17 +35,18 @@
         {%- if not row.aside.held %}
           <span class="rd-muted">{{ row.aside.blank }}</span>
         {%- elif row.aside.over_text %}
-          <span class="rd-gover-text" data-guide-pin="3">{{ row.aside.over_text }}</span>
+          <span class="rd-gover-text"
+                {% if row.guide_over %} data-guide-pin="3"{% endif %}>{{ row.aside.over_text }}</span>
           <span class="rd-muted">{{ row.aside.allocated_text }} set aside · {% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
         {%- else %}
-          <span {% if first_row is defined and first_row %} data-guide-pin="2"{% endif %}>{{ row.aside.allocated_text }} set aside <span class="rd-muted">· {{ row.aside.free_text }} free</span></span>
+          <span {% if row.guide_aside %} data-guide-pin="2"{% endif %}>{{ row.aside.allocated_text }} set aside <span class="rd-muted">· {{ row.aside.free_text }} free</span></span>
           <span class="rd-muted">{% if row.aside.goals_href %}<a class="rd-link" href="{{ row.aside.goals_href }}">{{ row.aside.goals_label }}</a>{% else %}{{ row.aside.goals_label }}{% endif %}</span>
         {%- endif %}
       </span>
     </td>
   {% endif %}
   <td class="rd-account__reconcile"
-      {% if first_row is defined and first_row %} data-guide-pin="4"{% endif %}>
+      {% if row.guide_focus %} data-guide-pin="4"{% endif %}>
     <a class="rd-btn rd-btn--quiet rd-btn--sm rd-link"
        href="/accounts/{{ row.id }}/reconcile"
        hx-get="/accounts/{{ row.id }}/reconcile"
@@ -50,7 +54,7 @@
        hx-swap="innerHTML">reconcile</a>
   </td>
   <td class="rd-row__actions"
-      {% if first_row is defined and first_row %} data-guide-pin="5"{% endif %}>
+      {% if row.guide_focus %} data-guide-pin="5"{% endif %}>
     {% with menu_id=row.menu_id, title=row.name, sub=row.menu_sub, items=row.menu_items %}
       {% include "fragments/menus/row-menu.html" %}
     {% endwith %}

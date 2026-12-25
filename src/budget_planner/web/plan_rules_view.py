@@ -445,22 +445,24 @@ def rule_row(
     )
 
 
-def group_rows(rows: Sequence[tuple[Cadence, RuleRowView]]) -> tuple[CadenceGroup, ...]:
+def group_rows(
+    rows: Sequence[tuple[Cadence, RuleRowView]], focus_id: int = 0
+) -> tuple[CadenceGroup, ...]:
     """Rows (already sorted) under their cadence label, in fixed cadence order, empty ones out.
 
-    The first rule of the first group carries the rules tour's slots (`tour_first`).
+    The guide's rule (`focus_id`, from the facts) carries the rules tour's slots (`tour_first`);
+    when it is not on the page, the first rule of the first group does.
     """
+    shown = {r.rule_id for _, r in rows}
+    target = focus_id if focus_id in shown else next((r.rule_id for _, r in rows), 0)
     groups = [
         (cadence.value.upper(), tuple(r for c, r in rows if c is cadence))
         for cadence in CADENCE_ORDER
         if any(c is cadence for c, _ in rows)
     ]
     return tuple(
-        CadenceGroup(
-            label,
-            (replace(members[0], tour_first=True), *members[1:]) if i == 0 else members,
-        )
-        for i, (label, members) in enumerate(groups)
+        CadenceGroup(label, tuple(replace(m, tour_first=m.rule_id == target) for m in members))
+        for label, members in groups
     )
 
 

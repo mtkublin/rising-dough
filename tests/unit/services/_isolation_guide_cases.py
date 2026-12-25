@@ -206,7 +206,10 @@ def _case_facts_build(conn: sqlite3.Connection, world: World) -> None:
         OTHER_ID,
         NewGoal(kind=GoalKind.NET_WORTH, name="theirs", target_amount=1000, currency="PLN"),
     )
-    mine, theirs = guide_facts.build(conn, OWNER_ID), guide_facts.build(conn, OTHER_ID)
+    mine, theirs = (
+        guide_facts.build(conn, OWNER_ID, WORLD_TODAY),
+        guide_facts.build(conn, OTHER_ID, WORLD_TODAY),
+    )
     assert (mine.goals, theirs.goals) == (0, 1)
     assert (mine.accounts, mine.actual_entries, mine.planned_entries) == (1, 1, 1)
 
@@ -260,6 +263,23 @@ def _case_running_step(conn: sqlite3.Connection, world: World) -> None:
     guide.pause(conn, OWNER_ID, _NOW)
     assert guide.running_step(conn, OWNER_ID) is None
     assert guide.running_step(conn, OTHER_ID) == "accounts_tour"  # theirs keeps running
+
+
+@covers("guide.focus_facts")
+def _case_focus_facts(conn: sqlite3.Connection, world: World) -> None:
+    _setup(conn)
+    mine = guide.focus_facts(conn, OWNER_ID, WORLD_TODAY, ("accounts_tour",))
+    theirs = guide.focus_facts(conn, OTHER_ID, WORLD_TODAY, ("accounts_tour",))
+    assert mine is not None
+    assert theirs is not None
+    assert mine.focus_account_id == world.owner.account_id
+    assert theirs.focus_account_id == world.other.account_id
+    assert mine.focus_account_id != theirs.focus_account_id
+    guide.pause(conn, OWNER_ID, _NOW)
+    assert (
+        guide.focus_facts(conn, OWNER_ID, WORLD_TODAY, ("accounts_tour",)) is None
+    )  # no run, no focus
+    assert guide.focus_facts(conn, OTHER_ID, WORLD_TODAY, ("accounts_tour",)) is not None
 
 
 @covers("guide.tour_opened")

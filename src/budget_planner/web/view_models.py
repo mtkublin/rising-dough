@@ -269,8 +269,28 @@ class BudgetView:
     """True while no listed category has a budget (the tab then prints the "set budget" hint)."""
     color_rules: str = ""
     """Nonce'd style rules for the custom category hues of the rows (presets need none)."""
+    pin_category_id: int = 0
+    """The budgeted row the budget tour's slots sit on (the first one); 0 without."""
+    focus_category_id: int = 0
+    """The unbudgeted category the guide rings (first by name); 0 without."""
     ripple: bool = False
     """The guide is on the ripple step: the hero carries its slots, the budget tour's step aside."""
+
+
+def focus_category_id(unbudgeted: tuple[BudgetLineView, ...], focus_id: int = 0) -> int:
+    """The category the budget step rings: the facts' (`guide_facts.budget_target`) when listed,
+    else the same rule over the page's own lines (first by name with spending); 0 without."""
+    if any(v.line.category_id == focus_id for v in unbudgeted):
+        return focus_id
+    ordered = sorted(unbudgeted, key=lambda v: v.line.category_name)
+    spending = [v for v in ordered if v.line.spent_minor > 0]
+    pick = spending or ordered
+    return pick[0].line.category_id if pick else 0
+
+
+def pin_category_id(budgeted: tuple[BudgetLineView, ...]) -> int:
+    """The budgeted row the budget tour's slots sit on: the first one; 0 without."""
+    return budgeted[0].line.category_id if budgeted else 0
 
 
 def _line_rules(lines: tuple[BudgetLineView, ...]) -> str:
@@ -317,6 +337,7 @@ def budget_view(
     today: date,
     base_currency: str | None = None,
     edit_urls: Mapping[int, str] | None = None,
+    focus_id: int = 0,
 ) -> BudgetView:
     """Derive the budget view from a :class:`MonthSummary` (``today`` places the day marker).
 
@@ -338,6 +359,8 @@ def budget_view(
         summary=summary,
         lines=lines,
         unbudgeted_lines=unbudgeted,
+        pin_category_id=pin_category_id(lines),
+        focus_category_id=focus_category_id(unbudgeted, focus_id),
         unbudgeted_heading=f"{len(unbudgeted)} {noun} without a budget",
         left_per_day_minor=left_per_day(summary),
         spent_pct=spent_pct,

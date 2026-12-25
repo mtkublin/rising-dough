@@ -45,9 +45,7 @@
         </thead>
         <tbody>
           {% for line in budget.lines %}
-            {% with first_row = loop.first and not budget.ripple %}
-              {% include "fragments/rows/budget-line.html" %}
-            {% endwith %}
+            {% include "fragments/rows/budget-line.html" %}
           {% endfor %}
         </tbody>
         <tfoot>
@@ -72,7 +70,7 @@
     {% if budget.unbudgeted_lines %}
       <details class="rd-disclosure rd-disclosure--table">
         <summary class="rd-disclosure__summary"
-                 data-guide-target="budget:{{ budget.unbudgeted_lines[0].line.category_id }}">{{ budget.unbudgeted_heading }}</summary>
+                 data-guide-target="budget:{{ budget.focus_category_id }}">{{ budget.unbudgeted_heading }}</summary>
         <div class="rd-disclosure__body rd-disclosure__body--table">
           <div class="rd-table-scroll"
                tabindex="0"
