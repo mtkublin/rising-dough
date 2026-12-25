@@ -8,7 +8,7 @@
 
 - A `{placeholder}` in a string is filled by the view. The slots the view fills today: `{name}` (the starter's name; v5 calls it `{starter_name}`), `{existing}`, `{goal}`, `{amount}`, `{how_far}`, `{start}`/`{end}`/`{month}`/`{left}`/`{category}`/`{payday}` (the anchor step), `{control}`, `{count}`, `{chapter}`, `{next_chapter}`, `{number}`, `{total}`, `{n}`, `{names}`, `{stops}`, `{step}`.
 - A v5 line that needs a fact the view does not fill yet keeps its placeholder-free form in the code and is listed under "Waiting for #799" with the v5 text. #799 adds the facts and swaps the line.
-- Quoted app labels are the labels as shipped in 3.10.0. `recurring · per month` (Rules hero) and `Delete this transaction?` stay as they are (their rename is #788). `set aside` (#774) and the anchor labels (#772) use the new text.
+- Quoted app labels are the labels as shipped in 3.10.0. `rules · per month` (Rules hero) and `Delete this entry?` (Ledger delete prompt) are the renamed labels (#788). `set aside` (#774) and the anchor labels (#772) use the new text.
 
 ## Terminology and placeholders (v5 sections 1)
 
@@ -26,7 +26,7 @@ Every text below uses one term per concept, the one in the Guide term column. Th
 | What you earn from, spend on | **category**, by type: **income category**, **expense category** | “Categories are what you earn from and spend on.” (step 3) | Groceries, Salary, any starter name | category | Guide never names a category except through a placeholder. |
 | Transit, Reconciliation | **system categories** | “Two categories are fixed: Transit for money moved between your accounts, Reconciliation for balance corrections. You can’t rename, delete or add to them.” (step 3) | default categories | System group (Settings › Categories) | Matches. They are fixed (F1.6), never “defaults”. |
 | Optional starter checklist | **starter categories** | “A ticked list to begin with. Rename or delete any of them later.” (step 3) | default set, our categories | new UI | Name the checklist “starter categories”. |
-| Any record of money | **entry** | “Everything that moves money goes in through new entry.” (step 4) | transaction, payment (as a general term) | “new entry”, but “Delete this transaction?” | *differs*: see section 8. |
+| Any record of money | **entry** | “Everything that moves money goes in through new entry.” (step 4) | transaction, payment (as a general term) | “new entry”, “Delete this entry?” | Matches (label renamed in #788). |
 | Money that already moved | **happened** (entry kind); its list is **Actual** | “Happened is money that already moved. Ledger lists it under Actual.” (step 4) | real entry | kind tab “happened”, Ledger tab “actual” | *differs*: two words for one thing. The guide bridges them; see section 8. |
 | Own-account move | **transfer**, logged with the **Transit** category | Step 5 | transit (as a verb), move | Transit (category), “destination account” | Guide-only word “transfer”, explained in step 5. |
 | Repeating money | **repeating entry**, kept as a **rule** | “Repeats saves a rule: the app adds each new date to Upcoming.” (step 6) | recurring, standing order | kind “repeats”, page “Rules” | Matches. |

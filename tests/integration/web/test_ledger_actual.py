@@ -171,7 +171,7 @@ def test_row_menu_edits_in_the_dialog_root_and_deletes_with_confirm(
     delete = items["delete"]
     assert delete.get("hx-post") == f"/transactions/{tid}/delete"
     assert delete.get("hx-target") == f"#txn-{tid}"
-    assert delete.get("hx-confirm") == "Delete this transaction?"
+    assert delete.get("hx-confirm") == "Delete this entry?"
 
 
 def test_bulk_bar_is_hidden_until_selection_and_its_actions_are_disabled(
