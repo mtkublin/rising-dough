@@ -79,10 +79,14 @@ def _stored_steps(
 def state_for(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:
     """The caller's guide state; a user with no row is `not_started`."""
     row = _row_or_blank(conn, user_id)
+    scope = _scope_from_text(row.scope)
+    # a stored key the catalogue no longer has resumes at its surviving step; the row is
+    # not rewritten until the next transition
+    current = None if row.current_step is None else guide.resolve_step(row.current_step, scope)
     return guide.GuideState(
         status=_parse_status(row.status),
-        current_step=row.current_step,
-        scope=_scope_from_text(row.scope),
+        current_step=current,
+        scope=scope,
         steps=_stored_steps(conn, user_id),
         version=row.version,
         reoffer_dismissed_version=row.reoffer_dismissed_version or 0,

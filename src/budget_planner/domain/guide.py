@@ -83,6 +83,12 @@ STEPS: Final[tuple[Step, ...]] = (
 
 STEP_KEYS: Final[tuple[str, ...]] = tuple(s.key for s in STEPS)
 
+# Stored step keys that a release renamed (old key, new key). The 3.10.0 rework renames
+# `salary` to `pay` and `recurring` to `bill`; an old key whose new key is in the catalogue
+# resumes there. Removed keys (`make_it_yours`, folded into the welcome) are in REMOVED_STEPS.
+STEP_RENAMES: Final[tuple[tuple[str, str], ...]] = (("salary", "pay"), ("recurring", "bill"))
+REMOVED_STEPS: Final[tuple[str, ...]] = ("make_it_yours",)
+
 
 @dataclass(frozen=True)
 class Pin:
@@ -212,6 +218,20 @@ def _catalogue_step(key: str) -> Step:
         if step.key == key:
             return step
     raise ValueError(f"unknown guide step: {key}")
+
+
+def resolve_step(key: str, scope: int | None = None) -> str:
+    """A stored step key mapped to a step the catalogue has.
+
+    A key in the catalogue stays; a renamed key moves to its surviving new key; a removed or
+    unknown key falls to the first step in the run's scope. Pure: the caller keeps the row.
+    """
+    if key in STEP_KEYS:
+        return key
+    renamed = dict(STEP_RENAMES).get(key)
+    if renamed is not None and renamed in STEP_KEYS:
+        return renamed
+    return scope_steps(scope)[0].key
 
 
 def scope_steps(scope: int | None) -> tuple[Step, ...]:

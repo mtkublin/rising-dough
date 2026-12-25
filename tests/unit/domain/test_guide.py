@@ -345,3 +345,35 @@ def test_payday_window_before_payday_opens_last_month_and_clamps_short_months() 
     )
     short = guide.payday_window(date(2026, 2, 10), 31)
     assert (short.start, short.end) == (date(2026, 1, 31), date(2026, 2, 28))
+
+
+V390_KEYS = (
+    "make_it_yours",
+    "account",
+    "accounts_tour",
+    "categories",
+    "salary",
+    "budget",
+    "entry",
+    "planned",
+    "recurring",
+    "ripple",
+    "goal",
+    "today",
+)
+
+
+def test_resolve_step_keeps_known_maps_renamed_and_falls_to_scope_start() -> None:
+    assert guide.resolve_step("budget") == "budget"
+    assert guide.resolve_step("gone") == guide.STEP_KEYS[0]
+    assert guide.resolve_step("gone", 4) == "entry"
+    # a renamed key maps to its new key only once the catalogue has it
+    assert guide.resolve_step("salary") == "salary"
+    assert guide.resolve_step("recurring", 4) == "recurring"
+
+
+@pytest.mark.parametrize("old", V390_KEYS)
+def test_every_390_key_resolves_to_a_catalogue_step(old: str) -> None:
+    assert guide.resolve_step(old) in guide.STEP_KEYS
+    renames = dict(guide.STEP_RENAMES)
+    assert old in guide.STEP_KEYS or old in renames or old in guide.REMOVED_STEPS
