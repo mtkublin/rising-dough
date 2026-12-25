@@ -22,7 +22,7 @@ Artboard files are in the canvas project: `<Name>.dc.html` is dark, `<Name>.ligh
 | `ledger/upcoming--phone` | `UpcomingPhone`, `UpcomingPhone.light` | 375 | Hero (`rd-hero__figure--wide`), fill tabs, period stepper, search + `filters` button, rows with state in the sub line (no status column), bottom tab bar, `nov →` pagination. |
 | `ledger/upcoming--linked` | `UpcomingLinked`, `UpcomingLinked.light` | 1440, 1024 | Rent paid by a linked transaction ("✓ linked · view", sub line "paid by BLIK · landlord, fri 16 oct · planned −1,900.00") with its ⋮ menu open; skipped future row (thu 05 nov) with its ⋮ menu open. Hero +13,920.02. Menus are `up-menu-anchor` popovers. |
 | `ledger/upcoming--phone-link` | `UpcomingPhoneLink`, `UpcomingPhoneLink.light` | 375 | Phone paid-by flow: action sheet of an overdue recurring row (promote first), the full-width paid-by dialog (compact candidates), action sheet of a row promoted by link. The builder splits it into the overlay pages below and keeps this page as the index of the three states. |
-| `plan/rules` | `PlanRules`, `PlanRules.light` | 1440, 1024 | Hero "recurring · per month" −13,755.41 PLN out, grouped MONTHLY / QUARTERLY / YEARLY, columns day · description · category · amount · next · overrides, Salary expanded to its override history in the canvas, ended-rules disclosure. |
+| `plan/rules` | `PlanRules`, `PlanRules.light` | 1440, 1024 | Hero "rules · per month" −13,755.41 PLN out, grouped MONTHLY / QUARTERLY / YEARLY, columns day · description · category · amount · next · overrides, Salary expanded to its override history in the canvas, ended-rules disclosure. |
 | `plan/rules--expanded` | `PlanRules`, `PlanRules.light` (the two open rows) | 1440, 1024 | A page with the Taxes formula rule open (RULE / FORMULA card, OVERRIDES · 1 with `+ override` and ✕, link `see it in upcoming · nov →`). The Salary override-history row is also open on `plan/rules`. |
 | `plan/rules--empty` | `UpcomingEmpty`, `UpcomingEmpty.light` (piece "plan › rules · no rules") | 1440, 1024 | Tabs `rules 0`, loaf, "No recurring rules.", `[ new entry ]`. |
 | `plan/rules--phone` | none | 375 | Not drawn. The builder derives it from `ledger/upcoming--phone` (rows with state in the sub line, ⋮ opens the action sheet) and records one deviation "no phone board for Rules". |
@@ -170,7 +170,7 @@ The builder wires exactly this. "Page" means a package page or overlay from the 
 
 Strings that are part of the design come from the canvas; they are listed here where the wiring or a check depends on them.
 
-- Hero labels: "upcoming · oct · 07 oct – 06 nov", "upcoming · all · until oct 2027 · planned only", "recurring · per month".
+- Hero labels: "upcoming · oct · 07 oct – 06 nov", "upcoming · all · until oct 2027 · planned only", "rules · per month".
 - Hero notes: "in +20,649.66 · out −6,802.93 · still to come −1,504.09 · 12 items · 6 promoted · 2 overdue" (Main); "in +19,943.18 · out −7,396.29 · 9 items · 1 skipped · nothing promoted yet" (next); "in +23,253.18 · net +9,497.77 · 27 rules · quarterly and yearly rules spread per month" (Rules).
 - Row states: "in 5 days", "● due today", "▲ overdue 13 days", "✓ promoted · view", "✓ linked · view", "– skipped · undo". Tags: "ƒ formula", "↻ override", "⇄" (transfer amount prefix). Nothing relies on colour alone.
 - Formula derivation (example, expanded Taxes row for nov):
