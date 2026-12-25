@@ -18,7 +18,13 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
-PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
+# interim (#775): the anchor offer stays on the pay done card until #778's step 7 card
+OFFER = (
+    "Salary repeats on the 7th, so it's in Upcoming now. Your periods still run by calendar "
+    "month. Start them on payday instead? Then the first is 7 nov \u2192 7 dec, 16 days left."
+)
+# no payday has landed yet, so the real period opens on the calendar month start (domain/periods)
+SET = "Your periods now start on the 7th. The first is November: 1 nov \u2192 7 dec, 16 days left."
 BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
 
@@ -77,8 +83,8 @@ def _salary_rule(db: sqlite3.Connection, **over: str) -> dict[str, str | int]:
     return {**form, **over}
 
 
-@covers("POST /recurring", "GET /guide/card")
-def test_a_pay_rule_ticks_step_6_and_its_done_card_asks_nothing_about_the_anchor(
+@covers("POST /recurring", "GET /guide/card", "POST /guide/anchor")
+def test_a_pay_rule_ticks_step_6_and_the_anchor_offer_then_names_the_real_window(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
@@ -89,16 +95,27 @@ def test_a_pay_rule_ticks_step_6_and_its_done_card_asks_nothing_about_the_anchor
     assert _steps(db, 1, "pay", "anchor") == [("pay", "done", True)]  # the anchor is step 7
 
     card = client.get("/guide/card", headers=HX).text
-    assert _text(card, "#guide-card .rd-guide-card__body p") == PAY_DONE
+    assert _text(card, "#guide-card .rd-guide-card__body p") == OFFER
     assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi's fed"
     soup = _soup(card)
-    assert soup.select(".rd-guide-card__offer") == []
+    assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__offer button")] == [
+        "use Salary to start your periods",
+        "not now",
+    ]
     assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__nav button")] == [
         "back",
         "skip",
         "next",
     ]
     assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
+    hidden = soup.select_one(".rd-guide-card__offer input[name=category_id]")
+    assert hidden is not None
+    assert hidden["value"] == str(_id(db, "Salary"))
+
+    posted = client.post("/guide/anchor", data={"category_id": hidden["value"]}, headers=HX)
+    assert posted.status_code == 200
+    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == SET
+    assert _soup(posted.text).select(".rd-guide-card__offer") == []
 
 
 @covers("POST /guide/anchor-skip")

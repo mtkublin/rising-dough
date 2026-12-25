@@ -27,7 +27,6 @@ ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
 PAY_DIALOG_LINE = "Pick an income category, the amount, the start date and the cadence"
 PAY_CANCELLED = "Closed without saving. Press [ new entry ] when you're ready."
-PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
 # the seeded account and categories tick steps 1 and 3, so a run opens on step 2
 PAY_SKIPS = 4  # accounts_tour -> categories, entry, transfer, pay
 BUDGET_SKIPS = 9  # ... anchor, bill, planned, rules, budget
@@ -56,7 +55,7 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_pay_rule_ticks_step_6_and_its_done_card_offers_no_anchor(
+def test_pay_rule_ticks_step_6_then_the_anchor_offer_shows_the_window(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
@@ -75,12 +74,18 @@ def test_pay_rule_ticks_step_6_and_its_done_card_offers_no_anchor(
     save_entry(page, "repeats")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(page.get_by_text(PAY_DONE)).to_be_visible()
+    # interim (#775): the anchor offer rides on the pay done card until #778's step 7 card
+    expect(page.get_by_role("button", name="use Salary to start your periods")).to_be_visible()
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
     assert ("pay", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
-    expect(page.get_by_role("button", name="not now")).to_have_count(0)
     anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
-    assert db_probe.scalar(db_path, anchor) == 0  # the pay step sets no anchor
+    assert db_probe.scalar(db_path, anchor) == 0  # saving the pay sets no anchor
+
+    page.get_by_role("button", name="use Salary to start your periods").click()
+    expect(
+        page.get_by_text(re.compile(r"Your periods now start on the \d+(st|nd|rd|th)\."))
+    ).to_be_visible()
+    expect(page.get_by_role("button", name="not now")).to_have_count(0)
 
 
 def test_cancelling_the_new_entry_dialog_says_no_pay_was_saved(

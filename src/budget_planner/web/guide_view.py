@@ -354,7 +354,9 @@ def _done_card(
     text = copy.STEP_COPY[key]
     body = text.done_body
     offer: tuple[CardAction, ...] = ()
-    if key == "salary":
+    if (
+        key == "pay"
+    ):  # interim: the anchor offer rides on the pay done card until #778's step 7 card
         body, offer = _salary_done(facts, period)
     if key == "goal" and facts.allocated_minor > 0:
         body = copy.GOAL_DONE_ALLOCATED.format(
@@ -555,17 +557,12 @@ def finish_card(
     account: str,
     currency: str,
 ) -> GuideCard:
-    """The summary after `finish` (UG1): what the run set up, ticked from the user's data."""
-    theme = (
-        copy.FINISH_THEME_STARTER.format(name=starter.name) if starter.show else copy.FINISH_THEME
-    )
+    """The summary after `finish` (UG1): what the run set up, ticked from the user's data.
+
+    Version 2 has no theme row: the theme and the starter's name moved into the welcome (#775).
+    """
+    del state, starter  # kept for the callers; the rows read the user's data only
     rows = (
-        SummaryRow(
-            guide.step_status(state, "make_it_yours") == "done",
-            theme,
-            "settings",
-            _find_step("make_it_yours").route,
-        ),
         SummaryRow(
             facts.accounts >= 1,
             account or copy.FINISH_ACCOUNT,

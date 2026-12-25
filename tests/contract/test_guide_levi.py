@@ -202,7 +202,7 @@ def test_guide_routes_write_no_starter_rows_and_spare_other_users(
 def test_early_steps_run_on_a_sleepy_badge_without_a_fed_line(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    _guide_on(db, "make_it_yours")  # no account yet: the starter has only its welcome feed
+    _guide_on(db, "account")  # v2 step 1, no account yet: the starter has only its welcome feed
     card = client.get("/guide/card", headers=HX)
     assert card.status_code == 200
     assert _html.count(card.text, FED) == 0  # nothing was fed yet

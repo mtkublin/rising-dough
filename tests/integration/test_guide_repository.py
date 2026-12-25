@@ -26,9 +26,9 @@ def _state(user_id: int, status: str = "in_progress") -> guide_repo.GuideStateRo
     return guide_repo.GuideStateRow(
         user_id=user_id,
         status=status,
-        current_step="make_it_yours",
+        current_step="account",
         scope="all",
-        version=1,
+        version=2,
         welcome_seen_at=None,
         reoffer_dismissed_version=None,
         started_at=NOW,
@@ -52,9 +52,9 @@ def test_save_state_creates_then_updates_with_audit(conn: sqlite3.Connection) ->
     assert row is not None
     assert (row.status, row.current_step, row.scope, row.version) == (
         "paused",
-        "make_it_yours",
+        "account",
         "all",
-        1,
+        2,
     )
     assert row.started_at == NOW
     ops = [(r["entity_id"], r["operation"], r["user_id"]) for r in _audit(conn, "guide_state")]
@@ -97,3 +97,39 @@ def test_save_state_refuses_a_row_of_another_user(conn: sqlite3.Connection) -> N
     _user(conn, 1)
     with pytest.raises(ValueError, match="another user"):
         guide_repo.save_state(conn, 1, _state(2))
+
+
+def test_rename_and_delete_step_move_only_the_callers_rows_with_audit(
+    conn: sqlite3.Connection,
+) -> None:
+    """The v1 -> v2 key map (#775): `salary` moves to `pay`, `make_it_yours` is deleted."""
+    _user(conn, 1)
+    _user(conn, 2)
+    for user_id in (1, 2):
+        guide_repo.save_step(
+            conn, user_id, "salary", status="done", done_at=NOW, reason=None, tasks_json='["a"]'
+        )
+        guide_repo.save_step(
+            conn,
+            user_id,
+            "make_it_yours",
+            status="skipped",
+            done_at=None,
+            reason=None,
+            tasks_json=None,
+        )
+    before = [(s.step, s.status, s.tasks_json) for s in guide_repo.list_steps(conn, 2)]
+    moved = guide_repo.rename_step(conn, 1, "salary", "pay")
+    assert moved is not None and (moved.step, moved.status, moved.done_at, moved.tasks_json) == (
+        "pay",
+        "done",
+        NOW,
+        '["a"]',
+    )
+    guide_repo.delete_step(conn, 1, "make_it_yours")
+    assert guide_repo.rename_step(conn, 1, "salary", "pay") is None  # nothing left to move
+    guide_repo.delete_step(conn, 1, "make_it_yours")  # a missing row changes nothing
+    assert [(s.step, s.status) for s in guide_repo.list_steps(conn, 1)] == [("pay", "done")]
+    assert [(s.step, s.status, s.tasks_json) for s in guide_repo.list_steps(conn, 2)] == before
+    ops = [(r["operation"], r["user_id"]) for r in _audit(conn, "guide_step")]
+    assert ops[-2:] == [("update", 1), ("delete", 1)]

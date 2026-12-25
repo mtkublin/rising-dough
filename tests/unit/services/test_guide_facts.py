@@ -167,18 +167,18 @@ def test_system_category_alone_does_not_tick_categories(conn: sqlite3.Connection
     assert guide.is_done("categories", facts) is False
 
 
-def test_deactivated_income_rule_does_not_tick_salary(conn: sqlite3.Connection) -> None:
+def test_deactivated_income_rule_does_not_tick_pay(conn: sqlite3.Connection) -> None:
     _user(conn, A)
     account = _account(conn, A)
     income = _category(conn, A, "pay", Direction.INCOME)
     _rule(conn, A, income.id, account, active=False)
     facts = guide_facts.build(conn, A)
     assert facts.active_recurring_income == 0
-    assert guide.is_done("salary", facts) is False
+    assert guide.is_done("pay", facts) is False
     _rule(conn, A, income.id, account)
     facts = guide_facts.build(conn, A)
     assert (facts.active_recurring_income, facts.income_anchor_set) == (1, False)
-    assert guide.is_done("salary", facts) is True
+    assert guide.is_done("pay", facts) is True
 
 
 def test_planned_row_and_reconciliation_do_not_tick_entry(conn: sqlite3.Connection) -> None:
@@ -230,11 +230,12 @@ def test_start_opens_on_first_step_not_done(conn: sqlite3.Connection) -> None:
     _user(conn, A)
     _account(conn, A)
     _category(conn, A, "food")
+    _category(conn, A, "pay", Direction.INCOME)  # v2: step 3 needs one of each direction
     state = guide_svc.start(conn, A, NOW)
-    assert (state.status, state.current_step) == ("in_progress", "make_it_yours")
+    assert (state.status, state.current_step) == ("in_progress", "accounts_tour")
     assert state.steps == (("account", "done"), ("categories", "done"))
-    chapter_two = guide_svc.start(conn, A, NOW, scope=2)
-    assert chapter_two.current_step == "accounts_tour"
+    chapter_one = guide_svc.start(conn, A, NOW, scope=1)
+    assert chapter_one.current_step == "accounts_tour"
     assert guide_repo.get_state(conn, A) is not None
 
 
@@ -261,6 +262,7 @@ def test_refresh_query_budget(conn: sqlite3.Connection) -> None:
     _user(conn, A)
     account = _account(conn, A)
     food = _category(conn, A, "food")
+    _category(conn, A, "pay", Direction.INCOME)  # v2: step 3 needs one of each direction
     _rule(conn, A, food.id, account)
     _txn(conn, A, food.id, account)
     ticking = _count_queries(conn, lambda: guide_svc.refresh(conn, A, NOW))
@@ -268,7 +270,7 @@ def test_refresh_query_budget(conn: sqlite3.Connection) -> None:
         ("account", "done"),
         ("categories", "done"),
         ("entry", "done"),
-        ("recurring", "done"),
+        ("bill", "done"),
     )
     assert ticking <= REFRESH_QUERY_BUDGET + 4 * PER_TICK_QUERIES
     steady = _count_queries(conn, lambda: guide_svc.refresh(conn, A, LATER))

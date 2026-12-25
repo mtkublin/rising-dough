@@ -250,8 +250,8 @@ def test_finish_shows_the_summary_and_closes_the_run(
         " WHERE user_id = 1"
     ).fetchone()
     assert tuple(row) == ("finished", None, 2, 1)  # finishing stores GUIDE_VERSION 2
+    # v2: no theme row, the theme and Levi's name are set in the welcome (#775)
     assert _lines(resp.text) == [
-        "○ theme and Levi settings",
         "✓ mBank Checking accounts",
         "○ categories, salary, a budget plan",
         "○ a payment, a planned one, a repeating one ledger",
@@ -274,7 +274,7 @@ def test_finish_without_the_starter_names_no_levi(
     db.commit()
     _guide_on(db, "today")
     resp = client.post("/guide/finish", headers=HX_TODAY)
-    assert _lines(resp.text)[0] == "○ theme settings"
+    assert _lines(resp.text)[0] == "○ your first account accounts"  # no theme row in v2
     assert "Levi" not in resp.text
 
 
