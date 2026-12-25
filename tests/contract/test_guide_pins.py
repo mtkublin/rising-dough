@@ -79,7 +79,7 @@ def _pin_numbers(tour: copy.PageTourCopy) -> list[str]:
     else:
         text = copy.STEP_COPY[tour.step]
         pins = (*text.pins, *text.done_pins)
-    return [str(p.number) for p in pins]
+    return [str(p.slot or p.number) for p in pins]
 
 
 def _missing(

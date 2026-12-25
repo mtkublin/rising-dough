@@ -201,7 +201,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     ) in _text(card, ".rd-guide-card__body")
     assert _labels(card)[-1] == "next: Today"
     assert _text(card, '[data-testid="guide-fed"]') == (
-        "Something to rise for · Set aside · Levi's fed"
+        "Something to rise for · Set aside · Levi is fed"
     )
 
 

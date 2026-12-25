@@ -112,7 +112,7 @@ def test_a_first_entry_ticks_step_7_and_the_done_card_lists_the_ledger_tour(
     ]
 
     card = client.get("/guide/card", headers=HX_LEDGER).text
-    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi is fed"
     assert _lines(card) == [
         "1 Actual and Upcoming. Actual is what happened. Upcoming is what's still to come; "
         "that's the next chapter.",
@@ -140,7 +140,7 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     assert [tuple(r) for r in rows] == [(18000, "Birthday dinner")]
 
     card = client.get("/guide/card", headers=HX_UPCOMING).text
-    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi is fed"
     assert _lines(card) == [
         "3 Promote. When it really happens, press it. You confirm the amount and date, and it "
         "becomes a happened entry.",

@@ -316,6 +316,7 @@ def test_the_budget_tour_names_the_period_once_and_each_point_opens_differently(
         (1, "The period."),
         (2, "The bar."),
         (3, "The ⋮ menu."),
+        (4, "Scopes."),
     ]
     for label, tour in _cards():
         if label.startswith("tour "):

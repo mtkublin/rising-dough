@@ -62,7 +62,7 @@ def test_saving_the_first_account_ticks_step_2_and_the_card_says_so(
     assert "Your first account is in. Its balance is your net worth for now." in _text(
         card, "#guide-card .rd-guide-card__body"
     )
-    assert _text(card, '[data-testid="guide-fed"]') == "Jar on the counter · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Jar on the counter · Levi is fed"
 
 
 @covers("POST /accounts")

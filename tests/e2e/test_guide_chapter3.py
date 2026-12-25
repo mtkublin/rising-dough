@@ -77,7 +77,7 @@ def test_pay_rule_ticks_step_6_then_step_7_sets_the_anchor(
 
     # the anchor is step 7 (#778): the pay done card carries no offer, its next stays on Upcoming
     expect(to_playwright(page, guide.card_action("start on payday"))).to_have_count(0)
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("On repeat · Levi is fed")
     assert ("pay", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
     assert db_probe.scalar(db_path, anchor) == 0  # saving the pay sets no anchor
@@ -127,7 +127,7 @@ def test_budget_save_ticks_step_11_and_the_done_tour_shows_its_slots(
     assert resp.value.ok, resp.value.text()
 
     expect(page.get_by_text("Your budget is set.")).to_be_visible()
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Budget set · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Budget set · Levi is fed")
     assert ("budget", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     assert (
         db_probe.scalar(

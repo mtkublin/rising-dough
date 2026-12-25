@@ -99,7 +99,7 @@ def test_a_pay_rule_ticks_step_6_and_its_done_card_carries_no_anchor_offer(
 
     card = client.get("/guide/card", headers=HX).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == PAY_DONE
-    assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "On repeat · Levi is fed"
     soup = _soup(card)
     assert soup.select(".rd-guide-card__offer") == []
     assert [b.get_text(strip=True) for b in soup.select(".rd-guide-card__nav button")] == [
@@ -253,7 +253,7 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
 
     card = client.get("/guide/card", headers=HX_BUDGET).text
     assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your budget is set.")
-    assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi is fed"
     assert [li.get_text(" ", strip=True) for li in _soup(card).select(".rd-guide-pins li")] == [
         "1 The period. It takes the name of the month that holds most of its days.",
         "2 The bar. \u2588 is spent, \u2591 is the rest of the budget. Committed shows in the hero "

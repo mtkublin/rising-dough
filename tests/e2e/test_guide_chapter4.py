@@ -73,7 +73,7 @@ def test_a_happened_entry_ticks_step_4_and_the_ledger_tour_shows_its_slots(
     save_entry(page, "happened")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("First entry · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("First entry · Levi is fed")
     assert ("entry", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     assert db_probe.rows(db_path, "SELECT amount, description FROM transactions") == [
         (8640, "Biedronka")
@@ -110,7 +110,7 @@ def test_a_planned_entry_ticks_step_9_and_not_step_4(
     save_entry(page, "planned")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Planned ahead · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Planned ahead · Levi is fed")
     done = db_probe.rows(db_path, DONE_STEPS)
     assert ("planned", "done", 1) in done
     assert [row[0] for row in done if row[0] == "entry"] == []

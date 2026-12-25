@@ -42,7 +42,7 @@ LABEL_KEEP_GOING: Final = "keep going"
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 # a step's line after its dialog closed unsaved (wording v5, shared form)
 CLOSED_UNSAVED: Final = "Closed without saving. Press {control} when you're ready."
-SAVE_FAILED: Final = "Not saved yet, so the step stays open. Try again when you're back online."
+SAVE_FAILED: Final = "Not saved: the app couldn't reach the server. Try again; the step stays open."
 # Step -> the control the ring moves to while its dialog is open (`data-guide-target`).
 DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
     {
@@ -53,7 +53,7 @@ DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
         "transfer": "kind-happened",  # a transfer is a happened entry in the Transit category
     }
 )
-FED_LINE: Final = "{fed} · {name}'s fed"
+FED_LINE: Final = "{fed} · {name} is fed"
 
 TASK_KEY_THEME: Final = "theme"  # the task key `POST /guide/task` records
 TASK_THEME: Final = "pick a theme"
@@ -185,6 +185,16 @@ _FORECAST_PINS: Final = (
     ),
 )
 
+_CATEGORY_ANCHOR_PIN: Final = (
+    PinCopy(
+        4,
+        "anchor",
+        "Income anchor.",
+        "The paydays of one income category start your periods. Before the first payday, a "
+        "period starts on the 1st.",
+    ),
+)
+
 _CATEGORY_PINS: Final = (
     PinCopy(1, "expense", "Expense.", "What you spend on. Budgets are set on these."),
     PinCopy(
@@ -199,13 +209,6 @@ _CATEGORY_PINS: Final = (
         "System.",
         "Two fixed categories: Transit for money moved between your accounts, Reconciliation "
         "for balance corrections. You can't rename or delete them.",
-    ),
-    PinCopy(
-        4,
-        "anchor",
-        "Income anchor.",
-        "The paydays of one income category start your periods. Before the first payday, a "
-        "period starts on the 1st.",
     ),
 )
 
@@ -227,6 +230,15 @@ _BUDGET_DONE_PINS: Final = (
         "The \u22ee menu.",
         "Edit budget changes the amount or its scope; that's next.",
     ),
+)
+
+_BUDGET_SCOPES_PIN: Final = PinCopy(  # the page tour only: it shares the menu's slot
+    4,
+    "scopes",
+    "Scopes.",
+    "Edit budget can cover every month, every month of that name, or this month only. The "
+    "narrower one wins.",
+    slot=3,
 )
 
 _LEDGER_PINS: Final = (
@@ -343,8 +355,8 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
         ),
         "categories": StepCopy(
             "Your categories",
-            "Categories are what you earn from and spend on. Keep the starter categories below, "
-            "or add your own. You need at least one income and one expense category.",
+            "Categories are what you earn from and spend on. Press starter categories to start "
+            "from a list, or add your own. You need at least one income and one expense category.",
             "Your categories are in. The page has three groups:",
             fed="Own flavour",
             done_pins=_CATEGORY_PINS,
@@ -374,8 +386,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
         "entry": StepCopy(
             "Something that happened",
             "Log something that already happened: groceries, a coffee, money that came in. "
-            "Everything goes in through new entry; it opens on happened. On a phone, new entry is "
-            "the + at the bottom.",
+            "Everything goes in through new entry. Press it; it opens on happened.",
             "Your first entry is in, in Actual: Ledger's list of what happened.",
             fed="First entry",
             done_pins=_LEDGER_PINS,
@@ -502,7 +513,10 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
             body="Your pay, bills and everything else that repeats.",
         ),
         PLAN_TOUR_DEFAULT: PageTourCopy(
-            "budget", "How this period is going", body="Your budget for this period."
+            "budget",
+            "How this period is going",
+            (*_BUDGET_DONE_PINS, _BUDGET_SCOPES_PIN),
+            "Your budget for this period.",
         ),
         "/plan?tab=forecast": PageTourCopy(
             "ripple",
@@ -551,7 +565,10 @@ PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
             "categories. Ended rules stay listed.",
         ),
         "/settings?tab=categories": PageTourCopy(
-            "categories", "What you earn and spend on", body="Your categories, grouped by type."
+            "categories",
+            "What you earn and spend on",
+            (*_CATEGORY_PINS, *_CATEGORY_ANCHOR_PIN),
+            "Your categories, grouped by type.",
         ),
         "/settings?tab=prefs": PageTourCopy(
             "settings_prefs",

@@ -65,7 +65,7 @@ def test_one_income_and_one_expense_category_tick_step_3_with_the_fed_line(
 
     card = client.get("/guide/card", headers=HX).text
     assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your categories are in.")
-    assert _text(card, '[data-testid="guide-fed"]') == "Own flavour · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Own flavour · Levi is fed"
 
 
 @covers("POST /categories")
@@ -125,5 +125,4 @@ def test_the_done_tour_has_slots_for_expense_income_system_and_the_anchor(
         "1 Expe",
         "2 Inco",
         "3 Syst",
-        "4 Inco",
-    ]
+    ]  # the anchor point is the Categories page tour's, not the step's

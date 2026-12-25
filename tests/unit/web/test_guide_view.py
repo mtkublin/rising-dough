@@ -91,12 +91,12 @@ def test_already_done_account_names_the_existing_one() -> None:
 def test_fed_line_with_default_name() -> None:
     card = _card("entry", "/ledger", steps=(("entry", "done"),))
     assert card.variant == "done"
-    assert card.fed_line == "First entry · Levi's fed"
+    assert card.fed_line == "First entry · Levi is fed"
 
 
 def test_fed_line_uses_renamed_starter() -> None:
     card = _card("entry", "/ledger", GuideStarter(True, "Bułka"), steps=(("entry", "done"),))
-    assert card.fed_line == "First entry · Bułka's fed"
+    assert card.fed_line == "First entry · Bułka is fed"
 
 
 def test_hidden_starter_has_no_fed_line_and_no_dough_word() -> None:
@@ -283,10 +283,10 @@ def test_the_dialog_rings_the_kind_tab_to_pick(step: str, path: str, ring: str) 
 def test_goal_fed_line_names_set_aside_only_when_money_was_set_aside() -> None:
     steps = (("goal", "done"),)
     none = _card("goal", "/goals", steps=steps)
-    assert none.fed_line == "Something to rise for · Levi's fed"
+    assert none.fed_line == "Something to rise for · Levi is fed"
     aside = guide.GuideFacts(goals=1, goal_name="Trip", allocated_minor=10_000, goal_allocations=1)
     card = _card("goal", "/goals", facts=aside, steps=steps)
-    assert card.fed_line == "Something to rise for · Set aside · Levi's fed"
+    assert card.fed_line == "Something to rise for · Set aside · Levi is fed"
     assert _card("goal", "/goals", HIDDEN, facts=aside, steps=steps).fed_line is None
     assert _card("goal", "/goals", HIDDEN, steps=steps).fed_line is None
 
@@ -624,7 +624,7 @@ def test_goal_done_names_money_set_aside_only_with_an_allocation() -> None:
     )
     assert card is not None
     assert card.body.startswith("Trip is set.")
-    assert card.fed_line == "Something to rise for · Levi's fed"
+    assert card.fed_line == "Something to rise for · Levi is fed"
     aside = dataclasses.replace(
         goal, allocated_minor=50_000, goal_allocations=1, allocated_account="Everyday"
     )

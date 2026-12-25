@@ -191,7 +191,7 @@ def _done_card(page: Page, step: str, *, levi: bool) -> None:
     fed = to_playwright(page, guide.fed_line)
     if levi and step in FED:
         expect(fed).to_contain_text(f"{FED[step]}")
-        expect(fed).to_contain_text("Levi's fed")
+        expect(fed).to_contain_text("Levi is fed")
     else:
         expect(fed).to_have_count(0)
     expect(to_playwright(page, starter.toast_milestones)).to_have_count(0)
