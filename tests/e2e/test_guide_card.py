@@ -108,7 +108,7 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
     pill = to_playwright(page, PILL)
     pill.click()
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
-    title = to_playwright(page, role("heading", "Make your own categories"))
+    title = to_playwright(page, by_id("guide-card-title"))
     # the phone peek hides the title: focus is then on the card's toggle, still inside the card
     expect(focus_inside(page, ASIDE)).to_have_count(1)
     if size[0] >= PHONE_MAX:
@@ -122,6 +122,33 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
     if size[0] >= PHONE_MAX:
         expect(title).to_be_focused()
     assert _status(db_path) == "in_progress"
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (375, 800)], ids=["desktop", "phone"])
+@pytest.mark.parametrize("key", ["click", "Enter"])
+def test_resume_on_the_steps_own_page_always_focuses_the_card(
+    page: Page, live_server: tuple[str, Path], size: tuple[int, int], key: str
+) -> None:
+    """#777: the focus does not depend on which card swap lands first (5 rounds, never <body>)."""
+    base_url, _ = live_server
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start(base_url, page)
+    for _ in range(2):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}/settings?tab=categories")
+    title = to_playwright(page, by_id("guide-card-title"))
+    for _ in range(5):
+        to_playwright(page, PAUSE).click()
+        pill = to_playwright(page, PILL)
+        expect(pill).to_be_focused()
+        if key == "click":
+            pill.click()
+        else:
+            page.keyboard.press("Enter")
+        expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+        expect(focus_inside(page, ASIDE)).to_have_count(1)
+        if size[0] >= PHONE_MAX:
+            expect(title).to_be_focused()
 
 
 def test_next_follows_the_user_to_the_next_page_and_resume_goes_back_to_the_step(
