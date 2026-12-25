@@ -9,6 +9,7 @@ Counts and flags only: the rules themselves are `domain.guide.is_done`.
 from __future__ import annotations
 
 import sqlite3
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
@@ -18,7 +19,7 @@ from budget_planner.domain.accounts import Account
 from budget_planner.domain.budgets import BudgetDefault
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.guide import AnchorChoice, AnchorPeriod, GuideFacts
+from budget_planner.domain.guide import AnchorChoice, AnchorPeriod, AnchorPreview, GuideFacts
 from budget_planner.domain.periods import days_remaining
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import RecurringRule
@@ -34,6 +35,7 @@ from budget_planner.services import (
     accounts as accounts_svc,
     budget_overrides as budget_overrides_svc,
     categories as categories_svc,
+    income as income_svc,
     pay_periods as pay_periods_svc,
     planned as planned_svc,
     preferences as preferences_svc,
@@ -130,6 +132,32 @@ def anchor_period(conn: sqlite3.Connection, user_id: int, today: date) -> Anchor
     return guide.payday_window(today, rule.day_of_month)
 
 
+def anchor_preview(conn: sqlite3.Connection, user_id: int, today: date) -> AnchorPreview | None:
+    """The anchor step's windows (#778): those of the anchor category when set, else of the pay
+    rule's income category; `None` without either. The paydays are the ones the period service
+    reads (`income.anchor_boundaries`), so the preview equals the period once the anchor is set.
+    """
+    live = {c.id: c for c in categories_svc.list_all(conn, user_id)}
+    anchor = preferences_svc.resolve_income_anchor_category(conn, user_id)
+    if anchor is not None:
+        return guide.anchor_preview(
+            anchor.name, income_svc.anchor_boundaries(conn, user_id, today), today
+        )
+    rule = _salary_rule(recurring_rules_svc.list_rules(conn, user_id, active_only=True), live)
+    if rule is None:
+        return None
+    paydays = (
+        *income_svc.landed_boundary_dates(conn, user_id, rule.category_id),
+        *income_svc.anchor_occurrence_dates(conn, user_id, rule.category_id, today=today),
+    )
+    return guide.anchor_preview(live[rule.category_id].name, paydays, today)
+
+
+def _same_currency(accounts: Sequence[Account]) -> int:
+    """The most live accounts that share one currency (a transfer needs two)."""
+    return max(Counter(a.currency for a in accounts).values(), default=0)
+
+
 def _set_aside(
     conn: sqlite3.Connection, user_id: int, accounts: dict[int, str]
 ) -> tuple[int, str, int]:
@@ -153,12 +181,15 @@ def _budget_total(defaults: Sequence[BudgetDefault]) -> int:
 
 def _goal_facts(
     conn: sqlite3.Connection, user_id: int, accounts: Sequence[Account]
-) -> tuple[int, str, int, str, int]:
-    """Goal count, the first live goal's name, money set aside, the account holding most and
-    the pairs set aside."""
+) -> tuple[int, str, int, str, int, int, str]:
+    """Goal count, the first live goal's name, money set aside, the account holding most, the
+    pairs set aside and the first live goal's target with its currency."""
     goals = goals_repo.list_goals(conn, user_id, include_archived=True)
-    name = next((g.name for g in goals if g.archived_at is None), "")
-    return (len(goals), name, *_set_aside(conn, user_id, {a.id: a.name for a in accounts}))
+    first = next((g for g in goals if g.archived_at is None), None)
+    name = first.name if first else ""
+    aside = _set_aside(conn, user_id, {a.id: a.name for a in accounts})
+    target = (first.target_amount, first.currency) if first else (0, "")
+    return (len(goals), name, *aside, *target)
 
 
 def _anchor_choice(conn: sqlite3.Connection, user_id: int) -> AnchorChoice | None:
@@ -259,7 +290,9 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
     actual = _actual_count(conn, user_id, categories)
     defaults = budget_overrides_svc.list_defaults(conn, user_id)
     accounts = accounts_svc.list_all(conn, user_id)
-    goals, goal_name, allocated, allocated_account, pairs = _goal_facts(conn, user_id, accounts)
+    goals, goal_name, allocated, allocated_account, pairs, target, target_ccy = _goal_facts(
+        conn, user_id, accounts
+    )
     v2 = _v2_facts(
         conn,
         user_id,
@@ -274,6 +307,7 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
     return replace(
         v2,
         accounts=len(accounts),
+        same_currency_accounts=_same_currency(accounts),
         own_categories=sum(1 for c in live.values() if not c.is_system),
         active_recurring_income=_rules_in(rules, live, Direction.INCOME),
         income_anchor_set=preferences_svc.get_income_anchor_category_id(conn, user_id) is not None,
@@ -288,6 +322,8 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         ),
         budget_total_minor=_budget_total(defaults),
         goal_name=goal_name,
+        goal_target_minor=target,
+        goal_currency=target_ccy,
         allocated_minor=allocated,
         allocated_account=allocated_account,
     )

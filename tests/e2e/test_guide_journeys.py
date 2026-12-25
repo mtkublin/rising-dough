@@ -182,7 +182,7 @@ def _on_step(page: Page, step: str, top: str, *, levi: bool) -> None:
 
 def _next(page: Page, step: str) -> None:
     """Press `next` on a done card and wait for the card to leave ``step``."""
-    to_playwright(page, guide.card_action("next")).click()
+    to_playwright(page, guide.next_action()).click()
     expect(to_playwright(page, guide.card)).not_to_have_attribute("data-guide-step", step)
 
 
@@ -361,7 +361,7 @@ def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     _on_step(page, "ripple", "13 of 15", levi=levi)
     to_playwright(page, role("link", "forecast", exact=True)).click()
     expect(page).to_have_url(re.compile(r"tab=forecast"))
-    expect(to_playwright(page, guide.card_action("next"))).to_be_visible()
+    expect(to_playwright(page, guide.next_action())).to_be_visible()
     _done_card(page, "ripple", levi=levi)  # no fed line on a step without one
     _next(page, "ripple")
 
