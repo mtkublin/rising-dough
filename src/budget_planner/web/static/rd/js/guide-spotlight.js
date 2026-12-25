@@ -1,6 +1,6 @@
 /*
  * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims, the slots the card's numbered
- * lines name stay lit through one aria-hidden svg mask (no inline style: CSP). Hover or focus on a line rings its slot; a click
+ * lines name stay lit through one aria-hidden svg mask (no inline style: CSP); points whose holes would overlap show one at a time (#783). Hover or focus on a line rings its slot; a click
  * elsewhere clears the dim. The card takes the first corner (br, bl, tr, tl) clear of the holes and the ringed control and the
  * page scrolls the least that puts the active hole --guide-clear from the card; it re-places at scroll end only. Phone: a peek;
  * short screens: a rail. Overlay tours scroll the slot into view (scroll-margin in guide.css). Reduced motion: no smooth scroll.
@@ -52,8 +52,8 @@ function box(n) {
   };
 }
 
-function mark() {
-  const listed = new Set(lines().map(number));
+function mark(lit) {
+  const listed = new Set(lit);
   for (const el of document.querySelectorAll(SLOTS)) el.toggleAttribute('data-guide-pin-on', listed.has(Number(el.dataset.guidePin)));
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
   for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
@@ -68,6 +68,15 @@ const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ?
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+// points whose holes would overlap show one at a time: the active one, then each that clears those already shown (D3)
+function lit(rects) {
+  const first = activeN(rects.map((s) => s.n));
+  const shown = [];
+  for (const s of [...rects].sort((a, b) => (b.n === first) - (a.n === first))) {
+    if (!shown.some((o) => hits(rectOf(o.rect), rectOf(s.rect)))) shown.push(s);
+  }
+  return rects.filter((s) => shown.includes(s));
+}
 
 // the least page scroll that puts the active hole in the band the card leaves free (above a bottom card, below a top one,
 // anywhere beside it), --guide-clear from the card, the viewport edge and the phone tab bar
@@ -86,7 +95,7 @@ function settle(aside, hole) {
   if (dy) scrollBy({ top: dy, behavior: behavior() });
 }
 
-function place(rects) {
+function place(rects, shown) {
   const aside = asideOf();
   if (!aside || !rects.length) return;
   const nums = rects.map((s) => s.n);
@@ -111,7 +120,7 @@ function place(rects) {
       const r = aside.getBoundingClientRect();
       return !list.some((h) => hits(r, h));
     });
-    const all = rects.map((s) => rectOf(s.rect));
+    const all = shown.map((s) => rectOf(s.rect));
     aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
   }
   if (settleNext) settle(aside, hole);
@@ -141,19 +150,20 @@ function draw() {
   if (svg.parentNode !== host) host.append(svg); // an overlay tour draws inside its dialog: the top layer
   svg.dataset.state = off ? 'off' : 'on';
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const shown = lit(rects);
   const mask = make('mask', { id: 'guide-spotlight-mask' });
   mask.append(make('rect', { width, height, fill: 'white' }));
-  for (const { rect } of rects) mask.append(make('rect', { ...rect, fill: 'black' }));
+  for (const { rect } of shown) mask.append(make('rect', { ...rect, fill: 'black' }));
   const defs = make('defs', {});
   defs.append(mask);
   const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
-  for (const { n, rect } of rects) {
+  for (const { n, rect } of shown) {
     if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
     parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
-  mark();
-  if (!scrolling) place(rects); // the card re-places at scroll end only (D1)
+  mark(shown.map((s) => s.n));
+  if (!scrolling) place(rects, shown); // the card re-places at scroll end only (D1)
 }
 
 const redraw = () => {

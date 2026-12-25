@@ -172,3 +172,84 @@ def test_focus_on_a_line_scrolls_its_slot_above_the_card(
         }"""
     )
     assert floor - 2 <= hole_bottom <= floor + 1, (hole_bottom, floor)
+
+
+_GEOMETRY = """() => {
+  const holes = [...document.querySelectorAll('[data-testid^="guide-hole-"]')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { n: e.dataset.testid.split('-').pop(), box: [r.left, r.top, r.right, r.bottom] };
+  });
+  const badges = [];
+  const covered = [];
+  for (const el of document.querySelectorAll('[data-guide-pin-on]')) {
+    const s = el.getBoundingClientRect();
+    const cs = getComputedStyle(el, '::after');
+    if (!s.width || cs.content === 'none') continue;
+    const w = parseFloat(cs.width);
+    const own = getComputedStyle(el).position !== 'static';
+    const cb = (own ? el : el.offsetParent).getBoundingClientRect();
+    const l = cb.left + parseFloat(cs.left);
+    const t = cb.top + parseFloat(cs.top);
+    const box = [l, t, l + w, t + parseFloat(cs.height)];
+    badges.push({ n: el.dataset.guidePin, box });
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim() || node.parentElement.closest('.rd-guide-pin')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        // the glyphs the slot shows: the text box clipped to the slot's own box
+        const g = [
+          Math.max(r.left, s.left), Math.max(r.top, s.top),
+          Math.min(r.right, s.right), Math.min(r.bottom, s.bottom),
+        ];
+        if (box[0] < g[2] && g[0] < box[2] && box[1] < g[3] && g[1] < box[3]) {
+          covered.push([el.dataset.guidePin, node.textContent.trim()]);
+        }
+      }
+    }
+  }
+  return { holes, badges, covered };
+}"""
+
+
+def _hit(a: list[float], b: list[float]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
+def test_neighbouring_rings_and_badges_never_overlap(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(2):  # make_it_yours, account: on to accounts_tour
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    for name in ("Everyday", "Savings"):
+        form: dict[str, str | float | bool] = {
+            "name": name,
+            "currency": "PLN",
+            "opening_balance": "100.00",
+        }
+        assert page.request.post(f"{base_url}/accounts", form=form).ok
+    page.goto(f"{base_url}/accounts")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(400)  # the card re-places at scroll end
+    seen = 0
+    for _ in range(8):  # every point, one at a time through the stepper
+        geo = page.evaluate(_GEOMETRY)
+        for group in (geo["holes"], geo["badges"]):
+            for i, a in enumerate(group):
+                for b in group[i + 1 :]:
+                    assert not _hit(a["box"], b["box"]), f"{a} overlaps {b}"
+        assert geo["covered"] == [], f"a badge covers text: {geo['covered']}"
+        seen += len(geo["holes"])
+        nxt = page.get_by_role("button", name="Next point")
+        if nxt.count() == 0 or not nxt.first.is_enabled():
+            break
+        nxt.first.click()
+        page.wait_for_timeout(400)
+    assert seen > 0
