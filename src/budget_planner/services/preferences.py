@@ -140,28 +140,15 @@ def set_starter_preferences(
         preferences_repo.upsert(conn, user_id, PREF_STARTER_NAME, cleaned)
 
 
-def welcome_pending(conn: sqlite3.Connection, user_id: int) -> bool:
-    """Whether the Meet Levi dialog is still due: starter shown, welcome not acknowledged (S1.6)."""
-    return (
-        get_show_starter(conn, user_id)
-        and preferences_repo.get(conn, user_id, PREF_STARTER_WELCOMED) is None
-    )
+def welcome_marked(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Whether the welcome was answered: the ``starter_welcomed`` marker is set (#781)."""
+    return preferences_repo.get(conn, user_id, PREF_STARTER_WELCOMED) is not None
 
 
 def acknowledge_welcome(conn: sqlite3.Connection, user_id: int) -> None:
     """``[ say hi ]``: record that the welcome dialog was seen (``welcomed_at`` is untouched)."""
     try:
         preferences_repo.upsert(conn, user_id, PREF_STARTER_WELCOMED, "true")
-    except sqlite3.Error as exc:
-        raise WelcomeSaveError("could not save the welcome") from exc
-
-
-def hide_starter_from_welcome(conn: sqlite3.Connection, user_id: int) -> None:
-    """``hide it``: acknowledge the welcome and hide the starter in one transaction (S1.9)."""
-    try:
-        with db_transaction(conn):
-            preferences_repo.upsert(conn, user_id, PREF_STARTER_WELCOMED, "true")
-            preferences_repo.upsert(conn, user_id, PREF_SHOW_STARTER, "false")
     except sqlite3.Error as exc:
         raise WelcomeSaveError("could not save the welcome") from exc
 
@@ -174,9 +161,8 @@ __all__ = [
     "get_income_anchor_category_id",
     "get_show_starter",
     "get_starter_name",
-    "hide_starter_from_welcome",
     "resolve_income_anchor_category",
     "set_income_anchor_category_id",
     "set_starter_preferences",
-    "welcome_pending",
+    "welcome_marked",
 ]

@@ -58,10 +58,9 @@ def undo_earlier(weekday: str) -> Locator:
 
 
 # --- welcome dialog ---
-welcome_loader = _app.welcome_loader  # the app's Today loader; the handoff pages have none
 welcome_dialog = role(
     "dialog", "something new in the jar", exact=True
 )  # the handoff names it by its band
-welcome_title = _app.welcome_title
+welcome_title = role("heading", "Meet Levi.", level=2, exact=True)  # handoff only (#810)
 say_hi = role("link", "[ say hi ]", exact=True).inside(welcome_dialog)
 hide_it = role("link", "hide it", exact=True).inside(welcome_dialog)

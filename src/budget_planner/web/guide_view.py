@@ -743,7 +743,7 @@ def page_tour_card(
         body,
         (),
         points,
-        (CardAction(copy.LABEL_GOT_IT, "link", url or page, True),),
+        (CardAction(copy.LABEL_GOT_IT, "link", url or page),),
         None,
         None,
         pausable=False,
@@ -767,7 +767,11 @@ def overlay_tour_card(overlay: str, starter: GuideStarter) -> GuideCard | None:
         "",
         (),
         _pins(tour.pins, starter),
-        (CardAction(copy.LABEL_GOT_IT, "post", f"{GUIDE_URL}/tour/seen?overlay={overlay}"),),
+        (
+            CardAction(
+                copy.LABEL_GOT_IT, "post", f"{GUIDE_URL}/tour/seen?overlay={overlay}", outline=True
+            ),
+        ),
         None,
         None,
         pausable=False,
