@@ -88,8 +88,11 @@ function releaseStepCard() {
 function drawRing() {
   clearRing();
   const open = document.querySelector('dialog[open]') !== null;
-  const key = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
-  if (!key) return;
+  const keys = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
+  for (const key of (keys || '').split(' ').filter(Boolean)) ringOne(key); // several keys: one ring each
+}
+
+function ringOne(key) {
   const target = [...document.querySelectorAll(`[data-guide-target="${CSS.escape(key)}"]`)].find(
     (el) => el.getClientRects().length > 0,
   );

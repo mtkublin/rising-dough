@@ -180,17 +180,17 @@ def test_an_expense_rule_ticks_the_bill_step_and_an_income_rule_does_not(
     assert _steps(db, 1, "bill") == [("bill", "done", True)]
     card = client.get("/guide/card", headers=HX_UPCOMING).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == (
-        "Your bill repeats. It shows in Upcoming each time it comes due."
+        "Rent repeats monthly. It's due next on 1 dec, in Upcoming."
     )
     _guide_on(db, "rules")  # step 10 tours the rules the user just made
     card = client.get("/guide/card", headers=HX_RULES).text
     assert _lines(card) == [
         "1 Per month. What your rules add up to in a month. Quarterly and yearly ones are "
         "spread across the months.",
-        "2 Next. Your pay's next date. It stays in Upcoming until you promote it.",
+        "2 Next. Salary's next date. It stays in Upcoming until you promote it.",
         "3 \u0192 formula. A rule can take a percentage of other rules' amounts, like tax on "
         "your pay.",
-        "4 The \u22ee menu. Edit or delete your bill. To skip one month or change one month's "
+        "4 The \u22ee menu. Edit or delete Rent. To skip one month or change one month's "
         "amount, pick view in upcoming.",
     ]  # #778: each point shows on its fact (a pay rule, a bill, two rules)
     nav = _soup(card).select(".rd-guide-card__nav button")

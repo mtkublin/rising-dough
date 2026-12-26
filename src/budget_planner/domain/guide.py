@@ -166,6 +166,35 @@ AnchorChoice = Literal["set", "calendar"]
 
 
 @dataclass(frozen=True)
+class RuleFact:
+    """A repeating rule as the done card names it (#799): its note (else category name), cadence
+    and next date."""
+
+    name: str
+    cadence: str
+    next_due: date
+
+
+@dataclass(frozen=True)
+class TransferFact:
+    """The newest transfer as the step 5 card names it (#799); `currency` is the source's."""
+
+    amount_minor: int
+    currency: str
+    source: str
+    destination: str
+
+
+@dataclass(frozen=True)
+class BudgetFact:
+    """A budget as a card names it (#799): the category, its amount and (one-off) the month."""
+
+    category: str
+    amount_minor: int
+    month: int = 0  # 1..12 for a one-off change; 0 for a default
+
+
+@dataclass(frozen=True)
 class GuideFacts:
     """Counts and flags over one user's data (ADR-0192 decision 2), built by `guide_facts`."""
 
@@ -205,6 +234,13 @@ class GuideFacts:
     focus_bill_rule_id: int = 0  # first active expense rule
     focus_budget_category_id: int = 0  # category of the newest saved default budget
     same_currency_accounts: int = 0  # most live accounts sharing one currency (transfer step)
+    # names and values the v5 cards print (#799), the user's own; empty/None without the row
+    transfer: TransferFact | None = None  # newest transfer
+    pay_rule: RuleFact | None = None  # first active income rule
+    bill_rule: RuleFact | None = None  # first active expense rule
+    budget_category_name: str = ""  # the category `budget_category_id` rings
+    budget_set: BudgetFact | None = None  # newest saved default budget
+    month_change: BudgetFact | None = None  # newest one-off change of one period's budget
 
 
 @dataclass(frozen=True)

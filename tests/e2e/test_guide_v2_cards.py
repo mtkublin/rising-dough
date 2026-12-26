@@ -8,6 +8,7 @@ the prod CSP and fails on any violation.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
-from tests.ui_map import accounts, guide
+from tests.ui_map import accounts, entries, guide, rd_shell
 from tests.ui_map.locator import to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -92,3 +93,20 @@ def test_keeping_calendar_months_records_step_7_and_moves_to_the_bill(
     done = "SELECT status FROM guide_steps WHERE step = 'anchor'"
     assert db_probe.scalar(db_path, done) == "done"
     assert db_probe.scalar(db_path, ANCHOR_PREF) == 0  # calendar months set no anchor
+
+
+def test_the_transfer_dialog_rings_the_happened_tab_and_the_category_field(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _db_path = live_server
+    _seed(base_url, page)
+    assert page.request.post(
+        f"{base_url}/accounts",
+        form={"name": "Savings", "currency": "PLN", "opening_balance": "0.00"},
+    ).ok
+    _on_step(base_url, page, skips=TRANSFER_SKIPS, path="/ledger", step="transfer")
+    to_playwright(page, rd_shell.new_entry).click()
+    expect(to_playwright(page, entries.dialog)).to_be_visible()
+    ring = re.compile(r"\brd-guide-ring\b")
+    expect(to_playwright(page, entries.tab_happened)).to_have_class(ring)
+    expect(to_playwright(page, entries.category_slot)).to_have_class(ring)

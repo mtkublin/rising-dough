@@ -16,15 +16,23 @@ from datetime import date
 
 from budget_planner.domain import guide
 from budget_planner.domain.accounts import Account
-from budget_planner.domain.budgets import BudgetDefault
+from budget_planner.domain.budgets import BudgetDefault, BudgetOneOffOverride
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
-from budget_planner.domain.guide import AnchorChoice, AnchorPeriod, AnchorPreview, GuideFacts
+from budget_planner.domain.guide import (
+    AnchorChoice,
+    AnchorPeriod,
+    AnchorPreview,
+    BudgetFact,
+    GuideFacts,
+    RuleFact,
+    TransferFact,
+)
 from budget_planner.domain.periods import days_remaining
 from budget_planner.domain.planned import PlannedFilter
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
-from budget_planner.domain.transactions import TransactionFilter
+from budget_planner.domain.transactions import Transaction, TransactionFilter
 from budget_planner.repositories import (
     budgets as budgets_repo,
     goal_allocations as allocations_repo,
@@ -210,16 +218,66 @@ def _anchor_choice(conn: sqlite3.Connection, user_id: int) -> AnchorChoice | Non
     return "calendar" if row is not None and row.status == "done" else None
 
 
-def _newest_id(
+def _newest(
     conn: sqlite3.Connection, user_id: int, filters: TransactionFilter, *, known: bool
-) -> int:
-    """Id of the newest entry matching `filters`; 0 (no query) when `known` says none."""
+) -> Transaction | None:
+    """The newest entry matching `filters`; `None` (no query) when `known` says none."""
     if not known:
-        return 0
+        return None
     found = transactions_svc.list_filtered(
         conn, user_id, replace(filters, limit=1, order_desc=True)
     )
-    return found[0].id if found else 0
+    return found[0] if found else None
+
+
+def _row_id(row: Transaction | None) -> int:
+    return row.id if row else 0
+
+
+def _rule_fact(
+    rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction
+) -> RuleFact | None:
+    """The first active rule of `way` as the done card names it: note, else category name."""
+    rule = next(
+        (r for r in rules if r.category_id in live and live[r.category_id].direction == way), None
+    )
+    if rule is None:
+        return None
+    name = rule.default_description.strip() or live[rule.category_id].name
+    return RuleFact(name, rule.cadence.value, rule.next_due)
+
+
+def _transfer_fact(
+    transfer: Transaction | None, accounts: Sequence[Account]
+) -> TransferFact | None:
+    """The newest transfer with its two live account names; `None` when either is gone."""
+    by_id = {a.id: a for a in accounts}
+    source = by_id.get(transfer.account_id) if transfer else None
+    dest = by_id.get(transfer.dest_account_id or 0) if transfer else None
+    if transfer is None or source is None or dest is None:
+        return None
+    return TransferFact(transfer.amount, source.currency, source.name, dest.name)
+
+
+def _budget_facts(
+    live: dict[int, Category],
+    defaults: Sequence[BudgetDefault],
+    one_offs: Sequence[BudgetOneOffOverride],
+) -> tuple[BudgetFact | None, BudgetFact | None]:
+    """The newest saved default and the newest one-off change, with their category names."""
+    newest = max(defaults, key=lambda d: d.id, default=None)
+    one_off = max(one_offs, key=lambda o: o.id, default=None)
+    default = (
+        BudgetFact(live[newest.category_id].name, newest.amount)
+        if newest and newest.category_id in live
+        else None
+    )
+    change = (
+        BudgetFact(live[one_off.category_id].name, one_off.amount, one_off.month)
+        if one_off and one_off.category_id in live
+        else None
+    )
+    return default, change
 
 
 def _first_rule(rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction) -> int:
@@ -246,6 +304,15 @@ def _v2_facts(
     own = [c for c in live.values() if not c.is_system]
     plain_ids = tuple(c.id for c in live.values() if c.direction != Direction.TRANSIT)
     newest_default = max(defaults, key=lambda d: d.id, default=None)
+    entry = _newest(
+        conn,
+        user_id,
+        TransactionFilter(category_ids=plain_ids),
+        known=actual > transit and bool(plain_ids),
+    )
+    newest_transfer = _newest(conn, user_id, transit_filter, known=transit > 0)
+    one_offs = budgets_repo.list_one_off(conn, user_id)
+    budget_set, month_change = _budget_facts(live, defaults, one_offs)
     return GuideFacts(
         planned_entries=len(planned),
         own_income_categories=sum(1 for c in own if c.direction == Direction.INCOME),
@@ -253,18 +320,17 @@ def _v2_facts(
         transit_entries=transit,
         recurring_expense_rules=_rules_in(rules, live, Direction.EXPENSE),
         anchor_choice=_anchor_choice(conn, user_id),
-        budget_overrides=len(budgets_repo.list_recurring(conn, user_id))
-        + len(budgets_repo.list_one_off(conn, user_id)),
+        budget_overrides=len(budgets_repo.list_recurring(conn, user_id)) + len(one_offs),
         goal_allocations=pairs,
         over_allocated_accounts=_over_allocated(conn, user_id, accounts, pairs=pairs),
         focus_account_id=max((a.id for a in accounts), default=0),
-        focus_entry_id=_newest_id(
-            conn,
-            user_id,
-            TransactionFilter(category_ids=plain_ids),
-            known=actual > transit and bool(plain_ids),
-        ),
-        focus_transfer_id=_newest_id(conn, user_id, transit_filter, known=transit > 0),
+        focus_entry_id=_row_id(entry),
+        focus_transfer_id=_row_id(newest_transfer),
+        transfer=_transfer_fact(newest_transfer, accounts),
+        pay_rule=_rule_fact(rules, live, Direction.INCOME),
+        bill_rule=_rule_fact(rules, live, Direction.EXPENSE),
+        budget_set=budget_set,
+        month_change=month_change,
         focus_planned_id=max((p.id for p in planned), default=0),
         focus_pay_rule_id=_first_rule(rules, live, Direction.INCOME),
         focus_bill_rule_id=_first_rule(rules, live, Direction.EXPENSE),
@@ -315,6 +381,7 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         pairs=pairs,
     )
     salary = _salary_facts(rules, live)
+    ring = _budget_target(conn, user_id, live=live, defaults=defaults, rules=rules, today=today)
     return replace(
         v2,
         accounts=len(accounts),
@@ -328,9 +395,8 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         goals=goals,
         salary_category_id=salary[0],
         salary_day=salary[1],
-        budget_category_id=_budget_target(
-            conn, user_id, live=live, defaults=defaults, rules=rules, today=today
-        ),
+        budget_category_id=ring,
+        budget_category_name=live[ring].name if ring in live else "",
         budget_total_minor=_budget_total(defaults),
         goal_name=goal_name,
         goal_target_minor=target,

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from tests.ui_map.locator import Locator, by_id, label, role
+from tests.ui_map.locator import Locator, by_id, by_testid, label, role
 
 dialog = role("dialog", "new entry", exact=True)
 
@@ -22,6 +22,7 @@ tab_repeats = role("link", "repeats", exact=True).inside(dialog)
 # --- fields (labels are the handoff's; the posted names are the existing routes') ---
 hero_amount = role("textbox", "Amount", exact=True).inside(dialog)
 category_group = role("group", "category", exact=True).inside(dialog)
+category_slot = by_testid("entry-category-slot").inside(dialog)  # the guide rings it (#799)
 category_search = role("button").inside(category_group)
 category_query = role("combobox", "Search categories", exact=True).inside(dialog)
 field_account = label("account", exact=True)

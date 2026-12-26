@@ -340,7 +340,11 @@ def _done(key: str) -> tuple[tuple[str, guide.StepStatus], ...]:
 
 def test_transfer_rings_happened_in_the_dialog() -> None:
     card = _card("transfer", "/ledger", facts=TWO_PLN)
-    assert (card.variant, card.ring, card.dialog_ring) == ("do", "new-entry", "kind-happened")
+    assert (card.variant, card.ring, card.dialog_ring) == (
+        "do",
+        "new-entry",
+        "kind-happened category-field",
+    )
     assert card.dialog_line == (
         "With Transit picked, choose the destination account. Both accounts must use the same "
         "currency."
@@ -633,7 +637,10 @@ def test_ripple_copy_pins_and_forward_to_goals() -> None:
     )
     assert [p.lead for p in tour.pins] == ["Spent.", "Committed.", "Left."]  # the hero draws them
     done = _card("ripple", "/plan?tab=forecast", steps=_done("ripple"))
-    assert done.body == "That's the ripple. Next: a goal, if you're saving for one."
+    assert done.body == (
+        "That's the ripple. On Budget, Spent, Committed and Left show what your entries did to "
+        "this period. Next: a goal, if you're saving for one."
+    )
     assert [(p.lead, p.text) for p in done.pins] == [
         (
             "The projection",
