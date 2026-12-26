@@ -16,6 +16,7 @@ from budget_planner.domain.budgets import (
 from budget_planner.domain.categories import Category, NewCategory
 from budget_planner.domain.enums import Cadence, Direction
 from budget_planner.domain.goals import GoalKind, NewGoal, NewGoalAllocation
+from budget_planner.domain.guide import BudgetFact, RuleFact
 from budget_planner.domain.planned import NewPlannedTransaction
 from budget_planner.domain.recurring import NewRecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
@@ -159,6 +160,10 @@ def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
         focus_pay_rule_id=1,
         focus_bill_rule_id=2,
         focus_budget_category_id=expense.id,
+        pay_rule=RuleFact("rule", "monthly", dt.date(2026, 12, 10)),
+        bill_rule=RuleFact("rule", "monthly", dt.date(2026, 12, 10)),
+        budget_category_name="",
+        budget_set=BudgetFact("food", 900),
     )
 
 

@@ -17,6 +17,7 @@ from budget_planner.web import (
     guide_copy as copy,
     guide_copy_overlay as overlay_copy,
     guide_copy_steps as steps_copy,
+    guide_view_facts as named,
 )
 from budget_planner.web.guide_card import (
     GUIDE_URL,
@@ -472,8 +473,8 @@ def _done_card(
     elif key == "goal":
         body, fill = goal_done(facts, currency)
         pins = _pins(text.done_pins, starter, facts, fill)
-    elif key == "one_month" and facts.budget_overrides > 0:
-        body = steps_copy.ONE_MONTH_DONE_OVERRIDE
+    else:
+        body, pins = named.done_lines(key, facts, currency, ticked, (body, pins))
     fed_line = _fed_line(key, starter, facts)
     return GuideCard(
         "done",
@@ -628,14 +629,17 @@ def _plain_card(
         return _anchor_card(state, facts, top, anchor, variant=variant)
     if (missing := _missing_input(state, key, facts, top)) is not None:
         return missing
+    body, pins = named.plain_lines(
+        key, facts, (_step_body(key, starter), _pins(text.pins, starter, facts))
+    )
     return GuideCard(
         variant,
         key,
         top,
         text.title,
-        _step_body(key, starter),
+        body,
         _tasks(key, starter, done=False, facts=facts, currency=currency, ticked=ticked),
-        _pins(text.pins, starter, facts),
+        pins,
         (*nav, primary) if primary else nav,
         _ring(step, facts),
         None,

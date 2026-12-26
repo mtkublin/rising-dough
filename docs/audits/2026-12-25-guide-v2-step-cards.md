@@ -27,7 +27,7 @@ Each row is 6 captures (3 widths x 2 themes), 96 in all; every diagnostic is 0 o
 Screenshots: `scratchpad/audit778/shots/<state>__<width>_<theme>.png`; viewed: A_anchor 375 dark, B_rules 375 light, and the diagnostic JSON of the rest.
 
 ## Wording against v5 (04-wording-proposal.md)
-Matches: step 5 body and unavailable body, step 7 title and both buttons, step 10 body and its four points, step 13 body, three points, forecast points and done line, step 14 body, tasks, both done lines, `next: Upcoming`, `next: Budget`, `next: Goals`, `next: Today`, fed line `Something to rise for · Set aside`. Placeholders are left out (#799). The step 7 window and the disclosure are #777.
+Matches: step 5 body and unavailable body, step 7 title and both buttons, step 10 body and its four points, step 13 body, three points, forecast points and done line, step 14 body, tasks, both done lines, `next: Upcoming`, `next: Budget`, `next: Goals`, `next: Today`, fed line `Something to rise for · Set aside`. The placeholder lines for the rules, transfer, pay, bill, budget and one-month cards were filled by #799 (see its record). The step 7 window and the disclosure are #777.
 
 ## Anchor
 Keep calendar months: POST /guide/anchor-skip, step row `done`, no anchor preference, card moves to the bill. Start on payday: POST /guide/anchor 200, preference stored (category id 33, the Salary id), card stays on step 7. Forced 404, 409 and 500 on both routes: the step stays on the card and a visible toast shows ("That item was not found...", "...changed in the meantime...", "Something went wrong on our side"); the card's own `data-guide-failed` line stays hidden.

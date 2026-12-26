@@ -125,7 +125,7 @@ def test_budget_save_ticks_step_11_and_the_done_tour_shows_its_slots(
         to_playwright(page, plan_year.save(dialog)).click()
     assert resp.value.ok, resp.value.text()
 
-    expect(page.get_by_text("Your budget is set.")).to_be_visible()
+    expect(page.get_by_text("Groceries has 1,200.00 PLN each period.")).to_be_visible()
     expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Budget set · Levi is fed")
     assert ("budget", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     assert (
