@@ -729,7 +729,7 @@ def page_tour_card(
         (),
         points,
         (
-            CardAction(copy.LABEL_GOT_IT, "link", url or page, True, nav=first_visit),
+            CardAction(copy.LABEL_GOT_IT, "link", url or page, nav=first_visit),
             *(
                 (CardAction(copy.LABEL_TOURS_OFF, "post", f"{GUIDE_URL}/tours/off", nav=True),)
                 if first_visit
