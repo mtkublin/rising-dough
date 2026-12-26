@@ -143,8 +143,8 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi is fed"
     assert _lines(card) == [
         "\u25cb promote it optional",
-        "3 Promote. When it really happens, press it. You confirm the amount and date, and it "
-        "becomes a happened entry.",
+        "3 Promote. Due in 7 days. When it really happens, press it. You confirm the amount and "
+        "date, and it becomes a happened entry.",
         "4 The \u22ee menu. Already logged the payment? Paid by existing links to it, so nothing "
         "counts twice. Edit and delete are here too.",
     ]
@@ -180,7 +180,8 @@ def test_an_expense_rule_ticks_the_bill_step_and_an_income_rule_does_not(
     assert _steps(db, 1, "bill") == [("bill", "done", True)]
     card = client.get("/guide/card", headers=HX_UPCOMING).text
     assert _text(card, "#guide-card .rd-guide-card__body p") == (
-        "Rent repeats monthly. It's due next on 1 dec, in Upcoming."
+        "Rent repeats monthly. It's due next on 1 dec, in a later period: step ahead in Upcoming "
+        "to see it."
     )
     _guide_on(db, "rules")  # step 10 tours the rules the user just made
     card = client.get("/guide/card", headers=HX_RULES).text

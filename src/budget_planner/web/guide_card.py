@@ -66,6 +66,7 @@ class CardAction:
     primary: bool = False
     fields: tuple[tuple[str, str], ...] = ()  # hidden form fields the post carries
     dialog: str = ""  # a link that opens a dialog: its HTMX GET (the href stays the no-JS page)
+    outline: bool = False  # an outline button, not a link button (the overlay tour's `got it`)
 
 
 def find_step(key: str) -> guide.Step:

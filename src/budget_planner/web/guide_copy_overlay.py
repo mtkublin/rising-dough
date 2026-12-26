@@ -103,9 +103,9 @@ OVERLAY_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
 )
 OVERLAY_TOP_LINES: Final[Mapping[str, str]] = MappingProxyType(
     {
-        "starter-drawer": "your starter",
-        "paid-by": "paid by existing",
-        "new-entry": "new entry",
-        "feedback": "send feedback",
+        "starter-drawer": "tour · your starter",
+        "paid-by": "tour · paid by existing",
+        "new-entry": "tour · new entry",
+        "feedback": "tour · send feedback",
     }
 )

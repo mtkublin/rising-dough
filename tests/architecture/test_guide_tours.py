@@ -91,7 +91,6 @@ EXCLUDED: Final[Mapping[str, str]] = {
     "/guide/welcome": "the guide's welcome dialog",
     "/starter/checkins/control": _STARTER_FRAGMENT,
     "/starter/badge": _STARTER_FRAGMENT,
-    "/starter/welcome": "the starter welcome dialog, shown once, not a page",
     "/transactions/export": _EXPORT,
     "/upcoming/export": _EXPORT,
     "/accounts/new": _DIALOG,

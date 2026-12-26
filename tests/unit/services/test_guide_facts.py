@@ -37,6 +37,7 @@ from budget_planner.services import guide as guide_svc, guide_facts, preferences
 NOW = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
 LATER = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
 DAY = dt.date(2026, 11, 10)
+PERIOD = guide.PeriodFact(dt.date(2026, 11, 1), dt.date(2026, 12, 9), 11, 30)  # 1st to payday
 A = 11
 B = 12
 
@@ -106,7 +107,8 @@ def _txn(conn: sqlite3.Connection, user_id: int, category_id: int, account_id: i
 
 def test_empty_user_has_all_zero_facts(conn: sqlite3.Connection) -> None:
     _user(conn, A)
-    assert guide_facts.build(conn, A, DAY) == guide.GuideFacts()
+    month = guide.PeriodFact(dt.date(2026, 11, 1), dt.date(2026, 11, 30), 11, 21)
+    assert guide_facts.build(conn, A, DAY) == guide.GuideFacts(period=month)
 
 
 def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
@@ -164,6 +166,12 @@ def test_counts_each_fact_from_the_users_data(conn: sqlite3.Connection) -> None:
         bill_rule=RuleFact("rule", "monthly", dt.date(2026, 12, 10)),
         budget_category_name="",
         budget_set=BudgetFact("food", 900),
+        account=guide.AccountFact("main", 100, "PLN"),
+        entry=guide.EntryFact("t", expense=True, budgeted=True),
+        planned=guide.PlannedFact("p", dt.date(2026, 11, 10), 0),
+        period=PERIOD,
+        income_category="pay",
+        unbudgeted_categories=0,
     )
 
 

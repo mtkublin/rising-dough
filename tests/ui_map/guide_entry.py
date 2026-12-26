@@ -15,7 +15,14 @@ welcome_dialog = by_id("guide-welcome")
 welcome_title = role(
     "heading", "Welcome.", level=2, exact=True
 )  # the plain variant (starter hidden)
-welcome_title_starter = role("heading", "Hi, I\u2019m Levi.", level=2, exact=True)
+welcome_title_starter = role("heading", "Hi, I\u2019m Levi.", level=2, exact=True)  # default name
+
+
+def welcome_title_named(name: str) -> Locator:
+    """The starter welcome's title for a stored starter name ("Hi, I\u2019m {name}.")."""
+    return role("heading", f"Hi, I\u2019m {name}.", level=2, exact=True)
+
+
 welcome_name_field = label("Your starter\u2019s name \u00b7 optional", exact=True).inside(
     welcome_dialog
 )

@@ -400,6 +400,90 @@ _SCROLL_SAMPLES = """async () => {
 }"""
 
 
+def test_the_collapsed_peek_keeps_the_step_line_and_now_on_line_apart(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#756: the step line and `now on Accounts` sit on separate lines, no overprint at 375."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _accounts_tour(base_url, db_path, page)
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-peek", "closed")
+    step = to_playwright(page, by_testid("guide-top-line").inside(ASIDE))
+    where = to_playwright(page, by_testid("guide-where").inside(ASIDE))
+    expect(where).to_have_text("now on Accounts")
+    expect(step).to_be_visible()
+    a = step.bounding_box()
+    b = where.bounding_box()
+    assert a is not None
+    assert b is not None
+    first = [a["x"], a["y"], a["x"] + a["width"], a["y"] + a["height"]]
+    second = [b["x"], b["y"], b["x"] + b["width"], b["y"] + b["height"]]
+    # one line above the other (sub-pixel line-height rounding aside), never the same cell
+    assert second[1] >= first[3] - 0.5, (first, second)
+    card = _box(page, ".rd-guide-card")
+    assert card[3] - card[1] <= PEEK_MAX + 16, f"the peek grew past the spec: {card}"
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+def test_the_open_card_puts_now_on_on_its_own_row(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    """#756: in the open card the step line and `now on` share no y-range (the step boards)."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _accounts_tour(base_url, db_path, page)
+    if width < 768:
+        to_playwright(page, role("button", "Show all points").inside(ASIDE)).click()
+        expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-peek", "open")
+    step = to_playwright(page, by_testid("guide-top-line").inside(ASIDE)).bounding_box()
+    where = to_playwright(page, by_testid("guide-where").inside(ASIDE)).bounding_box()
+    assert step is not None
+    assert where is not None
+    assert where["y"] >= step["y"] + step["height"] - 0.5, (step, where)
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+def test_link_buttons_skip_and_back_are_underlined(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    """#756: the boards underline the guide's link buttons."""
+    base_url, _ = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _start(base_url, page, skips=2)  # on to categories: it offers both `back` and `skip`
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    lines = {}
+    for name in ("skip", "back"):
+        button = to_playwright(page, role("button", name, exact=True).inside(ASIDE))
+        if button.count():
+            lines[name] = button.evaluate("(el) => getComputedStyle(el).textDecorationLine")
+    assert "skip" in lines, lines  # the step always offers skip
+    assert all("underline" in line for line in lines.values()), lines
+
+
+def test_two_toasts_at_375_never_cover_the_ringed_control(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#756: two toasts in a row stay clear of the control the guide rings."""
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _start(base_url, page, skips=2)
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    wait_for_htmx(page)
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
+    page.evaluate(
+        """() => ['one saved', 'two saved'].forEach((message) =>
+          document.dispatchEvent(new CustomEvent('toast', { detail: { message } })))"""
+    )
+    expect(to_playwright(page, by_id("toast-root"))).to_contain_text("two saved")
+    ringed = _box(page, "[data-guide-target=new-category]")
+    toasts = _boxes(page, "#toast-root .rd-toast")
+    assert len(toasts) == 2
+    for toast in toasts:
+        assert not _overlap(ringed, toast), f"a toast {toast} covers the ringed control {ringed}"
+
+
 def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
