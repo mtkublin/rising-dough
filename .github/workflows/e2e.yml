@@ -54,6 +54,7 @@ permissions:
 # T-CS27: tests/e2e/conftest.py splits whole files by tests/e2e/shard_weights.json
 # (seconds per file, summed from the --durations output, T-CR07). The shard count is the matrix length
 # of e2e-shard (strategy.job-total); e2e-shards-check repeats it as a literal: keep equal.
+# The e2e-browsers webkit entries (#825) use the same 4.
 
 jobs:
   e2e-shard:
@@ -175,13 +176,23 @@ jobs:
     # caller that omits fail_on_error.
     if: ${{ inputs.browsers }}
     continue-on-error: ${{ !inputs.fail_on_error }}
-    name: tests/e2e (${{ matrix.browser }}, Playwright container)
+    # #825: WebKit is split four ways with the Chromium split (same E2E_SHARD/E2E_SHARDS,
+    # same collection, so e2e-shards-check covers it); Firefox stays one job (empty shard = off).
+    name: tests/e2e (${{ matrix.browser }}${{ matrix.shard && format(' shard {0}/4', matrix.shard) || '' }}, Playwright container)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        include:
+          - {browser: firefox, shard: ""}
+          - {browser: webkit, shard: 1}
+          - {browser: webkit, shard: 2}
+          - {browser: webkit, shard: 3}
+          - {browser: webkit, shard: 4}
+    env:
+      E2E_SHARD: ${{ matrix.shard }}
+      E2E_SHARDS: ${{ matrix.shard && '4' || '' }}
     # Same pinned image as the visual job (T-Q251); matches the playwright pin in uv.lock.
     container:
       image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031
@@ -208,7 +219,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
         with:
-          name: e2e-failure-${{ matrix.browser }}
+          name: e2e-failure-${{ matrix.browser }}${{ matrix.shard && format('-shard-{0}', matrix.shard) || '' }}
           path: |
             e2e-junit.xml
             test-results/
