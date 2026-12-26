@@ -101,6 +101,20 @@ def test_render() -> None:
     assert M.render({"docs-only": True, "python": False}) == "docs-only=true\npython=false\n"
 
 
+def test_e2e_test_files_keeps_existing_test_modules_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "tests/e2e").mkdir(parents=True)
+    for name in ("test_a.py", "ui_actions.py"):
+        (tmp_path / "tests/e2e" / name).write_text("")
+    monkeypatch.chdir(tmp_path)
+
+    assert M.e2e_test_files(
+        ["tests/e2e/test_a.py", "tests/e2e/test_gone.py", "tests/e2e/ui_actions.py", "src/x.py"]
+    ) == ["tests/e2e/test_a.py"]
+    assert M.e2e_test_files([]) == []
+
+
 def _needs(**results: str) -> dict[str, dict[str, object]]:
     return {k: {"result": v, "outputs": {}} for k, v in results.items()}
 
