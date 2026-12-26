@@ -195,6 +195,7 @@ class GuideFacts:
     anchor_choice: AnchorChoice | None = None  # "set" (anchor), "calendar" (chosen), else None
     budget_overrides: int = 0  # live recurring and one-off budget overrides
     goal_allocations: int = 0  # (goal, account) pairs with money net set aside
+    over_allocated_accounts: int = 0  # asset accounts where goals hold more than the balance
     # newest live row per kind, the ids the tour points ring; 0 without one
     focus_account_id: int = 0
     focus_entry_id: int = 0  # newest actual entry, transfers and reconciliations excluded

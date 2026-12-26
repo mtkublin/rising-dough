@@ -93,6 +93,7 @@ _ACCOUNTS_TOUR: Final = (
         "set-aside",
         "Set aside · free.",
         "Money set aside for goals stays in the account. Free is the rest.",
+        needs="set_aside",
     ),
     PinCopy(
         3,
@@ -100,6 +101,7 @@ _ACCOUNTS_TOUR: Final = (
         "Over.",
         "Your goals hold more than this account has. Release some from a goal, or reconcile "
         "if the balance is wrong.",
+        needs="over_held",
     ),
     PinCopy(
         4,

@@ -15,6 +15,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
+from tests.e2e.guide_accounts import seed_accounts_with_goal_money
 from tests.e2e.ui_actions import open_new_entry
 from tests.ui_map.guide import NEXT_NAME, card_close, card_link, pin
 from tests.ui_map.locator import by_id, by_testid, role, to_playwright
@@ -229,10 +230,6 @@ class Boxes(TypedDict):
     view: Box
 
 
-ACCOUNTS: tuple[dict[str, str | float | bool], ...] = (
-    {"name": "Everyday", "currency": "PLN", "opening_balance": "4240.00"},
-    {"name": "Savings", "currency": "PLN", "opening_balance": "12000.00"},
-)
 CLEAR = 16  # --guide-clear
 PEEK_MAX = 64 + 2 * 10 + 2  # --guide-peek-h plus the peek's padding (space-2-5) and border
 
@@ -241,10 +238,9 @@ def _area(a: Box, b: Box) -> float:
     return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
 
 
-def _accounts_tour(base_url: str, page: Page) -> None:
+def _accounts_tour(base_url: str, db_path: Path, page: Page) -> None:
     _start(base_url, page, skips=1)  # account: on to accounts_tour (v2 step 2)
-    for form in ACCOUNTS:  # the tour's slots are on the first account row
-        assert page.request.post(f"{base_url}/accounts", form=form).ok
+    seed_accounts_with_goal_money(base_url, db_path, page)
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
     to_playwright(page, pin(1)).wait_for(state="attached")
@@ -295,9 +291,9 @@ def _assert_clear(boxes: Boxes) -> None:
 def test_the_card_is_clear_of_every_active_point(
     page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _accounts_tour(base_url, page)
+    _accounts_tour(base_url, db_path, page)
     boxes = _settled_boxes(page)
     assert boxes["n"] == 1  # the first point is active on arrival
     _assert_clear(boxes)
@@ -318,9 +314,9 @@ def test_the_card_is_clear_of_every_active_point(
 def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_screen(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
     page.set_viewport_size({"width": 375, "height": 800})
-    _accounts_tour(base_url, page)
+    _accounts_tour(base_url, db_path, page)
     aside = to_playwright(page, ASIDE)
     expect(aside).to_have_attribute("data-guide-peek", "closed")
     boxes = _settled_boxes(page)
@@ -356,9 +352,9 @@ def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_scr
 def test_a_short_landscape_screen_docks_the_card_as_a_rail(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
     page.set_viewport_size({"width": 667, "height": 375})
-    _accounts_tour(base_url, page)
+    _accounts_tour(base_url, db_path, page)
     boxes = _settled_boxes(page)
     card = boxes["card"]
     assert card[1] >= 0 and card[3] <= 375, f"rail outside the viewport: {boxes}"
@@ -381,9 +377,9 @@ def test_a_short_landscape_screen_docks_the_card_as_a_rail(
 def test_the_stepper_moves_the_active_point_and_the_card_stays_clear(
     page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _accounts_tour(base_url, page)
+    _accounts_tour(base_url, db_path, page)
     listed = _listed(page)
     assert _settled_boxes(page)["n"] == listed[0]
     earlier = to_playwright(page, role("button", "Previous point").inside(ASIDE))
@@ -418,9 +414,9 @@ _SCROLL_SAMPLES = """async () => {
 def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    base_url, _ = live_server
+    base_url, db_path = live_server
     page.set_viewport_size({"width": 1440, "height": 700})
-    _accounts_tour(base_url, page)
+    _accounts_tour(base_url, db_path, page)
     for name in ("Travel", "Bills", "Cash"):  # a page long enough to scroll 400 px
         form: dict[str, str | float | bool] = {
             "name": name,
