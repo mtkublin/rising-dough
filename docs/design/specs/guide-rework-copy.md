@@ -300,7 +300,7 @@ Still waiting (placeholder-free text ships): steps 1 to 4 done and step 2's `{n}
 
 ## Differences from v5 and why
 
-- After `don't open tours by themselves` a one-line info flash closes the loop: "Tours won't open by themselves. Turn them back on in Settings › Guide." (`guide_copy.TOURS_OFF_FLASH`, #784).
+- After `don't open tours by themselves` a one-line info flash closes the loop: "Tours won’t open by themselves. Turn them back on in Settings › Guide." (`guide_copy.TOURS_OFF_FLASH`, #784).
 - Tokens: the code keeps the slot names the view fills (`{name}`, `{stops}`, `{start}`, `{end}`); v5's `{starter_name}`, `{steps}`, `{period_start}`, `{period_end}` are the same facts under their written names.
 - The ledger tour's first point is the step's "Your entry" line; v5 has "A row." for the tour and "Your entry." for the step.
 - The paused notice keeps the step title's case ("Your categories"); the re-offer names stay lowercase mid-sentence.

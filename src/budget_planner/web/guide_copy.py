@@ -695,7 +695,7 @@ PAGE_TOUR_FIRST_VISIT: Final = (
 )
 LABEL_TOURS_OFF: Final = "don\N{RIGHT SINGLE QUOTATION MARK}t open tours by themselves"
 TOURS_OFF_FLASH: Final = (
-    "Tours won't open by themselves. Turn them back on in Settings "
+    "Tours won\N{RIGHT SINGLE QUOTATION MARK}t open by themselves. Turn them back on in Settings "
     "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Guide."
 )
 PREFS_TOURS_LABEL: Final = "page tours on first visit"

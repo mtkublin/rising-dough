@@ -4,7 +4,7 @@
 <div class="rd-setting-line" id="guide-tours-seen">
   <div>
     <span data-testid="guide-tours-seen">{{ guide.tours_seen }}</span>
-    {% if reset_done|default(false) %}<p class="rd-field__hint"
+    {% if reset_done|default(false) %}<p class="rd-caption"
    data-testid="guide-tours-reset-done"
    role="status">{{ guide.reset_done }}</p>{% endif %}
   </div>

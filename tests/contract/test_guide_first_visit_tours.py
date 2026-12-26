@@ -210,5 +210,18 @@ def test_the_off_link_sits_beside_got_it_and_the_off_action_flashes(
     assert [a.get_text(strip=True) for a in nav.find_all("a")] == ["got it"]
     resp = client.post("/guide/tours/off", headers=HX)
     assert json.loads(resp.headers["HX-Trigger"])["toast"]["message"] == (
-        "Tours won't open by themselves. Turn them back on in Settings \u203a Guide."
+        "Tours won\u2019t open by themselves. Turn them back on in Settings \u203a Guide."
     )
+
+
+@covers("GET /settings")
+def test_the_switch_label_and_note_share_one_column_in_order(client: TestClient) -> None:
+    page = client.get(PREFS).text
+    label = _html.resolve_one(page, by_id("guide-tours-label"))
+    column = label.parent
+    assert column is not None
+    assert [c.get_text(strip=True) for c in column.find_all(["span", "p"], recursive=False)] == [
+        "page tours on first visit",
+        "Each page explains itself the first time you open it.",
+    ]
+    assert column.find_all("p", recursive=False)[0].get("class") == ["rd-caption"]
