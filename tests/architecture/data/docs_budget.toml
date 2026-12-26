@@ -45,6 +45,7 @@ searchable_docs_baseline = 60001
 "#785" = { words = 1329, reason = "guide final wording visual audit + UI review record (G31, deleted at release)" }
 "#807" = { words = 59, reason = "close item issues on trunk merge: one line each in orchestration, taxonomy and the skill" }
 "#805" = { words = 1008, reason = "guide v5 skipped-step and finish visual audit record (G31, deleted at release)" }
+"#756" = { words = 1154, reason = "guide overlay polish visual audit + UI review record (G31, deleted at release)" }
 "#799" = { words = 1118, reason = "guide v2 placeholders visual audit + UI review record + spec note (G31, deleted at release)" }
 "#781" = { words = 932, reason = "one welcome dialog visual audit + UI review record (G31, deleted at release)" }
 "#810" = { words = 210, reason = "guide welcome title and old starter welcome removal visual audit record (G31, deleted at release)" }
