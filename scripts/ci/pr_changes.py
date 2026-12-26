@@ -5,6 +5,9 @@ Subcommands (stdlib only: the workflow runs it on a bare runner):
                                    (append them to $GITHUB_OUTPUT). Fails closed: an empty
                                    diff or a git error sets every output except `docs-only`
                                    to true; an unknown path is never docs-only.
+                                   Also `e2e-files=`: the changed, still existing
+                                   tests/e2e/test_*.py files, space separated, for the
+                                   WebKit burn-in job (#826); empty when none.
   gate JSON                        verdict over `toJSON(needs)`: success and skipped pass,
                                    failure and cancelled fail (exit 1).
 
@@ -15,6 +18,8 @@ Outputs:
   python     any change that is not docs-only (code, tests, config, workflows).
   terraform  terraform/, the terraform workflows or the terraform-env action (T-CS16);
              true for "everything" (the workflow dir is an everything prefix).
+  e2e-files  not a flag: the changed, still existing tests/e2e/test_*.py files, space
+             separated, for the WebKit burn-in job (#826); empty when none.
 The `ci` job always runs: architecture guards read the docs. Workflow, justfile and this
 script count as "everything".
 """
@@ -27,6 +32,7 @@ import json
 import subprocess  # nosec B404
 import sys
 from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 
 DOCS_PREFIXES = ("docs/",)
 DOCS_EXCLUDED_PREFIXES = ("docs/design/",)
@@ -92,6 +98,16 @@ def classify(files: Iterable[str]) -> dict[str, bool]:
     }
 
 
+def e2e_test_files(files: Iterable[str]) -> list[str]:
+    """Changed e2e test modules that still exist (the burn-in job reruns these, #826)."""
+    paths = (p.strip() for p in files)
+    return sorted(
+        p
+        for p in paths
+        if p.startswith("tests/e2e/test_") and p.endswith(".py") and Path(p).is_file()
+    )
+
+
 def render(flags: Mapping[str, bool]) -> str:
     return "".join(f"{k}={str(v).lower()}\n" for k, v in flags.items())
 
@@ -126,6 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (subprocess.CalledProcessError, OSError):
             files = []  # fail closed
         sys.stdout.write(render(classify(files)))
+        sys.stdout.write(f"e2e-files={' '.join(e2e_test_files(files))}\n")
         return 0
     failed = gate_failures(json.loads(args.needs_json))
     if failed:
