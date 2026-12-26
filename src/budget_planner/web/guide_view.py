@@ -630,7 +630,7 @@ def _plain_card(
     if (missing := _missing_input(state, key, facts, top)) is not None:
         return missing
     body, pins = named.plain_lines(
-        key, facts, (_step_body(key, starter), _pins(text.pins, starter, facts))
+        key, facts, currency, (_step_body(key, starter), _pins(text.pins, starter, facts))
     )
     return GuideCard(
         variant,
@@ -710,10 +710,17 @@ def today_slots(starter_shown: bool) -> TodaySlots:
     return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
 
 
-def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> GuideCard | None:
+def page_tour_card(
+    page: str,
+    starter: GuideStarter,
+    url: str | None = None,
+    facts: guide.GuideFacts | None = None,
+    currency: str = "",
+) -> GuideCard | None:
     """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`.
 
-    `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail).
+    `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail);
+    `facts` and `currency` fill the points that name the user's own values (#811).
     """
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
@@ -725,6 +732,9 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
         # a point the step shows both while doing and once done is one point of the tour
         pins = tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
     body = tour.body or _step_body(tour.step, starter)
+    points = _pins(pins, starter)
+    if facts is not None:
+        points = named.tour_pins(tour.step, facts, currency, points)
     return GuideCard(
         "tour",
         tour.step,
@@ -732,7 +742,7 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
         tour.title,
         body,
         (),
-        _pins(pins, starter),
+        points,
         (CardAction(copy.LABEL_GOT_IT, "link", url or page),),
         None,
         None,

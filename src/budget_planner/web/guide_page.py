@@ -107,7 +107,7 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
 
 
 def build_tour_card(
-    conn: sqlite3.Connection, user_id: int, page: str, *, is_admin: bool
+    request: Request, conn: sqlite3.Connection, user_id: int, page: str, *, is_admin: bool
 ) -> GuideCard | None:
     """The page-tour card of `page` (a page URL); reads only, writes no guide state.
 
@@ -119,7 +119,9 @@ def build_tour_card(
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
     if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
         return None
-    return page_tour_card(found, _starter(conn, user_id), page)
+    settings = request.app.state.settings
+    facts = guide_facts.build(conn, user_id, clock.today_local(settings))
+    return page_tour_card(found, _starter(conn, user_id), page, facts, settings.base_currency)
 
 
 def build_overlay_tour_card(
