@@ -73,7 +73,7 @@
   }
 
   .rd-welcome__hello .rd-starter--badge {
-    width: 100%;
+    width: 3.5rem;
   }
 
   .rd-welcome__hello--plain {
@@ -124,11 +124,5 @@
   .rd-welcome__note {
     font-size: var(--font-size-data);
     color: var(--color-ink-muted);
-  }
-
-  @media (width <= 47.99rem) {
-    .rd-welcome__hello {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 }

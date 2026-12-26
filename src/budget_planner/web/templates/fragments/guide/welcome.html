@@ -54,7 +54,7 @@
           <h2 class="rd-welcome__title"
               id="guide-welcome-title"
               tabindex="-1"
-              autofocus>{{ title }}</h2>
+              {% if not (errors is defined and "starter_name" in errors) %}autofocus{% endif %}>{{ title }}</h2>
           <p class="rd-body">{{ sub }}</p>
           {% if levi %}<p class="rd-body" data-starter-only>{{ levi_line }}</p>{% endif %}
         </div>
@@ -96,6 +96,8 @@
                        id="welcome-starter-name"
                        name="starter_name"
                        placeholder="{{ name }}"
+                       value="{{ typed_name|default('') }}"
+                       {% if errors is defined and "starter_name" in errors %}autofocus{% endif %}
                        maxlength="24"
                        autocomplete="off"
                        {% if errors is defined and "starter_name" in errors %}aria-invalid="true" aria-describedby="welcome-starter-name-error"{% endif %}>

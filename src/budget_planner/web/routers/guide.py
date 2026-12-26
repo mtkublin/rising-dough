@@ -233,7 +233,7 @@ def welcome(
             return invalid_dialog_response(
                 request,
                 _WELCOME,
-                guide_entry.welcome_context(conn, user_id),
+                {**guide_entry.welcome_context(conn, user_id), "typed_name": typed},
                 {"starter_name": guide_entry.NAME_ERROR},
             )
     if choice != "hide":  # answering the welcome launches the starter, as Meet Levi's say hi did
