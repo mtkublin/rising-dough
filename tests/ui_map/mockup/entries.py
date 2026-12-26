@@ -7,7 +7,7 @@ labels and roles match the app's.
 
 from __future__ import annotations
 
-from tests.ui_map.locator import Locator, by_id, label, role
+from tests.ui_map.locator import Locator, by_id, by_testid, label, role
 
 dialog = role("dialog", "new entry", exact=True)
 
@@ -17,6 +17,7 @@ tab_repeats = role("link", "repeats", exact=True).inside(dialog)
 
 hero_amount = role("textbox", "Amount", exact=True).inside(dialog)
 category_group = role("group", "category", exact=True).inside(dialog)
+category_slot = by_testid("entry-category-slot").inside(dialog)
 category_search = role("button").inside(category_group)
 category_query = role("combobox", "Search categories", exact=True).inside(dialog)
 field_account = label("account", exact=True)
@@ -91,6 +92,7 @@ NO_HANDOFF_TWIN = frozenset(
         "hero_refresh",
         "category_create",  # the handoff picker has no inline create (T-UR68)
         "category_create_error",
+        "category_slot",  # server-only guide hook, handoff has no testid (#799)
     }
 )
 opener = role("region", "New entry", exact=True)
