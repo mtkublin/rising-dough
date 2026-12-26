@@ -7,14 +7,15 @@
      data-guide-card
      data-guide-ring="{{ card.ring or '' }}"
      data-guide-dialog-ring="{{ card.dialog_ring }}"
-     data-variant="{{ card.variant }}">
+     data-variant="{{ card.variant }}"
+     {% if card.seen_tour %}hx-post="/guide/tours/seen?page={{ card.seen_tour | urlencode }}" hx-trigger="load" hx-swap="none"{% endif %}>
   <aside class="rd-guide-card"
          {% if card.is_overlay %}popover="manual"{% endif %}
          data-guide-step="{{ card.step }}"
          aria-label="Guide"
          aria-live="polite">
     <div class="rd-guide-card__top">
-      <span class="rd-guide-card__step">{{ card.top_line }}</span>
+      <span class="rd-guide-card__step" data-testid="guide-top-line">{{ card.top_line }}</span>
       {% if card.where %}<span class="rd-guide-card__step"
       data-guide-where
       data-testid="guide-where">{{ card.where }}</span>{% endif %}
@@ -144,7 +145,7 @@
                 hx-swap="outerHTML">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             {% for name, value in action.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-            <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else (' rd-btn--link rd-guide-card__link' if action.nav else ' rd-btn--quiet rd-guide-card__link') }}"
+            <button class="rd-btn rd-btn--sm{{ ' rd-btn--primary' if action.primary else '' if action.outline else (' rd-btn--link rd-guide-card__link' if action.nav else ' rd-btn--quiet rd-guide-card__link') }}"
                     type="submit">{{ action.label }}</button>
           </form>
         {% endfor %}

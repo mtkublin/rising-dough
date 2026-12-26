@@ -20,7 +20,7 @@ pytestmark = pytest.mark.e2e
 
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
-DONE_LINE = "Your categories are in."
+DONE_LINE = "You have 1 income category and 1 expense category."
 CANCELLED_LINE = "Closed without saving. Press new category when you're ready."
 
 

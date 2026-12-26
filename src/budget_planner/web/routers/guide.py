@@ -82,7 +82,8 @@ def page_tour(
     if overlay:
         card = build_overlay_tour_card(conn, user_id, overlay)
     else:
-        card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
+        admin = bool(getattr(user, "is_admin", False))
+        card = build_tour_card(request, conn, user_id, page, is_admin=admin)
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
     return render(request, CARD_TEMPLATE, card=card)
@@ -114,6 +115,24 @@ def tours_auto(
     """The Settings switch `page tours on first visit` (#784)."""
     preferences_svc.set_tours_auto(conn, user_id, on=tours == "on")
     return prefs_back(request)
+
+
+@router.post("/guide/tours/seen")
+def tours_seen(
+    page: str = "",
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """A first-visit tour (or a step showing a page's pins) loaded: that page's tour is seen.
+
+    The page render is a read; this post is the write (one seen row and its audit row). Without
+    JS the post never comes, so the tour may open again on the next visit.
+    """
+    if page not in guide_copy.PAGE_TOURS:
+        return Response(status_code=HTTPStatus.NOT_FOUND)
+    guide_tours.mark_seen(conn, user_id, page)
+    return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
 @router.post("/guide/tours/off")

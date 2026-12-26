@@ -41,7 +41,7 @@ def page_has_data(tour_id: str, facts: GuideFacts) -> bool:
     return check is None or check(facts)
 
 
-def open_on_first_visit(
+def opens_on_first_visit(
     conn: sqlite3.Connection,
     user_id: int,
     tour_id: str,
@@ -49,7 +49,7 @@ def open_on_first_visit(
     blocked: bool,
     ready: Callable[[], bool],
 ) -> bool:
-    """Whether `tour_id` opens by itself now; if so it is marked seen (one open per page).
+    """Whether `tour_id` opens by itself now (a read; the open marks it seen: `mark_seen`, once).
 
     `blocked` is set while another surface owns the page: the welcome dialog is pending or a
     guide step is on it. `ready` is asked last (it reads the facts): a page without the data its
@@ -57,10 +57,7 @@ def open_on_first_visit(
     """
     if blocked or not preferences_svc.get_tours_auto(conn, user_id):
         return False
-    if guide_svc.tour_seen(conn, user_id, tour_id) or not ready():
-        return False
-    guide_svc.mark_tour_seen(conn, user_id, tour_id)
-    return True
+    return not guide_svc.tour_seen(conn, user_id, tour_id) and ready()
 
 
 def mark_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> None:

@@ -34,10 +34,17 @@ def test_first_visit_opens_once_switch_off_and_reset(
     base_url, db_path = live_server
     with sqlite3.connect(db_path) as seed:  # ready: an account, so the Accounts tour has data
         seed.execute("INSERT INTO accounts(user_id, name, currency) VALUES (1, 'Main', 'PLN')")
+        # the suite's user has tours off: turn them on, and mark the prefs tour seen so its card
+        # does not sit on the switch (B1)
+        seed.execute("UPDATE user_preferences SET value = 'true' WHERE key = 'guide_tours_auto'")
+        seed.execute(
+            "INSERT INTO guide_tours_seen (user_id, tour_id) VALUES (1, '/settings?tab=prefs')"
+        )
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_contain_text("first visit")
-    assert db_probe.rows(db_path, SEEN) == [("/accounts",)]
+    wait_for_htmx(page)  # the card's load post marks the tour seen
+    assert db_probe.rows(db_path, SEEN) == [("/settings?tab=prefs",), ("/accounts",)]
     page.reload()
     expect(to_playwright(page, ASIDE)).to_have_count(0)
     page.goto(f"{base_url}/settings?tab=prefs")
@@ -45,7 +52,7 @@ def test_first_visit_opens_once_switch_off_and_reset(
     wait_for_htmx(page)
     page.goto(f"{base_url}/settings?tab=fx")
     expect(to_playwright(page, ASIDE)).to_have_count(0)
-    assert db_probe.rows(db_path, SEEN) == [("/accounts",), ("/settings?tab=prefs",)]
+    assert db_probe.rows(db_path, SEEN) == [("/settings?tab=prefs",), ("/accounts",)]
     page.goto(f"{base_url}/settings?tab=prefs")
     to_playwright(page, RESET).click()
     expect(to_playwright(page, RESET_DONE)).to_be_visible()

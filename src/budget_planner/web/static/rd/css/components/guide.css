@@ -92,6 +92,7 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 .rd-guide-card__top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -102,6 +103,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   font-size: var(--font-size-caption);
   letter-spacing: var(--letter-spacing-caption);
   text-transform: uppercase;
+}
+
+/* `now on` takes its own row under the step line and pause, as on the step boards (#756) */
+.rd-guide-card__step[data-guide-where] {
+  order: 1;
+  flex: 0 0 100%;
 }
 
 /* the fed line: the starter's jar (real state) and the milestone it was fed by */
@@ -183,6 +190,8 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 .rd-guide-card__link {
   padding-inline: var(--space-2-5);
   color: var(--color-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
 }
 
 /* `don't open tours by themselves` beside `got it` (board tours/plan-year--first): a link-style button */
@@ -565,9 +574,11 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
     scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
 
-  /* phone toasts stack from the top: the ringed control stops below one toast */
+  /* phone toasts stack from the top: the ringed control stops below two toasts (#756; the second one covered it) */
   .rd-guide-target {
-    scroll-margin-block-start: calc(var(--ring-offset) + var(--border-width-focus) + var(--space-4) + var(--size-control));
+    scroll-margin-block-start: calc(
+      var(--ring-offset) + var(--border-width-focus) + var(--space-4) + 2 * var(--size-control) + var(--space-2)
+    );
   }
 }
 
@@ -702,15 +713,23 @@ body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__tit
     white-space: nowrap;
   }
 
-  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li { grid-area: 2 / 1; }
+  /* the `now on` line takes its own row under the step line, never the same cell (#756) */
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__step[data-guide-where] {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
 
-  .rd-guide-card[data-guide-peek="closed"] .rd-guide-stepper { grid-area: 1 / 2 / 3; }
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__top > .rd-guide-card__step:not([data-guide-where]) { align-self: end; }
 
-  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__expand { grid-area: 1 / 3 / 3; }
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li { grid-area: 3 / 1; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-stepper { grid-area: 1 / 2 / 4; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__expand { grid-area: 1 / 3 / 4; }
 
   .rd-guide-card[data-guide-peek="closed"] .rd-guide-stepper__count { display: none; }
 
-  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__top > :is(form, [data-guide-close]) { grid-area: 1 / 4 / 3; }
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__top > :is(form, [data-guide-close]) { grid-area: 1 / 4 / 4; }
 
   .rd-guide-card[data-guide-peek="closed"] :is(.rd-guide-card__title, .rd-guide-fed),
   .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__actions > :not(.rd-guide-stepper),

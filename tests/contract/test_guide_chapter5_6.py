@@ -40,10 +40,10 @@ UPCOMING_LINE = (
     "Upcoming. Your pay, bills and planned items in the next 30 days. Switch to 7 days or all."
 )
 TODAY_LINES = [
-    "1 Per day. What's left in your budget, split over the days until payday.",
-    "2 The period bar. Where you are in this period.",
-    "3 Can I afford it? Type an amount for your new per-day figure. It warns you if it would "
-    "use money set aside for a goal.",
+    "1 Per day. What's left in your budget, split over the days until the period ends: "
+    "10 days left.",
+    "2 The period bar. Where you are in this period, from 1 nov to 30 nov.",
+    "3 Can I afford it? Type an amount for your new per-day figure.",
     "4 Levi. Fed when you log, set money aside and reconcile. Nothing to log today? Press "
     "nothing to log today and the day still counts.",
     f"5 {GOALS_LINE}",

@@ -7,9 +7,8 @@ the card; the copy lives in `guide_copy`.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
 from typing import Final
 
 from budget_planner.domain import guide, periods
@@ -40,6 +39,7 @@ from budget_planner.web.guide_menu_view import (
     preferences_view,
     tour_id,
 )
+from budget_planner.web.guide_pin_needs import PIN_NEEDS, pins_ready, tour_pin_copy
 from budget_planner.web.guide_view_finish import finish_card
 from budget_planner.web.guide_view_goal import goal_done, goal_tasks
 from budget_planner.web.view_models import day_month, month_name
@@ -68,6 +68,7 @@ __all__ = [
     "preferences_view",
     "today_slots",
     "tour_id",
+    "tour_pin_copy",
 ]
 
 _RUNNING: Final = ("in_progress", "chapter_done")
@@ -84,23 +85,6 @@ def _on_path(step: guide.Step, path: str) -> bool:
 
 
 _TWO: Final = 2  # a transfer has two ends; a formula reads another rule
-
-# A pin's `needs` fact (guide_copy.PinCopy.needs): the point shows only while it holds, so no
-# point targets an element the page does not draw (spec guide-rework D12).
-PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProxyType(
-    {
-        "page": lambda _f: True,  # the page always draws it (the budget hero, the forecast)
-        "transfer": lambda f: f.transit_entries >= 1,
-        "anchor_choice": lambda f: f.anchor_choice is not None,
-        "rule": lambda f: f.active_recurring_income + f.recurring_expense_rules >= 1,
-        "pay_rule": lambda f: f.active_recurring_income >= 1,
-        "bill_rule": lambda f: f.recurring_expense_rules >= 1,
-        "two_rules": lambda f: f.active_recurring_income + f.recurring_expense_rules >= _TWO,
-        "goal": lambda f: f.goals >= 1,
-        "set_aside": lambda f: f.goal_allocations > 0,
-        "over_held": lambda f: f.over_allocated_accounts > 0,
-    }
-)
 
 
 def _pin_shown(p: copy.PinCopy, starter: GuideStarter, facts: guide.GuideFacts | None) -> bool:
@@ -631,7 +615,7 @@ def _plain_card(
     if (missing := _missing_input(state, key, facts, top)) is not None:
         return missing
     body, pins = named.plain_lines(
-        key, facts, (_step_body(key, starter), _pins(text.pins, starter, facts))
+        key, facts, currency, (_step_body(key, starter), _pins(text.pins, starter, facts))
     )
     return GuideCard(
         variant,
@@ -711,29 +695,19 @@ def today_slots(starter_shown: bool) -> TodaySlots:
     return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
 
 
-def tour_pin_copy(tour: copy.PageTourCopy) -> tuple[copy.PinCopy, ...]:
-    """The points of a page tour: its own, or its step's (a point shown both while doing and once
-    done is one point of the tour)."""
-    if tour.pins:
-        return tour.pins
-    text = copy.STEP_COPY[tour.step]
-    return tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
-
-
-def pins_ready(tour: copy.PageTourCopy, facts: guide.GuideFacts) -> bool:
-    """At least half of the tour's points have the fact they point at (a point without a `needs`
-    always has it): the readiness of a first-visit tour (#784)."""
-    pins = tour_pin_copy(tour)
-    shown = sum(1 for p in pins if not p.needs or PIN_NEEDS[p.needs](facts))
-    return shown * 2 >= len(pins)
-
-
 def page_tour_card(
-    page: str, starter: GuideStarter, url: str | None = None, *, first_visit: bool = False
+    page: str,
+    starter: GuideStarter,
+    url: str | None = None,
+    facts: guide.GuideFacts | None = None,
+    currency: str = "",
+    *,
+    first_visit: bool = False,
 ) -> GuideCard | None:
     """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`.
 
-    `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail).
+    `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail);
+    `facts` and `currency` fill the points that name the user's own values (#811).
     `first_visit` marks a tour that opened itself (#784): its top line says so and it offers
     `don't open tours by themselves`.
     """
@@ -742,6 +716,9 @@ def page_tour_card(
         return None
     pins = tour_pin_copy(tour)
     body = tour.body or _step_body(tour.step, starter)
+    points = _pins(pins, starter)
+    if facts is not None:
+        points = named.tour_pins(tour.step, facts, currency, points)
     return GuideCard(
         "tour",
         tour.step,
@@ -750,7 +727,7 @@ def page_tour_card(
         tour.title,
         body,
         (),
-        _pins(pins, starter),
+        points,
         (
             CardAction(copy.LABEL_GOT_IT, "link", url or page, True, nav=first_visit),
             *(
@@ -782,7 +759,11 @@ def overlay_tour_card(overlay: str, starter: GuideStarter) -> GuideCard | None:
         "",
         (),
         _pins(tour.pins, starter),
-        (CardAction(copy.LABEL_GOT_IT, "post", f"{GUIDE_URL}/tour/seen?overlay={overlay}"),),
+        (
+            CardAction(
+                copy.LABEL_GOT_IT, "post", f"{GUIDE_URL}/tour/seen?overlay={overlay}", outline=True
+            ),
+        ),
         None,
         None,
         pausable=False,

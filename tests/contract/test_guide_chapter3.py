@@ -20,7 +20,10 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press new entry when you're ready."
-PAY_DONE = "Salary repeats monthly. Its next date, 7 dec, is in Upcoming."  # the rule note, #799
+PAY_DONE = (  # the rule note (#799); 7 dec is in a later period than the pinned 21 nov (#811)
+    "Salary repeats monthly. Its next date, 7 dec, is in a later period: step ahead in Upcoming "
+    "to see it."
+)
 # step 7 (#778, #777): the windows of the pay's income category, on the pinned 2026-11-21
 ANCHOR_BODY = (
     "A period is how long a budget lasts. Payday is a date of Salary income. Start periods on "
@@ -256,11 +259,11 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
     )
     assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi is fed"
     assert [li.get_text(" ", strip=True) for li in _soup(card).select(".rd-guide-pins li")] == [
-        "1 The period. It takes the name of the month that holds most of its days.",
+        "1 The period. November: 1 nov \u2013 30 nov, a calendar month.",
         "2 The bar. \u2588 is spent, \u2591 is the rest of the budget. Committed shows in the hero "
         "above and lowers what's left.",
-        "3 The \u22ee menu. Edit budget changes the amount or its scope: every month, every month "
-        "of that name, or this month only.",
+        "3 The \u22ee menu. Edit budget changes the amount or its scope: every month, every "
+        "november, or this month only.",
     ]
 
 

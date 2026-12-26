@@ -59,8 +59,9 @@ def test_saving_the_first_account_ticks_step_2_and_the_card_says_so(
     assert _steps(db, 1) == [("account", "done", True)]
 
     card = client.get("/guide/card", headers=HX).text
-    assert "Your first account is in. Its balance is your net worth for now." in _text(
-        card, "#guide-card .rd-guide-card__body"
+    assert _text(card, "#guide-card .rd-guide-card__body").startswith(
+        "mBank Checking is in, with 4,200.00 PLN. Have savings or cash too? Add them now; "
+        "later you'll move money between two accounts."
     )
     assert _text(card, '[data-testid="guide-fed"]') == "Jar on the counter · Levi is fed"
 

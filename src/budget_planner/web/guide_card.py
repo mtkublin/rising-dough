@@ -69,6 +69,7 @@ class CardAction:
         False  # sits in the nav row, the link style (`rd-btn--link`); a link follows the posts
     )
     dialog: str = ""  # a link that opens a dialog: its HTMX GET (the href stays the no-JS page)
+    outline: bool = False  # an outline button, not a link button (the overlay tour's `got it`)
 
 
 def find_step(key: str) -> guide.Step:
@@ -120,6 +121,7 @@ class GuideCard:
     hint: str = ""
     note: str = ""
     offer: tuple[CardAction, ...] = ()  # the step's own choices, on their own row above the nav
+    seen_tour: str = ""  # a tour id: the card posts `/guide/tours/seen` once it loads (#784)
     pausable: bool = True  # a page tour is not a run: no pause control
     summary: tuple[SummaryRow, ...] = ()  # the finish card's ticks
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line

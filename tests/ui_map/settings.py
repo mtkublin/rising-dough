@@ -226,8 +226,10 @@ report_dialog_any = role("dialog")
 report_dialog_close = role("button", "Close", exact=True).inside(report_dialog_any)
 
 # --- starter card of Preferences (S1.9; handoff goals-starter pages/settings/preferences) ---
-starter_group = role("radiogroup")  # the shown / hidden switch (the handoff's group is "Levi")
 starter_form = by_id("starter-form")
+starter_group = role("radiogroup").inside(
+    starter_form
+)  # the shown / hidden switch (the handoff's group is "Levi")
 starter_name = label("name", exact=True).inside(starter_form)
 starter_status = by_id("starter-status")
 starter_name_error = by_id("starter-name-error")

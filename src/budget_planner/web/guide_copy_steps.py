@@ -130,7 +130,83 @@ BUDGET_DONE: Final = "{expense_category} has {amount} each period."
 ONE_MONTH_DONE_NAMED: Final = (
     "{expense_category} has {amount} for {month} only. Plan \u203a Year marks it \u2022."
 )
-PLANNED_DONE_PROMOTED: Final = "\u2713 Promoted."  # step 9 once the promote task is ticked
+# The rest of the v5 lines (#811); each names a value of the user's own
+ACCOUNT_DONE: Final = (
+    "{account} is in, with {amount}. Have savings or cash too? Add them now; later you'll move "
+    "money between two accounts."
+)
+ACCOUNT_DONE_MORE: Final = (
+    "{account} and {count} more are in. Later you'll move money between your accounts."
+)
+ACCOUNTS_BODY: Final = "{n} things to know on this page."
+ACCOUNTS_BODY_ONE: Final = "1 thing to know on this page."
+ACCOUNTS_BALANCE_POINT: Final = (
+    "What {account} holds now: the amount you typed, changed by every entry since."
+)
+ACCOUNTS_NET_WORTH_POINT: Final = "Everything you own minus what you owe, in {currency}."
+CATEGORIES_DONE: Final = "You have {income} and {expense}. The page has three groups:"
+INCOME_COUNT_ONE: Final = "1 income category"
+INCOME_COUNT: Final = "{n} income categories"
+EXPENSE_COUNT_ONE: Final = "1 expense category"
+EXPENSE_COUNT: Final = "{n} expense categories"
+ENTRY_DONE: Final = "{entry} is in Actual, Ledger's list of what happened."
+ENTRY_DONE_EXPENSE: Final = f"{ENTRY_DONE} Once you set a budget, it counts as spent."
+PAY_DONE_LATER: Final = (
+    "{rule} repeats {cadence}. Its next date, {next_date}, is in a later period: step ahead in "
+    "Upcoming to see it."
+)
+BILL_DONE_LATER: Final = (
+    "{rule} repeats {cadence}. It's due next on {next_date}, in a later period: step ahead in "
+    "Upcoming to see it."
+)
+PLANNED_DONE: Final = "{planned} is due {due_date}. Nothing has moved yet: it waits in Upcoming."
+PLANNED_DONE_TODAY: Final = "{planned} is due today. Nothing has moved yet: it waits in Upcoming."
+PLANNED_DONE_LATER: Final = (
+    "{planned} is due {due_date}, in a later period. Nothing has moved yet: step ahead in "
+    "Upcoming to see it."
+)
+PLANNED_DONE_OVERDUE: Final = (
+    "{planned} was due {due_date}. Nothing has moved yet: it waits in Upcoming, overdue."
+)
+PLANNED_PROMOTE_POINT: Final = (
+    "{due} When it really happens, press it. You confirm the amount and date, and it becomes a "
+    "happened entry."
+)
+DUE_IN_ONE: Final = "Due in 1 day."
+DUE_IN: Final = "Due in {days} days."
+DUE_TODAY: Final = "Due today."
+OVERDUE_ONE: Final = "Overdue 1 day."
+OVERDUE: Final = "Overdue {days} days."
+PLANNED_DONE_PROMOTED: Final = "It's a happened entry now, in Actual."  # after the promote task
+BUDGET_PERIOD_POINT: Final = (
+    "{month}: {start} \u2013 {end}. It takes the name of the month that holds most of its days."
+)
+BUDGET_PERIOD_CALENDAR: Final = "{month}: {start} \u2013 {end}, a calendar month."
+BUDGET_SCOPE_POINT: Final = (
+    "Edit budget changes the amount or its scope: every month, every {month}, or this month only."
+)
+ONE_MONTH_BODY: Final = (
+    "Open {expense_category}'s \u22ee menu, pick edit budget, then a scope: every month "
+    "(default), every {month}, or this month only. Every {month} covers {month} each year."
+)
+YEAR_UNBUDGETED_ONE: Final = "1 expense category without a budget."
+YEAR_UNBUDGETED: Final = "{n} expense categories without a budget."
+ANCHOR_POINT_SET: Final = (
+    "The paydays of {income_category} start your periods. Before the first payday, a period "
+    "starts on the 1st."
+)
+ANCHOR_POINT_NOT_SET: Final = (
+    "Not set: your periods are calendar months. Choose {income_category} here to start them on "
+    "payday."
+)
+TODAY_PER_DAY_PAYDAY: Final = (
+    "What's left in your budget, split over the days until payday: {days_left}."
+)
+TODAY_PER_DAY_CALENDAR: Final = (
+    "What's left in your budget, split over the days until the period ends: {days_left}."
+)
+TODAY_BAR_POINT: Final = "Where you are in this period, from {start} to {end}."
+TODAY_AFFORD_NONE_ASIDE: Final = "Type an amount for your new per-day figure."
 
 DAYS_LEFT_ONE: Final = "1 day left"
 DAYS_LEFT: Final = "{days} days left"

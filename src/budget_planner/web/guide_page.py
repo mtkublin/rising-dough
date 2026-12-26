@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
@@ -109,6 +109,7 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
 
 
 def build_tour_card(
+    request: Request,
     conn: sqlite3.Connection,
     user_id: int,
     page: str,
@@ -126,7 +127,16 @@ def build_tour_card(
     found = tour_id(parsed.path, dict(parse_qsl(parsed.query)))
     if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
         return None
-    return page_tour_card(found, _starter(conn, user_id), page, first_visit=first_visit)
+    settings = request.app.state.settings
+    facts = guide_facts.build(conn, user_id, clock.today_local(settings))
+    return page_tour_card(
+        found,
+        _starter(conn, user_id),
+        page,
+        facts,
+        settings.base_currency,
+        first_visit=first_visit,
+    )
 
 
 def build_overlay_tour_card(
@@ -245,11 +255,9 @@ def page_card(request: Request) -> GuideCard | None:
         if page is None:
             return card
         if card is not None:
-            if card.pins:
-                guide_tours.mark_seen(conn, user.id, page)
-            return card
+            return replace(card, seen_tour=page) if card.pins else card
         paused = guide_svc.state_for(conn, user.id).status == "paused"  # its pill owns the page
-        if not guide_tours.open_on_first_visit(
+        if not guide_tours.opens_on_first_visit(
             conn,
             user.id,
             page,
@@ -257,6 +265,9 @@ def page_card(request: Request) -> GuideCard | None:
             ready=lambda: _tour_ready(request, conn, user.id, page),
         ):
             return None
-        return build_tour_card(conn, user.id, path, is_admin=user.is_admin, first_visit=True)
+        opened = build_tour_card(
+            request, conn, user.id, path, is_admin=user.is_admin, first_visit=True
+        )
+        return replace(opened, seen_tour=page) if opened is not None else None
     finally:
         conn.close()
