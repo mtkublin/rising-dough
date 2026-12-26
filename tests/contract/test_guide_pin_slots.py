@@ -220,3 +220,31 @@ def test_the_goal_lines_carry_slots_2_and_6(client: TestClient, db: sqlite3.Conn
     body = client.get("/plan?tab=goals").text
     lines = _line_slots(body)
     assert ("1", "2") in lines, lines
+
+
+@covers("GET /today")
+def test_a_done_step_card_off_its_own_page_carries_no_pins(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    acc = accounts_repo.create(db, USER_ID, NewAccount(name="Main", currency="PLN"))
+    dest = accounts_repo.create(db, USER_ID, NewAccount(name="Savings", currency="PLN"))
+    move = categories_repo.create(
+        db, USER_ID, NewCategory(name="Move", direction=Direction.TRANSIT)
+    )
+    transactions_repo.create(
+        db,
+        USER_ID,
+        NewTransaction(
+            operation_date=clock.today_local(_migrated),
+            category_id=move.id,
+            account_id=acc.id,
+            dest_account_id=dest.id,
+            amount=2222,
+            description="transfer",
+        ),
+    )
+    _start_step(db, "transfer")
+    assert _line_slots(client.get("/ledger").text) == [("1", "4")]  # on its page: rung
+    today = BeautifulSoup(client.get("/today").text, "html.parser")
+    assert today.select_one("#guide-card .rd-guide-card") is not None
+    assert today.select("#guide-card [data-guide-slot]") == []

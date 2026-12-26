@@ -194,3 +194,16 @@ def test_feedback_slots_clear_of_the_card_at_1200(
     to_playwright(page, TOUR_ENTRY).click()
     expect(to_playwright(page, ASIDE)).to_be_visible()
     _assert_holes_clear_of_card(page, DIALOG, 3)
+
+
+def test_a_failed_got_it_leaves_the_card_open(page: Page, live_server: tuple[str, Path]) -> None:
+    base_url, db_path = live_server
+    page.goto(f"{base_url}/today")
+    page.keyboard.press("f")
+    to_playwright(page, TOUR_ENTRY).click()
+    expect(to_playwright(page, ASIDE)).to_be_visible()
+    page.route("**/guide/tour/seen*", lambda route: route.fulfill(status=500, body="boom"))
+    to_playwright(page, GOT_IT).click()
+    page.wait_for_timeout(300)
+    expect(to_playwright(page, ASIDE)).to_have_count(1)
+    assert db_probe.rows(db_path, "SELECT tour_id FROM guide_tours_seen") == []

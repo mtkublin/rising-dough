@@ -175,7 +175,7 @@ for (const name of SAVED) {
 
 document.addEventListener('htmx:afterRequest', (event) => {
   if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour/seen')) {
-    queueMicrotask(dropDialogCards);
+    if (event.detail.successful) queueMicrotask(dropDialogCards);
     measure();
   }
 });
@@ -238,7 +238,7 @@ function focusCard() {
   if (!c || !(sessionStorage.getItem(PENDING) || (c.querySelector('[data-guide-pause]') && document.activeElement === document.body))) return;
   const a = c.querySelector('.rd-guide-card'), t = c.querySelector('[data-guide-peek-toggle]');
   c.querySelector('#guide-card-title')?.focus();
-  if (t && matchMedia('(width < 48rem)').matches) a.dataset.guidePeek ? t.focus() : new MutationObserver((_, o) => (o.disconnect(), t.focus())).observe(a, { attributes: true, attributeFilter: ['data-guide-peek'] });
+  if (t && a.querySelector('[data-guide-slot]') && matchMedia('(width < 48rem)').matches) a.dataset.guidePeek ? t.focus() : new MutationObserver((_, o) => (o.disconnect(), t.focus())).observe(a, { attributes: true, attributeFilter: ['data-guide-peek'] });
 }
 
 document.addEventListener('htmx:load', (event) => {
