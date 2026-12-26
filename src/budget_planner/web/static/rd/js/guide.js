@@ -11,7 +11,7 @@ const SAVED = [
   'today-stale',
 ];
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const card = () => document.querySelector('[data-guide-card]');
 
 let swapped = false;
@@ -47,7 +47,7 @@ function adoptStepCard() {
   aside.dataset.guideAdopted = '';
   aside.setAttribute('popover', 'manual');
   if (aside.matches(':popover-open')) return;
-  if (window.matchMedia('(width < 75rem)').matches) {
+  if (matchMedia('(width < 75rem)').matches) {
     peek = aside.dataset.guidePeek ?? '';
     aside.dataset.guidePeek = 'closed';
   }
@@ -85,7 +85,7 @@ function drawRing() {
   clearRing();
   const open = !!document.querySelector('dialog[open]');
   const keys = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
-  for (const key of (keys || '').split(' ').filter(Boolean)) ringOne(key); // several keys: one ring each
+  for (const key of (keys || '').split(' ').filter(Boolean)) ringOne(key);
 }
 
 function ringOne(key) {
@@ -236,8 +236,9 @@ document.addEventListener('keydown', (e) => {
 function focusCard() {
   const c = card();
   if (!c || !(sessionStorage.getItem(PENDING) || (c.querySelector('[data-guide-pause]') && document.activeElement === document.body))) return;
-  // the phone peek closes after this and hides the title: its toggle takes the focus
-  c.querySelector(matchMedia('(width < 48rem)').matches ? '[data-guide-peek-toggle]' : '#guide-card-title')?.focus();
+  const a = c.querySelector('.rd-guide-card'), t = c.querySelector('[data-guide-peek-toggle]');
+  c.querySelector('#guide-card-title')?.focus();
+  if (t && matchMedia('(width < 48rem)').matches) a.dataset.guidePeek ? t.focus() : new MutationObserver((_, o) => (o.disconnect(), t.focus())).observe(a, { attributes: true, attributeFilter: ['data-guide-peek'] });
 }
 
 document.addEventListener('htmx:load', (event) => {
