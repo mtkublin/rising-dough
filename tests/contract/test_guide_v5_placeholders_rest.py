@@ -199,7 +199,7 @@ def test_step_9_names_the_item_and_its_due_date_in_each_variant(db: sqlite3.Conn
             date(2026, 12, 3),
             "Dinner A is due 3 dec, in a later period. Nothing has moved yet: "
             "step ahead in Upcoming to see it.",
-            "When it really happens",
+            "",
         ),
     ],
 )
@@ -209,7 +209,10 @@ def test_step_9_due_today_overdue_and_later_period(
     _seed(db, 1, tag="A", due=due)
     card = _card(db, 1, "planned", "/ledger?view=upcoming")
     assert card.body == body
-    assert card.pins[0].text.startswith(point)
+    if point:  # a later-period item lights no row: the points drop out (#813)
+        assert card.pins[0].text.startswith(point)
+    else:
+        assert card.pins == ()
 
 
 def test_steps_11_and_12_name_the_period_and_the_scope(db: sqlite3.Connection) -> None:
@@ -288,7 +291,8 @@ def test_the_due_clause_comes_from_the_row_the_ring_lights(db: sqlite3.Connectio
     assert card.pins[0].text.startswith("Overdue 6 days. When it really happens")
 
 
-def test_a_later_period_item_alone_gets_no_due_clause(db: sqlite3.Connection) -> None:
+def test_a_later_period_item_alone_lights_nothing_so_its_points_drop(
+    db: sqlite3.Connection,
+) -> None:
     _seed(db, 1, tag="A", due=date(2026, 12, 3))
-    card = _card(db, 1, "planned", "/ledger?view=upcoming")
-    assert card.pins[0].text.startswith("When it really happens")
+    assert _card(db, 1, "planned", "/ledger?view=upcoming").pins == ()

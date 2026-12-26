@@ -257,9 +257,27 @@ def _accounts_texts(facts: guide.GuideFacts, currency: str) -> Mapping[str, str]
     out = {}
     if facts.accounts == 1 and facts.account:  # with one account the ringed row is that one
         out["balance"] = steps_copy.ACCOUNTS_BALANCE_POINT.format(account=facts.account.name)
-    if currency:
+    worth = facts.net_worth
+    if worth is not None:
+        line = (
+            steps_copy.ACCOUNTS_NET_WORTH_CONVERTED
+            if worth.foreign
+            else steps_copy.ACCOUNTS_NET_WORTH_FIGURE
+        )
+        out["net-worth"] = line.format(
+            net_worth=_with_code(worth.amount_minor, worth.currency), base_currency=worth.currency
+        )
+    elif currency:
         out["net-worth"] = steps_copy.ACCOUNTS_NET_WORTH_POINT.format(currency=currency)
     return out
+
+
+def _bill_texts(facts: guide.GuideFacts) -> Mapping[str, str]:
+    """Step 8's point on the bill's Upcoming row: the date it falls due."""
+    rule = facts.bill_rule
+    if rule is None:
+        return {}
+    return {"bill": steps_copy.BILL_POINT.format(next_date=day_month(rule.next_due))}
 
 
 def _planned_texts(facts: guide.GuideFacts) -> Mapping[str, str]:
@@ -277,6 +295,7 @@ def point_texts(key: str, facts: guide.GuideFacts, currency: str) -> Mapping[str
         "categories": _anchor_text,
         "budget": _budget_texts,
         "planned": _planned_texts,
+        "bill": _bill_texts,
     }
     if key == "accounts_tour":
         return _accounts_texts(facts, currency)

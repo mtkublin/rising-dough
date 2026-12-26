@@ -27,6 +27,7 @@ from budget_planner.domain.guide import (
     BudgetFact,
     EntryFact,
     GuideFacts,
+    NetWorthFact,
     PeriodFact,
     PlannedFact,
     RuleFact,
@@ -45,8 +46,11 @@ from budget_planner.repositories import (
 )
 from budget_planner.services import (
     accounts as accounts_svc,
+    balance as balance_svc,
     budget_overrides as budget_overrides_svc,
     categories as categories_svc,
+    fortune as fortune_svc,
+    fx as fx_svc,
     income as income_svc,
     pay_periods as pay_periods_svc,
     planned as planned_svc,
@@ -58,8 +62,9 @@ from budget_planner.services import (
 # accounts, categories, income anchor preference, active rules, budget defaults, entries,
 # planned rows, goals, goal allocations (9); v2: anchor step row, recurring and one-off
 # overrides, transit count, newest actual entry, newest transfer (6),
-# the budget period and its entries (2, #779); measured 18
-FACTS_QUERY_BUDGET = 18
+# the budget period and its entries (2, #779); measured 18. With a base currency (the Accounts
+# tour's net worth, #813) two more: the balance legs and the cached rates; measured 20.
+FACTS_QUERY_BUDGET = 20
 ANCHOR_STEP = "anchor"  # its `done` row without an anchor preference is the calendar choice
 
 
@@ -387,6 +392,7 @@ def _v2_facts(
     pairs: int,
     today: date,
     window: PeriodWindow,
+    base_currency: str = "",
 ) -> GuideFacts:
     """The v2 facts (#771) on an empty `GuideFacts`; `build` overlays the 3.9.0 ones."""
     transit_filter = TransactionFilter(directions=(Direction.TRANSIT,))
@@ -420,6 +426,7 @@ def _v2_facts(
         focus_entry_id=_row_id(entry),
         focus_transfer_id=_row_id(newest_transfer),
         focus_planned_id=max((p.id for p in planned), default=0),
+        net_worth=_accounts_worth(conn, user_id, accounts, base_currency, today),
     )
 
 
@@ -478,10 +485,37 @@ def _period_facts(
     )
 
 
-def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
+def _accounts_worth(
+    conn: sqlite3.Connection,
+    user_id: int,
+    accounts: Sequence[Account],
+    base_currency: str,
+    today: date,
+) -> NetWorthFact | None:
+    """The net worth in `base_currency` through the FX owner and the fortune owner (cached
+    rates); `None` without a base currency, without accounts or when a currency has no rate."""
+    if not base_currency or not accounts:
+        return None
+    fortune = fortune_svc.compute_fortune(
+        conn,
+        user_id,
+        fx_svc.converter_for(conn, fx_svc.BaseCurrency(base_currency), today),
+        skip_unconvertible=True,
+        loaded=(accounts, balance_svc.derive_balances(conn, user_id, accounts)),
+    )
+    if fortune.unconverted_ccys:
+        return None
+    foreign = any(a.currency != base_currency for a in accounts)
+    return NetWorthFact(fortune.net_base, base_currency, foreign)
+
+
+def build(
+    conn: sqlite3.Connection, user_id: int, today: date, *, base_currency: str = ""
+) -> GuideFacts:
     """The caller's `GuideFacts`; another user's rows never count.
 
-    `today` places the budget step's period.
+    `today` places the budget step's period. `base_currency` (the Accounts tour only) adds the
+    net worth, two more queries.
     """
     categories = categories_svc.list_all(conn, user_id, include_deleted=True)
     live = {c.id: c for c in categories if c.deleted_at is None}
@@ -504,6 +538,7 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         pairs=pairs,
         today=today,
         window=window,
+        base_currency=base_currency,
     )
     period = _period_facts(conn, user_id, today, window, live=live, defaults=defaults, rules=rules)
     return replace(
