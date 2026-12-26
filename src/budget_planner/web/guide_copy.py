@@ -49,7 +49,7 @@ DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
         "bill": "kind-repeats",
         "entry": "kind-happened",
         "planned": "kind-planned",
-        "transfer": "kind-happened",  # a transfer is a happened entry in the Transit category
+        "transfer": "kind-happened category-field",  # a happened entry in the Transit category
     }
 )
 FED_LINE: Final = "{fed} · {name} is fed"
@@ -455,7 +455,8 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "The ripple",
             "Here's what your entries did to this period. Then open the forecast tab to see "
             "where your balance is heading.",
-            "That's the ripple. Next: a goal, if you're saving for one.",
+            "That's the ripple. On Budget, Spent, Committed and Left show what your entries did "
+            "to this period. Next: a goal, if you're saving for one.",
             pins=_RIPPLE_PINS,
             done_pins=_FORECAST_PINS,
         ),

@@ -20,7 +20,7 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press new entry when you're ready."
-PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
+PAY_DONE = "Salary repeats monthly. Its next date, 7 dec, is in Upcoming."  # the rule note, #799
 # step 7 (#778, #777): the windows of the pay's income category, on the pinned 2026-11-21
 ANCHOR_BODY = (
     "A period is how long a budget lasts. Payday is a date of Salary income. Start periods on "
@@ -251,7 +251,9 @@ def test_saving_a_default_budget_ticks_step_6_with_the_fed_line(
     assert [tuple(r) for r in db.execute("SELECT amount FROM budget_defaults")] == [(120000,)]
 
     card = client.get("/guide/card", headers=HX_BUDGET).text
-    assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your budget is set.")
+    assert _text(card, "#guide-card .rd-guide-card__body").startswith(
+        "Groceries has 1,200.00 PLN each period."
+    )
     assert _text(card, '[data-testid="guide-fed"]') == "Budget set · Levi is fed"
     assert [li.get_text(" ", strip=True) for li in _soup(card).select(".rd-guide-pins li")] == [
         "1 The period. It takes the name of the month that holds most of its days.",

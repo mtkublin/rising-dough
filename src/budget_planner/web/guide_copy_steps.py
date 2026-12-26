@@ -108,6 +108,30 @@ ONE_MONTH_DONE_OVERRIDE: Final = (
     "that name with \u21bb."
 )
 
+# Facts the v5 cards name (#799): the user's own values fill the slots
+TRANSFER_DONE: Final = (
+    "{amount} moved from {account} to {account_2}. Both balances changed; your budget didn't."
+)
+TRANSFER_POINT: Final = (
+    "One row, from {account} to {account_2}. It never counts as income or spending."
+)
+PAY_DONE: Final = "{rule} repeats {cadence}. Its next date, {next_date}, is in Upcoming."
+BILL_DONE: Final = "{rule} repeats {cadence}. It's due next on {next_date}, in Upcoming."
+RULES_BODY: Final = "Everything that repeats lives here, starting with {rule}."
+RULES_NEXT_POINT: Final = "{rule}'s next date. It stays in Upcoming until you promote it."
+RULES_MENU_POINT: Final = (
+    "Edit or delete {rule}. To skip one month or change one month's amount, pick view in upcoming."
+)
+BUDGET_BODY: Final = (
+    "A budget is how much you plan to spend on a category each period. Press set budget on "
+    "{expense_category}. A rough guess is fine."
+)
+BUDGET_DONE: Final = "{expense_category} has {amount} each period."
+ONE_MONTH_DONE_NAMED: Final = (
+    "{expense_category} has {amount} for {month} only. Plan \u203a Year marks it \u2022."
+)
+PLANNED_DONE_PROMOTED: Final = "\u2713 Promoted."  # step 9 once the promote task is ticked
+
 DAYS_LEFT_ONE: Final = "1 day left"
 DAYS_LEFT: Final = "{days} days left"
 
