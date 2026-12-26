@@ -18,7 +18,7 @@ from typing import Literal
 from budget_planner import clock
 from budget_planner.domain import guide
 from budget_planner.domain.guide import GuideFacts
-from budget_planner.domain.preferences import PREF_GUIDE_LATER
+from budget_planner.domain.preferences import PREF_GUIDE_LATER, PREF_STARTER_WELCOMED
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
 from budget_planner.services import guide_facts
@@ -357,7 +357,9 @@ def finish(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.Guide
 
 
 def mark_welcome_seen(conn: sqlite3.Connection, user_id: int, now: datetime) -> None:
+    """The one welcome was answered: `welcome_seen_at` and `starter_welcomed` together (#781)."""
     with db_transaction(conn):
+        preferences_repo.upsert(conn, user_id, PREF_STARTER_WELCOMED, "true")
         row = _row_or_blank(conn, user_id)
         if row.welcome_seen_at is None:
             guide_repo.save_state(conn, user_id, replace(row, welcome_seen_at=now))

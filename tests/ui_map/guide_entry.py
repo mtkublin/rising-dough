@@ -8,11 +8,19 @@ from __future__ import annotations
 
 import re
 
-from tests.ui_map.locator import Locator, by_id, role
+from tests.ui_map.locator import Locator, by_id, label, role
 
 welcome_loader = by_id("guide-welcome-loader")  # Today: hidden hx-get, 204 until the welcome is due
 welcome_dialog = by_id("guide-welcome")
-welcome_title = role("heading", "Welcome.", level=2, exact=True)
+welcome_title = role(
+    "heading", "Welcome.", level=2, exact=True
+)  # the plain variant (starter hidden)
+welcome_title_starter = role("heading", "Hi, I\u2019m Levi.", level=2, exact=True)
+welcome_name_field = label("Your starter\u2019s name \u00b7 optional", exact=True).inside(
+    welcome_dialog
+)
+welcome_hide = role("button", "hide Levi", exact=True).inside(welcome_dialog)
+welcome_chapters = role("listitem").inside(welcome_dialog)
 welcome_levi_art = role("img", "Levi the starter, bubbly", exact=True).inside(welcome_dialog)
 start_button = role("button", "start the guide", exact=True).inside(welcome_dialog)
 later_button = role("button", "later", exact=True).inside(welcome_dialog)

@@ -54,4 +54,77 @@
       animation-name: rd-welcome-fade;
     }
   }
+
+  /* The one welcome (#781; board guide-rework entry/welcome): left-aligned hello row, chapter pills, "make it yours". */
+  .rd-welcome--guide {
+    align-items: stretch;
+    text-align: start;
+  }
+
+  .rd-welcome--guide .rd-welcome__copy {
+    max-width: none;
+  }
+
+  .rd-welcome__hello {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .rd-welcome__hello--plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rd-welcome__hello-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .rd-welcome__chapters {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+  }
+
+  .rd-welcome__chapters li {
+    padding: var(--space-1) var(--space-2-5);
+    border: var(--border-width) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-data);
+  }
+
+  .rd-welcome__yours {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-rule);
+  }
+
+  .rd-welcome__yours-head {
+    font-size: var(--font-size-heading);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .rd-welcome__yours-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .rd-welcome__note {
+    font-size: var(--font-size-data);
+    color: var(--color-ink-muted);
+  }
+
+  @media (width <= 47.99rem) {
+    .rd-welcome__hello {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }

@@ -26,7 +26,7 @@ from budget_planner.db.migrate import apply_migrations
 from budget_planner.services.setup import hash_token
 from tests.auth_support import TEST_PASSWORD
 from tests.e2e.conftest import SERVER_READY_TIMEOUT_S
-from tests.ui_map import auth, guide_entry, rd_shell, starter
+from tests.ui_map import auth, guide_entry, rd_shell
 from tests.ui_map.locator import to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -129,11 +129,8 @@ def test_mismatch_shows_an_error_then_setup_signs_in_and_closes(
     to_playwright(page, auth.setup_create).click()
     page.wait_for_url(f"{empty_server}/today")
     to_playwright(page, rd_shell.nav_desktop).wait_for(state="visible")
-    # The new user has not met Levi: Today opens the welcome (T-GS17b). Answer it so no
+    # The new user is offered the one welcome (#781): later lands on Today with its notice, so no
     # request is in flight and no modal is open when the page navigates away.
-    to_playwright(page, starter.say_hi).click()
-    to_playwright(page, starter.welcome_dialog).wait_for(state="detached")
-    # Meet Levi answered, the guide welcome follows (T-UG15): later lands on Today with its notice.
     to_playwright(page, guide_entry.welcome_dialog).wait_for(state="visible")
     to_playwright(page, guide_entry.later_button).click()
     to_playwright(page, guide_entry.notice_slot).wait_for(state="visible")

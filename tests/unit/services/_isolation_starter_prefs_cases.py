@@ -44,6 +44,14 @@ def _case_welcome_pending(conn: sqlite3.Connection, world: World) -> None:
     assert preferences.welcome_pending(conn, OTHER_ID) is True
 
 
+@covers("preferences.welcome_marked")
+def _case_welcome_marked(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    preferences.acknowledge_welcome(conn, OWNER_ID)
+    assert preferences.welcome_marked(conn, OWNER_ID) is True
+    assert preferences.welcome_marked(conn, OTHER_ID) is False
+
+
 @covers("preferences.acknowledge_welcome")
 def _case_acknowledge_welcome(conn: sqlite3.Connection, world: World) -> None:
     del world

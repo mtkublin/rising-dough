@@ -16,7 +16,7 @@ from tests.e2e.journeys import _world
 from tests.e2e.journeys._world import World
 from tests.e2e.mockup_target import Journey
 from tests.e2e.ui_actions import choose_account, choose_category, fill_stable
-from tests.ui_map import accounts, entries, starter as ui_starter
+from tests.ui_map import accounts, entries, guide_entry, starter as ui_starter
 from tests.ui_map.locator import to_playwright
 from tests.ui_map.mockup_routes import GOALS_ROOT
 
@@ -83,8 +83,9 @@ def world(request: pytest.FixtureRequest, journey: Journey) -> World:
 
 
 def _forget_levi(world: World) -> None:
-    """The suite's user has met Levi (conftest); this journey meets him first."""
+    """The suite's user has met Levi (conftest); this journey meets the one welcome (#781)."""
     world.write("DELETE FROM user_preferences WHERE user_id = 1 AND key = 'starter_welcomed'")
+    world.write("DELETE FROM guide_state WHERE user_id = 1")
 
 
 def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
@@ -110,15 +111,14 @@ def test_app_welcome_check_in_reconcile_and_hide(world: World) -> None:
         },
     ).ok
 
-    # welcome: [ say hi ] stores the marker and closes the dialog
+    # welcome: later stores both markers and closes the one dialog (the page refreshes)
     world.goto("/today")
-    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
-    to_playwright(page, starter.say_hi).click()
-    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
+    to_playwright(page, guide_entry.later_button).click()
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_have_count(0)
     assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
 
-    # say hi emits starter-changed: the badge refetch launches Levi, so the check-in line appears
-    # the badge refetch launched Levi (it leaves dormant); the card's control refetch raced the
+    # the badge launched Levi (it leaves dormant); the card's control refetch raced the
     # launch, so reload Today to read the launched state
     page.wait_for_function(
         "document.querySelector('#starter-badge [data-state]').dataset.state !== 'dormant'"
@@ -204,36 +204,35 @@ def test_app_dormant_levi_wakes_on_a_real_entry(world: World) -> None:
     )
 
 
-def test_app_welcome_closed_with_esc_stays_closed_and_never_opens_over_a_guide(
+def test_app_welcome_closed_with_esc_acts_as_later_and_never_opens_over_a_guide(
     world: World,
 ) -> None:
-    starter = ui_starter
     page = world.page
     _forget_levi(world)
 
     world.goto("/today")
-    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
     page.keyboard.press("Escape")
-    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_have_count(0)
     page.wait_for_function(
-        "async () => (await (await fetch('/today')).text()).indexOf('starter-welcome-loader') < 0"
+        "async () => (await (await fetch('/today')).text()).indexOf('guide-welcome-loader') < 0"
     )
     assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
+    seen = "SELECT welcome_seen_at IS NOT NULL FROM guide_state WHERE user_id = 1"
+    assert world.scalar(seen) == 1
 
     world.goto("/today")
-    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_have_count(0)
 
-    # a running guide: the marker is unset again, yet the welcome is not offered
+    # a running guide: the markers are unset again, yet the welcome is not offered
     _forget_levi(world)
     assert page.request.post(f"{world.base_url}/guide/start", form={"scope": "all"}).ok
     assert world.scalar("SELECT status FROM guide_state WHERE user_id = 1") == "in_progress"
     world.goto("/today")
-    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
-    assert world.rows(PREF_SQL, ("starter_welcomed",)) == []
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_have_count(0)
 
 
 def test_app_hide_it_leaves_no_console_error(world: World) -> None:
-    starter = ui_starter
     page = world.page
     errors: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -241,12 +240,13 @@ def test_app_hide_it_leaves_no_console_error(world: World) -> None:
     _forget_levi(world)
 
     world.goto("/today")
-    expect(to_playwright(page, starter.welcome_dialog)).to_be_visible()
-    to_playwright(page, starter.hide_it).click()
-    page.wait_for_load_state("load")
-    expect(to_playwright(page, starter.welcome_dialog)).to_have_count(0)
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
+    to_playwright(page, guide_entry.welcome_hide).click()
+    # the page refreshes and the welcome returns without the starter lines
+    expect(to_playwright(page, guide_entry.welcome_title)).to_be_visible()
+    expect(to_playwright(page, guide_entry.welcome_hide)).to_have_count(0)
     page.wait_for_timeout(500)
 
-    assert world.scalar(PREF_SQL, ("starter_welcomed",)) == "true"
+    assert world.rows(PREF_SQL, ("starter_welcomed",)) == []
     assert world.scalar(PREF_SQL, ("show_starter",)) == "false"
     assert errors == []

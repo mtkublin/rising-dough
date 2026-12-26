@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from budget_planner.web import guide_copy as copy, guide_copy_steps as steps_copy
+
+NAME_ERROR: Final = "Name must be 1\N{EN DASH}24 characters."
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,9 @@ class GuideNotice:
 
 @dataclass(frozen=True)
 class GuideEntry:
-    welcome_unseen: bool  # Today carries the welcome loader (it answers 204 while Meet Levi is due)
+    welcome_unseen: (
+        bool  # Today carries the welcome loader (it answers 204 once either marker is set)
+    )
     notice: GuideNotice | None
 
 
@@ -110,24 +114,33 @@ def entry_for(conn: sqlite3.Connection, user_id: int) -> GuideEntry:
         starter_shown=preferences_svc.get_show_starter(conn, user_id),
         reoffer=guide_svc.reoffer_steps(conn, user_id),
     )
-    return GuideEntry(welcome_unseen=guide_svc.welcome_unseen(conn, user_id), notice=notice)
+    return GuideEntry(welcome_unseen=welcome_due(conn, user_id), notice=notice)
 
 
 def welcome_due(conn: sqlite3.Connection, user_id: int) -> bool:
-    """The welcome shows now: unseen, and Meet Levi (when due) has been answered first."""
-    return guide_svc.welcome_unseen(conn, user_id) and not preferences_svc.welcome_pending(
+    """The one welcome shows now: the guide welcome unseen and the starter marker unset (#781)."""
+    return guide_svc.welcome_unseen(conn, user_id) and not preferences_svc.welcome_marked(
         conn, user_id
     )
 
 
 def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
     name = preferences_svc.get_starter_name(conn, user_id)
+    levi = preferences_svc.get_show_starter(conn, user_id)
     return {
-        "levi": preferences_svc.get_show_starter(conn, user_id),
+        "levi": levi,
         "levi_line": copy.WELCOME_LEVI,
         "band": copy.WELCOME_BAND,
-        "title": copy.WELCOME_TITLE,
-        "sub": copy.WELCOME_SUB,
+        "title": copy.WELCOME_TITLE_STARTER.format(name=name) if levi else copy.WELCOME_TITLE,
+        "sub": copy.WELCOME_SUB if levi else copy.WELCOME_SUB_PLAIN,
+        "chapters_lead": copy.WELCOME_CHAPTERS_LEAD,
+        "chapters": copy.WELCOME_CHAPTERS,
+        "promise": copy.WELCOME_PROMISE,
+        "yours": copy.WELCOME_YOURS,
+        "theme_label": copy.WELCOME_THEME,
+        "theme_note": copy.WELCOME_THEME_NOTE,
+        "name_label": copy.WELCOME_NAME_LABEL,
+        "hide": copy.WELCOME_HIDE.format(name=name),
         "start": copy.WELCOME_START,
         "later": copy.WELCOME_LATER,
         "name": name,

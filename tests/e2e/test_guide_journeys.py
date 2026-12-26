@@ -264,7 +264,7 @@ def _skip(page: Page, base_url: str, route: str, step: str, top: str, *, levi: b
 
 def _walk(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     """The 15 v2 steps with the canvas scenario data, from the welcome to the summary."""
-    # the guide welcome follows Meet Levi; start opens step 1's page
+    # the one welcome (#781); start opens step 1's page
     to_playwright(page, guide.welcome).wait_for(state="visible")
     to_playwright(page, guide_entry.start_button).click()
     page.wait_for_url(re.compile(r"/accounts"))
@@ -433,8 +433,6 @@ def test_j1_new_user_with_levi_walks_the_fifteen_steps(
 ) -> None:
     page = setup_page
     _create_admin(page, empty_server)
-    to_playwright(page, starter.say_hi).click()  # Meet Levi
-    to_playwright(page, starter.welcome_dialog).wait_for(state="detached")
     _walk(page, empty_server, _db_path(empty_server, tmp_path), levi=True)
 
 
@@ -443,8 +441,8 @@ def test_j2_new_user_with_levi_hidden_sees_no_fed_line_or_dough_word(
 ) -> None:
     page = setup_page
     _create_admin(page, empty_server)
-    to_playwright(page, starter.hide_it).click()  # Meet Levi: hide
-    to_playwright(page, starter.welcome_dialog).wait_for(state="detached")
+    to_playwright(page, guide_entry.welcome_hide).click()  # the one welcome: hide Levi
+    to_playwright(page, guide_entry.welcome_title).wait_for(state="visible")  # plain variant
     _walk(page, empty_server, _db_path(empty_server, tmp_path), levi=False)
 
 

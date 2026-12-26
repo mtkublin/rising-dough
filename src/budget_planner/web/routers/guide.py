@@ -15,11 +15,16 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
 from budget_planner import clock
-from budget_planner.services import guide as guide_svc, preferences as preferences_svc
+from budget_planner.config import Settings
+from budget_planner.services import (
+    guide as guide_svc,
+    preferences as preferences_svc,
+    starter as starter_svc,
+)
 from budget_planner.web import guide_copy_overlay as overlay_copy, guide_entry
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
-from budget_planner.web.deps import current_user_id, get_db
-from budget_planner.web.dialogs import dialog_response
+from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
+from budget_planner.web.dialogs import dialog_response, invalid_dialog_response
 from budget_planner.web.guide_flow import (
     CARD_TEMPLATE,
     action_response,
@@ -193,7 +198,7 @@ def welcome_dialog(
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """The guide welcome dialog; 204 while it is not due (seen, or Meet Levi still to answer)."""
+    """The one welcome dialog; 204 once the guide welcome or the starter marker is set."""
     if not guide_entry.welcome_due(conn, user_id):
         return Response(status_code=HTTPStatus.NO_CONTENT)
     return dialog_response(request, _WELCOME, guide_entry.welcome_context(conn, user_id))
@@ -202,26 +207,47 @@ def welcome_dialog(
 @router.post("/guide/welcome")
 def welcome(
     request: Request,
-    choice: Literal["start", "later"] = Form(...),
+    choice: Literal["start", "later", "hide"] = Form(...),
+    starter_name: str = Form(""),
     *,
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
+    settings: Settings = Depends(get_settings_dep),
 ) -> Response:
-    """The welcome answer: seen either way; ``start`` also begins the whole guide.
+    """The one welcome's answer (#781).
 
-    ``later`` (also the dialog's close, by HTMX) leaves the offer as a notice on Today.
+    ``start`` and ``later`` each store `welcome_seen_at` and `starter_welcomed` in one transaction
+    (the dialog's close is posted as ``later``); ``start`` also begins the whole guide. An optional
+    starter name is saved first. ``hide`` hides the starter and shows the dialog again without it.
     """
     now = clock.utc_now()
+    typed = starter_name.strip()
+    if choice != "hide" and typed and preferences_svc.get_show_starter(conn, user_id):
+        try:
+            preferences_svc.set_starter_preferences(conn, user_id, show=True, name=typed)
+        except preferences_svc.InvalidStarterNameError:
+            return invalid_dialog_response(
+                request,
+                _WELCOME,
+                guide_entry.welcome_context(conn, user_id),
+                {"starter_name": guide_entry.NAME_ERROR},
+            )
+    if choice != "hide":  # answering the welcome launches the starter, as Meet Levi's say hi did
+        starter_svc.badge(conn, user_id, now, settings)
     if choice == "start":
         guide_svc.mark_welcome_seen(conn, user_id, now)
         state = guide_svc.start(conn, user_id, now)
         return action_response(request, conn, user_id, state, navigate=True)
-    guide_svc.defer_welcome(conn, user_id, now)
-    if is_hx_request(request):
+    if choice == "hide":
+        current = preferences_svc.get_starter_name(conn, user_id)
+        preferences_svc.set_starter_preferences(conn, user_id, show=False, name=current)
+    else:
+        guide_svc.defer_welcome(conn, user_id, now)
+    if is_hx_request(request):  # Today refreshes: the `later` notice, or the plain welcome again
         response = Response(status_code=HTTPStatus.OK)
-        response.headers[HX_REFRESH] = "true"  # Today now carries the `later` notice
+        response.headers[HX_REFRESH] = "true"
         return response
-    return action_response(request, conn, user_id)
+    return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": DEFAULT_LANDING})
 
 
 @router.post("/guide/dismiss")

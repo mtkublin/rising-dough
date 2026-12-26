@@ -635,6 +635,28 @@ CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
 # Entry points (COPY-DECK `entry.*`; the welcome band label is the board's).
 WELCOME_BAND: Final = "welcome"
 WELCOME_TITLE: Final = "Welcome."
+WELCOME_TITLE_STARTER: Final = "Hi, I\u2019m {name}."
+WELCOME_SUB_PLAIN: Final = (
+    "This app shows where your money is, what\u2019s coming, and how much you can spend each "
+    "day. It knows only what you type in; nothing connects to your bank."
+)
+WELCOME_CHAPTERS_LEAD: Final = (
+    "The guide sets it up with your own accounts and numbers, in six short chapters:"
+)
+WELCOME_CHAPTERS: Final = (
+    "where the money is",
+    "give it a shape",
+    "log what happened",
+    "what\u2019s coming",
+    "plan the period",
+    "goals and your day",
+)
+WELCOME_PROMISE: Final = "Skip any step. Pause any time, and resume from the \u22ee menu."
+WELCOME_YOURS: Final = "Make it yours"
+WELCOME_THEME: Final = "theme"
+WELCOME_THEME_NOTE: Final = "The page changes as you pick."
+WELCOME_NAME_LABEL: Final = "Your starter\u2019s name \u00b7 optional"
+WELCOME_HIDE: Final = "hide {name}"
 WELCOME_SUB: Final = (
     "Rising Dough shows where your money is, what's coming, and how much you can spend each "
     "day. It knows only what you type in; nothing connects to your bank."

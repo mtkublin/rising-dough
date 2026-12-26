@@ -1,8 +1,10 @@
-{# fragments/guide/welcome.html: the guide welcome dialog (T-UG15, boards guide-welcome and guide-welcome-plain, ADR-0192).
-   Context: band, title, sub, levi (starter shown), levi_line, start, later, name (guide_entry.welcome_context).
+{# fragments/guide/welcome.html: the one welcome dialog (#781; boards guide-rework entry/welcome and welcome-plain; replaces Meet Levi and the T-UG15 welcome).
+   Context: band, title, sub, levi (starter shown), levi_line, chapters_lead, chapters, promise, yours, theme_label, theme_note,
+   name_label, hide, start, later, name (guide_entry.welcome_context); errors after a bad starter name (422).
    Standalone partial opened through web/dialogs.py::dialog_response into #modal-root; Today fetches GET /guide/welcome once
-   (204 while Meet Levi is still due or the welcome was answered). [ start the guide ] and "later" are plain posts to
-   /guide/welcome; the close button, Esc and the backdrop count as later (the dialog's close event posts it, HTMX refreshes Today).
+   (204 once either marker is set). [ start the guide ] and "later" are plain posts to /guide/welcome that store both markers; the
+   close button, Esc and the backdrop count as later (the dialog's close event posts it, without the typed name). "hide <name>" posts
+   choice=hide (starter hidden, Today refreshes and the dialog returns without the starter lines). The theme switch is theme-switch.js's.
    Reuses the Meet Levi sheet (starter-welcome.css: rd-dialog--welcome, rd-welcome) and the Levi art. #}
 <dialog class="rd-dialog rd-dialog--md rd-dialog--welcome"
         id="guide-welcome"
@@ -20,7 +22,7 @@
           hx-post="/guide/welcome"
           hx-trigger="close from:closest dialog"
           hx-include="closest form"
-          hx-vals='{"choice": "later"}'
+          hx-vals='{"choice": "later", "starter_name": ""}'
           hx-swap="none"></span>
     <header class="rd-dialog__band rd-dialog__band--slim">
       <div class="rd-dialog__band-head">
@@ -35,18 +37,74 @@
         </button>
       </div>
     </header>
-    <div class="rd-dialog__body rd-welcome">
-      {% if levi %}
-        <div class="rd-starter rd-starter--card"
-             data-state="bubbly"
-             role="img"
-             aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/art-bubbly.html" %}</div>
-      {% endif %}
-      <h2 class="rd-welcome__title" id="guide-welcome-title">{{ title }}</h2>
-      <p class="rd-body rd-welcome__copy">
-        {{ sub }}
-        {% if levi %}<span data-starter-only>{{ levi_line }}</span>{% endif %}
-      </p>
+    <div class="rd-dialog__body rd-welcome rd-welcome--guide">
+      <div class="rd-welcome__hello{% if not levi %} rd-welcome__hello--plain{% endif %}">
+        {% if levi %}
+          <div class="rd-starter rd-starter--card"
+               data-state="bubbly"
+               role="img"
+               aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/art-bubbly.html" %}</div>
+        {% endif %}
+        <div class="rd-welcome__hello-text">
+          <h2 class="rd-welcome__title" id="guide-welcome-title">{{ title }}</h2>
+          <p class="rd-body">{{ sub }}</p>
+          {% if levi %}<p class="rd-body" data-starter-only>{{ levi_line }}</p>{% endif %}
+        </div>
+      </div>
+      <p class="rd-body">{{ chapters_lead }}</p>
+      <ol class="rd-welcome__chapters">
+        {% for chapter in chapters %}<li>{{ chapter }}</li>{% endfor %}
+      </ol>
+      <p class="rd-body rd-body--muted">{{ promise }}</p>
+      <div class="rd-welcome__yours">
+        <p class="rd-welcome__yours-head">{{ yours }}</p>
+        <div class="rd-welcome__yours-row">
+          <span class="rd-field__label" id="welcome-theme-label">{{ theme_label }}</span>
+          <div class="rd-segmented"
+               role="group"
+               aria-labelledby="welcome-theme-label"
+               data-js="theme-switch">
+            <button type="button"
+                    class="rd-segmented__option"
+                    aria-pressed="true"
+                    data-theme-value="system">system</button>
+            <button type="button"
+                    class="rd-segmented__option"
+                    aria-pressed="false"
+                    data-theme-value="light">light</button>
+            <button type="button"
+                    class="rd-segmented__option"
+                    aria-pressed="false"
+                    data-theme-value="dark">dark</button>
+          </div>
+          <span class="rd-welcome__note">{{ theme_note }}</span>
+        </div>
+        {% if levi %}
+          <div class="rd-welcome__yours-row">
+            <div class="rd-field">
+              <label class="rd-field__label" for="welcome-starter-name">{{ name_label }}</label>
+              <span class="rd-input">
+                <input class="rd-input__control"
+                       id="welcome-starter-name"
+                       name="starter_name"
+                       placeholder="{{ name }}"
+                       maxlength="24"
+                       autocomplete="off"
+                       {% if errors is defined and "starter_name" in errors %}aria-invalid="true" aria-describedby="welcome-starter-name-error"{% endif %}>
+              </span>
+              {% if errors is defined and "starter_name" in errors %}
+                <p class="rd-field__error" id="welcome-starter-name-error">▲ {{ errors.starter_name }}</p>
+              {% endif %}
+            </div>
+            <button type="button"
+                    class="rd-btn rd-btn--quiet"
+                    hx-post="/guide/welcome"
+                    hx-vals='{"choice": "hide"}'
+                    hx-include="closest form"
+                    hx-swap="none">{{ hide }}</button>
+          </div>
+        {% endif %}
+      </div>
       <div class="rd-dialog__actions rd-welcome__actions">
         <button type="submit"
                 name="choice"

@@ -17,7 +17,7 @@ from budget_planner.services import guide as guide_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX
 from tests.integration.web.conftest import _CSRFAwareTestClient
-from tests.ui_map import _html, guide_entry as ui
+from tests.ui_map import _html, guide_entry as ui, starter as starter_ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
@@ -80,61 +80,126 @@ def _counts(db: sqlite3.Connection) -> tuple[int, int]:
 
 
 @covers("GET /guide/welcome", "GET /today")
-def test_welcome_waits_behind_meet_levi_until_say_hi(
+def test_first_today_renders_one_welcome_and_no_starter_loader(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     today = client.get("/today").text
     assert _html.count(today, ui.welcome_loader) == 1
     assert _html.resolve_one(today, ui.welcome_loader).get("hx-get") == "/guide/welcome"
-
-    waiting = client.get("/guide/welcome", headers=HX)
-    assert waiting.status_code == 204
-    assert _pref(db, "starter_welcomed") is None
-
-    assert client.post("/starter/welcome", headers=HX).status_code == 200
-    assert _pref(db, "starter_welcomed") == "true"
-    assert _state(db) is None  # say hi is not the guide welcome
+    assert _html.count(today, starter_ui.welcome_loader) == 0  # no second dialog (#781)
 
     body = client.get("/guide/welcome", headers=HX)
     assert body.status_code == 200
     assert body.headers["HX-Retarget"] == "#modal-root"
     html = body.text
-    assert _html.resolve_one(html, ui.welcome_title) is not None
-    assert "nothing connects to your bank" in html
-    assert "a sourdough starter." in html
+    assert _html.resolve_one(html, ui.welcome_title_starter) is not None
+    text = _html.page_text(html)
+    assert (
+        "Rising Dough shows where your money is, what's coming, and how much you can spend each "
+        "day. It knows only what you type in; nothing connects to your bank."
+    ) in text
+    assert (
+        "I'm a sourdough starter. I rise when you keep your money up to date and nap when you "
+        "don't."
+    ) in text
+    assert "The guide sets it up with your own accounts and numbers, in six short chapters:" in text
+    assert [li.get_text() for li in _html.resolve(html, ui.welcome_chapters)] == [
+        "where the money is",
+        "give it a shape",
+        "log what happened",
+        "what\u2019s coming",
+        "plan the period",
+        "goals and your day",
+    ]
+    assert "Skip any step. Pause any time, and resume from the \u22ee menu." in text
+    assert "Make it yours" in text
     assert _html.exists(html, ui.welcome_levi_art)
+    assert _html.exists(html, ui.welcome_name_field)
+    assert _html.exists(html, ui.welcome_hide)
     assert _html.exists(html, ui.start_button)
     assert _html.exists(html, ui.later_button)
+    assert [b.get("data-theme-value") for b in html_buttons(html)] == ["system", "light", "dark"]
+    assert _pref(db, "starter_welcomed") is None  # opening it writes nothing
 
 
-@covers("GET /guide/welcome")
-def test_closing_meet_levi_leaves_the_marker_unset_so_the_welcome_keeps_waiting(
+def html_buttons(html: str) -> list[Any]:
+    dialog = _html.resolve_one(html, ui.welcome_dialog)
+    return list(dialog.select('[data-js="theme-switch"] [data-theme-value]'))
+
+
+@covers("GET /guide/welcome", "GET /today")
+def test_a_set_starter_marker_means_no_welcome(client: TestClient, db: sqlite3.Connection) -> None:
+    assert client.post("/starter/welcome", headers=HX).status_code == 200  # the old Meet Levi ack
+    assert _pref(db, "starter_welcomed") == "true"
+
+    assert client.get("/guide/welcome", headers=HX).status_code == 204
+    assert _html.count(client.get("/today").text, ui.welcome_loader) == 0
+
+
+@covers("GET /guide/welcome", "POST /guide/welcome")
+def test_hide_hides_the_starter_and_the_welcome_returns_plain(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    # x / Esc / backdrop on Meet Levi only close it: no request, so the marker stays unset
-    assert _pref(db, "starter_welcomed") is None
-    assert client.get("/guide/welcome", headers=HX).status_code == 204
-    assert _html.count(client.get("/today").text, ui.welcome_loader) == 1
+    other = _second_user(db)
 
+    response = client.post("/guide/welcome", data={"choice": "hide"}, headers=HX)
 
-@covers("GET /guide/welcome", "POST /starter/welcome/hide")
-def test_hide_it_renders_the_welcome_plain(client: TestClient, db: sqlite3.Connection) -> None:
-    client.post("/starter/welcome/hide", headers=HX)
+    assert response.status_code == 200
+    assert response.headers["HX-Refresh"] == "true"
     assert _pref(db, "show_starter") == "false"
-    assert _pref(db, "starter_welcomed") == "true"
+    assert _pref(db, "starter_welcomed") is None  # hiding is not an answer
+    assert _state(db) is None
+    assert _snapshot(db) == other
 
     html = client.get("/guide/welcome", headers=HX).text
     assert _html.resolve_one(html, ui.welcome_title) is not None
-    assert "nothing connects to your bank" in html
-    assert "sourdough starter" not in html
+    text = _html.page_text(html)
+    assert "This app shows where your money is" in text
+    assert "nothing connects to your bank" in text
+    assert "sourdough starter" not in text
     assert not _html.exists(html, ui.welcome_levi_art)
+    assert not _html.exists(html, ui.welcome_name_field)
+    assert not _html.exists(html, ui.welcome_hide)
+    assert _html.exists(html, ui.start_button)
+
+
+@covers("POST /guide/welcome")
+def test_start_stores_the_starter_name_and_both_markers(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    other = _second_user(db)
+
+    response = client.post(
+        "/guide/welcome",
+        data={"choice": "start", "starter_name": "  Basil "},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert _pref(db, "starter_name") == "Basil"
+    assert _pref(db, "starter_welcomed") == "true"
+    assert _snapshot(db) == other
+
+
+@covers("POST /guide/welcome")
+def test_a_bad_starter_name_is_a_422_that_stores_nothing(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    response = client.post(
+        "/guide/welcome", data={"choice": "start", "starter_name": "x" * 25}, headers=HX
+    )
+
+    assert response.status_code == 422
+    assert "Name must be 1\u201324 characters." in _html.page_text(response.text)
+    assert _state(db) is None
+    assert _pref(db, "starter_welcomed") is None
+    assert _pref(db, "starter_name") is None
 
 
 @covers("POST /guide/welcome", "GET /guide/welcome")
 def test_later_sets_the_flags_and_the_notice_replaces_the_welcome(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    client.post("/starter/welcome", headers=HX)
     other = _second_user(db)
 
     response = client.post("/guide/welcome", data={"choice": "later"}, headers=HX)
@@ -146,6 +211,9 @@ def test_later_sets_the_flags_and_the_notice_replaces_the_welcome(
     assert row["status"] == "not_started"
     assert row["welcome_seen_at"] is not None
     assert _pref(db, "guide_later") == "true"
+    assert _pref(db, "starter_welcomed") == "true"  # one POST, both markers (#781)
+    launched = db.execute("SELECT launched_at FROM starter_state WHERE user_id = 1").fetchone()
+    assert launched is not None  # answering launches the starter, as say hi did
     assert _snapshot(db) == other
     assert client.get("/guide/welcome", headers=HX).status_code == 204
 
@@ -167,8 +235,6 @@ def test_later_sets_the_flags_and_the_notice_replaces_the_welcome(
 def test_start_marks_it_seen_and_begins_the_guide(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
-    client.post("/starter/welcome", headers=HX)
-
     response = client.post("/guide/welcome", data={"choice": "start"}, follow_redirects=False)
 
     assert response.status_code == 303
@@ -178,6 +244,7 @@ def test_start_marks_it_seen_and_begins_the_guide(
     assert row["status"] == "in_progress"
     assert row["current_step"] == "account"
     assert row["welcome_seen_at"] is not None
+    assert _pref(db, "starter_welcomed") == "true"
     assert _pref(db, "guide_later") is None
 
 
@@ -324,8 +391,6 @@ def test_failing_later_shows_the_error_flash_and_stores_nothing(
 
 @covers("GET /guide/welcome")
 def test_dialog_close_posts_later_from_inside_its_form(client: TestClient) -> None:
-    client.post("/starter/welcome", headers=HX)
-
     html = client.get("/guide/welcome", headers=HX).text
 
     dialog = _html.resolve_one(html, ui.welcome_dialog)
@@ -333,6 +398,9 @@ def test_dialog_close_posts_later_from_inside_its_form(client: TestClient) -> No
     assert poster is not None
     assert poster.get("hx-trigger") == "close from:closest dialog"
     assert poster.find_parent("form") is not None
+    assert (
+        poster.get("hx-vals") == '{"choice": "later", "starter_name": ""}'
+    )  # close never saves a name
 
 
 @covers("POST /guide/stop")
