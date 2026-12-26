@@ -12,8 +12,7 @@
   <aside class="rd-guide-card"
          {% if card.is_overlay %}popover="manual"{% endif %}
          data-guide-step="{{ card.step }}"
-         aria-label="Guide"
-         aria-live="polite">
+         aria-label="Guide">
     <div class="rd-guide-card__top">
       <span class="rd-guide-card__step" data-testid="guide-top-line">{{ card.top_line }}</span>
       {% if card.where %}<span class="rd-guide-card__step"
@@ -160,3 +159,6 @@
        role="status"
        aria-label="Guide, {{ card.top_line }}">{{ card.pill_label }}</div>
 </div>
+{% if oob_live|default(false) %}
+  {% include "fragments/guide/live.html" %}
+{% endif %}

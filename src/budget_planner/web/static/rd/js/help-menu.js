@@ -53,6 +53,7 @@
       return;
     }
     if (event.target.closest('[data-guide-tour]')) { // "tour this page": htmx swaps the card; the menu or sheet closes (T-UG17)
+      sessionStorage.setItem('guide-focus-card', '1'); // guide.js focuses the card title once it arrives (#763)
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();
       return;

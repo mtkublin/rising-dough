@@ -1,4 +1,4 @@
-/* Guide card client (ADR-0192), lazy-loaded: rings the named control, keeps the card above a dialog, notes an unsaved close. */
+/* Guide card client (ADR-0192). */
 const RING = ['rd-guide-target', 'rd-guide-ring'];
 const FILLED = 'rd-guide-ring--filled';
 const SAVED = [
@@ -10,7 +10,6 @@ const SAVED = [
   'settings-categories-stale',
   'today-stale',
 ];
-const SLIDE_MS = 250;
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const card = () => document.querySelector('[data-guide-card]');
@@ -18,9 +17,7 @@ const card = () => document.querySelector('[data-guide-card]');
 let swapped = false;
 
 function clearRing() {
-  for (const el of document.querySelectorAll('.rd-guide-target')) {
-    el.classList.remove(...RING, FILLED);
-  }
+  for (const el of document.querySelectorAll('.rd-guide-target')) el.classList.remove(...RING, FILLED);
 }
 
 function showOverlayCard() {
@@ -33,8 +30,7 @@ function showOverlayCard() {
   if (!aside.matches(':popover-open')) aside.showPopover();
 }
 
-let stepWrap = null;
-let peek = null;
+let stepWrap = null, peek = null;
 const OVERLAY = '.rd-guide-card[popover]:not([data-guide-adopted])';
 
 function adoptStepCard() {
@@ -52,7 +48,7 @@ function adoptStepCard() {
   aside.setAttribute('popover', 'manual');
   if (aside.matches(':popover-open')) return;
   if (window.matchMedia('(width < 75rem)').matches) {
-    peek = [aside.dataset.guidePeek];
+    peek = aside.dataset.guidePeek ?? '';
     aside.dataset.guidePeek = 'closed';
   }
   aside.showPopover();
@@ -77,8 +73,8 @@ function releaseStepCard() {
   if (aside.matches(':popover-open')) aside.hidePopover();
   aside.removeAttribute('popover');
   delete aside.dataset.guideAdopted;
-  if (peek?.[0]) aside.dataset.guidePeek = peek[0];
-  else if (peek) delete aside.dataset.guidePeek;
+  if (peek) aside.dataset.guidePeek = peek;
+  else if (peek !== null) delete aside.dataset.guidePeek;
   peek = null;
   const root = document.getElementById('guide-root');
   if (root && !root.querySelector('[data-guide-card]')) root.append(wrap);
@@ -87,7 +83,7 @@ function releaseStepCard() {
 
 function drawRing() {
   clearRing();
-  const open = document.querySelector('dialog[open]') !== null;
+  const open = !!document.querySelector('dialog[open]');
   const keys = (open && card()?.dataset.guideDialogRing) || card()?.dataset.guideRing;
   for (const key of (keys || '').split(' ').filter(Boolean)) ringOne(key); // several keys: one ring each
 }
@@ -113,8 +109,7 @@ function keepClear(key, target) {
   if (top < margin) window.scrollBy(0, Math.floor(top - margin));
 }
 
-let dialogOpen = false;
-let saved = false;
+let dialogOpen = false, saved = false;
 
 function slide(aside, before) {
   if (!aside || !before || reduced() || !aside.animate) return;
@@ -122,7 +117,7 @@ function slide(aside, before) {
   if (Math.abs(dx) < 1) return;
   aside.animate(
     [{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }],
-    { duration: SLIDE_MS, easing: 'ease-in-out' },
+    { duration: 250, easing: 'ease-in-out' },
   );
 }
 
@@ -133,7 +128,7 @@ function dropDialogCards() {
 }
 
 function syncDialog() {
-  const open = document.querySelector('dialog[open]') !== null;
+  const open = !!document.querySelector('dialog[open]');
   if (open) adoptStepCard();
   if (open === dialogOpen) return;
   dialogOpen = open;
@@ -141,9 +136,7 @@ function syncDialog() {
   const before = aside?.getBoundingClientRect();
   if (open) {
     saved = false;
-    for (const line of card()?.querySelectorAll('[data-guide-cancelled], [data-guide-failed]') ?? []) {
-      line.hidden = true;
-    }
+    for (const line of card()?.querySelectorAll('[data-guide-cancelled], [data-guide-failed]') ?? []) line.hidden = true;
     document.body.dataset.guideDialog = 'open';
     drawRing();
   } else {
@@ -226,18 +219,26 @@ function measure() {
   }
 }
 
-// The pill's resume (lazy.js) sets a pending-focus key; every card swap or page load while it is set focuses the title
-// (the phone peek hides it, so its toggle does, D10). The user's own keydown/pointerdown clears it.
+// Focus: the title takes it when pending (pill, tour row) or lost; input clears the key.
 const PENDING = 'guide-focus-card';
 for (const type of ['keydown', 'pointerdown']) {
   document.addEventListener(type, () => sessionStorage.removeItem(PENDING));
 }
+// #763: Esc pauses, closes or removes.
+document.addEventListener('keydown', (e) => {
+  const w = e.target.closest?.('[data-guide-card]');
+  const r = w?.querySelector('[data-guide-pause], [data-guide-close]');
+  if (e.key !== 'Escape' || !w || e.target.closest('dialog')) return;
+  r ? r.click() : w.remove();
+  if (!r?.matches('[data-guide-pause]')) document.querySelector('[data-js="help-menu"]')?.focus();
+});
 
 function focusCard() {
-  if (!sessionStorage.getItem(PENDING) || !card()) return;
+  const c = card();
+  if (!c || !(sessionStorage.getItem(PENDING) || (c.querySelector('[data-guide-pause]') && document.activeElement === document.body))) return;
   const title = document.getElementById('guide-card-title');
   title?.focus();
-  if (document.activeElement !== title) card().querySelector('[data-guide-peek-toggle]')?.focus();
+  if (document.activeElement !== title) c.querySelector('[data-guide-peek-toggle]')?.focus();
 }
 
 document.addEventListener('htmx:load', (event) => {
@@ -262,7 +263,7 @@ document.addEventListener('click', (event) => {
   const close = event.target.closest?.('[data-guide-close]');
   if (!close) return;
   const wrap = close.closest('[data-guide-card]');
-  const overlay = Boolean(wrap?.querySelector('.rd-guide-card[popover]'));
+  const overlay = !!wrap?.querySelector('.rd-guide-card[popover]');
   wrap?.remove();
   if (overlay) refetch();
   measure();

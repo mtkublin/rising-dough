@@ -51,3 +51,4 @@ searchable_docs_baseline = 60001
 "#781" = { words = 932, reason = "one welcome dialog visual audit + UI review record (G31, deleted at release)" }
 "#784" = { words = 1550, reason = "first-visit tours visual audit + UI review record (G31, deleted at release)" }
 "#810" = { words = 210, reason = "guide welcome title and old starter welcome removal visual audit record (G31, deleted at release)" }
+"#763" = { words = 560, reason = "guide card keyboard and screen reader visual audit record (G31, deleted at release)" }
