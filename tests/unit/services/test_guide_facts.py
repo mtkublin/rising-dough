@@ -410,7 +410,12 @@ def test_facts_query_budget_with_everything_present(conn: sqlite3.Connection) ->
     )
     _txn(conn, A, transit_a.id, ids["first"])
     used = _count_queries(conn, lambda: guide_facts.build(conn, A, DAY))
-    assert used <= guide_facts.FACTS_QUERY_BUDGET
+    assert used <= guide_facts.FACTS_QUERY_BUDGET - 2  # the net worth reads two more (#813)
+    with_net_worth = _count_queries(
+        conn, lambda: guide_facts.build(conn, A, DAY, base_currency="PLN")
+    )
+    assert with_net_worth == used + 2  # the balance legs and the cached rates
+    assert with_net_worth <= guide_facts.FACTS_QUERY_BUDGET
 
 
 def _expense(cat_id: int, name: str) -> Category:

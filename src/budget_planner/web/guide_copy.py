@@ -259,6 +259,7 @@ _PLANNED_DONE_PINS: Final = (
         "Promote.",
         "When it really happens, press it. You confirm the amount and date, and it becomes a "
         "happened entry.",
+        needs="planned_row",
     ),
     PinCopy(
         4,
@@ -266,6 +267,19 @@ _PLANNED_DONE_PINS: Final = (
         "The \u22ee menu.",
         "Already logged the payment? Paid by existing links to it, so nothing counts twice. "
         "Edit and delete are here too.",
+        needs="planned_row",
+    ),
+)
+
+# Step 8's one point lights the bill's own Upcoming row (slot 7, #813); the date fills in.
+_BILL_DONE_PINS: Final = (
+    PinCopy(
+        1,
+        "bill",
+        "Your bill.",
+        "Due on its next date. Once its category has a budget, it counts as committed.",
+        needs="bill_row",
+        slot=7,
     ),
 )
 
@@ -426,6 +440,7 @@ STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
             "Now a bill that repeats: rent, a phone plan, a subscription. Press new entry, "
             "pick repeats, and choose an expense category.",
             "Your bill repeats. It shows in Upcoming each time it comes due.",
+            done_pins=_BILL_DONE_PINS,
             dialog=(
                 "Pick an expense category. Fixed value is the same amount each time; formula "
                 "\u0192 takes a percentage of other rules' amounts, for things like tax."
