@@ -115,7 +115,7 @@ def test_tour_renders_the_numbered_lines_and_writes_nothing(
     assert _html.exists(resp.text, CARD)
     assert 'data-guide-step="accounts_tour"' in resp.text
     card = _html.all_text(resp.text, CARD)
-    assert "Set aside · free." in card
+    assert "Set aside · free." not in card  # no goal holds money here: the line is dropped
     assert "Net worth." in card
     assert "pause" not in card
     assert _snapshot(db) == before
