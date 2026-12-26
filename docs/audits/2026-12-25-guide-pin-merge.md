@@ -155,20 +155,49 @@ scroll end; dialog tours put the layer inside the dialog; a click outside clears
 badge boxes intersect; active badge contrast 3.81:1 light (`--ring` on `--color-ink-deep`, as the reference
 `.gr-badge--on`), 16.5:1 dark; the look (pill, ground ring, ink, `--ring` active) matches `.gr-badge`.
 
+## Five-signal sweep, round 6 (ui-reviewer, 0c1ff69f)
+
+Scratch DB: migrated copy of `data/demo.sqlite`, users seeded over HTTP as in round 5. Same sweep script: 17 page tours,
+step 11 do and done, feedback and new entry dialog tours, 1440/1024/375, light and dark, reduced motion, every point,
+then a click outside the card (126 rows). Shots `<slug>__<width>__<theme>__p<n>.png` in the reviewer's scratchpad,
+viewed: every accounts, upcoming, rules and goal shot, the 375 peeks and the dialog tours.
+
+| Route [state] | 1440 | 1024 | 375 |
+|---|---|---|---|
+| 17 page tours (as round 5) | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /plan?tab=budget [step 11 do, step 11 done] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+| /today [feedback dialog tour, new entry dialog tour] | 0/0/0/0/0 | 0/0/0/0/0 | 0/0/0/0/0 |
+
+Cells: horizontalScroll / overflowingElements / duplicateIds / consoleErrors / requestFailures, same in light and dark.
+
+- Round 5 finding 1 fixed: /accounts 1440, every point, both themes: badge 2 at `tR` of set aside (1120-1144 x 195-219),
+  badge 4 at `bl` of reconcile (1158-1182 x 263-287), 14 px apart; each sits on its own hole's corner.
+- Round 5 finding 2 fixed: /ledger?view=upcoming 1024 points 1-3: hole 6 is wholly under the card and its badge is
+  hidden; nothing pokes out beside the card. 375 peeks (accounts, upcoming): no badge under or against the peek or tab
+  bar.
+- Gaps: badge-to-badge under 4 px: 0 (round 5: 10); badge to another point's hole under 4 px: 2 (round 5: 136), both
+  /goals/<id> 375 point 5, badge 4 at `tr` of its hole touching the bottom of hole 3 (the holes are 12 px apart).
+- Glyph probe: no badge on its own hole's text; 3 px² of the feedback notice under badge 3 at 1440 (not visible).
+  Merged corner within 2 px: all rows. Static drift 0. Dialog-tour badges under the dialog's tour card stay under it
+  (z 11 below 30), as in round 5.
+- Hidden badges: 76 point rows have a hole in view without a badge; the holes are 51-100 % under the card, or under
+  the peek plus tab bar together, except the one below.
+- First open vs after a 1 px scroll, every page tour x 3 widths x reduced motion on/off (102 rows): one difference,
+  /plan/rules 375 with reduced motion: badge 4 (row ⋮) is hidden at `tL` on open while 36 of its 56 px hole show above
+  the peek; a 1 px scroll shows it at `tl`. Without reduced motion it shows on open. The round 5 sweep's full-page
+  screenshot redraws first, which hid this.
+- Scroll follow (accounts, rules, upcoming, feedback dialog at 1440 and 375): visible badges move with their holes at 0
+  px drift; badges hide and show as their holes pass under the card; scroll-end spot flips as in round 5.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-component `.rd-guide-badge` = reference `.gr-badge`, spec D3; HINT new-property `--guide-hole-pad`, spec D3)
-ROUTES: /accounts, /plan/rules, /plan?tab=budget, /plan?tab=forecast, /plan?tab=year, /plan?tab=analytics, /plan?tab=goals, /goals/<id>, /ledger, /ledger?view=upcoming, /ledger/recently-deleted, /today, /settings?tab=categories, /settings?tab=prefs, /settings?tab=fx, /settings/security, /settings/feedback [page tours, every point, dim cleared, scrolled]; /plan?tab=budget[step 11 do, done]; /today[feedback dialog tour, new entry dialog tour] x 1440/1024/375 x light/dark
+ROUTES: /accounts, /plan/rules, /plan?tab=budget, ?tab=forecast, ?tab=year, ?tab=analytics, ?tab=goals, /goals/<id>, /ledger, /ledger?view=upcoming, /ledger/recently-deleted, /today, /settings?tab=categories, ?tab=prefs, ?tab=fx, /settings/security, /settings/feedback [page tours, every point, cleared, scrolled, first open]; /plan?tab=budget[step 11 do, done]; /today[feedback dialog tour, new entry dialog tour] x 1440/1024/375 x light/dark
 FINDINGS:
-  - Round 4 findings 1, 2 and 3: fixed (see the round 5 sweep).
-  - RETURN handoff D3 /accounts[accounts tour] @1440 light, dark: badges 2 (`br` of the set-aside hole) and 4 (`bl` of the reconcile hole) touch edge to edge (1144-1168 x 239-263 and 1158-1182 x 263-287); their ground rings merge into one stacked pair, and badge 2 sits on hole 4's corner, so it reads as reconcile's number (accounts__1440__light__p1.png; guide-spotlight.js `badges()`: the cost counts only intersecting boxes, no gap between badges).
-  - RETURN handoff D3 /ledger?view=upcoming[planned tour] @1024 light, dark, points 1-3: hole 6 (type filter) is under the card and its badge takes `l`, half under the card's left edge, so a black half-disc pokes out beside the card (upcoming__1024__light__p1.png, p2, p3). Same class as round 4's badges peeking under the phone peek; when every spot is under the card the badge should hide or sit wholly under it (guide-spotlight.js `badges()`).
-  - RETURN handoff D3 (all routes): the spots grew past D3 ("top-left, flipping to top-right or bottom-left"): `br`, `l`/`r` beside the hole and `tL`/`tR`/`bL`/`bR` above or below it are used on most pages (e.g. /plan/rules 1440 badges 1 `l`, 2 `r`; /accounts 1024 badge 1 `tL`). The round 5 notes explain them, but PR #789 `## Design deviations` says "none yet"; list them there with the reason (no clear corner at 375, round 4 finding 1). They keep the design's intent, so the listed deviation closes this.
+  - Round 5 findings 1 and 2: fixed (round 6 sweep). Finding 3: closed; the spots are listed under `## Design deviations` and in PR #789, and keep D3's intent (outside the hole, off text, on its own hole). The second deviation (hide a badge whose hole is mostly under the card, peek or tab bar) also keeps the intent: that hole is not visible.
+  - RETURN handoff D3 /plan/rules[rules tour, first open, reduced motion] @375 light, dark: the lit row ⋮ hole (point 4, 36 of 56 px above the peek) has no badge; badge 4 is `hidden` at `tL` until any scroll, then shows at `tl`. A visible point without its number; reduced motion only, so the first draw's spot or wall box is stale and nothing redraws (shots/timing-rules__375__light__reduce.png, timing-rules__375__dark__reduce.png; guide-spotlight.js:119 `el.hidden = walls.some(...)` in `badges()`, called from `draw()` after `place()` settles the scroll).
 SUGGESTIONS:
-  - Active badge, light: `--ring` with `--color-ink-deep` is 3.81:1 for a 1-2 digit label (under 4.5:1); it is the reference `.gr-badge--on` pair, so it is a designer question (dark 16.5:1).
-  - Spot changes at scroll end are discrete jumps; some badges alternate between two spots across consecutive scroll ends (feedback dialog tour 375 badge 1 `tL`/`tR` five times, /plan?tab=analytics 1440 four). Keeping the old spot while it is still clear would calm it.
-  - /accounts 1440: badge 6 stays `l` with its hole two thirds above the viewport, so the visible sliver of hole 6 has no number; `bl` was on screen.
-  - Dialog tours: the `l` spot can put a badge half on the backdrop (new entry 1024 badge 2 at the dialog's left edge); prefer spots inside the dialog box.
-  - Dialog tours have no point stepper, yet badge 1 keeps the active colour while the pointer lights another point (new entry 1024: badge 1 orange, hole 3 ringed). Let the active colour follow the lit point.
-  - Earlier, still open: accounts reduced-motion hole offset (base), forecast 1024 card 3 px over the chart hole (#776), nested targets merge instead of ring only.
+  - /goals/<id> 375 point 5: badge 4 at `tr` touches the bottom of hole 3 (0 px); it still reads as 4's, on its own corner.
+  - Earlier, still open: active badge contrast 3.81:1 light (reference pair, designer); scroll-end spot flips (feedback dialog 375 badge 1 five times); /accounts 1440 badge 6 off screen with its hole sliver visible; dialog `l` spot on the backdrop (new entry 1024 badge 2); dialog-tour active colour not following the lit point; accounts reduced-motion hole offset (base); forecast 1024 card over the chart hole (#776); nested targets merge.
+  - An e2e for the first-open hide state at 375 with reduced motion (the round 7 tests run without it).
 VERDICT: RETURN
