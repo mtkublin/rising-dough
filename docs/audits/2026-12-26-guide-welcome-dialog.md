@@ -35,25 +35,21 @@ Each row holds for 1440, 1024 and 375, light and dark (6 captures).
 2. The hide link is an `rd-btn--quiet` button (no `b-link` component in the app).
 
 ## UI review
-Round 2 at 8667f427 (round 1 at 819fdec9: RETURN, 3 findings). Fresh scratch DB (migrated, one login user, rows cleared before each state); shots `<scratchpad>/r2/shots/<state>_<width>_<theme>.png`, all viewed.
+Round 3 at dfc67eb7 (round 1 at 819fdec9: RETURN, 3 findings, fixed in round 2; round 2 at 8667f427: RETURN, 2 findings). Fresh scratch DB (one login user, starter and guide rows cleared before each state, so each run is a fresh signup); shots `<scratchpad>/r3/shots/<state>_<width>_<theme>.png`, all viewed.
 
-| Round 2 state | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+| Round 3 state | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
 |---|---|---|---|---|---|
 | open, Esc, close, backdrop, later, start, hide (each 1440/1024/375 x light/dark) | false | 0 | 0 | 0 | 0 |
-| bad name start / later (each width x theme) | false | 0 | 0 | 1 (the 422 itself) | 0 |
+| bad name via start / via later (each width x theme) | false | 0 | 0 | 1 (the 422 itself) | 0 |
 
 LAYERS design-system=on: base-ui=on handoff=docs/design/guide-rework/pages/entry/welcome.html
 CHECK-UI: PASS
-ROUTES: /today[starter welcome, bad name 422 via start and later, Esc, close, backdrop, later with a name, hide then plain welcome], /accounts[after start], /today[no JS] x 1440/1024/375 x light/dark
+ROUTES: /today[starter welcome, bad name 422 via start and via later, Esc, close, backdrop, later with a name, hide then plain welcome], /accounts[after start], /today[no JS] x 1440/1024/375 x light/dark
 FINDINGS:
-  - Round 1 finding 1 (art covers the title) fixed at 1440 and 1024: badge art 56x67 in the 3.5rem column, title at x+72, nothing covered, both themes (A_open_1440_light.png, A_open_1024_dark.png).
-  - Round 1 finding 2 (bad name blank page) fixed: the form hx-posts, the 422 swaps the open dialog into #modal-root (1 dialog, no duplicate ids), `▲ Name must be 1–24 characters.` visible, `aria-invalid`, nothing stored; a valid name then lands on /accounts, Esc after the 422 still posts later. No JS: Today never loads the dialog without JS (loader only, 0 dialogs), so the 303 to /today only answers a hand-built post; accepted.
-  - Round 1 finding 3 (opens scrolled) fixed: focus on `guide-welcome-title`, window and dialog scroll 0 at 1440, 1024 and 375; Tab reaches system, light, dark, name, hide Levi, later, start the guide, close (trapped).
-  - Regression check passes: Esc, close and backdrop store later without the typed name; later with Bob stores the name; start opens /accounts with step 1's card; hide opens the plain dialog without badge; header badge `sleepy` after each answer.
-  - RETURN handoff /today[starter welcome] @ 375 light and dark: the badge art stretches to 327x392 px and pushes "Hi, I'm Levi." to y=532 (dialog scrollHeight 1355 against 764). `width: 100%` on the badge fills the single column the grid falls back to under 48rem; the board's phone variant keeps the badge at 50px. (A_open_375_light.png, A_open_375_dark.png, B_badname_375_dark_full.png; src/budget_planner/web/static/rd/css/components/starter-welcome.css:75, :129)
-  - RETURN UX /today[bad name] @ 1024 and 375, light and dark: after the 422 the re-rendered dialog focuses the title and opens at its top, so the field error is out of view (error top 789 against dialog bottom 696 at 1024; 1233 against 788 at 375). The user pressed a button at the bottom and sees the dialog jump back with no visible feedback. At 1440 it is in view. Focus the invalid name field on the error render instead of the title. (B_err_view_1024.png, B_err_view_375.png; src/budget_planner/web/templates/fragments/guide/welcome.html:55, :96)
+  - Round 2 finding 1 (375 badge art) fixed: badge 56x67 at every width and theme, hello grid `56px 255px` at 375 (two columns, as the board's phone variant), title at y 124, inside the dialog's first viewport, focused, window and dialog scroll 0 (A_open_375_light.png, A_open_375_dark.png).
+  - Round 2 finding 2 (bad name error out of view) fixed: 25 characters with maxlength removed, then start or later (button scrolled into view first): 422, one dialog, focus on `welcome-starter-name`, the 25 typed characters kept, `aria-invalid="true"`, "▲ Name must be 1–24 characters." inside the dialog and viewport (error 789-809 in 24-876 at 1440, 580-600 in 24-696 at 1024, 596-636 in 24-788 at 375), nothing stored; a valid name then lands on /accounts with step 1's card; Esc after the 422 stores later (B_badname_1024_light.png, B_badname_375_dark.png, B2_badname_later_375_light.png).
+  - Regression check passes: art beside the title at 1440 and 1024 (badge x 514-570, title x 586); Tab order system, light, dark, name, hide Levi, later, start the guide, close (trapped); Esc, close and backdrop store later without a typed name; later with Bob stores the name; start opens /accounts with "1 of 15 · where the money is"; hide gives the plain "Welcome." dialog without badge; no-JS Today loads no dialog (loader only) and a hand-built post gets 303 to /today.
 SUGGESTIONS:
-  - The 422 render clears the typed name; keep the value so the user can shorten it.
-  - The focused title shows a focus outline on open (A_open_1440_light.png); a quieter style for the tabindex -1 heading would read less like a field.
+  - The title's focus ring on open (2px ink box, `:focus-visible` true, A_open_1440_light.png, A_open_375_dark.png) reads like a text field around the headline; it is acceptable (it shows where focus is), but a quieter style for the tabindex -1 heading, or no visible ring on programmatic focus, would keep the headline the focal point.
   - Round 1 suggestions still open: the 375 name and hide row, the "theme" caption inside the segmented's padding, focus on body after close.
-VERDICT: RETURN
+VERDICT: PASS
