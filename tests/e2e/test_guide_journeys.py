@@ -277,7 +277,9 @@ def _pick_category(page: Page, category: str) -> None:
 
 
 def _entry(page: Page, tab: str, category: str, amount: str, note: str) -> None:
-    to_playwright(page, rd_shell.new_entry).click()
+    size = page.viewport_size
+    phone = size is not None and size["width"] < 768  # the header link is desktop-only
+    to_playwright(page, rd_shell.tabbar_new_entry if phone else rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     if tab != "happened":
         tab_link = to_playwright(page, getattr(entries, f"tab_{tab}"))
@@ -410,6 +412,7 @@ def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
 
     _goto(page, base_url, "/plan?tab=forecast", "ripple")  # 13 ripple: opening the forecast ticks
     _on_step(page, "ripple", "13 of 15", levi=levi)
+    _expand_peek(page)  # a phone's collapsed peek hides the buttons
     expect(to_playwright(page, guide.next_action())).to_be_visible()
     _done_card(page, "ripple", levi=levi)  # no fed line on a step without one
     _next(page, "ripple")
