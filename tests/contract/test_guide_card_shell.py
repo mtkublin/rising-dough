@@ -18,6 +18,7 @@ HX = {"HX-Request": "true"}
 
 @covers("GET /today")
 def test_shell_has_the_refetching_host_and_no_card_before_the_guide(client: TestClient) -> None:
+    client.post("/guide/tours/auto", data={"tours": "off"})  # a first-visit tour is not the guide
     body = client.get("/today").text
     assert _html.exists(body, HOST)
     assert not _html.exists(body, CARD)

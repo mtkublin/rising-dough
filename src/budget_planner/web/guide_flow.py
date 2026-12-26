@@ -31,6 +31,7 @@ from budget_planner.web.rendering import is_hx_request, render
 CARD_TEMPLATE: Final = "fragments/guide/card.html"
 PILL_TEMPLATE: Final = "fragments/guide/pill.html"
 _FALLBACK_URL: Final = "/today"
+PREFS_URL: Final = "/settings?tab=prefs"
 
 
 def card_response(request: Request, conn: sqlite3.Connection, user_id: int) -> Response:
@@ -124,3 +125,11 @@ def finish_response(
 ) -> Response:
     """The answer to `finish`: the summary once the run ended, else the card as it is."""
     return action_response(request, conn, user_id, state, finished=state.status == "finished")
+
+
+def prefs_back(request: Request) -> Response:
+    """The answer to a Settings tours control: no body for HTMX (the control updated itself),
+    else a 303 back to the preferences tab."""
+    if is_hx_request(request):
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": PREFS_URL})

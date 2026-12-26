@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
@@ -22,11 +22,12 @@ from budget_planner.services import (
     auth as auth_svc,
     guide as guide_svc,
     guide_facts,
+    guide_tours,
     preferences as preferences_svc,
     starter as starter_svc,
 )
 from budget_planner.services.connections import get_connection
-from budget_planner.web import guide_copy as copy
+from budget_planner.web import guide_copy as copy, guide_entry
 from budget_planner.web.guide_view import (
     GuideCard,
     GuideMenu,
@@ -36,6 +37,7 @@ from budget_planner.web.guide_view import (
     menu_view,
     overlay_tour_card,
     page_tour_card,
+    pins_ready,
     tour_id,
 )
 from budget_planner.web.http_headers import HX_CURRENT_URL
@@ -107,7 +109,13 @@ def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
 
 
 def build_tour_card(
-    request: Request, conn: sqlite3.Connection, user_id: int, page: str, *, is_admin: bool
+    request: Request,
+    conn: sqlite3.Connection,
+    user_id: int,
+    page: str,
+    *,
+    is_admin: bool,
+    first_visit: bool = False,
 ) -> GuideCard | None:
     """The page-tour card of `page` (a page URL); reads only, writes no guide state.
 
@@ -123,7 +131,14 @@ def build_tour_card(
     facts = guide_facts.build(
         conn, user_id, clock.today_local(settings), base_currency=settings.base_currency
     )
-    return page_tour_card(found, _starter(conn, user_id), page, facts, settings.base_currency)
+    return page_tour_card(
+        found,
+        _starter(conn, user_id),
+        page,
+        facts,
+        settings.base_currency,
+        first_visit=first_visit,
+    )
 
 
 def build_overlay_tour_card(
@@ -223,8 +238,19 @@ def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) 
     )
 
 
+def _tour_ready(request: Request, conn: sqlite3.Connection, user_id: int, page: str) -> bool:
+    """The page holds the data its tour points at: its own fact, and half of the points' facts."""
+    facts = guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings))
+    return guide_tours.page_has_data(page, facts) and pins_ready(copy.PAGE_TOURS[page], facts)
+
+
 def page_card(request: Request) -> GuideCard | None:
-    """The card of a full-page render, `None` without a signed-in user or a running guide."""
+    """The card of a full-page render, `None` without a signed-in user or a card to show.
+
+    A running guide's step card owns its page, and marks that page's tour seen when it shows the
+    page's pins (#784). Otherwise the page's tour opens by itself on the first visit, unless the
+    welcome dialog is pending or the Settings switch is off.
+    """
     user = getattr(request.state, "user", None)
     if not isinstance(user, CurrentUser):
         return None
@@ -234,6 +260,24 @@ def page_card(request: Request) -> GuideCard | None:
     try:
         # a resume that moved the user here (guide_flow `_location`) asks for the resumed card
         resumed = request.headers.get(GUIDE_FOCUS_HEADER) == "1"
-        return build_card(request, conn, user.id, path=path, resumed=resumed)
+        card = build_card(request, conn, user.id, path=path, resumed=resumed)
+        page = tour_id(url.path, dict(request.query_params))
+        if page is None:
+            return card
+        if card is not None:
+            return replace(card, seen_tour=page) if card.pins else card
+        paused = guide_svc.state_for(conn, user.id).status == "paused"  # its pill owns the page
+        if not guide_tours.opens_on_first_visit(
+            conn,
+            user.id,
+            page,
+            blocked=paused or guide_entry.welcome_due(conn, user.id),
+            ready=lambda: _tour_ready(request, conn, user.id, page),
+        ):
+            return None
+        opened = build_tour_card(
+            request, conn, user.id, path, is_admin=user.is_admin, first_visit=True
+        )
+        return replace(opened, seen_tour=page) if opened is not None else None
     finally:
         conn.close()

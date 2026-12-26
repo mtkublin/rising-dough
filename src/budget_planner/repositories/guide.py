@@ -272,3 +272,38 @@ def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> Tour
         action=_write_seen,
         user_id=user_id,
     )
+
+
+def list_tours_seen(conn: sqlite3.Connection, user_id: int) -> list[TourSeenRow]:
+    """The caller's seen-tour rows, oldest first."""
+    rows = conn.execute(
+        "SELECT id, user_id, tour_id, seen_at FROM guide_tours_seen WHERE user_id = ? "
+        "ORDER BY id ASC",
+        (user_id,),
+    ).fetchall()
+    return [
+        TourSeenRow(r["id"], r["user_id"], r["tour_id"], parse_dt_required(r["seen_at"]))
+        for r in rows
+    ]
+
+
+def delete_tours_seen(conn: sqlite3.Connection, user_id: int) -> int:
+    """Delete every seen row of the caller (`reset tours`), audited each; returns the count."""
+    rows = list_tours_seen(conn, user_id)
+    for row in rows:
+
+        def _drop(c: sqlite3.Connection, seen: TourSeenRow = row) -> tuple[int, None]:
+            c.execute(
+                "DELETE FROM guide_tours_seen WHERE id = ? AND user_id = ?", (seen.id, user_id)
+            )
+            return seen.id, None
+
+        mutate(
+            conn,
+            entity_type="guide_tour_seen",
+            operation="delete",
+            prev=row,
+            action=_drop,
+            user_id=user_id,
+        )
+    return len(rows)

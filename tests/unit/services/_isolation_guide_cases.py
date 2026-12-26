@@ -9,7 +9,13 @@ from unittest.mock import patch
 from budget_planner.domain import guide as guide_domain
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.repositories import goals as goals_repo, guide as guide_repo
-from budget_planner.services import guide, guide_facts, guide_tasks, preferences as preferences_svc
+from budget_planner.services import (
+    guide,
+    guide_facts,
+    guide_tasks,
+    guide_tours,
+    preferences as preferences_svc,
+)
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
@@ -398,3 +404,64 @@ def _case_tasks_record_task_if_active(conn: sqlite3.Connection, world: World) ->
     assert mine is not None and mine.tasks_json == '["promote"]'
     other = guide_repo.get_step(conn, OTHER_ID, "planned")
     assert other is None or other.tasks_json is None
+
+
+@covers("guide_tours.opens_on_first_visit")
+def _case_opens_on_first_visit(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    assert guide_tours.opens_on_first_visit(
+        conn, OWNER_ID, "/accounts", blocked=False, ready=lambda: True
+    )
+    guide_tours.mark_seen(conn, OWNER_ID, "/accounts")
+    assert not guide_tours.opens_on_first_visit(
+        conn, OWNER_ID, "/accounts", blocked=False, ready=lambda: True
+    )
+    assert guide_tours.opens_on_first_visit(
+        conn, OTHER_ID, "/accounts", blocked=False, ready=lambda: True
+    )
+    assert not guide_tours.opens_on_first_visit(
+        conn, OTHER_ID, "/ledger", blocked=True, ready=lambda: True
+    )
+
+
+@covers("guide_tours.mark_seen")
+def _case_tours_mark_seen(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide_tours.mark_seen(conn, OWNER_ID, "/ledger")
+    assert [r.tour_id for r in guide_repo.list_tours_seen(conn, OWNER_ID)] == ["/ledger"]
+    assert guide_repo.list_tours_seen(conn, OTHER_ID) == []
+
+
+@covers("guide_tours.seen_count")
+def _case_seen_count(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide_tours.mark_seen(conn, OWNER_ID, "/ledger")
+    guide_tours.mark_seen(conn, OWNER_ID, "/today")
+    assert guide_tours.seen_count(conn, OWNER_ID, {"/ledger", "/plan"}) == 1
+    assert guide_tours.seen_count(conn, OTHER_ID, {"/ledger", "/today"}) == 0
+
+
+@covers("guide_tours.reset")
+def _case_tours_reset(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    guide_tours.mark_seen(conn, OWNER_ID, "/ledger")
+    guide_tours.mark_seen(conn, OTHER_ID, "/ledger")
+    assert guide_tours.reset(conn, OWNER_ID) == 1
+    assert guide_repo.list_tours_seen(conn, OWNER_ID) == []
+    assert [r.tour_id for r in guide_repo.list_tours_seen(conn, OTHER_ID)] == ["/ledger"]
+
+
+@covers("preferences.get_tours_auto")
+def _case_get_tours_auto(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    preferences_svc.set_tours_auto(conn, OTHER_ID, on=False)
+    assert preferences_svc.get_tours_auto(conn, OTHER_ID) is False
+    assert preferences_svc.get_tours_auto(conn, OWNER_ID) is True
+
+
+@covers("preferences.set_tours_auto")
+def _case_set_tours_auto(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    preferences_svc.set_tours_auto(conn, OWNER_ID, on=False)
+    assert preferences_svc.get_tours_auto(conn, OWNER_ID) is False
+    assert preferences_svc.get_tours_auto(conn, OTHER_ID) is True

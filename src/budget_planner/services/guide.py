@@ -18,10 +18,13 @@ from typing import Literal
 from budget_planner import clock
 from budget_planner.domain import guide
 from budget_planner.domain.guide import GuideFacts
-from budget_planner.domain.preferences import PREF_GUIDE_LATER, PREF_STARTER_WELCOMED
+from budget_planner.domain.preferences import (
+    PREF_GUIDE_LATER,
+    PREF_STARTER_WELCOMED,
+)
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
-from budget_planner.services import guide_facts, guide_tasks
+from budget_planner.services import guide_facts, guide_tasks, preferences as preferences_svc
 
 _ALL = "all"
 
@@ -463,6 +466,8 @@ class GuideProgress:
     chapters: tuple[ChapterProgress, ...]
     resume_step: int | None  # 1-based position of the paused run's step in the whole guide
     started: bool = True  # False for a user who never started the guide (offer `start`)
+    tours_auto: bool = True  # the `page tours on first visit` switch (#784)
+    tours_seen: frozenset[str] = frozenset()  # ids of the tours the user has seen (#784)
 
 
 def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
@@ -483,5 +488,11 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     current = state.current_step
     resume = guide.STEP_KEYS.index(current) + 1 if state.status == "paused" and current else None
     return GuideProgress(
-        len(done), len(guide.STEPS), chapters, resume, state.status != "not_started"
+        len(done),
+        len(guide.STEPS),
+        chapters,
+        resume,
+        state.status != "not_started",
+        preferences_svc.get_tours_auto(conn, user_id),
+        frozenset(r.tour_id for r in guide_repo.list_tours_seen(conn, user_id)),
     )
