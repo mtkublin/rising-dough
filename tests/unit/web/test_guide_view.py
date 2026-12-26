@@ -234,10 +234,15 @@ def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> 
     # v2 has no theme row: the theme and Levi's name are set in the welcome (#775)
     assert [(r.done, r.text, r.url) for r in card.summary] == [
         (True, "mBank Checking", "/accounts"),
-        (False, "categories, a budget", "/plan?tab=budget"),
-        (False, "an entry, a planned item, a repeating entry", "/ledger"),
+        (False, "categories", "/settings?tab=categories"),
+        (False, "an entry, a transfer, your pay, a bill", "/ledger"),
+        (False, "a planned item", "/ledger?view=upcoming"),
+        (False, "a budget", "/plan?tab=budget"),
         (True, "Emergency fund", "/plan?tab=goals"),
     ]
+    assert card.hint == ""  # a passkey exists by default: no hint
+    bare = finish_card(done, facts, LEVI, account="x", currency="PLN", has_passkey=False)
+    assert bare.hint == guide_copy.STEP1_PASSKEY_HINT
     plain = finish_card(done, facts, HIDDEN, account="", currency="PLN")
     assert plain.summary[0].text == "your first account"
     assert all("Levi" not in r.text for r in plain.summary)

@@ -536,16 +536,16 @@ def _interrupt(
     *,
     existing: str,
     anchor: guide.AnchorPreview | None,
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard | None:
-    """Unavailable, already-done (from data) and off-path cards; `None` for the plain step."""
+    """Unavailable, skipped, already-done (from data) and off-path cards; `None` for the plain
+    step."""
     key = step.key
     title = copy.STEP_COPY[key].title
     top = _top_line(state, key)
     nav = _nav(state, key)
-    if guide.step_status(state, key) == "unavailable":
-        return GuideCard(
-            "unavailable", key, top, title, steps_copy.UNAVAILABLE_BODY, (), (), nav, None, None
-        )
+    if (flagged := _flagged_step(state, facts, key, top, ticked)) is not None:
+        return flagged
     if key == "transfer" and (blocked := _transfer_blocked(state, facts, top)) is not None:
         return blocked
     if key == "anchor" and guide.is_done(key, facts):
@@ -575,6 +575,49 @@ def _interrupt(
     here = steps_copy.PAGE_SHORT.get(path, steps_copy.OFF_PATH_HERE)
     body = steps_copy.OFF_PATH_BODY.format(page=here, step_page=_page_long(step))
     return GuideCard("off_path", key, top, title, body, (), (), actions, None, None)
+
+
+def _flagged_step(
+    state: guide.GuideState,
+    facts: guide.GuideFacts,
+    key: str,
+    top: str,
+    ticked: tuple[str, ...],
+) -> GuideCard | None:
+    """The card of a step the user set aside: unavailable here, or skipped and not yet taken
+    up again (`do it now` ticks the redo task). `None` for any other step."""
+    status = guide.step_status(state, key)
+    if status == "unavailable":
+        title = copy.STEP_COPY[key].title
+        body = steps_copy.UNAVAILABLE_BODY
+        return GuideCard("unavailable", key, top, title, body, (), (), _nav(state, key), None, None)
+    redo = steps_copy.TASK_KEY_REDO in ticked
+    if status == "skipped" and not redo and not guide.is_done(key, facts):
+        return _skipped(state, key, top)  # back on a skipped step: `do it now`, or go on (v5)
+    return None
+
+
+def _skipped(state: guide.GuideState, key: str, top: str) -> GuideCard:
+    """A skipped step the user came back to (wording v5): `do it now` records the choice and
+    shows the step's own card; `skip` goes on."""
+    do_now = _post(
+        "task",
+        steps_copy.LABEL_DO_NOW,
+        primary=True,
+        fields=(("step", key), ("task", steps_copy.TASK_KEY_REDO)),
+    )
+    return GuideCard(
+        "skipped",
+        key,
+        top,
+        steps_copy.SKIPPED_TITLE,
+        steps_copy.SKIPPED_BODY,
+        (),
+        (),
+        (do_now, *_nav(state, key)),
+        None,
+        None,
+    )
 
 
 def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
@@ -635,6 +678,7 @@ def _plain_card(
         copy.STEP1_PASSKEY_HINT if key == "make_it_yours" and starter.show else "",
         steps_copy.RESUMED_NOTE if resumed else "",
         where=_now_on(step),
+        phone_line=steps_copy.ENTRY_PHONE_LINE if key == "entry" else "",
     )
 
 
@@ -669,7 +713,9 @@ def card_view(
         return _done_card(
             state, facts, key, top, starter, anchor=anchor, currency=currency, where=arrived
         )
-    interrupt = _interrupt(state, facts, step, path, starter, existing=existing, anchor=anchor)
+    interrupt = _interrupt(
+        state, facts, step, path, starter, existing=existing, anchor=anchor, ticked=ticked
+    )
     if interrupt is not None:
         return interrupt
     return _plain_card(

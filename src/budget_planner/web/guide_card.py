@@ -24,6 +24,7 @@ Variant = Literal[
     "unavailable",
     "prerequisite",
     "finish",
+    "skipped",
 ]
 ActionKind = Literal["post", "link"]
 
@@ -122,6 +123,7 @@ class GuideCard:
     disclosure: CardDisclosure | None = None  # fragments/guide/disclosure.html draws it
     window: tuple[WindowRow, ...] = ()  # the anchor step's window box
     where: str = ""  # `now on Categories` on arrival at the step's page (#777)
+    phone_line: str = ""  # shown below 48rem only, on its own line under the body (#805)
 
     @property
     def is_overlay(self) -> bool:
