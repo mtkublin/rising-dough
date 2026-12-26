@@ -409,10 +409,25 @@ def _case_tasks_record_task_if_active(conn: sqlite3.Connection, world: World) ->
 @covers("guide_tours.open_on_first_visit")
 def _case_open_on_first_visit(conn: sqlite3.Connection, world: World) -> None:
     del world
-    assert guide_tours.open_on_first_visit(conn, OWNER_ID, "/accounts", blocked=False) is True
-    assert guide_tours.open_on_first_visit(conn, OWNER_ID, "/accounts", blocked=False) is False
+    assert (
+        guide_tours.open_on_first_visit(
+            conn, OWNER_ID, "/accounts", blocked=False, ready=lambda: True
+        )
+        is True
+    )
+    assert (
+        guide_tours.open_on_first_visit(
+            conn, OWNER_ID, "/accounts", blocked=False, ready=lambda: True
+        )
+        is False
+    )
     assert guide_repo.get_tour_seen(conn, OTHER_ID, "/accounts") is None
-    assert guide_tours.open_on_first_visit(conn, OTHER_ID, "/accounts", blocked=True) is False
+    assert (
+        guide_tours.open_on_first_visit(
+            conn, OTHER_ID, "/accounts", blocked=True, ready=lambda: True
+        )
+        is False
+    )
     assert guide_repo.get_tour_seen(conn, OTHER_ID, "/accounts") is None
 
 

@@ -37,6 +37,7 @@ from budget_planner.web.guide_view import (
     menu_view,
     overlay_tour_card,
     page_tour_card,
+    pins_ready,
     tour_id,
 )
 from budget_planner.web.http_headers import HX_CURRENT_URL
@@ -217,6 +218,12 @@ def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) 
     )
 
 
+def _tour_ready(request: Request, conn: sqlite3.Connection, user_id: int, page: str) -> bool:
+    """The page holds the data its tour points at: its own fact, and half of the points' facts."""
+    facts = guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings))
+    return guide_tours.page_has_data(page, facts) and pins_ready(copy.PAGE_TOURS[page], facts)
+
+
 def page_card(request: Request) -> GuideCard | None:
     """The card of a full-page render, `None` without a signed-in user or a card to show.
 
@@ -243,7 +250,11 @@ def page_card(request: Request) -> GuideCard | None:
             return card
         paused = guide_svc.state_for(conn, user.id).status == "paused"  # its pill owns the page
         if not guide_tours.open_on_first_visit(
-            conn, user.id, page, blocked=paused or guide_entry.welcome_due(conn, user.id)
+            conn,
+            user.id,
+            page,
+            blocked=paused or guide_entry.welcome_due(conn, user.id),
+            ready=lambda: _tour_ready(request, conn, user.id, page),
         ):
             return None
         return build_tour_card(conn, user.id, path, is_admin=user.is_admin, first_visit=True)

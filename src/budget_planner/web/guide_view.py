@@ -64,6 +64,7 @@ __all__ = [
     "menu_view",
     "overlay_tour_card",
     "page_tour_card",
+    "pins_ready",
     "preferences_view",
     "today_slots",
     "tour_id",
@@ -710,6 +711,23 @@ def today_slots(starter_shown: bool) -> TodaySlots:
     return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
 
 
+def tour_pin_copy(tour: copy.PageTourCopy) -> tuple[copy.PinCopy, ...]:
+    """The points of a page tour: its own, or its step's (a point shown both while doing and once
+    done is one point of the tour)."""
+    if tour.pins:
+        return tour.pins
+    text = copy.STEP_COPY[tour.step]
+    return tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
+
+
+def pins_ready(tour: copy.PageTourCopy, facts: guide.GuideFacts) -> bool:
+    """At least half of the tour's points have the fact they point at (a point without a `needs`
+    always has it): the readiness of a first-visit tour (#784)."""
+    pins = tour_pin_copy(tour)
+    shown = sum(1 for p in pins if not p.needs or PIN_NEEDS[p.needs](facts))
+    return shown * 2 >= len(pins)
+
+
 def page_tour_card(
     page: str, starter: GuideStarter, url: str | None = None, *, first_visit: bool = False
 ) -> GuideCard | None:
@@ -722,12 +740,7 @@ def page_tour_card(
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
         return None
-    if tour.pins:
-        pins = tour.pins
-    else:
-        text = copy.STEP_COPY[tour.step]
-        # a point the step shows both while doing and once done is one point of the tour
-        pins = tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
+    pins = tour_pin_copy(tour)
     body = tour.body or _step_body(tour.step, starter)
     return GuideCard(
         "tour",

@@ -9,24 +9,55 @@ only those), each audited, in one transaction.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Collection
+from collections.abc import Callable, Collection, Mapping
+from types import MappingProxyType
 
+from budget_planner.domain.guide import GuideFacts
 from budget_planner.repositories import guide as guide_repo
 from budget_planner.repositories._shared import transaction as db_transaction
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 
+# The one fact a page needs before its tour has anything to point at (#784); a page without an
+# entry is always ready.
+_PAGE_FACT: Mapping[str, Callable[[GuideFacts], bool]] = MappingProxyType(
+    {
+        "/accounts": lambda f: f.accounts >= 1,
+        "/settings?tab=categories": lambda f: f.own_categories >= 1,
+        "/plan/rules": lambda f: f.active_recurring_income + f.recurring_expense_rules >= 1,
+        "/plan?tab=budget": lambda f: f.budget_this_period >= 1,
+        "/plan?tab=year": lambda f: f.budget_this_period >= 1,
+        "/ledger": lambda f: f.actual_entries >= 1,
+        "/plan?tab=analytics": lambda f: f.actual_entries >= 1,
+        "/ledger?view=upcoming": lambda f: f.planned_entries >= 1,
+        "/plan?tab=goals": lambda f: f.goals >= 1,
+        "/goals/{goal_id}": lambda f: f.goals >= 1,
+    }
+)
+
+
+def page_has_data(tour_id: str, facts: GuideFacts) -> bool:
+    """Whether the page's own data fact holds (an empty page has nothing to explain yet)."""
+    check = _PAGE_FACT.get(tour_id)
+    return check is None or check(facts)
+
 
 def open_on_first_visit(
-    conn: sqlite3.Connection, user_id: int, tour_id: str, *, blocked: bool
+    conn: sqlite3.Connection,
+    user_id: int,
+    tour_id: str,
+    *,
+    blocked: bool,
+    ready: Callable[[], bool],
 ) -> bool:
     """Whether `tour_id` opens by itself now; if so it is marked seen (one open per page).
 
     `blocked` is set while another surface owns the page: the welcome dialog is pending or a
-    guide step card is on it. A blocked page opens nothing and marks nothing.
+    guide step is on it. `ready` is asked last (it reads the facts): a page without the data its
+    points name opens nothing and stays unseen, so it opens on a later visit.
     """
     if blocked or not preferences_svc.get_tours_auto(conn, user_id):
         return False
-    if guide_svc.tour_seen(conn, user_id, tour_id):
+    if guide_svc.tour_seen(conn, user_id, tour_id) or not ready():
         return False
     guide_svc.mark_tour_seen(conn, user_id, tour_id)
     return True

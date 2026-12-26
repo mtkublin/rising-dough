@@ -47,6 +47,24 @@ def _tour_open(body: str) -> bool:
     return _html.exists(body, CARD) and "\u00b7 first visit" in _html.all_text(body, CARD)
 
 
+def _ready(db: sqlite3.Connection) -> None:
+    """Give user 1 the data the tours point at: an account and one saved budget."""
+    db.execute("INSERT INTO accounts(user_id, name, currency) VALUES (1, 'Main', 'PLN')")
+    category = db.execute(
+        "SELECT id FROM categories WHERE user_id = 1 AND direction = 'expense'"
+        " AND deleted_at IS NULL"
+        " AND is_system = 0 LIMIT 1"
+    ).fetchone()
+    if category is None:
+        db.execute("INSERT INTO categories(user_id, name, direction) VALUES (1, 'Food', 'expense')")
+        category = db.execute("SELECT id FROM categories WHERE name = 'Food'").fetchone()
+    db.execute(
+        "INSERT INTO budget_defaults(user_id, category_id, amount) VALUES (1, ?, 1000)",
+        (category[0],),
+    )
+    db.commit()
+
+
 def _second_user(db: sqlite3.Connection) -> None:
     db.execute(
         "INSERT INTO users (id, name, email, password_hash) VALUES (2, 'o', 'o@example.test', 'x')"
@@ -59,6 +77,7 @@ def _second_user(db: sqlite3.Connection) -> None:
 def test_the_first_visit_opens_the_tour_and_the_second_does_not(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     first = client.get("/accounts").text
     assert _tour_open(first)
     assert "tour · accounts · first visit" in _html.all_text(first, CARD)
@@ -73,16 +92,18 @@ def test_the_first_visit_opens_the_tour_and_the_second_does_not(
 def test_each_page_and_tab_has_its_own_first_visit(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     assert _tour_open(client.get("/plan?tab=year").text)
-    assert _tour_open(client.get("/plan?tab=analytics").text)
+    assert _tour_open(client.get("/settings?tab=fx").text)
     assert not _tour_open(client.get("/plan?tab=year").text)
-    assert _seen(db) == ["/plan?tab=year", "/plan?tab=analytics"]
+    assert _seen(db) == ["/plan?tab=year", "/settings?tab=fx"]
 
 
 @covers("GET /plan", "POST /guide/tours/auto")
 def test_the_switch_off_opens_nothing_and_marks_nothing(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     resp = client.post("/guide/tours/auto", data={"tours": "off"}, headers=HX)
     assert resp.status_code == 204
     assert not _tour_open(client.get("/plan?tab=year").text)
@@ -101,6 +122,7 @@ def test_the_switch_off_opens_nothing_and_marks_nothing(
 def test_the_card_link_turns_the_switch_off_and_closes_the_card(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     assert _tour_open(client.get("/accounts").text)
     resp = client.post("/guide/tours/off", headers=HX)
     assert resp.status_code == 200
@@ -113,6 +135,7 @@ def test_the_card_link_turns_the_switch_off_and_closes_the_card(
 def test_reset_deletes_only_the_callers_rows_audits_and_reopens(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     _second_user(db)
     client.get("/accounts")
     client.get("/plan?tab=year")
@@ -147,9 +170,26 @@ def test_a_pending_welcome_blocks_the_tour_until_it_is_answered(
 def test_a_running_guide_card_owns_its_page_and_marks_the_tour_seen(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _ready(db)
     guide_svc.start(db, 1, clock.utc_now(), scope=None, done_steps=("account",))
     body = client.get("/accounts").text
     assert _html.exists(body, CARD)
     assert not _tour_open(body)  # the step card, not a tour
     assert _seen(db) == ["/accounts"]  # the step shows the pins of the page's tour
     assert _audit(db, "create") == 1
+
+
+@covers("GET /accounts")
+def test_an_empty_page_opens_no_tour_until_it_has_data(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _second_user(db)  # a second user's seen `/accounts` row must not matter
+    assert not _tour_open(client.get("/accounts").text)
+    assert _seen(db) == []
+    assert _audit(db, "create") == 0
+    db.execute("INSERT INTO accounts(user_id, name, currency) VALUES (1, 'Main', 'PLN')")
+    db.commit()
+    assert _tour_open(client.get("/accounts").text)
+    assert _seen(db) == ["/accounts"]
+    assert _seen(db, 2) == ["/accounts"]
+    assert not _tour_open(client.get("/accounts").text)

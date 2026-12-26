@@ -6,6 +6,7 @@ switch off nothing opens on /plan; reset brings the tours back.
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,8 @@ def test_first_visit_opens_once_switch_off_and_reset(
     page: Page, live_server: tuple[str, Path], size: tuple[int, int]
 ) -> None:
     base_url, db_path = live_server
+    with sqlite3.connect(db_path) as seed:  # ready: an account, so the Accounts tour has data
+        seed.execute("INSERT INTO accounts(user_id, name, currency) VALUES (1, 'Main', 'PLN')")
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_contain_text("first visit")
@@ -40,7 +43,7 @@ def test_first_visit_opens_once_switch_off_and_reset(
     page.goto(f"{base_url}/settings?tab=prefs")
     to_playwright(page, SWITCH_OFF).check(force=True)
     wait_for_htmx(page)
-    page.goto(f"{base_url}/plan?tab=year")
+    page.goto(f"{base_url}/settings?tab=fx")
     expect(to_playwright(page, ASIDE)).to_have_count(0)
     assert db_probe.rows(db_path, SEEN) == [("/accounts",), ("/settings?tab=prefs",)]
     page.goto(f"{base_url}/settings?tab=prefs")
