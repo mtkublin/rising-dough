@@ -85,7 +85,7 @@ def test_first_reconciliation_toasts_once_with_a_drawer_link(
     expect(to_playwright(page, starter.drawer.inside(shell.modal_root))).to_have_count(1)
     expect(toasts).to_have_count(0)
     page.keyboard.press("Escape")
-    expect(to_playwright(page, starter.drawer.inside(shell.modal_root))).to_have_count(0)
+    expect(to_playwright(page, starter.drawer)).to_be_hidden()
 
     page.goto(f"{base_url}/accounts")
     wait_for_htmx(page)
