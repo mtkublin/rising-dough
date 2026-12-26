@@ -19,6 +19,7 @@ from budget_planner.domain.guide import GuideState, display_status, scope_steps
 from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
     accounts as accounts_svc,
+    auth as auth_svc,
     guide as guide_svc,
     guide_facts,
     preferences as preferences_svc,
@@ -206,6 +207,7 @@ def build_finish_card(request: Request, conn: sqlite3.Connection, user_id: int) 
         GuideStarter(shown, preferences_svc.get_starter_name(conn, user_id)),
         account=_created_first(accounts),
         currency=request.app.state.settings.base_currency,
+        has_passkey=bool(auth_svc.list_passkeys(conn, user_id)),
     )
 
 

@@ -9,7 +9,7 @@ from unittest.mock import patch
 from budget_planner.domain import guide as guide_domain
 from budget_planner.domain.goals import GoalKind, NewGoal
 from budget_planner.repositories import goals as goals_repo, guide as guide_repo
-from budget_planner.services import guide, guide_facts, preferences as preferences_svc
+from budget_planner.services import guide, guide_facts, guide_tasks, preferences as preferences_svc
 from tests.unit.services._isolation_registry import covers
 from tests.unit.services.conftest import OTHER_ID, OWNER_ID, WORLD_TODAY, World
 
@@ -374,3 +374,27 @@ def _case_start_changed(conn: sqlite3.Connection, world: World) -> None:
     assert (state.status, state.current_step, state.version) == ("in_progress", "goal", 2)
     other = guide.state_for(conn, OTHER_ID)
     assert (other.status, other.version) == ("finished", 1)
+
+
+@covers("guide_tasks.record_task")
+def _case_tasks_record_task(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide_tasks.record_task(conn, OWNER_ID, "planned", "promote")
+    mine = guide_repo.get_step(conn, OWNER_ID, "planned")
+    assert mine is not None and mine.tasks_json == '["promote"]'
+    other = guide_repo.get_step(conn, OTHER_ID, "planned")
+    assert other is None or other.tasks_json is None
+
+
+@covers("guide_tasks.record_task_if_active")
+def _case_tasks_record_task_if_active(conn: sqlite3.Connection, world: World) -> None:
+    del world
+    _setup(conn)
+    guide.pause(conn, OTHER_ID, _NOW)
+    guide_tasks.record_task_if_active(conn, OWNER_ID, "planned", "promote")
+    guide_tasks.record_task_if_active(conn, OTHER_ID, "planned", "promote")
+    mine = guide_repo.get_step(conn, OWNER_ID, "planned")
+    assert mine is not None and mine.tasks_json == '["promote"]'
+    other = guide_repo.get_step(conn, OTHER_ID, "planned")
+    assert other is None or other.tasks_json is None

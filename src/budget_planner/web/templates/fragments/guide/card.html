@@ -54,6 +54,9 @@
         </ul>
       {% endif %}
       {% if card.body %}<p {% if card.variant in ("do", "resumed") and card.dialog_line %} data-guide-idle{% endif %}>{{ card.body }}</p>{% endif %}
+      {% if card.phone_line %}<p class="u-hide-from-md"
+   data-guide-phone-line
+   data-testid="guide-phone-line">{{ card.phone_line }}</p>{% endif %}
       {% include "fragments/guide/disclosure.html" %}
       {% if card.variant in ("do", "resumed") and card.dialog_line %}<p data-guide-dialog-line>{{ card.dialog_line }}</p>{% endif %}
       {% if card.tasks %}
@@ -78,7 +81,7 @@
           {% endfor %}
         </ol>
       {% endif %}
-      {% if card.hint %}<p class="rd-guide-card__step">{{ card.hint }}</p>{% endif %}
+      {% if card.hint %}<p class="rd-muted" data-testid="guide-hint">{{ card.hint }}</p>{% endif %}
       {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
       {% if card.offer %}
         <div class="rd-guide-card__offer">

@@ -169,7 +169,7 @@ def test_step_one_tasks_with_starter_use_its_name() -> None:
         ("entry", "/ledger"),
         ("planned", "/ledger?view=upcoming"),
         ("bill", "/ledger?view=upcoming"),
-        ("ripple", "/plan?tab=budget"),
+        ("ripple", "/plan?tab=forecast"),
         ("goal", "/plan?tab=goals"),
     ],
 )
@@ -200,7 +200,7 @@ def test_tour_steps_have_a_primary_action() -> None:
     rules = _card("rules", "/plan/rules", facts=guide.GuideFacts(active_recurring_income=1))
     assert [a.label for a in rules.actions if a.primary] == ["next: Budget"]
     assert [a.label for a in _card("one_month", "/plan?tab=budget").actions if a.primary] == [
-        "next"
+        "next: Forecast"  # the ripple moved to the forecast tab (#805)
     ]
     assert [a.label for a in _card("today", "/today").actions if a.primary] == ["finish"]
 
@@ -234,10 +234,15 @@ def test_finish_card_ticks_from_the_facts_and_names_no_starter_when_hidden() -> 
     # v2 has no theme row: the theme and Levi's name are set in the welcome (#775)
     assert [(r.done, r.text, r.url) for r in card.summary] == [
         (True, "mBank Checking", "/accounts"),
-        (False, "categories, a budget", "/plan?tab=budget"),
-        (False, "an entry, a planned item, a repeating entry", "/ledger"),
+        (False, "categories", "/settings?tab=categories"),
+        (False, "an entry, a transfer, your pay, a bill", "/ledger"),
+        (False, "a planned item", "/ledger?view=upcoming"),
+        (False, "a budget", "/plan?tab=budget"),
         (True, "Emergency fund", "/plan?tab=goals"),
     ]
+    assert card.hint == ""  # a passkey exists by default: no hint
+    bare = finish_card(done, facts, LEVI, account="x", currency="PLN", has_passkey=False)
+    assert bare.hint == guide_copy.STEP1_PASSKEY_HINT
     plain = finish_card(done, facts, HIDDEN, account="", currency="PLN")
     assert plain.summary[0].text == "your first account"
     assert all("Levi" not in r.text for r in plain.summary)
@@ -613,7 +618,9 @@ def test_one_month_done_with_and_without_an_override() -> None:
         "Your change is in. Plan \u203a Year marks this month only with \u2022 and every month "
         "of that name with \u21bb."
     )
-    assert [a.label for a in card.actions if a.primary] == ["next"]  # the ripple is on Budget
+    assert [a.label for a in card.actions if a.primary] == [
+        "next: Forecast"
+    ]  # ripple: Forecast tab
 
 
 def test_ripple_copy_pins_and_forward_to_goals() -> None:

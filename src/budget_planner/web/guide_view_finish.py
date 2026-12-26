@@ -7,40 +7,48 @@ from budget_planner.web import guide_copy as copy, guide_copy_steps as steps_cop
 from budget_planner.web.guide_card import CardAction, GuideCard, GuideStarter, SummaryRow, find_step
 
 
-def _plan_line(facts: guide.GuideFacts, currency: str) -> SummaryRow:
-    parts = [
-        steps_copy.FINISH_PLAN_CATEGORIES.format(count=facts.own_categories)
-        if facts.own_categories
-        else "",
-        steps_copy.FINISH_PLAN_SALARY if facts.active_recurring_income else "",
-        steps_copy.FINISH_PLAN_BUDGET.format(
-            amount=money.format_figure(facts.budget_total_minor, currency)
-        )
-        if facts.budget_this_period
-        else "",
-    ]
-    shown = [p for p in parts if p]
-    return SummaryRow(
-        len(shown) == len(parts),
-        ", ".join(shown) or steps_copy.FINISH_PLAN,
-        "plan",
-        find_step("budget").route,
+def _account_row(facts: guide.GuideFacts, account: str) -> SummaryRow:
+    text = account or steps_copy.FINISH_ACCOUNT
+    if account and facts.accounts > 1:
+        text = steps_copy.FINISH_ACCOUNT_MORE.format(account=account, count=facts.accounts - 1)
+    return SummaryRow(facts.accounts >= 1, text, "accounts", find_step("account").route)
+
+
+def _categories_row(facts: guide.GuideFacts) -> SummaryRow:
+    text = steps_copy.FINISH_CATEGORIES
+    if facts.own_categories == 1:
+        text = steps_copy.FINISH_CATEGORIES_ONE
+    elif facts.own_categories > 1:
+        text = steps_copy.FINISH_CATEGORIES_COUNT.format(count=facts.own_categories)
+    return SummaryRow(facts.own_categories >= 1, text, "settings", find_step("categories").route)
+
+
+def _ledger_row(facts: guide.GuideFacts) -> SummaryRow:
+    """The parts of the ledger chapters you did, one row; the planned item has its own."""
+    parts = (
+        (facts.actual_entries, steps_copy.FINISH_LEDGER_ENTRY),
+        (facts.transit_entries, steps_copy.FINISH_LEDGER_TRANSFER),
+        (facts.active_recurring_income, steps_copy.FINISH_LEDGER_PAY),
+        (facts.recurring_expense_rules, steps_copy.FINISH_LEDGER_BILL),
     )
-
-
-def _ledger_line(facts: guide.GuideFacts) -> SummaryRow:
-    parts = [
-        steps_copy.FINISH_LEDGER_ENTRY if facts.actual_entries else "",
-        steps_copy.FINISH_LEDGER_PLANNED if facts.planned_entries else "",
-        steps_copy.FINISH_LEDGER_RULE if facts.recurring_expenses else "",
-    ]
-    shown = [p for p in parts if p]
+    shown = [text for count, text in parts if count > 0]
     return SummaryRow(
-        len(shown) == len(parts),
+        bool(shown),
         ", ".join(shown) or steps_copy.FINISH_LEDGER,
         "ledger",
         find_step("entry").route,
     )
+
+
+def _budget_row(facts: guide.GuideFacts, currency: str) -> SummaryRow:
+    text = (
+        steps_copy.FINISH_BUDGET_AMOUNT.format(
+            amount=money.format_figure(facts.budget_total_minor, currency)
+        )
+        if facts.budget_this_period
+        else steps_copy.FINISH_BUDGET
+    )
+    return SummaryRow(facts.budget_this_period >= 1, text, "plan", find_step("budget").route)
 
 
 def finish_card(
@@ -50,21 +58,26 @@ def finish_card(
     *,
     account: str,
     currency: str,
+    has_passkey: bool = True,
 ) -> GuideCard:
     """The summary after `finish` (UG1): what the run set up, ticked from the user's data.
 
+    Rows split by part (wording v5): the account, the categories, the ledger parts you did, the
+    planned item, the budget and the goal. Without a passkey, the hint sits under the rows.
     Version 2 has no theme row: the theme and the starter's name moved into the welcome (#775).
     """
     del state, starter  # kept for the callers; the rows read the user's data only
     rows = (
+        _account_row(facts, account),
+        _categories_row(facts),
+        _ledger_row(facts),
         SummaryRow(
-            facts.accounts >= 1,
-            account or steps_copy.FINISH_ACCOUNT,
-            "accounts",
-            find_step("account").route,
+            facts.planned_entries >= 1,
+            steps_copy.FINISH_PLANNED,
+            "ledger",
+            find_step("planned").route,
         ),
-        _plan_line(facts, currency),
-        _ledger_line(facts),
+        _budget_row(facts, currency),
         SummaryRow(
             facts.goals >= 1,
             facts.goal_name or steps_copy.FINISH_GOAL,
@@ -83,6 +96,7 @@ def finish_card(
         (CardAction(copy.LABEL_DONE, "link", find_step("today").route, True),),
         None,
         None,
+        hint="" if has_passkey else copy.STEP1_PASSKEY_HINT,
         pausable=False,
         summary=rows,
     )

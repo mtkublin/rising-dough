@@ -31,6 +31,7 @@ from budget_planner.repositories import (
     transactions as transactions_repo,
 )
 from budget_planner.repositories._shared import transaction as db_transaction
+from budget_planner.services import guide_tasks
 from budget_planner.services._promotion import (
     UnsupportedDirectionError,
     ValidationError,
@@ -206,6 +207,7 @@ def promote_to_actual(
 
         txn = create_promoted_transaction(conn, user_id, new_txn)
         planned_repo.stamp_promotion(conn, user_id, planned_id, txn.id)
+        guide_tasks.record_task_if_active(conn, user_id, "planned", "promote")  # guide step 9
     return txn
 
 

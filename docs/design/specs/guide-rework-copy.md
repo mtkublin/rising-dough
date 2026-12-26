@@ -252,15 +252,19 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 | `guide_copy_steps.FINISH_TITLE` | You're set up. |
 | `guide_copy_steps.FINISH_BODY` | From here on, log what you spend and check Today before you buy. |
 | `guide_copy_steps.FINISH_ACCOUNT` | your first account |
-| `guide_copy_steps.FINISH_PLAN` | categories, a budget |
-| `guide_copy_steps.FINISH_LEDGER` | an entry, a planned item, a repeating entry |
+| `guide_copy_steps.FINISH_ACCOUNT_MORE` | {account} and {count} more |
+| `guide_copy_steps.FINISH_CATEGORIES` | categories |
+| `guide_copy_steps.FINISH_CATEGORIES_ONE` | 1 category |
+| `guide_copy_steps.FINISH_CATEGORIES_COUNT` | {count} categories (2 or more) |
+| `guide_copy_steps.FINISH_BUDGET` | a budget |
+| `guide_copy_steps.FINISH_BUDGET_AMOUNT` | a {amount} budget |
+| `guide_copy_steps.FINISH_LEDGER` | an entry, a transfer, your pay, a bill |
+| `guide_copy_steps.FINISH_LEDGER_TRANSFER` | a transfer |
+| `guide_copy_steps.FINISH_LEDGER_BILL` | a bill |
+| `guide_copy_steps.FINISH_PLANNED` | a planned item |
 | `guide_copy_steps.FINISH_GOAL` | a goal |
-| `guide_copy_steps.FINISH_PLAN_CATEGORIES` | {count} categories |
-| `guide_copy_steps.FINISH_PLAN_SALARY` | your pay |
-| `guide_copy_steps.FINISH_PLAN_BUDGET` | a {amount} budget |
 | `guide_copy_steps.FINISH_LEDGER_ENTRY` | an entry |
-| `guide_copy_steps.FINISH_LEDGER_PLANNED` | a planned item |
-| `guide_copy_steps.FINISH_LEDGER_RULE` | a repeating entry |
+| `guide_copy_steps.FINISH_LEDGER_PAY` | your pay |
 | `guide_copy_steps.RESUMED_NOTE` | Picked up where you left off. |
 | `guide_copy_steps.UNAVAILABLE_BODY` | This step can't be done here. Skip it and go on. |
 | `guide_copy_steps.ALREADY_DONE_ONE` | You already have {existing}. Add another, or go on. |
@@ -293,14 +297,26 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 | Step 12 body, scope list, done | Open {expense_category}'s ⋮ menu ...; every {month} covers {month} each year. / {expense_category} has {amount} for {month} only. Plan › Year marks it •. | In a line's ⋮ menu, pick edit budget, then a scope: every month (default), every month of that name, or this month only. The narrower one wins. / Your change is in. Plan › Year marks this month only with • and every month of that name with ↻. |
 | Step 15 points | Per day: ... {days_left_text}. Period bar: ... from {period_start} to {period_end}. Calendar-months and nothing-set-aside variants. | Per day: What's left in your budget, split over the days until payday. Period bar: Where you are in this period. |
 | Welcome | Title "Hi, I'm {starter_name}." with the starter; guide line, chapter list, promise line, theme and name controls, hide link. | Title "Welcome." plus the intro and the starter line; the merged dialog is built by the design items. |
-| Chrome | continue: {page_short}, resume: {page_short}, "You're on {page}. This step is on {step_page}.", "You skipped this step. Do it now, or go on.", Next: {next_chapter}, on {page}. | take me back, resume, keep going, Next: {next_chapter}. |
+| Chrome | continue: {page_short}, resume: {page_short}, "You're on {page}. This step is on {step_page}.", Next: {next_chapter}, on {page}. | take me back, resume, keep going, Next: {next_chapter}. |
 | Settings › Preferences › Guide | page tours on first visit, its hint, reset tours, tours seen, the reset notice; where-lines with chapter numbers. | Where-lines without the numbers; the new controls are not built. |
 | Income anchor point (Categories tour) | The "set" and "not set" variants with {income_category}. | One line that reads with both choices. |
-| Finish card | Rows split by part (an entry, a transfer, your pay, a bill, a planned item), the plan row with {amount} and {expense_category}, the passkey hint under the rows. | Rows by the counts the view has: your pay, an entry, a planned item, a repeating entry. |
+| Finish card | The plan row with {expense_category}. | Shipped rows are by the counts the view has (see Card states as shipped). |
 | Placeholder-only differences | Budget tour body {period_month}; goal detail body "{goal}: how far, where, and how fast."; Year point 3 "↻ is every {month}"; FX and Preferences points {base_currency}; unavailable "This step can't be done here: {reason}."; step 4 point "{entry}, in Actual" | Budget tour body "Your budget for this period."; goal detail body "How far, where, and how fast."; "↻ is every month of that name"; "your base currency"; "This step can't be done here."; "Your entry. It's in Actual." |
 | Facts and structure, owner #799 | "✓ Promoted." (planned point once promoted); "Your pay's next date." as the rule's own next-date point; Step 2 "Set aside · free" and "Over" shown only with money set aside or over (a fact the tour does not read); "Credit limit." (a liability with a limit); step 11 "{n} categories without a budget"; step 13 "Committed" none-variant | Set aside · free and Over show whenever the tour shows; Credit limit and the variants are not built. |
 | Owner #805 (card states and templates) | "You skipped this step. Do it now, or go on."; "This step needs {missing}" cards for steps 6, 8 and 11 (add category / add your pay); the passkey hint on the finish card; phone-only lines (Reconcile, ⋮ menu, Promote) and step 4's "On a phone, new entry is the + at the bottom." (below 48rem only); step 9 promote task and the chapter 4 end line; the short-period date variant (period ends within 2 days); step 11 and 13 variants; tour lines "{n} things to know here.", "Nothing to show here yet. Come back after you {readiness_action}." and the Recently deleted empty state "Nothing deleted in the last 90 days." | Not drawn. |
 | Owner #777 (step 7) | "Which income is your pay?" select, shown with 2+ income candidates | Not drawn. |
+
+## Card states as shipped (#805)
+
+| Where | Text as shipped | Code |
+| --- | --- | --- |
+| Skipped step, back on it | Title "You skipped this step." Body "Do it now, or go on." Buttons: do it now (primary), back, skip. `do it now` records the `redo` task for the step and shows the step's own card. | `guide_copy_steps.SKIPPED_TITLE`, `SKIPPED_BODY`, `LABEL_DO_NOW`, `TASK_KEY_REDO` |
+| Finish rows | account ("{account} and {count} more" from 2 accounts), "{count} categories", the ledger parts done (an entry, a transfer, your pay, a bill), "a planned item", "a {amount} budget", the goal's name. A row is ticked once its part exists. | `FINISH_*` |
+| Finish passkey hint | Under the rows, only without a passkey: "Signing in on your phone too? Add a passkey in Settings › Security and skip the password." | `guide_copy.STEP1_PASSKEY_HINT` |
+| Step 4 phone line | "On a phone, new entry is the + at the bottom." On its own line under the body, below 48rem only. | `ENTRY_PHONE_LINE` |
+| Step 6 without an income category | Body "Your pay needs an income category. Add one first." Button "add a category", which opens Settings › Categories. | `PAY_MISSING`, `LABEL_ADD_INCOME_CATEGORY` |
+| Step 9 optional task | "promote it", aside "optional"; ticked once `promote` is recorded by `services/planned.py` `promote_to_actual` (a real promote, while the guide runs). | `TASK_PROMOTE`, `TASK_KEY_PROMOTE` |
+| Step 13 route | The ripple is on the forecast tab (`/plan?tab=forecast`); the budget tab stays on path. Forward button from step 12: "next: Forecast". | `domain.guide.STEPS`, `PAGE_SHORT` |
 
 ## Differences from v5 and why
 

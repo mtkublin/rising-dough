@@ -28,7 +28,7 @@ from budget_planner.domain import periods
 GUIDE_VERSION: Final = 2
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "6fc5789f7030fb58"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "cd2192b51c6cb1c0"  # pragma: allowlist secret
 # (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
 # changed here. The re-offer (UG7) runs only the steps changed after the user's version.
 # Version 2: the new steps (transfer, anchor, rules, one_month) and the steps whose rule, page
@@ -96,7 +96,7 @@ STEPS: Final[tuple[Step, ...]] = (
     Step("rules", 5, "/plan/rules", "tour"),
     Step("budget", 5, _BUDGET, "do_tour", ring="budget"),
     Step("one_month", 5, _BUDGET, "tour"),
-    Step("ripple", 5, _BUDGET, "tour", ring="tab:forecast"),
+    Step("ripple", 5, "/plan?tab=forecast", "tour", ring="tab:forecast"),
     Step("goal", 6, "/plan?tab=goals", "do", ring="new-goal"),
     Step("today", 6, "/today", "tour"),
 )

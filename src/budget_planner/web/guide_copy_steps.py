@@ -21,6 +21,7 @@ PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
         "/plan/rules": "Rules",
         "/plan?tab=budget": "Budget",
         "/plan?tab=goals": "Goals",
+        "/plan?tab=forecast": "Forecast",
         "/today": "Today",
     }
 )
@@ -32,6 +33,7 @@ PAGE_LONG: Final[Mapping[str, str]] = MappingProxyType(
         "/plan/rules": "Plan \u203a rules",
         "/plan?tab=budget": "Plan \u203a budget",
         "/plan?tab=goals": "Plan \u203a goals",
+        "/plan?tab=forecast": "Plan \u203a forecast",
     }
 )
 
@@ -113,6 +115,8 @@ GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once 
 TASK_GOAL_CREATE: Final = "create a goal"
 TASK_GOAL_ALLOCATE: Final = "set money aside"
 TASK_OPTIONAL: Final = "optional"
+TASK_PROMOTE: Final = "promote it"  # step 9's one optional task
+TASK_KEY_PROMOTE: Final = "promote"  # recorded through `POST /guide/task`
 GOAL_DONE_ALLOCATED: Final = (
     "{amount} in {account} is set aside for {goal}. Accounts shows it as set aside; the rest "
     "is free."
@@ -122,15 +126,29 @@ FINISH_LINE: Final = "guide \u00b7 done"
 FINISH_TITLE: Final = "You're set up."
 FINISH_BODY: Final = "From here on, log what you spend and check Today before you buy."
 FINISH_ACCOUNT: Final = "your first account"
-FINISH_PLAN: Final = "categories, a budget"
-FINISH_LEDGER: Final = "an entry, a planned item, a repeating entry"
+FINISH_ACCOUNT_MORE: Final = "{account} and {count} more"
+FINISH_CATEGORIES: Final = "categories"
+FINISH_CATEGORIES_ONE: Final = "1 category"
+FINISH_CATEGORIES_COUNT: Final = "{count} categories"  # 2 or more
+FINISH_BUDGET: Final = "a budget"
+FINISH_BUDGET_AMOUNT: Final = "a {amount} budget"
 FINISH_GOAL: Final = "a goal"
-FINISH_PLAN_CATEGORIES: Final = "{count} categories"
-FINISH_PLAN_SALARY: Final = "your pay"
-FINISH_PLAN_BUDGET: Final = "a {amount} budget"
+# the ledger row names the parts you did, in this order (wording v5)
 FINISH_LEDGER_ENTRY: Final = "an entry"
-FINISH_LEDGER_PLANNED: Final = "a planned item"
-FINISH_LEDGER_RULE: Final = "a repeating entry"
+FINISH_LEDGER_TRANSFER: Final = "a transfer"
+FINISH_LEDGER_PAY: Final = "your pay"
+FINISH_LEDGER_BILL: Final = "a bill"
+FINISH_LEDGER: Final = "an entry, a transfer, your pay, a bill"  # none done yet
+FINISH_PLANNED: Final = "a planned item"
+
+# A skipped step shown again (wording v5): `do it now` posts TASK_KEY_REDO for the step
+SKIPPED_TITLE: Final = "You skipped this step."
+SKIPPED_BODY: Final = "Do it now, or go on."
+LABEL_DO_NOW: Final = "do it now"
+TASK_KEY_REDO: Final = "redo"
+
+# Step 4 on a phone (below 48rem only, its own line under the body)
+ENTRY_PHONE_LINE: Final = "On a phone, new entry is the + at the bottom."
 
 # Shared card states and the help menu rows (#342)
 RESUMED_NOTE: Final = "Picked up where you left off."
@@ -147,7 +165,7 @@ MENU_TAKE_AGAIN: Final = "take the guide again"
 
 # Pages other than the step's route where the step's card is on path.
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
-    {"ripple": ("/plan?tab=forecast",)}
+    {"ripple": ("/plan?tab=budget",)}
 )
 
 

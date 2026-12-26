@@ -263,8 +263,10 @@ def test_finish_shows_the_summary_and_closes_the_run(
     # v2: no theme row, the theme and Levi's name are set in the welcome (#775)
     assert _lines(resp.text) == [
         "✓ mBank Checking accounts",
-        "○ categories, a budget plan",
-        "○ an entry, a planned item, a repeating entry ledger",
+        "○ categories settings",
+        "○ an entry, a transfer, your pay, a bill ledger",
+        "○ a planned item ledger",
+        "○ a budget plan",
         "✓ Emergency fund goals",
     ]
     assert _text(resp.text, ".rd-guide-card__title") == "You're set up."
@@ -304,7 +306,8 @@ def test_finish_names_the_account_created_first_not_the_alphabetical_one(
     db.commit()
     _guide_on(db, "today")
     resp = client.post("/guide/finish", headers=HX_TODAY)
-    assert "✓ mBank Checking accounts" in _lines(resp.text)
+    # Cash is the second account, counted in "and 1 more"; the other user's account is not
+    assert "✓ mBank Checking and 1 more accounts" in _lines(resp.text)
     assert "Cash" not in resp.text
     assert "Aaa theirs" not in resp.text
 
