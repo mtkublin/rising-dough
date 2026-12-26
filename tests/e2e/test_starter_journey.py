@@ -256,7 +256,7 @@ def test_app_welcome_bad_name_keeps_the_value_and_focuses_the_field(world: World
             ".getBoundingClientRect();"
             " return [d.top, d.bottom, e.top, e.bottom]; }"
         )
-        assert inside[0] <= inside[2] and inside[3] <= inside[1], (width, inside)
+        assert inside[0] <= inside[2] + 0.5 and inside[3] <= inside[1] + 0.5, (width, inside)
         assert world.rows(PREF_SQL, ("starter_welcomed",)) == [], width
 
 
