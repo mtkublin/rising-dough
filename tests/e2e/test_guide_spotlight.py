@@ -652,3 +652,92 @@ def test_a_dropped_point_still_lights_its_own_slot_on_the_rules_page(
     )
     assert set(lit_slots) >= {"4"}, lit_slots
     assert not set(lit_slots) & {"2"}, lit_slots
+
+
+def _reach_step(base_url: str, page: Page, step: str, path: str) -> None:
+    """Start the guide and skip until `step` is the card's step on `path`."""
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(14):
+        page.goto(f"{base_url}{path}")
+        if to_playwright(page, ASIDE).get_attribute("data-guide-step") == step:
+            return
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    raise AssertionError(f"never reached step {step}")
+
+
+_LIT_HOLES = (
+    "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+    ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns)"
+)
+
+
+def _line_slot(page: Page, text: str) -> str | None:
+    expect(to_playwright(page, LINES).filter(has_text=text)).to_have_count(1)  # the done card
+    slot: str | None = (
+        to_playwright(page, LINES).filter(has_text=text).get_attribute("data-guide-slot")
+    )
+    return slot
+
+
+def _lit_slots_after(page: Page, how: str, text: str, expect_slot: str) -> list[str]:
+    line = to_playwright(page, LINES).filter(has_text=text)
+    if how == "focus":
+        line.focus()
+    else:
+        line.hover()
+    page.wait_for_function(
+        "(s) => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".some((h) => h.dataset.ring === 'on' && h.dataset.ns.split(' ').includes(s))",
+        arg=expect_slot,
+    )
+    return sorted(n for ns in page.evaluate(_LIT_HOLES) for n in ns.split())
+
+
+@pytest.mark.parametrize("how", ["focus", "hover"])
+def test_the_transfer_line_lights_the_transfer_row_amount_on_the_ledger(
+    page: Page, live_server: tuple[str, Path], how: str
+) -> None:
+    """#804: ledger step 5 done, the transfer line (slot 4) lights that amount and no other slot."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "transfer", "/ledger")
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(
+                db_probe.scalar(
+                    db_path,
+                    "SELECT MIN(id) FROM categories"
+                    " WHERE direction = 'transit' AND deleted_at IS NULL",
+                )
+            ),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "dest_account_id": str(db_probe.account_id(db_path, "Savings")),
+            "amount": "250.00",
+            "description": "Move to savings",
+        },
+    ).ok
+    page.goto(f"{base_url}/ledger")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    assert _line_slot(page, "Your transfer.") == "4"
+    assert _lit_slots_after(page, how, "Your transfer.", "4") == ["4"]
+
+
+@pytest.mark.parametrize("how", ["focus", "hover"])
+def test_set_aside_lights_the_goal_amount_on_the_goals_tab(
+    page: Page, live_server: tuple[str, Path], how: str
+) -> None:
+    """#804: goals step 14 done, "Set aside" (slot 6) lights the goal amount, not the goal name."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "goal", "/plan?tab=goals")
+    _set_aside(base_url, db_path, page)
+    page.goto(f"{base_url}/plan?tab=goals")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    assert [_line_slot(page, "Emergency fund."), _line_slot(page, "Set aside.")] == ["2", "6"]
+    assert _lit_slots_after(page, how, "Set aside.", "6") == ["6"]
