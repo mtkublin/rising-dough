@@ -310,6 +310,26 @@ def _focus_entry_id(conn: sqlite3.Connection, user_id: int, settings: Settings) 
     return facts.focus_entry_id if facts else 0
 
 
+def _upcoming_groups(
+    conn: sqlite3.Connection,
+    user_id: int,
+    view: upcoming_ledger.UpcomingView,
+    look: upcoming_view.Lookups,
+    *,
+    base_currency: str,
+    today: date,
+) -> tuple[upcoming_view.UpcomingDayView, ...]:
+    """The Upcoming day groups; the guide's bill row (step 8) carries its slot during a run."""
+    facts = guide_service.focus_facts(conn, user_id, today, ("bill",))
+    return upcoming_view.day_views(
+        view,
+        today=today,
+        base_currency=base_currency,
+        look=look,
+        bill_rule_id=facts.focus_bill_rule_id if facts else 0,
+    )
+
+
 def _actual_keys(
     conn: sqlite3.Connection,
     user_id: int,
@@ -432,7 +452,9 @@ def upcoming_context(
             "upcoming", _tab_counts(conn, user_id, settings, today, upcoming=count)
         ),
         "range_bar": bar,
-        "day_groups": upcoming_view.day_views(view, today=today, base_currency=base_ccy, look=look),
+        "day_groups": _upcoming_groups(
+            conn, user_id, view, look, base_currency=base_ccy, today=today
+        ),
         "footer": upcoming_view.footer(view, bar, following, filters.type),
         **_upcoming_filter_keys(conn, user_id, params=params, view=view, bar=bar, filters=filters),
         "color_rules": upcoming_view.color_rules_of(view, cats),

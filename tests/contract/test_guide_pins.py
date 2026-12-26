@@ -425,3 +425,17 @@ def test_fresh_user_step_pins_render_on_the_steps_page(
         found |= _slots(resp.text)
     missing = [f"step {key!r} pin {s}" for s in sorted(on_card) if s not in found]
     assert missing == []
+
+
+def test_the_row_menu_lines_carry_the_phone_wording() -> None:
+    """#812, D12: Reconcile and Promote are in the row menu below 48rem; the line says so."""
+    accounts = {p.target: p for p in copy.STEP_COPY["accounts_tour"].pins}["reconcile"]
+    upcoming = {p.target: p for p in copy.PAGE_TOURS["/ledger?view=upcoming"].pins}["promote"]
+    assert (accounts.phone_lead, accounts.phone_text) == (
+        "Reconcile",
+        "is in the account\u2019s \u22ee menu.",
+    )
+    assert (upcoming.phone_lead, upcoming.phone_text) == (
+        "Promote",
+        "is in the row\u2019s \u22ee menu.",
+    )

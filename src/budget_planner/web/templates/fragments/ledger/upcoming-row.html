@@ -6,6 +6,7 @@
 <tr class="{{ row.css_class }}"
     id="{{ row.dom_id }}"
     data-state="{{ row.state }}"
+    {% if row.tour_bill %}data-guide-pin="7"{% endif %}
     {% if row.focus_id %}data-focus-id="{{ row.focus_id }}"{% endif %}>
   <td class="rd-row__desc">
     <span class="rd-row__title">{{ row.title }}
@@ -54,7 +55,8 @@
          hx-swap="innerHTML">promote</a>
     {% endif %}
     {#- phone: promote is in this menu, so slot 3 lights the ⋮ (D12) -#}
-    <span class="rd-guide-menu-slot"{% if row.tour_first %} data-guide-pin="3"{% endif %}>
+    <span class="rd-guide-menu-slot"
+          {% if row.tour_first %} data-guide-pin="3"{% endif %}>
       {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if row.tour_first else none) %}
         {% include "fragments/menus/row-menu.html" %}
       {% endwith %}

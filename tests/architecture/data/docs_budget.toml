@@ -52,3 +52,4 @@ searchable_docs_baseline = 60001
 "#784" = { words = 1550, reason = "first-visit tours visual audit + UI review record (G31, deleted at release)" }
 "#810" = { words = 210, reason = "guide welcome title and old starter welcome removal visual audit record (G31, deleted at release)" }
 "#812" = { words = 834, reason = "guide accounts tour reconcile line at 375 visual audit record (G31, deleted at release)" }
+"#813" = { words = 1478, reason = "guide v5 deferred rows visual audit record + spec note (G31, deleted at release)" }

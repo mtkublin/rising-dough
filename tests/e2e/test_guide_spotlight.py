@@ -778,11 +778,11 @@ def test_accounts_badges_without_a_goal_number_like_the_card_lines(
     assert sorted(texts) == ["1", "2", "3", "4"], texts
 
 
-def test_accounts_tour_at_375_drops_the_hidden_reconcile_line_and_renumbers(
+def test_accounts_tour_at_375_keeps_the_reconcile_line_pinned_to_the_row_menu(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
-    """#812: the reconcile control is not on a phone row, so its line drops (D12): every visible
-    line lights exactly one hole, the labels run 1..3 and the stepper counts the visible lines."""
+    """#812, D12: the reconcile control is in the row menu on a phone, so its line stays, says
+    so and lights the row \u22ee; every visible line lights a hole and the stepper counts them."""
     base_url, db_path = live_server
     page.set_viewport_size({"width": 375, "height": 800})
     _seed_tours(base_url, db_path, page)
@@ -794,15 +794,15 @@ def test_accounts_tour_at_375_drops_the_hidden_reconcile_line_and_renumbers(
     lines = page.evaluate(
         "() => [...document.querySelectorAll("
         "'[data-guide-card] .rd-guide-pins li[data-guide-slot]')]"
-        ".filter((li) => !li.hidden).map((li) => ({"
-        " label: li.firstElementChild.textContent, slot: li.dataset.guideSlot }))"
+        ".filter((li) => li.getClientRects().length > 0).map((li) => ({"
+        " slot: li.dataset.guideSlot, text: li.innerText }))"
     )
-    assert [line["label"] for line in lines] == ["1", "2", "3"], lines
-    assert [line["slot"] for line in lines] == ["1", "5", "6"], lines
+    assert [line["slot"] for line in lines] == ["1", "4", "5", "6"], lines
+    assert "Reconcile is in the account\u2019s \u22ee menu." in lines[1]["text"], lines
     holes = page.evaluate(
         "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
         ".map((h) => h.dataset.ns)"
     )
-    assert sorted(" ".join(holes).split()) == ["1", "5", "6"], holes  # a merged hole lists both
+    assert sorted(" ".join(holes).split()) == ["1", "4", "5", "6"], holes  # 4 and 5 share a hole
     count = page.evaluate("() => document.querySelector('[data-guide-point-count]').textContent")
-    assert count.endswith("of 3"), count
+    assert count.endswith("of 4"), count

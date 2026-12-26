@@ -142,6 +142,14 @@ ACCOUNTS_BALANCE_POINT: Final = (
     "What {account} holds now: the amount you typed, changed by every entry since."
 )
 ACCOUNTS_NET_WORTH_POINT: Final = "Everything you own minus what you owe, in {currency}."
+ACCOUNTS_NET_WORTH_FIGURE: Final = (
+    "Everything you own minus what you owe. Your net worth is {net_worth}."
+)
+ACCOUNTS_NET_WORTH_CONVERTED: Final = (
+    "Everything you own minus what you owe. Your net worth is {net_worth}, with other "
+    "currencies converted to {base_currency}."
+)
+BILL_POINT: Final = "Due {next_date}. Once its category has a budget, it counts as committed."
 CATEGORIES_DONE: Final = "You have {income} and {expense}. The page has three groups:"
 INCOME_COUNT_ONE: Final = "1 income category"
 INCOME_COUNT: Final = "{n} income categories"

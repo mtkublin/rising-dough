@@ -28,7 +28,7 @@ from budget_planner.domain import periods
 GUIDE_VERSION: Final = 2
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "cd2192b51c6cb1c0"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "779d6a20fd77ff37"  # pragma: allowlist secret
 # (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
 # changed here. The re-offer (UG7) runs only the steps changed after the user's version.
 # Version 2: the new steps (transfer, anchor, rules, one_month) and the steps whose rule, page
@@ -204,6 +204,16 @@ class AccountFact:
 
 
 @dataclass(frozen=True)
+class NetWorthFact:
+    """The net worth the Accounts hero prints (#813): in the base currency, from the cached rates;
+    `foreign` when an account is in another currency, so the figure was converted."""
+
+    amount_minor: int
+    currency: str
+    foreign: bool = False
+
+
+@dataclass(frozen=True)
 class EntryFact:
     """The newest plain entry as step 4 names it (#811): its note (else category name), whether
     its category is an expense and whether that category has a budget."""
@@ -288,6 +298,7 @@ class GuideFacts:
     period: PeriodFact | None = None  # the current period
     income_category: str = ""  # the income anchor's category, else the pay rule's; empty without
     unbudgeted_categories: int = 0  # own expense categories without a default budget
+    net_worth: NetWorthFact | None = None  # only when `build` got a base currency (#813)
 
 
 @dataclass(frozen=True)
