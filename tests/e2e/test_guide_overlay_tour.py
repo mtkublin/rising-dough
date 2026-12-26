@@ -202,7 +202,9 @@ def test_a_failed_got_it_leaves_the_card_open(page: Page, live_server: tuple[str
     page.keyboard.press("f")
     to_playwright(page, TOUR_ENTRY).click()
     expect(to_playwright(page, ASIDE)).to_be_visible()
-    page.route("**/guide/tour/seen*", lambda route: route.fulfill(status=500, body="boom"))
+    page.route(
+        re.compile(r"/guide/tour/seen"), lambda route: route.fulfill(status=500, body="boom")
+    )
     to_playwright(page, GOT_IT).click()
     page.wait_for_timeout(300)
     expect(to_playwright(page, ASIDE)).to_have_count(1)

@@ -402,6 +402,7 @@ def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     ) as resp:
         to_playwright(page, plan_year.save(dialog)).click()
     assert resp.value.ok
+    _expand_peek(page)  # the closed peek hides the fed line (guide.css)
     expect(to_playwright(page, guide.fed_line if levi else guide.card)).to_be_visible()
     _done_card(page, "budget", levi=levi)
     _next(page, "budget")
