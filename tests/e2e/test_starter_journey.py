@@ -257,7 +257,7 @@ def test_app_welcome_bad_name_keeps_the_value_and_focuses_the_field(world: World
             " return [d.top, d.bottom, e.top, e.bottom]; }"
         )
         assert inside[0] <= inside[2] and inside[3] <= inside[1], (width, inside)
-        assert world.scalar(PREF_SQL, ("starter_welcomed",)) is None, width
+        assert world.rows(PREF_SQL, ("starter_welcomed",)) == [], width
 
 
 def test_app_welcome_closed_with_esc_acts_as_later_and_never_opens_over_a_guide(
