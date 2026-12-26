@@ -62,7 +62,7 @@ def test_routes_kinds_and_rings() -> None:
         ("rules", "/plan/rules", "tour"),
         ("budget", "/plan?tab=budget", "do_tour"),
         ("one_month", "/plan?tab=budget", "tour"),
-        ("ripple", "/plan?tab=budget", "tour"),
+        ("ripple", "/plan?tab=forecast", "tour"),
         ("goal", "/plan?tab=goals", "do"),
         ("today", "/today", "tour"),
     ]
@@ -82,7 +82,7 @@ def test_routes_kinds_and_rings() -> None:
 
 
 def test_the_page_order_visits_every_page_once() -> None:
-    """Order B+: Accounts, categories, Ledger, Upcoming, Rules, Budget, Goals, Today."""
+    """Order B+: Accounts, categories, Ledger, Upcoming, Rules, Budget, Forecast, Goals, Today."""
     pages: list[str] = []
     for step in guide.STEPS:
         if not pages or pages[-1] != step.route:
@@ -94,6 +94,7 @@ def test_the_page_order_visits_every_page_once() -> None:
         "/ledger?view=upcoming",
         "/plan/rules",
         "/plan?tab=budget",
+        "/plan?tab=forecast",
         "/plan?tab=goals",
         "/today",
     ]

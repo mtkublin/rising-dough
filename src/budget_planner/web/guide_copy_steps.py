@@ -21,6 +21,7 @@ PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
         "/plan/rules": "Rules",
         "/plan?tab=budget": "Budget",
         "/plan?tab=goals": "Goals",
+        "/plan?tab=forecast": "Forecast",
         "/today": "Today",
     }
 )
@@ -32,6 +33,7 @@ PAGE_LONG: Final[Mapping[str, str]] = MappingProxyType(
         "/plan/rules": "Plan \u203a rules",
         "/plan?tab=budget": "Plan \u203a budget",
         "/plan?tab=goals": "Plan \u203a goals",
+        "/plan?tab=forecast": "Plan \u203a forecast",
     }
 )
 
@@ -113,6 +115,8 @@ GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once 
 TASK_GOAL_CREATE: Final = "create a goal"
 TASK_GOAL_ALLOCATE: Final = "set money aside"
 TASK_OPTIONAL: Final = "optional"
+TASK_PROMOTE: Final = "promote it"  # step 9's one optional task
+TASK_KEY_PROMOTE: Final = "promote"  # recorded through `POST /guide/task`
 GOAL_DONE_ALLOCATED: Final = (
     "{amount} in {account} is set aside for {goal}. Accounts shows it as set aside; the rest "
     "is free."
@@ -160,7 +164,7 @@ MENU_TAKE_AGAIN: Final = "take the guide again"
 
 # Pages other than the step's route where the step's card is on path.
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
-    {"ripple": ("/plan?tab=forecast",)}
+    {"ripple": ("/plan?tab=budget",)}
 )
 
 

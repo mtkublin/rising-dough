@@ -169,7 +169,7 @@ def test_step_one_tasks_with_starter_use_its_name() -> None:
         ("entry", "/ledger"),
         ("planned", "/ledger?view=upcoming"),
         ("bill", "/ledger?view=upcoming"),
-        ("ripple", "/plan?tab=budget"),
+        ("ripple", "/plan?tab=forecast"),
         ("goal", "/plan?tab=goals"),
     ],
 )
@@ -200,7 +200,7 @@ def test_tour_steps_have_a_primary_action() -> None:
     rules = _card("rules", "/plan/rules", facts=guide.GuideFacts(active_recurring_income=1))
     assert [a.label for a in rules.actions if a.primary] == ["next: Budget"]
     assert [a.label for a in _card("one_month", "/plan?tab=budget").actions if a.primary] == [
-        "next"
+        "next: Forecast"  # the ripple moved to the forecast tab (#805)
     ]
     assert [a.label for a in _card("today", "/today").actions if a.primary] == ["finish"]
 
@@ -618,7 +618,9 @@ def test_one_month_done_with_and_without_an_override() -> None:
         "Your change is in. Plan \u203a Year marks this month only with \u2022 and every month "
         "of that name with \u21bb."
     )
-    assert [a.label for a in card.actions if a.primary] == ["next"]  # the ripple is on Budget
+    assert [a.label for a in card.actions if a.primary] == [
+        "next: Forecast"
+    ]  # ripple: Forecast tab
 
 
 def test_ripple_copy_pins_and_forward_to_goals() -> None:

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
-from budget_planner.domain import guide, money, periods
+from budget_planner.domain import guide, periods
 from budget_planner.web import (
     guide_copy as copy,
     guide_copy_overlay as overlay_copy,
@@ -40,6 +40,7 @@ from budget_planner.web.guide_menu_view import (
     tour_id,
 )
 from budget_planner.web.guide_view_finish import finish_card
+from budget_planner.web.guide_view_goal import goal_done, goal_tasks
 from budget_planner.web.view_models import day_month, month_name
 
 # the card's model lives in `guide_card`; the callers keep importing it from here
@@ -135,27 +136,6 @@ def _fill(line: str, slots: Mapping[str, str]) -> str:
     return line
 
 
-def _goal_tasks(facts: guide.GuideFacts | None, currency: str) -> tuple[CardTask, ...]:
-    """The goal step's two optional tasks; ticked from the goal and the money set aside."""
-    if facts is None:
-        return (
-            CardTask(steps_copy.TASK_GOAL_CREATE, "", False),  # v5: only task 2 is optional
-            CardTask(steps_copy.TASK_GOAL_ALLOCATE, steps_copy.TASK_OPTIONAL, False),
-        )
-    made = facts.goals >= 1
-    aside = facts.goal_allocations > 0
-    return (
-        CardTask(steps_copy.TASK_GOAL_CREATE, facts.goal_name if made else "", made),
-        CardTask(
-            steps_copy.TASK_GOAL_ALLOCATE,
-            money.format_figure(facts.allocated_minor, currency)
-            if aside
-            else steps_copy.TASK_OPTIONAL,
-            aside,
-        ),
-    )
-
-
 def _tasks(
     step: str,
     starter: GuideStarter,
@@ -167,10 +147,13 @@ def _tasks(
 ) -> tuple[CardTask, ...]:
     """Step 1's tasks: theme (ticked by its record-only POST) and, with the starter, its name."""
     if step == "goal":
-        return _goal_tasks(facts, currency)
+        return goal_tasks(facts, currency)
     if step == "one_month":  # the one optional task of step 12 shows as a single row (v5)
         changed = facts is not None and facts.budget_overrides > 0
         return (CardTask(steps_copy.TASK_ONE_MONTH, steps_copy.TASK_OPTIONAL, changed),)
+    if step == "planned":  # the one optional task of step 9: promote the item (v5 script row 9)
+        promoted = steps_copy.TASK_KEY_PROMOTE in ticked
+        return (CardTask(steps_copy.TASK_PROMOTE, steps_copy.TASK_OPTIONAL, promoted),)
     if step != "make_it_yours" or not starter.show:
         return ()  # a single task is not a list: tasks show with 2 or more
     named = done or starter.name_set
@@ -469,44 +452,25 @@ def _prerequisite(
     )
 
 
-def _goal_done(facts: guide.GuideFacts, currency: str) -> tuple[str, dict[str, str]]:
-    """The goal step's done body and its pin slots; money set aside only once a pair holds it."""
-    amount = money.format_figure(facts.allocated_minor, currency)
-    how_far = (
-        steps_copy.GOAL_HOW_FAR.format(
-            target=money.format_figure(facts.goal_target_minor, facts.goal_currency)
-            + f" {facts.goal_currency}"
-        )
-        if facts.goal_target_minor > 0
-        else steps_copy.GOAL_HOW_FAR_PLAIN
-    )
-    fill = {"goal": facts.goal_name, "amount": amount, "how_far": how_far}
-    if facts.goal_allocations > 0:
-        body = steps_copy.GOAL_DONE_ALLOCATED.format(
-            amount=amount, account=facts.allocated_account, goal=facts.goal_name
-        )
-        return body, fill
-    return copy.STEP_COPY["goal"].done_body.format(goal=facts.goal_name), fill
-
-
 def _done_card(
     state: guide.GuideState,
     facts: guide.GuideFacts,
     key: str,
-    top: str,
     starter: GuideStarter,
     *,
     anchor: guide.AnchorPreview | None,
     currency: str,
     where: str = "",
+    ticked: tuple[str, ...] = (),
 ) -> GuideCard:
+    top = _top_line(state, key)
     text = copy.STEP_COPY[key]
     body = text.done_body
     pins = _pins(text.done_pins, starter, facts)
     if key == "anchor":
         body, pins = _anchor_done(facts, anchor), _anchor_pins(facts, anchor, starter)
     elif key == "goal":
-        body, fill = _goal_done(facts, currency)
+        body, fill = goal_done(facts, currency)
         pins = _pins(text.done_pins, starter, facts, fill)
     elif key == "one_month" and facts.budget_overrides > 0:
         body = steps_copy.ONE_MONTH_DONE_OVERRIDE
@@ -517,7 +481,7 @@ def _done_card(
         top,
         text.title,
         body,
-        _tasks(key, starter, done=True, facts=facts, currency=currency),
+        _tasks(key, starter, done=True, facts=facts, currency=currency, ticked=ticked),
         pins,
         (*_nav(state, key), _next(state, key)),
         None,
@@ -550,7 +514,7 @@ def _interrupt(
         return blocked
     if key == "anchor" and guide.is_done(key, facts):
         # the choice just made (or made before) reads as done: its period-specific done text
-        return _done_card(state, facts, key, top, starter, anchor=anchor, currency="")
+        return _done_card(state, facts, key, starter, anchor=anchor, currency="")
     if guide.is_done(key, facts):
         actions = (*nav, _next(state, key))
         return GuideCard(
@@ -696,10 +660,8 @@ def card_view(
 ) -> GuideCard | None:
     """The card for `path`, or `None` when none shows (not running, paused, dismissed, finished).
 
-    `existing` is the name of the user's first account, for the already-done line of the
-    `account` step; `resumed` marks the first card after a resume; `anchor` holds the windows
-    the anchor step names (`guide_facts.anchor_preview`); `currency` formats the goal step's
-    amounts; `ticked` are the recorded sub-tasks of the current step.
+    `existing` names the first account, `anchor` holds the anchor step's windows, `currency`
+    formats the goal amounts, `ticked` are the recorded sub-tasks of the current step.
     """
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
@@ -709,9 +671,9 @@ def card_view(
         return _chapter_done(step)
     top = _top_line(state, key)
     if guide.step_status(state, key) == "done":
-        arrived = _now_on(step) if _on_path(step, path) else ""
+        here = _now_on(step) if _on_path(step, path) else ""
         return _done_card(
-            state, facts, key, top, starter, anchor=anchor, currency=currency, where=arrived
+            state, facts, key, starter, anchor=anchor, currency=currency, where=here, ticked=ticked
         )
     interrupt = _interrupt(
         state, facts, step, path, starter, existing=existing, anchor=anchor, ticked=ticked

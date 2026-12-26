@@ -302,6 +302,18 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 | Owner #805 (card states and templates) | "You skipped this step. Do it now, or go on."; "This step needs {missing}" cards for steps 6, 8 and 11 (add category / add your pay); the passkey hint on the finish card; phone-only lines (Reconcile, ⋮ menu, Promote) and step 4's "On a phone, new entry is the + at the bottom." (below 48rem only); step 9 promote task and the chapter 4 end line; the short-period date variant (period ends within 2 days); step 11 and 13 variants; tour lines "{n} things to know here.", "Nothing to show here yet. Come back after you {readiness_action}." and the Recently deleted empty state "Nothing deleted in the last 90 days." | Not drawn. |
 | Owner #777 (step 7) | "Which income is your pay?" select, shown with 2+ income candidates | Not drawn. |
 
+## Card states as shipped (#805)
+
+| Where | Text as shipped | Code |
+| --- | --- | --- |
+| Skipped step, back on it | Title "You skipped this step." Body "Do it now, or go on." Buttons: do it now (primary), back, skip. `do it now` records the `redo` task for the step and shows the step's own card. | `guide_copy_steps.SKIPPED_TITLE`, `SKIPPED_BODY`, `LABEL_DO_NOW`, `TASK_KEY_REDO` |
+| Finish rows | account ("{account} and {count} more" from 2 accounts), "{count} categories", the ledger parts done (an entry, a transfer, your pay, a bill), "a planned item", "a {amount} budget", the goal's name. A row is ticked once its part exists. | `FINISH_*` |
+| Finish passkey hint | Under the rows, only without a passkey: "Signing in on your phone too? Add a passkey in Settings › Security and skip the password." | `guide_copy.STEP1_PASSKEY_HINT` |
+| Step 4 phone line | "On a phone, new entry is the + at the bottom." On its own line under the body, below 48rem only. | `ENTRY_PHONE_LINE` |
+| Step 6 without an income category | Body "Your pay needs an income category. Add one first." Button "add a category", which opens Settings › Categories. | `PAY_MISSING`, `LABEL_ADD_INCOME_CATEGORY` |
+| Step 9 optional task | "promote it", aside "optional"; ticked once `promote` is recorded through `POST /guide/task`. | `TASK_PROMOTE`, `TASK_KEY_PROMOTE` |
+| Step 13 route | The ripple is on the forecast tab (`/plan?tab=forecast`); the budget tab stays on path. Forward button from step 12: "next: Forecast". | `domain.guide.STEPS`, `PAGE_SHORT` |
+
 ## Differences from v5 and why
 
 - Tokens: the code keeps the slot names the view fills (`{name}`, `{stops}`, `{start}`, `{end}`); v5's `{starter_name}`, `{steps}`, `{period_start}`, `{period_end}` are the same facts under their written names.

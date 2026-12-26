@@ -122,3 +122,41 @@ def test_finish_rows_split_by_part_and_the_passkey_hint_sits_under_them(
     ]
     assert PASSKEY_HINT in _html.all_text(resp, CARD)
     assert _html.text_of(resp, TITLE) == "You're set up."
+
+
+HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
+HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
+
+
+def _tasks(body: str) -> list[str]:
+    return [" ".join(t.split()) for t in _html.texts(body, ITEMS) if "promote it" in t]
+
+
+@covers("GET /guide/card", "POST /guide/task")
+def test_the_planned_step_offers_the_optional_promote_task(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
+    _guide_on(db, "planned")
+    _guide_on(db, "planned", user_id=2)
+    assert _tasks(client.get("/guide/card", headers=HX_UPCOMING).text) == ["○ promote it optional"]
+    ticked = client.post(
+        "/guide/task", data={"step": "planned", "task": "promote"}, headers=HX_UPCOMING
+    )
+    assert _tasks(ticked.text) == ["✓ promote it optional"]
+    assert (
+        db.execute(
+            "SELECT count(*) FROM guide_steps WHERE user_id = 2 AND tasks_json IS NOT NULL"
+        ).fetchone()[0]
+        == 0
+    )  # a second user's row is untouched
+
+
+@covers("GET /guide/card")
+def test_the_ripple_step_lives_on_the_forecast_tab(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _guide_on(db, "ripple")
+    card = client.get("/guide/card", headers=HX_FORECAST).text
+    assert _html.text_of(card, TITLE) == "The ripple"
+    assert "continue" not in " ".join(_buttons(card))  # on path: no off-path card
