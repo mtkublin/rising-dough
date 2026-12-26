@@ -111,6 +111,8 @@ def _pins(
             _fill(p.lead, slots),
             _fill(p.text, slots),
             p.slot or p.number,
+            _fill(p.phone_lead, slots),
+            _fill(p.phone_text, slots),
         )
         for i, p in enumerate(kept)
     )

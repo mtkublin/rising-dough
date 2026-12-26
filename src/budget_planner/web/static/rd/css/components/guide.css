@@ -219,6 +219,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 }
 
 /* ── pins ── */
+/* The row ⋮ carries the slot of a control that is in the menu on a phone (D12); no box from 48rem */
+.rd-guide-menu-slot {
+  display: contents;
+}
+
+@media (width < 48rem) {
+  .rd-guide-menu-slot {
+    display: inline-flex;
+  }
+}
+
 .rd-guide-pin {
   display: inline-flex;
   flex: none;

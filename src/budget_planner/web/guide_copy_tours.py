@@ -115,6 +115,8 @@ LEDGER_UPCOMING_PINS: Final = (
         "Promote.",
         "Turns a row into a happened entry. The due date and amount are filled in; change "
         "them if needed.",
+        phone_lead="Promote",
+        phone_text="is in the row\u2019s \u22ee menu.",
     ),
     PinCopy(
         4,

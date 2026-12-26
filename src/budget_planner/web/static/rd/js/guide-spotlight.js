@@ -189,12 +189,11 @@ function draw() {
   const numbered = lines();
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
-  // D12: a line whose slot draws no hole (a control hidden at this width) drops; the rest renumber
-  const held = new Set(rects.map((s) => s.n));
+  // D12: a line with no target on the page drops; the rest renumber
   let k = Number((numbered[0].dataset.no ||= numbered[0].firstElementChild.textContent)) - 1;
   for (const li of numbered) {
     li.tabIndex = 0;
-    li.hidden = !held.has(number(li));
+    li.hidden = !slotsOf(number(li)).length;
     if (!li.hidden) li.firstElementChild.textContent = ++k;
   }
   const { clientWidth: width, clientHeight: height } = document.documentElement;

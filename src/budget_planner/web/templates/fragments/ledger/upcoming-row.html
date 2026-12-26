@@ -53,8 +53,11 @@
          hx-target="#modal-root"
          hx-swap="innerHTML">promote</a>
     {% endif %}
-    {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if row.tour_first else none) %}
-      {% include "fragments/menus/row-menu.html" %}
-    {% endwith %}
+    {#- phone: promote is in this menu, so slot 3 lights the ⋮ (D12) -#}
+    <span class="rd-guide-menu-slot"{% if row.tour_first %} data-guide-pin="3"{% endif %}>
+      {% with menu_id=row.menu_id, title=row.menu_label, sub=row.menu_sub, items=row.menu_items, trigger_pin=(4 if row.tour_first else none) %}
+        {% include "fragments/menus/row-menu.html" %}
+      {% endwith %}
+    </span>
   </td>
 </tr>

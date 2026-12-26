@@ -108,6 +108,8 @@ _ACCOUNTS_TOUR: Final = (
         "Reconcile.",
         "Out of step with your bank? Type the balance your bank shows today. The app books "
         "the difference as one Reconciliation entry.",
+        phone_lead="Reconcile",
+        phone_text="is in the account\u2019s \u22ee menu.",
     ),
     PinCopy(
         5,
@@ -259,6 +261,8 @@ _PLANNED_DONE_PINS: Final = (
         "Promote.",
         "When it really happens, press it. You confirm the amount and date, and it becomes a "
         "happened entry.",
+        phone_lead="Promote",
+        phone_text="is in the row\u2019s \u22ee menu.",
     ),
     PinCopy(
         4,
