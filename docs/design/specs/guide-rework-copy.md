@@ -254,7 +254,8 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 | `guide_copy_steps.FINISH_ACCOUNT` | your first account |
 | `guide_copy_steps.FINISH_ACCOUNT_MORE` | {account} and {count} more |
 | `guide_copy_steps.FINISH_CATEGORIES` | categories |
-| `guide_copy_steps.FINISH_CATEGORIES_COUNT` | {count} categories |
+| `guide_copy_steps.FINISH_CATEGORIES_ONE` | 1 category |
+| `guide_copy_steps.FINISH_CATEGORIES_COUNT` | {count} categories (2 or more) |
 | `guide_copy_steps.FINISH_BUDGET` | a budget |
 | `guide_copy_steps.FINISH_BUDGET_AMOUNT` | a {amount} budget |
 | `guide_copy_steps.FINISH_LEDGER` | an entry, a transfer, your pay, a bill |

@@ -7,6 +7,9 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from budget_planner.domain.categories import NewCategory
+from budget_planner.domain.enums import Direction
+from budget_planner.repositories import categories as categories_repo
 from tests.contract.conftest import covers
 from tests.ui_map import _html
 from tests.ui_map.locator import by_id, by_testid, role
@@ -127,6 +130,20 @@ def test_finish_rows_split_by_part_and_the_passkey_hint_sits_under_them(
         ["rd-muted"],
     )  # muted, not the step label
     assert _html.text_of(resp, TITLE) == "You're set up."
+
+
+@covers("POST /guide/finish")
+@pytest.mark.parametrize(("count", "row"), [(1, "1 category"), (3, "3 categories")])
+def test_finish_categories_row_is_singular_for_one(
+    client: TestClient, db: sqlite3.Connection, count: int, row: str
+) -> None:
+    for n in range(count):
+        categories_repo.create(db, 1, NewCategory(name=f"Cat{n}", direction=Direction.EXPENSE))
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY).text
+    rows = [" ".join(t.split()) for t in _html.texts(resp, ITEMS)]
+    assert f"\u2713 {row} settings" in rows
 
 
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}

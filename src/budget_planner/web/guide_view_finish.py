@@ -15,11 +15,11 @@ def _account_row(facts: guide.GuideFacts, account: str) -> SummaryRow:
 
 
 def _categories_row(facts: guide.GuideFacts) -> SummaryRow:
-    text = (
-        steps_copy.FINISH_CATEGORIES_COUNT.format(count=facts.own_categories)
-        if facts.own_categories
-        else steps_copy.FINISH_CATEGORIES
-    )
+    text = steps_copy.FINISH_CATEGORIES
+    if facts.own_categories == 1:
+        text = steps_copy.FINISH_CATEGORIES_ONE
+    elif facts.own_categories > 1:
+        text = steps_copy.FINISH_CATEGORIES_COUNT.format(count=facts.own_categories)
     return SummaryRow(facts.own_categories >= 1, text, "settings", find_step("categories").route)
 
 
