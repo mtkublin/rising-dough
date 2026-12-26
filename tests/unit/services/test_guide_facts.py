@@ -367,6 +367,27 @@ def test_v2_goal_allocations_count_pairs_with_money_set_aside(conn: sqlite3.Conn
     assert guide_facts.build(conn, B, DAY).goal_allocations == 0
 
 
+def test_over_allocated_accounts_true_only_when_goals_hold_more_than_the_balance(
+    conn: sqlite3.Connection,
+) -> None:
+    _user(conn, A)
+    _user(conn, B)
+    account = _account(conn, A)  # opening balance 100
+    goal = goals_repo.insert_goal(
+        conn, A, NewGoal(kind=GoalKind.NET_WORTH, name="g", target_amount=10, currency="PLN")
+    )
+    assert guide_facts.build(conn, A, DAY).over_allocated_accounts == 0  # nothing set aside
+    allocations_repo.insert(
+        conn, A, NewGoalAllocation(goal_id=goal.id, account_id=account, op_date=DAY, amount=50)
+    )
+    assert guide_facts.build(conn, A, DAY).over_allocated_accounts == 0  # 50 of 100
+    allocations_repo.insert(
+        conn, A, NewGoalAllocation(goal_id=goal.id, account_id=account, op_date=DAY, amount=250)
+    )
+    assert guide_facts.build(conn, A, DAY).over_allocated_accounts == 1  # 300 of 100
+    assert guide_facts.build(conn, B, DAY).over_allocated_accounts == 0
+
+
 def test_facts_query_budget_with_everything_present(conn: sqlite3.Connection) -> None:
     _user(conn, A)
     ids = _seed_v2(conn, A)

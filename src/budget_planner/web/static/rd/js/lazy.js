@@ -49,6 +49,10 @@ function scan(root) {
 
 scan(document);
 document.addEventListener('htmx:load', (event) => scan(event.target));
+// The pill's resume asks for the card's focus (#777): guide.js, which may load after the card swaps, honours the key.
+document.addEventListener('submit', (event) => {
+  if (event.target.closest?.('[data-guide-pill]')) sessionStorage.setItem('guide-focus-card', '1');
+});
 
 /*
  * A first tap on a picker or formula amount that arrives before its module has wired it would be lost.

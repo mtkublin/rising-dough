@@ -99,9 +99,10 @@ def start(
     now = clock.utc_now()
     chapter = None if scope == "all" else query_int("scope", scope, choices=_CHAPTERS)
     if chapter is None:  # the whole guide again is "start over" (UG, settings preferences)
-        return action_response(request, conn, user_id, guide_svc.start_over(conn, user_id, now))
+        state = guide_svc.start_over(conn, user_id, now)
+        return action_response(request, conn, user_id, state, navigate=True)
     state = guide_svc.start(conn, user_id, now, scope=chapter)
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/next")
@@ -112,7 +113,7 @@ def next_step(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.next_step(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/back")
@@ -123,7 +124,7 @@ def back(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.back(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/skip")
@@ -134,7 +135,7 @@ def skip(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.skip(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/pause")
@@ -156,7 +157,7 @@ def resume(
     user_id: int = Depends(current_user_id),
 ) -> Response:
     state = guide_svc.resume(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state, resumed=True)
+    return action_response(request, conn, user_id, state, resumed=True, navigate=True)
 
 
 @router.post("/guide/stop")
@@ -213,7 +214,8 @@ def welcome(
     now = clock.utc_now()
     if choice == "start":
         guide_svc.mark_welcome_seen(conn, user_id, now)
-        return action_response(request, conn, user_id, guide_svc.start(conn, user_id, now))
+        state = guide_svc.start(conn, user_id, now)
+        return action_response(request, conn, user_id, state, navigate=True)
     guide_svc.defer_welcome(conn, user_id, now)
     if is_hx_request(request):
         response = Response(status_code=HTTPStatus.OK)
@@ -282,9 +284,10 @@ def anchor(
     conn: sqlite3.Connection = Depends(get_db),
     user_id: int = Depends(current_user_id),
 ) -> Response:
-    """UG3: pin the salary category as the income anchor (the budget preference's setter)."""
+    """UG3: pin the salary category as the income anchor, then move on like `anchor-skip`."""
     preferences_svc.set_income_anchor_category_id(conn, user_id, parse_int(category_id))
-    return action_response(request, conn, user_id)
+    state = guide_svc.next_step(conn, user_id, clock.utc_now())
+    return action_response(request, conn, user_id, state, navigate=True)
 
 
 @router.post("/guide/anchor-skip")
@@ -296,4 +299,4 @@ def anchor_skip(
 ) -> Response:
     """UG3 "not now": move past the offer to the next step."""
     state = guide_svc.next_step(conn, user_id, clock.utc_now())
-    return action_response(request, conn, user_id, state)
+    return action_response(request, conn, user_id, state, navigate=True)

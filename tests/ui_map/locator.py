@@ -93,3 +93,8 @@ def to_playwright(root: Any, loc: Locator) -> Any:
     if loc.kind == "testid":
         return scope.get_by_test_id(loc.value)
     return scope.locator(_css_id(loc.value, loc.id_prefix))
+
+
+def focus_inside(root: Any, loc: Locator) -> Any:
+    """The focused element inside ``loc`` (count 1 when focus sits within it, 0 otherwise)."""
+    return to_playwright(root, loc).locator(":focus")

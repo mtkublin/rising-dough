@@ -287,6 +287,28 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   z-index: var(--z-popover);
 }
 
+/* step 7's window box (D9): the payday windows, then the muted calendar line */
+.rd-guide-window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-item);
+  background: var(--color-ground);
+  font-size: var(--font-size-body);
+}
+
+.rd-guide-window b { font-weight: var(--font-weight-medium); }
+
+.rd-guide-window__muted { color: var(--color-ink-muted); }
+
+/* phone: the pill rides above the tab bar and its safe-area inset, like the peek bar (D2), never on a tab */
+@media (width < 48rem) {
+  .rd-guide-pill--fixed {
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* ── notice (Today strip: later, paused, re-offer) ── */
 .rd-guide-notice {
   display: flex;

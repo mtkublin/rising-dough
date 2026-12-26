@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
+from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlparse
 
 from fastapi import Request
 
 from budget_planner import clock
 from budget_planner.domain.accounts import Account
-from budget_planner.domain.guide import display_status
+from budget_planner.domain.guide import GuideState, display_status, scope_steps
 from budget_planner.domain.preferences import DEFAULT_STARTER_NAME
 from budget_planner.services import (
     accounts as accounts_svc,
@@ -40,12 +41,61 @@ from budget_planner.web.http_headers import HX_CURRENT_URL
 from budget_planner.web.middleware.auth import CurrentUser
 
 _RUNNING = ("in_progress", "chapter_done")
+GUIDE_FOCUS_HEADER = "X-Guide-Focus"  # sent by the HX-Location of a resume: land on the card
 
 
 def _current_path(request: Request) -> str:
     """The page the card sits on (path and query), from ``HX-Current-URL``."""
     parsed = urlparse(request.headers.get(HX_CURRENT_URL, ""))
     return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
+
+
+def on_step_page(request: Request, route: str) -> bool:
+    """Whether the HTMX request came from the page `route` (path and query)."""
+    return _current_path(request) == route
+
+
+@dataclass(frozen=True)
+class ResumePill:
+    """The paused run's pill: a step badge and ``guide · 4 of 12 · resume``; activating it
+    resumes on the same step."""
+
+    number: int
+    label: str
+    aria_label: str
+
+
+def pill_view(state: GuideState) -> ResumePill | None:
+    """The pill of a paused run, `None` for any other state."""
+    if state.status != "paused" or state.current_step is None:
+        return None
+    keys = [s.key for s in scope_steps(state.scope)]
+    if state.current_step not in keys:
+        return None
+    number = keys.index(state.current_step) + 1
+    where = f"{number} of {len(keys)}"
+    return ResumePill(
+        number,
+        f"guide \N{MIDDLE DOT} {where} \N{MIDDLE DOT} resume",
+        f"Resume the guide, step {where}",
+    )
+
+
+def build_pill(conn: sqlite3.Connection, user_id: int) -> ResumePill | None:
+    """The resume pill for the user's stored state."""
+    return pill_view(guide_svc.state_for(conn, user_id))
+
+
+def page_pill(request: Request) -> ResumePill | None:
+    """The pill of a full-page render: `None` without a signed-in user or a paused run."""
+    user = getattr(request.state, "user", None)
+    if not isinstance(user, CurrentUser):
+        return None
+    conn = get_connection(request.app.state.settings)
+    try:
+        return build_pill(conn, user.id)
+    finally:
+        conn.close()
 
 
 def _starter(conn: sqlite3.Connection, user_id: int) -> GuideStarter:
@@ -109,9 +159,12 @@ def build_card(
     *,
     resumed: bool = False,
     path: str | None = None,
+    transient: GuideState | None = None,
 ) -> GuideCard | None:
-    """The card for the user's stored state on the page; `None` when none shows."""
-    state = guide_svc.state_for(conn, user_id)
+    """The card for the user's stored state on the page; `None` when none shows.
+
+    `transient` is a chapter-end result of an action (never stored): its chapter-done card shows."""
+    state = transient or guide_svc.state_for(conn, user_id)
     if state.current_step is None or display_status(state) not in _RUNNING:
         return None  # no card: read nothing of the starter
     # the badge read of a full-page render: the snapshot the header badge keeps, never the view
@@ -124,19 +177,20 @@ def build_card(
         name_set=name != DEFAULT_STARTER_NAME,
     )
     accounts = accounts_svc.list_all(conn, user_id)
-    period = (
-        guide_facts.anchor_period(conn, user_id, clock.today_local(request.app.state.settings))
-        if state.current_step == "pay"  # the pay done card carries the anchor offer (#778)
+    today = clock.today_local(request.app.state.settings)
+    anchor = (
+        guide_facts.anchor_preview(conn, user_id, today)
+        if state.current_step == "anchor"  # step 7 names the windows of the choice (#778)
         else None
     )
     return card_view(
         state,
-        guide_facts.build(conn, user_id, clock.today_local(request.app.state.settings)),
+        guide_facts.build(conn, user_id, today),
         _current_path(request) if path is None else path,
         starter,
         existing=_created_first(accounts),
         resumed=resumed,
-        period=period,
+        anchor=anchor,
         currency=request.app.state.settings.base_currency,
         ticked=guide_svc.recorded_tasks(conn, user_id, state.current_step or ""),
     )
@@ -164,6 +218,8 @@ def page_card(request: Request) -> GuideCard | None:
     path = f"{url.path}?{url.query}" if url.query else url.path
     conn = get_connection(request.app.state.settings)
     try:
-        return build_card(request, conn, user.id, path=path)
+        # a resume that moved the user here (guide_flow `_location`) asks for the resumed card
+        resumed = request.headers.get(GUIDE_FOCUS_HEADER) == "1"
+        return build_card(request, conn, user.id, path=path, resumed=resumed)
     finally:
         conn.close()

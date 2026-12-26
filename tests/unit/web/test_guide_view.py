@@ -9,6 +9,7 @@ import pytest
 
 from budget_planner.domain import guide, periods
 from budget_planner.web import guide_copy
+from budget_planner.web.guide_card import WindowRow
 from budget_planner.web.guide_view import (
     PIN_NEEDS,
     CardAction,
@@ -64,12 +65,12 @@ def test_card_is_frozen() -> None:
         card.title = "x"  # type: ignore[misc]  # frozen on purpose
 
 
-def test_off_path_has_no_ring_and_takes_back_to_the_step() -> None:
+def test_off_path_has_no_ring_and_continues_on_the_steps_page() -> None:
     card = _card("budget", "/accounts")
     assert card.variant == "off_path"
     assert card.ring is None
     back = card.actions[0]
-    assert (back.label, back.kind, back.target) == ("take me back", "link", "/plan?tab=budget")
+    assert (back.label, back.kind, back.target) == ("continue: Budget", "link", "/plan?tab=budget")
 
 
 def test_on_path_ring_is_the_step_target() -> None:
@@ -86,6 +87,22 @@ def test_already_done_account_names_the_existing_one() -> None:
     assert card.body == "You already have mBank Checking. Add another, or go on."
     assert "next" in _labels(card)
     assert next(a for a in card.actions if a.label == "next").primary
+
+
+def test_already_done_card_says_now_on_only_on_the_steps_page() -> None:
+    state = _state("account")
+    facts = guide.GuideFacts(accounts=1)
+    here = card_view(state, facts, "/accounts", LEVI, existing="mBank Checking")
+    assert here is not None and (here.variant, here.where) == ("already_done", "now on Accounts")
+    state = _state("categories")
+    facts = guide.GuideFacts(own_income_categories=1, own_expense_categories=1)
+    arrived = card_view(state, facts, "/settings?tab=categories", LEVI)
+    assert arrived is not None and (arrived.variant, arrived.where) == (
+        "already_done",
+        "now on Categories",
+    )
+    away = card_view(state, facts, "/ledger", LEVI)
+    assert away is not None and away.where == ""
 
 
 def test_fed_line_with_default_name() -> None:
@@ -105,6 +122,7 @@ def test_hidden_starter_has_no_fed_line_and_no_dough_word() -> None:
         assert card.fed_line is None
         text = " ".join(
             [card.title, card.body, card.hint, card.note]
+            + [f"{w.lead} {w.text}" for w in card.window]
             + [p.lead + p.text for p in card.pins]
             + [t.label for t in card.tasks]
         ).lower()
@@ -156,7 +174,7 @@ def test_step_one_tasks_with_starter_use_its_name() -> None:
     ],
 )
 def test_wait_for_user_steps_have_no_primary_action(key: str, path: str) -> None:
-    card = _card(key, path)
+    card = _card(key, path, facts=guide.GuideFacts(own_income_categories=1))
     assert not [a for a in card.actions if a.primary]
     assert _labels(card)[-1] == "skip"
 
@@ -165,7 +183,20 @@ def test_tour_steps_have_a_primary_action() -> None:
     tour = _card("accounts_tour", "/accounts")
     assert tour.variant == "tour"
     assert [a.label for a in tour.actions if a.primary] == ["next: Categories"]
-    assert len(tour.pins) == 6
+    assert [p.target for p in tour.pins] == ["balance", "reconcile", "menu", "net-worth"]
+    held = _card(
+        "accounts_tour",
+        "/accounts",
+        facts=guide.GuideFacts(goal_allocations=1, over_allocated_accounts=1),
+    )
+    assert [(p.target, p.slot) for p in held.pins] == [
+        ("balance", 1),
+        ("set-aside", 2),
+        ("over", 3),
+        ("reconcile", 4),
+        ("menu", 5),
+        ("net-worth", 6),
+    ]
     rules = _card("rules", "/plan/rules", facts=guide.GuideFacts(active_recurring_income=1))
     assert [a.label for a in rules.actions if a.primary] == ["next: Budget"]
     assert [a.label for a in _card("one_month", "/plan?tab=budget").actions if a.primary] == [
@@ -241,7 +272,7 @@ def test_chapter_done_card() -> None:
     assert card.variant == "chapter_done"
     assert card.title == "where the money is: done."
     assert card.body == "Next: give it a shape."
-    assert _labels(card) == ["keep going", "pause"]
+    assert _labels(card) == ["continue: Categories", "pause"]
 
 
 def test_resumed_note() -> None:
@@ -334,7 +365,7 @@ def test_transfer_is_unavailable_below_two_same_currency_accounts(
     card = _card("transfer", "/ledger", facts=facts)
     assert (card.variant, card.body, card.ring) == ("unavailable", body, None)
     assert card.actions == (
-        CardAction("add an account", "link", "/accounts", True),
+        CardAction("add an account", "link", "/accounts", True, dialog="/accounts/new"),
         CardAction("back", "post", "/guide/back"),
         CardAction("skip", "post", "/guide/skip"),
     )
@@ -371,12 +402,14 @@ def test_anchor_preview_without_a_payday_on_or_before_today_starts_on_the_1st() 
     assert (preview.starts_on_payday, preview.next_payday) == (False, date(2026, 12, 28))
     assert preview.calendar == periods.PeriodWindow(date(2026, 12, 1), date(2027, 1, 1))
     assert preview.days_left == 10
+    assert preview.next_window == periods.PeriodWindow(date(2026, 12, 28), date(2027, 1, 28))
 
 
 def test_anchor_preview_from_a_landed_payday() -> None:
     preview = _preview(date(2026, 12, 10), date(2027, 1, 10))
     assert preview.payday == periods.PeriodWindow(date(2026, 12, 10), date(2027, 1, 10))
     assert (preview.starts_on_payday, preview.days_left) == (True, 23)
+    assert preview.next_window == periods.PeriodWindow(date(2027, 1, 10), date(2027, 2, 10))
 
 
 def test_anchor_card_names_both_windows_and_offers_the_two_choices() -> None:
@@ -390,7 +423,10 @@ def test_anchor_card_names_both_windows_and_offers_the_two_choices() -> None:
         "on payday, and this one would run from the 1st until your first payday: "
         "1 dec \u2013 27 dec."
     )
-    assert card.hint == "Calendar months: 1 dec \u2013 31 dec."
+    assert card.window == (
+        WindowRow("On payday:", "1 dec \u2013 27 dec, then 28 dec \u2013 27 jan"),
+        WindowRow("Calendar months:", "1 dec \u2013 31 dec", muted=True),
+    )
     assert card.offer == (
         CardAction("keep calendar months", "post", "/guide/anchor-skip"),
         CardAction("start on payday", "post", "/guide/anchor", True, (("category_id", "7"),)),
@@ -420,7 +456,7 @@ def test_anchor_card_on_a_payday_window() -> None:
 def test_anchor_card_without_the_preview_keeps_the_choices() -> None:
     facts = guide.GuideFacts(active_recurring_income=1, salary_category_id=7)
     card = _card("anchor", UPCOMING, facts=facts)
-    assert (card.variant, card.hint) == ("do", "")
+    assert (card.variant, card.window) == ("do", ())
     assert card.body == (
         "A period is how long a budget lasts. Payday is a date of your pay's income category. "
         "Start your periods on payday, or keep calendar months."
@@ -437,7 +473,9 @@ def test_anchor_without_a_pay_rule_is_the_prerequisite_card() -> None:
         "This step needs an income with a date. Add your pay now and the guide brings you back "
         "here."
     )
-    assert card.actions[0] == CardAction("add your pay", "link", "/add?when=repeats", True)
+    assert card.actions[0] == CardAction(
+        "add your pay", "link", "/add?when=repeats", True, dialog="/add?when=repeats"
+    )
     assert _labels(card) == ["add your pay", "back", "skip"]
 
 
@@ -658,6 +696,7 @@ def test_goal_done_names_money_set_aside_only_with_an_allocation() -> None:
         ),
         ("goal", NO_FACTS, guide.GuideFacts(goals=1)),
         ("set_aside", guide.GuideFacts(allocated_minor=100), guide.GuideFacts(goal_allocations=1)),
+        ("over_held", NO_FACTS, guide.GuideFacts(over_allocated_accounts=1)),
     ],
 )
 def test_each_needs_fact(needs: str, false: guide.GuideFacts, true: guide.GuideFacts) -> None:

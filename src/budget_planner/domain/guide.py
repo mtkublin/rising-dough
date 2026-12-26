@@ -195,6 +195,7 @@ class GuideFacts:
     anchor_choice: AnchorChoice | None = None  # "set" (anchor), "calendar" (chosen), else None
     budget_overrides: int = 0  # live recurring and one-off budget overrides
     goal_allocations: int = 0  # (goal, account) pairs with money net set aside
+    over_allocated_accounts: int = 0  # asset accounts where goals hold more than the balance
     # newest live row per kind, the ids the tour points ring; 0 without one
     focus_account_id: int = 0
     focus_entry_id: int = 0  # newest actual entry, transfers and reconciliations excluded
@@ -231,6 +232,9 @@ class AnchorPreview:
     next_payday: date | None  # the payday ending the window; None when none is scheduled
     calendar: periods.PeriodWindow
     days_left: int  # in the payday window, counting today
+    next_window: (
+        periods.PeriodWindow | None
+    )  # the window after `payday`; None without a next payday
 
 
 def anchor_preview(category: str, boundaries: Iterable[date], today: date) -> AnchorPreview:
@@ -238,13 +242,15 @@ def anchor_preview(category: str, boundaries: Iterable[date], today: date) -> An
     paydays = frozenset(boundaries)
     window = periods.period_from_boundaries(paydays, today)
     calendar = periods.period_from_boundaries((), today)
+    ends_on_payday = window.end in paydays
     return AnchorPreview(
         category,
         window,
         window.start in paydays,
-        window.end if window.end in paydays else None,
+        window.end if ends_on_payday else None,
         calendar,
         periods.days_remaining(today, window.end),
+        periods.period_from_boundaries(paydays, window.end) if ends_on_payday else None,
     )
 
 

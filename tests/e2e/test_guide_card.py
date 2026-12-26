@@ -16,8 +16,8 @@ from playwright.sync_api import Locator, Page, expect
 from budget_planner.web.guide_copy import STEP_COPY
 from tests.e2e import db_probe, server_clock
 from tests.e2e.ui_actions import fill_stable, open_new_entry, quiesce, save_entry
-from tests.ui_map import entries, rd_shell
-from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map import entries, guide as guide_ui, rd_shell
+from tests.ui_map.locator import by_id, focus_inside, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -26,6 +26,7 @@ ASIDE = role("complementary", "Guide").inside(CARD)
 PAUSE = role("button", "pause").inside(CARD)
 CANCELLED = "Closed without saving."  # the step's own line (v2, #775)
 FIRST_STEP = "account"  # v2 step 1
+PILL = role("button", re.compile(r"^Resume the guide"))
 PHONE_MAX = 768
 
 
@@ -51,7 +52,7 @@ def test_card_on_today_under_the_prod_csp(page: Page, live_server: tuple[str, Pa
     expect(aside).to_be_visible()
     expect(aside).to_have_attribute("data-guide-step", FIRST_STEP)
     expect(aside).to_have_attribute("aria-live", "polite")
-    expect(aside).to_contain_text("take me back")
+    expect(aside).to_contain_text("continue: Accounts")
 
 
 def test_card_follows_to_other_pages_and_survives_a_reload(
@@ -79,12 +80,111 @@ def test_pause_hides_the_card_and_stores_the_pause(
     expect(to_playwright(page, CARD)).to_have_count(0)
 
 
+@pytest.mark.parametrize("size", [(1440, 900), (375, 800)], ids=["desktop", "phone"])
+def test_pause_leaves_a_pill_that_resumes_the_step(
+    page: Page, live_server: tuple[str, Path], size: tuple[int, int]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start(base_url, page)
+    for _ in range(2):  # account, accounts_tour: on to the categories step
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}/settings?tab=categories")
+    to_playwright(page, PAUSE).click()
+    pill = to_playwright(page, PILL)
+    expect(pill).to_be_in_viewport()
+    expect(to_playwright(page, guide_ui.pill_text)).to_have_text(
+        "guide \N{MIDDLE DOT} 3 of 15 \N{MIDDLE DOT} resume"
+    )
+    expect(pill).to_be_focused()  # pause moves focus to the pill (spec D10)
+    if size[0] < PHONE_MAX:  # the pill rides above the tab bar, never on a tab
+        tabbar = to_playwright(page, rd_shell.nav_phone).bounding_box()
+        box = pill.bounding_box()
+        assert tabbar is not None and box is not None
+        assert box["y"] + box["height"] <= tabbar["y"]
+    assert _status(db_path) == "paused"
+    page.reload()  # a plain page load while paused never takes focus
+    expect(to_playwright(page, PILL)).not_to_be_focused()
+    pill = to_playwright(page, PILL)
+    pill.click()
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    title = to_playwright(page, by_id("guide-card-title"))
+    # the phone peek hides the title: focus is then on the card's toggle, still inside the card
+    expect(focus_inside(page, ASIDE)).to_have_count(1)
+    if size[0] >= PHONE_MAX:
+        expect(title).to_be_focused()
+    # pause again, then resume from Today: the card follows and its title takes focus
+    to_playwright(page, PAUSE).click()
+    page.goto(f"{base_url}/today")
+    to_playwright(page, PILL).click()
+    page.wait_for_url(re.compile(r"/settings\?tab=categories"))
+    expect(focus_inside(page, ASIDE)).to_have_count(1)
+    if size[0] >= PHONE_MAX:
+        expect(title).to_be_focused()
+    assert _status(db_path) == "in_progress"
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (375, 800)], ids=["desktop", "phone"])
+@pytest.mark.parametrize("key", ["click", "Enter"])
+def test_resume_on_the_steps_own_page_always_focuses_the_card(
+    page: Page, live_server: tuple[str, Path], size: tuple[int, int], key: str
+) -> None:
+    """#777: the focus does not depend on which card swap lands first (5 rounds, never <body>)."""
+    base_url, _ = live_server
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start(base_url, page)
+    for _ in range(2):
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.goto(f"{base_url}/settings?tab=categories")
+    title = to_playwright(page, by_id("guide-card-title"))
+    for _ in range(5):
+        to_playwright(page, PAUSE).click()
+        pill = to_playwright(page, PILL)
+        expect(pill).to_be_focused()
+        if key == "click":
+            pill.click()
+        else:
+            page.keyboard.press("Enter")
+        expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+        expect(focus_inside(page, ASIDE)).to_have_count(1)
+        if size[0] >= PHONE_MAX:
+            expect(title).to_be_focused()
+
+
+def test_next_follows_the_user_to_the_next_page_and_resume_goes_back_to_the_step(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    _start(base_url, page)
+    assert page.request.post(f"{base_url}/guide/skip").ok  # account: on to the accounts tour
+    page.goto(f"{base_url}/accounts")
+    expect(to_playwright(page, guide_ui.where)).to_have_text("now on Accounts")
+    to_playwright(page, guide_ui.card_action("next: Categories")).click()
+    page.wait_for_url(re.compile(r"/settings\?tab=categories"))
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    expect(to_playwright(page, guide_ui.where)).to_have_text("now on Categories")
+    # wander off: the card offers `continue`, never `take me back`
+    page.goto(f"{base_url}/today")
+    expect(to_playwright(page, guide_ui.card_link("continue: Categories"))).to_be_visible()
+    # pause, then resume from the pill on another page: the card follows to the step's page
+    to_playwright(page, PAUSE).click()
+    to_playwright(page, PILL).click()
+    page.wait_for_url(re.compile(r"/settings\?tab=categories"))
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
+    assert _status(db_path) == "in_progress"
+
+
 def test_ring_marks_the_named_control(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, _ = live_server
     _start(base_url, page)
+    # the pay step without an income category is the prerequisite card: seed one first
+    assert page.request.post(
+        f"{base_url}/categories", form={"name": "Salary", "direction": "income"}
+    ).ok
     for _ in range(5):  # account, accounts_tour, categories, entry, transfer: on to the pay step
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/ledger?view=upcoming")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     ring = "document.querySelector('[data-guide-card]').dataset.guideRing"
     assert page.evaluate(ring) == "new-entry"
     # the ring is on the real, drawn control the card names: the header [ new entry ]

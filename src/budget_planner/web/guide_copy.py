@@ -31,13 +31,12 @@ from budget_planner.web.guide_copy_types import PageTourCopy, PinCopy, StepCopy
 __all__ = ["PageTourCopy", "PinCopy", "StepCopy"]  # the dataclasses live in guide_copy_types
 
 
-TAKE_ME_BACK: Final = "take me back"
+LABEL_CONTINUE: Final = "continue"  # off-path action without a short page name (#777)
 LABEL_BACK: Final = "back"
 LABEL_SKIP: Final = "skip"
 LABEL_NEXT: Final = "next"
 LABEL_PAUSE: Final = "pause"
 LABEL_FINISH: Final = "finish"
-LABEL_KEEP_GOING: Final = "keep going"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
 # a step's line after its dialog closed unsaved (wording v5, shared form)
@@ -93,6 +92,7 @@ _ACCOUNTS_TOUR: Final = (
         "set-aside",
         "Set aside · free.",
         "Money set aside for goals stays in the account. Free is the rest.",
+        needs="set_aside",
     ),
     PinCopy(
         3,
@@ -100,6 +100,7 @@ _ACCOUNTS_TOUR: Final = (
         "Over.",
         "Your goals hold more than this account has. Release some from a goal, or reconcile "
         "if the balance is wrong.",
+        needs="over_held",
     ),
     PinCopy(
         4,
