@@ -9,12 +9,14 @@ budget save ticking the step. The page fixture serves the prod CSP and fails on 
 from __future__ import annotations
 
 import re
+from datetime import date
 from http import HTTPStatus
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 
+from budget_planner.web.view_models import day_month
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
 from tests.e2e.ui_actions import choose_account, choose_category, fill_stable, save_entry
@@ -220,3 +222,37 @@ def test_a_dialog_closed_before_the_overlay_card_settles_brings_the_step_card_ba
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "pay")
     expect(to_playwright(page, ASIDE)).to_have_count(1)
+
+
+@pytest.mark.parametrize("width", [1440, 375])
+def test_step_8_done_card_lights_the_bill_row_with_its_due_date(
+    page: Page, live_server: tuple[str, Path], width: int
+) -> None:
+    """The bill's Upcoming row carries slot 7 and the card's one point names its due date."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": 900})
+    _on_step(base_url, page, skips=PAY_SKIPS + 2, path="/ledger?view=upcoming", step="bill")
+    today = str(page.evaluate("new Date().toISOString().slice(0, 10)"))  # the server's day
+    category = db_probe.scalar(db_path, "SELECT id FROM categories WHERE name = 'Groceries'")
+    account = db_probe.scalar(db_path, "SELECT id FROM accounts WHERE name = 'Checking'")
+    assert page.request.post(
+        f"{base_url}/recurring",
+        form={
+            "cadence": "monthly",
+            "start_date": today,
+            "category_id": str(category),
+            "account_id": str(account),
+            "default_amount": "240.00",
+            "default_description": "Rent",
+        },
+    ).ok
+    page.goto(f"{base_url}/ledger?view=upcoming")
+    wait_for_htmx(page)
+    stored = db_probe.scalar(db_path, "SELECT next_due FROM recurring_rules")
+    assert stored == today  # due today, so inside the current period
+    due = day_month(date.fromisoformat(stored))
+    point = f"Due {due}. Once its category has a budget, it counts as committed."
+    expect(to_playwright(page, ASIDE)).to_contain_text("Your bill.")
+    expect(to_playwright(page, ASIDE)).to_contain_text(point)
+    if width >= 1024:  # the phone peek is closed at rest: its hole is drawn once it opens
+        expect(to_playwright(page, guide.pin(7))).to_be_attached()

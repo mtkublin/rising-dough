@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from types import MappingProxyType
 from typing import Final
 
@@ -84,6 +85,11 @@ def _on_path(step: guide.Step, path: str) -> bool:
 
 _TWO: Final = 2  # a transfer has two ends; a formula reads another rule
 
+
+def _after_period(facts: guide.GuideFacts, day: date) -> bool:
+    return facts.period is not None and day > facts.period.last_day
+
+
 # A pin's `needs` fact (guide_copy.PinCopy.needs): the point shows only while it holds, so no
 # point targets an element the page does not draw (spec guide-rework D12).
 PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProxyType(
@@ -98,6 +104,11 @@ PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProx
         "goal": lambda f: f.goals >= 1,
         "set_aside": lambda f: f.goal_allocations > 0,
         "over_held": lambda f: f.over_allocated_accounts > 0,
+        # the Upcoming row of the step's own item is on the page (not in a later period, #813)
+        "planned_row": lambda f: f.planned is not None and not _after_period(f, f.planned.due),
+        "bill_row": lambda f: (
+            f.bill_rule is not None and not _after_period(f, f.bill_rule.next_due)
+        ),
     }
 )
 

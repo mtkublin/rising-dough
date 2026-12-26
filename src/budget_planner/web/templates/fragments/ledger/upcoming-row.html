@@ -7,7 +7,8 @@
     id="{{ row.dom_id }}"
     data-state="{{ row.state }}"
     {% if row.focus_id %}data-focus-id="{{ row.focus_id }}"{% endif %}>
-  <td class="rd-row__desc">
+  <td class="rd-row__desc"
+      {% if row.tour_bill %}data-guide-pin="7"{% endif %}>
     <span class="rd-row__title">{{ row.title }}
       {% if row.tags %}
         <span class="rd-up-title-tags"

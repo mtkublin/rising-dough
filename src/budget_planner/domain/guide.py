@@ -204,6 +204,16 @@ class AccountFact:
 
 
 @dataclass(frozen=True)
+class NetWorthFact:
+    """The net worth the Accounts hero prints (#813): in the base currency, from the cached rates;
+    `foreign` when an account is in another currency, so the figure was converted."""
+
+    amount_minor: int
+    currency: str
+    foreign: bool = False
+
+
+@dataclass(frozen=True)
 class EntryFact:
     """The newest plain entry as step 4 names it (#811): its note (else category name), whether
     its category is an expense and whether that category has a budget."""
@@ -288,6 +298,7 @@ class GuideFacts:
     period: PeriodFact | None = None  # the current period
     income_category: str = ""  # the income anchor's category, else the pay rule's; empty without
     unbudgeted_categories: int = 0  # own expense categories without a default budget
+    net_worth: NetWorthFact | None = None  # only when `build` got a base currency (#813)
 
 
 @dataclass(frozen=True)

@@ -120,7 +120,9 @@ def build_tour_card(
     if found is None or (copy.PAGE_TOURS[found].admin_only and not is_admin):
         return None
     settings = request.app.state.settings
-    facts = guide_facts.build(conn, user_id, clock.today_local(settings))
+    facts = guide_facts.build(
+        conn, user_id, clock.today_local(settings), base_currency=settings.base_currency
+    )
     return page_tour_card(found, _starter(conn, user_id), page, facts, settings.base_currency)
 
 
@@ -188,7 +190,15 @@ def build_card(
     )
     return card_view(
         state,
-        guide_facts.build(conn, user_id, today),
+        guide_facts.build(
+            conn,
+            user_id,
+            today,
+            # the Accounts step names the net worth, so it alone reads the rates (#813)
+            base_currency=request.app.state.settings.base_currency
+            if state.current_step == "accounts_tour"
+            else "",
+        ),
         _current_path(request) if path is None else path,
         starter,
         existing=_created_first(accounts),
