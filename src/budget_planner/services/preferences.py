@@ -148,6 +148,11 @@ def welcome_pending(conn: sqlite3.Connection, user_id: int) -> bool:
     )
 
 
+def welcome_marked(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Whether the welcome was answered: the ``starter_welcomed`` marker is set (#781)."""
+    return preferences_repo.get(conn, user_id, PREF_STARTER_WELCOMED) is not None
+
+
 def acknowledge_welcome(conn: sqlite3.Connection, user_id: int) -> None:
     """``[ say hi ]``: record that the welcome dialog was seen (``welcomed_at`` is untouched)."""
     try:
@@ -178,5 +183,6 @@ __all__ = [
     "resolve_income_anchor_category",
     "set_income_anchor_category_id",
     "set_starter_preferences",
+    "welcome_marked",
     "welcome_pending",
 ]
