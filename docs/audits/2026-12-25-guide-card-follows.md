@@ -66,22 +66,44 @@ No arithmetic, `float` or literal in `card.html`, `pill.html`, `disclosure.html`
 moves to step 8 (`bill`). `add an account` opens the new-account dialog in `#modal-root`. Tab order: skip link,
 then the card, then the header nav.
 
+## Round 5 (ui-reviewer, 56dca1b6)
+
+173326af: the pill's submit sets the sessionStorage key `guide-focus-card`; `guide.js` `focusCard()` runs on eval and on
+every card `htmx:load` while it is set; the first keydown or pointerdown clears it. 56dca1b6 merges the #785 v5 wording.
+Fresh scratch copy of `data/demo.sqlite`, migrated (user 1 demo data, anchor preference cleared; users 2 and 3 fresh).
+Captures in the reviewer scratchpad `ur777r5/shots/` (viewed).
+
+- Resume focus, user 3 paused at `categories`, focus sampled at 0.3, 0.8, 1.6 and 3 s after the press, light and
+  dark alternating: same page (/settings?tab=categories) click 12 and Enter 12, from /today click 12 and Enter 12,
+  from /ledger click 4 and Enter 4, at 1440 and at 375 (80 runs). Every sample of every run is `#guide-card-title`;
+  0 runs end on `<body>`. At 375 the resumed card opens expanded (title visible), so the title, not the peek toggle,
+  takes focus (focus-same-click-375-light-0.png). Console errors 0.
+- The key clears: after resume, Tab moves focus on and removes the key; a reload then leaves focus on `<body>`
+  (1440 and 375).
+- Merge spot-check (78 rows, 13 states x 1440/1024/375 x light/dark; the five signals 0 on every row): `next:
+  Categories` from Accounts and a direct load both show `now on Categories` with `next: Ledger` primary; the
+  chapter-done card reads `where the money is: done.` / `Next: give it a shape.` with `continue: Categories` primary;
+  the off-path line reads `You're on Today. This step is on Settings › categories.` with `continue: Categories`
+  primary; step 6 prerequisite `Your pay needs an income category. Add one first.` with primary `add a category`
+  (one line at 375); step 7 box `On payday: 10 dec – 9 jan, then 10 jan – 9 feb` plus `Calendar months: 1 dec – 31
+  dec`; the pill reads `guide · 3 of 15 · resume`, above the tab bar at 375, on all five routes. Titles and the
+  chapter-done strings match `docs/design/specs/guide-rework-copy.md` (`Your categories`, CHAPTER_DONE_TITLE/BODY).
+
+| Route [state] | 1440 | 1024 | 375 |
+|---|---|---|---|
+| /today, /ledger [off-path, pill] | 0 | 0 | 0 |
+| /accounts [arrive-next start, chapter-done, pill] | 0 | 0 | 0 |
+| /settings?tab=categories [now on, pill, resume focus] | 0 | 0 | 0 |
+| /ledger?view=upcoming [step 6 prerequisite, step 7, step 7 how open, pill] | 0 | 0 | 0 |
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-template `fragments/guide/pill.html`: D10 State-paused; HINT new-component `.rd-guide-window`: D9 `.gr-window`; both drawn by the handoff)
-ROUTES: /settings?tab=categories[arrival by next, arrival by chapter continue, pill resume by click and Enter, pause], /today[pill resume by click and Enter, paused load], /ledger[paused load], /accounts[paused load] x 1440/1024/375 x light/dark
-Round 3 (c7e0106a) closed round-1 findings 1, 3, 5, 6, 7 and 8. Round 4 at 34d574e7 re-checks the three round-3
-RETURNs (66 probes in the reviewer scratchpad `ur777r4/shots/`; horizontalScroll, overflowingElements,
-duplicateIds, consoleErrors, requestFailures 0 on every row):
-- Closed: arriving on the data-covered categories step shows `now on Categories`, by `next: Categories` from Accounts
-  and by the chapter's `continue: Categories`, at every width and theme.
-- Closed: a fresh load of /today, /ledger or /accounts while paused leaves focus on `<body>`; pressing pause moves it
-  to the pill (all 6 width x theme rows).
-- Closed: resuming from the pill on Today moves to Categories and focuses `#guide-card-title`, by click and by Enter,
-  in all 12 rows.
+ROUTES: /settings?tab=categories[pill resume by click and Enter, now on, pause], /today[off-path, pill resume], /ledger[off-path, pill resume], /accounts[chapter-done, pill], /ledger?view=upcoming[step 6 prerequisite, step 7, pill] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN UX /settings?tab=categories[pill resume on the step's own page] @ 1440/1024/375 light, dark: focus lands on `#guide-card-title` only some of the time. 5 of 12 sweep rows end on `<body>` (click: 1440 light, 1024 light and dark, 375 light; Enter: 1440 light), and 3 of 6 repeated clicks at 1440 light do too. The value is the same at 150 ms and at 2.5 s, so it is not a late focus. Each run answers `/guide/resume` then refetches `/guide/card`; the refetched card is not `resumed`, and `titleFocused` (read at `htmx:beforeSwap`) is true only when the first swap's autofocus won the race (resume-same-click-1440-light.png; guide.js:232, guide.js:238)
+  - Closed (round 5): the round-4 RETURN on same-page pill resume focus. 80 of 80 runs (same page and other pages, click and Enter, 1440 and 375, light and dark) end on `#guide-card-title` (focus-same-click-1440-light-0.png, guide.js `focusCard`).
 SUGGESTIONS:
+  - The step 6 prerequisite strings (`Your pay needs an income category. Add one first.`, `add a category`) are not in `guide-rework-copy.md`; add them to the copy spec. The off-path `{step_page}` prints `Settings › categories`, the copy spec's `{page}` row shows `Settings › Categories`.
   - Step 7 with `how it works` open is taller than the viewport at 1024 x 768 and 375 x 812 (round 3).
   - The step 6 prerequisite (#805), the failed line's `back online` text on a 500, and the off-path `pause` in the action row stand from round 1.
-VERDICT: RETURN
+VERDICT: PASS
