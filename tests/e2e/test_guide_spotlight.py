@@ -43,7 +43,7 @@ _FIXTURE = """() => {
     main.append(el);
   };
   add('spot-slot-1', 1, 'slot one');
-  add('spot-slot-2', 2, 'slot two');
+  add('spot-slot-2', 4, 'slot two');
   add('spot-outside', 0, 'outside text');
   window.dispatchEvent(new Event('resize'));
 }"""
@@ -67,7 +67,7 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
     # at rest: the fixture's slots touch, so one hole holds both pins, unringed
-    merged = to_playwright(page, by_hole(2))
+    merged = to_playwright(page, by_hole(4))
     expect(merged).to_have_count(1)
     expect(merged).to_have_attribute("data-testid", "guide-hole-1")
     expect(merged).to_have_attribute("data-ring", "off")
@@ -76,8 +76,8 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     # the focused point rings the hole that holds it; no veil hides a neighbour
     expect(merged).to_have_attribute("data-ring", "on")
     expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(0)
-    expect(to_playwright(page, by_testid("guide-veil-2"))).to_have_count(0)
-    expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_have_class(
+    expect(to_playwright(page, by_testid("guide-veil-4"))).to_have_count(0)
+    expect(to_playwright(page, SLOT_2).get_by_text("4", exact=True)).to_have_class(
         "rd-guide-pin rd-guide-pin--on"
     )
     expect(to_playwright(page, SLOT_1).get_by_text("1", exact=True)).to_have_class("rd-guide-pin")
@@ -91,7 +91,7 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
 
     to_playwright(page, OUTSIDE).click()
     expect(overlay).to_be_hidden()
-    expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_be_visible()
+    expect(to_playwright(page, SLOT_2).get_by_text("4", exact=True)).to_be_visible()
 
 
 def test_hover_on_slot_two_lights_line_two(page: Page, live_server: tuple[str, Path]) -> None:
@@ -604,3 +604,51 @@ def test_rules_tour_first_open_with_reduced_motion_badges_every_visible_hole_at_
     holes = page.evaluate(_SHOWN_BADGES)
     assert any(h["half"] for h in holes), holes
     assert [h for h in holes if h["half"] and not h["badge"]] == [], holes
+
+
+def test_a_dropped_point_still_lights_its_own_slot_on_the_rules_page(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#804: with only a bill (the pay point drops) the line labelled 2 is slot 4, the row menu."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    assert page.request.post(
+        f"{base_url}/recurring",
+        form={
+            "cadence": "monthly",
+            "start_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Rent")),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "default_amount": "1800.00",
+            "default_description": "Rent rule",
+        },
+    ).ok
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(14):
+        page.goto(f"{base_url}/plan/rules")
+        if to_playwright(page, ASIDE).get_attribute("data-guide-step") == "rules":
+            break
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    lines = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-card] ol.rd-guide-pins li')]"
+        ".map((li) => [li.querySelector('.rd-guide-pin').textContent, li.dataset.guideSlot])"
+    )
+    assert lines[1] == ["2", "4"], lines  # label 2 is slot 4: the pay point (slot 2) dropped
+    to_playwright(page, LINES).nth(1).focus()
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".some((h) => h.dataset.ring === 'on')"
+    )
+    lit = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns)"
+    )
+    assert any(set(n.split()) >= {"4"} for n in lit), lit
+    lit_slots = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-pin-on]')].map((e) => e.dataset.guidePin)"
+    )
+    assert set(lit_slots) >= {"4"}, lit_slots
+    assert not set(lit_slots) & {"2"}, lit_slots

@@ -23,7 +23,7 @@ const make = (tag, attrs) => {
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 };
-const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
+const number = (el) => Number(el.dataset.guideSlot);
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
 const overlay = () => !!document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]');
 const inScope = (el) => (overlay() ? !!el.closest('dialog[open]') : !el.closest('dialog'));
