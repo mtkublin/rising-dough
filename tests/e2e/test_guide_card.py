@@ -115,6 +115,8 @@ def test_pause_leaves_a_pill_that_resumes_the_step(
         expect(title).to_be_focused()
     # pause again, then resume from Today: the card follows and its title takes focus
     to_playwright(page, PAUSE).click()
+    expect(to_playwright(page, PILL)).to_be_visible()  # the POST landed (WebKit aborts it on goto)
+    assert _status(db_path) == "paused"
     page.goto(f"{base_url}/today")
     to_playwright(page, PILL).click()
     page.wait_for_url(re.compile(r"/settings\?tab=categories"))
