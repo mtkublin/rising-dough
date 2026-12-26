@@ -178,6 +178,19 @@ def test_overlay_card_has_the_exact_lines_and_writes_nothing(
     assert db.execute("SELECT count(*) FROM guide_tours_seen").fetchone()[0] == 0  # nobody's row
 
 
+@pytest.mark.parametrize("page", ["/accounts", "/settings?tab=categories", "/plan/rules"])
+@covers("GET /guide/tour")
+def test_page_tour_got_it_is_the_boards_outline_button(client: TestClient, page: str) -> None:
+    resp = client.get("/guide/tour", params={"page": page}, headers={"HX-Request": "true"})
+    assert resp.status_code == 200
+    link = next(
+        a
+        for a in BeautifulSoup(resp.text, "html.parser").select("#guide-card a")
+        if a.get_text(strip=True) == "got it"
+    )
+    assert sorted(link["class"]) == ["rd-btn", "rd-btn--sm"]  # outline, not primary (#756)
+
+
 @covers("POST /guide/tour/seen")
 def test_got_it_records_the_tour_for_this_user_only(
     client: TestClient, db: sqlite3.Connection

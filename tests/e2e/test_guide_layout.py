@@ -425,6 +425,24 @@ def test_the_collapsed_peek_keeps_the_step_line_and_now_on_line_apart(
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
+def test_the_open_card_puts_now_on_on_its_own_row(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    """#756: in the open card the step line and `now on` share no y-range (the step boards)."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _accounts_tour(base_url, db_path, page)
+    if width < 768:
+        to_playwright(page, role("button", "Show all points").inside(ASIDE)).click()
+        expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-peek", "open")
+    step = to_playwright(page, by_testid("guide-top-line").inside(ASIDE)).bounding_box()
+    where = to_playwright(page, by_testid("guide-where").inside(ASIDE)).bounding_box()
+    assert step is not None
+    assert where is not None
+    assert where["y"] >= step["y"] + step["height"] - 0.5, (step, where)
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
 def test_link_buttons_skip_and_back_are_underlined(
     page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:

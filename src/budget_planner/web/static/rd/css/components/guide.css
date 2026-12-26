@@ -92,6 +92,7 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
 
 .rd-guide-card__top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -102,6 +103,12 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   font-size: var(--font-size-caption);
   letter-spacing: var(--letter-spacing-caption);
   text-transform: uppercase;
+}
+
+/* `now on` takes its own row under the step line and pause, as on the step boards (#756) */
+.rd-guide-card__step[data-guide-where] {
+  order: 1;
+  flex: 0 0 100%;
 }
 
 /* the fed line: the starter's jar (real state) and the milestone it was fed by */

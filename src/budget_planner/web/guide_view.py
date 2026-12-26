@@ -733,7 +733,7 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
         body,
         (),
         _pins(pins, starter),
-        (CardAction(copy.LABEL_GOT_IT, "link", url or page, True),),
+        (CardAction(copy.LABEL_GOT_IT, "link", url or page),),
         None,
         None,
         pausable=False,
