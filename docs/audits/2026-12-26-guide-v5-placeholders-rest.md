@@ -32,4 +32,47 @@ enforced. Viewports 1440x900, 1024x768, 375x812, light and dark. The visual-audi
 
 ## Findings
 
-To be filled by the visual-auditor and the ui-reviewer.
+Run (ui-reviewer, 96762bbb): temp DB, uvicorn on 127.0.0.1, Playwright, `color_scheme` light and dark; user 1 staged
+step by step, user 2 with every fact under other names and amounts, user 3 fresh. 118 captures in `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/`
+(`<state>__<width>__<theme>.png`, `__view.png` for the viewport; cards expanded at 375).
+
+| State | Route | Widths | hscroll | overflow | dupIds | console | reqfail |
+|---|---|---|---|---|---|---|---|
+| fresh: step 1 body, year, categories, today and accounts tours | `/accounts`, `/plan?tab=year`, `/settings?tab=categories`, `/today` | 1440, 375 | false | 0 | 0 | 0 | 0 |
+| s01 done (1 account; 2 accounts) | `/accounts` | 1440, 1024, 375 | false | 0 | 0 | 0 | 0 |
+| s02 body (1 account; 2 accounts) | `/accounts` | 1440, 1024, 375 | false | 0 | 0 | 0 | 0 |
+| s03 done, s04 done | `/settings?tab=categories`, `/ledger` | 1440, 375 | false | 0 | 0 | 0 | 0 |
+| s06, s08 later period | `/ledger?view=upcoming` | 1440, 375 | false | 0 | 0 | 0 | 0 |
+| s09 due, today, overdue, later, promoted | `/ledger?view=upcoming` | 1440, 1024, 375 | false | 0 | 0 | 0 | 0 |
+| s11 body (calendar; anchored), s12 body | `/plan?tab=budget` | 1440, 1024, 375 | false | 0 | 0 | 0 | 0 |
+| s15 body (anchored; calendar) | `/today` | 1440, 1024, 375 | false | 0 | 0 | 0 | 0 |
+| tours: year (2 unbudgeted; none), categories anchor (not set; set) | `/plan?tab=year`, `/settings?tab=categories` | 1440, 375 | false | 0 | 0 | 0 | 0 |
+
+Strings against the seeds (today 2026-12-26, calendar period 1 dec - 31 dec; anchored 1 dec - 9 jan before the
+10 jan first payday): "Main A is in, with 4,240.00 PLN" (`money.format_figure(424000, "PLN")` = 4,240.00); "Main A and
+1 more are in"; "4 things to know" over 4 points; "1 income category and 2 expense categories"; "Bakery run is in
+Actual ... counts as spent"; "Acme payroll ... 10 jan, is in a later period"; "Utilities A ... 3 jan, in a later
+period"; step 9 "due 29 dec" / "Due in 3 days", "due today", "was due 20 dec" / "Overdue 6 days" (the row reads
+"overdue 6 days"), "due 5 jan, in a later period"; promoted body "It's a happened entry now, in Actual." with the
+ticked task and no points; "December: 1 dec – 31 dec, a calendar month." and "December: 1 dec – 9 jan. It takes the
+name ..."; step 12 "every december"; Today "15 days left" (page: "15 days until next income"), "6 days left" with
+calendar months; Year "2 expense categories without a budget" (page: "2 categories without a budget"); anchor point
+"Choose Salary A here" / "The paydays of Salary A". No user 2 name or amount in any card text (checked over all 118
+captures). Fresh user: every line reads placeholder-free. The text fits the card at 375 with the pager whole in every
+state (screenshots viewed); the five signals are zero everywhere.
+
+## UI review
+LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework-copy.md
+CHECK-UI: PASS
+ROUTES: /accounts[s01 done x2, s02 body x2, fresh step 1, accounts tour], /settings?tab=categories[s03 done, tour anchor not set/set, fresh tour], /ledger[s04 done], /ledger?view=upcoming[s06 later, s08 later, s09 due/today/overdue/later/promoted], /plan?tab=budget[s11 calendar/anchored, s12 body], /plan?tab=year[tour 2 unbudgeted/none, fresh], /today[s15 anchored/calendar, fresh tour] x 1440/375 (1024 for s01, s02, s09 due, s11, s15) x light/dark
+FINDINGS:
+  - RETURN handoff+UX /plan?tab=year[tour, every expense category budgeted] @ 1440 and 375 light/dark: point 4 reads "No budget yet. Every expense category has a budget." The label contradicts the line, no "without a budget" row is on the page to light, and v5 has no such variant (not under Differences). Drop the point's fact text when n is 0, or list a reworded variant. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/t-year-none__1440__light__view.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/t-year-none__375__dark__view.png; src/budget_planner/web/guide_view_facts.py:234-235, guide_copy_steps.py:194)
+  - RETURN UX /ledger?view=upcoming[s09 done, newest planned item in a later period, other planned rows in this period] @ 1440 and 375 light/dark: the Promote point says "Due in 10 days." (the newest item, 5 jan) while its ring and badge 3·4 sit on the first row of this period, which reads "overdue 6 days". The point names a row that is not the one lit. Give the Due clause only when the newest item is in this period (`_later`), or take it from the lit row. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/s09-later__1440__light.png, /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/s09-later__375__light__view.png; src/budget_planner/web/guide_view_facts.py:267-271)
+  - RETURN handoff /plan?tab=budget[s12 body] @ 1440 and 375 light/dark: v5's step 12 row ends "every {month} covers {month} each year"; the shipped body stops at "The narrower one wins." without it, and the spec's Differences list does not name the cut. Add the clause or list the difference with its reason. (/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/ur811/out/s12-body__375__dark__view.png; src/budget_planner/web/guide_copy_steps.py:188)
+SUGGESTIONS:
+  - Dates print "3 jan", "1 dec" (`view_models.day_month`) where the spec's placeholder rule says the Upcoming header format "07 oct"; the page headers beside the card read "01 dec". Guide-wide and older than #811 (anchor step, #799): one follow-up for every guide date.
+  - Today's period bar point says "from 1 dec to 9 jan" (inclusive last day, as the spec asks) next to the page caption "1 DEC → 10 JAN"; the two disagree by a day at a glance. A caption or copy alignment belongs to a follow-up.
+  - Step 2 at 375: the body says "4 things to know" while the pager reads "1 of 3" (points 1 and 3 share a badge); consider counting holes or letting the pager say points.
+  - The v5 step 11 point "{n} categories without a budget" ships on the Year tour; add a Differences line saying so.
+  - `GuideFacts.account` is commented "newest account" while `AccountFact` and `_account_fact` take the earliest (src/budget_planner/domain/guide.py).
+VERDICT: RETURN
