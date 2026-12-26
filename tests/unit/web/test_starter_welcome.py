@@ -98,3 +98,16 @@ def test_failed_hide_stores_neither_preference(
     assert calls == ["starter_welcomed", "show_starter"]
     assert _marker(db) is None
     assert preferences_svc.get_show_starter(db, 1) is True
+
+
+def test_welcome_marked_follows_the_marker_per_user(
+    db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    seed_other_user(_migrated)
+    assert preferences_svc.welcome_marked(db, 1) is False
+
+    preferences_svc.acknowledge_welcome(db, 1)
+
+    assert preferences_svc.welcome_marked(db, 1) is True
+    assert preferences_svc.welcome_marked(db, OTHER_USER_ID) is False  # a second user is unaffected
+    assert preferences_svc.get_show_starter(db, 1) is True

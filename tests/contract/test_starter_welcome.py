@@ -19,7 +19,7 @@ from budget_planner.services import guide as guide_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04b import OTHER_USER_ID, seed_other_user
 from tests.contract.web_helpers_t_ut04e import HX
-from tests.ui_map import _html, starter as ui
+from tests.ui_map import _html, guide_entry as guide_ui, starter as ui
 from tests.ui_map.locator import role
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, raw_client, anon_client, db
@@ -46,6 +46,13 @@ def _show(db: sqlite3.Connection, user_id: int = 1) -> str | None:
 
 def _welcomed_at(db: sqlite3.Connection) -> str:
     return str(db.execute("SELECT welcomed_at FROM starter_state WHERE user_id = 1").fetchone()[0])
+
+
+@pytest.fixture(autouse=True)
+def _new_user(db: sqlite3.Connection) -> None:
+    """The fixture user predates the guide migration (welcome seen): make it new (#781)."""
+    db.execute("DELETE FROM guide_state WHERE user_id = 1")
+    db.commit()
 
 
 @pytest.fixture
@@ -84,8 +91,8 @@ def test_first_today_shows_it_then_say_hi_hides_it_for_good(
     client: TestClient, db: sqlite3.Connection, launched: str
 ) -> None:
     first = client.get("/today").text
-    assert _html.count(first, LOADER) == 1
-    assert _html.resolve_one(first, LOADER).get("hx-get") == "/starter/welcome"
+    assert _html.count(first, LOADER) == 0  # Today opens the one welcome instead (#781)
+    assert _html.count(first, guide_ui.welcome_loader) == 1
 
     response = client.post("/starter/welcome", headers=HX)
 
@@ -127,7 +134,7 @@ def test_other_users_marker_does_not_hide_it_for_me(
     preferences_repo.upsert(db, OTHER_USER_ID, "starter_welcomed", "true")
     db.commit()
 
-    assert _html.count(client.get("/today").text, LOADER) == 1
+    assert _html.count(client.get("/today").text, guide_ui.welcome_loader) == 1
 
 
 @pytest.mark.parametrize("url", ["/starter/welcome", "/starter/welcome/hide"])
@@ -155,7 +162,6 @@ def test_dismiss_stores_the_marker_for_me_only(
     client: TestClient, db: sqlite3.Connection, launched: str, _migrated: Settings
 ) -> None:
     seed_other_user(_migrated)
-    assert _html.count(client.get("/today").text, LOADER) == 1
 
     response = client.post("/starter/welcome/dismiss", headers=HX)
 
@@ -175,11 +181,11 @@ def test_dialog_posts_dismiss_on_close(client: TestClient) -> None:
 
 
 def test_not_offered_over_a_running_guide(client: TestClient, db: sqlite3.Connection) -> None:
-    assert _html.count(client.get("/today").text, LOADER) == 1
+    assert _html.count(client.get("/today").text, guide_ui.welcome_loader) == 1
     guide_svc.start(db, 1, LAUNCH)
     db.commit()
 
-    assert _html.count(client.get("/today").text, LOADER) == 0
+    assert _html.count(client.get("/today").text, guide_ui.welcome_loader) == 0
     assert _marker(db) is None
 
 

@@ -2,8 +2,7 @@
    Context: nav_current, view (TodayView), starter (TodayCard, None while hidden), afford (AffordPanel), upcoming (TodayUpcoming), window_label.
    One hidden refresher fetches /today on ledger-stale / today-stale and swaps the bar, stats and net worth out of band (the hero refetches itself)
    (an edit or delete moves them); the afford form and the upcoming list (own URL) are left alone.
-   The Meet Levi dialog (fragments/starter/welcome.html, S1.6) opens once: while starter.welcome is set a hidden loader fetches GET /starter/welcome into #modal-root.
-   The guide entry (T-UG15): guide_entry (web/guide_entry.py) adds the welcome loader and the later/paused notice above the hero.
+   The one welcome (#781, fragments/guide/welcome.html) replaces Meet Levi and the guide welcome: guide_entry (web/guide_entry.py) adds its loader and the later/paused notice above the hero.
    States: empty (no upcoming rows), loading (htmx-request on the upcoming section), afford-over and
    afford-invalid (GET /today?amount=...), flash (fragments/flash/* via #flash-region). #}
 {% extends "layouts/base.html" %}
@@ -15,19 +14,12 @@
        hx-trigger="today-stale from:body, ledger-stale from:body"
        hx-swap="none"
        hx-select-oob="#today-bar,#today-stats,#today-networth"></div>
-  {% if starter and starter.welcome %}
-    <div hidden
-         id="starter-welcome-loader"
-         hx-get="/starter/welcome"
-         hx-trigger="load"
-         hx-swap="none"></div>
-  {% endif %}
   {% if guide_entry.welcome_unseen %}
-    {# the guide welcome (T-UG15): answers 204 while Meet Levi is due; asked again once Meet Levi's [ say hi ] fires starter-changed #}
+    {# the one welcome (#781): present only while neither marker is set #}
     <div hidden
          id="guide-welcome-loader"
          hx-get="/guide/welcome"
-         hx-trigger="load, starter-changed from:body"
+         hx-trigger="load"
          hx-swap="none"></div>
   {% endif %}
   {% include "fragments/today/hero.html" %}
