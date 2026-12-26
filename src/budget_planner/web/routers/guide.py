@@ -31,6 +31,7 @@ from budget_planner.web.guide_flow import (
     action_response,
     card_response,
     finish_response,
+    prefs_back,
     step_url,
 )
 from budget_planner.web.guide_page import build_overlay_tour_card, build_tour_card
@@ -96,14 +97,6 @@ def tour_seen(
     return action_response(request, conn, user_id)
 
 
-def _prefs_back(request: Request) -> Response:
-    """The Settings answer of a tours control: no body for HTMX (the control updated itself),
-    else back to the preferences tab."""
-    if is_hx_request(request):
-        return Response(status_code=HTTPStatus.NO_CONTENT)
-    return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": _PREFS})
-
-
 @router.post("/guide/tours/auto")
 def tours_auto(
     request: Request,
@@ -114,7 +107,7 @@ def tours_auto(
 ) -> Response:
     """The Settings switch `page tours on first visit` (#784)."""
     preferences_svc.set_tours_auto(conn, user_id, on=tours == "on")
-    return _prefs_back(request)
+    return prefs_back(request)
 
 
 @router.post("/guide/tours/off")

@@ -471,6 +471,12 @@ class GuideProgress:
     tours_seen: frozenset[str] = frozenset()  # ids of the tours the user has seen (#784)
 
 
+def _tours_auto(conn: sqlite3.Connection, user_id: int) -> bool:
+    """The `page tours on first visit` switch, on by default (#784)."""
+    stored = preferences_repo.get(conn, user_id, PREF_TOURS_AUTO)
+    return stored is None or stored.value == "true"
+
+
 def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     """Done counts of the caller's guide: stored done steps plus those their data already shows."""
     state = state_for(conn, user_id)
@@ -488,13 +494,12 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     )
     current = state.current_step
     resume = guide.STEP_KEYS.index(current) + 1 if state.status == "paused" and current else None
-    auto = preferences_repo.get(conn, user_id, PREF_TOURS_AUTO)
     return GuideProgress(
         len(done),
         len(guide.STEPS),
         chapters,
         resume,
         state.status != "not_started",
-        auto is None or auto.value == "true",
+        _tours_auto(conn, user_id),
         frozenset(r.tour_id for r in guide_repo.list_tours_seen(conn, user_id)),
     )

@@ -1,0 +1,53 @@
+"""E2E: first-visit page tours, the Settings switch and reset (#784, ADR-0192).
+
+A fresh user opens /accounts and the tour opens by itself; a reload does not reopen it. With the
+switch off nothing opens on /plan; reset brings the tours back.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e import db_probe
+from tests.e2e.forms import wait_for_htmx
+from tests.ui_map.locator import by_id, by_testid, label, role, to_playwright
+
+pytestmark = pytest.mark.e2e
+
+CARD = by_id("guide-card")
+ASIDE = role("complementary", "Guide").inside(CARD)
+SWITCH_OFF = label("off", exact=True).inside(by_id("guide-tours-auto"))
+SWITCH_ON = label("on", exact=True).inside(by_id("guide-tours-auto"))
+RESET = role("button", "reset tours", exact=True)
+RESET_DONE = by_testid("guide-tours-reset-done")
+SEEN = "SELECT tour_id FROM guide_tours_seen ORDER BY id"
+
+
+@pytest.mark.parametrize("size", [(1440, 900), (375, 812)], ids=["desktop", "phone"])
+def test_first_visit_opens_once_switch_off_and_reset(
+    page: Page, live_server: tuple[str, Path], size: tuple[int, int]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.goto(f"{base_url}/accounts")
+    expect(to_playwright(page, ASIDE)).to_contain_text("first visit")
+    assert db_probe.rows(db_path, SEEN) == [("/accounts",)]
+    page.reload()
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
+    page.goto(f"{base_url}/settings?tab=prefs")
+    to_playwright(page, SWITCH_OFF).click()
+    wait_for_htmx(page)
+    page.goto(f"{base_url}/plan?tab=year")
+    expect(to_playwright(page, ASIDE)).to_have_count(0)
+    assert db_probe.rows(db_path, SEEN) == [("/accounts",), ("/settings?tab=prefs",)]
+    page.goto(f"{base_url}/settings?tab=prefs")
+    to_playwright(page, RESET).click()
+    expect(to_playwright(page, RESET_DONE)).to_be_visible()
+    assert db_probe.rows(db_path, SEEN) == []
+    to_playwright(page, SWITCH_ON).click()
+    wait_for_htmx(page)
+    page.goto(f"{base_url}/accounts")
+    expect(to_playwright(page, ASIDE)).to_contain_text("first visit")

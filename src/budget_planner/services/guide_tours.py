@@ -45,7 +45,4 @@ def seen_count(conn: sqlite3.Connection, user_id: int, catalogue: Collection[str
 def reset(conn: sqlite3.Connection, user_id: int) -> int:
     """`reset tours`: delete the caller's seen rows (a second user's stay); returns how many."""
     with db_transaction(conn):
-        rows = guide_repo.list_tours_seen(conn, user_id)
-        for row in rows:
-            guide_repo.delete_tour_seen(conn, user_id, row.tour_id)
-    return len(rows)
+        return guide_repo.delete_tours_seen(conn, user_id)

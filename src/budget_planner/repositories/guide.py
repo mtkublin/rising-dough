@@ -287,23 +287,23 @@ def list_tours_seen(conn: sqlite3.Connection, user_id: int) -> list[TourSeenRow]
     ]
 
 
-def delete_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> None:
-    """Delete the caller's seen row of `tour_id` and audit it (`reset tours`); none: no change."""
-    prev = get_tour_seen(conn, user_id, tour_id)
-    if prev is None:
-        return
+def delete_tours_seen(conn: sqlite3.Connection, user_id: int) -> int:
+    """Delete every seen row of the caller (`reset tours`), audited each; returns the count."""
+    rows = list_tours_seen(conn, user_id)
+    for row in rows:
 
-    def _delete(c: sqlite3.Connection) -> tuple[int, None]:
-        c.execute(
-            "DELETE FROM guide_tours_seen WHERE user_id = ? AND tour_id = ?", (user_id, tour_id)
+        def _drop(c: sqlite3.Connection, seen: TourSeenRow = row) -> tuple[int, None]:
+            c.execute(
+                "DELETE FROM guide_tours_seen WHERE id = ? AND user_id = ?", (seen.id, user_id)
+            )
+            return seen.id, None
+
+        mutate(
+            conn,
+            entity_type="guide_tour_seen",
+            operation="delete",
+            prev=row,
+            action=_drop,
+            user_id=user_id,
         )
-        return prev.id, None
-
-    mutate(
-        conn,
-        entity_type="guide_tour_seen",
-        operation="delete",
-        prev=prev,
-        action=_delete,
-        user_id=user_id,
-    )
+    return len(rows)
