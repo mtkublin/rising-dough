@@ -1,5 +1,5 @@
 /* The "Meet Levi" welcome dialog (S1.6, T-GS17b). Page-scoped: NOT in app.bundle.css (stylesheet budget).
-   Linked by fragments/starter/welcome.html only, so it loads when the dialog is shown. Motion per MOTION-SPEC "welcome":
+   Linked by fragments/guide/welcome.html only (the one welcome, #781), so it loads when the dialog is shown. Motion per MOTION-SPEC "welcome":
    fade + translateY 8px over 240 ms (UI, not artwork); reduced motion: fade only. */
 @layer components {
   @keyframes rd-welcome-in {
