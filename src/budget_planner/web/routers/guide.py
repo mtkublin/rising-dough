@@ -67,7 +67,8 @@ def page_tour(
     if overlay:
         card = build_overlay_tour_card(conn, user_id, overlay)
     else:
-        card = build_tour_card(conn, user_id, page, is_admin=bool(getattr(user, "is_admin", False)))
+        admin = bool(getattr(user, "is_admin", False))
+        card = build_tour_card(request, conn, user_id, page, is_admin=admin)
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
     return render(request, CARD_TEMPLATE, card=card)

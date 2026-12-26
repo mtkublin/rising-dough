@@ -64,7 +64,9 @@ def test_one_income_and_one_expense_category_tick_step_3_with_the_fed_line(
     assert _steps(db, 1) == [("categories", "done", True)]
 
     card = client.get("/guide/card", headers=HX).text
-    assert _text(card, "#guide-card .rd-guide-card__body").startswith("Your categories are in.")
+    assert _text(card, "#guide-card .rd-guide-card__body").startswith(
+        "You have 1 income category and 1 expense category. The page has three groups:"
+    )
     assert _text(card, '[data-testid="guide-fed"]') == "Own flavour · Levi is fed"
 
 

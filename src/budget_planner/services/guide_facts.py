@@ -11,7 +11,7 @@ from __future__ import annotations
 import sqlite3
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date
 
 from budget_planner.domain import guide
@@ -20,16 +20,20 @@ from budget_planner.domain.budgets import BudgetDefault, BudgetOneOffOverride
 from budget_planner.domain.categories import Category
 from budget_planner.domain.enums import Direction
 from budget_planner.domain.guide import (
+    AccountFact,
     AnchorChoice,
     AnchorPeriod,
     AnchorPreview,
     BudgetFact,
+    EntryFact,
     GuideFacts,
+    PeriodFact,
+    PlannedFact,
     RuleFact,
     TransferFact,
 )
-from budget_planner.domain.periods import days_remaining
-from budget_planner.domain.planned import PlannedFilter
+from budget_planner.domain.periods import PeriodWindow, days_remaining, window_label_month
+from budget_planner.domain.planned import PlannedFilter, PlannedTransaction
 from budget_planner.domain.recurring import RecurringRule
 from budget_planner.domain.system_categories import RECONCILIATION_CATEGORY_NAME
 from budget_planner.domain.transactions import Transaction, TransactionFilter
@@ -87,12 +91,11 @@ def _active_in_period(
     user_id: int,
     open_ids: tuple[int, ...],
     rules: Sequence[RecurringRule],
-    today: date,
+    window: PeriodWindow,
 ) -> frozenset[int]:
     """Ids among `open_ids` with an entry in the current period or an active bill due by its end."""
     if not open_ids:
         return frozenset()
-    window = pay_periods_svc.current_period(conn, user_id, today)
     spent = transactions_svc.list_filtered(
         conn,
         user_id,
@@ -109,16 +112,17 @@ def _budget_target(
     live: dict[int, Category],
     defaults: Sequence[BudgetDefault],
     rules: Sequence[RecurringRule],
-    today: date,
-) -> int:
+    window: PeriodWindow,
+) -> tuple[int, int]:
+    """The ringed category (0 without) and how many own expense categories lack a budget."""
     budgeted = {d.category_id for d in defaults}
     open_own = [
         c
         for c in live.values()
         if not c.is_system and c.direction == Direction.EXPENSE and c.id not in budgeted
     ]
-    active = _active_in_period(conn, user_id, tuple(c.id for c in open_own), rules, today)
-    return budget_target(open_own, active)
+    active = _active_in_period(conn, user_id, tuple(c.id for c in open_own), rules, window)
+    return budget_target(open_own, active), len(open_own)
 
 
 def anchor_period(conn: sqlite3.Connection, user_id: int, today: date) -> AnchorPeriod | None:
@@ -280,9 +284,81 @@ def _budget_facts(
     return default, change
 
 
+def _entry_fact(
+    entry: Transaction | None, live: dict[int, Category], defaults: Sequence[BudgetDefault]
+) -> EntryFact | None:
+    """The newest plain entry: its note, else its category name; expense and budgeted flags."""
+    category = live.get(entry.category_id) if entry else None
+    if entry is None or category is None:
+        return None
+    return EntryFact(
+        entry.description.strip() or category.name,
+        category.direction == Direction.EXPENSE,
+        any(d.category_id == category.id for d in defaults),
+    )
+
+
+def _planned_fact(
+    planned: Sequence[PlannedTransaction], live: dict[int, Category], today: date
+) -> PlannedFact | None:
+    """The newest planned item: its note, else its category name, and its due date."""
+    item = max(planned, key=lambda p: p.id, default=None)
+    category = live.get(item.category_id) if item else None
+    if item is None or category is None:
+        return None
+    return PlannedFact(
+        item.description.strip() or category.name,
+        item.operation_date,
+        (item.operation_date - today).days,
+    )
+
+
+def _account_fact(accounts: Sequence[Account]) -> AccountFact | None:
+    """The earliest created account (the one step 1 made), with the balance it was opened with."""
+    first = min(accounts, key=lambda a: (a.created_at, a.id), default=None)
+    return AccountFact(first.name, first.opening_balance, first.currency) if first else None
+
+
+def _period_fact(window: PeriodWindow, today: date) -> PeriodFact:
+    return PeriodFact(
+        window.start,
+        window.last_day,
+        window_label_month(window)[1],
+        days_remaining(today, window.end),
+    )
+
+
 def _first_rule(rules: Sequence[RecurringRule], live: dict[int, Category], way: Direction) -> int:
     return next(
         (r.id for r in rules if r.category_id in live and live[r.category_id].direction == way), 0
+    )
+
+
+def _named_facts(
+    live: dict[int, Category],
+    rules: Sequence[RecurringRule],
+    defaults: Sequence[BudgetDefault],
+    accounts: Sequence[Account],
+    one_offs: Sequence[BudgetOneOffOverride],
+    *,
+    actual: int,
+) -> GuideFacts:
+    """The counts and the names and values the v5 cards print (#799, #811)."""
+    budget_set, month_change = _budget_facts(live, defaults, one_offs)
+    return GuideFacts(
+        accounts=len(accounts),
+        same_currency_accounts=_same_currency(accounts),
+        own_categories=sum(1 for c in live.values() if not c.is_system),
+        active_recurring_income=_rules_in(rules, live, Direction.INCOME),
+        budget_this_period=len(defaults),
+        actual_entries=actual,
+        recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
+        budget_total_minor=_budget_total(defaults),
+        account=_account_fact(accounts),
+        pay_rule=_rule_fact(rules, live, Direction.INCOME),
+        bill_rule=_rule_fact(rules, live, Direction.EXPENSE),
+        budget_set=budget_set,
+        month_change=month_change,
     )
 
 
@@ -296,6 +372,7 @@ def _v2_facts(
     accounts: Sequence[Account],
     actual: int,
     pairs: int,
+    today: date,
 ) -> GuideFacts:
     """The v2 facts (#771) on an empty `GuideFacts`; `build` overlays the 3.9.0 ones."""
     transit_filter = TransactionFilter(directions=(Direction.TRANSIT,))
@@ -312,8 +389,12 @@ def _v2_facts(
     )
     newest_transfer = _newest(conn, user_id, transit_filter, known=transit > 0)
     one_offs = budgets_repo.list_one_off(conn, user_id)
-    budget_set, month_change = _budget_facts(live, defaults, one_offs)
-    return GuideFacts(
+    named = _named_facts(live, rules, defaults, accounts, one_offs, actual=actual)
+    return replace(
+        named,
+        entry=_entry_fact(entry, live, defaults),
+        planned=_planned_fact(planned, live, today),
+        transfer=_transfer_fact(newest_transfer, accounts),
         planned_entries=len(planned),
         own_income_categories=sum(1 for c in own if c.direction == Direction.INCOME),
         own_expense_categories=sum(1 for c in own if c.direction == Direction.EXPENSE),
@@ -326,11 +407,6 @@ def _v2_facts(
         focus_account_id=max((a.id for a in accounts), default=0),
         focus_entry_id=_row_id(entry),
         focus_transfer_id=_row_id(newest_transfer),
-        transfer=_transfer_fact(newest_transfer, accounts),
-        pay_rule=_rule_fact(rules, live, Direction.INCOME),
-        bill_rule=_rule_fact(rules, live, Direction.EXPENSE),
-        budget_set=budget_set,
-        month_change=month_change,
         focus_planned_id=max((p.id for p in planned), default=0),
         focus_pay_rule_id=_first_rule(rules, live, Direction.INCOME),
         focus_bill_rule_id=_first_rule(rules, live, Direction.EXPENSE),
@@ -356,6 +432,41 @@ def _salary_facts(rules: Sequence[RecurringRule], live: dict[int, Category]) -> 
     return (salary.category_id, salary.day_of_month or 0) if salary else (0, 0)
 
 
+@dataclass(frozen=True)
+class _PeriodFacts:
+    window: PeriodFact
+    ring: int  # the category the budget step rings; 0 without one
+    unbudgeted: int
+    anchor_set: bool
+    income_category: str
+
+
+def _period_facts(
+    conn: sqlite3.Connection,
+    user_id: int,
+    today: date,
+    *,
+    live: dict[int, Category],
+    defaults: Sequence[BudgetDefault],
+    rules: Sequence[RecurringRule],
+    salary_category: int,
+) -> _PeriodFacts:
+    """The current period, the budget ring and the income category the periods name."""
+    window = pay_periods_svc.current_period(conn, user_id, today)
+    ring, unbudgeted = _budget_target(
+        conn, user_id, live=live, defaults=defaults, rules=rules, window=window
+    )
+    anchor_id = preferences_svc.get_income_anchor_category_id(conn, user_id)
+    named = live.get(anchor_id or salary_category)
+    return _PeriodFacts(
+        _period_fact(window, today),
+        ring,
+        unbudgeted,
+        anchor_id is not None,
+        named.name if named else "",
+    )
+
+
 def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
     """The caller's `GuideFacts`; another user's rows never count.
 
@@ -379,25 +490,23 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         accounts=accounts,
         actual=actual,
         pairs=pairs,
+        today=today,
     )
     salary = _salary_facts(rules, live)
-    ring = _budget_target(conn, user_id, live=live, defaults=defaults, rules=rules, today=today)
+    period = _period_facts(
+        conn, user_id, today, live=live, defaults=defaults, rules=rules, salary_category=salary[0]
+    )
     return replace(
         v2,
-        accounts=len(accounts),
-        same_currency_accounts=_same_currency(accounts),
-        own_categories=sum(1 for c in live.values() if not c.is_system),
-        active_recurring_income=_rules_in(rules, live, Direction.INCOME),
-        income_anchor_set=preferences_svc.get_income_anchor_category_id(conn, user_id) is not None,
-        budget_this_period=len(defaults),
-        actual_entries=actual,
-        recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
+        income_anchor_set=period.anchor_set,
+        period=period.window,
+        income_category=period.income_category,
+        unbudgeted_categories=period.unbudgeted,
         goals=goals,
         salary_category_id=salary[0],
         salary_day=salary[1],
-        budget_category_id=ring,
-        budget_category_name=live[ring].name if ring in live else "",
-        budget_total_minor=_budget_total(defaults),
+        budget_category_id=period.ring,
+        budget_category_name=live[period.ring].name if period.ring in live else "",
         goal_name=goal_name,
         goal_target_minor=target,
         goal_currency=target_ccy,

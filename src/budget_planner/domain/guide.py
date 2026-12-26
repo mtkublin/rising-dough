@@ -195,6 +195,46 @@ class BudgetFact:
 
 
 @dataclass(frozen=True)
+class AccountFact:
+    """The account step 1 made, the earliest created (#811): its name and opening balance."""
+
+    name: str
+    amount_minor: int
+    currency: str
+
+
+@dataclass(frozen=True)
+class EntryFact:
+    """The newest plain entry as step 4 names it (#811): its note (else category name), whether
+    its category is an expense and whether that category has a budget."""
+
+    name: str
+    expense: bool
+    budgeted: bool
+
+
+@dataclass(frozen=True)
+class PlannedFact:
+    """The newest planned item as step 9 names it (#811): its note (else category name) and due
+    date."""
+
+    name: str
+    due: date
+    days_away: int = 0  # due minus today: negative once overdue
+
+
+@dataclass(frozen=True)
+class PeriodFact:
+    """The current period as the cards print it (#811): first day, last day (inclusive), the
+    month that names it (1..12) and the days left counting today."""
+
+    start: date
+    last_day: date
+    month: int
+    days_left: int = 0
+
+
+@dataclass(frozen=True)
 class GuideFacts:
     """Counts and flags over one user's data (ADR-0192 decision 2), built by `guide_facts`."""
 
@@ -241,6 +281,13 @@ class GuideFacts:
     budget_category_name: str = ""  # the category `budget_category_id` rings
     budget_set: BudgetFact | None = None  # newest saved default budget
     month_change: BudgetFact | None = None  # newest one-off change of one period's budget
+    # more of the user's own values (#811)
+    account: AccountFact | None = None  # newest account
+    entry: EntryFact | None = None  # newest plain entry
+    planned: PlannedFact | None = None  # newest planned item
+    period: PeriodFact | None = None  # the current period
+    income_category: str = ""  # the income anchor's category, else the pay rule's; empty without
+    unbudgeted_categories: int = 0  # own expense categories without a default budget
 
 
 @dataclass(frozen=True)

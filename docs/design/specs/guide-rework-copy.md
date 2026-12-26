@@ -280,11 +280,16 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 | `guide_copy.CHAPTER_WHERE` | 1: accounts; 2: categories; 3: ledger; 4: ledger › upcoming; 5: rules · budget · forecast; 6: goals · today |
 | `guide_copy.DIALOG_RING` | pay → kind-repeats; bill → kind-repeats; entry → kind-happened; planned → kind-planned; transfer → kind-happened |
 
-## Shipped by #799 and still waiting
+## Shipped by #799 and #811, and still waiting
 
-Shipped (#799, `guide_view_facts.py`): step 5 done and point (amount, both accounts), steps 6 and 8 done (`{rule}`, `{cadence}`, `{next_date}`), step 10 body and its next-date and menu points, step 11 body and done (`{expense_category}`, `{amount}`), step 12 done (`{month}`), "✓ Promoted." on step 9 once the promote task is ticked, and step 13's done card naming Spent, Committed and Left. Step 11's body leaves out "; it already has spending or a bill" (the ring's fallback is the first category by name, so the clause could be false).
+Shipped (#799, #811; `guide_view_facts.py`, facts in `GuideFacts`): steps 1 to 4 done lines (`{account}` with its opening balance, "{n} things to know" and the balance point on step 2, the own category counts, `{entry}` and its expense variant); step 5 (amount, both accounts); steps 6 and 8 done with the later-period variant; steps 10 to 12 (body, period point, scope list, done lines); step 9 due date, the due-today, overdue and later-period variants, the Due point on Promote and the promoted state (the ticked task is the one "promoted" mark; the body says it is a happened entry now, and no points show); step 15 points (days left, period bar, nothing-set-aside variant); the Year tour's `{n}` expense categories without a budget; the Categories tour income anchor point in its set and not-set variants.
 
-Still waiting (placeholder-free text ships): steps 1 to 4 done and step 2's `{n}`/`{account}`; step 9 due dates and the later-period variants; step 11 period point and `{n} categories without a budget`; step 12 body and scope list; step 15 points; the step 6 done later-period variant (today it says "Its next date, 10 jan, is in Upcoming." above an empty current-period list); the step 8 point "Your bill. Due {next_date}. Once its category has a budget, it counts as committed."; the Categories tour income anchor point in its set and not-set variants with {income_category}; the welcome, chrome, Preferences and finish rows (Welcome, Chrome, Settings Preferences Guide, Finish card in the v5 text); the placeholder-only differences (Budget tour body, goal detail body, Year point 3, FX and Preferences points, unavailable reason, step 4 point); the facts and structure rows (Set aside · free and Over only with money set aside, Credit limit, step 13 Committed none-variant); owners #805 and #777 as before.
+Still waiting, with the reason:
+
+- The step 8 point "Your bill. Due {next_date}. Once its category has a budget, it counts as committed.": no element on the Upcoming row to light for it without a template edit (the row slots 3 and 5 belong to Promote and the tags).
+- Step 1 and 2 net worth clauses ("Your net worth is {net_worth}", "converted to {base_currency}" for foreign accounts): a net worth needs the FX owner and one more read, so the done card says only "{account} and {n} more are in", and the Net worth point says "in {currency}" (the base currency).
+- Welcome title "Hi, I'm {starter_name}.", chrome and Preferences rows, the finish rows and the placeholder-only differences (Budget tour body, goal detail body, Year point 3, FX and Preferences points, unavailable reason): the welcome title is a ui_map locator and its mockup twin (a separate item); the chrome rows already read as v5.
+- Facts and structure rows (Set aside · free and Over only with money set aside, Credit limit, step 13 Committed none-variant); owners #805 and #777 as before.
 
 ## Card states as shipped (#805)
 
@@ -312,4 +317,8 @@ Still waiting (placeholder-free text ships): steps 1 to 4 done and step 2's `{n}
 - The fed line reads "{fed} · {name} is fed" (v5 decision 5); `{name}` is v5's `{starter_name}`.
 - Save failed reads "Not saved: the app couldn't reach the server. Try again; the step stays open."
 - Step 4's body drops the phone sentence: #805 renders it below 48rem only.
+- Step 11's period point reads "{Month}: {start} – {end}. It takes the name of the month that holds most of its days." under an anchor and "{Month}: {start} – {end}, a calendar month." without one; "payday to payday" is left out because the first window before a first payday starts on the 1st (#811).
+- Step 1 names the earliest created account (the one step 1 made); the Balance point names an account only while there is exactly one, since the ringed row is the newest.
+- Step 4's "Once you set a budget, it counts as spent." shows only for an expense entry whose category has no budget, so the clause is never false.
+- Step 9's "Due {due_relative}." is folded into the Promote point (the Upcoming row has no other slot to light), and the "✓ Promoted." body is replaced by "It's a happened entry now, in Actual." (the ticked "promote it" task shows the check; #799 UI review).
 - Step 13's done text names Spent, Committed and Left: the step is done on arrival at the forecast tab, so its points were never seen (#805 review). Orchestrator decision in run guide-310; the copy changes, the pins and `GUIDE_CATALOGUE_HASH` do not.

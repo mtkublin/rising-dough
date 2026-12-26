@@ -34,7 +34,6 @@ TODAY = date(2026, 11, 21)
 LEVI = GuideStarter(show=True, name="Levi")
 ARROW = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
 BULLET = "\N{BULLET}"
-CHECK = "\N{CHECK MARK}"
 
 
 def _seed(db: sqlite3.Connection, user_id: int, *, tag: str) -> None:
@@ -138,10 +137,12 @@ def test_transfer_card_names_the_amount_and_both_accounts(db: sqlite3.Connection
 def test_pay_and_bill_cards_name_the_rule_cadence_and_next_date(db: sqlite3.Connection) -> None:
     _two_users(db)
     assert _card(db, 1, "pay", "/ledger").body == (
-        "Salary A repeats monthly. Its next date, 5 dec, is in Upcoming."
+        "Salary A repeats monthly. Its next date, 5 dec, is in a later period: step ahead in "
+        "Upcoming to see it."
     )
     assert _card(db, 1, "bill", "/ledger").body == (
-        "Food A repeats monthly. It's due next on 5 dec, in Upcoming."
+        "Food A repeats monthly. It's due next on 5 dec, in a later period: step ahead in "
+        "Upcoming to see it."
     )
 
 
@@ -176,7 +177,8 @@ def test_promoted_planned_step_says_promoted(db: sqlite3.Connection) -> None:
     before = _card(db, 1, "planned", "/ledger?view=upcoming")
     assert before.body == "Your planned item is in Upcoming. Nothing has moved yet."
     after = _card(db, 1, "planned", "/ledger?view=upcoming", ticked=("promote",))
-    assert after.body == f"{CHECK} Promoted."
+    assert after.body == "It's a happened entry now, in Actual."  # the ticked task says "promoted"
+    assert after.pins == ()  # the row left Upcoming: nothing to light, no pager
 
 
 def test_the_ripple_done_card_still_shows_spent_committed_and_left(db: sqlite3.Connection) -> None:
