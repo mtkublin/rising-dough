@@ -121,6 +121,11 @@ def test_finish_rows_split_by_part_and_the_passkey_hint_sits_under_them(
         "○ a goal goals",
     ]
     assert PASSKEY_HINT in _html.all_text(resp, CARD)
+    hint = _html.resolve_one(resp, by_testid("guide-hint"))
+    assert (hint.name, hint.get("class")) == (
+        "p",
+        ["rd-muted"],
+    )  # muted, not the step label
     assert _html.text_of(resp, TITLE) == "You're set up."
 
 

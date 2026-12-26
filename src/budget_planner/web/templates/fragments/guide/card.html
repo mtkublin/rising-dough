@@ -81,7 +81,7 @@
           {% endfor %}
         </ol>
       {% endif %}
-      {% if card.hint %}<p class="rd-guide-card__step">{{ card.hint }}</p>{% endif %}
+      {% if card.hint %}<p class="rd-muted" data-testid="guide-hint">{{ card.hint }}</p>{% endif %}
       {% if card.note %}<p class="rd-guide-card__step">{{ card.note }}</p>{% endif %}
       {% if card.offer %}
         <div class="rd-guide-card__offer">
