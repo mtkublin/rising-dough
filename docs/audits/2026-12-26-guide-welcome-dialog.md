@@ -35,17 +35,25 @@ Each row holds for 1440, 1024 and 375, light and dark (6 captures).
 2. The hide link is an `rd-btn--quiet` button (no `b-link` component in the app).
 
 ## UI review
-LAYERS design-system=on: base-ui=on handoff=none (check-ui finds no Design-Ref trailer; reviewed against the brief's handoff: the boards above and the copy spec)
+Round 2 at 8667f427 (round 1 at 819fdec9: RETURN, 3 findings). Fresh scratch DB (migrated, one login user, rows cleared before each state); shots `<scratchpad>/r2/shots/<state>_<width>_<theme>.png`, all viewed.
+
+| Round 2 state | horizontalScroll | overflowingElements | duplicateIds | consoleErrors | requestFailures |
+|---|---|---|---|---|---|
+| open, Esc, close, backdrop, later, start, hide (each 1440/1024/375 x light/dark) | false | 0 | 0 | 0 | 0 |
+| bad name start / later (each width x theme) | false | 0 | 0 | 1 (the 422 itself) | 0 |
+
+LAYERS design-system=on: base-ui=on handoff=docs/design/guide-rework/pages/entry/welcome.html
 CHECK-UI: PASS
-ROUTES: /today[starter welcome, plain welcome after hide, bad name 422, closed by x/Esc/backdrop, later, notice after later], /accounts[after start] x 1440/1024/375 x light/dark
+ROUTES: /today[starter welcome, bad name 422 via start and later, Esc, close, backdrop, later with a name, hide then plain welcome], /accounts[after start], /today[no JS] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff /today[starter welcome] @ 1440, 1024 light and dark: the starter art covers the title and the intro text. The template uses the large card art (`rd-starter--card` with `art-bubbly`) in a 3.5rem grid column. The board uses the 50px badge art in that column. This is not a listed deviation. (A_starter_1440_light.png, A_starter_1440_dark.png, K_focus_1440_light.png, A_starter_1024_light.png; src/budget_planner/web/templates/fragments/guide/welcome.html:43, src/budget_planner/web/static/rd/css/components/starter-welcome.css:70)
-  - RETURN UX /today[bad name] @ all widths and themes: submitting a 25+ character name (a pasted name, or with maxlength bypassed) navigates the whole page to POST /guide/welcome. The browser gets the bare 422 dialog fragment, which renders closed, so the user sees a blank white page. The error text is in the DOM but hidden. The form is a plain POST, so `invalid_dialog_response` never swaps into `#modal-root`. Nothing is saved. (B_invalid_1440_light.png, B_invalid_1440_dark.png; welcome.html:18, src/budget_planner/web/routers/guide.py:229)
-  - RETURN UX /today[starter welcome] @ 1440, 1024 and 375, both themes: the dialog opens scrolled to its bottom. Autofocus on `start the guide` scrolls the body (scrollHeight 941 against 720 at 1024, and 1237 against 788 at 375). The band, the close button and "Hi, I'm Levi." start out of view, and the user first sees the middle of the text. The board opens on the hello row. (A_starter_1024_light.png, A_starter_375_light.png, A_starter_1440_dark.png; welcome.html:117)
-  - The two listed deviations keep the intent (same controls, tokens and look; `rd-segmented` with aria-pressed and the quiet button are the system's components). Accepted.
+  - Round 1 finding 1 (art covers the title) fixed at 1440 and 1024: badge art 56x67 in the 3.5rem column, title at x+72, nothing covered, both themes (A_open_1440_light.png, A_open_1024_dark.png).
+  - Round 1 finding 2 (bad name blank page) fixed: the form hx-posts, the 422 swaps the open dialog into #modal-root (1 dialog, no duplicate ids), `▲ Name must be 1–24 characters.` visible, `aria-invalid`, nothing stored; a valid name then lands on /accounts, Esc after the 422 still posts later. No JS: Today never loads the dialog without JS (loader only, 0 dialogs), so the 303 to /today only answers a hand-built post; accepted.
+  - Round 1 finding 3 (opens scrolled) fixed: focus on `guide-welcome-title`, window and dialog scroll 0 at 1440, 1024 and 375; Tab reaches system, light, dark, name, hide Levi, later, start the guide, close (trapped).
+  - Regression check passes: Esc, close and backdrop store later without the typed name; later with Bob stores the name; start opens /accounts with step 1's card; hide opens the plain dialog without badge; header badge `sleepy` after each answer.
+  - RETURN handoff /today[starter welcome] @ 375 light and dark: the badge art stretches to 327x392 px and pushes "Hi, I'm Levi." to y=532 (dialog scrollHeight 1355 against 764). `width: 100%` on the badge fills the single column the grid falls back to under 48rem; the board's phone variant keeps the badge at 50px. (A_open_375_light.png, A_open_375_dark.png, B_badname_375_dark_full.png; src/budget_planner/web/static/rd/css/components/starter-welcome.css:75, :129)
+  - RETURN UX /today[bad name] @ 1024 and 375, light and dark: after the 422 the re-rendered dialog focuses the title and opens at its top, so the field error is out of view (error top 789 against dialog bottom 696 at 1024; 1233 against 788 at 375). The user pressed a button at the bottom and sees the dialog jump back with no visible feedback. At 1440 it is in view. Focus the invalid name field on the error render instead of the title. (B_err_view_1024.png, B_err_view_375.png; src/budget_planner/web/templates/fragments/guide/welcome.html:55, :96)
 SUGGESTIONS:
-  - The commit has no `Design-Ref:` trailer, so check-ui reports handoff=none. Add one.
-  - At 375, "hide Levi" sits beside the name field with a large gap and the field label wraps ("optional" on its own line). Stacking the row would read better.
-  - The "theme" caption sits inside the segmented's row padding (A_starter_1440_light.png). The board puts the caption apart from the control.
-  - After close, focus lands on `body` once the page refreshes. Consider focusing the later notice's `start the guide`.
+  - The 422 render clears the typed name; keep the value so the user can shorten it.
+  - The focused title shows a focus outline on open (A_open_1440_light.png); a quieter style for the tabindex -1 heading would read less like a field.
+  - Round 1 suggestions still open: the 375 name and hide row, the "theme" caption inside the segmented's padding, focus on body after close.
 VERDICT: RETURN
