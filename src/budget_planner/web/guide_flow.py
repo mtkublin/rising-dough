@@ -39,7 +39,7 @@ def card_response(request: Request, conn: sqlite3.Connection, user_id: int) -> R
     card = build_card(request, conn, user_id)
     if card is None:
         return Response(status_code=HTTPStatus.NO_CONTENT)
-    return render(request, CARD_TEMPLATE, card=card)
+    return render(request, CARD_TEMPLATE, card=card, oob_live=True)
 
 
 def step_url(state: guide.GuideState) -> str:
@@ -80,7 +80,7 @@ def _card_or_pill(
 ) -> Response:  # a pill answers a pause: it takes focus (never on a plain page load)
     """The card, else a paused run's resume pill, else an empty answer."""
     if card is not None:
-        return render(request, CARD_TEMPLATE, card=card)
+        return render(request, CARD_TEMPLATE, card=card, oob_live=True)
     pill = build_pill(conn, user_id)
     if pill is not None:
         return render(request, PILL_TEMPLATE, pill=pill, focus=True)
