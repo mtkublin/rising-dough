@@ -13,14 +13,14 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
-from tests.ui_map.locator import by_id, by_testid, label, role, to_playwright
+from tests.ui_map.locator import by_id, by_testid, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
-SWITCH_OFF = label("off", exact=True).inside(by_id("guide-tours-auto"))
-SWITCH_ON = label("on", exact=True).inside(by_id("guide-tours-auto"))
+SWITCH_OFF = role("radio", "off", exact=True).inside(by_id("guide-tours-auto"))
+SWITCH_ON = role("radio", "on", exact=True).inside(by_id("guide-tours-auto"))
 RESET = role("button", "reset tours", exact=True)
 RESET_DONE = by_testid("guide-tours-reset-done")
 SEEN = "SELECT tour_id FROM guide_tours_seen ORDER BY id"
@@ -38,7 +38,7 @@ def test_first_visit_opens_once_switch_off_and_reset(
     page.reload()
     expect(to_playwright(page, ASIDE)).to_have_count(0)
     page.goto(f"{base_url}/settings?tab=prefs")
-    to_playwright(page, SWITCH_OFF).click()
+    to_playwright(page, SWITCH_OFF).check(force=True)
     wait_for_htmx(page)
     page.goto(f"{base_url}/plan?tab=year")
     expect(to_playwright(page, ASIDE)).to_have_count(0)
@@ -47,7 +47,7 @@ def test_first_visit_opens_once_switch_off_and_reset(
     to_playwright(page, RESET).click()
     expect(to_playwright(page, RESET_DONE)).to_be_visible()
     assert db_probe.rows(db_path, SEEN) == []
-    to_playwright(page, SWITCH_ON).click()
+    to_playwright(page, SWITCH_ON).check(force=True)
     wait_for_htmx(page)
     page.goto(f"{base_url}/accounts")
     expect(to_playwright(page, ASIDE)).to_contain_text("first visit")
