@@ -448,9 +448,12 @@ def _done_card(
     *,
     anchor: guide.AnchorPreview | None,
     currency: str,
-    where: str = "",
+    path: str,
     ticked: tuple[str, ...] = (),
 ) -> GuideCard:
+    step = find_step(key)
+    on_page = _on_path(step, path)
+    where = _now_on(step) if on_page else ""
     top = _top_line(state, key)
     text = copy.STEP_COPY[key]
     body = text.done_body
@@ -462,6 +465,8 @@ def _done_card(
         pins = _pins(text.done_pins, starter, facts, fill)
     else:
         body, pins = named.done_lines(key, facts, currency, ticked, (body, pins))
+    if not on_page:
+        pins = ()  # off its own page the points would ring nothing true
     fed_line = _fed_line(key, starter, facts)
     return GuideCard(
         "done",
@@ -502,7 +507,7 @@ def _interrupt(
         return blocked
     if key == "anchor" and guide.is_done(key, facts):
         # the choice just made (or made before) reads as done: its period-specific done text
-        return _done_card(state, facts, key, starter, anchor=anchor, currency="")
+        return _done_card(state, facts, key, starter, anchor=anchor, currency="", path=path)
     if guide.is_done(key, facts):
         actions = (*nav, _next(state, key))
         return GuideCard(
@@ -662,9 +667,8 @@ def card_view(
         return _chapter_done(step)
     top = _top_line(state, key)
     if guide.step_status(state, key) == "done":
-        here = _now_on(step) if _on_path(step, path) else ""
         return _done_card(
-            state, facts, key, starter, anchor=anchor, currency=currency, where=here, ticked=ticked
+            state, facts, key, starter, anchor=anchor, currency=currency, path=path, ticked=ticked
         )
     interrupt = _interrupt(
         state, facts, step, path, starter, existing=existing, anchor=anchor, ticked=ticked

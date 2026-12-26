@@ -496,7 +496,13 @@ def test_accounts_badges_stay_off_free_and_net_worth(
     page.set_viewport_size({"width": width, "height": 800})
     _seed_tours(base_url, db_path, page)
     _set_aside(base_url, db_path, page)
-    _start_tour(page, base_url, 1, "/accounts")
+    _reach_step(
+        base_url, page, "accounts_tour", "/accounts"
+    )  # a done card off its page has no pins
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end, the badges flip after
     assert page.evaluate("() => document.body.innerText.includes('free')")
     under = page.evaluate(_UNDER, ["free", "net worth"])
     assert under == {}, under
@@ -549,7 +555,13 @@ def test_accounts_badges_keep_4px_from_each_other_and_other_holes_at_1440(
     page.set_viewport_size({"width": 1440, "height": 900})
     _seed_tours(base_url, db_path, page)
     _set_aside(base_url, db_path, page)
-    _start_tour(page, base_url, 1, "/accounts")
+    _reach_step(
+        base_url, page, "accounts_tour", "/accounts"
+    )  # a done card off its page has no pins
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end, the badges flip after
     expect(to_playwright(page, by_badge(2))).to_be_visible()
     assert _walk_points(page, {"badge", "hole"}) > 0
 

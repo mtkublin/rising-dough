@@ -150,7 +150,8 @@ function place(rects, shown) {
   points = nums;
   const at = nums.indexOf(act);
   const count = aside.querySelector('[data-guide-point-count]');
-  const said = `${at + 1} of ${nums.length}`;
+  const all = lines().map(number);
+  const said = `${all.indexOf(act) + 1} of ${all.length}`;
   if (count && count.textContent !== said) count.textContent = said;
   for (const btn of aside.querySelectorAll('[data-guide-point-by]')) {
     btn.disabled = btn.dataset.guidePointBy < 0 ? at <= 0 : at >= nums.length - 1;
