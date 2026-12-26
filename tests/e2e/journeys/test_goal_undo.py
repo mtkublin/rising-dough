@@ -45,9 +45,12 @@ def _undo_and_expect_one_toast(world: World, text: str) -> None:
     world.page.once("dialog", lambda d: d.accept())
     undo = world.find(role("button", "undo").inside(rd_shell.toast_root))
     undo.click()
-    all_toasts = role("status").inside(rd_shell.toast_root)
-    expect(world.find(all_toasts)).to_have_count(1)
-    expect(world.find(all_toasts)).to_contain_text(re.compile(text))
+    # Unrelated toasts (e.g. the first-entry milestone) may share the root: count
+    # only the toast carrying the expected text.
+    expected = world.find(role("status").inside(rd_shell.toast_root)).filter(
+        has_text=re.compile(re.escape(text))
+    )
+    expect(expected).to_have_count(1)
     expect(undo).to_have_count(0)
 
 
