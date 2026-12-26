@@ -449,3 +449,33 @@ def test_the_welcome_form_posts_by_htmx_into_the_dialog_target(client: TestClien
     assert form is not None
     assert form.get("hx-post") == "/guide/welcome"
     assert form.get("hx-target") == "#modal-root"
+
+
+@covers("GET /guide/welcome")
+def test_welcome_focuses_the_title_not_the_name_field(client: TestClient) -> None:
+    html = client.get("/guide/welcome", headers=HX).text
+
+    title = _html.resolve_one(html, ui.welcome_title_starter)
+    field = _html.resolve_one(html, ui.welcome_name_field)
+    assert title.has_attr("autofocus")
+    assert not field.has_attr("autofocus")
+
+
+@covers("POST /guide/welcome")
+def test_a_bad_name_render_focuses_the_field_and_keeps_the_typed_value(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    response = client.post(
+        "/guide/welcome", data={"choice": "start", "starter_name": "x" * 25}, headers=HX
+    )
+
+    assert response.status_code == 422
+    html = response.text
+    field = _html.resolve_one(html, ui.welcome_name_field)
+    assert field.get("value") == "x" * 25
+    assert field.has_attr("autofocus")
+    assert not _html.resolve_one(html, ui.welcome_title_starter).has_attr("autofocus")
+    assert "Name must be 1\u201324 characters." in _html.page_text(html)
+    assert _state(db) is None
+    assert _pref(db, "starter_welcomed") is None
+    assert _pref(db, "starter_name") is None

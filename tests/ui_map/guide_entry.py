@@ -19,6 +19,7 @@ welcome_title_starter = role("heading", "Hi, I\u2019m Levi.", level=2, exact=Tru
 welcome_name_field = label("Your starter\u2019s name \u00b7 optional", exact=True).inside(
     welcome_dialog
 )
+welcome_name_error = by_id("welcome-starter-name-error")
 welcome_hide = role("button", "hide Levi", exact=True).inside(welcome_dialog)
 welcome_chapters = role("listitem").inside(welcome_dialog)
 welcome_levi_art = role("img", "Levi the starter, bubbly", exact=True).inside(welcome_dialog)

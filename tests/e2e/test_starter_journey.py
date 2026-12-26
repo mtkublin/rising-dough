@@ -219,6 +219,47 @@ def test_app_welcome_opens_on_the_hello_row_at_1024_and_375(world: World) -> Non
         assert tops == 0, width
 
 
+def test_app_welcome_title_and_badge_fit_the_phone_dialog(world: World) -> None:
+    page = world.page
+    _forget_levi(world)
+    page.set_viewport_size({"width": 375, "height": 667})
+    world.goto("/today")
+    expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
+    top, height, badge = page.evaluate(
+        "() => [document.querySelector('#guide-welcome-title').getBoundingClientRect().top"
+        " - document.querySelector('#guide-welcome').getBoundingClientRect().top,"
+        " document.querySelector('#guide-welcome').clientHeight,"
+        " document.querySelector('#guide-welcome .rd-starter--badge')"
+        ".getBoundingClientRect().width]"
+    )
+    assert 0 <= top < height
+    assert badge <= 56
+
+
+def test_app_welcome_bad_name_keeps_the_value_and_focuses_the_field(world: World) -> None:
+    page = world.page
+    _forget_levi(world)
+    for width, height in ((1024, 768), (375, 667)):
+        page.set_viewport_size({"width": width, "height": height})
+        world.goto("/today")
+        expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
+        page.evaluate(
+            "document.getElementById('welcome-starter-name').removeAttribute('maxlength')"
+        )
+        page.fill("#welcome-starter-name", "x" * 25)
+        to_playwright(page, guide_entry.start_button).click()
+        expect(to_playwright(page, guide_entry.welcome_name_error)).to_be_visible()
+        assert page.evaluate("document.activeElement.id") == "welcome-starter-name", width
+        inside = page.evaluate(
+            "() => { const d = document.getElementById('guide-welcome').getBoundingClientRect();"
+            " const e = document.getElementById('welcome-starter-name-error')"
+            ".getBoundingClientRect();"
+            " return [d.top, d.bottom, e.top, e.bottom]; }"
+        )
+        assert inside[0] <= inside[2] and inside[3] <= inside[1], (width, inside)
+        assert world.scalar(PREF_SQL, ("starter_welcomed",)) is None, width
+
+
 def test_app_welcome_closed_with_esc_acts_as_later_and_never_opens_over_a_guide(
     world: World,
 ) -> None:

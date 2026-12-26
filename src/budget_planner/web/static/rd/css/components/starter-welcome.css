@@ -109,6 +109,11 @@
     border-top: var(--border-width) solid var(--color-rule);
   }
 
+  /* a bad name focuses the field; focus scrolls it into view, so keep its error line in view too */
+  .rd-welcome .rd-input__control[aria-invalid="true"] {
+    scroll-margin-block-end: var(--space-16, 4rem);
+  }
+
   .rd-welcome__yours-head {
     font-size: var(--font-size-heading);
     font-weight: var(--font-weight-medium);
