@@ -254,5 +254,4 @@ def test_step_8_done_card_lights_the_bill_row_with_its_due_date(
     point = f"Due {due}. Once its category has a budget, it counts as committed."
     expect(to_playwright(page, ASIDE)).to_contain_text("Your bill.")
     expect(to_playwright(page, ASIDE)).to_contain_text(point)
-    if width >= 1024:  # the phone peek is closed at rest: its hole is drawn once it opens
-        expect(to_playwright(page, guide.pin(7))).to_be_attached()
+    expect(to_playwright(page, guide.pin(7))).to_be_attached()

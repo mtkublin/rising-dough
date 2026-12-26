@@ -115,7 +115,7 @@ def test_upcoming_carries_slot_7_on_the_bills_row_only(
     assert len(soup.select('[data-guide-pin="7"]')) == 1  # one hole, user 2's bill is not listed
     rows = _html.resolve(page, ledger_map.recurring_row(rule))
     assert [r.get("id") for r in rows] == [f"upcoming-r-{rule}-2026-11-25"]
-    assert rows[0].select_one('td[data-guide-pin="7"]') is not None
+    assert rows[0].get("data-guide-pin") == "7"  # on the row itself, not a cell (display: contents)
 
 
 @covers("GET /ledger")
@@ -188,7 +188,8 @@ def test_the_net_worth_point_converts_foreign_accounts_through_the_cached_rate(
     accounts_repo.create(db, 2, NewAccount(name="Theirs", currency="PLN", opening_balance=99999900))
     db.commit()
     assert _net_worth_point(db) == (
-        "Everything you own minus what you owe. Your net worth is 4,670.00 PLN, converted to PLN."
+        "Everything you own minus what you owe. Your net worth is 4,670.00 PLN, with other "
+        "currencies converted to PLN."
     )
     assert guide_facts.build(db, 2, TODAY, base_currency="PLN").net_worth == guide.NetWorthFact(
         999999_00, "PLN", False
