@@ -209,8 +209,6 @@ function draw() {
   mark(shown);
   if (!scrolling) place(rects, shown);
   badges(host, shown);
-  const aside = asideOf();
-  if (aside) sizes.observe(aside);
 }
 
 const redraw = () => {
@@ -316,15 +314,10 @@ new MutationObserver((records) => {
 }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
-// a layout change with no scroll (reduced motion) redraws
-let sizeKey = '';
-const sizes = new ResizeObserver((entries) => {
-  // redraw only when a box really changed size: draw() itself reflows, so an unconditional redraw would loop
-  const key = entries.map((e) => `${e.contentRect.width}x${e.contentRect.height}`).join();
-  if (key !== sizeKey) {
-    sizeKey = key;
-    redraw();
-  }
+// a layout change with no scroll (reduced motion): redraw once the swapped card has settled
+document.addEventListener('htmx:afterSettle', () => {
+  settleNext = true;
+  redraw();
+  requestAnimationFrame(redraw);
 });
-sizes.observe(document.body);
 sync();
