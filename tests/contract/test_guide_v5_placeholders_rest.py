@@ -298,7 +298,7 @@ def test_a_later_period_item_alone_lights_nothing_so_its_points_drop(
     assert _card(db, 1, "planned", "/ledger?view=upcoming").pins == ()
 
 
-def test_accounts_page_tour_without_an_over_account_has_five_lines_numbered_1_to_5(
+def test_accounts_page_tour_drops_lines_whose_fact_is_false_and_numbers_the_rest_1_to_4(
     db: sqlite3.Connection,
 ) -> None:
     """#812: the page tour drops the Over line like the step does, and renumbers."""
