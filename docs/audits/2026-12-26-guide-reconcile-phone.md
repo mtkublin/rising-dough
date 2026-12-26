@@ -17,7 +17,7 @@ The reconcile item is not visible at rest on a phone (it sits inside the closed 
 No arithmetic in templates (none touched). Rendered numbers are the service values; the only client change is the line label.
 
 ## Design deviations
-None from the guide-rework spec. Known gap left: the card body reads "4 things to know on this page." at 375 (server text, the viewport is unknown to the server).
+None from the guide-rework spec. The accounts card body no longer counts lines ("A few things to know on this page."), since the spotlight can hide a line at a width; `ACCOUNTS_BODY` and its special case in `plain_lines` are removed. No other page-tour body counts its lines. Spec Differences line added; `GUIDE_CATALOGUE_HASH` unchanged (hash test rc=0).
 
 ## UI review
 Pending the visual-auditor and ui-reviewer run by the orchestrator.

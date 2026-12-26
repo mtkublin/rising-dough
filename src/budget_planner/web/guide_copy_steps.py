@@ -138,8 +138,6 @@ ACCOUNT_DONE: Final = (
 ACCOUNT_DONE_MORE: Final = (
     "{account} and {count} more are in. Later you'll move money between your accounts."
 )
-ACCOUNTS_BODY: Final = "{n} things to know on this page."
-ACCOUNTS_BODY_ONE: Final = "1 thing to know on this page."
 ACCOUNTS_BALANCE_POINT: Final = (
     "What {account} holds now: the amount you typed, changed by every entry since."
 )

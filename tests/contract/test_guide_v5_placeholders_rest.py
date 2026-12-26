@@ -152,7 +152,7 @@ def test_steps_1_to_4_name_the_account_categories_and_entry(db: sqlite3.Connecti
         "Once you set a budget, it counts as spent."
     )
     tour = _card(db, 1, "accounts_tour", "/accounts", done=False)
-    assert tour.body == "4 things to know on this page."
+    assert tour.body == "A few things to know on this page."
     assert next(p.text for p in tour.pins) == (
         "What Main A holds now: the amount you typed, changed by every entry since."
     )

@@ -282,7 +282,7 @@ Fed-line milestones (starter only), joined as `{fed} · {name} is fed` in the ca
 
 ## Shipped by #799 and #811, and still waiting
 
-Shipped (#799, #811; `guide_view_facts.py`, facts in `GuideFacts`): steps 1 to 4 done lines (`{account}` with its opening balance, "{n} things to know" and the balance point on step 2, the own category counts, `{entry}` and its expense variant); step 5 (amount, both accounts); steps 6 and 8 done with the later-period variant; steps 10 to 12 (body, period point, scope list, done lines); step 9 due date, the due-today, overdue and later-period variants, the Due point on Promote and the promoted state (the ticked task is the one "promoted" mark; the body says it is a happened entry now, and no points show); step 15 points (days left, period bar, nothing-set-aside variant); the Year tour's `{n}` expense categories without a budget; the Categories tour income anchor point in its set and not-set variants.
+Shipped (#799, #811; `guide_view_facts.py`, facts in `GuideFacts`): steps 1 to 4 done lines (`{account}` with its opening balance and the balance point on step 2, the own category counts, `{entry}` and its expense variant); step 5 (amount, both accounts); steps 6 and 8 done with the later-period variant; steps 10 to 12 (body, period point, scope list, done lines); step 9 due date, the due-today, overdue and later-period variants, the Due point on Promote and the promoted state (the ticked task is the one "promoted" mark; the body says it is a happened entry now, and no points show); step 15 points (days left, period bar, nothing-set-aside variant); the Year tour's `{n}` expense categories without a budget; the Categories tour income anchor point in its set and not-set variants.
 
 Still waiting, with the reason:
 
@@ -309,6 +309,7 @@ Still waiting, with the reason:
 - Tokens: the code keeps the slot names the view fills (`{name}`, `{stops}`, `{start}`, `{end}`); v5's `{starter_name}`, `{steps}`, `{period_start}`, `{period_end}` are the same facts under their written names.
 - The ledger tour's first point is the step's "Your entry" line; v5 has "A row." for the tour and "Your entry." for the step.
 - The paused notice keeps the step title's case ("Your categories"); the re-offer names stay lowercase mid-sentence.
+- The accounts tour body keeps "A few things to know on this page." with no count: the spotlight hides a line whose control is not on screen at that width (#812), so a counted body would disagree with the lines shown (`GUIDE_CATALOGUE_HASH` unchanged: the catalogue already held this text).
 - The goals tour's shelf point is starter only (a loaf is a dough word, GU1.8); this moves `GUIDE_CATALOGUE_HASH`.
 - "Press new entry" has no brackets: v5 names the control by its label, and the empty-state link keeps its own brackets.
 - "Can I afford it?" is cut to "Type an amount for your new per-day figure. It warns you if it would use money set aside for a goal." because v5's text is 27 words, over the 25-word point limit.
