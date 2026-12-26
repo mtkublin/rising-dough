@@ -21,11 +21,10 @@ from budget_planner.domain.guide import GuideFacts
 from budget_planner.domain.preferences import (
     PREF_GUIDE_LATER,
     PREF_STARTER_WELCOMED,
-    PREF_TOURS_AUTO,
 )
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
-from budget_planner.services import guide_facts, guide_tasks
+from budget_planner.services import guide_facts, guide_tasks, preferences as preferences_svc
 
 _ALL = "all"
 
@@ -471,12 +470,6 @@ class GuideProgress:
     tours_seen: frozenset[str] = frozenset()  # ids of the tours the user has seen (#784)
 
 
-def _tours_auto(conn: sqlite3.Connection, user_id: int) -> bool:
-    """The `page tours on first visit` switch, on by default (#784)."""
-    stored = preferences_repo.get(conn, user_id, PREF_TOURS_AUTO)
-    return stored is None or stored.value == "true"
-
-
 def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     """Done counts of the caller's guide: stored done steps plus those their data already shows."""
     state = state_for(conn, user_id)
@@ -500,6 +493,6 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
         chapters,
         resume,
         state.status != "not_started",
-        _tours_auto(conn, user_id),
+        preferences_svc.get_tours_auto(conn, user_id),
         frozenset(r.tour_id for r in guide_repo.list_tours_seen(conn, user_id)),
     )
