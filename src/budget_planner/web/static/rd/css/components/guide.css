@@ -560,7 +560,7 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   }
 }
 
-/* a slot's number is a pseudo-element, out of flow, shown only on the slots the card's lines name (guide-spotlight.js marks them data-guide-pin-on) */
+/* a slot the card's lines name (guide-spotlight.js marks it data-guide-pin-on and draws its hole and badge) */
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;
 
@@ -586,7 +586,7 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   }
 }
 
-/* a heading slot hugs its text, so its number sits right after it and the spotlight cuts the text, not the row */
+/* a heading slot hugs its text, so the spotlight cuts the text, not the row */
 body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
   inline-size: fit-content;
   max-inline-size: 100%;
@@ -598,22 +598,17 @@ body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__tit
   white-space: nowrap;
 }
 
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
-  content: attr(data-guide-pin);
-  position: absolute;
-
-  /* fully outside the slot's top-right corner, so it never covers the slot's text or icon (#783) */
-  inset-block-start: calc(-1 * var(--space-6));
-  inset-inline-end: calc(-1 * var(--space-6));
-
-  /* above the spotlight overlay (--z-sticky), so the dim never washes a number out */
+/* D3 badges: guide-spotlight.js draws one per hole in a fixed layer above the dim (--z-sticky) and places it at the
+   hole's top-left, a flipped corner or beside the hole, whichever covers no text; the layer stays when the dim clears */
+.rd-guide-badge {
+  position: fixed;
   z-index: calc(var(--z-sticky) + 1);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-6);
+  min-width: var(--space-6);
   height: var(--space-6);
+  padding-inline: var(--space-1-5);
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
@@ -621,62 +616,14 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   font-size: var(--font-size-data);
   font-weight: var(--font-weight-medium);
   line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-/* a slot inside a scrolling box would clip its badge at the box's side edge, and a number inside the slot would cover its text: it sits just above the slot, over the slot's own width, there */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
-  inset-block-start: calc(-1 * var(--space-6));
-  inset-inline: 0 auto;
-}
-
-/* ...and the scroll box clips at its top edge, so while the guide numbers a slot inside it the box makes room for the badge above its first row (#783) */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]),
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-scroll):has([data-guide-pin-on]) {
-  padding-block-start: var(--space-6);
-}
-
-/* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on]::after {
-  inset-block-start: calc((var(--size-control) - var(--space-6)) / 2);
-  inset-inline: var(--space-2) auto;
-}
-
-/* ...and the tab makes room for it, so the number sits before the label and never on a glyph (#751) */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on],
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on] {
-  padding-inline-start: calc(var(--space-6) + var(--space-3));
-}
-
-/* a heading slot's number sits fully after its text, so it never covers a glyph of the h1 */
-body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin-on]::after {
-  inset-inline-end: calc(-1 * var(--space-6));
-}
-
-/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
-body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
-  inset-block-start: calc(-1 * var(--space-6));
-  inset-inline-end: calc(-1 * var(--space-6));
-}
-
-/* a bar clips itself (overflow hidden): while numbered it reserves a gutter at its end and the badge sits in it, over no glyph (#783) */
-body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on] {
-  padding-inline-end: var(--space-6);
-  min-block-size: var(--space-6);
-}
-
-body:has([data-guide-card] .rd-guide-pins) .rd-bar[data-guide-pin-on]::after {
-  inset-block-start: 0;
-  inset-inline: auto 0;
-}
-
-/* the hero's figure runs to the clip box of .rd-hero on a phone, so its badge sits over the figure's start, above its first line, never past the hero's edge (#783) */
-@media (width < 48rem) {
-  body:has([data-guide-card] .rd-guide-pins) :is(.rd-hero__figure, .rd-hero__figure-row)[data-guide-pin-on]::after {
-    inset-block-start: calc(-1 * var(--space-6));
-    inset-inline: 0 auto;
-  }
+/* the active point's badge takes the ring colour, the others stay ink */
+.rd-guide-badge[data-active] {
+  background: var(--ring);
+  color: var(--color-ink-deep);
 }
 
 @media (width <= 48rem) {

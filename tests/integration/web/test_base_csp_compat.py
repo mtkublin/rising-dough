@@ -51,7 +51,7 @@ def test_base_declares_htmx_config_and_today_attribute(client: TestClient) -> No
 
 
 _WEB = Path(__file__).resolve().parents[3] / "src" / "budget_planner" / "web"
-_CSSOM_FILES = {"row-menu.js", "app-year-cell.js"}
+_CSSOM_FILES = {"row-menu.js", "app-year-cell.js", "guide-spotlight.js"}
 
 
 def test_no_inline_style_in_templates_or_js() -> None:

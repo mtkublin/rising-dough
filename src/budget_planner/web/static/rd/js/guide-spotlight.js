@@ -1,16 +1,11 @@
-/*
- * Guide spotlight (ADR-0192, docs/design/guide; #776 spec guide-rework D1/D2): the page dims and the slots the card's lines name
- * stay lit through one aria-hidden svg mask (CSP: no inline style). Hover or focus on a line rings its slot; a click elsewhere
- * clears the dim. The card takes the first corner clear of the holes and scrolls the page the least that puts the active hole
- * --guide-clear from it. Phone: a peek; short screens: a rail. Reduced motion: no smooth scroll.
- */
-const NS = 'http://www.w3.org/2000/svg';
-const PAD = 12;
+/* Guide spotlight (ADR-0192, guide-rework D1-D3): dim, holes and badges. */
 const RADIUS = 18;
 const LINES = '[data-guide-card] .rd-guide-pins li';
 const SLOTS = '[data-guide-pin]';
 
 let svg = null;
+let layer = null;
+const spots = new Map();
 let hovered = null;
 let step = null;
 let off = false;
@@ -21,43 +16,31 @@ let undone = 0;
 let scrolling = false;
 let points = [];
 const CORNERS = ['br', 'bl', 'tr', 'tl'];
-const clear = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--guide-clear')) || 0;
+const token = (name, or) => parseFloat(getComputedStyle(document.body).getPropertyValue(name)) || or;
 
 const make = (tag, attrs) => {
-  const node = document.createElementNS(NS, tag);
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 };
 const number = (el) => Number(el.querySelector('.rd-guide-pin')?.textContent);
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
-const overlay = () => document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]') !== null;
-const inScope = (el) => (overlay() ? el.closest('dialog[open]') !== null : el.closest('dialog') === null);
+const overlay = () => !!document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]');
+const inScope = (el) => (overlay() ? !!el.closest('dialog[open]') : !el.closest('dialog'));
 const slotsOf = (n) => [...document.querySelectorAll(`[data-guide-pin="${n}"]`)].filter(inScope);
 
 function box(n) {
-  const rects = slotsOf(n)
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0);
-  if (!rects.length) return null;
-  const left = Math.min(...rects.map((r) => r.left));
-  const top = Math.min(...rects.map((r) => r.top));
-  const right = Math.max(...rects.map((r) => r.right));
-  const bottom = Math.max(...rects.map((r) => r.bottom));
-  return {
-    x: Math.round(left - PAD),
-    y: Math.round(top - PAD),
-    width: Math.round(right - left + 2 * PAD),
-    height: Math.round(bottom - top + 2 * PAD),
-    rx: RADIUS,
-  };
+  const rects = slotsOf(n).map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+  return rects.length ? grow(rects.reduce(union), token('--guide-hole-pad', 6)) : null;
 }
 
-function mark(lit) {
-  const listed = new Set(lit);
-  for (const el of document.querySelectorAll(SLOTS)) el.toggleAttribute('data-guide-pin-on', listed.has(Number(el.dataset.guidePin)));
+function mark(groups) {
+  const on = new Set(groups.map((g) => g.n));
   for (const li of lines()) li.classList.toggle('rd-guide-pins__on', number(li) === hovered);
-  for (const el of [...document.querySelectorAll(SLOTS)].filter(inScope)) {
-    el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', Number(el.dataset.guidePin) === hovered);
+  for (const el of document.querySelectorAll(SLOTS)) {
+    const n = Number(el.dataset.guidePin);
+    el.toggleAttribute('data-guide-pin-on', on.has(n));
+    if (inScope(el)) el.querySelector(':scope > .rd-guide-pin')?.classList.toggle('rd-guide-pin--on', n === hovered);
   }
 }
 
@@ -67,20 +50,83 @@ const short = () => matchMedia('(height < 31.25rem)').matches;
 const behavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 const rectOf = (b) => ({ left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height });
 const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const grow = (r, d) => ({ left: r.left - d, top: r.top - d, right: r.right + d, bottom: r.bottom + d });
 const activeN = (nums) => (nums.includes(active) ? active : Math.min(...nums));
+const union = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
 function lit(rects) {
-  const first = activeN(rects.map((s) => s.n));
-  const rank = (s) => (s.n === hovered ? 0 : s.n === first ? 1 : 2);
-  const shown = [];
-  for (const s of [...rects].sort((a, b) => rank(a) - rank(b))) {
-    if (!shown.some((o) => hits(rectOf(o.rect), rectOf(s.rect)))) shown.push(s);
+  const groups = [];
+  for (const s of [...rects].sort((a, b) => a.n - b.n)) {
+    const g = { ns: [s.n], r: s.rect };
+    for (const o of groups.filter((o) => hits(o.r, g.r))) {
+      groups.splice(groups.indexOf(o), 1);
+      g.ns.push(...o.ns);
+      g.r = union(g.r, o.r);
+    }
+    groups.push(g);
   }
-  return rects.filter((s) => shown.includes(s));
+  return groups.map(({ ns, r }) => ({ n: ns.sort((a, b) => a - b)[0], ns, rect: { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.right - r.left), height: Math.round(r.bottom - r.top), rx: RADIUS } }));
+}
+
+// D3 badge: first clear spot, else least covered; hidden under the card
+const SPOTS = ['tl', 'tr', 'bl', 'br', 'l', 'r', 'tL', 'tR', 'bL', 'bR'];
+function spot(s, r, w, h) {
+  const k = h / 2;
+  const [v, u] = s;
+  const x = u === 'L' ? r.left + k : u === 'R' ? r.right - k - w : s.endsWith('l') ? r.left - (u ? k : w) : r.right - (u ? w - k : 0);
+  const y = !u ? (r.top + r.bottom - h) / 2 : v === 't' ? r.top - (u > 'Z' ? k : h) : r.bottom - (u > 'Z' ? h - k : 0);
+  return { left: x, top: y, right: x + w, bottom: y + h };
+}
+const area = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left) - 0.5) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) - 0.5);
+function ink() {
+  const out = [];
+  const range = document.createRange();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    if (!t.textContent.trim() || t.parentElement.closest('[data-guide-card], .rd-guide-badges')) continue;
+    range.selectNodeContents(t);
+    out.push(...range.getClientRects());
+  }
+  for (const el of document.querySelectorAll('svg, img, input, select, textarea')) {
+    if (!el.closest('[data-guide-card]') && el !== svg) out.push(el.getBoundingClientRect());
+  }
+  return out;
+}
+function badges(host, shown) {
+  if (!layer?.isConnected) layer = Object.assign(document.createElement('div'), { className: 'rd-guide-badges', ariaHidden: 'true' });
+  if (layer.parentNode !== host) host.append(layer);
+  const act = activeN(shown.flatMap((g) => g.ns));
+  const els = shown.map(({ n, ns }) => {
+    const el = Object.assign(document.createElement('span'), { className: 'rd-guide-badge', textContent: ns.join('·') });
+    Object.assign(el.dataset, { testid: `guide-badge-${n}`, ns: ns.join(' ') });
+    el.toggleAttribute('data-active', ns.includes(act));
+    return el;
+  });
+  layer.replaceChildren(...els);
+  const holes = shown.map((g) => rectOf(g.rect));
+  const walls = [asideOf(), document.querySelector('.rd-tabbar')].map((e) => e?.getBoundingClientRect() ?? {});
+  const taken = [...walls];
+  const d = token('--guide-hole-pad', 6);
+  const text = scrolling ? [] : ink();
+  els.forEach((el, i) => {
+    const r = holes[i];
+    const fit = (s) => spot(s, r, el.offsetWidth, el.offsetHeight);
+    const cost = (b) => (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight ? 1e6 : 0)
+      + [...taken, ...holes].filter((o) => o !== r && hits(o, grow(b, d))).length * 1e6
+      + text.reduce((sum, q) => sum + area(q, b) * (hits(q, r) ? 1e5 : 1), 0);
+    const s = (scrolling && spots.get(el.textContent)) || SPOTS.map((s) => [s, cost(fit(s))]).reduce((m, o) => (o[1] < m[1] ? o : m))[0];
+    spots.set(el.textContent, s);
+    const b = fit(s);
+    el.hidden = walls.some((w) => hits(w, b) || area(w, r) * 2 > area(r, r));
+    if (!el.hidden) taken.push(b);
+    el.dataset.at = s;
+    el.style.left = `${b.left}px`;
+    el.style.top = `${b.top}px`;
+  });
 }
 
 function settle(aside, hole) {
   const card = aside.getBoundingClientRect();
-  const gap = clear();
+  const gap = token('--guide-clear', 0);
   const beside = short() || hole.right <= card.left || card.right <= hole.left;
   const above = !beside && !(aside.dataset.guideAt ?? '').startsWith('t');
   const lo = gap + (beside || above ? 0 : card.bottom);
@@ -103,24 +149,24 @@ function place(rects, shown) {
   points = nums;
   const at = nums.indexOf(act);
   const count = aside.querySelector('[data-guide-point-count]');
-  if (count && count.textContent !== `${at + 1} of ${nums.length}`) count.textContent = `${at + 1} of ${nums.length}`;
+  const said = `${at + 1} of ${nums.length}`;
+  if (count && count.textContent !== said) count.textContent = said;
   for (const btn of aside.querySelectorAll('[data-guide-point-by]')) {
     btn.disabled = btn.dataset.guidePointBy < 0 ? at <= 0 : at >= nums.length - 1;
   }
   const rail = short();
   if (phone() && !rail) aside.dataset.guidePeek ||= 'closed';
   delete aside.dataset.guideAt;
-  const hole = rectOf(rects.find((s) => s.n === act).rect);
+  const hole = rectOf(shown.find((s) => s.ns.includes(act)).rect);
   const target = document.querySelector('.rd-guide-target')?.getBoundingClientRect();
-  const asked = target ? [{ left: target.left - 8, top: target.top - 8, right: target.right + 8, bottom: target.bottom + 8 }] : [];
+  const asked = target ? [grow(target, 8)] : [];
   if (!phone() && !rail) {
     const clearOf = (list) => CORNERS.find((c) => {
       aside.dataset.guideAt = c;
       const r = aside.getBoundingClientRect();
       return !list.some((h) => hits(r, h));
     });
-    const all = shown.map((s) => rectOf(s.rect));
-    aside.dataset.guideAt = clearOf([...all, ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
+    aside.dataset.guideAt = clearOf([...shown.map((s) => rectOf(s.rect)), ...asked]) ?? clearOf([hole, ...asked]) ?? 'br';
   }
   if (settleNext) {
     const dy = settle(aside, hole);
@@ -130,8 +176,9 @@ function place(rects, shown) {
 }
 
 function remove() {
-  for (const el of document.querySelectorAll(SLOTS)) el.removeAttribute('data-guide-pin-on');
+  mark([]);
   svg?.remove();
+  layer?.remove();
   svg = null;
 }
 
@@ -142,12 +189,8 @@ function draw() {
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
   for (const li of numbered) li.tabIndex = 0;
-  const width = document.documentElement.clientWidth;
-  const height = document.documentElement.clientHeight;
-  if (svg && !svg.isConnected) svg = null;
-  if (!svg) {
-    svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', focusable: 'false', 'data-testid': 'guide-spotlight' });
-  }
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  if (!svg?.isConnected) svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', 'data-testid': 'guide-spotlight' });
   const host = (overlay() && document.querySelector('dialog[open]')) || document.body;
   if (svg.parentNode !== host) host.append(svg);
   svg.dataset.state = off ? 'off' : 'on';
@@ -156,16 +199,16 @@ function draw() {
   const mask = make('mask', { id: 'guide-spotlight-mask' });
   mask.append(make('rect', { width, height, fill: 'white' }));
   for (const { rect } of shown) mask.append(make('rect', { ...rect, fill: 'black' }));
-  const defs = make('defs', {});
-  defs.append(mask);
-  const parts = [defs, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
-  for (const { n, rect } of shown) {
-    if (hovered !== null && n !== hovered) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
-    parts.push(make('rect', { class: `rd-guide-spotlight__hole${n === hovered ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ring': n === hovered ? 'on' : 'off', ...rect }));
+  const parts = [mask, make('rect', { class: 'rd-guide-spotlight__dim', width, height, mask: 'url(#guide-spotlight-mask)' })];
+  for (const { n, ns, rect } of shown) {
+    const on = ns.includes(hovered);
+    if (hovered !== null && !on) parts.push(make('rect', { class: 'rd-guide-spotlight__veil', 'data-testid': `guide-veil-${n}`, ...rect }));
+    parts.push(make('rect', { class: `rd-guide-spotlight__hole${on ? ' rd-guide-spotlight__hole--on' : ''}`, 'data-testid': `guide-hole-${n}`, 'data-ns': ns.join(' '), 'data-ring': on ? 'on' : 'off', ...rect }));
   }
   svg.replaceChildren(...parts);
-  mark(shown.map((s) => s.n));
+  mark(shown);
   if (!scrolling) place(rects, shown);
+  badges(host, shown);
 }
 
 const redraw = () => {
@@ -225,12 +268,10 @@ document.addEventListener('click', (event) => {
     reveal(number(li));
     return;
   }
-  if (event.target.closest?.(`[data-guide-card], ${SLOTS}`) || off || !svg) return;
-  off = true;
-  svg.dataset.state = 'off';
-});
-
-document.addEventListener('click', (event) => {
+  if (!event.target.closest?.(`[data-guide-card], ${SLOTS}`) && svg) {
+    off = true;
+    svg.dataset.state = 'off';
+  }
   const by = event.target.closest?.('[data-guide-point-by]');
   if (by && points.length) {
     const at = points.indexOf(activeN(points));
@@ -266,10 +307,17 @@ window.addEventListener('scroll', () => {
   redraw();
 }, { capture: true, passive: true });
 window.addEventListener('scrollend', scrollEnd, { capture: true, passive: true });
-const own = (m) => svg && (svg === m.target || svg.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === svg));
+const ours = (n) => [svg, layer].some((o) => o?.contains(n));
+const own = (m) => ours(m.target) || [...m.addedNodes, ...m.removedNodes].every(ours);
 new MutationObserver((records) => {
   if (records.some((m) => !own(m))) sync();
 }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
+// a layout change with no scroll (reduced motion): redraw once the swapped card has settled
+document.addEventListener('htmx:afterSettle', () => {
+  settleNext = true;
+  redraw();
+  requestAnimationFrame(redraw);
+});
 sync();

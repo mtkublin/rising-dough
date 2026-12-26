@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 
 from tests.ui_map import guide_entry
-from tests.ui_map.locator import Locator, by_id, by_testid, label, role
+from tests.ui_map.locator import Locator, by_hole, by_id, by_testid, label, role
 
 _card_root = by_id("guide-card")
 
@@ -62,4 +62,4 @@ def card_link(name: str) -> Locator:
 
 def pin(n: int) -> Locator:
     """The spotlight hole the page draws for tour slot ``n`` (the numbered pin of the card)."""
-    return by_testid(f"guide-hole-{n}")
+    return by_hole(n)
