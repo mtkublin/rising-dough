@@ -52,8 +52,12 @@ def test_e2e_browsers_job_is_conditional_and_required_when_fail_on_error() -> No
     assert wf[True]["workflow_call"]["inputs"]["browsers"]["default"] is True
     assert job["if"] == "${{ inputs.browsers }}"
     assert job["continue-on-error"] == "${{ !inputs.fail_on_error }}"
-    assert job["name"] == "tests/e2e (${{ matrix.browser }}, Playwright container)"
-    assert job["strategy"]["matrix"]["browser"] == ["firefox", "webkit"]
+    assert "matrix.browser" in job["name"]
+    assert job["env"]["E2E_SHARD"] == "${{ matrix.shard }}"
+    entries = job["strategy"]["matrix"]["include"]
+    assert entries[0] == {"browser": "firefox", "shard": ""}
+    assert [e["shard"] for e in entries if e["browser"] == "webkit"] == [1, 2, 3, 4]
+    assert "'4'" in job["env"]["E2E_SHARDS"]
 
 
 def test_axe_sweep_runs_in_the_chromium_shards_not_a_separate_job() -> None:
