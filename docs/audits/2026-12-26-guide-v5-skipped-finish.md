@@ -49,12 +49,12 @@ LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework-copy.
 CHECK-UI: PASS
 ROUTES: /ledger[entry, skipped, after do it now, do it now 500], /ledger?view=upcoming[planned before, after promote], /plan?tab=budget[one month], /plan?tab=forecast[ripple], /today[finish no passkey, finish passkey] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff /today[finish no passkey] @ 1440/1024/375 light and dark: the passkey hint renders as the
+  - Round 1 (bb665277), closed in round 2: RETURN handoff /today[finish no passkey] @ 1440/1024/375 light and dark: the passkey hint renders as the
     uppercase mono step label ("SIGNING IN ON YOUR PHONE TOO? ADD A PASSKEY ..."); board `steps/12-finish.html`
     draws it as a muted sentence-case body line (`g-card__body` + `b-muted`). Not listed as a deviation; a full
     sentence in caps is also hard to read. (finish_nopasskey__1440__light.png, finish_nopasskey__375__light.png;
     `fragments/guide/card.html:84` uses `rd-guide-card__step` for `card.hint`)
-  - RETURN handoff (spec): `docs/design/specs/guide-rework-copy.md` still describes the pre-#805 finish and
+  - Round 1, closed in round 2: RETURN handoff (spec): `docs/design/specs/guide-rework-copy.md` still describes the pre-#805 finish and
     chrome. Lines 255-263 list removed constants (`FINISH_PLAN`, `FINISH_PLAN_CATEGORIES`, `FINISH_PLAN_SALARY`,
     `FINISH_PLAN_BUDGET`, `FINISH_LEDGER_PLANNED`, `FINISH_LEDGER_RULE`) and the old `FINISH_LEDGER` text; the
     "Waiting for #799" rows Chrome (line 296) and Finish card (line 299) give the old shipped text ("Rows by the
@@ -70,4 +70,12 @@ SUGGESTIONS:
     pointed at is gone; planned_after__1024__light.png). "✓ Promoted." waits for #799; worth a check there.
   - Step 13 now opens done on arrival, so the body "Then open the forecast tab" and the Spent/Committed/Left points
     are never seen; the approved script routes it there (issue #805 scope add), so a copy question for #799/designer.
-VERDICT: RETURN
+  - With one own category the finish row reads "1 categories" (`FINISH_CATEGORIES_COUNT`, `guide_view_finish.py`);
+    a singular form would read better (r2_finish__1440__light.png).
+ROUND 2 (94702744): /today[finish no passkey] @ 1440/375 light/dark: the hint is `p.rd-muted` (card.html:84),
+  sentence case (text-transform none), muted (light #635C55 on body #121010; dark #8A8A80 on #EDEDE6), under the
+  body as on board 12-finish.html; signals 0 (no horizontal scroll, duplicate ids, console errors or failed
+  requests). Spec: the finish constants (lines 254-266), the Chrome and Finish card rows of "Waiting for #799" and
+  the step 9 promote line (`services/planned.py` `promote_to_actual`) now match the code. Both RETURN findings
+  closed. Screenshots `<scratch>/fe805/r2_finish__<width>__<theme>.png`.
+VERDICT: PASS
