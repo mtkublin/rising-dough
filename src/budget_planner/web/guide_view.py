@@ -28,6 +28,8 @@ from budget_planner.web.guide_card import (
     GuideStarter,
     SummaryRow,
     Variant,
+    WindowRow,
+    find_step,
 )
 from budget_planner.web.guide_menu_view import (
     ChapterRow,
@@ -37,6 +39,7 @@ from budget_planner.web.guide_menu_view import (
     preferences_view,
     tour_id,
 )
+from budget_planner.web.guide_view_finish import finish_card
 from budget_planner.web.view_models import day_month, month_name
 
 # the card's model lives in `guide_card`; the callers keep importing it from here
@@ -71,10 +74,6 @@ def _post(
     verb: str, label: str, *, primary: bool = False, fields: tuple[tuple[str, str], ...] = ()
 ) -> CardAction:
     return CardAction(label, "post", f"{GUIDE_URL}/{verb}", primary, fields)
-
-
-def _find_step(key: str) -> guide.Step:
-    return next(s for s in guide.STEPS if s.key == guide.resolve_step(key))
 
 
 def _on_path(step: guide.Step, path: str) -> bool:
@@ -217,7 +216,7 @@ def _next_label(state: guide.GuideState, key: str) -> str:
     index = keys.index(key) if key in keys else len(keys)
     if index + 1 >= len(keys):
         return copy.LABEL_NEXT
-    here, there = _find_step(key).route, _find_step(keys[index + 1]).route
+    here, there = find_step(key).route, find_step(keys[index + 1]).route
     page = steps_copy.PAGE_SHORT.get(there)
     return steps_copy.LABEL_NEXT_TO.format(page=page) if there != here and page else copy.LABEL_NEXT
 
@@ -249,6 +248,12 @@ def _top_line(state: guide.GuideState, key: str) -> str:
     return f"{top}{steps_copy.OPTIONAL_TOP}" if key in _OPTIONAL_STEPS else top
 
 
+def _continue_label(step: guide.Step) -> str:
+    """`continue: Budget`, the action that moves on to `step`'s page (wording v5)."""
+    page = steps_copy.PAGE_SHORT.get(step.route)
+    return steps_copy.LABEL_CONTINUE.format(page=page) if page else copy.LABEL_CONTINUE
+
+
 def _chapter_done(step: guide.Step) -> GuideCard:
     finished = guide.CHAPTERS[step.chapter - 2]
     upcoming = guide.CHAPTERS[step.chapter - 1]
@@ -260,7 +265,7 @@ def _chapter_done(step: guide.Step) -> GuideCard:
         steps_copy.CHAPTER_DONE_BODY.format(next_chapter=upcoming.name),
         (),
         (),
-        (_post("resume", copy.LABEL_KEEP_GOING, primary=True), _post("pause", copy.LABEL_PAUSE)),
+        (_post("resume", _continue_label(step), primary=True), _post("pause", copy.LABEL_PAUSE)),
         None,
         None,
     )
@@ -342,7 +347,7 @@ def _anchor_card(
         return _prerequisite(
             state, "anchor", top, steps_copy.ANCHOR_MISSING, steps_copy.LABEL_ADD_PAY
         )
-    body, hint = _anchor_offer_lines(preview)
+    body, window = _anchor_offer_lines(preview)
     category = preview.category if preview else steps_copy.ANCHOR_SOME_INCOME
     offer = (
         _post("anchor-skip", steps_copy.LABEL_CALENDAR),
@@ -364,7 +369,7 @@ def _anchor_card(
         _nav(state, "anchor"),
         None,
         None,
-        hint=hint,
+        window=window,
         offer=offer,
         disclosure=CardDisclosure(
             steps_copy.ANCHOR_HOW_SUMMARY, steps_copy.ANCHOR_HOW.format(category=category)
@@ -372,15 +377,24 @@ def _anchor_card(
     )
 
 
-def _anchor_offer_lines(preview: guide.AnchorPreview | None) -> tuple[str, str]:
-    """The anchor step's body and calendar line; without the preview, the step's own body."""
+def _anchor_offer_lines(
+    preview: guide.AnchorPreview | None,
+) -> tuple[str, tuple[WindowRow, ...]]:
+    """The anchor step's body and window box; without the preview, the step's own body."""
     if preview is None:
-        return copy.STEP_COPY["anchor"].body, ""
+        return copy.STEP_COPY["anchor"].body, ()
     start, end = _window_days(preview.payday)
     body = steps_copy.ANCHOR_BODY if preview.starts_on_payday else steps_copy.ANCHOR_BODY_BEFORE
+    text = f"{start} \u2013 {end}"
+    if preview.next_window is not None:
+        then_start, then_end = _window_days(preview.next_window)
+        text += steps_copy.ANCHOR_PAYDAY_NEXT.format(start=then_start, end=then_end)
     month_start, month_end = _window_days(preview.calendar)
-    line = steps_copy.ANCHOR_CALENDAR_LINE.format(start=month_start, end=month_end)
-    return body.format(category=preview.category, start=start, end=end), line
+    rows = (
+        WindowRow(steps_copy.ANCHOR_PAYDAY_LEAD, text),
+        WindowRow(steps_copy.ANCHOR_CALENDAR_LEAD, f"{month_start} \u2013 {month_end}", muted=True),
+    )
+    return body.format(category=preview.category, start=start, end=end), rows
 
 
 def _transfer_blocked(
@@ -392,7 +406,13 @@ def _transfer_blocked(
     reason = {0: "", 1: f" {steps_copy.TRANSFER_ONE_ACCOUNT}"}.get(
         facts.accounts, f" {steps_copy.TRANSFER_CURRENCIES}"
     )
-    add = CardAction(steps_copy.LABEL_ADD_ACCOUNT, "link", steps_copy.ADD_ACCOUNT_URL, True)
+    add = CardAction(
+        steps_copy.LABEL_ADD_ACCOUNT,
+        "link",
+        steps_copy.ADD_ACCOUNT_URL,
+        True,
+        dialog=steps_copy.ADD_ACCOUNT_DIALOG,
+    )
     return GuideCard(
         "unavailable",
         "transfer",
@@ -414,9 +434,35 @@ def _rules_missing(state: guide.GuideState, facts: guide.GuideFacts, top: str) -
     return _prerequisite(state, "rules", top, steps_copy.RULES_MISSING, steps_copy.LABEL_ADD_RULE)
 
 
-def _prerequisite(state: guide.GuideState, key: str, top: str, body: str, add: str) -> GuideCard:
-    """A step whose input is missing (spec D12): `add {x}` opens new entry on repeats."""
-    action = CardAction(add, "link", steps_copy.ADD_PAY_URL, True)
+def _missing_input(
+    state: guide.GuideState, key: str, facts: guide.GuideFacts, top: str
+) -> GuideCard | None:
+    """The prerequisite card of step 6 (no income category) or step 10 (nothing repeats)."""
+    if key == "rules":
+        return _rules_missing(state, facts, top)
+    if key == "pay" and facts.own_income_categories == 0:
+        return _prerequisite(
+            state,
+            "pay",
+            top,
+            steps_copy.PAY_MISSING,
+            steps_copy.LABEL_ADD_INCOME_CATEGORY,
+            url=steps_copy.CATEGORIES_URL,
+        )
+    return None
+
+
+def _prerequisite(
+    state: guide.GuideState,
+    key: str,
+    top: str,
+    body: str,
+    add: str,
+    *,
+    url: str = steps_copy.ADD_PAY_URL,
+) -> GuideCard:
+    """A step whose input is missing (spec D12): `add {x}` opens new entry on repeats, or `url`."""
+    action = CardAction(add, "link", url, True, dialog=url if url == steps_copy.ADD_PAY_URL else "")
     title = copy.STEP_COPY[key].title
     return GuideCard(
         "prerequisite", key, top, title, body, (), (), (action, *_nav(state, key)), None, None
@@ -452,6 +498,7 @@ def _done_card(
     *,
     anchor: guide.AnchorPreview | None,
     currency: str,
+    where: str = "",
 ) -> GuideCard:
     text = copy.STEP_COPY[key]
     body = text.done_body
@@ -476,6 +523,7 @@ def _done_card(
         None,
         fed_line,
         fed_state=starter.state if fed_line else "",
+        where=where,
     )
 
 
@@ -516,16 +564,17 @@ def _interrupt(
             actions,
             None,
             None,
+            where=_now_on(step) if _on_path(step, path) else "",
         )
     if _on_path(step, path):
         return None
     actions = (
-        CardAction(copy.TAKE_ME_BACK, "link", step.route, True),
+        CardAction(_continue_label(step), "link", step.route, True),
         _post("pause", copy.LABEL_PAUSE),
     )
-    return GuideCard(
-        "off_path", key, top, title, _step_body(key, starter), (), (), actions, None, None
-    )
+    here = steps_copy.PAGE_SHORT.get(path, steps_copy.OFF_PATH_HERE)
+    body = steps_copy.OFF_PATH_BODY.format(page=here, step_page=_page_long(step))
+    return GuideCard("off_path", key, top, title, body, (), (), actions, None, None)
 
 
 def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
@@ -533,6 +582,21 @@ def _ring(step: guide.Step, facts: guide.GuideFacts) -> str | None:
     if step.key == "budget":
         return f"budget:{facts.budget_category_id}" if facts.budget_category_id else None
     return step.ring
+
+
+def _page_short(step: guide.Step) -> str:
+    return steps_copy.PAGE_SHORT.get(step.route, "")
+
+
+def _page_long(step: guide.Step) -> str:
+    """The step page's long name (`Settings \u203a categories`) for the off-path line."""
+    return steps_copy.PAGE_LONG.get(step.route, _page_short(step) or step.route)
+
+
+def _now_on(step: guide.Step) -> str:
+    """The arrival header: `now on Categories`, empty for a page without a short name."""
+    page = _page_short(step)
+    return steps_copy.NOW_ON.format(page=page) if page else ""
 
 
 def _plain_card(
@@ -555,7 +619,7 @@ def _plain_card(
     variant: Variant = "resumed" if resumed else ("tour" if step.kind == "tour" else "do")
     if key == "anchor":
         return _anchor_card(state, facts, top, anchor, variant=variant)
-    if key == "rules" and (missing := _rules_missing(state, facts, top)) is not None:
+    if (missing := _missing_input(state, key, facts, top)) is not None:
         return missing
     return GuideCard(
         variant,
@@ -570,6 +634,7 @@ def _plain_card(
         None,
         copy.STEP1_PASSKEY_HINT if key == "make_it_yours" and starter.show else "",
         steps_copy.RESUMED_NOTE if resumed else "",
+        where=_now_on(step),
     )
 
 
@@ -581,7 +646,6 @@ def card_view(
     *,
     existing: str = "",
     resumed: bool = False,
-    period: guide.AnchorPeriod | None = None,
     anchor: guide.AnchorPreview | None = None,
     currency: str = "",
     ticked: tuple[str, ...] = (),
@@ -590,20 +654,21 @@ def card_view(
 
     `existing` is the name of the user's first account, for the already-done line of the
     `account` step; `resumed` marks the first card after a resume; `anchor` holds the windows
-    the anchor step names (`guide_facts.anchor_preview`); `period` is the 3.9.0 salary window,
-    no longer drawn (the anchor moved to step 7, #778); `currency` formats the goal step's
+    the anchor step names (`guide_facts.anchor_preview`); `currency` formats the goal step's
     amounts; `ticked` are the recorded sub-tasks of the current step.
     """
-    del period  # still passed by guide_page until it passes `anchor` (#777)
     key = state.current_step
     if key is None or guide.display_status(state) not in _RUNNING:
         return None
-    step = _find_step(key)
+    step = find_step(key)
     if state.chapter_end:
         return _chapter_done(step)
     top = _top_line(state, key)
     if guide.step_status(state, key) == "done":
-        return _done_card(state, facts, key, top, starter, anchor=anchor, currency=currency)
+        arrived = _now_on(step) if _on_path(step, path) else ""
+        return _done_card(
+            state, facts, key, top, starter, anchor=anchor, currency=currency, where=arrived
+        )
     interrupt = _interrupt(state, facts, step, path, starter, existing=existing, anchor=anchor)
     if interrupt is not None:
         return interrupt
@@ -631,87 +696,6 @@ class TodaySlots:
 
 def today_slots(starter_shown: bool) -> TodaySlots:
     return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
-
-
-def _plan_line(facts: guide.GuideFacts, currency: str) -> SummaryRow:
-    parts = [
-        steps_copy.FINISH_PLAN_CATEGORIES.format(count=facts.own_categories)
-        if facts.own_categories
-        else "",
-        steps_copy.FINISH_PLAN_SALARY if facts.active_recurring_income else "",
-        steps_copy.FINISH_PLAN_BUDGET.format(
-            amount=money.format_figure(facts.budget_total_minor, currency)
-        )
-        if facts.budget_this_period
-        else "",
-    ]
-    shown = [p for p in parts if p]
-    return SummaryRow(
-        len(shown) == len(parts),
-        ", ".join(shown) or steps_copy.FINISH_PLAN,
-        "plan",
-        _find_step("budget").route,
-    )
-
-
-def _ledger_line(facts: guide.GuideFacts) -> SummaryRow:
-    parts = [
-        steps_copy.FINISH_LEDGER_ENTRY if facts.actual_entries else "",
-        steps_copy.FINISH_LEDGER_PLANNED if facts.planned_entries else "",
-        steps_copy.FINISH_LEDGER_RULE if facts.recurring_expenses else "",
-    ]
-    shown = [p for p in parts if p]
-    return SummaryRow(
-        len(shown) == len(parts),
-        ", ".join(shown) or steps_copy.FINISH_LEDGER,
-        "ledger",
-        _find_step("entry").route,
-    )
-
-
-def finish_card(
-    state: guide.GuideState,
-    facts: guide.GuideFacts,
-    starter: GuideStarter,
-    *,
-    account: str,
-    currency: str,
-) -> GuideCard:
-    """The summary after `finish` (UG1): what the run set up, ticked from the user's data.
-
-    Version 2 has no theme row: the theme and the starter's name moved into the welcome (#775).
-    """
-    del state, starter  # kept for the callers; the rows read the user's data only
-    rows = (
-        SummaryRow(
-            facts.accounts >= 1,
-            account or steps_copy.FINISH_ACCOUNT,
-            "accounts",
-            _find_step("account").route,
-        ),
-        _plan_line(facts, currency),
-        _ledger_line(facts),
-        SummaryRow(
-            facts.goals >= 1,
-            facts.goal_name or steps_copy.FINISH_GOAL,
-            "goals",
-            _find_step("goal").route,
-        ),
-    )
-    return GuideCard(
-        "finish",
-        "today",
-        steps_copy.FINISH_LINE,
-        steps_copy.FINISH_TITLE,
-        steps_copy.FINISH_BODY,
-        (),
-        (),
-        (CardAction(copy.LABEL_DONE, "link", _find_step("today").route, True),),
-        None,
-        None,
-        pausable=False,
-        summary=rows,
-    )
 
 
 def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> GuideCard | None:

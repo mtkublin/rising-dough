@@ -190,7 +190,9 @@ document.addEventListener('htmx:afterRequest', (event) => {
 
 document.addEventListener('htmx:afterRequest', (event) => {
   const { xhr, elt } = event.detail;
-  if (!xhr || xhr.status < 500 || !elt.closest?.('dialog[open]')) return;
+  if (!xhr) return;
+  const offerFailed = xhr.status >= 400 && elt.closest?.('.rd-guide-card__offer');
+  if (!offerFailed && (xhr.status < 500 || !elt.closest?.('dialog[open]'))) return;
   const line = card()?.querySelector('[data-guide-failed]');
   if (line) line.hidden = false;
 });
@@ -225,8 +227,23 @@ function measure() {
   }
 }
 
+// The pill's resume (lazy.js) sets a pending-focus key; every card swap or page load while it is set focuses the title
+// (the phone peek hides it, so its toggle does, D10). The user's own keydown/pointerdown clears it.
+const PENDING = 'guide-focus-card';
+for (const type of ['keydown', 'pointerdown']) {
+  document.addEventListener(type, () => sessionStorage.removeItem(PENDING));
+}
+
+function focusCard() {
+  if (!sessionStorage.getItem(PENDING) || !card()) return;
+  const title = document.getElementById('guide-card-title');
+  title?.focus();
+  if (document.activeElement !== title) card().querySelector('[data-guide-peek-toggle]')?.focus();
+}
+
 document.addEventListener('htmx:load', (event) => {
   if (event.target.matches?.('[data-guide-card]') || event.target.querySelector?.('[data-guide-card]')) {
+    focusCard();
     drawRing();
     showOverlayCard();
     adoptStepCard();
@@ -241,6 +258,7 @@ showOverlayCard();
 measure();
 drawRing();
 syncDialog();
+focusCard();
 document.addEventListener('click', (event) => {
   const close = event.target.closest?.('[data-guide-close]');
   if (!close) return;

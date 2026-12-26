@@ -15,7 +15,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.e2e.forms import wait_for_htmx
-from tests.ui_map import guide
+from tests.ui_map import accounts, guide
 from tests.ui_map.locator import to_playwright
 
 pytestmark = pytest.mark.e2e
@@ -63,7 +63,7 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_moving_money_with_one_account_is_unavailable_with_a_way_to_add_one(
+def test_moving_money_with_one_account_is_unavailable_and_add_an_account_opens_the_dialog(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, _db_path = live_server
@@ -75,7 +75,8 @@ def test_moving_money_with_one_account_is_unavailable_with_a_way_to_add_one(
     add = to_playwright(page, guide.card_link("add an account"))
     expect(add).to_be_visible()
     add.click()
-    page.wait_for_url(f"{base_url}/accounts")
+    expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
+    assert page.url == f"{base_url}/ledger"
 
 
 def test_keeping_calendar_months_records_step_7_and_moves_to_the_bill(

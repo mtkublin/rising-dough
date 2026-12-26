@@ -237,7 +237,8 @@ def test_paused_notice_names_the_step_with_resume_and_stop(
     assert _html.text_of(today, ui.notice_status).split() == [
         *PAUSED_TEXT.split(),
         "stop",
-        "resume",
+        "resume:",
+        "Categories",
     ]
     assert _html.resolve_one(today, ui.notice_stop).get("hx-get") == "/guide/stop-confirm"
     assert _html.exists(today, ui.notice_resume)

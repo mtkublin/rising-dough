@@ -2,6 +2,13 @@
    Context: card (web/guide_view.py GuideCard); draws card.disclosure, nothing without one. A native
    details element: closed by default, its summary is a keyboard-operable toggle (Enter, Space).
    Included by fragments/guide/card.html under the body text. #}
+{% if card.window %}
+  <div class="rd-guide-window" data-guide-window data-testid="guide-window">
+    {% for row in card.window %}
+      <span {% if row.muted %} class="rd-guide-window__muted"{% endif %}>{% if not row.muted %}<b>{{ row.lead }}</b>{% else %}{{ row.lead }}{% endif %} {{ row.text }}</span>
+    {% endfor %}
+  </div>
+{% endif %}
 {% if card.disclosure %}
   <details class="rd-disclosure" data-guide-disclosure>
     <summary class="rd-disclosure__summary">{{ card.disclosure.summary }}</summary>

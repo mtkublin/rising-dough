@@ -13,7 +13,7 @@ from typing import Literal
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
-from budget_planner.web import guide_copy as copy
+from budget_planner.web import guide_copy as copy, guide_copy_steps as steps_copy
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,7 @@ class GuideNotice:
     kind: Literal["later", "paused", "reoffer"]
     text: str
     levi: bool  # the sleepy badge shows while the starter is shown
+    resume: str = copy.NOTICE_RESUME  # the paused notice's button: `resume: Categories` (#777)
 
     @property
     def labels(self) -> dict[str, str]:
@@ -29,7 +30,7 @@ class GuideNotice:
             "start": copy.NOTICE_START,
             "not_now": copy.NOTICE_NOT_NOW,
             "take": copy.NOTICE_REOFFER_TAKE,
-            "resume": copy.NOTICE_RESUME,
+            "resume": self.resume,
             "stop": copy.NOTICE_STOP,
         }
 
@@ -92,7 +93,10 @@ def notice_for(
             return None
         number, total, label = where
         text = copy.NOTICE_PAUSED.format(number=number, total=total, step=label)
-        return GuideNotice("paused", text, starter_shown)
+        route = next((st.route for st in guide.STEPS if st.key == state.current_step), "")
+        page = steps_copy.PAGE_SHORT.get(route)
+        resume = steps_copy.LABEL_RESUME_TO.format(page=page) if page else copy.NOTICE_RESUME
+        return GuideNotice("paused", text, starter_shown, resume)
     if state.status == "not_started" and deferred:
         return GuideNotice("later", copy.NOTICE_LATER, starter_shown)
     return None

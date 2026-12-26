@@ -24,6 +24,16 @@ PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
         "/today": "Today",
     }
 )
+# the long names the off-path line uses ({step_page}), by step route
+PAGE_LONG: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/settings?tab=categories": "Settings \u203a categories",
+        "/ledger?view=upcoming": "Ledger \u203a upcoming",
+        "/plan/rules": "Plan \u203a rules",
+        "/plan?tab=budget": "Plan \u203a budget",
+        "/plan?tab=goals": "Plan \u203a goals",
+    }
+)
 
 # Step 5, moving money (wording v5): unavailable below two accounts in one currency
 TRANSFER_UNAVAILABLE: Final = "Moving money needs two accounts in the same currency."
@@ -31,6 +41,7 @@ TRANSFER_ONE_ACCOUNT: Final = "You have one account."
 TRANSFER_CURRENCIES: Final = "Your accounts use different currencies."
 LABEL_ADD_ACCOUNT: Final = "add an account"
 ADD_ACCOUNT_URL: Final = "/accounts"
+ADD_ACCOUNT_DIALOG: Final = "/accounts/new"  # `add an account` opens the new-account dialog (#777)
 
 # Step 7, when your period starts (wording v5, spec guide-rework D9)
 ANCHOR_BODY: Final = (
@@ -42,7 +53,9 @@ ANCHOR_BODY_BEFORE: Final = (
     "on payday, and this one would run from the 1st until your first payday: "
     "{start} \u2013 {end}."
 )
-ANCHOR_CALENDAR_LINE: Final = "Calendar months: {start} \u2013 {end}."
+ANCHOR_PAYDAY_LEAD: Final = "On payday:"
+ANCHOR_PAYDAY_NEXT: Final = ", then {start} \u2013 {end}"
+ANCHOR_CALENDAR_LEAD: Final = "Calendar months:"
 ANCHOR_HOW_SUMMARY: Final = "how it works"
 ANCHOR_HOW: Final = (
     "The income anchor is the income category whose paydays start your periods. A period starts "
@@ -136,3 +149,15 @@ MENU_TAKE_AGAIN: Final = "take the guide again"
 EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {"ripple": ("/plan?tab=forecast",)}
 )
+
+
+# The card follows the user (#777, spec guide-rework D6): arrival header, off-path action,
+# the prerequisite of step 6 and the resume button (wording v5)
+NOW_ON: Final = "now on {page}"
+LABEL_CONTINUE: Final = "continue: {page}"
+LABEL_RESUME_TO: Final = "resume: {page}"
+PAY_MISSING: Final = "Your pay needs an income category. Add one first."
+LABEL_ADD_INCOME_CATEGORY: Final = "add a category"
+CATEGORIES_URL: Final = "/settings?tab=categories"
+OFF_PATH_BODY: Final = "You're on {page}. This step is on {step_page}."
+OFF_PATH_HERE: Final = "another page"  # a page without a short name

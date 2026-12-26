@@ -21,14 +21,10 @@ UPCOMING = "/ledger?view=upcoming"
 BUDGET = "/plan?tab=budget"
 PAY_CANCELLED = "Closed without saving. Press new entry when you're ready."
 PAY_DONE = "Your pay repeats. Its next date is in Upcoming."
-# step 7 (#778): the card's own body until guide_page passes the anchor preview (#777)
+# step 7 (#778, #777): the windows of the pay's income category, on the pinned 2026-11-21
 ANCHOR_BODY = (
-    "A period is how long a budget lasts. Payday is a date of your pay's income category. "
-    "Start your periods on payday, or keep calendar months."
-)
-ANCHOR_SET = (
-    "Your periods now start on payday. Change it in Settings \u203a Categories, under income "
-    "anchor."
+    "A period is how long a budget lasts. Payday is a date of Salary income. Start periods on "
+    "payday, and this one would run from the 1st until your first payday: 1 nov \u2013 6 dec."
 )
 BUDGET_CANCELLED = "Closed without saving. Press set budget when you're ready."
 
@@ -149,9 +145,11 @@ def test_start_on_payday_on_step_7_stores_the_anchor_audited_for_this_user_only(
         "SELECT DISTINCT user_id FROM audit_log WHERE entity_type = 'user_preference'"
     ).fetchall()
     assert [int(r[0]) for r in owners] == [1]
-    # the route sets the anchor and stays (moving on is #777's): step 7 shows its done text
-    assert _steps(db, 1, "anchor") == []
-    assert _text(posted.text, "#guide-card .rd-guide-card__body p") == ANCHOR_SET
+    # the route sets the anchor and moves on like anchor-skip (#777): step 7 is done, the run is
+    # on step 8, and the card stays on the page both steps share
+    assert _steps(db, 1, "anchor") == [("anchor", "done", True)]
+    state = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
+    assert state[0] == "bill"
     assert _soup(posted.text).select(".rd-guide-card__offer") == []
     # the second user's run and preferences are untouched
     assert _steps(db, OTHER_USER_ID, "anchor") == []
@@ -221,6 +219,7 @@ def test_a_second_users_pay_ticks_nothing_for_the_first(
 def test_the_do_card_rings_new_entry_everywhere_and_has_its_dialog_and_cancelled_lines(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
+    _seed(client)
     _guide_on(db, "pay")
     page = client.get(UPCOMING).text
     soup = _soup(page)

@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from budget_planner.domain import guide
 from budget_planner.web import guide_copy as copy
 
 GUIDE_URL: Final = "/guide"
@@ -63,6 +64,22 @@ class CardAction:
     target: str  # POST endpoint or link href
     primary: bool = False
     fields: tuple[tuple[str, str], ...] = ()  # hidden form fields the post carries
+    dialog: str = ""  # a link that opens a dialog: its HTMX GET (the href stays the no-JS page)
+
+
+def find_step(key: str) -> guide.Step:
+    """The catalogue step `key` names, after a renamed key resolves."""
+    return next(s for s in guide.STEPS if s.key == guide.resolve_step(key))
+
+
+@dataclass(frozen=True)
+class WindowRow:
+    """One line of the anchor step's window box (spec guide-rework D9): `On payday:` and its
+    windows, then the muted `Calendar months:` line."""
+
+    lead: str
+    text: str
+    muted: bool = False
 
 
 @dataclass(frozen=True)
@@ -103,6 +120,8 @@ class GuideCard:
     summary: tuple[SummaryRow, ...] = ()  # the finish card's ticks
     fed_state: str = ""  # the jar's `data-state` in the fed line; empty without a fed line
     disclosure: CardDisclosure | None = None  # fragments/guide/disclosure.html draws it
+    window: tuple[WindowRow, ...] = ()  # the anchor step's window box
+    where: str = ""  # `now on Categories` on arrival at the step's page (#777)
 
     @property
     def is_overlay(self) -> bool:

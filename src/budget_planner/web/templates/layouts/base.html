@@ -63,6 +63,12 @@
         {% with card = guide_card() %}
           {% if card %}
             {% include "fragments/guide/card.html" %}
+          {% elif guide_pill is defined %}
+            {% with pill = guide_pill() %}
+              {% if pill %}
+                {% include "fragments/guide/pill.html" %}
+              {% endif %}
+            {% endwith %}
           {% endif %}
         {% endwith %}
       </div>
