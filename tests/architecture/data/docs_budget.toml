@@ -54,4 +54,4 @@ searchable_docs_baseline = 60001
 "#812" = { words = 1114, reason = "guide accounts tour reconcile line at 375 visual audit record (G31, deleted at release)" }
 "#763" = { words = 1205, reason = "guide card keyboard and screen reader visual audit record (G31, deleted at release)" }
 "#813" = { words = 1478, reason = "guide v5 deferred rows visual audit record + spec note (G31, deleted at release)" }
-"#816" = { words = 979, reason = "guide walk fixes visual audit + UI review record (G31, deleted at release)" }
+"#816" = { words = 1133, reason = "guide walk fixes visual audit + UI review record (G31, deleted at release)" }
