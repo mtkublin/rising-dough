@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, expect
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
@@ -178,10 +178,29 @@ def _on_step(page: Page, step: str, top: str, *, levi: bool) -> None:
         expect(to_playwright(page, starter.badge)).to_have_attribute(
             "aria-label", f"Levi is {BADGE_STATE[step]}. Open starter"
         )
+    _card_is_sound(page)
+
+
+PEEK_TOGGLE = role("button", re.compile(r"^Show (the step|all points)$")).inside(guide.card)
+
+
+def _expand_peek(page: Page) -> None:
+    """On a phone the collapsed peek hides the card's buttons: open it, as a user does (#787)."""
+    size = page.viewport_size
+    if size is None or size["width"] >= 768:
+        return  # the toggle is a phone control
+    toggle = to_playwright(page, PEEK_TOGGLE)
+    try:  # the peek is drawn a frame after the swap; a step with no points has none
+        toggle.wait_for(state="visible", timeout=3000)
+    except PlaywrightTimeoutError:
+        return
+    if toggle.get_attribute("aria-expanded") == "false":
+        toggle.click()  # its name turns to `Show one point`: the caller waits on its own button
 
 
 def _next(page: Page, step: str) -> None:
     """Press `next` on a done card and wait for the card to leave ``step``."""
+    _expand_peek(page)
     to_playwright(page, guide.next_action()).click()
     expect(to_playwright(page, guide.card)).not_to_have_attribute("data-guide-step", step)
 
@@ -205,10 +224,41 @@ def _no_dough_word(page: Page) -> None:
 
 
 def _goto(page: Page, base_url: str, route: str, step: str) -> None:
-    page.goto(f"{base_url}{route}")
+    """Arrive on ``step`` by the forward move that opened it: its page, no ``page.goto`` (#787)."""
+    expect(page).to_have_url(re.compile(rf"^{re.escape(base_url + route)}$"))
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", step)
     wait_for_htmx(page)
     page.wait_for_load_state("networkidle")
+
+
+def _rects_clear(page: Page) -> bool:
+    """The active point's hole does not meet the card (the peek, collapsed, on a phone)."""
+    n = page.evaluate(
+        "() => Number(document.querySelector('[data-guide-slot][aria-current=\"true\"]')"
+        "?.dataset.guideSlot ?? 0)"
+    )
+    if not n:
+        return True  # a step with no numbered points draws no hole
+    hole = to_playwright(page, guide.pin(n)).first.bounding_box()
+    card = to_playwright(page, guide.card).bounding_box()
+    if hole is None or card is None:
+        return False
+    return bool(
+        hole["x"] + hole["width"] <= card["x"]
+        or card["x"] + card["width"] <= hole["x"]
+        or hole["y"] + hole["height"] <= card["y"]
+        or card["y"] + card["height"] <= hole["y"]
+    )
+
+
+def _card_is_sound(page: Page) -> None:
+    """No `take me back` on the card; the active pin's ring is clear of the card."""
+    expect(to_playwright(page, guide.card)).not_to_contain_text(re.compile("take me back", re.I))
+    for _ in range(40):  # the card and the page scroll settle: a bounded wait, not a sleep-and-hope
+        if _rects_clear(page):
+            return
+        page.wait_for_timeout(200)
+    assert _rects_clear(page), "the active pin's ring meets the guide card"
 
 
 def _pick_category(page: Page, category: str) -> None:
@@ -227,7 +277,9 @@ def _pick_category(page: Page, category: str) -> None:
 
 
 def _entry(page: Page, tab: str, category: str, amount: str, note: str) -> None:
-    to_playwright(page, rd_shell.new_entry).click()
+    size = page.viewport_size
+    phone = size is not None and size["width"] < 768  # the header link is desktop-only
+    to_playwright(page, rd_shell.tabbar_new_entry if phone else rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     if tab != "happened":
         tab_link = to_playwright(page, getattr(entries, f"tab_{tab}"))
@@ -258,12 +310,14 @@ def _skip(page: Page, base_url: str, route: str, step: str, top: str, *, levi: b
     """A step whose own card is rebuilt later (#778): the walk skips it from its page."""
     _goto(page, base_url, route, step)
     _on_step(page, step, top, levi=levi)
+    _expand_peek(page)
     to_playwright(page, guide.card_action("skip")).click()
     expect(to_playwright(page, guide.card)).not_to_have_attribute("data-guide-step", step)
 
 
 def _walk(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     """The 15 v2 steps with the canvas scenario data, from the welcome to the summary."""
+    # the viewport is the caller's (J1 runs at 1440 and 375, #787)
     # the one welcome (#781); start opens step 1's page
     to_playwright(page, guide.welcome).wait_for(state="visible")
     to_playwright(page, guide_entry.start_button).click()
@@ -356,10 +410,9 @@ def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
     _on_step(page, "one_month", "12 of 15", levi=levi)
     _next(page, "one_month")
 
-    _goto(page, base_url, "/plan?tab=budget", "ripple")  # 13 ripple: opening the forecast ticks
+    _goto(page, base_url, "/plan?tab=forecast", "ripple")  # 13 ripple: opening the forecast ticks
     _on_step(page, "ripple", "13 of 15", levi=levi)
-    to_playwright(page, role("link", "forecast", exact=True)).click()
-    expect(page).to_have_url(re.compile(r"tab=forecast"))
+    _expand_peek(page)  # a phone's collapsed peek hides the buttons
     expect(to_playwright(page, guide.next_action())).to_be_visible()
     _done_card(page, "ripple", levi=levi)  # no fed line on a step without one
     _next(page, "ripple")
@@ -382,6 +435,7 @@ def _walk_last(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
 
     _goto(page, base_url, "/today", "today")  # 15 today, then the summary
     _on_step(page, "today", "15 of 15", levi=levi)
+    _expand_peek(page)
     to_playwright(page, guide.card_action("finish")).click()
     expect(
         to_playwright(page, role("heading", "You're set up.").inside(guide.card))
@@ -428,10 +482,12 @@ def _db_path(empty_server_url: str, tmp_path: Path) -> Path:
     return tmp_path / "setup.sqlite"
 
 
+@pytest.mark.parametrize("width", [1440, 375], ids=["desktop-1440", "phone-375"])
 def test_j1_new_user_with_levi_walks_the_fifteen_steps(
-    empty_server: str, setup_page: Page, tmp_path: Path
+    empty_server: str, setup_page: Page, tmp_path: Path, width: int
 ) -> None:
     page = setup_page
+    page.set_viewport_size({"width": width, "height": 900 if width > 600 else 800})
     _create_admin(page, empty_server)
     _walk(page, empty_server, _db_path(empty_server, tmp_path), levi=True)
 
@@ -555,6 +611,9 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     assert db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1") == "paused"
     to_playwright(page, guide_entry.notice_stop).click()
     to_playwright(page, guide_entry.stop_it).click()
+    # the stop is an htmx post that redirects to Today: wait for both before the DB read (#787)
+    expect(to_playwright(page, guide_entry.stop_dialog)).to_be_hidden()
+    expect(page).to_have_url(re.compile(r"/today$"))
     page.wait_for_load_state("networkidle")
     expect(to_playwright(page, guide.card)).to_have_count(0)
     assert (
