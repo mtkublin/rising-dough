@@ -78,11 +78,12 @@ LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework-copy.
 CHECK-UI: PASS
 ROUTES: /ledger[transfer dialog, step 5 done], /ledger?view=upcoming[step 6 done, step 8 done, step 9 before and after promote], /plan/rules[step 10 body], /plan?tab=budget[step 11 body, step 11 done, step 12 done], /plan?tab=forecast[step 13 body, step 13 done] x 1440/1024/375 x light/dark
 FINDINGS:
-  - RETURN handoff docs/design/specs/guide-rework-copy.md:285-287: the new "Still waiting" note drops v5 rows the deleted "Waiting for #799" table tracked and this branch does not ship: the step 6 done later-period variant (seen: /ledger?view=upcoming[step 6 done] @ 1024 dark says "Its next date, 10 jan, is in Upcoming." over an empty dec list, out/s06-done__1024__dark.png), the step 8 point "Your bill. Due {next_date}. Once its category has a budget, it counts as committed." (step 8 done card has no point, out/s08-done__1440__light.png) and the Categories-tour income anchor point "set"/"not set" variants with {income_category}. The note also points at "the earlier table" it replaced, and spec line 10 still names the section "Waiting for #799". Fix: list the three rows in the note (so #811 owns them), drop the dangling reference, update line 10.
+  - Round 1 (ad4c1c3c) RETURN handoff guide-rework-copy.md: the "Still waiting" note dropped the step 6 later-period variant, the step 8 "Your bill. Due {next_date}" point and the income anchor point variants. Fixed at a548a3b5: all three are in the note (guide-rework-copy.md:287) and in #811; the "earlier table" reference is gone; line 10 names the renamed section.
+  - Round 2 (a548a3b5, docs only; no src, template, CSS or test change since 865d37e5, so the round 1 captures stand): no open finding.
 SUGGESTIONS:
-  - Spec copy table row `ripple` (guide-rework-copy.md:128) still shows the old done text "That's the ripple. Next: a goal, ..."; the shipped body (guide_copy.py:458) is named on line 285 and its reason is in commit 2e289802 (#805 copy point), but the table and "Differences from v5" do not say so.
+  - Done in round 2: the `ripple` row (guide-rework-copy.md:128) carries the shipped step 13 text, and "Differences from v5" lists it with its reason (orchestrator decision, run guide-310; the operator can override via #811).
   - The category-field ring is a square-cornered box round the label and the picker (out/s05-dialog__375__light__view.png) next to the pill ring on the kind tab; a radius token on the slot, or ringing the picker itself, would match.
   - Step 9 after a promote says "✓ Promoted." and right below "✓ promote it" (out/s09-promoted__1440__light.png): the same fact twice.
   - Step 13 done names Spent, Committed and Left, which live on the Budget tab, while its points (projection, tooth) are on the forecast: a "back to Budget" cue or the done pins #811 may add would close the gap.
-  - Pre-existing (base too, follow-up issue): ledger filters show through the transfer dialog under the spotlight; the 375 peek eyebrow overprints the "now on" line.
-VERDICT: RETURN
+  - Pre-existing (base too), now tracked on #756: ledger filters show through the transfer dialog under the spotlight (new AC); the 375 peek eyebrow overprints the "now on" line.
+VERDICT: PASS
