@@ -788,7 +788,7 @@ def test_accounts_tour_at_375_drops_the_hidden_reconcile_line_and_renumbers(
     _seed_tours(base_url, db_path, page)
     _reach_step(base_url, page, "accounts_tour", "/accounts")
     page.wait_for_function(
-        "() => document.querySelectorAll('[data-testid^=\"guide-hole-\"]').length === 3"
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
     )
     page.wait_for_timeout(500)  # the card re-places at scroll end
     lines = page.evaluate(
@@ -803,6 +803,6 @@ def test_accounts_tour_at_375_drops_the_hidden_reconcile_line_and_renumbers(
         "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
         ".map((h) => h.dataset.ns)"
     )
-    assert sorted(holes) == ["1", "5", "6"], holes
+    assert sorted(" ".join(holes).split()) == ["1", "5", "6"], holes  # a merged hole lists both
     count = page.evaluate("() => document.querySelector('[data-guide-point-count]').textContent")
     assert count.endswith("of 3"), count
