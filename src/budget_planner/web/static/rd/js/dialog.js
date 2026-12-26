@@ -55,6 +55,12 @@
       || dialog.querySelector('input:not([type="hidden"]):not([readonly]):not([type="radio"]):not([type="checkbox"]), select, textarea')
       || dialog.querySelector('button');
     if (first) first.focus({ preventScroll: true });
+    /* Keep the focused invalid field and its error line in view (WebKit's focus scroll ignores scroll-margin). */
+    if (first && first.getAttribute('aria-invalid') === 'true') {
+      const errorId = (first.getAttribute('aria-describedby') || '').split(/\s+/).find((id) => id.endsWith('-error'));
+      const error = errorId ? document.getElementById(errorId) : null;
+      (error || first).scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function init(root = document) {
