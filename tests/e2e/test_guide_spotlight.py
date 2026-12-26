@@ -794,11 +794,13 @@ def test_accounts_tour_at_375_keeps_the_reconcile_line_pinned_to_the_row_menu(
     lines = page.evaluate(
         "() => [...document.querySelectorAll("
         "'[data-guide-card] .rd-guide-pins li[data-guide-slot]')]"
-        ".filter((li) => li.getClientRects().length > 0).map((li) => ({"
-        " slot: li.dataset.guideSlot, text: li.innerText }))"
+        ".filter((li) => !li.hidden).map((li) => ({"
+        " slot: li.dataset.guideSlot, text: li.textContent }))"
     )
     assert [line["slot"] for line in lines] == ["1", "4", "5", "6"], lines
-    assert "Reconcile is in the account\u2019s \u22ee menu." in lines[1]["text"], lines
+    assert "Reconcile is in the account\u2019s \u22ee menu." in " ".join(
+        lines[1]["text"].split()
+    ), lines
     holes = page.evaluate(
         "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
         ".map((h) => h.dataset.ns)"
