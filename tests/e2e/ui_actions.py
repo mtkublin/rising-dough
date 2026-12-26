@@ -72,6 +72,7 @@ def choose_category(page: Any, name: str) -> None:
     wait_lazy_ready(
         page, "combobox"
     )  # the lazy module wires the picker; an early tap is replayed, not relied on
+    quiesce(page)  # the tab click's hero refresh must land before the pick
     to_playwright(page, entries.category_search).click()
     query = to_playwright(page, entries.category_query)
     query.fill(name)
