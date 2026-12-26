@@ -1,0 +1,155 @@
+"""Contract tests for the first-visit page tours (#784, ADR-0192, spec guide-tours).
+
+A page tour opens by itself once per page per user while `page tours on first visit` is on; the
+state is `guide_tours_seen`. Never while the welcome is pending or a step card owns the page.
+Bodies are read through locators; state through the DB (rows, audit, a second user's rows).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+from fastapi.testclient import TestClient
+
+from budget_planner import clock
+from budget_planner.services import guide as guide_svc
+from tests.contract.conftest import covers
+from tests.contract.web_helpers_t_ut04e import HX
+from tests.ui_map import _html
+from tests.ui_map.locator import by_id, by_testid, role
+
+pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
+
+CARD = by_id("guide-card")
+SEEN_ROW = by_testid("guide-tours-seen")
+RESET_DONE = by_testid("guide-tours-reset-done")
+TOURS_OFF = role("radio", "off", exact=True).inside(by_id("guide-tours-auto"))
+PREFS = "/settings?tab=prefs"
+
+
+def _seen(db: sqlite3.Connection, user_id: int = 1) -> list[str]:
+    rows = db.execute(
+        "SELECT tour_id FROM guide_tours_seen WHERE user_id = ? ORDER BY id", (user_id,)
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def _audit(db: sqlite3.Connection, operation: str) -> int:
+    row = db.execute(
+        "SELECT COUNT(*) FROM audit_log WHERE entity_type = 'guide_tour_seen' AND operation = ?",
+        (operation,),
+    ).fetchone()
+    return int(row[0])
+
+
+def _tour_open(body: str) -> bool:
+    """Whether the page carries a tour that opened itself (its top line says `first visit`)."""
+    return _html.exists(body, CARD) and "\u00b7 first visit" in _html.all_text(body, CARD)
+
+
+def _second_user(db: sqlite3.Connection) -> None:
+    db.execute(
+        "INSERT INTO users (id, name, email, password_hash) VALUES (2, 'o', 'o@example.test', 'x')"
+    )
+    db.execute("INSERT INTO guide_tours_seen (user_id, tour_id) VALUES (2, '/accounts')")
+    db.commit()
+
+
+@covers("GET /accounts")
+def test_the_first_visit_opens_the_tour_and_the_second_does_not(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    first = client.get("/accounts").text
+    assert _tour_open(first)
+    assert "tour · accounts · first visit" in _html.all_text(first, CARD)
+    assert _seen(db) == ["/accounts"]
+    assert _audit(db, "create") == 1
+    assert not _tour_open(client.get("/accounts").text)
+    assert _seen(db) == ["/accounts"]
+    assert _audit(db, "create") == 1
+
+
+@covers("GET /plan")
+def test_each_page_and_tab_has_its_own_first_visit(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert _tour_open(client.get("/plan?tab=year").text)
+    assert _tour_open(client.get("/plan?tab=analytics").text)
+    assert not _tour_open(client.get("/plan?tab=year").text)
+    assert _seen(db) == ["/plan?tab=year", "/plan?tab=analytics"]
+
+
+@covers("GET /plan", "POST /guide/tours/auto")
+def test_the_switch_off_opens_nothing_and_marks_nothing(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    resp = client.post("/guide/tours/auto", data={"tours": "off"}, headers=HX)
+    assert resp.status_code == 204
+    assert not _tour_open(client.get("/plan?tab=year").text)
+    assert _seen(db) == []
+    pref = db.execute(
+        "SELECT value FROM user_preferences WHERE user_id = 1 AND key = 'guide_tours_auto'"
+    ).fetchone()
+    assert pref[0] == "false"
+    page = client.get(PREFS).text
+    assert _html.resolve_one(page, TOURS_OFF).has_attr("checked")
+    client.post("/guide/tours/auto", data={"tours": "on"}, headers=HX)
+    assert _tour_open(client.get("/plan?tab=year").text)
+
+
+@covers("POST /guide/tours/off")
+def test_the_card_link_turns_the_switch_off_and_closes_the_card(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    assert _tour_open(client.get("/accounts").text)
+    resp = client.post("/guide/tours/off", headers=HX)
+    assert resp.status_code == 200
+    assert resp.text == ""
+    assert not _tour_open(client.get("/plan?tab=year").text)
+    assert _seen(db) == ["/accounts"]
+
+
+@covers("POST /guide/tours/reset", "GET /settings")
+def test_reset_deletes_only_the_callers_rows_audits_and_reopens(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _second_user(db)
+    client.get("/accounts")
+    client.get("/plan?tab=year")
+    assert _seen(db) == ["/accounts", "/plan?tab=year"]
+    assert "tours seen · 2 of" in _html.all_text(client.get(PREFS).text, SEEN_ROW)
+    resp = client.post("/guide/tours/reset", headers=HX)
+    assert resp.status_code == 200
+    assert "tours seen · 0 of" in _html.all_text(resp.text, SEEN_ROW)
+    assert _html.all_text(resp.text, RESET_DONE) == (
+        "Tours reset. Each one opens again on your next visit."
+    )
+    assert _seen(db) == []
+    assert _seen(db, 2) == ["/accounts"]  # a second user keeps theirs
+    assert _audit(db, "delete") == 3
+    assert _tour_open(client.get("/accounts").text)
+
+
+@covers("GET /today")
+def test_a_pending_welcome_blocks_the_tour_until_it_is_answered(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute("DELETE FROM guide_state WHERE user_id = 1")
+    db.commit()
+    assert not _tour_open(client.get("/today").text)
+    assert _seen(db) == []
+    client.post("/guide/welcome", data={"choice": "later"}, headers=HX)
+    assert _tour_open(client.get("/today").text)
+    assert _seen(db) == ["/today"]
+
+
+@covers("GET /accounts")
+def test_a_running_guide_card_owns_its_page_and_marks_the_tour_seen(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    guide_svc.start(db, 1, clock.utc_now(), scope=None, done_steps=("account",))
+    body = client.get("/accounts").text
+    assert _html.exists(body, CARD)
+    assert not _tour_open(body)  # the step card, not a tour
+    assert _seen(db) == ["/accounts"]  # the step shows the pins of the page's tour
+    assert _audit(db, "create") == 1

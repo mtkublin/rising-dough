@@ -18,10 +18,11 @@ from budget_planner import clock
 from budget_planner.config import Settings
 from budget_planner.services import (
     guide as guide_svc,
+    guide_tours,
     preferences as preferences_svc,
     starter as starter_svc,
 )
-from budget_planner.web import guide_copy_overlay as overlay_copy, guide_entry
+from budget_planner.web import guide_copy_overlay as overlay_copy, guide_entry, guide_view
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response, invalid_dialog_response
@@ -41,6 +42,8 @@ router = APIRouter(tags=["guide"])
 
 _WELCOME = "fragments/guide/welcome.html"
 _STOP_CONFIRM = "fragments/guide/stop-confirm.html"
+_TOURS_ROW = "fragments/guide/tours-seen-row.html"
+_PREFS = "/settings?tab=prefs"
 
 _CHAPTERS: Final = (1, 2, 3, 4, 5, 6)
 
@@ -91,6 +94,62 @@ def tour_seen(
         return Response(status_code=HTTPStatus.NOT_FOUND)
     guide_svc.mark_tour_seen(conn, user_id, overlay)
     return action_response(request, conn, user_id)
+
+
+def _prefs_back(request: Request) -> Response:
+    """The Settings answer of a tours control: no body for HTMX (the control updated itself),
+    else back to the preferences tab."""
+    if is_hx_request(request):
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": _PREFS})
+
+
+@router.post("/guide/tours/auto")
+def tours_auto(
+    request: Request,
+    tours: Literal["on", "off"] = Form(...),
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """The Settings switch `page tours on first visit` (#784)."""
+    preferences_svc.set_tours_auto(conn, user_id, on=tours == "on")
+    return _prefs_back(request)
+
+
+@router.post("/guide/tours/off")
+def tours_off(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`don't open tours by themselves` on a first-visit tour card: the switch goes off and the
+    card closes (an empty answer to its `outerHTML` swap)."""
+    preferences_svc.set_tours_auto(conn, user_id, on=False)
+    if is_hx_request(request):
+        return Response(status_code=HTTPStatus.OK)
+    return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": _PREFS})
+
+
+@router.post("/guide/tours/reset")
+def tours_reset(
+    request: Request,
+    *,
+    conn: sqlite3.Connection = Depends(get_db),
+    user_id: int = Depends(current_user_id),
+) -> Response:
+    """`reset tours`: forget the caller's seen tours; HTMX gets the counter row and done line."""
+    guide_tours.reset(conn, user_id)
+    if not is_hx_request(request):
+        return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": _PREFS})
+    progress = guide_svc.progress(conn, user_id)
+    return render(
+        request,
+        _TOURS_ROW,
+        guide=guide_view.preferences_view(progress),
+        reset_done=True,
+    )
 
 
 @router.post("/guide/start")

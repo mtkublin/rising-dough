@@ -19,6 +19,7 @@ from budget_planner.domain.preferences import (
     PREF_SHOW_STARTER,
     PREF_STARTER_NAME,
     PREF_STARTER_WELCOMED,
+    PREF_TOURS_AUTO,
     clean_starter_name,
 )
 from budget_planner.repositories import (
@@ -122,6 +123,17 @@ def get_show_starter(conn: sqlite3.Connection, user_id: int) -> bool:
     return row.value == "true"
 
 
+def get_tours_auto(conn: sqlite3.Connection, user_id: int) -> bool:
+    """Whether a page tour opens by itself on the first visit (default on; #784)."""
+    row = preferences_repo.get(conn, user_id, PREF_TOURS_AUTO)
+    return row is None or row.value == "true"
+
+
+def set_tours_auto(conn: sqlite3.Connection, user_id: int, *, on: bool) -> None:
+    """Store the `page tours on first visit` switch."""
+    preferences_repo.upsert(conn, user_id, PREF_TOURS_AUTO, "true" if on else "false")
+
+
 def get_starter_name(conn: sqlite3.Connection, user_id: int) -> str:
     """Return the starter's name (default ``Levi``; S1.9)."""
     row = preferences_repo.get(conn, user_id, PREF_STARTER_NAME)
@@ -179,10 +191,12 @@ __all__ = [
     "get_income_anchor_category_id",
     "get_show_starter",
     "get_starter_name",
+    "get_tours_auto",
     "hide_starter_from_welcome",
     "resolve_income_anchor_category",
     "set_income_anchor_category_id",
     "set_starter_preferences",
+    "set_tours_auto",
     "welcome_marked",
     "welcome_pending",
 ]

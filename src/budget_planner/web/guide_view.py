@@ -710,10 +710,14 @@ def today_slots(starter_shown: bool) -> TodaySlots:
     return TodaySlots(5, 6) if starter_shown else TodaySlots(4, 5)
 
 
-def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> GuideCard | None:
+def page_tour_card(
+    page: str, starter: GuideStarter, url: str | None = None, *, first_visit: bool = False
+) -> GuideCard | None:
     """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`.
 
     `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail).
+    `first_visit` marks a tour that opened itself (#784): its top line says so and it offers
+    `don't open tours by themselves`.
     """
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
@@ -728,12 +732,20 @@ def page_tour_card(page: str, starter: GuideStarter, url: str | None = None) -> 
     return GuideCard(
         "tour",
         tour.step,
-        copy.PAGE_TOUR_LINE.format(where=copy.PAGE_TOUR_WHERE[page]),
+        copy.PAGE_TOUR_LINE.format(where=copy.PAGE_TOUR_WHERE[page])
+        + (copy.PAGE_TOUR_FIRST_VISIT if first_visit else ""),
         tour.title,
         body,
         (),
         _pins(pins, starter),
-        (CardAction(copy.LABEL_GOT_IT, "link", url or page, True),),
+        (
+            CardAction(copy.LABEL_GOT_IT, "link", url or page, True),
+            *(
+                (CardAction(copy.LABEL_TOURS_OFF, "post", f"{GUIDE_URL}/tours/off"),)
+                if first_visit
+                else ()
+            ),
+        ),
         None,
         None,
         pausable=False,

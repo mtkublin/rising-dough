@@ -12,7 +12,11 @@ from urllib.parse import quote
 
 from budget_planner.domain import guide
 from budget_planner.services.guide import GuideProgress
-from budget_planner.web import guide_copy as copy, guide_copy_steps as steps_copy
+from budget_planner.web import (
+    guide_copy as copy,
+    guide_copy_overlay as overlay_copy,
+    guide_copy_steps as steps_copy,
+)
 from budget_planner.web.guide_card import GUIDE_URL
 
 _PLAN: Final = "/plan"
@@ -85,10 +89,17 @@ class PreferencesGuide:
     chapters: tuple[ChapterRow, ...]
     resume_step: int | None
     start_label: str  # `start` before the first run, `start over` after
+    tours_auto: bool = True  # the `page tours on first visit` switch (#784)
+    tours_label: str = copy.PREFS_TOURS_LABEL
+    tours_note: str = copy.PREFS_TOURS_NOTE
+    reset_label: str = copy.PREFS_TOURS_RESET
+    reset_done: str = copy.PREFS_TOURS_RESET_DONE
+    tours_seen: str = ""  # `tours seen · n of N`, n counted over the catalogue
 
 
 def preferences_view(progress: GuideProgress) -> PreferencesGuide:
     """Counts and labels of the preferences Guide card; the numbers come from the service."""
+    catalogue = frozenset(copy.PAGE_TOURS) | frozenset(overlay_copy.OVERLAY_TOURS)
     rows = tuple(
         ChapterRow(
             c.number,
@@ -104,4 +115,8 @@ def preferences_view(progress: GuideProgress) -> PreferencesGuide:
         rows,
         progress.resume_step,
         copy.PREFS_START_OVER if progress.started else copy.PREFS_START,
+        tours_auto=progress.tours_auto,
+        tours_seen=copy.PREFS_TOURS_SEEN.format(
+            seen=len(progress.tours_seen & catalogue), total=len(catalogue)
+        ),
     )
