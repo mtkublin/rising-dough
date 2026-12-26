@@ -131,7 +131,14 @@ LEDGER_UPCOMING_PINS: Final = (
         "Tags.",
         "\u0192: the amount comes from a formula. \u21bb: this date has an override.",
     ),
-    PinCopy(6, "type", "Type.", "Filter to planned items, rules, or overridden dates."),
+    PinCopy(
+        6,
+        "type",
+        "Type.",
+        "Filter to planned items, rules, or overridden dates.",
+        phone_lead="Type",
+        phone_text="is under filters.",
+    ),
 )
 
 # The deleted page keeps rows for 90 days (ledger_data) and shows when each was deleted, so

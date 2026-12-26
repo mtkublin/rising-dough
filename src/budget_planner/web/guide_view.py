@@ -718,7 +718,7 @@ def page_tour_card(
         return None
     pins = tour_pin_copy(tour)
     body = tour.body or _step_body(tour.step, starter)
-    points = _pins(pins, starter)
+    points = _pins(pins, starter, facts)
     if facts is not None:
         points = named.tour_pins(tour.step, facts, currency, points)
     return GuideCard(
