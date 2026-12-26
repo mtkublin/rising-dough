@@ -189,13 +189,7 @@ function draw() {
   const numbered = lines();
   const rects = numbered.map((li) => ({ n: number(li), rect: box(number(li)) })).filter((s) => s.rect);
   if (!rects.length) return remove();
-  // D12: a line with no target on the page drops; the rest renumber
-  let k = Number((numbered[0].dataset.no ||= numbered[0].firstElementChild.textContent)) - 1;
-  for (const li of numbered) {
-    li.tabIndex = 0;
-    li.hidden = !slotsOf(number(li)).length;
-    if (!li.hidden) li.firstElementChild.textContent = ++k;
-  }
+  for (const li of numbered) li.tabIndex = 0;
   const { clientWidth: width, clientHeight: height } = document.documentElement;
   if (!svg?.isConnected) svg = make('svg', { class: 'rd-guide-spotlight', 'aria-hidden': 'true', 'data-testid': 'guide-spotlight' });
   const host = (overlay() && document.querySelector('dialog[open]')) || document.body;
