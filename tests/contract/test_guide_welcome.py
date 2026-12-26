@@ -13,11 +13,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from budget_planner.services import guide as guide_svc
+from budget_planner.services import guide as guide_svc, preferences as preferences_svc
 from tests.contract.conftest import covers
 from tests.contract.web_helpers_t_ut04e import HX
 from tests.integration.web.conftest import _CSRFAwareTestClient
-from tests.ui_map import _html, guide_entry as ui, starter as starter_ui
+from tests.ui_map import _html, guide_entry as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
@@ -86,7 +86,6 @@ def test_first_today_renders_one_welcome_and_no_starter_loader(
     today = client.get("/today").text
     assert _html.count(today, ui.welcome_loader) == 1
     assert _html.resolve_one(today, ui.welcome_loader).get("hx-get") == "/guide/welcome"
-    assert _html.count(today, starter_ui.welcome_loader) == 0  # no second dialog (#781)
 
     body = client.get("/guide/welcome", headers=HX)
     assert body.status_code == 200
@@ -122,6 +121,31 @@ def test_first_today_renders_one_welcome_and_no_starter_loader(
     assert _pref(db, "starter_welcomed") is None  # opening it writes nothing
 
 
+@covers("GET /guide/welcome")
+def test_welcome_title_names_the_stored_or_default_starter(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    default = client.get("/guide/welcome", headers=HX).text
+    assert _html.resolve_one(default, ui.welcome_title_named("Levi")).get_text(strip=True) == (
+        "Hi, I\u2019m Levi."
+    )
+    assert _html.count(default, ui.welcome_title) == 0
+
+    preferences_svc.set_starter_preferences(db, 1, show=True, name="Crumb")
+    db.commit()
+    stored = client.get("/guide/welcome", headers=HX).text
+    assert _html.resolve_one(stored, ui.welcome_title_named("Crumb")).get_text(strip=True) == (
+        "Hi, I\u2019m Crumb."
+    )
+    assert _html.count(stored, ui.welcome_title_named("Levi")) == 0
+
+    preferences_svc.set_starter_preferences(db, 1, show=False, name="Crumb")
+    db.commit()
+    plain = client.get("/guide/welcome", headers=HX).text
+    assert _html.resolve_one(plain, ui.welcome_title).get_text(strip=True) == "Welcome."
+    assert _html.count(plain, ui.welcome_title_named("Crumb")) == 0
+
+
 def html_buttons(html: str) -> list[Any]:
     dialog = _html.resolve_one(html, ui.welcome_dialog)
     return list(dialog.select('[data-js="theme-switch"] [data-theme-value]'))
@@ -129,7 +153,8 @@ def html_buttons(html: str) -> list[Any]:
 
 @covers("GET /guide/welcome", "GET /today")
 def test_a_set_starter_marker_means_no_welcome(client: TestClient, db: sqlite3.Connection) -> None:
-    assert client.post("/starter/welcome", headers=HX).status_code == 200  # the old Meet Levi ack
+    preferences_svc.acknowledge_welcome(db, 1)  # the marker the one welcome stores (#781)
+    db.commit()
     assert _pref(db, "starter_welcomed") == "true"
 
     assert client.get("/guide/welcome", headers=HX).status_code == 204
