@@ -652,6 +652,7 @@ def test_a_dropped_point_still_lights_its_own_slot_on_the_rules_page(
     )
     assert set(lit_slots) >= {"4"}, lit_slots
     assert not set(lit_slots) & {"2"}, lit_slots
+    assert page.evaluate(_LIT_BADGES) == ["2"]  # the badge carries the line's number, not slot 4
 
 
 def _reach_step(base_url: str, page: Page, step: str, path: str) -> None:
@@ -669,6 +670,20 @@ _LIT_HOLES = (
     "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
     ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns)"
 )
+
+
+_LIT_BADGES = (
+    "() => { const ns = new Set([...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+    ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns));"
+    " return [...document.querySelectorAll('[data-testid^=\"guide-badge-\"]')]"
+    ".filter((b) => ns.has(b.dataset.ns)).map((b) => b.textContent); }"
+)
+
+
+def _line_label(page: Page, text: str) -> str:
+    line = to_playwright(page, LINES).filter(has_text=text)
+    label: str = line.evaluate("(li) => li.querySelector('.rd-guide-pin').textContent")
+    return label
 
 
 def _line_slot(page: Page, text: str) -> str | None:
@@ -724,6 +739,8 @@ def test_the_transfer_line_lights_the_transfer_row_amount_on_the_ledger(
     )
     assert _line_slot(page, "Your transfer.") == "4"
     assert _lit_slots_after(page, how, "Your transfer.", "4") == ["4"]
+    assert page.evaluate(_LIT_BADGES) == [_line_label(page, "Your transfer.")]
+    assert page.evaluate(_LIT_BADGES) == ["1"]
 
 
 @pytest.mark.parametrize("how", ["focus", "hover"])
@@ -741,3 +758,21 @@ def test_set_aside_lights_the_goal_amount_on_the_goals_tab(
     )
     assert [_line_slot(page, "Emergency fund."), _line_slot(page, "Set aside.")] == ["2", "6"]
     assert _lit_slots_after(page, how, "Set aside.", "6") == ["6"]
+    assert page.evaluate(_LIT_BADGES) == [_line_label(page, "Set aside.")] == ["2"]
+
+
+def test_accounts_badges_without_a_goal_number_like_the_card_lines(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#804 r2: slots 1, 4, 5, 6 show 1, 2, 3, 4 (the card renumbers after a drop)."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "accounts_tour", "/accounts")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-testid^=\"guide-badge-\"]').length === 4"
+    )
+    texts = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-badge-\"]')]"
+        ".map((b) => b.textContent)"
+    )
+    assert sorted(texts) == ["1", "2", "3", "4"], texts

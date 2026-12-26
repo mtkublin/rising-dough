@@ -24,6 +24,7 @@ const make = (tag, attrs) => {
   return node;
 };
 const number = (el) => Number(el.dataset.guideSlot);
+const label = (n) => lines().find((li) => number(li) === n)?.querySelector('.rd-guide-pin')?.textContent ?? n;
 const lines = () => [...document.querySelectorAll(LINES)].filter(number);
 const overlay = () => !!document.querySelector('[data-guide-card] [data-guide-step^="overlay_"]');
 const inScope = (el) => (overlay() ? !!el.closest('dialog[open]') : !el.closest('dialog'));
@@ -96,7 +97,7 @@ function badges(host, shown) {
   if (layer.parentNode !== host) host.append(layer);
   const act = activeN(shown.flatMap((g) => g.ns));
   const els = shown.map(({ n, ns }) => {
-    const el = Object.assign(document.createElement('span'), { className: 'rd-guide-badge', textContent: ns.join('·') });
+    const el = Object.assign(document.createElement('span'), { className: 'rd-guide-badge', textContent: ns.map(label).join('·') });
     Object.assign(el.dataset, { testid: `guide-badge-${n}`, ns: ns.join(' ') });
     el.toggleAttribute('data-active', ns.includes(act));
     return el;
