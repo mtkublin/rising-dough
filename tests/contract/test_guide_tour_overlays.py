@@ -168,6 +168,12 @@ def test_overlay_card_has_the_exact_lines_and_writes_nothing(
         f"/guide/tour/seen?overlay={overlay}",
         "got it",
     )
+    button = got_it.find("button")
+    assert button is not None
+    assert sorted(button["class"]) == ["rd-btn", "rd-btn--sm"]  # the boards' outline button (#756)
+    header = soup.select_one("[data-testid=guide-top-line]")
+    assert header is not None
+    assert header.get_text() == f"tour \N{MIDDLE DOT} {top}"
     assert _snapshot(db) == before
     assert db.execute("SELECT count(*) FROM guide_tours_seen").fetchone()[0] == 0  # nobody's row
 
