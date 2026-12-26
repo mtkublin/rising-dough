@@ -53,7 +53,7 @@ class GoalRow:
     menu_title: str
     menu_sub: str
     menu_items: tuple[MenuItem, ...]
-    tour_first: bool = False  # the first live goal: slots 2 and 3 of the page tour (#351)
+    tour_first: bool = False  # the first live goal: slots 2, 3 (page tour, #351) and 6 (#778)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -106,8 +106,9 @@ def _over_detail(view: GoalProgressView) -> str:
     accounts = view.over_accounts
     if len(accounts) == 1:
         only = accounts[0]
-        return f"{only.name} is over-allocated by {format_figure(only.over_by, only.currency)}"
-    return f"{len(accounts)} accounts are over-allocated"
+        over = format_figure(only.over_by, only.currency)
+        return f"{only.name} has {over} more set aside than it holds"
+    return f"{len(accounts)} accounts have more set aside than they hold"
 
 
 def _status(view: GoalProgressView) -> tuple[str, str]:
@@ -164,7 +165,7 @@ def _envelope_status(view: GoalProgressView) -> tuple[str, str]:
             f"at your recent pace, ~{format_figure(view.pace, ccy)} a month",
         )
     if view.progress == 0:
-        return "○ ready when you are", "allocate from an account to start"
+        return "○ ready when you are", "set money aside from an account to start"
     return "○ no recent saving", "no date until saving picks up"
 
 
@@ -201,7 +202,7 @@ def _live_menu(view: GoalProgressView, ids: list[int], at: int) -> tuple[MenuIte
     gid = view.goal.id
     items: list[MenuItem] = [_dialog("edit", gid, "edit")]
     if view.goal.kind is GoalKind.ENVELOPE:
-        items += [_dialog("allocate", gid, "allocate"), _dialog("release", gid, "release")]
+        items += [_dialog("set aside", gid, "allocate"), _dialog("release", gid, "release")]
     items += [
         {"sep": True},
         _move("move up", ids, at, -1),
@@ -430,7 +431,7 @@ def _detail_actions(view: GoalProgressView) -> tuple[DetailAction, ...]:
     if goal.kind is GoalKind.NET_WORTH:
         return (DetailAction(label="edit", url=f"{base}/edit", css="rd-btn"), archive)
     return (
-        DetailAction(label="[ allocate ]", url=f"{base}/allocate", css="rd-btn rd-btn--primary"),
+        DetailAction(label="[ set aside ]", url=f"{base}/allocate", css="rd-btn rd-btn--primary"),
         DetailAction(label="release", url=f"{base}/release", css="rd-btn"),
         DetailAction(label="edit", url=f"{base}/edit", css=quiet),
         archive,
@@ -636,7 +637,7 @@ def _detail_history_row(entry: HistoryEntry, goal_ccy: str) -> HistoryRow:
     edit_url = _detail_entry_url(entry.id, "edit")
     return HistoryRow(
         date=when,
-        event="+ allocate" if allocate else "\N{MINUS SIGN} release",
+        event="+ set aside" if allocate else "\N{MINUS SIGN} release",
         is_allocate=allocate,
         account=entry.account_name,
         amount=amount,
@@ -645,7 +646,9 @@ def _detail_history_row(entry: HistoryEntry, goal_ccy: str) -> HistoryRow:
             format_figure(entry.amount_goal_ccy, goal_ccy), entry.currency != goal_ccy
         ),
         menu_id=f"goal-alloc-menu-{entry.id}",
-        menu_title=(f"{amount} {entry.currency}{_NOTE_SEP}{'allocate' if allocate else 'release'}"),
+        menu_title=(
+            f"{amount} {entry.currency}{_NOTE_SEP}{'set aside' if allocate else 'release'}"
+        ),
         menu_sub=f"{when}{_NOTE_SEP}{entry.account_name}",
         menu_items=(
             {"label": "edit", "hx_get": edit_url, "href": edit_url},

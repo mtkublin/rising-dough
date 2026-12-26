@@ -143,7 +143,7 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         "starter-changed": True,
     }
     assert toast["message"] == "repeats \u00b7 Rent saved \u00b7 first on tue 01 dec"
-    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
+    assert toast["action_url"] == "/ledger?view=upcoming&step=1"
     assert _html.text_of(r.text, shell.modal_root) == ""
     row = db.execute(
         "SELECT id, default_amount FROM recurring_rules ORDER BY id DESC LIMIT 1"

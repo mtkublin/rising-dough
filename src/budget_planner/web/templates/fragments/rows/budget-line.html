@@ -2,13 +2,14 @@
    Inputs: line (view_models.BudgetLineView), base_ccy, year and month (the picked period, for the
    override link). One category row of the budget table: chip, block bar, spent / budget, status, and
    a one-item row menu (edit budget, or "set budget" in the status cell while unbudgeted). Popover and menu ids derive from the category id. #}
-<tr class="rd-row rd-row--budget{% if not line.has_budget %} rd-row--unbudgeted{% endif %}">
+<tr class="rd-row rd-row--budget{% if not line.has_budget %} rd-row--unbudgeted{% endif %}"
+    data-guide-target="budget-line:{{ line.line.category_id }}">
   <td class="rd-budget__cat">
     <span class="rd-chip"
           {% if (line.line.category_color|category_color).name %} data-color="{{ (line.line.category_color|category_color).name }}"{% endif %}>{{ line.line.category_name }}</span>
   </td>
   <td class="rd-budget__bar">
-    <span {% if first_row | default(false) %}data-guide-pin="2" {% endif %}class="rd-bar{% if line.bar.modifier %} {{ line.bar.modifier }}{% endif %}"
+    <span {% if budget is defined and not budget.ripple and line.line.category_id == budget.pin_category_id %}data-guide-pin="2" {% endif %}class="rd-bar{% if line.bar.modifier %} {{ line.bar.modifier }}{% endif %}"
           role="img"
           aria-label="{{ line.bar.label }}">{% if not line.has_budget %}{{ line.bar.remainder }}{% else %}{{ line.bar.filled }}{% if line.bar.remainder %}<span class="{{ line.bar.remainder_class }}">{{ line.bar.remainder }}</span>{% endif %}{% endif %}</span>
   </td>
@@ -19,6 +20,7 @@
     <td class="rd-budget__status rd-budget__status--none rd-num">
       <button type="button"
               class="rd-btn"
+              {% if focus_id is defined and focus_id == line.line.category_id %}data-guide-target="budget:{{ focus_id }}"{% endif %}
               hx-get="/budget/rules/{{ line.line.category_id }}/overrides/new?year={{ year }}&amp;month={{ month }}&amp;tier=default"
               hx-target="#modal-root">set budget</button>
     </td>
@@ -32,7 +34,7 @@
       <button type="button"
               class="rd-btn rd-btn--icon"
               aria-label="Row menu"
-              {% if first_row | default(false) %}data-guide-pin="3"{% endif %}
+              {% if budget is defined and not budget.ripple and line.line.category_id == budget.pin_category_id %}data-guide-pin="3"{% endif %}
               aria-haspopup="menu"
               popovertarget="menu-budget-{{ line.line.category_id }}"
               data-js="row-menu">

@@ -14,12 +14,30 @@
     <div class="rd-settings">
       <div class="rd-settings__head">
         {% include "fragments/nav/settings-tabs.html" %}
-        <a class="rd-btn"
-           data-guide-target="new-category"
-           href="/categories/new"
-           hx-get="/categories/new"
-           hx-target="#modal-root"
-           hx-swap="innerHTML">+ new category</a>
+        <div class="rd-settings__actions">
+          <a class="rd-btn"
+             data-guide-target="new-category"
+             href="/categories/new"
+             hx-get="/categories/new"
+             hx-target="#modal-root"
+             hx-swap="innerHTML">+ new category</a>
+          {% if not (groups | rejectattr("key", "equalto", "system") | list) %}
+            <span id="starter-offer"
+                  hx-get="/settings?tab=categories"
+                  hx-trigger="settings-categories-stale from:body"
+                  hx-select="#starter-offer"
+                  hx-swap="outerHTML"
+                  hx-disinherit="hx-select hx-swap">
+              <a class="rd-btn"
+                 id="starter-categories-open"
+                 data-guide-target="starter-categories"
+                 href="/categories/starter"
+                 hx-get="/categories/starter"
+                 hx-target="#modal-root"
+                 hx-swap="innerHTML">starter categories</a>
+            </span>
+          {% endif %}
+        </div>
       </div>
       <div id="settings-categories"
            class="rd-settings"
@@ -40,14 +58,14 @@
             <select class="rd-select rd-select--field"
                     id="income-anchor"
                     name="category_id">
-              <option value="" {% if current_anchor_id is none %}selected{% endif %}>none</option>
+              <option value="" {% if current_anchor_id is none %}selected{% endif %}>calendar months</option>
               {% for c in anchor_income_categories %}
                 <option value="{{ c.id }}"
                         {% if current_anchor_id == c.id %}selected{% endif %}>{{ c.name }}</option>
               {% endfor %}
             </select>
           </span>
-          <span class="rd-anchor__note">each period starts on its next date · saves on change</span>
+          <span class="rd-anchor__note">your periods start on its paydays · saves on change</span>
         </form>
         {% if color_rules %}
           <span hidden data-color-rules="{{ color_rules }}"></span>

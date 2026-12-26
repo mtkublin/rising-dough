@@ -167,6 +167,7 @@ def test_plan_tab_rules_redirects_to_the_route(client: TestClient) -> None:
 def test_hero_shows_out_in_net_with_the_spread(client: TestClient, world: dict[str, int]) -> None:
     page = client.get("/plan/rules").text
 
+    assert _html.text_of(page, plan_rules.heading) == "rules · per month"
     text = _html.text_of(page, plan_rules.hero)
     assert f"{MINUS}1,500.00" in text
     assert "PLN out" in text

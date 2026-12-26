@@ -1,0 +1,19 @@
+{# fragment: guide/tours-seen-row (#784, board settings-guide). `tours seen · n of N` and `reset tours`.
+   Inputs: guide (web.guide_view.PreferencesGuide), csrf_token, reset_done (the answer to the reset
+   shows the done line). The reset form swaps this row. #}
+<div class="rd-setting-line" id="guide-tours-seen">
+  <div>
+    <span data-testid="guide-tours-seen">{{ guide.tours_seen }}</span>
+    {% if reset_done|default(false) %}<p class="rd-caption"
+   data-testid="guide-tours-reset-done"
+   role="status">{{ guide.reset_done }}</p>{% endif %}
+  </div>
+  <form method="post"
+        action="/guide/tours/reset"
+        hx-post="/guide/tours/reset"
+        hx-target="#guide-tours-seen"
+        hx-swap="outerHTML">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <button class="rd-btn rd-btn--quiet rd-btn--sm" type="submit">{{ guide.reset_label }}</button>
+  </form>
+</div>

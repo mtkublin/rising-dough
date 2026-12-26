@@ -61,11 +61,3 @@ undo = role("button", "Undo today's check-in", exact=True)
 def undo_earlier(weekday: str) -> Locator:
     """Undo of an earlier day's check-in ("Undo monday's check-in")."""
     return role("button", f"Undo {weekday}'s check-in", exact=True)
-
-
-# --- welcome dialog (Today state) ---
-welcome_loader = by_id("starter-welcome-loader")  # Today: the hidden hx-get that opens it once
-welcome_dialog = role("dialog", "Meet Levi.", exact=True)  # named by its heading
-welcome_title = role("heading", "Meet Levi.", level=2, exact=True)
-say_hi = role("button", "[ say hi ]", exact=True).inside(welcome_dialog)
-hide_it = role("button", "hide it", exact=True).inside(welcome_dialog)

@@ -53,6 +53,7 @@
       return;
     }
     if (event.target.closest('[data-guide-tour]')) { // "tour this page": htmx swaps the card; the menu or sheet closes (T-UG17)
+      sessionStorage.setItem('guide-focus-card', '1'); // guide.js focuses the card title once it arrives (#763)
       if (pop && !pop.hidden) setMenu(false, false);
       if (sheet() && sheet().open) sheet().close();
       return;
@@ -78,13 +79,13 @@
     if (!btn) return;
     btn.classList.remove('is-open');
     btn.setAttribute('aria-expanded', 'false');
-    btn.focus();
+    if (!sessionStorage.getItem('guide-focus-card')) btn.focus(); // the tour card takes the focus (#763)
   }, true);
 
   document.addEventListener('keydown', (event) => {
-    const pop = menu();
-    if (!pop || pop.hidden || !pop.contains(event.target)) return;
-    const list = rows();
+    const pop = [menu(), sheet()].find((el) => el && !el.hidden && el.contains(event.target));
+    if (!pop) return;
+    const list = [...pop.querySelectorAll('[role="menuitem"]')];
     const i = list.indexOf(document.activeElement);
     let next = null;
     if (event.key === 'ArrowDown') next = list[(i + 1) % list.length];
@@ -95,7 +96,7 @@
       event.preventDefault();
       next.focus();
     }
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && pop === menu()) {
       event.preventDefault();
       setMenu(false);
     }

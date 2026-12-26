@@ -126,12 +126,12 @@ def test_create(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection)
         "starter-changed": True,
     }
     assert toast["message"] == "planned \u00b7 x saved for sun 01 nov"
-    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
     assert _html.text_of(r.text, shell.modal_root) == ""
     row = db.execute(
-        "SELECT amount, description FROM planned_transactions ORDER BY id DESC LIMIT 1"
+        "SELECT amount, description, id FROM planned_transactions ORDER BY id DESC LIMIT 1"
     ).fetchone()
     assert (row[0], row[1]) == (12345, "x")
+    assert toast["action_url"] == f"/ledger?view=upcoming&focus=p-{row[2]}"
 
 
 def test_create_bad_amount(client: TestClient, ctx: dict[str, int], db: sqlite3.Connection) -> None:

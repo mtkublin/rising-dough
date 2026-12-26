@@ -54,3 +54,28 @@ def _case_holding(conn: sqlite3.Connection, world: World) -> None:
     other = upcoming_range.holding(conn, OTHER_ID, today, mid_december)
     assert (other.start, other.end) == (dt.date(2026, 12, 1), _FOLLOWING)
     assert upcoming_range.holding(conn, OWNER_ID, today, mid_december) == held
+
+
+@covers("upcoming_range.following")
+def _case_following(conn: sqlite3.Connection, world: World) -> None:
+    today = dt.date(2026, 12, 15)
+    day = dt.date(2026, 12, 20)
+    shown = upcoming_range.stepped(
+        conn, OWNER_ID, today, upcoming_range.current(conn, OWNER_ID, today), 1
+    )
+    held = upcoming_range.following(conn, OWNER_ID, today, shown, day)
+    assert (held.start, held.end) == (_NEXT_DUE, _FOLLOWING)
+    assert upcoming_range.following(conn, OWNER_ID, today, held, day) == held  # inside: kept
+    preferences.set_income_anchor_category_id(conn, OTHER_ID, None)
+    other = upcoming_range.following(conn, OTHER_ID, today, shown, day)
+    assert (other.start, other.end) == (dt.date(2026, 12, 1), _FOLLOWING)
+
+
+@covers("upcoming_range.steps_from_current")
+def _case_steps_from_current(conn: sqlite3.Connection, world: World) -> None:
+    today = dt.date(2026, 12, 15)
+    target = upcoming_range.holding(conn, OWNER_ID, today, dt.date(2027, 1, 10))
+    assert upcoming_range.steps_from_current(conn, OWNER_ID, today, target) == 1
+    preferences.set_income_anchor_category_id(conn, OTHER_ID, None)
+    assert upcoming_range.steps_from_current(conn, OTHER_ID, today, target) == 1
+    assert upcoming_range.steps_from_current(conn, OWNER_ID, today, target) == 1

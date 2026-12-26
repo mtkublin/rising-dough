@@ -1,6 +1,6 @@
 """E2E: the guide journeys (#355, ADR-0192, ADR-0106).
 
-J1 and J2: a new user created on the setup page walks the 12 steps with real saves (Levi shown,
+J1 and J2: a new user created on the setup page walks the 15 v2 steps with real saves (Levi shown,
 then hidden at Meet Levi). J3: an existing user on demo data starts from Preferences. J4: pause,
 reload, resume from the help menu, stop with confirm, while a second user's guide state never moves.
 
@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError, expect
 
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
@@ -53,32 +53,47 @@ pytest_plugins = ["tests.e2e.test_setup_page"]  # empty_server, setup_page fixtu
 
 ROOT = Path(__file__).resolve().parents[2]
 DONE_STEPS = "SELECT step FROM guide_steps WHERE status = 'done' ORDER BY step"
-ALL_STEPS = sorted(
-    [
-        "make_it_yours",
-        "account",
-        "accounts_tour",
-        "categories",
-        "salary",
-        "budget",
-        "entry",
-        "planned",
-        "recurring",
-        "ripple",
-        "goal",
-        "today",
-    ]
-)
-BADGE_STATE = {  # step -> the header badge's state on its card in the J1 walk (real points)
-    "make_it_yours": "sleepy",
+ALL_STEPS_ORDER = [
+    "account",
+    "accounts_tour",
+    "categories",
+    "entry",
+    "transfer",
+    "pay",
+    "anchor",
+    "bill",
+    "planned",
+    "rules",
+    "budget",
+    "one_month",
+    "ripple",
+    "goal",
+    "today",
+]
+ALL_STEPS = sorted(ALL_STEPS_ORDER)
+WALK_SKIPS = ("transfer", "anchor")  # J1 skips them: their cards are rebuilt by #778
+# The header badge's state on each card in the J1 walk, from the starter rules (domain/starter,
+# starter_tuning), all events on one day: welcome 10 + nothing overdue 8 = 18 (sleepy, < 25);
+# the account adds its setup milestone 10 + accounts in sync 8 = 36 (bubbly); the first category
+# +10 = 46; the first entry +10 = 56 (still bubbly, < 58 as the J1 run measured it:
+# the entry's check-in is not in the total yet). The transfer is skipped (no events), so
+# `transfer` and `pay` still show bubbly on their cards; the pay rule's milestone +10 lifts
+# it past 58 (rising) from `anchor` on. Every later milestone only adds; overflowing (>= 89)
+# needs a live goal event (a saving week or a goal reached), and the walk makes neither, so
+# it stays rising to the end.
+BADGE_STATE = {
     "account": "sleepy",
     "accounts_tour": "bubbly",
     "categories": "bubbly",
-    "salary": "bubbly",
-    "budget": "bubbly",
-    "entry": "rising",
+    "entry": "bubbly",
+    "transfer": "bubbly",
+    "pay": "bubbly",
+    "anchor": "rising",
+    "bill": "rising",
     "planned": "rising",
-    "recurring": "rising",
+    "rules": "rising",
+    "budget": "rising",
+    "one_month": "rising",
     "ripple": "rising",
     "goal": "rising",
     "today": "rising",
@@ -86,7 +101,7 @@ BADGE_STATE = {  # step -> the header badge's state on its card in the J1 walk (
 FED = {  # step -> the milestone the fed line names (None: no fed line on that step)
     "account": "Jar on the counter",
     "categories": "Own flavour",
-    "salary": "On repeat",
+    "pay": "On repeat",
     "budget": "Budget set",
     "entry": "First entry",
     "planned": "Planned ahead",
@@ -119,7 +134,7 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
             conn,
             2,
             datetime(2026, 12, 1, 9, 0, tzinfo=UTC),
-            done_steps=("make_it_yours", "account"),
+            done_steps=("account", "accounts_tour"),
         )
     finally:
         conn.close()
@@ -152,7 +167,7 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 
 # --- J1 / J2 helpers ----------------------------------------------------------------------------
 def _on_step(page: Page, step: str, top: str, *, levi: bool) -> None:
-    """The card is on ``step`` and its top line starts with ``top`` (``4/12``)."""
+    """The card is on ``step`` and its top line starts with ``top`` (``4 of 15``)."""
     card = to_playwright(page, guide.card)
     expect(card).to_have_attribute("data-guide-step", step)
     expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
@@ -163,20 +178,39 @@ def _on_step(page: Page, step: str, top: str, *, levi: bool) -> None:
         expect(to_playwright(page, starter.badge)).to_have_attribute(
             "aria-label", f"Levi is {BADGE_STATE[step]}. Open starter"
         )
+    _card_is_sound(page)
+
+
+PEEK_TOGGLE = role("button", re.compile(r"^Show (the step|all points)$")).inside(guide.card)
+
+
+def _expand_peek(page: Page) -> None:
+    """On a phone the collapsed peek hides the card's buttons: open it, as a user does (#787)."""
+    size = page.viewport_size
+    if size is None or size["width"] >= 768:
+        return  # the toggle is a phone control
+    toggle = to_playwright(page, PEEK_TOGGLE)
+    try:  # the peek is drawn a frame after the swap; a step with no points has none
+        toggle.wait_for(state="visible", timeout=3000)
+    except PlaywrightTimeoutError:
+        return
+    if toggle.get_attribute("aria-expanded") == "false":
+        toggle.click()  # its name turns to `Show one point`: the caller waits on its own button
 
 
 def _next(page: Page, step: str) -> None:
     """Press `next` on a done card and wait for the card to leave ``step``."""
-    to_playwright(page, guide.card_action("next")).click()
+    _expand_peek(page)
+    to_playwright(page, guide.next_action()).click()
     expect(to_playwright(page, guide.card)).not_to_have_attribute("data-guide-step", step)
 
 
 def _done_card(page: Page, step: str, *, levi: bool) -> None:
-    """The step ticked: fed line when Levi is shown (and no milestone toast), none when hidden."""
+    """The step ticked: fed line when Levi is shown, never a milestone toast (#798)."""
     fed = to_playwright(page, guide.fed_line)
     if levi and step in FED:
         expect(fed).to_contain_text(f"{FED[step]}")
-        expect(fed).to_contain_text("Levi's fed")
+        expect(fed).to_contain_text("Levi is fed")
     else:
         expect(fed).to_have_count(0)
     expect(to_playwright(page, starter.toast_milestones)).to_have_count(0)
@@ -190,10 +224,41 @@ def _no_dough_word(page: Page) -> None:
 
 
 def _goto(page: Page, base_url: str, route: str, step: str) -> None:
-    page.goto(f"{base_url}{route}")
+    """Arrive on ``step`` by the forward move that opened it: its page, no ``page.goto`` (#787)."""
+    expect(page).to_have_url(re.compile(rf"^{re.escape(base_url + route)}$"))
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", step)
     wait_for_htmx(page)
     page.wait_for_load_state("networkidle")
+
+
+def _rects_clear(page: Page) -> bool:
+    """The active point's hole does not meet the card (the peek, collapsed, on a phone)."""
+    n = page.evaluate(
+        "() => Number(document.querySelector('[data-guide-slot][aria-current=\"true\"]')"
+        "?.dataset.guideSlot ?? 0)"
+    )
+    if not n:
+        return True  # a step with no numbered points draws no hole
+    hole = to_playwright(page, guide.pin(n)).first.bounding_box()
+    card = to_playwright(page, guide.card).bounding_box()
+    if hole is None or card is None:
+        return False
+    return bool(
+        hole["x"] + hole["width"] <= card["x"]
+        or card["x"] + card["width"] <= hole["x"]
+        or hole["y"] + hole["height"] <= card["y"]
+        or card["y"] + card["height"] <= hole["y"]
+    )
+
+
+def _card_is_sound(page: Page) -> None:
+    """No `take me back` on the card; the active pin's ring is clear of the card."""
+    expect(to_playwright(page, guide.card)).not_to_contain_text(re.compile("take me back", re.I))
+    for _ in range(40):  # the card and the page scroll settle: a bounded wait, not a sleep-and-hope
+        if _rects_clear(page):
+            return
+        page.wait_for_timeout(200)
+    assert _rects_clear(page), "the active pin's ring meets the guide card"
 
 
 def _pick_category(page: Page, category: str) -> None:
@@ -212,7 +277,9 @@ def _pick_category(page: Page, category: str) -> None:
 
 
 def _entry(page: Page, tab: str, category: str, amount: str, note: str) -> None:
-    to_playwright(page, rd_shell.new_entry).click()
+    size = page.viewport_size
+    phone = size is not None and size["width"] < 768  # the header link is desktop-only
+    to_playwright(page, rd_shell.tabbar_new_entry if phone else rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     if tab != "happened":
         tab_link = to_playwright(page, getattr(entries, f"tab_{tab}"))
@@ -239,20 +306,26 @@ def _new_category(page: Page, name: str, *, income: bool) -> None:
     expect(to_playwright(page, settings.category_form)).to_have_count(0)
 
 
+def _skip(page: Page, base_url: str, route: str, step: str, top: str, *, levi: bool) -> None:
+    """A step whose own card is rebuilt later (#778): the walk skips it from its page."""
+    _goto(page, base_url, route, step)
+    _on_step(page, step, top, levi=levi)
+    _expand_peek(page)
+    to_playwright(page, guide.card_action("skip")).click()
+    expect(to_playwright(page, guide.card)).not_to_have_attribute("data-guide-step", step)
+
+
 def _walk(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
-    """The 12 steps with the canvas scenario data, from the welcome to the summary."""
-    # the guide welcome follows Meet Levi
+    """The 15 v2 steps with the canvas scenario data, from the welcome to the summary."""
+    # the viewport is the caller's (J1 runs at 1440 and 375, #787)
+    # the one welcome (#781); start opens step 1's page
     to_playwright(page, guide.welcome).wait_for(state="visible")
     to_playwright(page, guide_entry.start_button).click()
-    page.wait_for_url(re.compile(r"/settings\?tab=prefs"))
+    page.wait_for_url(re.compile(r"/accounts"))
     wait_for_htmx(page)
 
-    _on_step(page, "make_it_yours", "1/12", levi=levi)
-    to_playwright(page, guide.card_action("keep these")).click()
-    expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", "account")
-
-    _goto(page, base_url, "/accounts", "account")  # 2 account
-    _on_step(page, "account", "2/12", levi=levi)
+    _goto(page, base_url, "/accounts", "account")  # 1 account
+    _on_step(page, "account", "1 of 15", levi=levi)
     to_playwright(page, accounts.new_account_cta).click()
     expect(to_playwright(page, accounts.new_dialog)).to_be_visible()
     to_playwright(page, accounts.form_name).fill("mBank Checking")
@@ -265,33 +338,62 @@ def _walk(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
         ("mBank Checking", 420000)
     ]
     _next(page, "account")
-    _on_step(page, "accounts_tour", "3/12", levi=levi)  # 3 accounts tour
+    _on_step(page, "accounts_tour", "2 of 15", levi=levi)  # 2 accounts tour
     _next(page, "accounts_tour")
 
-    _goto(page, base_url, "/settings?tab=categories", "categories")  # 4 categories
-    _on_step(page, "categories", "4/12", levi=levi)
+    _goto(page, base_url, "/settings?tab=categories", "categories")  # 3 categories
+    _on_step(page, "categories", "3 of 15", levi=levi)
     _new_category(page, "Groceries", income=False)
+    _new_category(page, "Salary", income=True)  # v2 ticks with one of each direction
     _done_card(page, "categories", levi=levi)
-    _new_category(page, "Rent", income=False)
-    _new_category(page, "Salary", income=True)
+    _new_category(page, "Rent", income=False)  # the third one may raise a milestone toast
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM categories WHERE is_system = 0") == 3
     _next(page, "categories")
 
-    _goto(page, base_url, "/ledger?view=upcoming", "salary")  # 5 salary
-    _on_step(page, "salary", "5/12", levi=levi)
+    _goto(page, base_url, "/ledger", "entry")  # 4 entry
+    _on_step(page, "entry", "4 of 15", levi=levi)
+    _entry(page, "happened", "Groceries", "86.40", "Biedronka")
+    _done_card(page, "entry", levi=levi)
+    _next(page, "entry")
+
+    _skip(page, base_url, "/ledger", "transfer", "5 of 15", levi=levi)  # 5 transfer
+    _walk_coming(page, base_url, db_path, levi=levi)
+
+
+def _walk_coming(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
+    """Chapter 4, what's coming: steps 6 to 9."""
+    _goto(page, base_url, "/ledger?view=upcoming", "pay")  # 6 pay
+    _on_step(page, "pay", "6 of 15", levi=levi)
     _entry(page, "repeats", "Salary", "8500.00", "Salary")
-    _done_card(page, "salary", levi=levi)
-    _next(page, "salary")
+    _done_card(page, "pay", levi=levi)
+    _next(page, "pay")
 
-    _walk_budget(page, base_url, db_path, levi=levi)
+    _skip(page, base_url, "/ledger?view=upcoming", "anchor", "7 of 15", levi=levi)  # 7 anchor
+
+    _goto(page, base_url, "/ledger?view=upcoming", "bill")  # 8 bill
+    _on_step(page, "bill", "8 of 15", levi=levi)
+    _entry(page, "repeats", "Rent", "2400.00", "Rent")
+    _done_card(page, "bill", levi=levi)
+    _next(page, "bill")
+
+    _goto(page, base_url, "/ledger?view=upcoming", "planned")  # 9 planned
+    _on_step(page, "planned", "9 of 15", levi=levi)
+    _entry(page, "planned", "Groceries", "180.00", "Birthday dinner")
+    _done_card(page, "planned", levi=levi)
+    _next(page, "planned")
+
+    _walk_plan(page, base_url, db_path, levi=levi)
 
 
-def _walk_budget(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
-    """Step 6, then on to the rest."""
-    _goto(page, base_url, "/plan?tab=budget", "budget")  # 6 budget
-    _on_step(page, "budget", "6/12", levi=levi)
-    page.get_by_text(re.compile(r"without a budget$")).click()
-    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()
+def _walk_plan(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
+    """Chapter 5, plan the period: steps 10 to 13."""
+    _goto(page, base_url, "/plan/rules", "rules")  # 10 rules tour
+    _on_step(page, "rules", "10 of 15", levi=levi)
+    _next(page, "rules")
+
+    _goto(page, base_url, "/plan?tab=budget", "budget")  # 11 budget
+    _on_step(page, "budget", "11 of 15", levi=levi)
+    to_playwright(page, plan_budget.set_budget_button("Groceries")).click()  # the list is open
     dialog = plan_year.set_dialog("Groceries")
     expect(to_playwright(page, dialog)).to_be_visible()
     to_playwright(page, plan_year.amount(dialog)).fill("1200.00")
@@ -300,55 +402,29 @@ def _walk_budget(page: Page, base_url: str, db_path: Path, *, levi: bool) -> Non
     ) as resp:
         to_playwright(page, plan_year.save(dialog)).click()
     assert resp.value.ok
+    _expand_peek(page)  # the closed peek hides the fed line (guide.css)
     expect(to_playwright(page, guide.fed_line if levi else guide.card)).to_be_visible()
     _done_card(page, "budget", levi=levi)
     _next(page, "budget")
 
-    _walk_second_half(page, base_url, db_path, levi=levi)
+    _goto(page, base_url, "/plan?tab=budget", "one_month")  # 12 one month tour
+    _on_step(page, "one_month", "12 of 15", levi=levi)
+    _next(page, "one_month")
 
-
-def _walk_second_half(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
-    """Steps 7 to 12 and the end state."""
-    _goto(page, base_url, "/ledger", "entry")  # 7 entry
-    _on_step(page, "entry", "7/12", levi=levi)
-    _entry(page, "happened", "Groceries", "86.40", "Biedronka")
-    _done_card(page, "entry", levi=levi)
-    _next(page, "entry")
-
-    _goto(page, base_url, "/ledger?view=upcoming", "planned")  # 8 planned
-    _on_step(page, "planned", "8/12", levi=levi)
-    _entry(page, "planned", "Groceries", "180.00", "Birthday dinner")
-    _done_card(page, "planned", levi=levi)
-    _next(page, "planned")
-
-    _walk_third_part(page, base_url, db_path, levi=levi)
-
-
-def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
-    """Steps 9 to 12 and the end state."""
-    _goto(page, base_url, "/plan/rules", "recurring")  # 9 recurring
-    _on_step(page, "recurring", "9/12", levi=levi)
-    to_playwright(page, role("link", "+ new rule", exact=True)).click()
-    expect(to_playwright(page, entries.dialog)).to_be_visible()
-    choose_category(page, "Rent")
-    choose_account(page, "mBank Checking")
-    fill_stable(to_playwright(page, entries.hero_amount), "2400.00")
-    fill_stable(to_playwright(page, entries.field_note.inside(entries.dialog)), "Rent")
-    save_entry(page, "repeats")
-    expect(to_playwright(page, entries.dialog)).to_have_count(0)
-    _done_card(page, "recurring", levi=levi)
-    _next(page, "recurring")
-
-    _goto(page, base_url, "/plan?tab=budget", "ripple")  # 10 ripple: opening the forecast ticks
-    _on_step(page, "ripple", "10/12", levi=levi)
-    to_playwright(page, role("link", "forecast", exact=True)).click()
-    expect(page).to_have_url(re.compile(r"tab=forecast"))
-    expect(to_playwright(page, guide.card_action("next"))).to_be_visible()
+    _goto(page, base_url, "/plan?tab=forecast", "ripple")  # 13 ripple: opening the forecast ticks
+    _on_step(page, "ripple", "13 of 15", levi=levi)
+    _expand_peek(page)  # a phone's collapsed peek hides the buttons
+    expect(to_playwright(page, guide.next_action())).to_be_visible()
     _done_card(page, "ripple", levi=levi)  # no fed line on a step without one
     _next(page, "ripple")
 
-    _goto(page, base_url, "/plan?tab=goals", "goal")  # 11 goal
-    _on_step(page, "goal", "11/12", levi=levi)
+    _walk_last(page, base_url, db_path, levi=levi)
+
+
+def _walk_last(page: Page, base_url: str, db_path: Path, *, levi: bool) -> None:
+    """Chapter 6, goals and your day: steps 14 and 15, then the end state."""
+    _goto(page, base_url, "/plan?tab=goals", "goal")  # 14 goal
+    _on_step(page, "goal", "14 of 15", levi=levi)
     to_playwright(page, goals.new_goal).click()
     expect(to_playwright(page, goals.new_dialog)).to_be_visible()
     to_playwright(page, goals.name).fill("Emergency fund")
@@ -358,8 +434,9 @@ def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) ->
     _done_card(page, "goal", levi=levi)
     _next(page, "goal")
 
-    _goto(page, base_url, "/today", "today")  # 12 today, then the summary
-    _on_step(page, "today", "12/12", levi=levi)
+    _goto(page, base_url, "/today", "today")  # 15 today, then the summary
+    _on_step(page, "today", "15 of 15", levi=levi)
+    _expand_peek(page)
     to_playwright(page, guide.card_action("finish")).click()
     expect(
         to_playwright(page, role("heading", "You're set up.").inside(guide.card))
@@ -373,7 +450,10 @@ def _walk_third_part(page: Page, base_url: str, db_path: Path, *, levi: bool) ->
         db_path,
         "SELECT g.status FROM guide_state g JOIN users u ON u.id = g.user_id WHERE u.is_admin = 1",
     ) == [("finished",)]
-    assert db_probe.rows(db_path, DONE_STEPS) == [(k,) for k in ALL_STEPS]
+    assert db_probe.rows(db_path, DONE_STEPS) == [(k,) for k in ALL_STEPS if k not in WALK_SKIPS]
+    assert db_probe.rows(
+        db_path, "SELECT step FROM guide_steps WHERE status = 'skipped' ORDER BY step"
+    ) == [("anchor",), ("transfer",)]
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM accounts") == 1
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM categories WHERE is_system = 0") == 3
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 2
@@ -403,13 +483,13 @@ def _db_path(empty_server_url: str, tmp_path: Path) -> Path:
     return tmp_path / "setup.sqlite"
 
 
-def test_j1_new_user_with_levi_walks_the_twelve_steps(
-    empty_server: str, setup_page: Page, tmp_path: Path
+@pytest.mark.parametrize("width", [1440, 375], ids=["desktop-1440", "phone-375"])
+def test_j1_new_user_with_levi_walks_the_fifteen_steps(
+    empty_server: str, setup_page: Page, tmp_path: Path, width: int
 ) -> None:
     page = setup_page
+    page.set_viewport_size({"width": width, "height": 900 if width > 600 else 800})
     _create_admin(page, empty_server)
-    to_playwright(page, starter.say_hi).click()  # Meet Levi
-    to_playwright(page, starter.welcome_dialog).wait_for(state="detached")
     _walk(page, empty_server, _db_path(empty_server, tmp_path), levi=True)
 
 
@@ -418,8 +498,8 @@ def test_j2_new_user_with_levi_hidden_sees_no_fed_line_or_dough_word(
 ) -> None:
     page = setup_page
     _create_admin(page, empty_server)
-    to_playwright(page, starter.hide_it).click()  # Meet Levi: hide
-    to_playwright(page, starter.welcome_dialog).wait_for(state="detached")
+    to_playwright(page, guide_entry.welcome_hide).click()  # the one welcome: hide Levi
+    to_playwright(page, guide_entry.welcome_title).wait_for(state="visible")  # plain variant
     _walk(page, empty_server, _db_path(empty_server, tmp_path), levi=False)
 
 
@@ -473,22 +553,6 @@ def test_j3_existing_user_has_no_welcome_and_starts_on_the_first_open_step(
     )
 
 
-ALL_STEPS_ORDER = [
-    "make_it_yours",
-    "account",
-    "accounts_tour",
-    "categories",
-    "salary",
-    "budget",
-    "entry",
-    "planned",
-    "recurring",
-    "ripple",
-    "goal",
-    "today",
-]
-
-
 def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
@@ -496,21 +560,23 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     before = _second_user(db_path)
     assert db_probe.rows(
         db_path, "SELECT status, current_step, scope FROM guide_state WHERE user_id = 2"
-    ) == [("in_progress", "accounts_tour", "all")]
+    ) == [("in_progress", "categories", "all")]
     assert db_probe.rows(
         db_path, "SELECT step, status FROM guide_steps WHERE user_id = 2 ORDER BY step"
-    ) == [("account", "done"), ("make_it_yours", "done")]
+    ) == [("account", "done"), ("accounts_tour", "done")]
     assert before[0] != [] and before[1] != []
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    opened = str(db_probe.scalar(db_path, "SELECT current_step FROM guide_state WHERE user_id = 1"))
+    assert opened == "accounts_tour"  # v2: the demo user's account ticks step 1
     for _ in range(3):
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/today")
     wait_for_htmx(page)
     step = str(db_probe.scalar(db_path, "SELECT current_step FROM guide_state WHERE user_id = 1"))
-    assert step == ALL_STEPS_ORDER[3]  # three skips from the first step: step 4, categories
+    assert step == ALL_STEPS_ORDER[4]  # three skips from step 2: step 5, transfer
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", step)
     expect(to_playwright(page, guide.card_top_line)).to_have_attribute(
-        "aria-label", re.compile(r"^Guide, 4/12 ")
+        "aria-label", re.compile(r"^Guide, 5 of 15 ")
     )
 
     to_playwright(page, guide.card_action("pause")).click()
@@ -523,7 +589,9 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     assert _second_user(db_path) == before
 
     to_playwright(page, rd_shell.help_button).click()
-    to_playwright(page, rd_shell.help_menu_take_guide).click()
+    resume = to_playwright(page, rd_shell.help_menu_resume_guide)
+    expect(resume).to_have_text("resume the guide \u00b7 step 5 of 15")
+    resume.click()
     expect(to_playwright(page, guide.card)).to_have_attribute("data-guide-step", step)
     assert (
         db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1")
@@ -544,6 +612,9 @@ def test_j4_pause_reload_resume_stop_leaves_a_second_user_alone(
     assert db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1") == "paused"
     to_playwright(page, guide_entry.notice_stop).click()
     to_playwright(page, guide_entry.stop_it).click()
+    # the stop is an htmx post that redirects to Today: wait for both before the DB read (#787)
+    expect(to_playwright(page, guide_entry.stop_dialog)).to_be_hidden()
+    expect(page).to_have_url(re.compile(r"/today$"))
     page.wait_for_load_state("networkidle")
     expect(to_playwright(page, guide.card)).to_have_count(0)
     assert (

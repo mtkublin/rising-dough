@@ -40,11 +40,11 @@ def _owned_account(conn: sqlite3.Connection, user_id: int, account_id: int) -> A
 
 def _check_target(goal: Goal, account: Account) -> None:
     if goal.kind is GoalKind.NET_WORTH:
-        raise _reject("goal", "A net-worth goal cannot hold allocations")
+        raise _reject("goal", "A net-worth goal can't have money set aside")
     if goal.archived_at is not None:
-        raise _reject("goal", "An archived goal cannot hold allocations")
+        raise _reject("goal", "An archived goal can't have money set aside")
     if account.is_liability:
-        raise _reject("account", "Only asset accounts can be allocated from")
+        raise _reject("account", "Money can only be set aside from asset accounts")
 
 
 def _held(conn: sqlite3.Connection, user_id: int, goal_id: int, account_id: int) -> int:

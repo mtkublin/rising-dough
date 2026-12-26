@@ -1,0 +1,53 @@
+{# Settings · starter categories dialog (#772, F1.6b). Design: docs/design/guide-rework/pages/steps/03-starter-dialog.html.
+   Context: rows (services.starter_categories.StarterCategory: key, name, direction, ticked), errors (field -> message),
+   field_count / field_errors (invalid_dialog_response). Each row posts pick=<key> when ticked and name-<key>=<name>. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% from "fragments/fields/field-error.html" import field_error %}
+{% call dialog(
+  "dlg-starter-categories",
+  "starter categories",
+  size="",
+  action="/categories/starter",
+  hx_post="/categories/starter",
+  hx_target="#modal-root",
+  hx_swap="innerHTML",
+  field_count=field_count|default(0),
+  field_errors=field_errors|default(()),
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "add these"}]
+) %}
+  <p class="rd-field__hint">Untick what you don’t need. Rename or delete any of them later; they’re yours.</p>
+  <ul class="rd-checklist">
+    {% for row in rows %}
+      <li class="rd-checklist__item">
+        <label class="rd-checklist__box">
+          <input type="checkbox"
+                 name="pick"
+                 value="{{ row.key }}"
+                 aria-labelledby="starter-name-{{ row.key }}"
+                 {% if row.ticked %}checked{% endif %}>
+          <span aria-hidden="true">✓</span>
+        </label>
+        <span class="rd-input rd-checklist__name">
+          <input class="rd-input__control"
+                 id="starter-name-{{ row.key }}"
+                 name="name-{{ row.key }}"
+                 type="text"
+                 aria-label="name of {{ row.key|replace('-', ' ') }}"
+                 value="{{ row.name }}"
+                 maxlength="120"
+                 {% if errors["name-" ~ row.key]|default(none) %}aria-invalid="true" aria-describedby="field-name-{{ row.key }}-error"{% endif %}>
+        </span>
+        <span class="rd-checklist__kind">{{ row.direction.value }}</span>
+        {{ field_error("name-" ~ row.key, errors) }}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if errors["picks"]|default(none) %}
+    <p class="rd-field__error"
+       id="field-picks-error"
+       role="alert"
+       tabindex="-1"
+       autofocus>▲ {{ errors["picks"] }}</p>
+  {% endif %}
+  <p class="rd-field__hint">Prefer your own? Close this and press new category.</p>
+{% endcall %}

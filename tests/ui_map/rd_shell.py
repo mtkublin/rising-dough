@@ -29,6 +29,7 @@ help_button = role("button", "Menu", exact=True).inside(header)  # the header â‹
 help_menu = by_id("help-menu")  # desktop menu under the â‹®, hidden until opened
 help_menu_rows = role("menuitem").inside(help_menu)
 help_menu_take_guide = role("menuitem", "take the guide").inside(help_menu)
+help_menu_resume_guide = role("menuitem", re.compile(r"^resume the guide")).inside(help_menu)
 help_menu_shortcuts = role("menuitem", "keyboard shortcuts").inside(help_menu)
 help_menu_feedback = role("menuitem", "send feedback").inside(help_menu)
 help_menu_reports = role("menuitem", "your reports").inside(help_menu)

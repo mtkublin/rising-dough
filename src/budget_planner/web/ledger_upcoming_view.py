@@ -227,6 +227,8 @@ class UpcomingRowView:
     linked: bool = False
     tour_tag: bool = False  # the first tagged row of the page: slot 5 of the page tour (#350)
     tour_first: bool = False  # the first row of the page: slots 3 and 4 of the page tour
+    tour_bill: bool = False  # the guide's bill (step 8): slot 7 (#813)
+    focus_id: str = ""  # p-<planned id>: the saved entry's id the guide targets (#773)
 
 
 @dataclass(frozen=True, slots=True)
@@ -484,6 +486,7 @@ def _occurrence_view(row: UpcomingRow, today: date, look: Lookups) -> UpcomingRo
         if o.state == "skipped" and o.rule_id is not None
         else None,
         linked=linked_txn is not None,
+        focus_id=f"p-{o.planned_id}" if _is_planned(o) else "",
     )
 
 
@@ -517,7 +520,7 @@ def _day_group(
 
 
 def day_views(
-    view: UpcomingView, *, today: date, base_currency: str, look: Lookups
+    view: UpcomingView, *, today: date, base_currency: str, look: Lookups, bill_rule_id: int = 0
 ) -> tuple[UpcomingDayView, ...]:
     """The overdue group (pinned, first) and the day groups, as the table prints them."""
 
@@ -536,7 +539,7 @@ def day_views(
             )
         )
     groups.extend(_day_group(d, rows_of(d.rows), base_currency) for d in view.days)
-    return _mark_tour_slots(tuple(groups))
+    return _mark_bill(_mark_tour_slots(tuple(groups)), bill_rule_id)
 
 
 def _flag_row(
@@ -558,6 +561,21 @@ def _mark_tour_slots(groups: tuple[UpcomingDayView, ...]) -> tuple[UpcomingDayVi
     groups = _flag_row(groups, where[0], lambda row: replace(row, tour_first=True))
     tagged = next((w for w in where if groups[w[0]].rows[w[1]].tags), None)
     return _flag_row(groups, tagged, lambda row: replace(row, tour_tag=True)) if tagged else groups
+
+
+def _mark_bill(groups: tuple[UpcomingDayView, ...], rule_id: int) -> tuple[UpcomingDayView, ...]:
+    """Flag the first row of the guide's bill rule (step 8, slot 7); none when it is not listed."""
+    prefix = f"upcoming-r-{rule_id}-"
+    where = next(
+        (
+            (g, r)
+            for g, grp in enumerate(groups)
+            for r, row in enumerate(grp.rows)
+            if rule_id and row.dom_id.startswith(prefix)
+        ),
+        None,
+    )
+    return _flag_row(groups, where, lambda row: replace(row, tour_bill=True)) if where else groups
 
 
 def promoted_txn_ids(view: UpcomingView) -> tuple[int, ...]:

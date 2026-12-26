@@ -11,7 +11,7 @@ from tests.ui_map import plan_budget
 from tests.ui_map.locator import Locator, by_id, role
 
 hero = by_id("rules-hero")
-heading = role("heading", "recurring · per month", level=1)
+heading = role("heading", "rules · per month", level=1)
 panel = role("region", "Recurring rules", exact=True)
 
 tab_links = role("link").inside(plan_budget.tabs)

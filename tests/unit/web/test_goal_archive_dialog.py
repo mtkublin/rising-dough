@@ -167,8 +167,8 @@ def test_confirm_writes_the_release_rows_and_archived_at_then_bring_back_allocat
     back = client.post(f"/goals/{gid}/unarchive", headers=HX)
     assert back.status_code == 200
     toast = json.loads(back.headers["HX-Trigger"])["toast"]
-    assert toast["message"] == "New laptop is back. Nothing is allocated yet."
-    assert toast["action_label"] == "allocate"
+    assert toast["message"] == "New laptop is back. Nothing is set aside yet."
+    assert toast["action_label"] == "set aside"
     assert toast["action_url"] == f"/goals/{gid}/allocate"
     assert db.execute("SELECT archived_at FROM goals WHERE id = ?", (gid,)).fetchone()[0] is None
     assert _allocations(db, gid) == [(mbank, 120_000, None), (mbank, -120_000, None)]
@@ -185,7 +185,7 @@ def test_delete_reached_names_the_release_per_account_and_the_loaf(
     r = client.get(f"/goals/{gid}/delete", headers=HX)
     assert r.status_code == 200
     assert _copy(r.text) == (
-        "Delete Vacation? Deleting removes the goal and its allocation history, and releases "
+        "Delete Vacation? Deleting removes the goal and its set-aside history, and releases "
         "5,000.00 PLN in mBank Savings and 1,000.00 EUR in Revolut back to free balance. "
         "Its loaf leaves the shelf. To keep it in your record, archive it instead. "
         "keep it delete goal"
@@ -198,7 +198,7 @@ def test_delete_not_reached_has_no_loaf_sentence(
 ) -> None:
     r = client.get(f"/goals/{laptop[0]}/delete", headers=HX)
     assert _copy(r.text) == (
-        "Delete New laptop? Deleting removes the goal and its allocation history, and releases "
+        "Delete New laptop? Deleting removes the goal and its set-aside history, and releases "
         "1,200.00 PLN in mBank Savings back to free balance. "
         "To keep it in your record, archive it instead. keep it delete goal"
     )
@@ -226,7 +226,7 @@ def test_archived_goal_delete_dialog_has_no_release_and_no_archive_link(
     client.post(f"/goals/{gid}/archive", headers=HX)
     r = client.get(f"/goals/{gid}/delete", headers=HX)
     assert _copy(r.text) == (
-        "Delete New laptop? Deleting removes the goal and its allocation history. "
+        "Delete New laptop? Deleting removes the goal and its set-aside history. "
         "keep it delete goal"
     )
 

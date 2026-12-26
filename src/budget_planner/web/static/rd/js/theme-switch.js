@@ -47,6 +47,8 @@
       window.htmx?.ajax('POST', '/guide/task', {
         target: '#guide-card',
         swap: 'outerHTML',
+        // guide v2 (#775) removed this step: the POST is a recorded no-op until the welcome
+        // item (GU1.3) gives the theme tick its new home
         values: { step: 'make_it_yours', task: 'theme' },
       });
     }

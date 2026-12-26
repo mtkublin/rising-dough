@@ -1,0 +1,290 @@
+/*
+ * Guide rework (3.10.0) · feature CSS on top of the base package, the guide package (guide.css: g-card, g-pin,
+ * g-pill, g-task, g-fed) and the board chrome (board.css, b-*). New classes are gr-*; the app ships them as
+ * rd-guide-* (spec docs/design/specs/guide-rework.md, § Components). Colours only from tokens.
+ * Sections: board frame · card placement · lit targets and badges · card point list and stepper · phone peek ·
+ *           short-screen rail · dialog strip · card beside a dialog · forward actions · welcome · starter checklist ·
+ *           how it works · where-is-it and prerequisite notes · settings guide rows · pill · component sheet.
+ */
+
+/* ── board frame: one screen, the card and overlays positioned in it (the app uses position: fixed) ── */
+.gr-board { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+
+/* one page, several drawn sizes: each variant shows only in its range (phone < 768, desk 768-1199,
+   wide >= 1200, short = height < 500); display: contents keeps the board's layout */
+.gr-v { display: contents; }
+@media (width < 48rem) { .gr-v--desk, .gr-v--wide, .gr-v--deskwide { display: none; } }
+@media (width >= 48rem) { .gr-v--phone, .gr-v--short { display: none; } }
+@media (width >= 75rem) { .gr-v--desk { display: none; } }
+@media (width < 75rem) { .gr-v--wide { display: none; } }
+@media (height < 500px) { .gr-v--phone { display: none; } }
+@media (height >= 500px) { .gr-v--short { display: none; } }
+.gr-board .g-card, .gr-board .g-pill--fixed { position: absolute; }
+/* an app dialog is modal: on the phone its sheet covers the tab bar (z 25) too */
+.gr-board .b-overlay { z-index: 26; }
+.gr-board .b-page { padding-bottom: var(--space-6); }
+
+/* ── D1 card placement: the corner that covers least of the active target and the ringed control ── */
+.gr-board .g-card.gr-at-br { inset-block: auto var(--space-6); inset-inline: auto var(--space-6); }
+.gr-board .g-card.gr-at-bl { inset-block: auto var(--space-6); inset-inline: var(--space-6) auto; }
+.gr-board .g-card.gr-at-tr { inset-block: 96px auto; inset-inline: auto var(--space-6); }
+.gr-board .g-card.gr-at-tl { inset-block: 96px auto; inset-inline: var(--space-6) auto; }
+.gr-card__where {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caption);
+  text-transform: uppercase;
+  color: var(--color-now);
+}
+
+/* ── D3 lit targets: the spotlight dims the page, lit targets sit above it with their own hole ── */
+.gr-dim { position: absolute; inset: 0; z-index: 6; background: var(--color-ground); opacity: var(--guide-dim); pointer-events: none; }
+.gr-lit {
+  position: relative;
+  z-index: 7;
+  background: var(--color-panel);
+  border-radius: var(--radius-item);
+  box-shadow: 0 0 0 var(--guide-hole-pad) var(--color-panel);
+  outline: var(--border-width) solid var(--guide-hole);
+  outline-offset: var(--guide-hole-pad);
+}
+.gr-lit--ground { background: var(--color-ground); box-shadow: 0 0 0 var(--guide-hole-pad) var(--color-ground); }
+.gr-lit--bake { background: var(--color-bake); box-shadow: 0 0 0 var(--guide-hole-pad) var(--color-bake); }
+.gr-lit--on { outline: var(--border-width-focus) solid var(--ring); }
+/* a nested target inside a lit one: a ring only, no second hole */
+.gr-ring-inner { position: relative; border-radius: var(--radius-pill); outline: var(--border-width-focus) solid var(--ring); outline-offset: 3px; }
+/* the control the step asks for is always lit, also during a tour (D5) */
+.gr-act { position: relative; z-index: 7; }
+
+/* badges sit outside the hole, at the corner that covers no text; one badge for several points on one target */
+.gr-badge {
+  position: absolute;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-ground);
+  box-shadow: 0 0 0 2px var(--color-ground);
+  font-size: var(--font-size-data);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+.gr-badge--tl { inset-block-start: calc(-1 * (var(--guide-hole-pad) + 12px)); inset-inline-start: calc(-1 * (var(--guide-hole-pad) + 12px)); }
+.gr-badge--tr { inset-block-start: calc(-1 * (var(--guide-hole-pad) + 12px)); inset-inline-end: calc(-1 * (var(--guide-hole-pad) + 12px)); }
+.gr-badge--bl { inset-block-end: calc(-1 * (var(--guide-hole-pad) + 12px)); inset-inline-start: calc(-1 * (var(--guide-hole-pad) + 12px)); }
+.gr-badge--on { background: var(--ring); color: var(--color-ink-deep); }
+
+/* ── card point list: the active point is marked, the stepper walks them one at a time ── */
+.gr-pins { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.gr-pins li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-2-5);
+  padding: var(--space-1-5) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-item);
+  font-size: var(--font-size-body);
+  line-height: 19px;
+}
+.gr-pins li[aria-current="true"] { background: var(--color-ground); }
+.gr-pins li[aria-current="true"] .g-pin { background: var(--ring); color: var(--color-ink-deep); }
+.gr-pins b { font-weight: var(--font-weight-medium); }
+.gr-pins .gr-text-only { color: var(--color-ink-muted); }
+/* D1: only the active point is spelled out; the others keep one line, so the card stays short */
+.gr-pins li[aria-current="false"] > span:last-child { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-stepper { display: flex; align-items: center; gap: var(--space-1); }
+.gr-stepper__count { min-width: 56px; text-align: center; font-size: var(--font-size-data); color: var(--color-ink-muted); }
+.gr-stepper .b-btn--icon { width: var(--size-control); height: var(--size-control); }
+
+/* ── D2 phone (< 768 px): a peek bar above the tab bar; it expands to at most half the screen ── */
+.gr-board .g-card.gr-peek {
+  inset-inline: var(--space-2);
+  inset-block-end: calc(64px + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: none;
+  min-height: var(--guide-peek-h);
+  padding: var(--space-2-5) var(--space-2-5) var(--space-2-5) var(--space-4);
+  gap: var(--space-2);
+  border-radius: 24px;
+}
+.gr-peek__row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.gr-peek__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.gr-peek__title { font-size: var(--font-size-heading); font-weight: var(--font-weight-medium); line-height: var(--line-height-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-peek__count { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); text-transform: uppercase; color: var(--color-ink-muted); }
+.gr-board .g-card.gr-peek--open { max-height: var(--guide-peek-max); overflow-y: auto; padding: var(--space-4); }
+/* "how it works" opened on the phone: the sheet may grow to 85 % so the rule is readable without a second scroll */
+.gr-board .g-card.gr-peek--open:has(.gr-how[open]) { max-height: 85%; }
+/* a row menu opened by a guide point drops from the row's own ⋮ */
+.gr-board .t-menu.gr-menu-at { position: absolute; inset: calc(100% + var(--space-1)) 0 auto auto; z-index: 9; width: max-content; min-width: 240px; }
+.gr-board .t-menu.gr-menu-at--start { inset-inline: 0 auto; }
+/* phone: the base turns a row menu into a bottom sheet; with a guide point on it the peek bar rides above */
+.gr-board .t-menu.gr-menu-sheet { z-index: 31; }
+.gr-board .g-card.gr-peek.gr-peek--over-sheet { inset-block-end: calc(var(--gr-sheet-h, 200px) + var(--space-2)); }
+/* collapsed, the stepper is arrows only: the count already reads "point n of N" */
+.gr-peek:not(.gr-peek--open) .gr-stepper__count { display: none; }
+/* expanded, the actions stay in reach while the points scroll */
+.gr-peek--open .g-card__actions { position: sticky; inset-block-end: calc(-1 * var(--space-4)); margin-block-end: calc(-1 * var(--space-4)); padding-block: var(--space-3); background: var(--color-raised); }
+.gr-peek__line { font-size: var(--font-size-body); line-height: var(--line-height-body); }
+
+/* ── short screens (height < 500 px: landscape phone, 200 % zoom): the card is a rail on the right ── */
+.gr-board .g-card.gr-rail {
+  inset-block: var(--space-2);
+  inset-inline: auto calc(var(--space-2) + env(safe-area-inset-right, 0px));
+  width: var(--guide-rail-w);
+  max-width: 50%;
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  overflow: hidden;
+  border-radius: 20px;
+}
+@media (width < 48rem) { .gr-board .g-card.gr-rail { inset-block-end: calc(64px + var(--space-2)); } }
+.gr-rail .gr-pins { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.gr-rail .g-card__title { font-size: var(--font-size-heading); line-height: var(--line-height-heading); }
+.gr-board--short .b-page { padding-inline-end: calc(var(--guide-rail-w) + var(--space-4)); }
+
+/* ── D4 below 1200 px with a step's dialog open: the step's instruction is a strip inside the dialog ── */
+.gr-dstrip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--ring);
+  border-radius: var(--radius-item);
+  background: var(--color-raised);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+.gr-dstrip__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.gr-dstrip__step { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); text-transform: uppercase; color: var(--color-ink-muted); }
+
+/* ── D4 from 1200 px: the card sits beside the dialog, above the backdrop, never dimmed and never over it ── */
+.gr-board .g-card.gr-beside { z-index: 27; inset-block: 96px auto; inset-inline: var(--space-6) auto; width: 340px; }
+.gr-kind-ring { outline: var(--border-width-focus) solid var(--ring); outline-offset: 3px; }
+
+/* ── D6 forward actions: the primary action names the page it goes to ── */
+.gr-next { gap: var(--space-1-5); }
+.gr-note { font-size: var(--font-size-data); color: var(--color-ink-muted); }
+
+/* ── D7 one welcome dialog ── */
+.gr-welcome { width: 560px; }
+.gr-welcome__hello { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.gr-welcome__hello--plain { grid-template-columns: minmax(0, 1fr); }
+.gr-welcome__levi { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 64px; }
+.gr-welcome__levi svg { width: 50px; height: 60px; }
+.gr-welcome__title { font-family: var(--font-display); font-weight: var(--font-weight-bold); font-size: var(--font-size-title); line-height: var(--line-height-title); letter-spacing: var(--letter-spacing-title); }
+.gr-chapters { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
+.gr-chapters li { padding: var(--space-1) var(--space-2-5); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-pill); font-size: var(--font-size-data); }
+.gr-yours { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-rule); }
+.gr-yours__head { font-size: var(--font-size-heading); font-weight: var(--font-weight-medium); }
+.gr-yours__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* ── D8 starter categories checklist ── */
+.gr-checklist { list-style: none; padding: 0; display: flex; flex-direction: column; border-top: var(--border-width) solid var(--color-rule); }
+.gr-check { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; min-height: var(--size-sheet-row); border-bottom: var(--border-width) solid var(--color-rule); }
+.gr-check__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.gr-check__box > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: var(--border-width-strong) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-data);
+}
+.gr-check__box[aria-checked="true"] > span { background: var(--color-ink); color: var(--color-ground); }
+.gr-check__name { min-width: 0; height: 40px; padding: 0 var(--space-3); border: var(--border-width) solid var(--color-rule); border-radius: var(--radius-pill); background: none; font-size: var(--font-size-body); }
+.gr-check__kind { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); text-transform: uppercase; color: var(--color-ink-muted); }
+.gr-ticks { display: flex; gap: var(--space-3); font-size: var(--font-size-data); }
+.gr-ticks b { font-weight: var(--font-weight-medium); }
+.gr-ticks .gr-ok { color: var(--color-now); }
+
+/* ── D9 how it works: a collapsed disclosure under the real window ── */
+.gr-how { border-top: var(--border-width) solid var(--color-rule); padding-top: var(--space-2); }
+.gr-how > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control);
+  cursor: pointer;
+  font-size: var(--font-size-body);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+  list-style: none;
+}
+.gr-how > summary::-webkit-details-marker { display: none; }
+.gr-how > summary::after { content: " ▾"; text-decoration: none; }
+.gr-how[open] > summary::after { content: " ▴"; }
+.gr-how p { font-size: var(--font-size-body); line-height: var(--line-height-body); color: var(--color-ink-muted); }
+.gr-window { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-item); background: var(--color-ground); font-size: var(--font-size-body); }
+.gr-window b { font-weight: var(--font-weight-medium); }
+
+/* ── D12 where-is-it and prerequisite notes on the card ── */
+.gr-alert { display: flex; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-item); background: var(--color-ground); font-size: var(--font-size-body); line-height: var(--line-height-body); }
+.gr-alert__mark { color: var(--color-now); }
+
+/* ── D11 Settings › preferences › Guide: tour rows ── */
+.gr-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border: var(--border-width) solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+.gr-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink-muted);
+}
+.gr-switch[aria-checked="true"] { background: var(--color-ink); }
+.gr-switch[aria-checked="true"]::after { inset-inline-start: 23px; background: var(--color-ground); }
+.gr-done-line { font-size: var(--font-size-data); color: var(--color-now); }
+
+/* ── D10 pause: the pill stays on every page; Esc collapses the card to it ── */
+.gr-board .g-pill--fixed.gr-pill { display: inline-flex; inset-block: auto var(--space-6); inset-inline: auto var(--space-6); }
+.gr-pill .g-pin { background: var(--color-ink); }
+.gr-pill__resume { text-decoration: underline; text-underline-offset: var(--underline-offset); }
+
+/* ── phone overrides ── */
+@media (width < 48rem) {
+  .gr-board .g-pill--fixed.gr-pill { inset-block: auto calc(64px + var(--space-2)); inset-inline: auto var(--space-2); }
+  .gr-welcome { width: 100%; }
+  .gr-welcome__hello { grid-template-columns: minmax(0, 1fr); }
+  .gr-check { grid-template-columns: 44px minmax(0, 1fr); }
+  .gr-check__kind { grid-column: 2; }
+}
+
+/* ── component sheet (components.html) ── */
+.gr-sheet { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8); }
+.gr-sheet__row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.gr-sheet__cell { display: flex; flex-direction: column; gap: var(--space-3); position: relative; min-width: 0; }
+.gr-sheet .gr-sheet__cell > .g-card.g-card { position: relative; inset: auto; max-width: 100%; }
+.gr-sheet .gr-sheet__cell > .gr-lit { align-self: flex-start; }
+.gr-sheet__label { font-size: var(--font-size-caption); letter-spacing: var(--letter-spacing-caption); text-transform: uppercase; color: var(--color-ink-muted); }
+.gr-index { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8); max-width: 960px; }
+.gr-index ul { display: flex; flex-direction: column; gap: var(--space-1); padding-inline-start: var(--space-5); }
+.gr-index a { text-decoration: underline; text-underline-offset: var(--underline-offset); }

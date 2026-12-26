@@ -18,7 +18,6 @@ from budget_planner.domain.starter import StarterState
 from budget_planner.domain.starter_types import Milestone
 from budget_planner.services import (
     guide as guide_svc,
-    preferences as preferences_svc,
     starter as starter_svc,
 )
 from budget_planner.services.connections import get_connection
@@ -37,7 +36,6 @@ from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import MODAL_ROOT
 from budget_planner.web.guide_copy import STEP_COPY
 from budget_planner.web.htmx import Event, toast_payload, trigger
-from budget_planner.web.http_headers import HX_REFRESH, HX_RESWAP, HX_RETARGET
 from budget_planner.web.ledger_view import short_date
 from budget_planner.web.middleware.auth import CurrentUser
 from budget_planner.web.params import parse_date
@@ -219,17 +217,17 @@ def drawer_page(view: DrawerView) -> DrawerPage:
 def _guide_card_fed_titles(request: Request) -> frozenset[str]:
     """Titles of the milestones the guide card on screen announces in its fed line (#349).
 
-    The card is on a done step whose ``fed`` copy names the milestones it feeds (``a · b``); only
+    The card is on a step (open or done) whose ``fed`` copy names its milestones (``a · b``); only
     those toasts are held back, any other newly announced milestone still toasts. ``announced_at``
-    is already stamped by the badge sync, the badge still reacts (``data-fed``). Reads the guide
-    state only.
+    is already stamped by the badge sync, the badge still reacts (``data-fed``). An open step holds
+    its milestones too (#798): the done card announces them once. Reads the guide state only.
     """
     user = getattr(request.state, "user", None)
     if not isinstance(user, CurrentUser):
         return frozenset()
     conn = get_connection(request.app.state.settings)
     try:
-        key = guide_svc.running_step_done(conn, user.id)
+        key = guide_svc.running_step_done(conn, user.id) or guide_svc.running_step(conn, user.id)
     finally:
         conn.close()
     fed = None if key is None else STEP_COPY[key].fed
@@ -305,7 +303,6 @@ class TodayCard:
     last_fed: str
     fed_today: bool
     control: CheckinControl
-    welcome: bool  # the Meet Levi dialog is still due (S1.6): Today opens it once
 
 
 def request_overview(
@@ -383,30 +380,4 @@ def today_card(
         ),
         fed_today=any(f.key == "checkin" and f.day == today for f in overview.feeds),
         control=starter_svc.checkin_control(conn, user_id, today),
-        welcome=preferences_svc.welcome_pending(conn, user_id),
     )
-
-
-WELCOME_URL: Final = "/starter/welcome"
-WELCOME_HIDE_URL: Final = f"{WELCOME_URL}/hide"
-
-
-def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
-    """The welcome partial's context dict (fragments/starter/welcome.html header)."""
-    return {
-        "name": preferences_svc.get_starter_name(conn, user_id),
-        "ack_url": WELCOME_URL,
-        "hide_url": WELCOME_HIDE_URL,
-    }
-
-
-def welcome_close(*, refresh: bool) -> Response:
-    """Empty ``#modal-root``; ``refresh`` reloads the page (the starter is gone from it)."""
-    response = HTMLResponse("")
-    response.headers[HX_RETARGET] = MODAL_ROOT
-    response.headers[HX_RESWAP] = "innerHTML"
-    if refresh:
-        response.headers[HX_REFRESH] = "true"
-    else:
-        trigger(response, Event.STARTER_CHANGED)  # the badge refetches and launches Levi
-    return response

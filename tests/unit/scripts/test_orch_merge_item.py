@@ -108,3 +108,66 @@ def test_refuses_a_bad_id_or_a_missing_branch(repo: Path, item: str, error: str)
     assert proc.returncode == 1
     assert proc.stderr.splitlines()[-1] == error
     assert _git(repo, "rev-parse", "HEAD") == head
+
+
+def _stub_gates_pass(repo: Path) -> None:
+    """Fake uv and just that succeed, so the script runs through the push and the cleanup."""
+    fake = repo.parent / "bin"
+    for name in ("uv", "just"):
+        (fake / name).write_text("#!/bin/sh\nexit 0\n")
+        (fake / name).chmod(0o755)
+
+
+def _stub_git_refusing_a_missing_worktree(repo: Path) -> None:
+    """A git shim failing `worktree remove` on a missing directory, as the reported git did (#809).
+
+    Local git 2.39 removes such a worktree with rc=0, so the shim reproduces the reported
+    `is not a working tree` (exit 128) for the script's own calls; the test's calls use GIT.
+    """
+    fake = repo.parent / "bin"
+    shim = (
+        "#!/bin/sh\n"
+        'if [ "$1" = worktree ] && [ "$2" = remove ]; then\n'
+        '    for last in "$@"; do :; done\n'
+        '    if [ ! -d "$last" ]; then\n'
+        "        echo \"fatal: '$last' is not a working tree\" >&2\n"
+        "        exit 128\n"
+        "    fi\n"
+        "fi\n"
+        f'exec "{GIT}" "$@"\n'
+    )
+    (fake / "git").write_text(shim)
+    (fake / "git").chmod(0o755)
+
+
+def _branches(repo: Path) -> set[str]:
+    return set(_git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads/").splitlines())
+
+
+def test_merges_when_the_item_worktree_directory_is_already_gone(repo: Path) -> None:
+    # The item's agent worktree is registered but its directory was removed (the #809 case).
+    _git(repo, "init", "-q", "--bare", str(repo.parent / "origin.git"))
+    _git(repo, "remote", "add", "origin", str(repo.parent / "origin.git"))
+    _git(repo, "push", "-q", "origin", "work")
+    _stub_gates_pass(repo)
+    _stub_git_refusing_a_missing_worktree(repo)
+    gone = repo.parent / "agent-703"
+    _git(repo, "worktree", "add", "-q", str(gone), "wi/work/703")
+    shutil.rmtree(gone)
+    # A live agent worktree on a no-commit worktree-agent-* branch must survive the stale cleanup;
+    # a no-commit worktree-agent-* branch with no worktree must go.
+    live = repo.parent / "agent-live"
+    _git(repo, "worktree", "add", "-q", "-b", "worktree-agent-live", str(live), "work")
+    _git(repo, "branch", "worktree-agent-stale", "work")
+
+    proc = _merge(repo, "703")
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines()[-1] == _git(repo, "rev-parse", "HEAD")
+    assert _git(repo, "log", "-1", "--format=%s") == "merge(#703): the summary"
+    assert "wi/work/703" not in _branches(repo)
+    assert "worktree-agent-stale" not in _branches(repo)
+    assert "worktree-agent-live" in _branches(repo)
+    worktrees = _git(repo, "worktree", "list", "--porcelain")
+    assert str(gone) not in worktrees
+    assert str(live) in worktrees

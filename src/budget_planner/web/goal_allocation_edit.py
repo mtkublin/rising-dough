@@ -74,10 +74,10 @@ def _dialog_context(
         "allocation": row,
         "account": account,
         "limit": limit,
-        "title": f"edit allocation {_DOT} {detail.view.goal.name}",
+        "title": f"edit money set aside {_DOT} {detail.view.goal.name}",
         "action": edit_url(row.id),
         "preview_url": edit_url(row.id),
-        "event_label": "+ allocate" if allocate else "\N{MINUS SIGN} release",
+        "event_label": "+ set aside" if allocate else "\N{MINUS SIGN} release",
         "account_label": "from account" if allocate else "back to account",
         "account_aside": f"{format_figure(limit, account.currency)} {noun} with this row",
         "unit": account.currency,
@@ -175,7 +175,7 @@ def edit_from_allocation_form(
             settings=settings,
             today=today,
         )
-        return "Allocation saved"
+        return "Saved"
 
     return submit_allocation(
         request, template=ALLOCATION_EDIT, context=context, parsed=parsed, write=write

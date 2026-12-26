@@ -1,8 +1,9 @@
-"""E2E: guide chapter 4, steps 7 to 9 (#347, ADR-0192, docs/design/guide).
+"""E2E: guide steps 4, 8, 9 and 10 (#347, #775, ADR-0192, docs/design/guide).
 
-Step 7: the ring on `[ new entry ]`, a real happened entry ticking the step and the ledger tour
-slots. Step 8: a real planned entry ticking only its own step. Step 9: the ring on `+ new rule`,
-the repeats kind preselected, a real expense rule ticking the step, the cancelled line. The page
+Step 4: the ring on `[ new entry ]`, a real happened entry ticking the step and the ledger tour
+slots. Step 9: a real planned entry ticking only its own step. Step 8: the bill made in
+`[ new entry ]` on Upcoming (repeats ringed), ticking the step, then the step 10 rules tour slots;
+the cancelled line. The page
 fixture serves the prod CSP and fails on any violation.
 """
 
@@ -26,13 +27,15 @@ CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
 ACTUAL_TAB = role("link", re.compile(r"^actual"))
-NEW_RULE = role("link", "+ new rule", exact=True)
 DONE_STEPS = "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
-FAILED_LINE = "Not saved yet, so the step stays open."
-RULE_CANCELLED = (
-    "No repeating payment yet. The dialog's closed, nothing was saved. "
-    "Press + new rule when you're ready."
-)
+FAILED_LINE = "Not saved: the app couldn't reach the server. Try again; the step stays open."
+BILL_CANCELLED = "Closed without saving. Press new entry when you're ready."
+UPCOMING = "/ledger?view=upcoming"
+# the seeded account ticks step 1 (two expense categories do not tick step 3), so a run opens on
+# step 2: skips to the entry, bill and planned steps
+ENTRY_SKIPS = 2
+BILL_SKIPS = 6
+PLANNED_SKIPS = 7
 
 
 def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> None:
@@ -52,16 +55,16 @@ def _on_step(base_url: str, page: Page, *, skips: int, path: str, step: str) -> 
     wait_for_htmx(page)
 
 
-def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
+def test_a_happened_entry_ticks_step_4_and_the_ledger_tour_shows_its_slots(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=6, path="/ledger", step="entry")
+    _on_step(base_url, page, skips=ENTRY_SKIPS, path="/ledger", step="entry")
     button = to_playwright(page, rd_shell.new_entry)
     expect(button).to_have_class(RING)
     button.click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
-    expect(page.get_by_text("Minus means money out. The date defaults to today.")).to_be_visible()
+    expect(page.get_by_text("Type the amount as a plain number.")).to_be_visible()
 
     choose_category(page, "Groceries")
     choose_account(page, "Checking")
@@ -70,7 +73,7 @@ def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
     save_entry(page, "happened")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("First entry · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("First entry · Levi is fed")
     assert ("entry", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     assert db_probe.rows(db_path, "SELECT amount, description FROM transactions") == [
         (8640, "Biedronka")
@@ -87,18 +90,18 @@ def test_a_happened_entry_ticks_step_7_and_the_ledger_tour_shows_its_slots(
     expect(to_playwright(page, menu)).to_have_attribute("data-guide-pin", "3")
 
 
-def test_a_planned_entry_ticks_step_8_and_not_step_7(
+def test_a_planned_entry_ticks_step_9_and_not_step_4(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=7, path="/ledger?view=upcoming", step="planned")
+    _on_step(base_url, page, skips=PLANNED_SKIPS, path=UPCOMING, step="planned")
     button = to_playwright(page, rd_shell.new_entry)
     expect(button).to_have_class(RING)
     button.click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     to_playwright(page, entries.tab_planned).click()
     expect(to_playwright(page, entries.tab_planned)).to_have_attribute("aria-current", "page")
-    expect(page.get_by_text("Planned is for something you know is coming, once:")).to_be_visible()
+    expect(page.get_by_text("The due date is set a few days ahead;")).to_be_visible()
 
     choose_category(page, "Groceries")
     choose_account(page, "Checking")
@@ -107,7 +110,7 @@ def test_a_planned_entry_ticks_step_8_and_not_step_7(
     save_entry(page, "planned")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Planned ahead · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Planned ahead · Levi is fed")
     done = db_probe.rows(db_path, DONE_STEPS)
     assert ("planned", "done", 1) in done
     assert [row[0] for row in done if row[0] == "entry"] == []
@@ -116,17 +119,18 @@ def test_a_planned_entry_ticks_step_8_and_not_step_7(
     ]
 
 
-def test_a_repeating_expense_ticks_step_9_and_the_rules_tour_shows_its_slots(
+def test_a_repeating_expense_ticks_the_bill_step_and_the_rules_tour_shows_its_slots(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=8, path="/plan/rules", step="recurring")
-    link = to_playwright(page, NEW_RULE)
-    expect(link).to_have_class(RING)
-    link.click()
+    _on_step(base_url, page, skips=BILL_SKIPS, path=UPCOMING, step="bill")
+    button = to_playwright(page, rd_shell.new_entry)
+    expect(button).to_have_class(RING)
+    button.click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
-    expect(to_playwright(page, entries.tab_repeats)).to_have_attribute("aria-current", "page")
-    expect(page.get_by_text("Repeats opens already picked.")).to_be_visible()
+    expect(to_playwright(page, entries.tab_repeats)).to_have_class(RING)
+    to_playwright(page, entries.tab_repeats).click()
+    expect(page.get_by_text("Pick an expense category. Fixed value")).to_be_visible()
 
     choose_category(page, "Rent")
     choose_account(page, "Checking")
@@ -135,8 +139,12 @@ def test_a_repeating_expense_ticks_step_9_and_the_rules_tour_shows_its_slots(
     save_entry(page, "repeats")
     expect(to_playwright(page, entries.dialog)).to_have_count(0)
 
-    assert ("recurring", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
+    assert ("bill", "done", 1) in db_probe.rows(db_path, DONE_STEPS)
     assert db_probe.rows(db_path, "SELECT default_amount FROM recurring_rules") == [(240000,)]
+    assert page.request.post(f"{base_url}/guide/next").ok  # bill -> planned
+    assert page.request.post(f"{base_url}/guide/skip").ok  # planned -> rules (step 10)
+    page.goto(f"{base_url}/plan/rules")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "rules")
     expect(to_playwright(page, plan_rules.heading)).to_have_attribute("data-guide-pin", "1")
     rule = plan_rules.row(db_probe.rule_id(db_path, "Rent"))
     expand = role("button", re.compile("formula and overrides$")).inside(rule)
@@ -149,11 +157,11 @@ def test_cancelling_the_rule_dialog_says_nothing_was_saved(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=8, path="/plan/rules", step="recurring")
-    to_playwright(page, NEW_RULE).click()
+    _on_step(base_url, page, skips=BILL_SKIPS, path=UPCOMING, step="bill")
+    to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     page.keyboard.press("Escape")
-    expect(page.get_by_text(RULE_CANCELLED)).to_be_visible()
+    expect(page.get_by_text(BILL_CANCELLED)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
 
 
@@ -161,7 +169,7 @@ def test_the_planned_dialog_rings_the_planned_kind_tab(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, _ = live_server
-    _on_step(base_url, page, skips=7, path="/ledger?view=upcoming", step="planned")
+    _on_step(base_url, page, skips=PLANNED_SKIPS, path=UPCOMING, step="planned")
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
     expect(to_playwright(page, entries.tab_planned)).to_have_class(RING)
@@ -170,24 +178,25 @@ def test_the_planned_dialog_rings_the_planned_kind_tab(
 
 def test_a_failed_save_says_the_step_stays_open(page: Page, live_server: tuple[str, Path]) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=8, path="/plan/rules", step="recurring")
+    _on_step(base_url, page, skips=BILL_SKIPS, path=UPCOMING, step="bill")
     page.route("**/recurring", lambda route: route.fulfill(status=500, body="boom"))
-    to_playwright(page, NEW_RULE).click()
+    to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
+    to_playwright(page, entries.tab_repeats).click()
     choose_category(page, "Rent")
     choose_account(page, "Checking")
     fill_stable(to_playwright(page, entries.hero_amount), "2400.00")
     to_playwright(page, entries.save).click()
     expect(page.get_by_text(FAILED_LINE)).to_be_visible()
     assert db_probe.scalar(db_path, "SELECT COUNT(*) FROM recurring_rules") == 0
-    assert ("recurring", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
+    assert ("bill", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
 
 
 def test_the_ledger_tour_rings_slot_2_on_line_focus_and_a_click_outside_clears_it(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, _ = live_server
-    _on_step(base_url, page, skips=6, path="/ledger", step="entry")
+    _on_step(base_url, page, skips=ENTRY_SKIPS, path="/ledger", step="entry")
     to_playwright(page, rd_shell.new_entry).click()
     choose_category(page, "Groceries")
     choose_account(page, "Checking")

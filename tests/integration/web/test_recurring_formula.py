@@ -607,7 +607,7 @@ class TestFormulaRouter:
             "starter-changed": True,
         }
         assert toast["message"] == "repeats \u00b7 Monthly tax saved \u00b7 first on thu 10 dec"
-        assert toast["action_url"] == "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31"
+        assert toast["action_url"] == "/ledger?view=upcoming&step=1"
         assert _html.text_of(response.text, shell.modal_root) == ""
         row = conn.execute(
             "SELECT category_id, default_amount, amount_formula FROM recurring_rules "

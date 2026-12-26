@@ -1,7 +1,8 @@
 {# fragment: menus/help-menu (T-FB20, requirements 17). The rows of the header ⋮ menu (desktop) and the menu sheet
    (phone); layouts/base.html renders them through the named block help_menu_rows, which the guide extends with its
    own rows (T-UG17). Actions are buttons (help-menu.js and shortcuts.js wire them); "your reports" is a link.
-   "send feedback" carries aria-keyshortcuts="f", which shortcuts.js reads. #}
+   Each shortcut chip is aria-hidden (the name is the label only, #762); the key is exposed through
+   aria-keyshortcuts on its row, which shortcuts.js reads. #}
 {# the guide rows (T-UG17): "tour this page" only on a page with a tour; "take the guide" resumes or starts the run #}
 {% if guide_menu is defined %}
   {% with gm = guide_menu() %}
@@ -30,15 +31,16 @@
 <button type="button"
         class="rd-menu__item"
         role="menuitem"
+        aria-keyshortcuts="?"
         data-js="shortcuts-open">
-  <span>keyboard shortcuts</span><kbd class="rd-kbd">?</kbd>
+  <span>keyboard shortcuts</span><kbd class="rd-kbd" aria-hidden="true">?</kbd>
 </button>
 <button type="button"
         class="rd-menu__item"
         role="menuitem"
         aria-keyshortcuts="f"
         data-js="feedback-open">
-  <span>send feedback</span><kbd class="rd-kbd">f</kbd>
+  <span>send feedback</span><kbd class="rd-kbd" aria-hidden="true">f</kbd>
 </button>
 <a class="rd-menu__item" role="menuitem" href="/settings/feedback"><span>your reports</span></a>
 <hr class="rd-menu__sep">
@@ -46,7 +48,7 @@
    role="menuitem"
    href="/settings"
    aria-keyshortcuts="g s"
-   {% if nav_current | default("") == "settings" %}aria-current="page"{% endif %}><span>settings</span><kbd class="rd-kbd">g s</kbd></a>
+   {% if nav_current | default("") == "settings" %}aria-current="page"{% endif %}><span>settings</span><kbd class="rd-kbd" aria-hidden="true">g s</kbd></a>
 <form class="rd-topbar__form"
       method="post"
       action="/auth/logout"

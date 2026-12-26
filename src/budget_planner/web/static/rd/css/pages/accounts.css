@@ -165,3 +165,61 @@
     font-size: inherit;
   }
 }
+
+/*
+ * Narrow desktop and tablet (#795). The panel is the viewport minus 96px. The plain accounts
+ * table fits from 64rem (tablet tracks below 75rem). The set-aside table (.rd-ledger--goals)
+ * has eight tracks and a 1162px desktop scroll region, so it needs the tighter tracks up to
+ * 79rem (1264px), and its own eight-track list from 48rem (ledger.css sets seven there).
+ */
+@media (64rem <= width < 75rem) {
+  .rd-table-scroll .rd-ledger--accounts {
+    --track-min-md: 110px;
+    --track-min-sm: 104px;
+    --track-trend: 72px;
+    --track-checked: 76px;
+    --track-txns: 52px;
+    --track-reconcile: 96px;
+
+    min-width: 0;
+  }
+}
+
+@media (48rem <= width < 79rem) {
+  .rd-table-scroll .rd-ledger--accounts.rd-ledger--goals {
+    --track-aside-min: 12rem;
+    --track-min-md: 96px;
+    --track-min-sm: 96px;
+    --track-trend: 72px;
+    --track-checked: 76px;
+    --track-txns: 52px;
+    --track-reconcile: 96px;
+    --ledger-cols: minmax(var(--track-min-md), 2fr) var(--track-trend) var(--track-checked) var(--track-txns) minmax(var(--track-min-sm), 1.4fr) minmax(var(--track-aside-min), 1.8fr) var(--track-reconcile) var(--track-icon);
+
+    min-width: 0;
+  }
+}
+
+@media (48rem <= width < 64rem) {
+  /* seven tracks: the sparkline column is dropped so balance and set aside keep their width */
+  .rd-table-scroll .rd-ledger--accounts.rd-ledger--goals {
+    --track-aside-min: 9rem;
+    --track-min-md: 96px;
+    --track-min-sm: 120px;
+    --track-checked: 64px;
+    --track-txns: 44px;
+    --track-reconcile: 100px;
+    --ledger-cols: minmax(var(--track-min-md), 2fr) var(--track-checked) var(--track-txns) minmax(var(--track-min-sm), 1.4fr) minmax(var(--track-aside-min), 1.8fr) var(--track-reconcile) var(--track-icon);
+  }
+
+  .rd-table-scroll .rd-ledger--goals .rd-account__trend {
+    display: none !important;
+  }
+}
+
+/* the set-aside cell wraps inside its track from 48 to 79rem instead of running under reconcile */
+@media (48rem <= width < 79rem) {
+  .rd-table-scroll .rd-ledger--goals .rd-account__aside .rd-gacct__aside {
+    white-space: normal;
+  }
+}

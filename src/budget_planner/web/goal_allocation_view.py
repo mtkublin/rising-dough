@@ -75,6 +75,11 @@ def verb(*, release: bool) -> str:
     return "release" if release else "allocate"
 
 
+def label(*, release: bool) -> str:
+    """The dialog's user-visible verb (the route segment stays ``allocate``)."""
+    return "release" if release else "set aside"
+
+
 def dialog_url(goal_id: int, *, release: bool) -> str:
     """Route of the allocate or release dialog of a goal."""
     return f"{GOALS_PATH}/{goal_id}/{verb(release=release)}"
@@ -188,7 +193,8 @@ def dialog_fields(
     return {
         "release": release,
         "verb": verb(release=release),
-        "title": f"{verb(release=release)} \N{MIDDLE DOT} {goal.name}",
+        "label": label(release=release),
+        "title": f"{label(release=release)} \N{MIDDLE DOT} {goal.name}",
         "action": dialog_url(goal.id, release=release),
         "preview_url": dialog_url(goal.id, release=release),
         "goal_label": (

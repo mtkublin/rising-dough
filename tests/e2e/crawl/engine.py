@@ -243,7 +243,10 @@ def activate(
     except PlaywrightError as exc:
         outcome.problems.append(f"not clickable: {str(exc).splitlines()[0]}")
         return outcome
-    if control.kind == "link" and urlparse(control.target).path not in ("", urlparse(route).path):
+    if control.kind in ("link", "submit") and urlparse(control.target).path not in (
+        "",
+        urlparse(route).path,
+    ):
         # A cross-page link commits its navigation after click() returns (WebKit:
         # later than the first settle() read, whose "load" state is still the old
         # document's). Wait for the URL to move before judging; a link that stays

@@ -80,7 +80,7 @@ Never wait, never route around a denial. No `AskUserQuestion`, no turn ending on
    the implementer in one message. Only `MERGE` merges.
    [Detail](../../../docs/reference/orchestration.md#review-and-merge)
 6. **Merge.** In the main checkout: `just merge-item <n> "<summary>"`. On conflict merge `MAIN`
-   into the item branch, never rebase. Merge in bursts.
+   into the item branch, never rebase. Merge in bursts. `merge-item` closes the item issue (refused: tick the AC, `just issue-move <n> closed --evidence <sha>`).
 7. **Verdict.** `just pr-green <tip sha>` is the only definition of green; red: an implementer per
    blamed item. One scribe per wave. [Detail](../../../docs/reference/orchestration.md#wave-verdict-and-bookkeeping)
 8. **Finish.** `phase set done`; all items merged, `pr-green` on the tip, no stray worktrees. Metrics

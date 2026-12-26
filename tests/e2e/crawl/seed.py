@@ -174,8 +174,10 @@ def seed_world(request: APIRequestContext, base_url: str, db_path: Path) -> Seed
         request,
         f"{base_url}/recurring",
         {
-            "cadence": "monthly",
-            "start_date": d(-20),
+            # Yearly from 3 days back: one overdue occurrence (pinned first, so independent
+            # of the month end) and the next a year out, never in a default range (#794).
+            "cadence": "yearly",
+            "start_date": d(-3),
             "category_id": str(expense_id),
             "account_id": str(account_id),
             "default_amount": "55.00",

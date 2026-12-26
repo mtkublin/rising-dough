@@ -78,11 +78,11 @@ def test_create_persists_audits_and_signals(
         "starter-changed": True,
     }
     assert toast["message"] == "planned \u00b7 contract planned saved for sun 01 nov"
-    assert toast["action_url"] == "/ledger?view=upcoming&from=2026-11-01&to=2026-11-30"
+    new_id = scalar(_migrated, "SELECT MAX(id) FROM planned_transactions")
+    assert toast["action_url"] == f"/ledger?view=upcoming&focus=p-{new_id}"
     assert "HX-Reswap" not in r.headers
     assert "HX-Refresh" not in r.headers
     assert _html.text_of(r.text, shell.modal_root) == ""
-    new_id = scalar(_migrated, "SELECT MAX(id) FROM planned_transactions")
     assert new_id != seeded["pl"]
     assert (
         scalar(_migrated, "SELECT amount FROM planned_transactions WHERE id = ?", (new_id,))

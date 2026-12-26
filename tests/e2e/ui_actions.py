@@ -16,13 +16,15 @@ def pick(page: Any, field: Locator, option: str, *, scope: Locator = shell.slide
     """Choose ``option`` in the combobox behind the labelled ``field`` (inside ``scope``)."""
     to_playwright(page, field.inside(scope)).click()
     to_playwright(page, ledger.combobox_option(option).inside(scope)).click()
+    quiesce(page)  # the pick's refresh (hero, preview) lands before the next step
 
 
 def open_add_slide_over(page: Any) -> None:
-    """Open the New entry slide-over from the top bar and wait for it."""
+    """Open the New entry slide-over from the top bar and wait for it to settle."""
     assert page.evaluate("typeof window.htmx") == "object"
     to_playwright(page, shell.add_button).first.click()
     expect(to_playwright(page, shell.slideover)).to_be_visible()
+    quiesce(page)
 
 
 def open_new_entry(page: Any) -> None:
@@ -30,6 +32,7 @@ def open_new_entry(page: Any) -> None:
     assert page.evaluate("typeof window.htmx") == "object"
     to_playwright(page, rd_shell.new_entry).click()
     expect(to_playwright(page, entries.dialog)).to_be_visible()
+    quiesce(page)
 
 
 def submit_ok(page: Any, button: Locator, *, path: str) -> str:
@@ -52,6 +55,7 @@ def submit_ok(page: Any, button: Locator, *, path: str) -> str:
     assert answer.value.ok, (
         f"{answer.value.url} answered {answer.value.status}: {answer.value.text()}"
     )
+    quiesce(page)  # the swap that follows the answer lands before the next step (#826)
     return str(answer.value.request.post_data)
 
 
@@ -72,6 +76,7 @@ def choose_category(page: Any, name: str) -> None:
     wait_lazy_ready(
         page, "combobox"
     )  # the lazy module wires the picker; an early tap is replayed, not relied on
+    quiesce(page)  # the tab click's hero refresh must land before the pick
     to_playwright(page, entries.category_search).click()
     query = to_playwright(page, entries.category_query)
     query.fill(name)

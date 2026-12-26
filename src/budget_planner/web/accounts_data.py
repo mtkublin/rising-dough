@@ -33,6 +33,7 @@ from budget_planner.web.accounts_view import (
     accounts_hero,
     credit_utilisation,
     goal_aside,
+    mark_focus,
     over_notice,
     reconcile_dialog,
     sparkline_fields,
@@ -199,7 +200,7 @@ def hydrate(conn: sqlite3.Connection, user_id: int, settings: Settings) -> dict[
         for a in ordered
     ]
     return {
-        "rows": [account_row(c) for c in cards],
+        "rows": mark_focus([account_row(c) for c in cards]),
         **_hero_values(
             conn,
             user_id,

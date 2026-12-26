@@ -35,6 +35,9 @@ fi
 branch="wi/${work}/${segment}"
 git rev-parse --verify --quiet "refs/heads/${branch}" >/dev/null \
     || { echo "no such branch: ${branch}" >&2; exit 1; }
+# Prune first: a worktree whose directory is gone is dropped from the list, so its branch can be
+# deleted below and the remove step is skipped (#809).
+git worktree prune
 worktree="$(git worktree list --porcelain | awk -v b="refs/heads/${branch}" '
     $1 == "worktree" { wt = substr($0, 10) }
     $1 == "branch" && $2 == b { print wt }')"
@@ -64,7 +67,7 @@ uv run mypy src tests || fail "mypy"
 
 git push origin "$work"
 
-if [[ -n "$worktree" ]]; then
+if [[ -n "$worktree" && -d "$worktree" ]]; then
     git worktree remove -f -f "$worktree"
 fi
 git branch -D "$branch"

@@ -56,16 +56,24 @@
        of ADR-0143 (a write may tick the step); a 204 keeps what shows. static/rd/js/guide.js loads through lazy.js while a card shows,
        and guide-spotlight.js (the tour-step fade, T-UG14) while the card has numbered lines. #}
     {% if guide_card is defined %}
-      <div id="guide-root"
-           hx-get="/guide/card"
-           hx-trigger="guide-changed from:body, starter-changed from:body"
-           hx-swap="innerHTML">
-        {% with card = guide_card() %}
+      {% with card = guide_card() %}
+        {# the one announcement (#763): the step line and title only, outside the swapped node; a card swap refreshes it out of band #}
+        {% include "fragments/guide/live.html" %}
+        <div id="guide-root"
+             hx-get="/guide/card"
+             hx-trigger="guide-changed from:body, starter-changed from:body"
+             hx-swap="innerHTML">
           {% if card %}
             {% include "fragments/guide/card.html" %}
+          {% elif guide_pill is defined %}
+            {% with pill = guide_pill() %}
+              {% if pill %}
+                {% include "fragments/guide/pill.html" %}
+              {% endif %}
+            {% endwith %}
           {% endif %}
-        {% endwith %}
-      </div>
+        </div>
+      {% endwith %}
     {% endif %}
     <div class="rd-frame">
       <header class="rd-topbar">

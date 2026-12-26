@@ -180,6 +180,55 @@ def save_step(
     )
 
 
+def rename_step(conn: sqlite3.Connection, user_id: int, old: str, new: str) -> GuideStepRow | None:
+    """Move the caller's ``old`` step row to the key ``new`` (status, ``done_at`` and tasks kept)
+    and audit it; ``None`` when the caller has no ``old`` row. A catalogue rename (GU1.7)."""
+    prev = get_step(conn, user_id, old)
+    if prev is None:
+        return None
+
+    def _rename(c: sqlite3.Connection) -> tuple[int, GuideStepRow]:
+        c.execute(
+            "UPDATE guide_steps SET step = ? WHERE user_id = ? AND step = ?", (new, user_id, old)
+        )
+        saved = get_step(c, user_id, new)
+        if saved is None:
+            raise LookupError(f"guide_step {new} vanished mid-mutation")
+        return saved.id, saved
+
+    return mutate(
+        conn,
+        entity_type="guide_step",
+        operation="update",
+        prev=prev,
+        action=_rename,
+        user_id=user_id,
+    )
+
+
+def delete_step(conn: sqlite3.Connection, user_id: int, step: str) -> None:
+    """Delete the caller's ``step`` row and audit it (a key the catalogue dropped, GU1.7).
+
+    Guide rows are bookkeeping, not user data (no soft delete); no row changes nothing.
+    """
+    prev = get_step(conn, user_id, step)
+    if prev is None:
+        return
+
+    def _delete(c: sqlite3.Connection) -> tuple[int, None]:
+        c.execute("DELETE FROM guide_steps WHERE user_id = ? AND step = ?", (user_id, step))
+        return prev.id, None
+
+    mutate(
+        conn,
+        entity_type="guide_step",
+        operation="delete",
+        prev=prev,
+        action=_delete,
+        user_id=user_id,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class TourSeenRow:
     id: int
@@ -223,3 +272,38 @@ def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> Tour
         action=_write_seen,
         user_id=user_id,
     )
+
+
+def list_tours_seen(conn: sqlite3.Connection, user_id: int) -> list[TourSeenRow]:
+    """The caller's seen-tour rows, oldest first."""
+    rows = conn.execute(
+        "SELECT id, user_id, tour_id, seen_at FROM guide_tours_seen WHERE user_id = ? "
+        "ORDER BY id ASC",
+        (user_id,),
+    ).fetchall()
+    return [
+        TourSeenRow(r["id"], r["user_id"], r["tour_id"], parse_dt_required(r["seen_at"]))
+        for r in rows
+    ]
+
+
+def delete_tours_seen(conn: sqlite3.Connection, user_id: int) -> int:
+    """Delete every seen row of the caller (`reset tours`), audited each; returns the count."""
+    rows = list_tours_seen(conn, user_id)
+    for row in rows:
+
+        def _drop(c: sqlite3.Connection, seen: TourSeenRow = row) -> tuple[int, None]:
+            c.execute(
+                "DELETE FROM guide_tours_seen WHERE id = ? AND user_id = ?", (seen.id, user_id)
+            )
+            return seen.id, None
+
+        mutate(
+            conn,
+            entity_type="guide_tour_seen",
+            operation="delete",
+            prev=row,
+            action=_drop,
+            user_id=user_id,
+        )
+    return len(rows)

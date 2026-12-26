@@ -22,9 +22,9 @@ from tests.ui_map import _html, guide_entry as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
+# v2 order (#775): the planned payment (step 9) comes before the budget (step 11)
 REOFFER_TEXT = (
-    "The guide has three new stops since you took it: set a budget, plan a one-off payment and "
-    "save for something. About three minutes."
+    "The guide has three new stops since you took it: something planned, set a budget and a goal."
 )
 
 
@@ -84,7 +84,7 @@ def test_notice_shows_for_an_older_version_with_the_changed_stops(
     today = client.get("/today").text
 
     assert " ".join(_html.text_of(today, ui.notice_status).split()) == (
-        f"{REOFFER_TEXT} not now show me what's new"
+        f"{REOFFER_TEXT} not now show what's new"
     )
     assert _html.exists(today, ui.notice_reoffer_take)
     assert _html.exists(today, ui.notice_not_now)
@@ -167,10 +167,10 @@ def test_show_me_runs_only_the_changed_steps_with_the_rest_ticked(
     response = client.post("/guide/reoffer", data={"choice": "take"}, follow_redirects=False)
 
     assert response.status_code == 303
-    assert response.headers["location"] == "/plan?tab=budget"
+    assert response.headers["location"] == "/ledger?view=upcoming"  # planned, the first changed
     row = _state(db)
     assert row is not None
-    assert (row["status"], row["current_step"], row["version"]) == ("in_progress", "budget", 2)
+    assert (row["status"], row["current_step"], row["version"]) == ("in_progress", "planned", 2)
     done = {
         r["step"]
         for r in db.execute(
@@ -190,10 +190,10 @@ def test_show_me_by_htmx_redirects_to_the_first_changed_step(
     response = client.post("/guide/reoffer", data={"choice": "take"}, headers=HX)
 
     assert response.status_code == 200
-    assert response.headers["HX-Redirect"] == "/plan?tab=budget"
+    assert response.headers["HX-Redirect"] == "/ledger?view=upcoming"
     row = _state(db)
     assert row is not None
-    assert (row["status"], row["current_step"], row["version"]) == ("in_progress", "budget", 2)
+    assert (row["status"], row["current_step"], row["version"]) == ("in_progress", "planned", 2)
 
 
 @covers("POST /guide/reoffer", "GET /today")

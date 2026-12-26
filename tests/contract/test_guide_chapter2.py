@@ -1,4 +1,4 @@
-"""Guide chapter 2 on /accounts (#344, ADR-0192): step 2, tour slots, copy."""
+"""Guide chapter 1 on /accounts (#344, #775, ADR-0192): steps 1 and 2, tour slots, copy."""
 
 from __future__ import annotations
 
@@ -59,10 +59,11 @@ def test_saving_the_first_account_ticks_step_2_and_the_card_says_so(
     assert _steps(db, 1) == [("account", "done", True)]
 
     card = client.get("/guide/card", headers=HX).text
-    assert "Your first account is in. Its balance is your net worth for now." in _text(
-        card, "#guide-card .rd-guide-card__body"
+    assert _text(card, "#guide-card .rd-guide-card__body").startswith(
+        "mBank Checking is in, with 4,200.00 PLN. Have savings or cash too? Add them now; "
+        "later you'll move money between two accounts."
     )
-    assert _text(card, '[data-testid="guide-fed"]') == "Jar on the counter · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Jar on the counter · Levi is fed"
 
 
 @covers("POST /accounts")
@@ -106,11 +107,11 @@ def test_the_account_step_card_rings_the_button_and_has_its_own_lines(
     )  # no accounts yet: the empty state's button
     assert len(soup.select('[data-guide-target="new-account"]')) == 1
     assert _text(page, "[data-guide-dialog-line]") == (
-        "Name it the way your bank does, so it's easy to match when you reconcile."
+        "Type the balance your bank shows for this account today as the opening balance. "
+        "Name it the way your bank does. A credit card? Set \u201ccounts as\u201d to liability."
     )
     assert _text(page, "[data-guide-cancelled]") == (
-        "No account yet. The dialog's closed, nothing was saved. "
-        "Press + new account when you're ready."
+        "Closed without saving. Press new account when you're ready."
     )
 
 

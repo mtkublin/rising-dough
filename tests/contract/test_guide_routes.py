@@ -60,19 +60,20 @@ def _start(client: TestClient) -> None:
 
 
 @covers("POST /guide/start")
-def test_start_writes_state_and_audit_and_redirects_to_prefs(
+def test_start_writes_state_and_audit_and_redirects_to_the_first_step(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _other_user(db)
     before = _other_snapshot(db)
     resp = client.post("/guide/start", data={"scope": "all"}, follow_redirects=False)
     assert resp.status_code == 303
-    assert resp.headers["location"] == "/settings?tab=prefs"
+    # v2 step 1 is the account; the forward-move answer (HX-Location) is #777's
+    assert resp.headers["location"] == "/accounts"
     state = _state(db)
     assert state is not None
     assert (state["status"], state["current_step"], state["scope"]) == (
         "in_progress",
-        "make_it_yours",
+        "account",
         "all",
     )
     assert _audits(db) == 1
@@ -81,10 +82,19 @@ def test_start_writes_state_and_audit_and_redirects_to_prefs(
 
 @covers("POST /guide/start")
 def test_start_htmx_answers_the_card_and_guide_changed(client: TestClient) -> None:
-    resp = client.post("/guide/start", data={"scope": "3"}, headers=HX)
+    # chapter 3 opens on the ledger: started from there the card swaps in place
+    here = {**HX, "HX-Current-URL": "https://testserver/ledger"}
+    resp = client.post("/guide/start", data={"scope": "3"}, headers=here)
     assert resp.status_code == 200
     assert json.loads(resp.headers["HX-Trigger"]) == {"guide-changed": True}
     assert _html.exists(resp.text, CARD)
+
+
+@covers("POST /guide/start")
+def test_start_from_another_page_follows_the_user_to_the_steps_page(client: TestClient) -> None:
+    resp = client.post("/guide/start", data={"scope": "3"}, headers=HX)
+    assert resp.status_code == 200
+    assert resp.headers["HX-Location"] == "/ledger"
 
 
 @covers("POST /guide/start")
@@ -104,19 +114,21 @@ def test_next_back_skip_move_the_step_and_audit(client: TestClient, db: sqlite3.
     assert resp.status_code == 303
     assert resp.headers["location"] == "/accounts"
     state = _state(db)
-    assert state is not None and state["current_step"] == "account"
-    assert _steps(db)["make_it_yours"] == "done"
+    assert state is not None and state["current_step"] == "accounts_tour"
+    assert _steps(db)["account"] == "done"
     assert _audits(db) > audits
-    resp = client.post("/guide/back", headers=HX)
+    resp = client.post(
+        "/guide/back", headers={**HX, "HX-Current-URL": "https://testserver/accounts"}
+    )
     assert resp.status_code == 200
     assert json.loads(resp.headers["HX-Trigger"]) == {"guide-changed": True}
     state = _state(db)
-    assert state is not None and state["current_step"] == "make_it_yours"
+    assert state is not None and state["current_step"] == "account"
     resp = client.post("/guide/skip", follow_redirects=False)
     assert resp.status_code == 303
     state = _state(db)
-    assert state is not None and state["current_step"] == "account"
-    assert _steps(db)["make_it_yours"] == "done"  # a done step stays done when skipped over
+    assert state is not None and state["current_step"] == "accounts_tour"
+    assert _steps(db)["account"] == "done"  # a done step stays done when skipped over
     assert _other_snapshot(db) == before
 
 
@@ -162,7 +174,7 @@ def test_welcome_later_and_start(client: TestClient, db: sqlite3.Connection) -> 
     assert state is not None and state["welcome_seen_at"] is not None
     assert state["status"] == "not_started"
     resp = client.post("/guide/welcome", data={"choice": "start"}, follow_redirects=False)
-    assert resp.headers["location"] == "/settings?tab=prefs"
+    assert resp.headers["location"] == "/accounts"  # step 1's page (GU1.1)
     state = _state(db)
     assert state is not None and state["status"] == "in_progress"
     assert client.post("/guide/welcome", data={"choice": "maybe"}).status_code == 422
@@ -170,13 +182,17 @@ def test_welcome_later_and_start(client: TestClient, db: sqlite3.Connection) -> 
 
 @covers("POST /guide/task")
 def test_task_is_recorded_once(client: TestClient, db: sqlite3.Connection) -> None:
-    data = {"step": "make_it_yours", "task": "theme"}
+    data = {"step": "one_month", "task": "override"}
     assert client.post("/guide/task", data=data, follow_redirects=False).status_code == 303
     assert client.post("/guide/task", data=data, follow_redirects=False).status_code == 303
     row = db.execute(
-        "SELECT tasks_json FROM guide_steps WHERE user_id = 1 AND step = 'make_it_yours'"
+        "SELECT tasks_json FROM guide_steps WHERE user_id = 1 AND step = 'one_month'"
     ).fetchone()
-    assert json.loads(row["tasks_json"]) == ["theme"]
+    assert json.loads(row["tasks_json"]) == ["override"]
+    assert _audits(db, "guide_step") == 1
+    # the removed step 1's theme tick (theme-switch.js) is a no-op until the welcome item
+    removed = {"step": "make_it_yours", "task": "theme"}
+    assert client.post("/guide/task", data=removed, follow_redirects=False).status_code == 303
     assert _audits(db, "guide_step") == 1
 
 
@@ -185,9 +201,9 @@ def test_reoffer_not_now_then_take(client: TestClient, db: sqlite3.Connection) -
     resp = client.post("/guide/reoffer", data={"choice": "not_now"}, follow_redirects=False)
     assert resp.status_code == 303
     state = _state(db)
-    assert state is not None and state["reoffer_dismissed_version"] == 1
+    assert state is not None and state["reoffer_dismissed_version"] == 2  # GUIDE_VERSION
     resp = client.post("/guide/reoffer", data={"choice": "take"}, follow_redirects=False)
-    assert resp.headers["location"] == "/settings?tab=prefs"
+    assert resp.headers["location"] == "/accounts"
     state = _state(db)
     assert state is not None and state["status"] == "in_progress"
 
@@ -218,7 +234,7 @@ def test_anchor_skip_moves_past_the_offer(client: TestClient, db: sqlite3.Connec
     resp = client.post("/guide/anchor-skip", follow_redirects=False)
     assert resp.status_code == 303
     state = _state(db)
-    assert state is not None and state["current_step"] == "account"
+    assert state is not None and state["current_step"] == "accounts_tour"
     assert (
         db.execute(
             "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"

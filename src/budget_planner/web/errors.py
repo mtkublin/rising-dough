@@ -119,6 +119,11 @@ def _flash_fragment(
     )
 
 
+def flash_error_response(request: Request, message: str, status: int) -> HTMLResponse:
+    """A ``status`` answer whose one visible message is ``message``: the error flash, no toast."""
+    return _flash_fragment(request, message, status=status)
+
+
 def not_found_response(request: Request, entity: str, entity_id: int | str) -> HTMLResponse:
     """The 404 for an unknown or foreign id: the 404 page for browsers, the error flash for HTMX.
 

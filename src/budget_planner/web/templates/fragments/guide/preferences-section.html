@@ -45,5 +45,35 @@
         </form>
       {% endif %}
     </div>
+    <form class="rd-setting-line"
+          id="guide-tours-auto"
+          method="post"
+          action="/guide/tours/auto"
+          hx-post="/guide/tours/auto"
+          hx-trigger="change"
+          hx-swap="none">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+      <div>
+        <span id="guide-tours-label">{{ guide.tours_label }}</span>
+        <p class="rd-caption">{{ guide.tours_note }}</p>
+      </div>
+      <div class="rd-segmented"
+           role="radiogroup"
+           aria-labelledby="guide-tours-label">
+        <label class="rd-segmented__option">
+        <input type="radio"
+               id="guide-tours-on"
+               name="tours"
+               value="on"
+               {% if guide.tours_auto %}checked{% endif %}>on</label>
+        <label class="rd-segmented__option">
+        <input type="radio"
+               id="guide-tours-off"
+               name="tours"
+               value="off"
+               {% if not guide.tours_auto %}checked{% endif %}>off</label>
+      </div>
+    </form>
+    {% include "fragments/guide/tours-seen-row.html" %}
   </div>
 </section>

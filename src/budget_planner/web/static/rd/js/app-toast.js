@@ -6,6 +6,8 @@
  * Auto-dismiss comes from the vendored toast.js (window.RD.toast.arm), which loads before this module.
  */
 (() => {
+  const CARRY_KEY = 'bp-toast-carry';
+
   function build(detail) {
     const toast = document.createElement('div');
     toast.className = 'rd-toast';
@@ -53,8 +55,24 @@
           body: new URLSearchParams(body),
           headers: { 'X-CSRF-Token': String(body.get('_csrf_token')), 'HX-Request': 'true' },
         }).then((response) => {
+          if (!response.ok) {
+            /* the undo toast stays, so the user can retry; the error toast says what happened */
+            document.dispatchEvent(
+              new CustomEvent('toast', { detail: { variant: 'error', message: 'Could not undo. Reload the page and try again.' } }),
+            );
+            return;
+          }
           toast.remove();
-          if (response.ok) window.location.reload();
+          /* The restored data needs a fresh page, a reload drops the server's confirmation: carry its
+             HX-Trigger toast across the reload (sessionStorage), replayed on the next load below. */
+          try {
+            const raw = response.headers.get('HX-Trigger');
+            const carried = raw ? JSON.parse(raw).toast : null;
+            if (carried) window.sessionStorage.setItem(CARRY_KEY, JSON.stringify(carried));
+          } catch (error) {
+            /* no readable header or storage: the reload alone still restores the view */
+          }
+          window.location.reload();
         });
       });
       toast.append(form);
@@ -100,6 +118,34 @@
     const toast = build(event.detail || {});
     root.append(toast);
     if (window.RD && window.RD.toast) window.RD.toast.arm(toast);
+  });
+
+  /* Replay the toast an undo carried across its reload (above). */
+  function replayCarried() {
+    let carried = null;
+    try {
+      const raw = window.sessionStorage.getItem(CARRY_KEY);
+      window.sessionStorage.removeItem(CARRY_KEY);
+      carried = raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return;
+    }
+    if (carried) document.dispatchEvent(new CustomEvent('toast', { detail: carried }));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', replayCarried);
+  else replayCarried();
+
+  /* The server-rendered undo form (fragments/toast/undo.html) swaps nothing, so the toast that offered
+     the undo is removed here once the restore succeeded; the confirmation toast arrives by HX-Trigger.
+     A failed restore keeps it so the user can retry (the error flash explains). The shared error handler
+     below sets isError = false, so success is read from the response status (2xx), not from isError. */
+  document.addEventListener('htmx:afterRequest', (event) => {
+    const detail = event.detail || {};
+    const elt = detail.elt;
+    const status = detail.xhr ? detail.xhr.status : 0;
+    if (status < 200 || status >= 300 || !(elt instanceof Element)) return;
+    const form = elt.closest('.rd-toast form[hx-post]');
+    if (form) form.closest('.rd-toast').remove();
   });
 
   /* HX-Trigger "dialog-close" (web/htmx.py Event.DIALOG_CLOSE): a 204 response leaves the confirm dialog
