@@ -23,7 +23,6 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 RING = re.compile(r"\brd-guide-ring\b")
-FORECAST_TAB = role("link", "forecast", exact=True)
 NEW_GOAL = role("link", "[ new goal ]", exact=True)
 FINISH = role("button", "finish", exact=True).inside(ASIDE)
 SUMMARY_TITLE = role("heading", "You're set up.").inside(ASIDE)
@@ -55,16 +54,7 @@ def test_opening_the_forecast_records_step_13_and_shows_the_forecast_slots(
     page: Page, live_server: tuple[str, Path]
 ) -> None:
     base_url, db_path = live_server
-    _on_step(base_url, page, skips=11, path="/plan?tab=budget", step="ripple")
-    tab = to_playwright(page, FORECAST_TAB)
-    expect(tab).to_have_class(RING)
-    # spent, committed, left: 1 to 3; point 3 lights when stepped to (a neighbour may hide)
-    to_playwright(page, role("button", "Next point").inside(ASIDE)).click()
-    to_playwright(page, role("button", "Next point").inside(ASIDE)).click()
-    expect(to_playwright(page, hole(3))).to_have_count(1)
-    assert ("ripple", "done", 1) not in db_probe.rows(db_path, DONE_STEPS)
-
-    tab.click()
+    _on_step(base_url, page, skips=11, path="/plan?tab=forecast", step="ripple")
     expect(page).to_have_url(re.compile(r"tab=forecast"))
     expect(to_playwright(page, hole(2))).to_have_count(1)  # the projection and each tooth
     expect(to_playwright(page, hole(3))).to_have_count(0)

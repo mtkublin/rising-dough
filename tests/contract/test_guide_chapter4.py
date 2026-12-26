@@ -142,6 +142,7 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     card = client.get("/guide/card", headers=HX_UPCOMING).text
     assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi is fed"
     assert _lines(card) == [
+        "\u25cb promote it optional",
         "3 Promote. When it really happens, press it. You confirm the amount and date, and it "
         "becomes a happened entry.",
         "4 The \u22ee menu. Already logged the payment? Paid by existing links to it, so nothing "
