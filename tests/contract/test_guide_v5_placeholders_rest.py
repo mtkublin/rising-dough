@@ -152,7 +152,7 @@ def test_steps_1_to_4_name_the_account_categories_and_entry(db: sqlite3.Connecti
         "Once you set a budget, it counts as spent."
     )
     tour = _card(db, 1, "accounts_tour", "/accounts", done=False)
-    assert tour.body == "4 things to know on this page."
+    assert tour.body == "A few things to know on this page."
     assert next(p.text for p in tour.pins) == (
         "What Main A holds now: the amount you typed, changed by every entry since."
     )
@@ -296,3 +296,30 @@ def test_a_later_period_item_alone_lights_nothing_so_its_points_drop(
 ) -> None:
     _seed(db, 1, tag="A", due=date(2026, 12, 3))
     assert _card(db, 1, "planned", "/ledger?view=upcoming").pins == ()
+
+
+def test_accounts_page_tour_drops_lines_whose_fact_is_false_and_numbers_the_rest_1_to_4(
+    db: sqlite3.Connection,
+) -> None:
+    """#812: the page tour drops the Over line like the step does, and renumbers."""
+    _seed(db, 1, tag="A")
+    facts = guide_facts.build(db, 1, TODAY)
+    assert facts.over_allocated_accounts == 0
+    card = page_tour_card("/accounts", LEVI, "/accounts", facts, "PLN")
+    assert card is not None
+    assert [(p.number, p.target) for p in card.pins] == [  # no goal: no set-aside, no over
+        (1, "balance"),
+        (2, "reconcile"),
+        (3, "menu"),
+        (4, "net-worth"),
+    ]
+
+
+def test_upcoming_type_line_has_the_phone_wording(db: sqlite3.Connection) -> None:
+    _seed(db, 1, tag="A")
+    facts = guide_facts.build(db, 1, TODAY)
+    card = page_tour_card("/ledger?view=upcoming", LEVI, "/ledger?view=upcoming", facts, "PLN")
+    assert card is not None
+    pin = next(p for p in card.pins if p.target == "type")
+    assert (pin.phone_lead, pin.phone_text) == ("Type", "is under filters.")
+    assert pin.slot == 6

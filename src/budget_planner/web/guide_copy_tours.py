@@ -115,6 +115,8 @@ LEDGER_UPCOMING_PINS: Final = (
         "Promote.",
         "Turns a row into a happened entry. The due date and amount are filled in; change "
         "them if needed.",
+        phone_lead="Promote",
+        phone_text="is in the row\u2019s \u22ee menu.",
     ),
     PinCopy(
         4,
@@ -129,7 +131,14 @@ LEDGER_UPCOMING_PINS: Final = (
         "Tags.",
         "\u0192: the amount comes from a formula. \u21bb: this date has an override.",
     ),
-    PinCopy(6, "type", "Type.", "Filter to planned items, rules, or overridden dates."),
+    PinCopy(
+        6,
+        "type",
+        "Type.",
+        "Filter to planned items, rules, or overridden dates.",
+        phone_lead="Type",
+        phone_text="is under filters.",
+    ),
 )
 
 # The deleted page keeps rows for 90 days (ledger_data) and shows when each was deleted, so

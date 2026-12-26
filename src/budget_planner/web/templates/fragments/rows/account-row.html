@@ -55,8 +55,12 @@
   </td>
   <td class="rd-row__actions"
       {% if row.guide_focus %} data-guide-pin="5"{% endif %}>
-    {% with menu_id=row.menu_id, title=row.name, sub=row.menu_sub, items=row.menu_items %}
-      {% include "fragments/menus/row-menu.html" %}
-    {% endwith %}
+    {#- phone: the reconcile control is in this menu, so slot 4 lights the ⋮ (D12) -#}
+    <span class="rd-guide-menu-slot"
+          {% if row.guide_focus %} data-guide-pin="4"{% endif %}>
+      {% with menu_id=row.menu_id, title=row.name, sub=row.menu_sub, items=row.menu_items %}
+        {% include "fragments/menus/row-menu.html" %}
+      {% endwith %}
+    </span>
   </td>
 </tr>

@@ -17,6 +17,8 @@ class PinCopy:
     starter_only: bool = False
     needs: str = ""  # the `guide_view.PIN_NEEDS` fact the point shows on; empty: always shown
     slot: int = 0  # the page's `data-guide-pin` the line lights; 0: the same as `number`
+    phone_lead: str = ""  # the line's lead below 48rem, when the control sits in the row menu
+    phone_text: str = ""  # and its text (D12); both empty: the same line at every width
 
 
 @dataclass(frozen=True)

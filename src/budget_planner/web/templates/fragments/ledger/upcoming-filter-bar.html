@@ -77,5 +77,7 @@
           class="rd-btn rd-btn--secondary-rule rd-filters__toggle"
           aria-expanded="{{ 'true' if filter_bar.expanded else 'false' }}"
           aria-controls="f-extra"
+          {#- phone: the type filter is behind this button, so slot 6 lights it (D12) -#}
+          data-guide-pin="6"
           data-js="filters-toggle">filters</button>
 </form>

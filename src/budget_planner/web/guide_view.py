@@ -111,6 +111,8 @@ def _pins(
             _fill(p.lead, slots),
             _fill(p.text, slots),
             p.slot or p.number,
+            _fill(p.phone_lead, slots),
+            _fill(p.phone_text, slots),
         )
         for i, p in enumerate(kept)
     )
@@ -716,7 +718,7 @@ def page_tour_card(
         return None
     pins = tour_pin_copy(tour)
     body = tour.body or _step_body(tour.step, starter)
-    points = _pins(pins, starter)
+    points = _pins(pins, starter, facts)
     if facts is not None:
         points = named.tour_pins(tour.step, facts, currency, points)
     return GuideCard(

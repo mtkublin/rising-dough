@@ -144,7 +144,7 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     assert _lines(card) == [
         "\u25cb promote it optional",
         "3 Promote. Due in 7 days. When it really happens, press it. You confirm the amount and "
-        "date, and it becomes a happened entry.",
+        "date, and it becomes a happened entry. Promote is in the row\u2019s \u22ee menu.",
         "4 The \u22ee menu. Already logged the payment? Paid by existing links to it, so nothing "
         "counts twice. Edit and delete are here too.",
     ]
@@ -271,7 +271,7 @@ def test_the_ledger_has_the_tour_slots_on_its_tab_row_and_menu(
     assert _pins(client.get("/ledger").text) == {"1": "a", "2": "span", "3": "button"}
     assert _pins(client.get("/ledger?view=upcoming").text) == {
         "1": "div",
-        "6": "div",
+        "6": "button",
     }  # upcoming's own
 
 

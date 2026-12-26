@@ -776,3 +776,35 @@ def test_accounts_badges_without_a_goal_number_like_the_card_lines(
         ".map((b) => b.textContent)"
     )
     assert sorted(texts) == ["1", "2", "3", "4"], texts
+
+
+def test_accounts_tour_at_375_keeps_the_reconcile_line_pinned_to_the_row_menu(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#812, D12: the reconcile control is in the row menu on a phone, so its line stays, says
+    so and lights the row \u22ee; every visible line lights a hole and the stepper counts them."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "accounts_tour", "/accounts")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end
+    lines = page.evaluate(
+        "() => [...document.querySelectorAll("
+        "'[data-guide-card] .rd-guide-pins li[data-guide-slot]')]"
+        ".filter((li) => !li.hidden).map((li) => ({"
+        " slot: li.dataset.guideSlot, text: li.textContent }))"
+    )
+    assert [line["slot"] for line in lines] == ["1", "4", "5", "6"], lines
+    assert "Reconcile is in the account\u2019s \u22ee menu." in " ".join(
+        lines[1]["text"].split()
+    ), lines
+    holes = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".map((h) => h.dataset.ns)"
+    )
+    assert sorted(" ".join(holes).split()) == ["1", "4", "5", "6"], holes  # 4 and 5 share a hole
+    count = page.evaluate("() => document.querySelector('[data-guide-point-count]').textContent")
+    assert count.endswith("of 4"), count

@@ -56,6 +56,8 @@ class CardPin:
     lead: str
     text: str
     slot: int = 0  # the page's `data-guide-pin` the line lights, never renumbered
+    phone_lead: str = ""  # the phone wording (D12): the control is in the row menu
+    phone_text: str = ""
 
 
 @dataclass(frozen=True)

@@ -76,7 +76,12 @@
           {% for pin in card.pins %}
             <li data-guide-slot="{{ pin.slot }}">
               <span class="rd-guide-pin">{{ pin.number }}</span>
-              <span><b>{{ pin.lead }}</b> {{ pin.text }}</span>
+              {% if pin.phone_lead %}
+                <span class="u-hide-below-md"><b>{{ pin.lead }}</b> {{ pin.text }}</span>
+                <span class="u-hide-from-md"><b>{{ pin.phone_lead }}</b> {{ pin.phone_text }}</span>
+              {% else %}
+                <span><b>{{ pin.lead }}</b> {{ pin.text }}</span>
+              {% endif %}
             </li>
           {% endfor %}
         </ol>

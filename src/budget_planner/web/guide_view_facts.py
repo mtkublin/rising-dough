@@ -316,16 +316,13 @@ def done_lines(
 
 
 def plain_lines(key: str, facts: guide.GuideFacts, currency: str, lines: Lines) -> Lines:
-    """The waiting card's body and points naming the user's own values: steps 2 (its count),
+    """The waiting card's body and points naming the user's own values: steps
     10 (rules), 11 (budget), 12 (the menu path) and 15 (today)."""
     body, pins = lines
     if key == "rules":
         return rules_body(facts) or body, retext(pins, rules_texts(facts))
     if key == "budget":
         return budget_body(facts) or body, retext(pins, point_texts(key, facts, currency))
-    if key == "accounts_tour":
-        text = _one_or_n(len(pins), steps_copy.ACCOUNTS_BODY_ONE, steps_copy.ACCOUNTS_BODY)
-        return text, retext(pins, point_texts(key, facts, currency))
     if key == "one_month":
         return one_month_body(facts) or body, pins
     return body, retext(pins, point_texts(key, facts, currency))
