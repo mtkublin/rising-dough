@@ -19,7 +19,7 @@ pytestmark = pytest.mark.e2e
 
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
-DONE_LINE = "Your first account is in. Its balance is your net worth for now."
+DONE_LINE = "mBank Checking is in, with 4,200.00 PLN."
 CANCELLED_LINE = "Closed without saving. Press new account when you're ready."
 DIALOG_LINE = (
     "Type the balance your bank shows for this account today as the opening balance. "
