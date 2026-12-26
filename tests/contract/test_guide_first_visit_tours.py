@@ -7,6 +7,7 @@ Bodies are read through locators; state through the DB (rows, audit, a second us
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 from fastapi.testclient import TestClient
@@ -193,3 +194,21 @@ def test_an_empty_page_opens_no_tour_until_it_has_data(
     assert _seen(db) == ["/accounts"]
     assert _seen(db, 2) == ["/accounts"]
     assert not _tour_open(client.get("/accounts").text)
+
+
+@covers("GET /accounts", "POST /guide/tours/off")
+def test_the_off_link_sits_beside_got_it_and_the_off_action_flashes(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _ready(db)
+    body = client.get("/accounts").text
+    nav = _html.resolve_one(body, by_id("guide-card")).select_one(".rd-guide-card__nav")
+    assert nav is not None
+    off = nav.find("button", string="don\u2019t open tours by themselves")
+    assert off is not None
+    assert "rd-btn--link" in off["class"]
+    assert [a.get_text(strip=True) for a in nav.find_all("a")] == ["got it"]
+    resp = client.post("/guide/tours/off", headers=HX)
+    assert json.loads(resp.headers["HX-Trigger"])["toast"]["message"] == (
+        "Tours won't open by themselves. Turn them back on in Settings \u203a Guide."
+    )

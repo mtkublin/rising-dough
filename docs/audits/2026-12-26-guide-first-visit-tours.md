@@ -17,8 +17,8 @@ No new component, class or token: the tour card is the existing card (top line g
 - Failing save: the switch posts with `hx-swap="none"`; a failed post leaves the radio as the user set it (the app's error flash covers non-2xx, as for the Starter form).
 
 ## Design deviations
-1. The switch is the app's `rd-segmented` on/off pair (as the Starter show/hide), not the board's `role=switch` button: no switch component exists in the app.
-2. No readiness predicate is built: the catalogue has none yet, so every page tour opens on the first visit.
+1. The switch is the app's `rd-segmented` on/off pair (as the Starter show/hide), not the board's `role=switch` button: no switch component exists in the app. Its label and note are plain text and `rd-caption`, as the board.
+2. The readiness check is built: a page tour opens when its page has its own data fact and at least half of the points have their `needs` fact. Today, forecast and the Settings pages are always ready, except categories, which needs an own category.
 
 ## Signals (frontend-visual-audit, 2026-12-26, ui-reviewer)
 Fresh scratch DB (migrations + one login user, welcome pending), app on 127.0.0.1:8784; Playwright chromium, `color_scheme` light and dark. Screenshots under the session scratchpad `/private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/698ee046-b29d-4139-8ced-76f0f8fec171/scratchpad/a784/shots/<width>-<theme>-<state>.png` (viewed; not committed).

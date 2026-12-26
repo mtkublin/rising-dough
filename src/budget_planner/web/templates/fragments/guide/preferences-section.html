@@ -54,8 +54,8 @@
           hx-swap="none">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
       <div>
-        <span class="rd-field__label" id="guide-tours-label">{{ guide.tours_label }}</span>
-        <p class="rd-field__hint">{{ guide.tours_note }}</p>
+        <span id="guide-tours-label">{{ guide.tours_label }}</span>
+        <span class="rd-caption">{{ guide.tours_note }}</span>
       </div>
       <div class="rd-segmented"
            role="radiogroup"

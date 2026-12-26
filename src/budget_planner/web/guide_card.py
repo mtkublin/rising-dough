@@ -65,6 +65,9 @@ class CardAction:
     target: str  # POST endpoint or link href
     primary: bool = False
     fields: tuple[tuple[str, str], ...] = ()  # hidden form fields the post carries
+    nav: bool = (
+        False  # sits in the nav row, the link style (`rd-btn--link`); a link follows the posts
+    )
     dialog: str = ""  # a link that opens a dialog: its HTMX GET (the href stays the no-JS page)
 
 

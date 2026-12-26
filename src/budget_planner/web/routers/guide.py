@@ -22,7 +22,12 @@ from budget_planner.services import (
     preferences as preferences_svc,
     starter as starter_svc,
 )
-from budget_planner.web import guide_copy_overlay as overlay_copy, guide_entry, guide_view
+from budget_planner.web import (
+    guide_copy,
+    guide_copy_overlay as overlay_copy,
+    guide_entry,
+    guide_view,
+)
 from budget_planner.web.auth_cookies import DEFAULT_LANDING
 from budget_planner.web.deps import current_user_id, get_db, get_settings_dep
 from budget_planner.web.dialogs import dialog_response, invalid_dialog_response
@@ -35,6 +40,7 @@ from budget_planner.web.guide_flow import (
     step_url,
 )
 from budget_planner.web.guide_page import build_overlay_tour_card, build_tour_card
+from budget_planner.web.htmx import toast_payload, trigger
 from budget_planner.web.http_headers import HX_REDIRECT, HX_REFRESH
 from budget_planner.web.params import parse_int, query_int
 from budget_planner.web.rendering import is_hx_request, render
@@ -121,7 +127,9 @@ def tours_off(
     card closes (an empty answer to its `outerHTML` swap)."""
     preferences_svc.set_tours_auto(conn, user_id, on=False)
     if is_hx_request(request):
-        return Response(status_code=HTTPStatus.OK)
+        response = Response(status_code=HTTPStatus.OK)
+        trigger(response, toast=toast_payload("info", guide_copy.TOURS_OFF_FLASH))
+        return response
     return Response(status_code=HTTPStatus.SEE_OTHER, headers={"Location": _PREFS})
 
 
