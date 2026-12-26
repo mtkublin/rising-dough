@@ -201,15 +201,37 @@ Cells: horizontalScroll / overflowingElements / duplicateIds / consoleErrors / r
 - Scroll follow (accounts, rules, upcoming, feedback dialog at 1440 and 375): visible badges move with their holes at 0
   px drift; badges hide and show as their holes pass under the card; scroll-end spot flips as in round 5.
 
+## Five-signal sweep, round 7 (ui-reviewer, d493edd1)
+
+Scratch DB: migrated copy of `data/demo.sqlite`, users seeded over HTTP as in round 5. Chromium. The run was cut at the
+coordinator's time limit, so the coverage is what is listed here.
+
+- Round 6 finding fixed: first open vs after a 1 px scroll, page tours x 1440/1024/375 x reduced motion on/off: 91 of
+  102 rows (all but /settings/security partly and /settings/feedback), zero differences. /plan/rules 375 with reduced
+  motion now opens with badge 4 shown at `tl` of the row ⋮ hole, the same as after a scroll
+  (`stale-rules__375__reduce.png`, viewed).
+- Redraw loop and jitter (draws counted on the spotlight's `replaceChildren`, badge spots sampled every 50 ms):
+  /accounts 1440 reduced motion, 4 s idle: 0 redraws, 0 spot flips; three `Next point` clicks: 8 redraws during,
+  0 after, 0 flips. Guide steps budget, one month and ripple (1440) and the paused state (1440, 375): 0 redraws in
+  2 s idle each; one month (no points) leaves no hole or badge behind, ripple draws its three. No `ResizeObserver loop` error and no console
+  error in any of these runs.
+- #777 UI: with the run paused the pill shows (1440 1148-1416 x 832-876, 375 83-351 x 688-732) and is the top
+  element at its centre; there is no card, so no holes and no badges. Opening a page tour while paused swaps the
+  tour card into the guide root (the pill leaves while the tour is open); the accounts tour badges then draw as in
+  round 6 (1440: `1 l`, `4 tR`, `5 br`, `6 l`; 375: `1·5 tr`, `6 l`). Now-on reads "now on Budget" on the step card.
+- Not covered this round: the five-signal and glyph/gap re-sweep at 1440/375 light and dark, typing in a dialog
+  card's inputs, the phone peek toggle, and the chapter-done card (not reached). The change since round 6 is one
+  `ResizeObserver` calling the existing `redraw()`; no CSS or template changed in #801 since round 6.
+
 ## UI review
 LAYERS design-system=on: base-ui=on handoff=docs/design/specs/guide-rework.md
 CHECK-UI: PASS (HINT new-component `.rd-guide-badge` = reference `.gr-badge`, spec D3; HINT new-property `--guide-hole-pad`, spec D3)
-ROUTES: /accounts, /plan/rules, /plan?tab=budget, ?tab=forecast, ?tab=year, ?tab=analytics, ?tab=goals, /goals/<id>, /ledger, /ledger?view=upcoming, /ledger/recently-deleted, /today, /settings?tab=categories, ?tab=prefs, ?tab=fx, /settings/security, /settings/feedback [page tours, every point, cleared, scrolled, first open]; /plan?tab=budget[step 11 do, done]; /today[feedback dialog tour, new entry dialog tour] x 1440/1024/375 x light/dark
+ROUTES: 17 page tours [first open vs 1 px scroll, reduced motion on/off] x 1440/1024/375; /accounts[tour, idle, points] @1440; /plan?tab=budget[guide steps budget, one month, ripple; paused pill] @1440/375; /accounts[paused + page tour] @1440/375; light (rounds 5-6 cover dark)
 FINDINGS:
-  - Round 5 findings 1 and 2: fixed (round 6 sweep). Finding 3: closed; the spots are listed under `## Design deviations` and in PR #789, and keep D3's intent (outside the hole, off text, on its own hole). The second deviation (hide a badge whose hole is mostly under the card, peek or tab bar) also keeps the intent: that hole is not visible.
-  - RETURN handoff D3 /plan/rules[rules tour, first open, reduced motion] @375 light, dark: the lit row ⋮ hole (point 4, 36 of 56 px above the peek) has no badge; badge 4 is `hidden` at `tL` until any scroll, then shows at `tl`. A visible point without its number; reduced motion only, so the first draw's spot or wall box is stale and nothing redraws (shots/timing-rules__375__light__reduce.png, timing-rules__375__dark__reduce.png; guide-spotlight.js:119 `el.hidden = walls.some(...)` in `badges()`, called from `draw()` after `place()` settles the scroll).
+  - Round 6 RETURN (handoff D3, /plan/rules 375 reduced motion first open, badge 4 hidden): fixed; badge 4 shows at `tl` on open, no first-open vs scroll difference in 91 rows (shots/stale-rules__375__reduce.png).
+  - Earlier findings: closed as in round 6.
 SUGGESTIONS:
-  - /goals/<id> 375 point 5: badge 4 at `tr` touches the bottom of hole 3 (0 px); it still reads as 4's, on its own corner.
-  - Earlier, still open: active badge contrast 3.81:1 light (reference pair, designer); scroll-end spot flips (feedback dialog 375 badge 1 five times); /accounts 1440 badge 6 off screen with its hole sliver visible; dialog `l` spot on the backdrop (new entry 1024 badge 2); dialog-tour active colour not following the lit point; accounts reduced-motion hole offset (base); forecast 1024 card over the chart hole (#776); nested targets merge.
-  - An e2e for the first-open hide state at 375 with reduced motion (the round 7 tests run without it).
-VERDICT: RETURN
+  - Not re-run this round (time limit): dark and five-signal re-sweep, dialog-card typing, phone peek toggle, chapter-done card; worth one e2e for the peek toggle redraw.
+  - Each `Next point` click costs about three redraws (direct draw plus observer); harmless, could be one.
+  - Earlier, still open: as listed in round 6 (active badge contrast, scroll-end spot flips, accounts 1440 badge 6 off screen, dialog `l` spot, dialog-tour active colour, accounts reduced-motion offset, forecast 1024 card over chart, nested targets).
+VERDICT: PASS
