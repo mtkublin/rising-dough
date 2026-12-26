@@ -226,6 +226,10 @@ def welcome(
         try:
             preferences_svc.set_starter_preferences(conn, user_id, show=True, name=typed)
         except preferences_svc.InvalidStarterNameError:
+            if not is_hx_request(request):  # no JS: never a bare fragment, back to Today
+                return Response(
+                    status_code=HTTPStatus.SEE_OTHER, headers={"Location": DEFAULT_LANDING}
+                )
             return invalid_dialog_response(
                 request,
                 _WELCOME,

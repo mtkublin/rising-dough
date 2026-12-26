@@ -15,7 +15,12 @@
         href="{{ url_for('static', path='rd/css/components/starter-motion.css') | asset }}">
   <link rel="stylesheet"
         href="{{ url_for('static', path='rd/css/components/starter-welcome.css') | asset }}">
-  <form class="rd-dialog__form" method="post" action="/guide/welcome">
+  <form class="rd-dialog__form"
+        method="post"
+        action="/guide/welcome"
+        hx-post="/guide/welcome"
+        hx-target="#modal-root"
+        hx-swap="innerHTML">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
     {# the dialog's close (x, Esc, backdrop) posts later from inside the form, so a failure shows the app's error flash like any form post #}
     <span hidden
@@ -40,13 +45,16 @@
     <div class="rd-dialog__body rd-welcome rd-welcome--guide">
       <div class="rd-welcome__hello{% if not levi %} rd-welcome__hello--plain{% endif %}">
         {% if levi %}
-          <div class="rd-starter rd-starter--card"
+          <div class="rd-starter rd-starter--badge"
                data-state="bubbly"
                role="img"
-               aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/art-bubbly.html" %}</div>
+               aria-label="{{ name }} the starter, bubbly">{% include "fragments/starter/badge-bubbly.html" %}</div>
         {% endif %}
         <div class="rd-welcome__hello-text">
-          <h2 class="rd-welcome__title" id="guide-welcome-title">{{ title }}</h2>
+          <h2 class="rd-welcome__title"
+              id="guide-welcome-title"
+              tabindex="-1"
+              autofocus>{{ title }}</h2>
           <p class="rd-body">{{ sub }}</p>
           {% if levi %}<p class="rd-body" data-starter-only>{{ levi_line }}</p>{% endif %}
         </div>
@@ -113,8 +121,7 @@
         <button type="submit"
                 name="choice"
                 value="start"
-                class="rd-btn rd-btn--lg rd-btn--primary"
-                autofocus>{{ start }}</button>
+                class="rd-btn rd-btn--lg rd-btn--primary">{{ start }}</button>
       </div>
     </div>
   </form>

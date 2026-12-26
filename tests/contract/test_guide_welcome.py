@@ -190,6 +190,8 @@ def test_a_bad_starter_name_is_a_422_that_stores_nothing(
     )
 
     assert response.status_code == 422
+    assert response.headers["HX-Retarget"] == "#modal-root"
+    assert _html.exists(response.text, ui.welcome_dialog)  # the open dialog, not a bare fragment
     assert "Name must be 1\u201324 characters." in _html.page_text(response.text)
     assert _state(db) is None
     assert _pref(db, "starter_welcomed") is None
@@ -394,7 +396,7 @@ def test_dialog_close_posts_later_from_inside_its_form(client: TestClient) -> No
     html = client.get("/guide/welcome", headers=HX).text
 
     dialog = _html.resolve_one(html, ui.welcome_dialog)
-    poster = dialog.select_one('[hx-post="/guide/welcome"]')
+    poster = dialog.select_one('span[hx-post="/guide/welcome"]')
     assert poster is not None
     assert poster.get("hx-trigger") == "close from:closest dialog"
     assert poster.find_parent("form") is not None
@@ -421,3 +423,29 @@ def test_stop_confirm_posts_by_htmx_and_redirects_to_today(
     row = _state(db)
     assert row is not None
     assert (row["status"], row["current_step"]) == ("dismissed", None)
+
+
+@covers("POST /guide/welcome")
+def test_a_bad_starter_name_without_htmx_goes_back_to_today(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    response = client.post(
+        "/guide/welcome",
+        data={"choice": "start", "starter_name": "x" * 25},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/today"
+    assert _state(db) is None
+    assert _pref(db, "starter_name") is None
+
+
+@covers("GET /guide/welcome")
+def test_the_welcome_form_posts_by_htmx_into_the_dialog_target(client: TestClient) -> None:
+    html = client.get("/guide/welcome", headers=HX).text
+
+    form = _html.resolve_one(html, ui.welcome_dialog).find("form")
+    assert form is not None
+    assert form.get("hx-post") == "/guide/welcome"
+    assert form.get("hx-target") == "#modal-root"

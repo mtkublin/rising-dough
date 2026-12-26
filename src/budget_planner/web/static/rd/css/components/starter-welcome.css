@@ -72,6 +72,10 @@
     align-items: start;
   }
 
+  .rd-welcome__hello .rd-starter--badge {
+    width: 100%;
+  }
+
   .rd-welcome__hello--plain {
     grid-template-columns: minmax(0, 1fr);
   }

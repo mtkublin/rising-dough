@@ -204,6 +204,21 @@ def test_app_dormant_levi_wakes_on_a_real_entry(world: World) -> None:
     )
 
 
+def test_app_welcome_opens_on_the_hello_row_at_1024_and_375(world: World) -> None:
+    page = world.page
+    _forget_levi(world)
+    for width, height in ((1024, 768), (375, 667)):
+        page.set_viewport_size({"width": width, "height": height})
+        world.goto("/today")
+        expect(to_playwright(page, guide_entry.welcome_dialog)).to_be_visible()
+        # the dialog scrolls its own body: it must open at the top, on the hello row
+        tops = page.evaluate(
+            "() => [...document.querySelectorAll('#guide-welcome, #guide-welcome *')]"
+            ".filter(e => e.scrollTop > 0).length"
+        )
+        assert tops == 0, width
+
+
 def test_app_welcome_closed_with_esc_acts_as_later_and_never_opens_over_a_guide(
     world: World,
 ) -> None:
