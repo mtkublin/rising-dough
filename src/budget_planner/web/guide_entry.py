@@ -13,7 +13,7 @@ from typing import Literal
 
 from budget_planner.domain import guide
 from budget_planner.services import guide as guide_svc, preferences as preferences_svc
-from budget_planner.web import guide_copy as copy
+from budget_planner.web import guide_copy as copy, guide_copy_steps as steps_copy
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,7 @@ class GuideNotice:
     kind: Literal["later", "paused", "reoffer"]
     text: str
     levi: bool  # the sleepy badge shows while the starter is shown
+    resume: str = copy.NOTICE_RESUME  # the paused notice's button: `resume: Categories` (#777)
 
     @property
     def labels(self) -> dict[str, str]:
@@ -29,7 +30,7 @@ class GuideNotice:
             "start": copy.NOTICE_START,
             "not_now": copy.NOTICE_NOT_NOW,
             "take": copy.NOTICE_REOFFER_TAKE,
-            "resume": copy.NOTICE_RESUME,
+            "resume": self.resume,
             "stop": copy.NOTICE_STOP,
         }
 
@@ -49,14 +50,14 @@ class GuideEntry:
 
 
 def _where(state: guide.GuideState) -> tuple[int, int, str] | None:
-    """Position, scope size and lower-cased title of the step the run is on."""
+    """Position, scope size and title (its own case) of the step the run is on."""
     if state.current_step is None:
         return None
     keys = [s.key for s in guide.scope_steps(state.scope)]
     if state.current_step not in keys:
         return None
     title = copy.STEP_COPY[state.current_step].title
-    return keys.index(state.current_step) + 1, len(keys), title[:1].lower() + title[1:]
+    return keys.index(state.current_step) + 1, len(keys), title
 
 
 def _lower_first(text: str) -> str:
@@ -64,7 +65,7 @@ def _lower_first(text: str) -> str:
 
 
 def _reoffer_text(changed: tuple[str, ...]) -> str:
-    """`The guide has three new stops since you took it: a, b and c. About three minutes.`"""
+    """`The guide has three new stops since you took it: a, b and c.`"""
     names = [_lower_first(copy.STEP_COPY[key].title) for key in changed]
     listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
     count = len(changed)
@@ -73,8 +74,6 @@ def _reoffer_text(changed: tuple[str, ...]) -> str:
         count=number,
         stops="stop" if count == 1 else "stops",
         names=listed,
-        minutes=number,
-        unit="minute" if count == 1 else "minutes",
     )
 
 
@@ -94,7 +93,10 @@ def notice_for(
             return None
         number, total, label = where
         text = copy.NOTICE_PAUSED.format(number=number, total=total, step=label)
-        return GuideNotice("paused", text, starter_shown)
+        route = next((st.route for st in guide.STEPS if st.key == state.current_step), "")
+        page = steps_copy.PAGE_SHORT.get(route)
+        resume = steps_copy.LABEL_RESUME_TO.format(page=page) if page else copy.NOTICE_RESUME
+        return GuideNotice("paused", text, starter_shown, resume)
     if state.status == "not_started" and deferred:
         return GuideNotice("later", copy.NOTICE_LATER, starter_shown)
     return None
@@ -122,7 +124,7 @@ def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]
     name = preferences_svc.get_starter_name(conn, user_id)
     return {
         "levi": preferences_svc.get_show_starter(conn, user_id),
-        "levi_line": copy.WELCOME_LEVI.format(name=name),
+        "levi_line": copy.WELCOME_LEVI,
         "band": copy.WELCOME_BAND,
         "title": copy.WELCOME_TITLE,
         "sub": copy.WELCOME_SUB,
@@ -132,11 +134,10 @@ def welcome_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]
     }
 
 
-def stop_confirm_context(conn: sqlite3.Connection, user_id: int) -> dict[str, object]:
-    where = _where(guide_svc.state_for(conn, user_id))
+def stop_confirm_context() -> dict[str, object]:
     return {
         "title": copy.STOP_TITLE,
-        "body": copy.STOP_BODY.format(number=where[0] if where else 1),
+        "body": copy.STOP_BODY,
         "keep": copy.STOP_KEEP,
         "confirm": copy.STOP_CONFIRM,
     }

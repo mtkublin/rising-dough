@@ -24,14 +24,26 @@ from typing import Final, Literal
 from budget_planner.domain import periods
 
 # Bump when a step catalogue entry changes (ADR-0192 decision 3).
-# Version bumps start after v3.9.0 ships.
-GUIDE_VERSION: Final = 1
+# 2: the 3.10.0 rework, 15 steps in the order of the approved script (B+, #775).
+GUIDE_VERSION: Final = 2
 # Hash of the step catalogue and the tour pins (G41, test_guide_catalogue_hash.py).
 # A change to either fails that test until both this and GUIDE_VERSION are bumped together.
-GUIDE_CATALOGUE_HASH: Final = "688f4697eec94ba4"  # pragma: allowlist secret
+GUIDE_CATALOGUE_HASH: Final = "cd2192b51c6cb1c0"  # pragma: allowlist secret
 # (step key, GUIDE_VERSION in which its catalogue entry last changed); a bump adds the steps it
 # changed here. The re-offer (UG7) runs only the steps changed after the user's version.
-STEP_CHANGED_IN: Final[tuple[tuple[str, int], ...]] = ()
+# Version 2: the new steps (transfer, anchor, rules, one_month) and the steps whose rule, page
+# or task changed (categories needs one of each direction, pay and bill are made in new entry
+# on Upcoming, the budget moved after the ledger).
+STEP_CHANGED_IN: Final[tuple[tuple[str, int], ...]] = (
+    ("categories", 2),
+    ("transfer", 2),
+    ("pay", 2),
+    ("anchor", 2),
+    ("bill", 2),
+    ("rules", 2),
+    ("budget", 2),
+    ("one_month", 2),
+)
 
 GuideStatus = Literal["not_started", "in_progress", "paused", "dismissed", "finished"]
 DisplayStatus = GuideStatus | Literal["chapter_done"]
@@ -58,30 +70,45 @@ class Step:
 
 
 CHAPTERS: Final[tuple[Chapter, ...]] = (
-    Chapter(1, "make it yours"),
-    Chapter(2, "where the money is"),
-    Chapter(3, "give it a shape"),
-    Chapter(4, "log what happens"),
-    Chapter(5, "see the ripple"),
-    Chapter(6, "your daily page"),
+    Chapter(1, "where the money is"),
+    Chapter(2, "give it a shape"),
+    Chapter(3, "log what happened"),
+    Chapter(4, "what's coming"),
+    Chapter(5, "plan the period"),
+    Chapter(6, "goals and your day"),
 )
 
+_UPCOMING: Final = "/ledger?view=upcoming"
+_BUDGET: Final = "/plan?tab=budget"
+
+# Order B+ of the approved script: every page once, Today -> Accounts -> Settings > categories
+# -> Ledger -> Upcoming -> Rules -> Budget -> Forecast -> Goals -> Today (requirements GU1.2).
 STEPS: Final[tuple[Step, ...]] = (
-    Step("make_it_yours", 1, "/settings?tab=prefs", "explicit", ring="theme"),
-    Step("account", 2, "/accounts", "do", ring="new-account"),
-    Step("accounts_tour", 2, "/accounts", "tour"),
-    Step("categories", 3, "/settings?tab=categories", "do_tour", ring="new-category"),
-    Step("salary", 3, "/ledger?view=upcoming", "do", ring="new-entry"),
-    Step("budget", 3, "/plan?tab=budget", "do_tour", ring="budget"),
-    Step("entry", 4, "/ledger", "do_tour", ring="new-entry"),
-    Step("planned", 4, "/ledger?view=upcoming", "do_tour", ring="new-entry"),
-    Step("recurring", 4, "/plan/rules", "do_tour", ring="new-rule"),
-    Step("ripple", 5, "/plan?tab=budget", "tour", ring="tab:forecast"),
-    Step("goal", 5, "/plan?tab=goals", "do", ring="new-goal"),
+    Step("account", 1, "/accounts", "do", ring="new-account"),
+    Step("accounts_tour", 1, "/accounts", "tour"),
+    Step("categories", 2, "/settings?tab=categories", "do_tour", ring="new-category"),
+    Step("entry", 3, "/ledger", "do_tour", ring="new-entry"),
+    Step("transfer", 3, "/ledger", "do", ring="new-entry"),
+    Step("pay", 4, _UPCOMING, "do", ring="new-entry"),
+    Step("anchor", 4, _UPCOMING, "explicit"),
+    Step("bill", 4, _UPCOMING, "do", ring="new-entry"),
+    Step("planned", 4, _UPCOMING, "do_tour", ring="new-entry"),
+    Step("rules", 5, "/plan/rules", "tour"),
+    Step("budget", 5, _BUDGET, "do_tour", ring="budget"),
+    Step("one_month", 5, _BUDGET, "tour"),
+    Step("ripple", 5, "/plan?tab=forecast", "tour", ring="tab:forecast"),
+    Step("goal", 6, "/plan?tab=goals", "do", ring="new-goal"),
     Step("today", 6, "/today", "tour"),
 )
 
 STEP_KEYS: Final[tuple[str, ...]] = tuple(s.key for s in STEPS)
+
+# Stored step keys that a release renamed (old key, new key): version 2 renames `salary` to
+# `pay` and `recurring` to `bill`; a stored row or current step on the old key carries over.
+# Removed keys (`make_it_yours`, folded into the welcome) drop their row and move a stored
+# current step to the first open step (`migrate_stored`, GU1.7).
+STEP_RENAMES: Final[tuple[tuple[str, str], ...]] = (("salary", "pay"), ("recurring", "bill"))
+REMOVED_STEPS: Final[tuple[str, ...]] = ("make_it_yours",)
 
 
 @dataclass(frozen=True)
@@ -135,6 +162,9 @@ class GuideState:
     chapter_end: bool = False  # transient, not persisted: a chapter run just ended
 
 
+AnchorChoice = Literal["set", "calendar"]
+
+
 @dataclass(frozen=True)
 class GuideFacts:
     """Counts and flags over one user's data (ADR-0192 decision 2), built by `guide_facts`."""
@@ -153,13 +183,33 @@ class GuideFacts:
     budget_category_id: int = 0  # first own expense category without a budget; 0 without one
     budget_total_minor: int = 0  # sum of the saved default budgets
     goal_name: str = ""  # first live goal; empty without one
+    goal_target_minor: int = 0  # that goal's target, minor units of `goal_currency`; 0 without
+    goal_currency: str = ""
     allocated_minor: int = 0  # money set aside for goals, net of releases
     allocated_account: str = ""  # the account holding the most of it; empty without any
+    # v2 facts (#771): additive, the 3.9.0 rules above keep working until the catalogue switch
+    own_income_categories: int = 0  # live, non-system income categories
+    own_expense_categories: int = 0  # live, non-system expense categories
+    transit_entries: int = 0  # entries in the Transit system category (transfers)
+    recurring_expense_rules: int = 0  # active expense recurring rules (bills)
+    anchor_choice: AnchorChoice | None = None  # "set" (anchor), "calendar" (chosen), else None
+    budget_overrides: int = 0  # live recurring and one-off budget overrides
+    goal_allocations: int = 0  # (goal, account) pairs with money net set aside
+    over_allocated_accounts: int = 0  # asset accounts where goals hold more than the balance
+    # newest live row per kind, the ids the tour points ring; 0 without one
+    focus_account_id: int = 0
+    focus_entry_id: int = 0  # newest actual entry, transfers and reconciliations excluded
+    focus_transfer_id: int = 0
+    focus_planned_id: int = 0
+    focus_pay_rule_id: int = 0  # first active income rule
+    focus_bill_rule_id: int = 0  # first active expense rule
+    focus_budget_category_id: int = 0  # category of the newest saved default budget
+    same_currency_accounts: int = 0  # most live accounts sharing one currency (transfer step)
 
 
 @dataclass(frozen=True)
 class AnchorPeriod:
-    """The pay period the step 5 done card names: its payday and `[start, end)`, `today` inside."""
+    """The pay period the anchor step names: its payday and `[start, end)`, `today` inside."""
 
     day: int
     start: date
@@ -167,29 +217,71 @@ class AnchorPeriod:
     days_left: int
 
 
-# The `GuideFacts` count each data-derived step needs to be at least 1.
-_RULE_FACTS: Final[tuple[tuple[str, str], ...]] = (
-    ("account", "accounts"),
-    ("categories", "own_categories"),
-    ("salary", "active_recurring_income"),
-    ("budget", "budget_this_period"),
-    ("entry", "actual_entries"),
-    ("planned", "planned_entries"),
-    ("recurring", "recurring_expenses"),
-    ("goal", "goals"),
-)
+@dataclass(frozen=True)
+class AnchorPreview:
+    """What the anchor step shows (#778): the window each choice gives, from the period rule.
+
+    `payday` is the window the income anchor on `category` gives today, computed by
+    `periods.period_from_boundaries` over that category's paydays, so the preview equals the
+    period the app uses once the anchor is set. `calendar` is today's calendar month.
+    """
+
+    category: str
+    payday: periods.PeriodWindow
+    starts_on_payday: bool  # False: no payday on or before today, the window opens on the 1st
+    next_payday: date | None  # the payday ending the window; None when none is scheduled
+    calendar: periods.PeriodWindow
+    days_left: int  # in the payday window, counting today
+    next_window: (
+        periods.PeriodWindow | None
+    )  # the window after `payday`; None without a next payday
+
+
+def anchor_preview(category: str, boundaries: Iterable[date], today: date) -> AnchorPreview:
+    """The anchor step's windows for `category`'s paydays (`boundaries`) on `today`."""
+    paydays = frozenset(boundaries)
+    window = periods.period_from_boundaries(paydays, today)
+    calendar = periods.period_from_boundaries((), today)
+    ends_on_payday = window.end in paydays
+    return AnchorPreview(
+        category,
+        window,
+        window.start in paydays,
+        window.end if ends_on_payday else None,
+        calendar,
+        periods.days_remaining(today, window.end),
+        periods.period_from_boundaries(paydays, window.end) if ends_on_payday else None,
+    )
+
+
+def _rule_facts(f: GuideFacts) -> tuple[tuple[str, bool], ...]:
+    """Each data-derived step and whether its done rule holds (version 2, requirements GU1.2).
+
+    Tour steps and `today` have no rule: the user's `next`, `finish` or page visit records them.
+    """
+    return (
+        ("account", f.accounts >= 1),
+        ("categories", f.own_income_categories >= 1 and f.own_expense_categories >= 1),
+        # actual entries count transfers; reconciliations are already out
+        ("entry", f.actual_entries > f.transit_entries),
+        ("transfer", f.transit_entries >= 1),
+        ("pay", f.active_recurring_income >= 1),
+        # the anchor set, or calendar months chosen on the step
+        ("anchor", f.anchor_choice is not None),
+        ("bill", f.recurring_expense_rules >= 1),
+        ("planned", f.planned_entries >= 1),
+        ("budget", f.budget_this_period >= 1),
+        ("goal", f.goals >= 1),
+    )
 
 
 def is_done(step: str, facts: GuideFacts) -> bool:
-    """Whether the user's data satisfies the step's rule (tour and explicit steps never do).
+    """Whether the user's data satisfies the step's rule (tour steps never do).
 
-    A salary rule ticks the step whether or not the income anchor is set (UG3).
+    A pay rule ticks its step whether or not the income anchor is set: the anchor is step 7.
     """
     _catalogue_step(step)
-    for key, fact in _RULE_FACTS:
-        if key == step:
-            return int(getattr(facts, fact)) >= 1
-    return False
+    return dict(_rule_facts(facts)).get(step, False)
 
 
 def payday_window(today: date, day: int) -> AnchorPeriod:
@@ -212,6 +304,81 @@ def _catalogue_step(key: str) -> Step:
         if step.key == key:
             return step
     raise ValueError(f"unknown guide step: {key}")
+
+
+def resolve_step(key: str, scope: int | None = None, done: Iterable[str] = ()) -> str:
+    """A stored step key mapped to a step the catalogue has.
+
+    A key in the catalogue stays; a renamed key moves to its new key; a removed or unknown key
+    lands on the first step of the run's scope that is not in `done`, else the scope's last
+    step. Pure: the caller keeps the row.
+    """
+    if key in STEP_KEYS:
+        return key
+    renamed = dict(STEP_RENAMES).get(key)
+    if renamed is not None and renamed in STEP_KEYS:
+        return renamed
+    in_scope = scope_steps(scope) or STEPS
+    finished = frozenset(done)
+    open_keys = [s.key for s in in_scope if s.key not in finished]
+    return open_keys[0] if open_keys else in_scope[-1].key
+
+
+@dataclass(frozen=True)
+class StoredMigration:
+    """What `migrate_stored` makes of one user's stored rows (GU1.7)."""
+
+    current_step: str | None
+    scope: int | None
+    renames: tuple[tuple[str, str], ...]  # stored rows to move to their new key
+    drops: tuple[str, ...]  # stored rows to delete (removed or unknown keys, or a duplicate)
+
+
+def needs_migration(
+    current_step: str | None, scope: int | None, stored_keys: Iterable[str]
+) -> bool:
+    """Whether a stored state still names a key, or a chapter scope, the catalogue lacks."""
+    keys = frozenset(stored_keys)
+    if current_step is not None and current_step not in STEP_KEYS:
+        return True
+    if current_step is not None and current_step not in {s.key for s in scope_steps(scope)}:
+        return True
+    return bool(keys - frozenset(STEP_KEYS))
+
+
+def migrate_stored(
+    current_step: str | None,
+    scope: int | None,
+    stored_keys: Iterable[str],
+    done: Iterable[str],
+) -> StoredMigration:
+    """Map one user's stored step keys onto the catalogue (the version 1 -> 2 key map).
+
+    `stored_keys` are the keys of the user's step rows; `done` the steps done from those rows
+    and from the user's data, used to pick the first open step for a removed current step.
+    Renamed rows carry their status and tasks; a renamed row whose new key already has a row
+    is dropped (the new one wins). A chapter scope the current step is no longer in (chapter
+    numbers changed meaning) becomes the whole guide.
+    """
+    renames, drops = _row_moves(tuple(stored_keys))
+    if current_step is None:
+        return StoredMigration(None, scope, renames, drops)
+    moved = dict(STEP_RENAMES).get(current_step)
+    if current_step in STEP_KEYS or moved is not None:
+        current = moved or current_step
+        kept = scope if current in {s.key for s in scope_steps(scope)} else None
+        return StoredMigration(current, kept, renames, drops)
+    return StoredMigration(resolve_step(current_step, None, done), None, renames, drops)
+
+
+def _row_moves(keys: tuple[str, ...]) -> tuple[tuple[tuple[str, str], ...], tuple[str, ...]]:
+    """The stored rows to rename and to drop; a rename onto an existing row is a drop."""
+    renames_map = dict(STEP_RENAMES)
+    renames = tuple(
+        (k, renames_map[k]) for k in keys if k in renames_map and renames_map[k] not in keys
+    )
+    drops = tuple(k for k in keys if k not in STEP_KEYS and k not in dict(renames))
+    return renames, drops
 
 
 def scope_steps(scope: int | None) -> tuple[Step, ...]:
@@ -346,14 +513,14 @@ def finish(state: GuideState) -> GuideState:
 
 
 def top_line(state: GuideState) -> str:
-    """`7/12 · log what happens`: position of the current step in its scope, and its chapter."""
+    """`4 of 15 · log what happened`: the current step's position in its scope, and its chapter."""
     if state.current_step is None:
         return ""
     in_scope = scope_steps(state.scope)
     keys = [s.key for s in in_scope]
     step = _catalogue_step(state.current_step)
     chapter = _chapter(step.chapter)
-    return f"{keys.index(step.key) + 1}/{len(keys)} · {chapter.name}"
+    return f"{keys.index(step.key) + 1} of {len(keys)} · {chapter.name}"
 
 
 def changed_steps(

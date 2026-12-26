@@ -1,8 +1,8 @@
 """Guide card copy (ADR-0192, requirements §19): every line the card shows, as data.
 
-Steps 1 to 6 are the handoff package pages (`docs/design/guide/pages/steps/`, board copy);
-steps 7 to 12 and the state lines (off path, chapter done, unavailable) follow the same voice
-until the COPY-DECK page (#329) lands. No logic here: `guide_view` picks and fills the lines.
+Version 2 (#785): the lines equal the approved wording v5 (spec guide-rework-copy). A line whose
+v5 text names a fact the view does not fill yet ({account}, {month}, ...: #799) keeps its
+placeholder-free form. No logic here: `guide_view` picks and fills the lines.
 Lines that name the starter take a `{name}` slot and are only used while the starter is shown,
 so a hidden starter never reaches a dough word.
 """
@@ -10,55 +10,49 @@ so a hidden starter never reaches a dough word.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from budget_planner.web.guide_copy_tours import (
+    GOAL_DETAIL_PINS,
+    LEDGER_DELETED_PINS,
+    LEDGER_UPCOMING_PINS,
+    PLAN_ANALYTICS_PINS,
+    PLAN_GOALS_PINS,
+    PLAN_YEAR_PINS,
+    SETTINGS_FEEDBACK_PINS,
+    SETTINGS_FX_PINS,
+    SETTINGS_PREFS_PINS,
+    SETTINGS_SECURITY_PINS,
+    SETTINGS_USERS_PINS,
+)
+from budget_planner.web.guide_copy_types import PageTourCopy, PinCopy, StepCopy
 
-@dataclass(frozen=True)
-class PinCopy:
-    number: int
-    target: str  # `data-guide-pin` value
-    lead: str
-    text: str
-    starter_only: bool = False
-
-
-@dataclass(frozen=True)
-class StepCopy:
-    title: str
-    body: str
-    done_body: str
-    fed: str | None = None  # the starter milestone the step feeds
-    pins: tuple[PinCopy, ...] = ()
-    done_pins: tuple[PinCopy, ...] = ()  # shown once the step is done
-    dialog: str = ""  # the card's line while the step's dialog is open (replaces the body)
-    cancelled: str = ""  # the line after the dialog closed with nothing saved
+__all__ = ["PageTourCopy", "PinCopy", "StepCopy"]  # the dataclasses live in guide_copy_types
 
 
-TAKE_ME_BACK: Final = "take me back"
+LABEL_CONTINUE: Final = "continue"  # off-path action without a short page name (#777)
 LABEL_BACK: Final = "back"
 LABEL_SKIP: Final = "skip"
 LABEL_NEXT: Final = "next"
 LABEL_PAUSE: Final = "pause"
 LABEL_FINISH: Final = "finish"
-LABEL_KEEP_THESE: Final = "keep these"
-LABEL_KEEP_GOING: Final = "keep going"
-LABEL_ANCHOR: Final = "use Salary to start your periods"
-LABEL_NOT_NOW: Final = "not now"
 
 DIALOG_CANCELLED: Final = "The dialog's closed, nothing was saved."
-SAVE_FAILED: Final = "Not saved yet, so the step stays open. Try again when you're back online."
+# a step's line after its dialog closed unsaved (wording v5, shared form)
+CLOSED_UNSAVED: Final = "Closed without saving. Press {control} when you're ready."
+SAVE_FAILED: Final = "Not saved: the app couldn't reach the server. Try again; the step stays open."
 # Step -> the control the ring moves to while its dialog is open (`data-guide-target`).
-DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType({"planned": "kind-planned"})
-FED_LINE: Final = "{fed} · {name}'s fed"
-RESUMED_NOTE: Final = "Picked up where you left off."
-UNAVAILABLE_BODY: Final = "You can't do this one here. Skip it and carry on."
-ALREADY_DONE_ONE: Final = "You already have one: {existing}. Add another, or move on."
-ALREADY_DONE: Final = "This is already in place from your data. Move on, or add more."
-CHAPTER_DONE_TITLE: Final = "{chapter}: done."
-CHAPTER_DONE_BODY: Final = "Next up is {next_chapter}. Carry on when you're ready."
-CHAPTER_LINE: Final = "chapter {number} of {total}"
+DIALOG_RING: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "pay": "kind-repeats",
+        "bill": "kind-repeats",
+        "entry": "kind-happened",
+        "planned": "kind-planned",
+        "transfer": "kind-happened",  # a transfer is a happened entry in the Transit category
+    }
+)
+FED_LINE: Final = "{fed} · {name} is fed"
 
 TASK_KEY_THEME: Final = "theme"  # the task key `POST /guide/task` records
 TASK_THEME: Final = "pick a theme"
@@ -66,61 +60,61 @@ TASK_NAME: Final = "name {name}"
 TASK_NAME_HINT: Final = "optional"
 TASK_THEME_HINT: Final = "system now"  # theme-switch.js writes the picked theme over it once ticked
 STEP1_PASSKEY_HINT: Final = (
-    "Signing in on your phone too? A passkey in Settings \u203a security saves typing the "
-    "password. Optional, any time."
+    "Signing in on your phone too? Add a passkey in Settings \u203a Security and skip the password."
 )
 STEP1_BODY_STARTER: Final = (
     "Pick how it looks; the page changes as you choose. Then {name}'s name: keep it, "
     "or give your starter one of your own."
 )
-STEP1_BODY_PLAIN: Final = "Pick how it looks; the page changes as you choose."
 STEP1_BODY_HIDDEN: Final = (
     "Pick how it looks; the page changes as you choose. "
     "{name} stays hidden; you can bring him back below."
 )
 
-ANCHOR_OFFER: Final = (
-    "Salary repeats, so it's in Upcoming now. Your periods still run by calendar month. "
-    "Start them on payday instead?"
+ANCHOR_CHANGE: Final = "Change it in Settings \u203a Categories, under income anchor."
+ANCHOR_PIN: Final = PinCopy(
+    1,
+    "period",
+    "This period.",
+    "Upcoming shows {month}, {start} \u2013 {end}. Step through periods with the arrows.",
+    needs="anchor_choice",
 )
-ANCHOR_SET: Final = "Salary repeats, so it's in Upcoming now. Your periods start on payday."
-ANCHOR_OFFER_DAY: Final = (
-    "Salary repeats on the {day}, so it's in Upcoming now. Your periods still run by calendar "
-    "month. Start them on payday instead?"
-)
-ANCHOR_THEN: Final = "Then the first is {window}."
-ANCHOR_SET_DAY: Final = "Your periods now start on the {day}."
-ANCHOR_FIRST: Final = "The first is {month}: {window}."
-PERIOD_WINDOW: Final = "{start} \u2192 {end}, {left}"
-DAYS_LEFT_ONE: Final = "1 day left"
-DAYS_LEFT: Final = "{days} days left"
 
 _ACCOUNTS_TOUR: Final = (
-    PinCopy(1, "balance", "Balance.", "What the account holds today."),
+    PinCopy(
+        1,
+        "balance",
+        "Balance.",
+        "What this account holds now: the amount you typed, changed by every entry since.",
+    ),
     PinCopy(
         2,
         "set-aside",
         "Set aside · free.",
-        "Money earmarked for goals, and what's left to spend from this account.",
+        "Money set aside for goals stays in the account. Free is the rest.",
+        needs="set_aside",
     ),
     PinCopy(
         3,
         "over",
         "Over.",
-        "Goals hold more than the account has. Release some from a goal, or reconcile if "
-        "the balance is wrong.",
+        "Your goals hold more than this account has. Release some from a goal, or reconcile "
+        "if the balance is wrong.",
+        needs="over_held",
     ),
     PinCopy(
         4,
         "reconcile",
         "Reconcile.",
-        "Type in what your bank says; the difference becomes one adjustment.",
+        "Out of step with your bank? Type the balance your bank shows today. The app books "
+        "the difference as one Reconciliation entry.",
     ),
     PinCopy(
         5,
         "menu",
-        "The menu.",
-        "Edit, archive an account you closed, or delete one with no entries.",
+        "The \u22ee menu.",
+        "Edit the account, or delete one that's empty: zero balance, nothing logged, planned "
+        "or repeating.",
     ),
     PinCopy(6, "net-worth", "Net worth.", "Everything you own minus what you owe."),
 )
@@ -130,89 +124,113 @@ _TODAY_PINS: Final = (
         1,
         "per-day",
         "Per day.",
-        "What's left in the budget, split over the days to payday. Check it before you spend.",
+        "What's left in your budget, split over the days until payday.",
     ),
-    PinCopy(2, "period-bar", "The period bar.", "The whole month at a glance."),
+    PinCopy(2, "period-bar", "The period bar.", "Where you are in this period."),
     PinCopy(
         3,
         "afford",
         "Can I afford it?",
-        "Type an amount; it checks the budget and money set aside for goals.",
+        "Type an amount for your new per-day figure. It warns you if it would use money set "
+        "aside for a goal.",
     ),
     PinCopy(
         4,
         "starter",
         "{name}.",
-        "Fed by logging, saving and checking your accounts. Nothing to log today? Say so here "
-        "and the day still counts.",
+        "Fed when you log, set money aside and reconcile. Nothing to log today? Press nothing "
+        "to log today and the day still counts.",
         starter_only=True,
     ),
-    PinCopy(5, "goals", "Goals.", "Your top three and how far each is."),
-    PinCopy(6, "upcoming", "Upcoming.", "Planned and repeating payments for the next 30 days."),
+    PinCopy(5, "goals", "Goals.", "Your top three, and how far each one has come."),
+    PinCopy(
+        6,
+        "upcoming",
+        "Upcoming.",
+        "Your pay, bills and planned items in the next 30 days. Switch to 7 days or all.",
+    ),
 )
 
 _RIPPLE_PINS: Final = (
-    PinCopy(
-        1, "spent", "Spent.", "\u2588 is money that has left; it fills a category's bar as you log."
-    ),
+    PinCopy(1, "spent", "Spent.", "Money spent this period in budgeted categories.", needs="page"),
     PinCopy(
         2,
         "committed",
         "Committed.",
-        "Planned and repeating payments aren't spent yet, but they're promised: \u2592.",
+        "Bills and planned items due this period, or overdue, that you haven't promoted. They "
+        "lower what's left now.",
+        needs="page",
     ),
-    PinCopy(3, "left", "Left.", "The \u2591 cells. Today divides this by the days left."),
+    PinCopy(
+        3,
+        "left",
+        "Left.",
+        "Budget minus spent and committed. Today splits it over the days left.",
+        needs="page",
+    ),
 )
 _FORECAST_PINS: Final = (
     PinCopy(
         1,
         "projection",
         "The projection",
-        "assumes planned and repeating payments happen and every budget is spent in full.",
+        "assumes your bills and planned items happen, and every budget is spent in full.",
+        needs="page",
     ),
     PinCopy(
         2,
         "tooth",
         "Each tooth",
-        "is a month: spending pulls the line down, income lifts it.",
+        "runs from one pay to the next: spending pulls the line down, income lifts it.",
+        needs="page",
+    ),
+)
+
+_CATEGORY_ANCHOR_PIN: Final = (
+    PinCopy(
+        4,
+        "anchor",
+        "Income anchor.",
+        "The paydays of one income category start your periods. Before the first payday, a "
+        "period starts on the 1st.",
     ),
 )
 
 _CATEGORY_PINS: Final = (
-    PinCopy(1, "expense", "Expense", "categories are what budgets are made of."),
-    PinCopy(2, "income", "Income", "categories mark money coming in."),
+    PinCopy(1, "expense", "Expense.", "What you spend on. Budgets are set on these."),
+    PinCopy(
+        2,
+        "income",
+        "Income.",
+        "Money coming in. One of these can start your periods; the guide asks you soon.",
+    ),
     PinCopy(
         3,
         "system",
-        "System",
-        "categories are the app's own: Reconciliation for adjustments, Transit for "
-        "moves between your accounts.",
-    ),
-    PinCopy(
-        4,
-        "anchor",
-        "The income anchor",
-        "decides when your month starts: on the next date of that income. That's the next step.",
+        "System.",
+        "Two fixed categories: Transit for money moved between your accounts, Reconciliation "
+        "for balance corrections. You can't rename or delete them.",
     ),
 )
 
 _BUDGET_PIN: Final = PinCopy(
-    1, "period", "The period", "is named after the month most of its days fall in."
+    1, "period", "The period.", "It takes the name of the month that holds most of its days."
 )
 _BUDGET_DONE_PINS: Final = (
     _BUDGET_PIN,
     PinCopy(
         2,
         "bar",
-        "The bar",
-        "has ten cells. ░ is what's left; it fills with █ as you spend and ▒ as "
-        "payments are promised.",
+        "The bar.",
+        "\u2588 is spent, \u2591 is the rest of the budget. Committed shows in the hero above "
+        "and lowers what's left.",
     ),
     PinCopy(
         3,
         "override",
-        "Override",
-        "lives in the row's \u22ee menu: change this month only, or the default from now on.",
+        "The \u22ee menu.",
+        "Edit budget changes the amount or its scope: every month, every month of that name, or "
+        "this month only.",
     ),
 )
 
@@ -220,15 +238,15 @@ _LEDGER_PINS: Final = (
     PinCopy(
         1,
         "tabs",
-        "Actual",
-        "is what happened. Upcoming, next to it, is what will: planned and repeating payments.",
+        "Actual and Upcoming.",
+        "Actual is what happened. Upcoming is what's still to come; that's the next chapter.",
     ),
-    PinCopy(2, "row", "A row", "opens to edit when you click it."),
+    PinCopy(2, "row", "Your entry.", "It's in Actual. Edit or delete it from its \u22ee menu."),
     PinCopy(
         3,
         "menu",
-        "The menu",
-        "has duplicate and delete. Deleted rows wait in recently deleted for 90 days.",
+        "The \u22ee menu.",
+        "If you delete an entry, it waits 90 days in Recently deleted, where you can restore it.",
     ),
 )
 
@@ -239,15 +257,15 @@ _PLANNED_DONE_PINS: Final = (
         3,
         "promote",
         "Promote.",
-        "On the day, press it and the plan becomes a real entry, with the amount you actually "
-        "paid.",
+        "When it really happens, press it. You confirm the amount and date, and it becomes a "
+        "happened entry.",
     ),
     PinCopy(
         4,
         "menu",
-        "The menu.",
-        "Already paid by card and logged? Pick paid by existing and link it to that payment "
-        "instead of logging it twice. Edit and delete live here too.",
+        "The \u22ee menu.",
+        "Already logged the payment? Paid by existing links to it, so nothing counts twice. "
+        "Edit and delete are here too.",
     ),
 )
 
@@ -256,209 +274,213 @@ _RULES_PINS: Final = (
         1,
         "per-month",
         "Per month.",
-        "What your rules move in a month; quarterly and yearly ones are spread over it.",
+        "What your rules add up to in a month. Quarterly and yearly ones are spread across the "
+        "months.",
+        needs="rule",
     ),
     PinCopy(
         2,
         "next",
         "Next.",
-        "The next date the rule is due. It shows in Ledger \u203a upcoming until you promote it.",
+        "Your pay's next date. It stays in Upcoming until you promote it.",
+        needs="pay_rule",
     ),
-    PinCopy(
+    PinCopy(  # slot 3: the row's formula and overrides toggle (rules-row.html)
         3,
-        "overrides",
-        "Open a rule",
-        "to see its overrides: a different amount for one month, like a bonus.",
+        "formula",
+        "\u0192 formula.",
+        "A rule can take a percentage of other rules' amounts, like tax on your pay.",
+        needs="two_rules",
     ),
-    PinCopy(4, "menu", "The menu", "edits the rule from a date on, ends it, or deletes it."),
+    PinCopy(  # slot 4: the row's \u22ee menu
+        4,
+        "menu",
+        "The \u22ee menu.",
+        "Edit or delete your bill. To skip one month or change one month's amount, pick view in "
+        "upcoming.",
+        needs="bill_rule",
+    ),
+)
+
+_TRANSFER_DONE_PINS: Final = (
+    PinCopy(
+        1,
+        "transfer",
+        "Your transfer.",
+        "One row, between your two accounts. It never counts as income or spending.",
+        needs="transfer",
+        slot=4,  # the newest transfer row's amount (transaction-row.html)
+    ),
+)
+
+_GOAL_DONE_PINS: Final = (
+    PinCopy(1, "goal", "{goal}.", "{how_far} Open it for history and pace.", needs="goal", slot=2),
+    PinCopy(
+        2,
+        "set-aside",
+        "Set aside.",
+        "{amount} so far. Release frees it again.",
+        needs="set_aside",
+        slot=6,
+    ),
 )
 
 STEP_COPY: Final[Mapping[str, StepCopy]] = MappingProxyType(
     {
-        "make_it_yours": StepCopy(
-            "Make it yours",
-            STEP1_BODY_PLAIN,
-            "Done. You can change any of it later in Settings.",
-        ),
         "account": StepCopy(
-            "Add your first account",
-            "Accounts are where your money actually sits: a bank account, savings, cash, a "
-            "credit card. Start with the one you pay from most. The opening balance is what "
-            "it holds today.",
+            "Your first account",
+            "An account is where money sits: a bank account, savings, cash or a credit card. "
+            "Press new account and start with the one you pay from most.",
             "Your first account is in. Its balance is your net worth for now.",
             fed="Jar on the counter",
-            dialog="Name it the way your bank does, so it's easy to match when you reconcile.",
-            cancelled=(
-                "No account yet. The dialog's closed, nothing was saved. "
-                "Press + new account when you're ready."
+            dialog=(
+                "Type the balance your bank shows for this account today as the opening balance. "
+                "Name it the way your bank does. A credit card? Set \u201ccounts as\u201d to "
+                "liability."
             ),
+            cancelled=CLOSED_UNSAVED.format(control="new account"),
         ),
         "accounts_tour": StepCopy(
-            "What Accounts shows",
-            "Six things worth knowing on this page.",
-            "That's Accounts.",
+            "Reading your accounts",
+            "A few things to know on this page.",
+            "That's Accounts. Next: your categories, in Settings.",
             pins=_ACCOUNTS_TOUR,
         ),
         "categories": StepCopy(
-            "Make your own categories",
-            "Categories are what you spend on and earn from. The app keeps two of its own for "
-            "moving money; add the ones you actually think in. Three to five is plenty. We'll use "
-            "Groceries, Rent, Eating out and Salary from here on.",
-            "Your categories are in.",
+            "Your categories",
+            "Categories are what you earn from and spend on. Press starter categories to start "
+            "from a list, or add your own. You need at least one income and one expense category.",
+            "Your categories are in. The page has three groups:",
             fed="Own flavour",
             done_pins=_CATEGORY_PINS,
-            cancelled=(
-                "No category yet. The dialog's closed, nothing was saved. "
-                "Press + new category when you're ready."
-            ),
-        ),
-        "salary": StepCopy(
-            "Tell it when you're paid",
-            "Everything that moves money goes in through [ new entry ]. Press it now; "
-            "the next card says which kind to pick. Your salary comes first because it sets your "
-            "budget month: one payday to the next.",
-            ANCHOR_SET,
-            fed="On repeat",
-            dialog=(
-                "This is [ new entry ], the way anything gets in. It has three kinds: happened, "
-                "planned and repeats. You'll use all three. Add your salary as a repeating "
-                "income. Salary is the income anchor, so your budget month runs from one payday "
-                "to the next."
-            ),
-            cancelled=(
-                "No salary yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="new category"),
         ),
         "budget": StepCopy(
             "Set a budget",
-            "Give each category a monthly amount. Open the categories without a budget, press set "
-            "budget on one and save it as the new default. It doesn't have to be right; you'll "
-            "see by the end of the period.",
+            "A budget is how much you plan to spend on a category each period. Press set "
+            "budget on one of your expense categories. A rough guess is fine.",
             "Your budget is set.",
             fed="Budget set",
             pins=(_BUDGET_PIN,),
             done_pins=_BUDGET_DONE_PINS,
             dialog=(
-                "New default is the monthly amount from now on. This month only is for an "
-                "unusual month, later."
+                "Keep every month (default) and save. It repeats each period until you change it."
             ),
-            cancelled=(
-                "No budget yet. The dialog's closed, nothing was saved. "
-                "Press set budget when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="set budget"),
+        ),
+        "one_month": StepCopy(
+            "Just this month",
+            "Some periods differ. In a line's \u22ee menu, pick edit budget, then a scope: "
+            "every month (default), every month of that name, or this month only. The narrower "
+            "one wins.",
+            "Your budget repeats every period. Change a single period any time from the \u22ee "
+            "menu.",
         ),
         "entry": StepCopy(
-            "Log a payment",
-            "Same [ new entry ] as for your salary, this time the happened kind: things that "
-            "already happened, like a shop or a bill you paid. On your phone it's the + at the "
-            "bottom.",
-            "Your first entry is in. It counts against this period's budget.",
+            "Something that happened",
+            "Log something that already happened: groceries, a coffee, money that came in. "
+            "Everything goes in through new entry. Press it; it opens on happened.",
+            "Your first entry is in, in Actual: Ledger's list of what happened.",
             fed="First entry",
             done_pins=_LEDGER_PINS,
-            dialog="Minus means money out. The date defaults to today.",
-            cancelled=(
-                "No payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
+            dialog=(
+                "Type the amount as a plain number. An expense category means money out, an "
+                "income category money in. The date is today unless you change it."
             ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
+        ),
+        "transfer": StepCopy(
+            "Moving money",
+            "Move money between your own accounts, like into savings? Press new entry, keep "
+            "happened, and pick the Transit category and the account it goes to. A transfer "
+            "isn't income or spending.",
+            "Your transfer is in. Both balances changed; your budget didn't.",
+            done_pins=_TRANSFER_DONE_PINS,
+            dialog=(
+                "With Transit picked, choose the destination account. Both accounts must use "
+                "the same currency."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
+        ),
+        "pay": StepCopy(
+            "Your pay",
+            "Now the money that comes in regularly. Press new entry and pick repeats. Choose "
+            "an income category, the amount, the start date and how often.",
+            "Your pay repeats. Its next date is in Upcoming.",
+            fed="On repeat",
+            dialog=(
+                "Pick an income category, the amount, the start date and the cadence: monthly, "
+                "quarterly or yearly. Repeats saves a rule, and each next date shows in Upcoming."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
+        ),
+        "anchor": StepCopy(
+            "When your period starts",
+            "A period is how long a budget lasts. Payday is a date of your pay's income "
+            "category. Start your periods on payday, or keep calendar months.",
+            "Your periods are set. " + ANCHOR_CHANGE,
+            done_pins=(ANCHOR_PIN,),
+        ),
+        "bill": StepCopy(
+            "A regular bill",
+            "Now a bill that repeats: rent, a phone plan, a subscription. Press new entry, "
+            "pick repeats, and choose an expense category.",
+            "Your bill repeats. It shows in Upcoming each time it comes due.",
+            dialog=(
+                "Pick an expense category. Fixed value is the same amount each time; formula "
+                "\u0192 takes a percentage of other rules' amounts, for things like tax."
+            ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
         ),
         "planned": StepCopy(
-            "Plan a one-off payment",
-            "Something coming up once, like a dinner or a dentist? Press [ new entry ] again and "
-            "pick planned. We'll use a birthday dinner on 28 nov.",
-            "On the day, press promote and it becomes a real entry.",
+            "Something planned",
+            "Something coming up once, like a dinner or a gift? Press new entry and pick "
+            "planned. Give it a due date later this period.",
+            "Your planned item is in Upcoming. Nothing has moved yet.",
             fed="Planned ahead",
             done_pins=_PLANNED_DONE_PINS,
             dialog=(
-                "Planned is for something you know is coming, once: a dinner, a dentist, a gift. "
-                "It counts against the budget before it happens, so the money isn't spent twice. "
-                "It waits in Upcoming until its day."
+                "The due date is set a few days ahead; change it if you like. Planned is a "
+                "one-off that hasn't happened yet."
             ),
-            cancelled=(
-                "No planned payment yet. The dialog's closed, nothing was saved. "
-                "Press [ new entry ] when you're ready."
-            ),
+            cancelled=CLOSED_UNSAVED.format(control="new entry"),
         ),
-        "recurring": StepCopy(
-            "Set up a repeating payment",
-            "Rules is where everything that repeats lives; your salary is already here. Now "
-            "something that goes out every month: press + new rule. We'll use rent.",
-            "Your rule is in. It shows in Upcoming each time it comes due.",
-            done_pins=_RULES_PINS,
-            dialog=(
-                "Repeats opens already picked. Like your salary, but money going out: rent, "
-                "subscriptions, a loan. Fixed is one amount; a formula works it out from your "
-                "income, for things like tax."
-            ),
-            cancelled=(
-                "No repeating payment yet. The dialog's closed, nothing was saved. "
-                "Press + new rule when you're ready."
-            ),
+        "rules": StepCopy(
+            "Your rules",
+            "Everything that repeats lives here, including your pay and your bill.",
+            "That's Rules. Next: your budget.",
+            pins=_RULES_PINS,
         ),
         "ripple": StepCopy(
-            "What that changed",
-            "Open forecast to see the same payments as a balance over time.",
-            "",
+            "The ripple",
+            "Here's what your entries did to this period. Then open the forecast tab to see "
+            "where your balance is heading.",
+            "That's the ripple. Next: a goal, if you're saving for one.",
             pins=_RIPPLE_PINS,
             done_pins=_FORECAST_PINS,
         ),
         "goal": StepCopy(
-            "Save for something",
-            "Optional. An envelope earmarks money in an account for one thing, so Today won't "
-            "count it as spendable. Not saving for anything yet? Skip it; it's here when you are.",
-            "Your first goal is set. Put money aside for it from any account.",
-            fed="Something to rise for \u00b7 Set aside",
-            cancelled=(
-                "No goal yet. The dialog's closed, nothing was saved. "
-                "Press + new goal when you're ready."
-            ),
+            "A goal",
+            "Saving for something? A goal holds a target and an optional date. Press new goal. "
+            "Not saving yet? Skip it.",
+            "{goal} is set. To set money aside, open its \u22ee menu and pick set aside. The "
+            "money stays in the account. Can I afford it? on Today warns before you spend it.",
+            fed="Something to rise for",
+            done_pins=_GOAL_DONE_PINS,
+            cancelled=CLOSED_UNSAVED.format(control="new goal"),
         ),
         "today": StepCopy(
-            "Today, and you're done",
-            "",
+            "Your daily page",
+            "Check this page before you spend. Here's what's on it:",
             "",
             pins=_TODAY_PINS,
         ),
     }
 )
 
-TASK_GOAL_CREATE: Final = "create a goal"
-TASK_GOAL_ALLOCATE: Final = "set some money aside"
-TASK_OPTIONAL: Final = "optional"
-GOAL_DONE_ALLOCATED: Final = (
-    "{amount} of {account} now belongs to the {goal}. Accounts shows it as allocated, and "
-    "the rest as free."
-)
-
-FINISH_LINE: Final = "guide \u00b7 done"
-FINISH_TITLE: Final = "You're set up."
-FINISH_BODY: Final = "From here on: log what you spend, and look here before you buy something big."
-FINISH_THEME_STARTER: Final = "theme and {name}"
-FINISH_THEME: Final = "theme"
-FINISH_ACCOUNT: Final = "your first account"
-FINISH_PLAN: Final = "categories, salary, a budget"
-FINISH_LEDGER: Final = "a payment, a planned one, a repeating one"
-FINISH_GOAL: Final = "a goal"
-FINISH_PLAN_CATEGORIES: Final = "{count} categories"
-FINISH_PLAN_SALARY: Final = "salary"
-FINISH_PLAN_BUDGET: Final = "a {amount} budget"
-FINISH_LEDGER_ENTRY: Final = "a payment"
-FINISH_LEDGER_PLANNED: Final = "a planned one"
-FINISH_LEDGER_RULE: Final = "a repeating one"
-
-# Pages other than the step's route where the step's card is on path.
-EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
-    {"ripple": ("/plan?tab=forecast",)}
-)
-
-# Help menu and shortcuts sheet rows (#342, board help-guide-entry) and the page tours.
-MENU_TOUR: Final = "tour this page"
-MENU_TAKE: Final = "take the guide"
-MENU_TAKE_N: Final = "take the guide · {n} of {total}"
-MENU_TAKE_AGAIN: Final = "take the guide again"
+# The page tours (#342, board help-guide-entry); the menu rows are in guide_copy_steps.
 PAGE_TOUR_LINE: Final = "tour \N{MIDDLE DOT} {where}"  # the tour boards header
 PAGE_TOUR_ARROW: Final = " \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} "
-PAGE_TOUR_BODY: Final = "What's on this page."
 LABEL_DONE: Final = "done"
 LABEL_GOT_IT: Final = "got it"
 LABEL_CLOSE: Final = "close"  # the overlay tour card's close control
@@ -466,247 +488,110 @@ OVERLAY_STEP_PREFIX: Final = "overlay_"
 PLAN_TOUR_DEFAULT: Final = "/plan?tab=budget"
 
 
-@dataclass(frozen=True)
-class PageTourCopy:
-    step: str  # the step whose pin copy the page tour reuses (its own id when `pins` is set)
-    title: str
-    pins: tuple[PinCopy, ...] = ()  # a tour of its own, no step behind it (#350, #351)
-    body: str = ""
-    admin_only: bool = False  # a member gets no card, the page is not theirs (#352)
-
-
-_PLAN_YEAR_PINS: Final = (
-    PinCopy(1, "year", "The year.", "Step to last year or next."),
-    PinCopy(
-        2,
-        "month",
-        "A month.",
-        "Click it to change one month, like more for eating out in December.",
-    ),
-    PinCopy(
-        3,
-        "marks",
-        "The marks.",
-        "Plain is the default; \u21bb and \u2022 are overrides you set.",
-    ),
-    PinCopy(4, "unbudgeted", "No budget yet.", "Categories you haven't given an amount."),
-)
-
-_PLAN_ANALYTICS_PINS: Final = (
-    PinCopy(1, "range", "Range.", "One month, the year so far, or the last twelve months."),
-    PinCopy(2, "category", "By category.", "What each category took, biggest first."),
-    PinCopy(
-        3,
-        "flow",
-        "In vs out.",
-        "Income and spending month by month; the bright one is now.",
-    ),
-    PinCopy(4, "largest", "Largest items.", "The single payments that moved the month most."),
-)
-
-_PLAN_GOALS_PINS: Final = (
-    PinCopy(1, "new", "New goal.", "A target, an optional date, and the accounts that hold it."),
-    PinCopy(
-        2,
-        "goal",
-        "A goal",
-        "opens its detail: history, pace and where the money sits.",
-    ),
-    PinCopy(
-        3,
-        "menu",
-        "The menu.",
-        "Allocate sets money aside from an account; release frees it. "
-        "Edit, reorder, archive or delete here too.",
-    ),
-    PinCopy(
-        4,
-        "shelf",
-        "The shelf.",
-        "One loaf for every goal you've reached. It stays when you archive the goal.",
-    ),
-    PinCopy(5, "archived", "Archived.", "Goals you put away; bring one back from its menu."),
-)
-
-_GOAL_DETAIL_PINS: Final = (
-    PinCopy(1, "progress", "How far.", "Set aside so far, against the target."),
-    PinCopy(
-        2,
-        "held",
-        "Held in.",
-        "Which accounts the money sits in. It stays there; the goal only earmarks it.",
-    ),
-    PinCopy(3, "pace", "Pace.", "What a month needs to hit the date, and how you're doing."),
-    PinCopy(
-        4, "history", "History.", "Every allocate and release; fix or delete one from its menu."
-    ),
-    PinCopy(
-        5,
-        "actions",
-        "Allocate, release",
-        "and the goal's menu: edit, archive, delete.",
-    ),
-)
-
 GOAL_TOUR_ID: Final = "/goals/{goal_id}"
 
-
-_LEDGER_UPCOMING_PINS: Final = (
-    PinCopy(
-        1,
-        "period",
-        "The period.",
-        "Step through periods, or open the picker to pick a range or show all.",
-    ),
-    PinCopy(2, "overdue", "Overdue", "stays on top until you promote, link or skip it."),
-    PinCopy(3, "promote", "Promote", "turns a row into a real entry dated today."),
-    PinCopy(
-        4,
-        "menu",
-        "The menu.",
-        "Paid by existing links a payment you already logged. Override changes one month; "
-        "skip drops it. Edit rule and open in rules go to the rule itself.",
-    ),
-    PinCopy(
-        5, "tags", "Tags.", "\u0192 is worked out by a formula; \u21bb has an override this month."
-    ),
-    PinCopy(6, "type", "Type", "shows planned, repeating or overridden rows only."),
-)
-
-# The deleted page keeps rows for 90 days (ledger_data) and shows when each was deleted, so
-# lines 1 and 2 follow the page, not the board's "30 days" and "days left".
-_LEDGER_DELETED_PINS: Final = (
-    PinCopy(1, "retention", "90 days.", "Entries you delete wait here for 90 days."),
-    PinCopy(2, "deleted", "Deleted", "shows when each one was deleted."),
-    PinCopy(
-        3,
-        "restore",
-        "Restore",
-        "puts the entry back where it was, with its date and account.",
-    ),
-)
-
-_SETTINGS_PREFS_PINS: Final = (
-    PinCopy(1, "theme", "Theme.", "System follows your device; light or dark fixes it."),
-    PinCopy(
-        2,
-        "starter",
-        "Starter.",
-        "Hide the starter everywhere, or rename it. Your data stays either way.",
-        starter_only=True,
-    ),
-    PinCopy(
-        3,
-        "guide",
-        "Guide.",
-        "Take the setup guide again or one chapter of it, and pick up where you paused.",
-    ),
-    PinCopy(4, "workspace", "Workspace.", "Base currency and timezone come from the server."),
-)
-
-_SETTINGS_FX_PINS: Final = (
-    PinCopy(1, "rates", "Rates.", "Accounts in another currency count in PLN at these rates."),
-    PinCopy(
-        2,
-        "as-of",
-        "As of.",
-        "Each entry uses the rate from its own day, so old months don't shift.",
-    ),
-    PinCopy(3, "refresh", "Refresh.", "Rates update when the app starts; nothing to do here."),
-)
-
-_SETTINGS_SECURITY_PINS: Final = (
-    PinCopy(1, "password", "Password.", "Change it any time; other devices stay signed in."),
-    PinCopy(
-        2,
-        "passkeys",
-        "Passkeys.",
-        "Sign in with your face or fingerprint instead of typing. Add one per device.",
-    ),
-    PinCopy(
-        3,
-        "sessions",
-        "Sessions.",
-        "Every device signed in. Sign one out if you don't recognise it.",
-    ),
-)
-
-_SETTINGS_USERS_PINS: Final = (
-    PinCopy(
-        1,
-        "add-user",
-        "Add user.",
-        "Makes the account now and shows a one-time password to hand over.",
-    ),
-    PinCopy(2, "invite", "Invite by email.", "Sends a link; they pick their own password."),
-    PinCopy(3, "role", "Role.", "Admins manage users; members don't see this page."),
-    PinCopy(
-        4,
-        "menu",
-        "The menu.",
-        "Edit name or role, reset a password, or delete a user. Each person's money stays "
-        "their own.",
-    ),
-)
-
-_SETTINGS_FEEDBACK_PINS: Final = (
-    PinCopy(
-        1,
-        "send",
-        "Send feedback.",
-        "A bug or an idea, with a picture of the page if you like. Also in the ? menu on "
-        "every page.",
-    ),
-    PinCopy(2, "report", "A report", "opens to show the replies."),
-    PinCopy(3, "status", "Status.", "Open, planned or fixed, kept up to date for you."),
-)
 
 # Tour id (route plus tab or view) -> the step tour it replays (#342).
 PAGE_TOURS: Final[Mapping[str, PageTourCopy]] = MappingProxyType(
     {
-        "/today": PageTourCopy("today", "Today"),
-        "/ledger": PageTourCopy("entry", "Ledger"),
-        "/plan/rules": PageTourCopy("recurring", "Rules"),
-        PLAN_TOUR_DEFAULT: PageTourCopy("budget", "Budget"),
-        "/plan?tab=forecast": PageTourCopy("ripple", "What that changed", _FORECAST_PINS),
-        "/accounts": PageTourCopy("accounts_tour", "Accounts"),
+        "/today": PageTourCopy(
+            "today", "Your daily page", body="What you can spend today, and what's coming."
+        ),
+        "/ledger": PageTourCopy(
+            "entry", "What happened", body="Everything you've logged, newest first."
+        ),
+        "/plan/rules": PageTourCopy(
+            "rules",
+            "What repeats",
+            body="Your pay, bills and everything else that repeats.",
+        ),
+        PLAN_TOUR_DEFAULT: PageTourCopy(
+            "budget",
+            "How this period is going",
+            body="Your budget for this period.",
+        ),
+        "/plan?tab=forecast": PageTourCopy(
+            "ripple",
+            "Where your balance is heading",
+            _FORECAST_PINS,
+            "Your balance, period by period, if things go as planned.",
+        ),
+        "/accounts": PageTourCopy(
+            "accounts_tour", "What you own and owe", body="Where your money sits."
+        ),
         "/plan?tab=year": PageTourCopy(
-            "plan_year", "The whole year's budget", _PLAN_YEAR_PINS, PAGE_TOUR_BODY
+            "plan_year",
+            "The whole year's budget",
+            PLAN_YEAR_PINS,
+            "Every month of the year, by category.",
         ),
         "/plan?tab=analytics": PageTourCopy(
-            "plan_analytics", "Where it went", _PLAN_ANALYTICS_PINS, PAGE_TOUR_BODY
+            "plan_analytics",
+            "Where it went",
+            PLAN_ANALYTICS_PINS,
+            "Where your money went, by category and over time.",
         ),
         "/plan?tab=goals": PageTourCopy(
-            "plan_goals", "What you're saving for", _PLAN_GOALS_PINS, PAGE_TOUR_BODY
+            "plan_goals",
+            "What you're saving for",
+            PLAN_GOALS_PINS,
+            "Your goals and the money set aside for them.",
         ),
         GOAL_TOUR_ID: PageTourCopy(
-            "goal_detail", "One goal up close", _GOAL_DETAIL_PINS, PAGE_TOUR_BODY
+            "goal_detail",
+            "One goal up close",
+            GOAL_DETAIL_PINS,
+            "How far, where, and how fast.",
         ),
         "/ledger?view=upcoming": PageTourCopy(
-            "ledger_upcoming", "What's still to come", _LEDGER_UPCOMING_PINS, PAGE_TOUR_BODY
+            "ledger_upcoming",
+            "What's still to come",
+            LEDGER_UPCOMING_PINS,
+            "Planned items and the next dates of your rules.",
         ),
         "/ledger/recently-deleted": PageTourCopy(
-            "ledger_deleted", "Deleted, not gone", _LEDGER_DELETED_PINS, PAGE_TOUR_BODY
+            "ledger_deleted",
+            "Deleted, not gone",
+            LEDGER_DELETED_PINS,
+            "What you deleted in the last 90 days: entries, planned items, rules and "
+            "categories. Ended rules stay listed.",
         ),
-        "/settings?tab=categories": PageTourCopy("categories", "Categories"),
+        "/settings?tab=categories": PageTourCopy(
+            "categories",
+            "What you earn and spend on",
+            (*_CATEGORY_PINS, *_CATEGORY_ANCHOR_PIN),
+            "Your categories, grouped by type.",
+        ),
         "/settings?tab=prefs": PageTourCopy(
-            "settings_prefs", "Make it yours", _SETTINGS_PREFS_PINS, PAGE_TOUR_BODY
+            "settings_prefs",
+            "Your preferences",
+            SETTINGS_PREFS_PINS,
+            "How the app looks, your starter, and the guide.",
         ),
         "/settings?tab=fx": PageTourCopy(
-            "settings_fx", "Other currencies", _SETTINGS_FX_PINS, PAGE_TOUR_BODY
+            "settings_fx",
+            "Other currencies",
+            SETTINGS_FX_PINS,
+            "Exchange rates for accounts in another currency.",
         ),
         "/settings/security": PageTourCopy(
-            "settings_security", "Keeping it yours", _SETTINGS_SECURITY_PINS, PAGE_TOUR_BODY
+            "settings_security",
+            "Signing in safely",
+            SETTINGS_SECURITY_PINS,
+            "Your password, passkeys and signed-in devices.",
         ),
         "/settings/users": PageTourCopy(
             "settings_users",
             "Who else uses it",
-            _SETTINGS_USERS_PINS,
-            PAGE_TOUR_BODY,
+            SETTINGS_USERS_PINS,
+            "The people who use this app, and their roles.",
             admin_only=True,
         ),
         "/settings/feedback": PageTourCopy(
-            "settings_feedback", "Your reports", _SETTINGS_FEEDBACK_PINS, PAGE_TOUR_BODY
+            "settings_feedback",
+            "Your reports",
+            SETTINGS_FEEDBACK_PINS,
+            "What you've sent us, and our replies.",
         ),
     }
 )
@@ -738,29 +623,32 @@ PAGE_TOUR_WHERE: Final[Mapping[str, str]] = MappingProxyType(
 # Settings > preferences: the pages each chapter covers (board settings-preferences-guide).
 CHAPTER_WHERE: Final[Mapping[int, str]] = MappingProxyType(
     {
-        1: "settings",
-        2: "accounts",
-        3: "categories · salary · budget",
-        4: "ledger",
-        5: "plan · goals",
-        6: "today",
+        1: "accounts",
+        2: "categories",
+        3: "ledger",
+        4: "ledger \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} upcoming",
+        5: "rules \N{MIDDLE DOT} budget \N{MIDDLE DOT} forecast",
+        6: "goals · today",
     }
 )
 
 # Entry points (COPY-DECK `entry.*`; the welcome band label is the board's).
-WELCOME_BAND: Final = "guide \N{MIDDLE DOT} welcome"
-WELCOME_TITLE: Final = "Let's set things up."
-WELCOME_SUB: Final = "About ten minutes, with your own money."
-WELCOME_LEVI: Final = "{name} comes along and gets fed at each step."
-WELCOME_START: Final = "[ start the guide ]"
+WELCOME_BAND: Final = "welcome"
+WELCOME_TITLE: Final = "Welcome."
+WELCOME_SUB: Final = (
+    "Rising Dough shows where your money is, what's coming, and how much you can spend each "
+    "day. It knows only what you type in; nothing connects to your bank."
+)
+WELCOME_LEVI: Final = (
+    "I'm a sourdough starter. I rise when you keep your money up to date and nap when you don't."
+)
+WELCOME_START: Final = "start the guide"
 WELCOME_LATER: Final = "later"
-NOTICE_LATER: Final = "The guide is here when you want it. About ten minutes."
+NOTICE_LATER: Final = "The guide is ready when you are. You can also start it from the \u22ee menu."
 NOTICE_START: Final = "start the guide"
 NOTICE_NOT_NOW: Final = "not now"
-NOTICE_REOFFER: Final = (
-    "The guide has {count} new {stops} since you took it: {names}. About {minutes} {unit}."
-)
-NOTICE_REOFFER_TAKE: Final = "show me what's new"
+NOTICE_REOFFER: Final = "The guide has {count} new {stops} since you took it: {names}."
+NOTICE_REOFFER_TAKE: Final = "show what's new"
 NUMBER_WORDS: Final = (
     "zero",
     "one",
@@ -776,15 +664,15 @@ NUMBER_WORDS: Final = (
     "eleven",
     "twelve",
 )
-NOTICE_PAUSED: Final = "Guide paused at step {number} of {total} \N{MIDDLE DOT} {step}."
+NOTICE_PAUSED: Final = "Guide paused at step {number} of {total}: {step}."
 NOTICE_RESUME: Final = "resume"
 NOTICE_STOP: Final = "stop"
 PREFS_START: Final = "start"  # Settings > preferences, a guide never started
 PREFS_START_OVER: Final = "start over"  # ... once a run exists
 STOP_TITLE: Final = "Stop the guide?"
 STOP_BODY: Final = (
-    "What you've set up stays. The notice on Today goes away; the guide stays in "
-    "Settings \N{RIGHTWARDS ARROW} preferences, at step {number}."
+    "Everything you set up stays. The notice on Today goes away. Start again any time from "
+    "Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Preferences or the \u22ee menu."
 )
-STOP_KEEP: Final = "keep it"
+STOP_KEEP: Final = "keep going"
 STOP_CONFIRM: Final = "stop the guide"

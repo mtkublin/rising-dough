@@ -1,0 +1,585 @@
+name = "guide-rework"
+kind = "extension"
+base = "rising-dough-frontend"
+links_to = ["guide", "goals-starter"]
+canvas = "https://claude.ai/artifact/LhTpjjqgEk8DBrHhGUGRD5"
+spec = "docs/design/specs/guide-rework.md"
+delivered = "2026-12-25"
+
+[[board]]
+artboard = "Welcome-1440-light.dc.html"
+page = "pages/entry/welcome.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Welcome-1440-dark.dc.html"
+page = "pages/entry/welcome.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Welcome-390-light.dc.html"
+page = "pages/entry/welcome.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Welcome-390-dark.dc.html"
+page = "pages/entry/welcome.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Welcome-plain-1440-light.dc.html"
+page = "pages/entry/welcome-plain.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Welcome-plain-1440-dark.dc.html"
+page = "pages/entry/welcome-plain.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Today-later-1440-light.dc.html"
+page = "pages/entry/today-later.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Today-later-1440-dark.dc.html"
+page = "pages/entry/today-later.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Place-accounts-1440-light.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Place-accounts-1440-dark.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Place-accounts-1024-light.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "Place-accounts-1024-dark.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "Place-accounts-390-light.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Place-accounts-390-dark.dc.html"
+page = "pages/tours/accounts.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Place-accounts-open-390-light.dc.html"
+page = "pages/tours/accounts--open.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Place-accounts-open-390-dark.dc.html"
+page = "pages/tours/accounts--open.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Place-accounts-short-667-light.dc.html"
+page = "pages/tours/accounts--short.html"
+viewport = 667
+theme = "light"
+
+[[board]]
+artboard = "Place-accounts-short-667-dark.dc.html"
+page = "pages/tours/accounts--short.html"
+viewport = 667
+theme = "dark"
+
+[[board]]
+artboard = "Geometry-planned-1440-light.dc.html"
+page = "pages/tours/planned.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Geometry-planned-1440-dark.dc.html"
+page = "pages/tours/planned.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Geometry-planned-menu-390-light.dc.html"
+page = "pages/tours/planned--menu.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Geometry-planned-menu-390-dark.dc.html"
+page = "pages/tours/planned--menu.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Geometry-planned-390-light.dc.html"
+page = "pages/tours/planned.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Geometry-planned-390-dark.dc.html"
+page = "pages/tours/planned.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Dialog-pay-1440-light.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Dialog-pay-1440-dark.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Dialog-pay-1024-light.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 1024
+theme = "light"
+
+[[board]]
+artboard = "Dialog-pay-1024-dark.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 1024
+theme = "dark"
+
+[[board]]
+artboard = "Dialog-pay-390-light.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Dialog-pay-390-dark.dc.html"
+page = "pages/steps/06-pay--dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Follow-done-1440-light.dc.html"
+page = "pages/steps/02-accounts-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Follow-done-1440-dark.dc.html"
+page = "pages/steps/02-accounts-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Follow-arrive-1440-light.dc.html"
+page = "pages/steps/03-categories.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Follow-arrive-1440-dark.dc.html"
+page = "pages/steps/03-categories.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Follow-arrive-390-light.dc.html"
+page = "pages/steps/03-categories.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Follow-arrive-390-dark.dc.html"
+page = "pages/steps/03-categories.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Follow-off-1440-light.dc.html"
+page = "pages/states/off-path.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Follow-off-1440-dark.dc.html"
+page = "pages/states/off-path.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Follow-off-390-light.dc.html"
+page = "pages/states/off-path.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Follow-off-390-dark.dc.html"
+page = "pages/states/off-path.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Starter-dialog-1440-light.dc.html"
+page = "pages/steps/03-starter-dialog.html"
+viewport = 1440
+theme = "light"
+adds = "overlay"
+
+[[board]]
+artboard = "Starter-dialog-1440-dark.dc.html"
+page = "pages/steps/03-starter-dialog.html"
+viewport = 1440
+theme = "dark"
+adds = "overlay"
+
+[[board]]
+artboard = "Starter-dialog-390-light.dc.html"
+page = "pages/steps/03-starter-dialog.html"
+viewport = 390
+theme = "light"
+adds = "overlay"
+
+[[board]]
+artboard = "Starter-dialog-390-dark.dc.html"
+page = "pages/steps/03-starter-dialog.html"
+viewport = 390
+theme = "dark"
+adds = "overlay"
+
+[[board]]
+artboard = "Starter-done-1440-light.dc.html"
+page = "pages/steps/03-categories-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Starter-done-1440-dark.dc.html"
+page = "pages/steps/03-categories-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "tour-starter-dialog-1440-light.dc.html"
+page = "pages/tours/starter-dialog.html"
+viewport = 1440
+theme = "light"
+tour_for = "pages/steps/03-starter-dialog.html"
+
+[[board]]
+artboard = "tour-starter-dialog-1440-dark.dc.html"
+page = "pages/tours/starter-dialog.html"
+viewport = 1440
+theme = "dark"
+tour_for = "pages/steps/03-starter-dialog.html"
+
+[[board]]
+artboard = "tour-starter-dialog-390-light.dc.html"
+page = "pages/tours/starter-dialog.html"
+viewport = 390
+theme = "light"
+tour_for = "pages/steps/03-starter-dialog.html"
+
+[[board]]
+artboard = "tour-starter-dialog-390-dark.dc.html"
+page = "pages/tours/starter-dialog.html"
+viewport = 390
+theme = "dark"
+tour_for = "pages/steps/03-starter-dialog.html"
+
+[[board]]
+artboard = "Anchor-1440-light.dc.html"
+page = "pages/steps/07-anchor.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Anchor-1440-dark.dc.html"
+page = "pages/steps/07-anchor.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Anchor-how-1440-light.dc.html"
+page = "pages/steps/07-anchor--how.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Anchor-how-1440-dark.dc.html"
+page = "pages/steps/07-anchor--how.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Anchor-390-light.dc.html"
+page = "pages/steps/07-anchor.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Anchor-390-dark.dc.html"
+page = "pages/steps/07-anchor.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Anchor-how-390-light.dc.html"
+page = "pages/steps/07-anchor--how.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Anchor-how-390-dark.dc.html"
+page = "pages/steps/07-anchor--how.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Budget-do-1440-light.dc.html"
+page = "pages/steps/11-budget.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Budget-do-1440-dark.dc.html"
+page = "pages/steps/11-budget.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Budget-dialog-1440-light.dc.html"
+page = "pages/steps/11-budget--dialog.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Budget-dialog-1440-dark.dc.html"
+page = "pages/steps/11-budget--dialog.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Budget-dialog-390-light.dc.html"
+page = "pages/steps/11-budget--dialog.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Budget-dialog-390-dark.dc.html"
+page = "pages/steps/11-budget--dialog.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Budget-done-1440-light.dc.html"
+page = "pages/steps/11-budget-done.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Budget-done-1440-dark.dc.html"
+page = "pages/steps/11-budget-done.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Budget-done-390-light.dc.html"
+page = "pages/steps/11-budget-done.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Budget-done-390-dark.dc.html"
+page = "pages/steps/11-budget-done.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Budget-month-1440-light.dc.html"
+page = "pages/steps/12-one-month.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Budget-month-1440-dark.dc.html"
+page = "pages/steps/12-one-month.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Budget-month-390-light.dc.html"
+page = "pages/steps/12-one-month.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Budget-month-390-dark.dc.html"
+page = "pages/steps/12-one-month.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "State-out-of-range-1440-light.dc.html"
+page = "pages/states/out-of-range.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "State-out-of-range-1440-dark.dc.html"
+page = "pages/states/out-of-range.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "State-out-of-range-390-light.dc.html"
+page = "pages/states/out-of-range.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "State-out-of-range-390-dark.dc.html"
+page = "pages/states/out-of-range.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "State-prerequisite-1440-light.dc.html"
+page = "pages/states/prerequisite.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "State-prerequisite-1440-dark.dc.html"
+page = "pages/states/prerequisite.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "State-prerequisite-390-light.dc.html"
+page = "pages/states/prerequisite.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "State-prerequisite-390-dark.dc.html"
+page = "pages/states/prerequisite.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Tour-first-visit-1440-light.dc.html"
+page = "pages/tours/plan-year--first.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Tour-first-visit-1440-dark.dc.html"
+page = "pages/tours/plan-year--first.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Tour-first-visit-390-light.dc.html"
+page = "pages/tours/plan-year--first.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Tour-first-visit-390-dark.dc.html"
+page = "pages/tours/plan-year--first.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "Settings-guide-1440-light.dc.html"
+page = "pages/settings/guide.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "Settings-guide-1440-dark.dc.html"
+page = "pages/settings/guide.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "Settings-guide-390-light.dc.html"
+page = "pages/settings/guide.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "Settings-guide-390-dark.dc.html"
+page = "pages/settings/guide.html"
+viewport = 390
+theme = "dark"
+
+[[board]]
+artboard = "State-paused-1440-light.dc.html"
+page = "pages/states/paused.html"
+viewport = 1440
+theme = "light"
+
+[[board]]
+artboard = "State-paused-1440-dark.dc.html"
+page = "pages/states/paused.html"
+viewport = 1440
+theme = "dark"
+
+[[board]]
+artboard = "State-paused-390-light.dc.html"
+page = "pages/states/paused.html"
+viewport = 390
+theme = "light"
+
+[[board]]
+artboard = "State-paused-390-dark.dc.html"
+page = "pages/states/paused.html"
+viewport = 390
+theme = "dark"
+
+[[deviation]]
+id = 4
+page = "pages/steps/01-account-done.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Step 1 done card (wording v5: names the account and its balance, seeds step 5); supersedes guide/pages/steps/01-done.html, whose board drew the retired password task (UG2)."
+
+[[deviation]]
+id = 4
+page = "pages/steps/12-finish.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Finish card (wording v5: per-part rows, a skipped part shown as an open mark, passkey hint, no theme or password row); supersedes guide/pages/steps/12-finish.html."
+
+[[deviation]]
+id = 4
+page = "pages/steps/12-finish-plain.html"
+no_board = true
+reason = "drawn from the spec; the canvas board is follow-up #797. Finish card with the starter hidden (no starter badge); supersedes guide/pages/steps/12-finish-plain.html."

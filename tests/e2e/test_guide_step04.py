@@ -1,4 +1,4 @@
-"""E2E: guide step 4, own categories on /settings?tab=categories (#345, ADR-0192).
+"""E2E: guide step 3, own categories on /settings?tab=categories (#345, #775, ADR-0192).
 
 The ring on `+ new category`, system categories alone never ticking the step, the step ticking
 after a real save with the fed line, the cancelled line, and the done tour's four slots. The page
@@ -21,15 +21,12 @@ pytestmark = pytest.mark.e2e
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 DONE_LINE = "Your categories are in."
-CANCELLED_LINE = (
-    "No category yet. The dialog's closed, nothing was saved. "
-    "Press + new category when you're ready."
-)
+CANCELLED_LINE = "Closed without saving. Press new category when you're ready."
 
 
 def _on_categories_step(base_url: str, page: Page) -> None:
     assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
-    for _ in range(3):  # make_it_yours, account, accounts_tour: on to categories
+    for _ in range(2):  # account, accounts_tour: on to categories
         assert page.request.post(f"{base_url}/guide/skip").ok
     page.goto(f"{base_url}/settings?tab=categories")
     expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
@@ -51,19 +48,27 @@ def test_ring_then_a_real_save_ticks_the_step_and_the_tour_pins_show(
     to_playwright(page, settings.form_name).fill("Groceries")
     to_playwright(page, settings.create_category).click()
     expect(dialog).to_have_count(0)
+    # an expense alone is not enough in version 2: the step needs one of each direction
+    assert db_probe.rows(db_path, "SELECT step FROM guide_steps WHERE status = 'done'") == []
+    to_playwright(page, settings.new_category).click()
+    expect(dialog).to_be_visible()
+    to_playwright(page, settings.form_name).fill("Salary")
+    to_playwright(page, settings.form_income).check(force=True)  # the radio is visually hidden
+    to_playwright(page, settings.create_category).click()
+    expect(dialog).to_have_count(0)
     expect(page.get_by_text(DONE_LINE)).to_be_visible()
-    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Own flavour · Levi's fed")
+    expect(to_playwright(page, by_testid("guide-fed"))).to_have_text("Own flavour · Levi is fed")
     assert db_probe.rows(
         db_path, "SELECT step, status, done_at IS NOT NULL FROM guide_steps WHERE status = 'done'"
     ) == [("categories", "done", 1)]
-    # no income category yet: the Income group is not listed, so line 2 has no slot (it is skipped);
+    # one of each direction: the Expense, Income and System groups and the anchor each have a slot;
     # the list refetches in its own request, so wait for the slots instead of reading once
     # the closed feedback dialog has its own slots (1, 2, 3); the page tour sits outside any dialog
     page_pins = """() => [...document.querySelectorAll('[data-guide-pin]')]
       .filter(e => !e.closest('dialog'))
       .map(e => e.dataset.guidePin).sort()"""
-    page.wait_for_function(f"({page_pins})().join() === '1,3,4'")
-    assert page.evaluate(page_pins) == ["1", "3", "4"], page.evaluate(page_pins)
+    page.wait_for_function(f"({page_pins})().join() === '1,2,3,4'")
+    assert page.evaluate(page_pins) == ["1", "2", "3", "4"], page.evaluate(page_pins)
 
 
 def test_cancelling_the_dialog_says_nothing_was_saved(

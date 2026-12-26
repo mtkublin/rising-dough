@@ -315,13 +315,13 @@
     },
     {
       "kind": "hx-get",
-      "name": "[ allocate ]",
-      "target": "/goals/{id}/allocate"
+      "name": "[ new entry ]",
+      "target": "/add?when=happened&dialog={n}"
     },
     {
       "kind": "hx-get",
-      "name": "[ new entry ]",
-      "target": "/add?when=happened&dialog={n}"
+      "name": "[ set aside ]",
+      "target": "/goals/{id}/allocate"
     },
     {
       "kind": "hx-get",
@@ -396,42 +396,42 @@
       "kind": "button",
       "name": "Close",
       "target": "",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "button",
       "name": "cancel",
       "target": "",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "hx-get",
       "name": "",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "hx-get",
       "name": "choose an account Checking \u00b7 3,945.50 PLN free Savings \u00b7 4,7...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "destructive": true,
       "kind": "hx-post",
-      "name": "allocate \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 from ac...",
+      "name": "set aside \u00b7 Holiday goal Holiday \u00b7 250.00 of 2,000.00 from a...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "destructive": true,
       "kind": "submit",
-      "name": "[ allocate ]",
+      "name": "[ set aside ]",
       "target": "/goals/{id}/allocate",
-      "via": "[ allocate ]"
+      "via": "[ set aside ]"
     },
     {
       "kind": "button",
@@ -600,7 +600,7 @@
     },
     {
       "kind": "link",
-      "name": "upcoming 2",
+      "name": "upcoming 1",
       "target": "/ledger?view=upcoming"
     },
     {
@@ -749,11 +749,6 @@
       "target": "/planned/{id}/promote"
     },
     {
-      "kind": "hx-get",
-      "name": "promote",
-      "target": "/recurring/{id}/promote?occurrence_date={date}"
-    },
-    {
       "kind": "link",
       "name": "Next period",
       "target": "/ledger?view=upcoming&step={n}"
@@ -806,18 +801,13 @@
     },
     {
       "kind": "link",
-      "name": "upcoming 2",
+      "name": "upcoming 1",
       "target": "/ledger?view=upcoming"
     },
     {
       "kind": "popover",
       "name": "Row menu",
       "target": "#menu-upcoming-p-1-{date}"
-    },
-    {
-      "kind": "popover",
-      "name": "Row menu",
-      "target": "#menu-upcoming-r-1-{date}"
     },
     {
       "kind": "popover",
@@ -837,26 +827,8 @@
     },
     {
       "kind": "hx-get",
-      "name": "edit rule",
-      "target": "/recurring/{id}/edit",
-      "via": "Row menu"
-    },
-    {
-      "kind": "hx-get",
-      "name": "override this month",
-      "target": "/recurring/{id}/overrides/new?occurrence_date={date}",
-      "via": "Row menu"
-    },
-    {
-      "kind": "hx-get",
       "name": "paid by existing\u2026",
       "target": "/ledger/upcoming/paid-by?planned_id={n}&occurrence_date={date}",
-      "via": "Row menu"
-    },
-    {
-      "kind": "hx-get",
-      "name": "paid by existing\u2026",
-      "target": "/ledger/upcoming/paid-by?rule_id={n}&occurrence_date={date}",
       "via": "Row menu"
     },
     {
@@ -864,19 +836,6 @@
       "kind": "hx-post",
       "name": "delete",
       "target": "/planned/{id}/delete",
-      "via": "Row menu"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "skip this month",
-      "target": "/recurring/{id}/skip?occurrence_date={date}",
-      "via": "Row menu"
-    },
-    {
-      "kind": "link",
-      "name": "open in rules \u2192",
-      "target": "/plan/rules?rule={n}",
       "via": "Row menu"
     },
     {
@@ -913,24 +872,9 @@
     },
     {
       "destructive": true,
-      "kind": "hx-post",
-      "name": "promote \u00b7 subscription \u2212 Amount PLN date note cancel [ promo...",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/recurring/{id}/promote?occurrence_date={date}",
-      "via": "promote"
-    },
-    {
-      "destructive": true,
       "kind": "submit",
       "name": "[ promote ]",
       "target": "/planned/{id}/promote",
-      "via": "promote"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "[ promote ]",
-      "target": "/recurring/{id}/promote?occurrence_date={date}",
       "via": "promote"
     },
     {
@@ -1536,12 +1480,6 @@
     },
     {
       "kind": "hx-get",
-      "name": "allocate",
-      "target": "/goals/{id}/allocate",
-      "via": "Holiday menu"
-    },
-    {
-      "kind": "hx-get",
       "name": "archive",
       "target": "/goals/{id}/archive",
       "via": "Holiday menu"
@@ -1562,6 +1500,12 @@
       "kind": "hx-get",
       "name": "release",
       "target": "/goals/{id}/release",
+      "via": "Holiday menu"
+    },
+    {
+      "kind": "hx-get",
+      "name": "set aside",
+      "target": "/goals/{id}/allocate",
       "via": "Holiday menu"
     },
     {
@@ -1726,7 +1670,7 @@
     },
     {
       "kind": "hx-get",
-      "name": "INCOME ANCHOR none Paycheck each period starts on its next d...",
+      "name": "INCOME ANCHOR calendar months Paycheck your periods start on...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/settings?tab=categories"
     },
@@ -1753,7 +1697,7 @@
     {
       "destructive": true,
       "kind": "hx-post",
-      "name": "INCOME ANCHOR none Paycheck each period starts on its next d...",
+      "name": "INCOME ANCHOR calendar months Paycheck your periods start on...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/budget/preferences/income-anchor"
     },
@@ -2540,11 +2484,6 @@
       "target": "/planned/{id}/promote"
     },
     {
-      "kind": "hx-get",
-      "name": "promote",
-      "target": "/recurring/{id}/promote"
-    },
-    {
       "destructive": true,
       "kind": "hx-post",
       "name": "[ nothing to log today ]",
@@ -2607,11 +2546,6 @@
       "target": "#menu-upcoming-planned-1"
     },
     {
-      "kind": "popover",
-      "name": "Row menu",
-      "target": "#menu-upcoming-recurring-1"
-    },
-    {
       "kind": "hx-get",
       "name": "NEXT 7 DAYS {day} planned shop \u00b7 Checking Groceries \u221280.00 ...",
       "skipped": "triggered by input or form event, not a click",
@@ -2625,23 +2559,10 @@
       "via": "Row menu"
     },
     {
-      "kind": "hx-get",
-      "name": "override",
-      "target": "/recurring/{id}/overrides/new?occurrence_date={date}",
-      "via": "Row menu"
-    },
-    {
       "destructive": true,
       "kind": "hx-post",
       "name": "skip",
       "target": "/planned/{id}/delete",
-      "via": "Row menu"
-    },
-    {
-      "destructive": true,
-      "kind": "hx-post",
-      "name": "skip",
-      "target": "/recurring/{id}/skip-next?occurrence_date={date}",
       "via": "Row menu"
     },
     {
@@ -2670,6 +2591,18 @@
       "name": "LATER {day} planned shop \u00b7 Checking Groceries \u221280.00 PLN pr...",
       "skipped": "triggered by input or form event, not a click",
       "target": "/today/upcoming?window={n}",
+      "via": "all"
+    },
+    {
+      "kind": "hx-get",
+      "name": "promote",
+      "target": "/recurring/{id}/promote",
+      "via": "all"
+    },
+    {
+      "kind": "popover",
+      "name": "Row menu",
+      "target": "#menu-upcoming-recurring-1",
       "via": "all"
     },
     {
@@ -2713,24 +2646,9 @@
     },
     {
       "destructive": true,
-      "kind": "hx-post",
-      "name": "promote \u00b7 subscription \u2212 Amount PLN date note cancel [ promo...",
-      "skipped": "triggered by input or form event, not a click",
-      "target": "/recurring/{id}/promote?occurrence_date={date}",
-      "via": "promote"
-    },
-    {
-      "destructive": true,
       "kind": "submit",
       "name": "[ promote ]",
       "target": "/planned/{id}/promote",
-      "via": "promote"
-    },
-    {
-      "destructive": true,
-      "kind": "submit",
-      "name": "[ promote ]",
-      "target": "/recurring/{id}/promote?occurrence_date={date}",
       "via": "promote"
     }
   ]

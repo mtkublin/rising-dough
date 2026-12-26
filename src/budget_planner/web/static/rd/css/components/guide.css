@@ -29,6 +29,42 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   margin-block-end: calc(var(--guide-card-reserve) + var(--space-6));
 }
 
+/* D1: guide-spotlight.js sets data-guide-at to the corner clear of the active point's hole (br is the default) */
+.rd-guide-card[data-guide-at="bl"] { inset-inline: var(--space-6) auto; }
+
+.rd-guide-card[data-guide-at="tr"] { inset-block: var(--space-6) auto; }
+
+.rd-guide-card[data-guide-at="tl"] {
+  inset-block: var(--space-6) auto;
+  inset-inline: var(--space-6) auto;
+}
+
+/* D1: only the active point is spelled out; the others keep one line */
+.rd-guide-pins li[aria-current="false"] > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.rd-guide-pins li[aria-current="true"] { background: var(--color-ground); }
+
+.rd-guide-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rd-guide-card__expand { display: none; }
+
+.rd-guide-stepper__count {
+  color: var(--color-ink-muted);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+}
+
+.rd-guide-card__expand[aria-expanded="true"] { transform: rotate(180deg); }
+
 .rd-guide-card--left {
   inset-inline: var(--space-6) auto;
 }
@@ -249,6 +285,28 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   inset-inline-end: var(--space-6);
   inset-block-end: var(--space-6);
   z-index: var(--z-popover);
+}
+
+/* step 7's window box (D9): the payday windows, then the muted calendar line */
+.rd-guide-window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-item);
+  background: var(--color-ground);
+  font-size: var(--font-size-body);
+}
+
+.rd-guide-window b { font-weight: var(--font-weight-medium); }
+
+.rd-guide-window__muted { color: var(--color-ink-muted); }
+
+/* phone: the pill rides above the tab bar and its safe-area inset, like the peek bar (D2), never on a tab */
+@media (width < 48rem) {
+  .rd-guide-pill--fixed {
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* ── notice (Today strip: later, paused, re-offer) ── */
@@ -482,6 +540,14 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   scroll-margin-block-start: calc(var(--ring-offset) + var(--border-width-focus) + var(--space-2));
 }
 
+/* the tab row scrolls (overflow-x: auto clips both axes), so a ringed tab, first or last, would lose its ring's edge: the row is padded by the ring's reach and pulled back by the same, so nothing moves (#783) */
+.rd-tabs:has(.rd-guide-target) {
+  --ring-reach: calc(var(--ring-offset) + var(--border-width-focus));
+
+  padding: var(--ring-reach);
+  margin: calc(-1 * var(--ring-reach));
+}
+
 @media (width <= 48rem) {
   .rd-guide-target,
   [data-guide-keep-clear] {
@@ -494,7 +560,7 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   }
 }
 
-/* a slot's number is a pseudo-element, out of flow, shown only on the slots the card's lines name (guide-spotlight.js marks them data-guide-pin-on) */
+/* a slot the card's lines name (guide-spotlight.js marks it data-guide-pin-on and draws its hole and badge) */
 body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   position: relative;
 
@@ -520,7 +586,7 @@ body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
   }
 }
 
-/* a heading slot hugs its text, so its number sits right after it and the spotlight cuts the text, not the row */
+/* a heading slot hugs its text, so the spotlight cuts the text, not the row */
 body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin] {
   inline-size: fit-content;
   max-inline-size: 100%;
@@ -532,20 +598,17 @@ body:has([data-guide-card] .rd-guide-pins) span[data-guide-pin]:not(.rd-row__tit
   white-space: nowrap;
 }
 
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after {
-  content: attr(data-guide-pin);
-  position: absolute;
-  inset-block-start: var(--offset-pin);
-  inset-inline-end: var(--offset-pin);
-
-  /* above the spotlight overlay (--z-sticky), so the dim never washes a number out */
+/* D3 badges: guide-spotlight.js draws one per hole in a fixed layer above the dim (--z-sticky) and places it at the
+   hole's top-left, a flipped corner or beside the hole, whichever covers no text; the layer stays when the dim clears */
+.rd-guide-badge {
+  position: fixed;
   z-index: calc(var(--z-sticky) + 1);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-6);
+  min-width: var(--space-6);
   height: var(--space-6);
+  padding-inline: var(--space-1-5);
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   box-shadow: 0 0 0 var(--border-width-focus) var(--color-ground);
@@ -553,43 +616,17 @@ body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [da
   font-size: var(--font-size-data);
   font-weight: var(--font-weight-medium);
   line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-/* a slot inside a scrolling box or the tab row would clip its badge: the number sits inside the slot's corner there */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) :is(.rd-table-scroll, .rd-tabs, .rd-scroll) [data-guide-pin-on]::after {
-  inset-block-start: 0;
-  inset-inline-end: 0;
-}
-
-/* a tab's count is at its end, so in the tab row the number takes the start corner and never covers a count */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on]::after,
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on]::after {
-  inset-block-start: calc((var(--size-control) - var(--space-6)) / 2);
-  inset-inline: var(--space-2) auto;
-}
-
-/* ...and the tab makes room for it, so the number sits before the label and never on a glyph (#751) */
-body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) .rd-tabs [data-guide-pin-on],
-body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) .rd-tabs [data-guide-pin-on] {
-  padding-inline-start: calc(var(--space-6) + var(--space-3));
-}
-
-/* a heading slot's number sits fully after its text, so it never covers a glyph of the h1 */
-body:has([data-guide-card] .rd-guide-pins) :is(h1, h2, h3)[data-guide-pin-on]::after {
-  inset-inline-end: calc(-1 * var(--space-6));
-}
-
-/* a stat in the hero note is inline text: its badge sits fully outside the text's top-right corner, so it never covers a glyph and no box moves */
-body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::after {
-  inset-block-start: calc(-1 * var(--space-6));
-  inset-inline-end: calc(-1 * var(--space-6));
+/* the active point's badge takes the ring colour, the others stay ink */
+.rd-guide-badge[data-active] {
+  background: var(--ring);
+  color: var(--color-ink-deep);
 }
 
 @media (width <= 48rem) {
-  body:where(:has([data-guide-card] [data-guide-step^="overlay_"])) :where(dialog[open]) [data-guide-pin-on]::after,
-  body:where(:has([data-guide-card] .rd-guide-pins):not(:has([data-guide-card] [data-guide-step^="overlay_"]))) [data-guide-pin-on]:where(:not(dialog [data-guide-pin]))::after { inset-inline-end: var(--offset-pin-sm); }
-
   body:has([data-guide-card] .rd-guide-pins) [data-guide-pin] {
     scroll-margin-bottom: calc(var(--guide-card-reserve) + var(--size-tabbar) + var(--space-6));
   }
@@ -619,4 +656,106 @@ body:has([data-guide-card] .rd-guide-pins) .rd-hero__stat[data-guide-pin-on]::af
 @media (width < 48rem) {
   .rd-guide-chapter { grid-template-columns: var(--space-6) minmax(0, 1fr) auto; }
   .rd-guide-chapter__count { display: none; }
+}
+
+/* D2 phone (< 768 px, tall enough): the sheet is a peek bar above the tab bar and its safe-area inset; collapsed it shows the
+   count, the active point and the toggle; open it is at most half the screen, scrolls inside and keeps its actions in reach */
+@media (width < 48rem) and (height >= 31.25rem) {
+  .rd-guide-card[data-guide-peek] {
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    gap: var(--space-2);
+  }
+
+  .rd-guide-card[data-guide-peek] .rd-guide-card__expand { display: inline-flex; }
+
+  /* collapsed: one row, the count over the active point's line beside the toggle and pause (≤ --guide-peek-h) */
+  .rd-guide-card[data-guide-peek="closed"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 0 var(--space-2);
+    max-height: calc(var(--guide-peek-h) + 2 * (var(--space-2-5) + var(--border-width)));
+    padding: var(--space-2-5) var(--space-4);
+    overflow: hidden;
+  }
+
+  .rd-guide-card[data-guide-peek="closed"] :is(.rd-guide-card__top, .rd-guide-card__body, .rd-guide-pins, .rd-guide-card__actions) {
+    display: contents;
+  }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__step {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li { grid-area: 2 / 1; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-stepper { grid-area: 1 / 2 / 3; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__expand { grid-area: 1 / 3 / 3; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-stepper__count { display: none; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__top > :is(form, [data-guide-close]) { grid-area: 1 / 4 / 3; }
+
+  .rd-guide-card[data-guide-peek="closed"] :is(.rd-guide-card__title, .rd-guide-fed),
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__actions > :not(.rd-guide-stepper),
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-card__body > :not(.rd-guide-pins),
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li:not([aria-current="true"]) { display: none; }
+
+  .rd-guide-card[data-guide-peek="closed"] .rd-guide-pins li > span:last-child {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+
+  .rd-guide-card[data-guide-peek="open"] { max-height: var(--guide-peek-max); }
+
+  /* open: only the body scrolls; the step line, expand and pause stay on top, the stepper and actions at the foot */
+  .rd-guide-card[data-guide-peek="open"] .rd-guide-card__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rd-guide-card[data-guide-peek="open"] .rd-guide-card__body > * { flex-shrink: 0; }
+}
+
+/* D2 short screens (< 500 px tall: landscape phone, 200 % zoom): a rail on the right, the page keeps the rest */
+@media (height < 31.25rem) {
+  .rd-guide-card:not(.rd-guide-card--static, [popover]) {
+    inset-block: var(--space-2);
+    inset-inline: auto calc(var(--space-2) + env(safe-area-inset-right, 0px));
+    width: var(--guide-rail-w);
+    max-width: 50%;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+    overflow: hidden;
+    border-radius: var(--radius-period);
+  }
+
+  /* only the body scrolls: the step line, pause, stepper and actions stay in view (board .gr-rail .gr-pins) */
+  .rd-guide-card:not(.rd-guide-card--static, [popover]) .rd-guide-card__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rd-guide-card:not(.rd-guide-card--static, [popover]) .rd-guide-card__body > * { flex-shrink: 0; }
+
+  body:has(.rd-guide-card:not(.rd-guide-card--static, [popover])) .rd-main {
+    margin-block-end: 0;
+    margin-inline-end: calc(var(--guide-rail-w) + var(--space-4));
+  }
+}
+
+/* a short phone screen keeps its tab bar: the rail stops above it (board guide-rework.css .gr-rail) */
+@media (height < 31.25rem) and (width < 48rem) {
+  .rd-guide-card:not(.rd-guide-card--static, [popover]) {
+    inset-block-end: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
 }

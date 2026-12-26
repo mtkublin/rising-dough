@@ -444,7 +444,7 @@ def unarchive(
         goal = goals_service.unarchive_goal(conn, user_id, goal_id)
     except NotFoundError:
         return not_found_response(request, "goal", goal_id)
-    message = f"{goal.name} is back. Nothing is allocated yet."
+    message = f"{goal.name} is back. Nothing is set aside yet."
     return saved_goal_response(request, message, toast=unarchive_toast(goal_id, message))
 
 

@@ -22,3 +22,26 @@ searchable_docs_baseline = 60001
 [growth]
 "#750" = { words = 80, reason = "mid-run allowlist entry policy (G42)" }
 "#752" = { words = 1682, reason = "guide follow-ups visual audit + UI review record (run 390)" }
+"#758" = { words = 354, reason = "Meet Levi dismissal visual audit + UI review record (G31, deleted at release)" }
+"#772" = { words = 1165, reason = "starter categories visual audit record (G31, deleted at release)" }
+"#773" = { words = 365, reason = "upcoming-follows-planned visual audit + UI review record (G31, deleted at release)" }
+"#804" = { words = 742, reason = "guide slot-key pairing visual audit + UI review record (G31, deleted at release)" }
+"#762" = { words = 730, reason = "menu accessible-names visual audit record (G31, deleted at release)" }
+"#765" = { words = 920, reason = "guide kind-ring visual audit + UI review record (G31, deleted at release)" }
+"#776" = { words = 1190, reason = "guide card placement visual audit + UI review record (G31, deleted at release)" }
+"#774" = { words = 649, reason = "set-aside labels visual audit record (G31, deleted at release)" }
+"#795" = { words = 497, reason = "accounts 1024 visual audit + UI review record (G31, deleted at release)" }
+"#778" = { words = 1372, reason = "guide v2 step cards visual audit record + UI review record (G31, deleted at release)" }
+"#796" = { words = 1407, reason = "undo-toast visual audit + UI review record (G31, deleted at release)" }
+"#777" = { words = 1151, reason = "guide card follows the user visual audit record (G31, deleted at release)" }
+"#780" = { words = 1436, reason = "guide dialog card visual audit record (G31, deleted at release)" }
+"#783" = { words = 825, reason = "guide pin overlap visual audit + UI review record (G31, deleted at release)" }
+"#800" = { words = 414, reason = "feedback failed-toast visual audit + UI review record (G31, deleted at release)" }
+"#788" = { words = 582, reason = "guide terms rename visual audit + UI review record (G31, deleted at release)" }
+"#779" = { words = 1349, reason = "guide focus rows visual audit record (G31, deleted at release)" }
+"#782" = { words = 970, reason = "guide budget walkthrough visual audit record (G31, deleted at release)" }
+"#802" = { words = 1134, reason = "feedback retry-footer visual audit + UI review record (G31, deleted at release)" }
+"#801" = { words = 3086, reason = "guide pin merge visual audit record (G31, deleted at release)" }
+"#785" = { words = 1329, reason = "guide final wording visual audit + UI review record (G31, deleted at release)" }
+"#807" = { words = 59, reason = "close item issues on trunk merge: one line each in orchestration, taxonomy and the skill" }
+"#805" = { words = 1008, reason = "guide v5 skipped-step and finish visual audit record (G31, deleted at release)" }

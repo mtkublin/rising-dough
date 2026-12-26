@@ -21,11 +21,11 @@ from tests.ui_map import _html, guide_entry as ui
 
 pytest_plugins = ["tests.contract.web_support_t_ut04e"]  # client, anon_client, db
 
-LATER_TEXT = "The guide is here when you want it. About ten minutes."
-PAUSED_TEXT = "Guide paused at step 4 of 12 \N{MIDDLE DOT} make your own categories."
+LATER_TEXT = "The guide is ready when you are. You can also start it from the \u22ee menu."
+PAUSED_TEXT = "Guide paused at step 3 of 15: Your categories."
 STOP_BODY = (
-    "What you've set up stays. The notice on Today goes away; the guide stays in "
-    "Settings \N{RIGHTWARDS ARROW} preferences, at step 4."
+    "Everything you set up stays. The notice on Today goes away. Start again any time from "
+    "Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Preferences or the \u22ee menu."
 )
 
 
@@ -100,8 +100,8 @@ def test_welcome_waits_behind_meet_levi_until_say_hi(
     assert body.headers["HX-Retarget"] == "#modal-root"
     html = body.text
     assert _html.resolve_one(html, ui.welcome_title) is not None
-    assert "About ten minutes, with your own money." in html
-    assert "Levi comes along and gets fed at each step." in html
+    assert "nothing connects to your bank" in html
+    assert "a sourdough starter." in html
     assert _html.exists(html, ui.welcome_levi_art)
     assert _html.exists(html, ui.start_button)
     assert _html.exists(html, ui.later_button)
@@ -125,8 +125,8 @@ def test_hide_it_renders_the_welcome_plain(client: TestClient, db: sqlite3.Conne
 
     html = client.get("/guide/welcome", headers=HX).text
     assert _html.resolve_one(html, ui.welcome_title) is not None
-    assert "About ten minutes, with your own money." in html
-    assert "comes along" not in html
+    assert "nothing connects to your bank" in html
+    assert "sourdough starter" not in html
     assert not _html.exists(html, ui.welcome_levi_art)
 
 
@@ -172,11 +172,11 @@ def test_start_marks_it_seen_and_begins_the_guide(
     response = client.post("/guide/welcome", data={"choice": "start"}, follow_redirects=False)
 
     assert response.status_code == 303
-    assert response.headers["location"] == "/settings?tab=prefs"
+    assert response.headers["location"] == "/accounts"  # v2: start goes to step 1's page
     row = _state(db)
     assert row is not None
     assert row["status"] == "in_progress"
-    assert row["current_step"] == "make_it_yours"
+    assert row["current_step"] == "account"
     assert row["welcome_seen_at"] is not None
     assert _pref(db, "guide_later") is None
 
@@ -237,7 +237,8 @@ def test_paused_notice_names_the_step_with_resume_and_stop(
     assert _html.text_of(today, ui.notice_status).split() == [
         *PAUSED_TEXT.split(),
         "stop",
-        "resume",
+        "resume:",
+        "Categories",
     ]
     assert _html.resolve_one(today, ui.notice_stop).get("hx-get") == "/guide/stop-confirm"
     assert _html.exists(today, ui.notice_resume)

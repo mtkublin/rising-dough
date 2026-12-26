@@ -104,7 +104,7 @@ def test_planned_save_toast_links_to_its_period(
     assert toast == {
         "variant": "success",
         "message": "planned · Tax refund saved for tue 01 dec",
-        "action_url": "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31",
+        "action_url": "/ledger?view=upcoming&step=1&focus=p-1",
         "action_label": "view →",
     }
     assert not _html.exists(r.text, rd_shell.flash_saved)
@@ -134,7 +134,7 @@ def test_rule_save_toast_links_to_the_first_occurrence_period(
     assert toast == {
         "variant": "success",
         "message": "repeats · Gym saved · first on mon 07 dec",
-        "action_url": "/ledger?view=upcoming&from=2026-12-01&to=2026-12-31",
+        "action_url": "/ledger?view=upcoming&step=1",
         "action_label": "view →",
     }
 

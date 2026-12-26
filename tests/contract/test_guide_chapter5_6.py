@@ -1,4 +1,4 @@
-"""Guide steps 10 to 12: the ripple tour, the goal step and the Today finish (#348, ADR-0192)."""
+"""Guide steps 13 to 15: the ripple tour, the goal step and the Today finish (#348, #775)."""
 
 from __future__ import annotations
 
@@ -22,28 +22,30 @@ HX_BUDGET = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?ta
 HX_FORECAST = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=forecast"}
 HX_GOALS = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan?tab=goals"}
 HX_TODAY = {"HX-Request": "true", "HX-Current-URL": "https://testserver/today"}
-GOAL_CANCELLED = (
-    "No goal yet. The dialog's closed, nothing was saved. Press + new goal when you're ready."
-)
-SPENT_LINE = "1 Spent. █ is money that has left; it fills a category's bar as you log."
+GOAL_CANCELLED = "Closed without saving. Press new goal when you're ready."
+# the v2 step cards (#778, wording v5)
+SPENT_LINE = "1 Spent. Money spent this period in budgeted categories."
 COMMITTED_LINE = (
-    "2 Committed. Planned and repeating payments aren't spent yet, but they're promised: ▒."
+    "2 Committed. Bills and planned items due this period, or overdue, that you haven't "
+    "promoted. They lower what's left now."
 )
-LEFT_LINE = "3 Left. The ░ cells. Today divides this by the days left."
+LEFT_LINE = "3 Left. Budget minus spent and committed. Today splits it over the days left."
 FORECAST_LINES = [
-    "1 The projection assumes planned and repeating payments happen and every budget is "
-    "spent in full.",
-    "2 Each tooth is a month: spending pulls the line down, income lifts it.",
+    "1 The projection assumes your bills and planned items happen, and every budget is spent "
+    "in full.",
+    "2 Each tooth runs from one pay to the next: spending pulls the line down, income lifts it.",
 ]
-GOALS_LINE = "Goals. Your top three and how far each is."
-UPCOMING_LINE = "Upcoming. Planned and repeating payments for the next 30 days."
+GOALS_LINE = "Goals. Your top three, and how far each one has come."
+UPCOMING_LINE = (
+    "Upcoming. Your pay, bills and planned items in the next 30 days. Switch to 7 days or all."
+)
 TODAY_LINES = [
-    "1 Per day. What's left in the budget, split over the days to payday. Check it before "
-    "you spend.",
-    "2 The period bar. The whole month at a glance.",
-    "3 Can I afford it? Type an amount; it checks the budget and money set aside for goals.",
-    "4 Levi. Fed by logging, saving and checking your accounts. Nothing to log today? Say so "
-    "here and the day still counts.",
+    "1 Per day. What's left in your budget, split over the days until payday.",
+    "2 The period bar. Where you are in this period.",
+    "3 Can I afford it? Type an amount for your new per-day figure. It warns you if it would "
+    "use money set aside for a goal.",
+    "4 Levi. Fed when you log, set money aside and reconcile. Nothing to log today? Press "
+    "nothing to log today and the day still counts.",
     f"5 {GOALS_LINE}",
     f"6 {UPCOMING_LINE}",
 ]
@@ -149,8 +151,8 @@ def test_opening_the_forecast_records_step_10_and_shows_the_forecast_tour(
     assert _pins(body) == {"1": ["p"], "2": ["figure"]}
     card = client.get("/guide/card", headers=HX_FORECAST).text
     assert _lines(card) == FORECAST_LINES
-    assert _labels(card) == ["back", "skip", "next"]
-    assert _text(card, ".rd-guide-card__title") == "What that changed"
+    assert _labels(card) == ["back", "skip", "next: Goals"]
+    assert _text(card, ".rd-guide-card__title") == "The ripple"
 
 
 @covers("GET /plan")
@@ -172,7 +174,7 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     _seed(client)
     _guide_on(db, "goal")
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["○ create a goal optional", "○ set some money aside optional"]
+    assert _lines(card) == ["○ create a goal", "○ set money aside optional"]
     assert 'data-guide-ring="new-goal"' in card
     assert 'data-guide-target="new-goal"' in client.get("/plan?tab=goals").text
     assert _text(card, "[data-guide-cancelled]") == GOAL_CANCELLED
@@ -187,13 +189,19 @@ def test_the_first_goal_ticks_step_11_and_the_card_says_what_was_set_aside(
     ).is_success
 
     card = client.get("/guide/card", headers=HX_GOALS).text
-    assert _lines(card) == ["✓ create a goal Emergency fund", "✓ set some money aside 500.00"]
+    assert _lines(card) == [
+        "✓ create a goal Emergency fund",
+        "✓ set money aside 500.00",
+        "1 Emergency fund. How far you are toward 5,000.00 PLN. Open it for history and pace.",
+        "2 Set aside. 500.00 so far. Release frees it again.",
+    ]
     assert (
-        "500.00 of mBank Checking now belongs to the Emergency fund. Accounts shows it as "
-        "allocated, and the rest as free."
+        "500.00 in mBank Checking is set aside for Emergency fund. Accounts shows it as set "
+        "aside; the rest is free."
     ) in _text(card, ".rd-guide-card__body")
+    assert _labels(card)[-1] == "next: Today"
     assert _text(card, '[data-testid="guide-fed"]') == (
-        "Something to rise for · Set aside · Levi's fed"
+        "Something to rise for · Set aside · Levi is fed"
     )
 
 
@@ -251,19 +259,21 @@ def test_finish_shows_the_summary_and_closes_the_run(
         "SELECT status, current_step, version, finished_at IS NOT NULL FROM guide_state"
         " WHERE user_id = 1"
     ).fetchone()
-    assert tuple(row) == ("finished", None, 1, 1)
+    assert tuple(row) == ("finished", None, 2, 1)  # finishing stores GUIDE_VERSION 2
+    # v2: no theme row, the theme and Levi's name are set in the welcome (#775)
     assert _lines(resp.text) == [
-        "○ theme and Levi settings",
         "✓ mBank Checking accounts",
-        "○ categories, salary, a budget plan",
-        "○ a payment, a planned one, a repeating one ledger",
+        "○ categories settings",
+        "○ an entry, a transfer, your pay, a bill ledger",
+        "○ a planned item ledger",
+        "○ a budget plan",
         "✓ Emergency fund goals",
     ]
     assert _text(resp.text, ".rd-guide-card__title") == "You're set up."
     assert _text(resp.text, ".rd-guide-card__body > p") == (
-        "From here on: log what you spend, and look here before you buy something big."
+        "From here on, log what you spend and check Today before you buy."
     )
-    assert _text(resp.text, ".rd-guide-card__top") == "guide · done"
+    assert _text(resp.text, ".rd-guide-card__step") == "guide · done"
     assert [a.get_text() for a in _soup(resp.text).select(".rd-guide-card__actions a")] == ["done"]
     assert client.get("/guide/card", headers=HX_TODAY).status_code == 204  # no card once finished
 
@@ -276,5 +286,68 @@ def test_finish_without_the_starter_names_no_levi(
     db.commit()
     _guide_on(db, "today")
     resp = client.post("/guide/finish", headers=HX_TODAY)
-    assert _lines(resp.text)[0] == "○ theme settings"
+    assert _lines(resp.text)[0] == "○ your first account accounts"  # no theme row in v2
     assert "Levi" not in resp.text
+
+
+@covers("POST /guide/finish")
+def test_finish_names_the_account_created_first_not_the_alphabetical_one(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    _seed(client)  # mBank Checking, created first
+    assert client.post(
+        "/accounts", data={"name": "Cash", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    seed_other_user(_migrated)
+    db.execute(
+        "INSERT INTO accounts(user_id, name, currency) VALUES (?, 'Aaa theirs', 'PLN')",
+        (OTHER_USER_ID,),
+    )
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    # Cash is the second account, counted in "and 1 more"; the other user's account is not
+    assert "✓ mBank Checking and 1 more accounts" in _lines(resp.text)
+    assert "Cash" not in resp.text
+    assert "Aaa theirs" not in resp.text
+
+
+@covers("GET /guide/card")
+def test_the_account_step_already_done_line_names_the_account_created_first(
+    db: sqlite3.Connection, client: TestClient
+) -> None:
+    for name, created in (
+        ("mBank Checking", "2026-11-01 08:00:00"),
+        ("Cash", "2026-11-02 08:00:00"),
+    ):
+        db.execute(
+            "INSERT INTO accounts(user_id, name, currency, created_at) VALUES (1, ?, 'PLN', ?)",
+            (name, created),
+        )
+    db.commit()
+    _guide_on(db, "account")
+    card = client.get("/guide/card", headers=HX_TODAY).text
+    assert _text(card, ".rd-guide-card__body > p") == (
+        "You already have mBank Checking. Add another, or go on."
+    )
+
+
+@covers("POST /guide/finish")
+def test_finish_skips_a_deleted_older_account_and_reads_your_first_account_without_any(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    _seed(client)
+    assert client.post(
+        "/accounts", data={"name": "Cash", "currency": "PLN", "opening_balance": "0.00"}
+    ).is_success
+    db.execute("UPDATE accounts SET deleted_at = CURRENT_TIMESTAMP WHERE name = 'mBank Checking'")
+    db.commit()
+    _guide_on(db, "today")
+    resp = client.post("/guide/finish", headers=HX_TODAY)
+    assert "✓ Cash accounts" in _lines(resp.text)
+    assert "mBank" not in resp.text
+    db.execute("UPDATE accounts SET deleted_at = CURRENT_TIMESTAMP")
+    db.execute("UPDATE guide_state SET status = 'in_progress', current_step = 'today'")
+    db.commit()
+    again = client.post("/guide/finish", headers=HX_TODAY)
+    assert "○ your first account accounts" in _lines(again.text)

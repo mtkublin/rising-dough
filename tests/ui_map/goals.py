@@ -6,6 +6,8 @@ these names; ``tests.ui_map.mockup.goals`` resolves the same names over the hand
 
 from __future__ import annotations
 
+import re as _re
+
 from tests.ui_map.locator import Locator, by_id, label, role
 
 # --- list (plan · goals tab) ---
@@ -32,12 +34,12 @@ def reorder_handle(goal: str) -> Locator:
 
 # --- detail ---
 detail_heading = by_id("hero-label")
-allocate = role("link", "allocate")
+allocate = role("link", _re.compile(r"allocate|set aside"))  # the mockup still says allocate
 release = role("link", "release", exact=True)
 edit = role("link", "edit", exact=True)
 archive = role("link", "archive", exact=True)
-history_heading = role("heading", "Allocation history")
-history = role("region", "Allocation history")
+history_heading = role("heading", "History")
+history = role("region", "History")
 progress_bar = role("img", "percent saved")  # the detail bar: "80 percent saved"
 held_in = role("table")  # accounts the goal's money is held in
 history_rows = role("listitem").inside(history)
@@ -52,12 +54,12 @@ colour = role("group", "colour", exact=True).inside(new_dialog)  # swatch button
 note = label("note").inside(new_dialog)
 
 # --- allocate dialog ---
-allocate_dialog = role("dialog", "allocate")
+allocate_dialog = role("dialog", _re.compile(r"allocate|set aside"))
 from_account = label("from account", exact=True).inside(allocate_dialog)
 amount = label("amount").inside(allocate_dialog)
 date = label("date", exact=True).inside(allocate_dialog)
 create_goal = role("button", "create goal").inside(new_dialog)
-allocate_submit = role("button", "allocate").inside(allocate_dialog)
+allocate_submit = role("button", _re.compile(r"allocate|set aside")).inside(allocate_dialog)
 
 # --- release and archive dialogs ---
 release_dialog = role("dialog", "release")

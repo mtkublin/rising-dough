@@ -1,12 +1,9 @@
 {# fragment: goals/detail-history. Allocation events, newest first (handoff detail--envelope).
    Context: page (web.goal_views.GoalDetailPage). #}
 <section class="rd-stack" data-guide-pin="4">
-  <h2 class="rd-title">Allocation history</h2>
+  <h2 class="rd-title">History</h2>
   {% if page.history %}
-    <div class="rd-scroll"
-         tabindex="0"
-         role="region"
-         aria-label="Allocation history">
+    <div class="rd-scroll" tabindex="0" role="region" aria-label="History">
       <div class="rd-history">
         <div class="rd-history__head rd-grow-head">
           <span>DATE</span>
@@ -33,6 +30,6 @@
       </div>
     </div>
   {% else %}
-    <p class="rd-body">No allocations yet.</p>
+    <p class="rd-body">Nothing set aside yet.</p>
   {% endif %}
 </section>

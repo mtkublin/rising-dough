@@ -16,7 +16,7 @@
   form_id="allocation-form",
   field_count=field_count|default(0),
   field_errors=field_errors|default(()),
-  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ " ~ verb ~ " ]"}]
+  actions=[{"tone": "cancel"}, {"tone": "primary", "label": "[ " ~ label ~ " ]"}]
 ) %}
   <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
   <div class="rd-gfield">

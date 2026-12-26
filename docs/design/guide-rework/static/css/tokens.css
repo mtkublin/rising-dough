@@ -1,0 +1,22 @@
+/*
+ * Guide rework · new tokens only (base, goals-starter and guide tokens.css hold every other one).
+ * No new colour: the rework reuses --ring, --guide-dim, --guide-hole and the base colours.
+ * Sizes for the placement rules of spec docs/design/specs/guide-rework.md (D1, D3, D10).
+ */
+
+:root {
+  /* phone peek bar: collapsed height above the tab bar (one title line + the point stepper) */
+  --guide-peek-h: 64px;
+
+  /* phone peek bar, expanded: never taller than this share of the screen; the rest scrolls inside */
+  --guide-peek-max: 50%;
+
+  /* short screens (landscape phone, 200 % zoom): the card docks as a side rail this wide */
+  --guide-rail-w: 300px;
+
+  /* the clear band kept between the card and the active target when the page auto-scrolls */
+  --guide-clear: 16px;
+
+  /* hole padding around a lit target; neighbours closer than twice this merge into one hole */
+  --guide-hole-pad: 6px;
+}

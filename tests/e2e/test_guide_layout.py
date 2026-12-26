@@ -1,25 +1,29 @@
 """E2E: where the guide card sits against the page it explains (#752, ADR-0192, docs/design/guide).
 
-Box positions only: at scroll 0 the card does not cover the Starter controls beside the theme
-switch; from 1200 px a centred dialog is not under the card; the overlay tour card is clear of the
-dialog and its primary button.
+Box positions only: at scroll 0 the card does not cover the ringed control of step 3; from
+1200 px a centred dialog is not under the card; the overlay tour card is clear of the dialog and
+its primary button.
 """
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.forms import wait_for_htmx
+from tests.e2e.guide_accounts import seed_accounts_with_goal_money
 from tests.e2e.ui_actions import open_new_entry
-from tests.ui_map.guide import card_close, card_link
-from tests.ui_map.locator import by_id, role, to_playwright
-from tests.ui_map.settings import theme_option
+from tests.ui_map.guide import NEXT_NAME, card_close, card_link, pin
+from tests.ui_map.locator import by_id, by_testid, role, to_playwright
+from tests.ui_map.settings import new_category
 
 pytestmark = pytest.mark.e2e
 
+TARGET = re.compile(r"\brd-guide-target\b")
 CARD = by_id("guide-card")
 ASIDE = role("complementary", "Guide").inside(CARD)
 BOX = "(el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }"
@@ -51,23 +55,22 @@ def _start(base_url: str, page: Page, *, skips: int = 0) -> None:
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768)])
-def test_the_card_leaves_the_starter_controls_clear_at_rest(
+def test_the_card_leaves_the_ringed_control_clear_at_rest(
     page: Page, live_server: tuple[str, Path], width: int, height: int
 ) -> None:
+    # v2 (#775): no step rings the theme switch any more (it moved into the welcome), so the
+    # rest-position check runs on step 3's ringed [ new category ] on Settings > categories
     base_url, _ = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _start(base_url, page)
-    page.goto(f"{base_url}/settings?tab=prefs")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "make_it_yours")
+    _start(base_url, page, skips=2)  # account, accounts_tour: on to categories
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     card = _box(page, ".rd-guide-card")
-    controls = _boxes(page, "[data-guide-keep-clear] :is(button, input, a)")
-    assert controls
-    for box in controls:
-        assert not _overlap(box, card), f"control {box} is under the card {card}"
-    theme = _box(page, "[data-guide-target=theme]")
-    assert theme[1] >= 0, f"the ringed theme switch scrolled out of view: {theme}"
+    ringed = _box(page, "[data-guide-target=new-category]")
+    assert not _overlap(ringed, card), f"the ringed control {ringed} is under the card {card}"
+    assert ringed[1] >= 0, f"the ringed control scrolled out of view: {ringed}"
 
 
 @pytest.mark.parametrize(("width", "height"), [(1024, 768), (375, 800)])
@@ -76,15 +79,14 @@ def test_the_ringed_control_stops_below_the_ring_margin(
 ) -> None:
     base_url, _ = live_server
     page.set_viewport_size({"width": width, "height": height})
-    _start(base_url, page)
-    page.goto(f"{base_url}/settings?tab=prefs")
-    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "make_it_yours")
+    _start(base_url, page, skips=2)  # account, accounts_tour: on to categories
+    page.goto(f"{base_url}/settings?tab=categories")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "categories")
     wait_for_htmx(page)
-    page.wait_for_function("document.querySelector('.rd-guide-target') !== null")
+    expect(to_playwright(page, new_category)).to_have_class(TARGET)
     ring_margin = 2 + 4  # the 2 px ring drawn 4 px outside the control
-    option = to_playwright(page, theme_option("light")).bounding_box()
-    assert option is not None
-    assert option["y"] >= ring_margin, f"the ring is cut at the top edge: {option}"
+    ringed = _box(page, "[data-guide-target=new-category]")
+    assert ringed[1] >= ring_margin, f"the ring is cut at the top edge: {ringed}"
 
 
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (375, 800)])
@@ -98,6 +100,8 @@ def test_a_lone_got_it_sits_at_the_end_of_the_page_tour_card(
     menu = by_id("help-menu" if width >= 768 else "help-sheet")
     to_playwright(page, role("menuitem", "tour this page").inside(menu)).click()
     expect(to_playwright(page, ASIDE)).to_be_visible()
+    if width < 768:  # the phone peek is collapsed: its actions show once it is open (#776 D2)
+        to_playwright(page, role("button", "Show all points").inside(ASIDE)).click()
     link = to_playwright(page, card_link("got it")).bounding_box()
     card = to_playwright(page, ASIDE).bounding_box()
     assert link is not None
@@ -186,16 +190,236 @@ def test_a_tab_pin_badge_is_clear_of_the_tab_label(
         """() => [...document.querySelectorAll('.rd-tabs [data-guide-pin-on]')].map((tab) => {
           const r = document.createRange();
           r.selectNodeContents(tab);
-          const pin = getComputedStyle(tab, '::after');
-          const t = tab.getBoundingClientRect();
-          const left = t.left + parseFloat(pin.insetInlineStart) || t.left;
-          const top = t.top + parseFloat(pin.insetBlockStart);
-          const size = parseFloat(pin.width);
+          const badge = document.querySelector(
+            `[data-testid^="guide-badge-"][data-ns~="${tab.dataset.guidePin}"]`,
+          ).getBoundingClientRect();
           const l = r.getBoundingClientRect();
-          const h = parseFloat(pin.height);
-          return [[left, top, left + size, top + h], [l.left, l.top, l.right, l.bottom]];
+          const b = [badge.left, badge.top, badge.right, badge.bottom];
+          return [b, [l.left, l.top, l.right, l.bottom]];
         })"""
     )
     assert pairs
     for badge, label in pairs:
         assert not _overlap(badge, label), f"pin {badge} covers the tab label {label}"
+
+
+# ── card vs the active pin (#776, docs/design/specs/guide-rework.md D1, D2, D13) ──
+
+# the card's box, the drawn hole of the point the card spells out (aria-current) and the
+# viewport, which ends at the phone tab bar's top
+_PIN_BOXES = """() => {
+  const box = (r) => [r.left, r.top, r.right, r.bottom];
+  const aside = document.querySelector('[data-guide-card] .rd-guide-card');
+  const n = aside.querySelector('.rd-guide-pins li[aria-current="true"] .rd-guide-pin')
+    .textContent.trim();
+  const hole = document.querySelector(`[data-testid^="guide-hole-"][data-ns~="${n}"]`);
+  const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(hole.getAttribute(k)));
+  const bar = document.querySelector('.rd-tabbar');
+  const floor = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : innerHeight;
+  return { n: Number(n), card: box(aside.getBoundingClientRect()), hole: [x, y, x + w, y + h],
+           view: [0, 0, innerWidth, floor] };
+}"""
+
+
+class Boxes(TypedDict):
+    n: int
+    card: Box
+    hole: Box
+    view: Box
+
+
+CLEAR = 16  # --guide-clear
+PEEK_MAX = 64 + 2 * 10 + 2  # --guide-peek-h plus the peek's padding (space-2-5) and border
+
+
+def _area(a: Box, b: Box) -> float:
+    return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _accounts_tour(base_url: str, db_path: Path, page: Page) -> None:
+    _start(base_url, page, skips=1)  # account: on to accounts_tour (v2 step 2)
+    seed_accounts_with_goal_money(base_url, db_path, page)
+    page.goto(f"{base_url}/accounts")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
+    to_playwright(page, pin(1)).wait_for(state="attached")
+
+
+def _settled_boxes(page: Page) -> Boxes:
+    previous: Boxes | None = None
+    for _ in range(40):  # the smooth scroll and the corner change end
+        page.wait_for_timeout(100)
+        current: Boxes = page.evaluate(_PIN_BOXES)
+        if current == previous:
+            break
+        previous = current
+    assert previous is not None
+    return previous
+
+
+def _listed(page: Page) -> list[int]:
+    """The numbers the card lists that have a slot on screen; the stepper visits each (D3)."""
+    listed: list[int] = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-card] .rd-guide-pins li')]"
+        ".map((li) => Number(li.querySelector('.rd-guide-pin')?.textContent))"
+        '.filter((n) => n && [...document.querySelectorAll(`[data-guide-pin="${n}"]`)]'
+        ".some((e) => e.getBoundingClientRect().width > 0))"
+    )
+    return listed
+
+
+def _assert_clear(boxes: Boxes) -> None:
+    assert _area(boxes["card"], boxes["hole"]) == 0, f"card covers the active hole: {boxes}"
+    hole, view = boxes["hole"], boxes["view"]
+    assert hole[1] >= 0, f"the active hole is above the viewport: {boxes}"
+    assert hole[3] <= view[3], f"the active hole is below the viewport or the tab bar: {boxes}"
+
+
+@pytest.mark.parametrize(
+    ("width", "height"), [(1440, 900), (1440, 700), (1024, 768), (768, 1024), (375, 800)]
+)
+def test_the_card_is_clear_of_every_active_point(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _accounts_tour(base_url, db_path, page)
+    boxes = _settled_boxes(page)
+    assert boxes["n"] == 1  # the first point is active on arrival
+    _assert_clear(boxes)
+    if width < 768:
+        return  # the collapsed peek shows the active point only
+    lines = to_playwright(page, role("listitem").inside(ASIDE))
+    listed = _listed(page)
+    assert len(listed) >= 4, (
+        listed
+    )  # the tour's points with something on the page; the holes drawn at rest can be fewer
+    for n in listed[1:]:  # pressing a line makes it active and re-places the card
+        lines.nth(n - 1).click()
+        boxes = _settled_boxes(page)
+        assert boxes["n"] == n
+        _assert_clear(boxes)
+
+
+def test_the_phone_peek_is_collapsed_above_the_tab_bar_and_opens_to_half_the_screen(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _accounts_tour(base_url, db_path, page)
+    aside = to_playwright(page, ASIDE)
+    expect(aside).to_have_attribute("data-guide-peek", "closed")
+    boxes = _settled_boxes(page)
+    card = boxes["card"]
+    assert card[3] <= boxes["view"][3], f"the peek is under the tab bar: {boxes}"
+    assert card[3] - card[1] <= PEEK_MAX, f"collapsed peek taller than the spec: {boxes}"
+    # collapsed: the step line, the active point's line, the point stepper and expand, and pause
+    # (AC2 keeps it)
+    expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(0)).to_be_visible()
+    expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(1)).to_be_hidden()
+    expect(to_playwright(page, role("button", "pause").inside(ASIDE))).to_be_in_viewport()
+    for name in ("Previous point", "Next point"):
+        expect(to_playwright(page, role("button", name).inside(ASIDE))).to_be_in_viewport()
+    count = to_playwright(page, by_testid("guide-point-count").inside(ASIDE))
+    expect(count).to_be_hidden()  # the stepper's count is hidden in the collapsed peek
+    toggle = to_playwright(page, role("button", "Show all points").inside(ASIDE))
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    toggle.click()
+    expect(aside).to_have_attribute("data-guide-peek", "open")
+    opened = _settled_boxes(page)["card"]
+    assert opened[3] - opened[1] <= 800 * 0.5, f"open peek taller than half the screen: {opened}"
+    expect(to_playwright(page, role("button", "Show one point").inside(ASIDE))).to_have_attribute(
+        "aria-expanded", "true"
+    )
+    expect(count).to_have_text(
+        f"1 of {len(_listed(page))}"
+    )  # every point the card lists, not only the drawn holes
+    # open: every point listed, the actions in reach at the sheet's foot
+    expect(to_playwright(page, role("listitem").inside(ASIDE)).nth(1)).to_be_visible()
+    expect(to_playwright(page, role("button", "skip").inside(ASIDE))).to_be_in_viewport()
+
+
+def test_a_short_landscape_screen_docks_the_card_as_a_rail(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 667, "height": 375})
+    _accounts_tour(base_url, db_path, page)
+    boxes = _settled_boxes(page)
+    card = boxes["card"]
+    assert card[1] >= 0 and card[3] <= 375, f"rail outside the viewport: {boxes}"
+    assert card[3] <= boxes["view"][3], f"the rail runs over the tab bar: {boxes}"
+    # only the body scrolls: the stepper and the step's actions stay inside the rail, in view
+    for name in ("Previous point", "Next point", "skip", NEXT_NAME):
+        button = to_playwright(page, role("button", name, exact=True).inside(ASIDE))
+        expect(button).to_be_in_viewport()
+        b = button.bounding_box()
+        assert b is not None
+        assert card[1] <= b["y"] and b["y"] + b["height"] <= card[3], f"{name} {b} outside {card}"
+    assert card[2] - card[0] <= 300, f"rail wider than --guide-rail-w: {boxes}"
+    expect(to_playwright(page, role("button", "pause").inside(ASIDE))).to_be_in_viewport()
+    step = page.evaluate(f"(s) => ({BOX})(document.querySelector(s))", ".rd-guide-card__step")
+    assert step[1] >= 0, f"the step counter is above the viewport: {step}"
+    _assert_clear(boxes)
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (667, 375), (375, 800)])
+def test_the_stepper_moves_the_active_point_and_the_card_stays_clear(
+    page: Page, live_server: tuple[str, Path], width: int, height: int
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _accounts_tour(base_url, db_path, page)
+    listed = _listed(page)
+    assert _settled_boxes(page)["n"] == listed[0]
+    earlier = to_playwright(page, role("button", "Previous point").inside(ASIDE))
+    following = to_playwright(page, role("button", "Next point").inside(ASIDE))
+    expect(earlier).to_be_disabled()  # the first point: nothing before it
+    for n in listed[1:]:  # a hidden point becomes the active one when the stepper reaches it
+        following.click()
+        boxes = _settled_boxes(page)
+        assert boxes["n"] == n
+        _assert_clear(boxes)
+    expect(following).to_be_disabled()  # the last point
+    earlier.click()
+    assert _settled_boxes(page)["n"] == listed[-2]
+    expect(following).to_be_enabled()
+
+
+# a smooth scroll of the page, sampling the card's corner every frame until scrollend
+_SCROLL_SAMPLES = """async () => {
+  const aside = document.querySelector('[data-guide-card] .rd-guide-card');
+  const ended = new Promise((r) => addEventListener('scrollend', r, { once: true }));
+  scrollTo({ top: 400, behavior: 'smooth' });
+  const seen = [];
+  for (let i = 0; i < 240 && scrollY < 399; i++) {
+    await new Promise((r) => requestAnimationFrame(r));
+    seen.push(aside.dataset.guideAt);
+  }
+  await ended;
+  return seen;
+}"""
+
+
+def test_the_corner_holds_during_a_scroll_and_re_places_at_its_end(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 1440, "height": 700})
+    _accounts_tour(base_url, db_path, page)
+    for name in ("Travel", "Bills", "Cash"):  # a page long enough to scroll 400 px
+        form: dict[str, str | float | bool] = {
+            "name": name,
+            "currency": "PLN",
+            "opening_balance": "10.00",
+        }
+        assert page.request.post(f"{base_url}/accounts", form=form).ok
+    page.reload()
+    to_playwright(page, pin(1)).wait_for(state="attached")
+    start = _settled_boxes(page)
+    corner = to_playwright(page, ASIDE).get_attribute("data-guide-at")
+    seen: list[str] = page.evaluate(_SCROLL_SAMPLES)
+    assert len(seen) >= 3, seen  # the scroll ran over several frames
+    assert set(seen) == {corner}, f"the card moved during the scroll: {seen}"
+    end = _settled_boxes(page)
+    assert end["hole"] != start["hole"]  # the page did scroll
+    assert _area(end["card"], end["hole"]) == 0, f"card covers the hole after the scroll: {end}"

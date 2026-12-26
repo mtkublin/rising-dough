@@ -20,6 +20,7 @@ from budget_planner.services import (
     forecast as forecast_service,
     fortune as fortune_service,
     fx as fx_service,
+    guide as guide_svc,
     pay_periods,
 )
 from budget_planner.services.forecast import MonthlyProjectionPoint
@@ -130,7 +131,15 @@ def budget_view_for(
         for line in summary.lines
         if line.budgeted_minor is not None
     }
-    return view_models.budget_view(summary, today, settings.base_currency, edit_urls)
+    facts = guide_svc.focus_facts(conn, user_id, today, ("budget", "one_month"))
+    return view_models.budget_view(
+        summary,
+        today,
+        settings.base_currency,
+        edit_urls,
+        focus_id=facts.budget_category_id if facts else 0,
+        guided=facts is not None and guide_svc.running_step(conn, user_id) == "budget",
+    )
 
 
 def budget_period_for(

@@ -10,16 +10,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
+from budget_planner import clock
 from budget_planner.domain import guide
+from budget_planner.domain.guide import GuideFacts
 from budget_planner.domain.preferences import PREF_GUIDE_LATER
 from budget_planner.repositories import guide as guide_repo, preferences as preferences_repo
 from budget_planner.repositories._shared import transaction as db_transaction
-from budget_planner.services import guide_facts
+from budget_planner.services import guide_facts, guide_tasks
 
 _ALL = "all"
 
@@ -68,22 +70,83 @@ def _parse_status(text: str) -> guide.GuideStatus:
     return "not_started"
 
 
-def _stored_steps(
-    conn: sqlite3.Connection, user_id: int
+def _steps_of(
+    rows: Iterable[guide_repo.GuideStepRow],
 ) -> tuple[tuple[str, guide.StepStatus], ...]:
-    by_key = {s.step: _step_status(s.status) for s in guide_repo.list_steps(conn, user_id)}
+    by_key = {s.step: _step_status(s.status) for s in rows}
     # `todo` is the absence of a mark in the domain state
     return tuple((k, by_key[k]) for k in guide.STEP_KEYS if by_key.get(k, "todo") != "todo")
 
 
+def _stored_steps(
+    conn: sqlite3.Connection, user_id: int
+) -> tuple[tuple[str, guide.StepStatus], ...]:
+    return state_for(conn, user_id).steps
+
+
+def _migrate(
+    conn: sqlite3.Connection,
+    user_id: int,
+    row: guide_repo.GuideStateRow | None,
+    rows: list[guide_repo.GuideStepRow],
+) -> tuple[guide_repo.GuideStateRow | None, list[guide_repo.GuideStepRow]]:
+    """Store the catalogue's key map for this user (GU1.7, version 1 -> 2), in one transaction.
+
+    Renamed rows move to their new key, removed and unknown ones are deleted, and a current
+    step on a removed key moves to the first open step (stored done plus done from data).
+    Only this user's rows are read or written; `version` is left alone (the re-offer reads it).
+    """
+    current = row.current_step if row is not None else None
+    scope = _scope_from_text(row.scope) if row is not None else None
+    done = _done_for_removed(conn, user_id, current, rows)
+    plan = guide.migrate_stored(current, scope, [r.step for r in rows], done)
+    with db_transaction(conn):
+        for key in plan.drops:
+            guide_repo.delete_step(conn, user_id, key)
+        for old, new in plan.renames:
+            guide_repo.rename_step(conn, user_id, old, new)
+        if row is not None and (plan.current_step, plan.scope) != (current, scope):
+            scope_text = _ALL if plan.scope is None else str(plan.scope)
+            row = guide_repo.save_state(
+                conn, user_id, replace(row, current_step=plan.current_step, scope=scope_text)
+            )
+    return row, guide_repo.list_steps(conn, user_id)
+
+
+def _done_for_removed(
+    conn: sqlite3.Connection,
+    user_id: int,
+    current: str | None,
+    rows: list[guide_repo.GuideStepRow],
+) -> set[str]:
+    """The done steps (stored, under their new keys, plus from data) that pick the first open
+    step for a current step on a removed key; empty (no facts read) for any other state."""
+    renames = dict(guide.STEP_RENAMES)
+    if current is None or current in guide.STEP_KEYS or current in renames:
+        return set()
+    done = {renames.get(r.step, r.step) for r in rows if r.status == "done"}
+    return done | set(guide.derived_done_steps(_facts(conn, user_id)))
+
+
 def state_for(conn: sqlite3.Connection, user_id: int) -> guide.GuideState:
-    """The caller's guide state; a user with no row is `not_started`."""
-    row = _row_or_blank(conn, user_id)
+    """The caller's guide state; a user with no row is `not_started`.
+
+    Stored keys of an older catalogue are migrated (and written) on the first read.
+    """
+    stored = guide_repo.get_state(conn, user_id)
+    rows = guide_repo.list_steps(conn, user_id)
+    if guide.needs_migration(
+        stored.current_step if stored is not None else None,
+        _scope_from_text(stored.scope) if stored is not None else None,
+        (r.step for r in rows),
+    ):
+        stored, rows = _migrate(conn, user_id, stored, rows)
+    row = stored or _blank_row_or_blank(user_id)
     return guide.GuideState(
         status=_parse_status(row.status),
         current_step=row.current_step,
         scope=_scope_from_text(row.scope),
-        steps=_stored_steps(conn, user_id),
+        steps=_steps_of(rows),
         version=row.version,
         reoffer_dismissed_version=row.reoffer_dismissed_version or 0,
     )
@@ -166,7 +229,7 @@ def start(
     chapter = None if scope is None or scope == _ALL else int(scope)
     with db_transaction(conn):
         stored_done = {k for k, s in _stored_steps(conn, user_id) if s == "done"}
-        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        derived = guide.derived_done_steps(_facts(conn, user_id))
         after = guide.start(
             chapter, stored_done | set(derived) | set(done_steps), guide.GUIDE_VERSION
         )
@@ -178,7 +241,7 @@ def start_over(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.G
     while its rule is still true in the user's data (tour and explicit steps have no rule).
     """
     with db_transaction(conn):
-        derived = guide.derived_done_steps(guide_facts.build(conn, user_id))
+        derived = guide.derived_done_steps(_facts(conn, user_id))
         after = guide.start(None, derived, guide.GUIDE_VERSION)
         return _persist(conn, user_id, after, now, started=True)
 
@@ -211,12 +274,25 @@ def refresh(conn: sqlite3.Connection, user_id: int, now: datetime) -> guide.Guid
     with db_transaction(conn):
         before = state_for(conn, user_id)
         after = before
-        for key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+        for key in guide.derived_done_steps(_facts(conn, user_id)):
             if guide.step_status(after, key) != "done":
                 after = guide.mark_done(after, key)
         if after.steps != before.steps:
             _write_changed_steps(conn, user_id, after, now)
         return after
+
+
+def focus_facts(
+    conn: sqlite3.Connection, user_id: int, today: date, steps: Collection[str]
+) -> GuideFacts | None:
+    """The facts a page marks its focus row by (#779), only while the run is on one of the
+    page's `steps`; any other time `None` and no facts are built."""
+    return guide_facts.build(conn, user_id, today) if running_step(conn, user_id) in steps else None
+
+
+def _facts(conn: sqlite3.Connection, user_id: int) -> GuideFacts:
+    """Facts for the derived done rules, which never read the date the budget ring uses."""
+    return guide_facts.build(conn, user_id, clock.utc_now().date())
 
 
 def running_step(conn: sqlite3.Connection, user_id: int) -> str | None:
@@ -340,23 +416,8 @@ def mark_tour_seen(conn: sqlite3.Connection, user_id: int, tour_id: str) -> None
 
 
 def record_task(conn: sqlite3.Connection, user_id: int, step: str, task: str) -> None:
-    """Tick a sub-task of `step`; ticking it again changes nothing."""
-    if step not in guide.STEP_KEYS:
-        raise ValueError(f"unknown guide step: {step}")
-    with db_transaction(conn):
-        old = guide_repo.get_step(conn, user_id, step)
-        tasks: list[str] = json.loads(old.tasks_json) if old and old.tasks_json else []
-        if task in tasks:
-            return
-        guide_repo.save_step(
-            conn,
-            user_id,
-            step,
-            status=old.status if old is not None else "todo",
-            done_at=old.done_at if old is not None else None,
-            reason=old.reason if old is not None else None,
-            tasks_json=json.dumps([*tasks, task]),
-        )
+    """Tick a sub-task of `step` (see `guide_tasks.record_task`)."""
+    guide_tasks.record_task(conn, user_id, step, task)
 
 
 def running_step_done(conn: sqlite3.Connection, user_id: int) -> str | None:
@@ -371,7 +432,7 @@ def running_step_done(conn: sqlite3.Connection, user_id: int) -> str | None:
         return None
     if guide.step_status(state, key) == "done":
         return key
-    if key in guide.derived_done_steps(guide_facts.build(conn, user_id)):
+    if key in guide.derived_done_steps(_facts(conn, user_id)):
         return key
     return None
 
@@ -406,7 +467,7 @@ def progress(conn: sqlite3.Connection, user_id: int) -> GuideProgress:
     """Done counts of the caller's guide: stored done steps plus those their data already shows."""
     state = state_for(conn, user_id)
     done = {k for k, s in state.steps if s == "done"}
-    done |= set(guide.derived_done_steps(guide_facts.build(conn, user_id)))
+    done |= set(guide.derived_done_steps(_facts(conn, user_id)))
     chapters = tuple(
         ChapterProgress(
             c.number,

@@ -1,4 +1,4 @@
-"""Guide steps 7 to 9, payment, planned and repeating payment (#347, ADR-0192)."""
+"""Guide steps 4, 8, 9 and 10: payment, bill, planned and the rules tour (#347, #775)."""
 
 from __future__ import annotations
 
@@ -16,18 +16,9 @@ pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # 2026-11-21
 HX_LEDGER = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger"}
 HX_UPCOMING = {"HX-Request": "true", "HX-Current-URL": "https://testserver/ledger?view=upcoming"}
 HX_RULES = {"HX-Request": "true", "HX-Current-URL": "https://testserver/plan/rules"}
-RAQUO = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
-ENTRY_CANCELLED = (
-    "No payment yet. The dialog's closed, nothing was saved. Press [ new entry ] when you're ready."
-)
-PLANNED_CANCELLED = (
-    "No planned payment yet. The dialog's closed, nothing was saved. "
-    "Press [ new entry ] when you're ready."
-)
-RULE_CANCELLED = (
-    "No repeating payment yet. The dialog's closed, nothing was saved. "
-    "Press + new rule when you're ready."
-)
+ENTRY_CANCELLED = "Closed without saving. Press new entry when you're ready."
+PLANNED_CANCELLED = "Closed without saving. Press new entry when you're ready."
+BILL_CANCELLED = "Closed without saving. Press new entry when you're ready."
 
 
 def _guide_on(db: sqlite3.Connection, step: str, user_id: int = 1) -> None:
@@ -121,12 +112,13 @@ def test_a_first_entry_ticks_step_7_and_the_done_card_lists_the_ledger_tour(
     ]
 
     card = client.get("/guide/card", headers=HX_LEDGER).text
-    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "First entry · Levi is fed"
     assert _lines(card) == [
-        "1 Actual is what happened. Upcoming, next to it, is what will: planned and repeating "
-        "payments.",
-        "2 A row opens to edit when you click it.",
-        "3 The menu has duplicate and delete. Deleted rows wait in recently deleted for 90 days.",
+        "1 Actual and Upcoming. Actual is what happened. Upcoming is what's still to come; "
+        "that's the next chapter.",
+        "2 Your entry. It's in Actual. Edit or delete it from its \u22ee menu.",
+        "3 The \u22ee menu. If you delete an entry, it waits 90 days in Recently deleted, where "
+        "you can restore it.",
     ]
 
 
@@ -148,12 +140,13 @@ def test_a_planned_row_does_not_tick_step_7_but_ticks_step_8(
     assert [tuple(r) for r in rows] == [(18000, "Birthday dinner")]
 
     card = client.get("/guide/card", headers=HX_UPCOMING).text
-    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi's fed"
+    assert _text(card, '[data-testid="guide-fed"]') == "Planned ahead · Levi is fed"
     assert _lines(card) == [
-        "3 Promote. On the day, press it and the plan becomes a real entry, with the amount you "
-        "actually paid.",
-        "4 The menu. Already paid by card and logged? Pick paid by existing and link it to that "
-        "payment instead of logging it twice. Edit and delete live here too.",
+        "\u25cb promote it optional",
+        "3 Promote. When it really happens, press it. You confirm the amount and date, and it "
+        "becomes a happened entry.",
+        "4 The \u22ee menu. Already logged the payment? Paid by existing links to it, so nothing "
+        "counts twice. Edit and delete are here too.",
     ]
 
 
@@ -173,27 +166,35 @@ def test_a_refused_save_keeps_steps_7_and_8_open(
 
 
 @covers("POST /recurring", "GET /guide/card")
-def test_an_expense_rule_ticks_step_9_and_an_income_rule_does_not(
+def test_an_expense_rule_ticks_the_bill_step_and_an_income_rule_does_not(
     client: TestClient, db: sqlite3.Connection
 ) -> None:
     _seed(client)
-    _guide_on(db, "recurring")
+    _guide_on(db, "bill")
     assert client.post("/recurring", data=_rule(db, "Salary", "8500.00")).status_code == 200
-    assert _steps(db, 1, "recurring") == []
+    assert _steps(db, 1, "bill") == []
     assert client.post("/recurring", data=_rule(db, "Rent", "nope")).status_code == 422
-    assert _steps(db, 1, "recurring") == []
+    assert _steps(db, 1, "bill") == []
 
     assert client.post("/recurring", data=_rule(db, "Rent", "2400.00")).status_code == 200
-    assert _steps(db, 1, "recurring") == [("recurring", "done", True)]
+    assert _steps(db, 1, "bill") == [("bill", "done", True)]
+    card = client.get("/guide/card", headers=HX_UPCOMING).text
+    assert _text(card, "#guide-card .rd-guide-card__body p") == (
+        "Your bill repeats. It shows in Upcoming each time it comes due."
+    )
+    _guide_on(db, "rules")  # step 10 tours the rules the user just made
     card = client.get("/guide/card", headers=HX_RULES).text
     assert _lines(card) == [
-        "1 Per month. What your rules move in a month; quarterly and yearly ones are spread "
-        "over it.",
-        f"2 Next. The next date the rule is due. It shows in Ledger {RAQUO} upcoming until "
-        "you promote it.",
-        "3 Open a rule to see its overrides: a different amount for one month, like a bonus.",
-        "4 The menu edits the rule from a date on, ends it, or deletes it.",
-    ]
+        "1 Per month. What your rules add up to in a month. Quarterly and yearly ones are "
+        "spread across the months.",
+        "2 Next. Your pay's next date. It stays in Upcoming until you promote it.",
+        "3 \u0192 formula. A rule can take a percentage of other rules' amounts, like tax on "
+        "your pay.",
+        "4 The \u22ee menu. Edit or delete your bill. To skip one month or change one month's "
+        "amount, pick view in upcoming.",
+    ]  # #778: each point shows on its fact (a pay rule, a bill, two rules)
+    nav = _soup(card).select(".rd-guide-card__nav button")
+    assert [b.get_text(strip=True) for b in nav] == ["back", "skip", "next: Budget"]
 
 
 @covers("POST /transactions")
@@ -205,11 +206,11 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
     db.execute("INSERT INTO users (id, name) VALUES (2, 'other')")
     db.commit()
     client.post("/transactions", data=_entry(db))
-    assert _steps(db, 2, "entry", "planned", "recurring") == []
+    assert _steps(db, 2, "entry", "planned", "bill") == []
     assert _steps(db, 1, "entry") == [("entry", "done", True)]
 
 
-@covers("GET /ledger", "GET /plan/rules")
+@covers("GET /ledger")
 @pytest.mark.parametrize(
     ("step", "path", "ring", "dialog", "cancelled"),
     [
@@ -217,22 +218,22 @@ def test_a_second_users_saves_tick_nothing_for_the_first(
             "entry",
             "/ledger",
             "new-entry",
-            "Minus means money out. The date defaults to today.",
+            "Type the amount as a plain number. An expense category means money out,",
             ENTRY_CANCELLED,
         ),
         (
             "planned",
             "/ledger?view=upcoming",
             "new-entry",
-            "Planned is for something you know is coming, once: a dinner, a dentist, a gift.",
+            "The due date is set a few days ahead; change it if you like.",
             PLANNED_CANCELLED,
         ),
         (
-            "recurring",
-            "/plan/rules",
-            "new-rule",
-            "Repeats opens already picked. Like your salary, but money going out:",
-            RULE_CANCELLED,
+            "bill",
+            "/ledger?view=upcoming",
+            "new-entry",
+            "Pick an expense category. Fixed value is the same amount each time;",
+            BILL_CANCELLED,
         ),
     ],
 )

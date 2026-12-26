@@ -18,7 +18,7 @@
   field_errors=field_errors|default(())
 ) %}
   <p>
-    Deleting removes the goal and its allocation history
+    Deleting removes the goal and its set-aside history
     {%- if detail.breakdown %}, and releases {% for share in detail.breakdown %}{{ share.amount|money(share.currency) }} in {{ share.name }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %} back to free balance{% endif %}.
     {%- if detail.view.goal.first_reached_at %}{{ " " }}Its loaf leaves the shelf.{% endif %}
   </p>

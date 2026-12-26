@@ -1,0 +1,181 @@
+"""Guide card copy of the v2 step cards (#778, wording v5): plain lines only.
+
+Split out of `guide_copy` (file size, G25): the pins and `STEP_COPY` stay there; the lines here
+are picked and filled by `guide_view`. No logic here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from types import MappingProxyType
+from typing import Final
+
+LABEL_NEXT_TO: Final = "next: {page}"  # the forward button when the next step is on another page
+# the one-word page names the forward buttons use (wording v5 {page_short}), by step route
+PAGE_SHORT: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/accounts": "Accounts",
+        "/settings?tab=categories": "Categories",
+        "/ledger": "Ledger",
+        "/ledger?view=upcoming": "Upcoming",
+        "/plan/rules": "Rules",
+        "/plan?tab=budget": "Budget",
+        "/plan?tab=goals": "Goals",
+        "/plan?tab=forecast": "Forecast",
+        "/today": "Today",
+    }
+)
+# the long names the off-path line uses ({step_page}), by step route
+PAGE_LONG: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "/settings?tab=categories": "Settings \u203a categories",
+        "/ledger?view=upcoming": "Ledger \u203a upcoming",
+        "/plan/rules": "Plan \u203a rules",
+        "/plan?tab=budget": "Plan \u203a budget",
+        "/plan?tab=goals": "Plan \u203a goals",
+        "/plan?tab=forecast": "Plan \u203a forecast",
+    }
+)
+
+# Step 5, moving money (wording v5): unavailable below two accounts in one currency
+TRANSFER_UNAVAILABLE: Final = "Moving money needs two accounts in the same currency."
+TRANSFER_ONE_ACCOUNT: Final = "You have one account."
+TRANSFER_CURRENCIES: Final = "Your accounts use different currencies."
+LABEL_ADD_ACCOUNT: Final = "add an account"
+ADD_ACCOUNT_URL: Final = "/accounts"
+ADD_ACCOUNT_DIALOG: Final = "/accounts/new"  # `add an account` opens the new-account dialog (#777)
+
+# Step 7, when your period starts (wording v5, spec guide-rework D9)
+ANCHOR_BODY: Final = (
+    "A period is how long a budget lasts. Payday is a date of {category} income. Start periods "
+    "on payday, and this one would run {start} \u2013 {end}."
+)
+ANCHOR_BODY_BEFORE: Final = (
+    "A period is how long a budget lasts. Payday is a date of {category} income. Start periods "
+    "on payday, and this one would run from the 1st until your first payday: "
+    "{start} \u2013 {end}."
+)
+ANCHOR_PAYDAY_LEAD: Final = "On payday:"
+ANCHOR_PAYDAY_NEXT: Final = ", then {start} \u2013 {end}"
+ANCHOR_CALENDAR_LEAD: Final = "Calendar months:"
+ANCHOR_HOW_SUMMARY: Final = "how it works"
+ANCHOR_HOW: Final = (
+    "The income anchor is the income category whose paydays start your periods. A period starts "
+    "on your latest {category} payday on or before today, received or still scheduled, and ends "
+    "the day before the next one. Before your first payday, it starts on the 1st of the month. "
+    "With no later payday scheduled, it runs one month. A period takes the name of the month "
+    "that holds most of its days."
+)
+ANCHOR_SOME_INCOME: Final = "income"  # the how-it-works {category} until the preview arrives
+LABEL_ANCHOR: Final = "start on payday"
+LABEL_CALENDAR: Final = "keep calendar months"
+ANCHOR_DONE: Final = (
+    "Your periods now start on payday. This one is {month}: {start} \u2013 {end}, {left}."
+)
+ANCHOR_DONE_BEFORE: Final = (
+    "From now on, each period runs payday to payday. Until your first payday on {payday}, this "
+    "one runs {start} \u2013 {end}."
+)
+ANCHOR_DONE_BEFORE_UNDATED: Final = (
+    "From now on, each period runs payday to payday. Until your first payday, this one runs "
+    "{start} \u2013 {end}."
+)
+ANCHOR_DONE_CALENDAR: Final = (
+    "Your periods run by calendar month: {start} \u2013 {end}. To start them on payday later, "
+    "go to Settings \u203a Categories, under income anchor."
+)
+ANCHOR_DONE_PLAIN: Final = "Your periods now start on payday."
+ANCHOR_DONE_CALENDAR_PLAIN: Final = (
+    "Your periods run by calendar month. To start them on payday later, go to "
+    "Settings \u203a Categories, under income anchor."
+)
+TASK_ONE_MONTH: Final = "change one month"
+OPTIONAL_TOP: Final = " \u00b7 optional"  # steps 5 and 14 (wording v5 top line)
+GOAL_HOW_FAR: Final = "How far you are toward {target}."
+GOAL_HOW_FAR_PLAIN: Final = "How far you are."
+ANCHOR_MISSING: Final = (
+    "This step needs an income with a date. Add your pay now and the guide brings you back here."
+)
+LABEL_ADD_PAY: Final = "add your pay"
+ADD_PAY_URL: Final = "/add?when=repeats"
+# Step 10, rules: no rule yet
+RULES_MISSING: Final = "Nothing repeats yet. Add your pay or a bill first."
+LABEL_ADD_RULE: Final = "add a rule"
+
+# Step 12, just this month: once a period is changed (a single task is not a list)
+ONE_MONTH_DONE_OVERRIDE: Final = (
+    "Your change is in. Plan \u203a Year marks this month only with \u2022 and every month of "
+    "that name with \u21bb."
+)
+
+DAYS_LEFT_ONE: Final = "1 day left"
+DAYS_LEFT: Final = "{days} days left"
+
+GOAL_FED_ALLOCATED: Final = " \u00b7 Set aside"  # joins the goal fed line once money is set aside
+TASK_GOAL_CREATE: Final = "create a goal"
+TASK_GOAL_ALLOCATE: Final = "set money aside"
+TASK_OPTIONAL: Final = "optional"
+TASK_PROMOTE: Final = "promote it"  # step 9's one optional task
+TASK_KEY_PROMOTE: Final = "promote"  # recorded through `POST /guide/task`
+GOAL_DONE_ALLOCATED: Final = (
+    "{amount} in {account} is set aside for {goal}. Accounts shows it as set aside; the rest "
+    "is free."
+)
+
+FINISH_LINE: Final = "guide \u00b7 done"
+FINISH_TITLE: Final = "You're set up."
+FINISH_BODY: Final = "From here on, log what you spend and check Today before you buy."
+FINISH_ACCOUNT: Final = "your first account"
+FINISH_ACCOUNT_MORE: Final = "{account} and {count} more"
+FINISH_CATEGORIES: Final = "categories"
+FINISH_CATEGORIES_ONE: Final = "1 category"
+FINISH_CATEGORIES_COUNT: Final = "{count} categories"  # 2 or more
+FINISH_BUDGET: Final = "a budget"
+FINISH_BUDGET_AMOUNT: Final = "a {amount} budget"
+FINISH_GOAL: Final = "a goal"
+# the ledger row names the parts you did, in this order (wording v5)
+FINISH_LEDGER_ENTRY: Final = "an entry"
+FINISH_LEDGER_TRANSFER: Final = "a transfer"
+FINISH_LEDGER_PAY: Final = "your pay"
+FINISH_LEDGER_BILL: Final = "a bill"
+FINISH_LEDGER: Final = "an entry, a transfer, your pay, a bill"  # none done yet
+FINISH_PLANNED: Final = "a planned item"
+
+# A skipped step shown again (wording v5): `do it now` posts TASK_KEY_REDO for the step
+SKIPPED_TITLE: Final = "You skipped this step."
+SKIPPED_BODY: Final = "Do it now, or go on."
+LABEL_DO_NOW: Final = "do it now"
+TASK_KEY_REDO: Final = "redo"
+
+# Step 4 on a phone (below 48rem only, its own line under the body)
+ENTRY_PHONE_LINE: Final = "On a phone, new entry is the + at the bottom."
+
+# Shared card states and the help menu rows (#342)
+RESUMED_NOTE: Final = "Picked up where you left off."
+UNAVAILABLE_BODY: Final = "This step can't be done here. Skip it and go on."
+ALREADY_DONE_ONE: Final = "You already have {existing}. Add another, or go on."
+ALREADY_DONE: Final = "Your data already covers this step. Go on, or add more."
+CHAPTER_DONE_TITLE: Final = "{chapter}: done."
+CHAPTER_DONE_BODY: Final = "Next: {next_chapter}."
+CHAPTER_LINE: Final = "chapter {number} of {total}"
+MENU_TOUR: Final = "tour this page"
+MENU_TAKE: Final = "take the guide"
+MENU_TAKE_N: Final = "resume the guide · step {n} of {total}"
+MENU_TAKE_AGAIN: Final = "take the guide again"
+
+# Pages other than the step's route where the step's card is on path.
+EXTRA_PATHS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {"ripple": ("/plan?tab=budget",)}
+)
+
+
+# The card follows the user (#777, spec guide-rework D6): arrival header, off-path action,
+# the prerequisite of step 6 and the resume button (wording v5)
+NOW_ON: Final = "now on {page}"
+LABEL_CONTINUE: Final = "continue: {page}"
+LABEL_RESUME_TO: Final = "resume: {page}"
+PAY_MISSING: Final = "Your pay needs an income category. Add one first."
+LABEL_ADD_INCOME_CATEGORY: Final = "add a category"
+CATEGORIES_URL: Final = "/settings?tab=categories"
+OFF_PATH_BODY: Final = "You're on {page}. This step is on {step_page}."
+OFF_PATH_HERE: Final = "another page"  # a page without a short name

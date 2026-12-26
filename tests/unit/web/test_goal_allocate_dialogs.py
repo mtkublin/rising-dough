@@ -40,7 +40,7 @@ AMOUNT = label("amount").inside(by_id("allocation-form"))
 ACCOUNT = by_id("field-account")
 RESULT = by_id("allocation-result")
 QUICK = role("button", "use ", exact=False)
-SUBMIT_ALLOCATE = role("button", "[ allocate ]", exact=True)
+SUBMIT_ALLOCATE = role("button", "[ set aside ]", exact=True)
 SUBMIT_RELEASE = role("button", "[ release ]", exact=True)
 
 
@@ -138,7 +138,7 @@ def test_allocate_dialog_lists_asset_accounts_with_their_free_balance(
     r = client.get(f"/goals/{seeded['laptop']}/allocate", headers=HX)
     assert r.status_code == 200
     assert r.headers["HX-Retarget"] == "#modal-root"
-    assert _html.count(r.text, role("dialog", "allocate · New laptop")) == 1
+    assert _html.count(r.text, role("dialog", "set aside · New laptop")) == 1
     assert _options(r.text) == [
         "choose an account",
         "Cash · 500.00 PLN free",
@@ -218,7 +218,7 @@ def test_allocate_saves_the_event_in_the_account_currency(
         *before,
         (seeded["emergency"], seeded["revolut"], 30_000, "2026-11-20"),
     ]
-    assert "Allocated 300.00 EUR to Emergency fund from Revolut" in _html.page_text(r.text)
+    assert "Set aside 300.00 EUR for Emergency fund from Revolut" in _html.page_text(r.text)
 
 
 def test_amount_above_free_is_422_with_the_error_and_the_quick_fix(
