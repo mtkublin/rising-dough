@@ -317,6 +317,14 @@ new MutationObserver((records) => {
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
 // a layout change with no scroll (reduced motion) redraws
-const sizes = new ResizeObserver(redraw);
+let sizeKey = '';
+const sizes = new ResizeObserver((entries) => {
+  // redraw only when a box really changed size: draw() itself reflows, so an unconditional redraw would loop
+  const key = entries.map((e) => `${e.contentRect.width}x${e.contentRect.height}`).join();
+  if (key !== sizeKey) {
+    sizeKey = key;
+    redraw();
+  }
+});
 sizes.observe(document.body);
 sync();
