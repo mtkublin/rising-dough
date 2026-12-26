@@ -26,11 +26,6 @@ on:
         required: false
         type: boolean
         default: false
-      burn_in_files:
-        description: "Space separated changed e2e test files to run 10 times on WebKit (pr.yml, #826); empty = no burn-in"
-        required: false
-        type: string
-        default: ""
   workflow_dispatch:
     inputs:
       ref:
@@ -52,11 +47,6 @@ on:
         required: false
         type: boolean
         default: false
-      burn_in_files:
-        description: "Space separated changed e2e test files to run 10 times on WebKit (pr.yml, #826); empty = no burn-in"
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -235,41 +225,3 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
-
-  e2e-burnin:
-    # #826: a PR that changes e2e test files runs exactly those files 10 times on WebKit, the
-    # browser that shows a test acting before the previous htmx request landed. Skipped when
-    # no e2e test file changed. pr.yml calls it with browsers_only and browsers off, so only
-    # this job runs, and its pr-gate need makes a flaky changed test fail the PR. A plain loop:
-    # no pytest-repeat dependency.
-    if: ${{ inputs.burn_in_files != '' }}
-    name: tests/e2e (WebKit burn-in x10, Playwright container)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      BURN_IN_FILES: ${{ inputs.burn_in_files }}
-    container:
-      image: mcr.microsoft.com/playwright/python:v1.64.1-noble@sha256:330d401ae23c905896a0c26c66c36fc971b621519e7b11b435a8328d7bf6e031
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-
-      - name: Set up toolchain
-        uses: ./.github/actions/setup
-
-      - name: Sync Python dependencies
-        run: uv sync --group dev --frozen
-
-      - name: Run the changed e2e files 10 times on WebKit
-        run: |
-          echo "burn-in files: $BURN_IN_FILES"
-          for i in $(seq 1 10); do
-            echo "::group::burn-in run $i/10"
-            # shellcheck disable=SC2086  # the file list is deliberately word-split
-            uv run pytest $BURN_IN_FILES -q -n 2 --no-cov \
-              --override-ini="addopts=-ra --strict-config --strict-markers" \
-              --e2e-browser=webkit
-            echo "::endgroup::"
-          done

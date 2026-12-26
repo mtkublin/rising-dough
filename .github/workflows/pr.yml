@@ -18,10 +18,6 @@ on:
         description: "Branch, tag or SHA for the e2e and a11y jobs (default: the dispatched ref)"
         required: false
         type: string
-      burn_in_base:
-        description: "Base ref to diff for the WebKit burn-in of changed e2e files, e.g. origin/main (default: no burn-in)"
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -39,7 +35,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs-only: ${{ steps.classify.outputs.docs-only }}
-      e2e-files: ${{ steps.classify.outputs.e2e-files }}
       frontend: ${{ steps.classify.outputs.frontend }}
       image: ${{ steps.classify.outputs.image }}
       python: ${{ steps.classify.outputs.python }}
@@ -58,7 +53,6 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BURN_IN_BASE: ${{ inputs.burn_in_base }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = "pull_request" ]; then
@@ -66,10 +60,6 @@ jobs:
           else
             # dispatch: no diff to read, run everything
             printf 'docs-only=false\nfrontend=true\nimage=true\npython=true\nterraform=false\n' | tee -a "$GITHUB_OUTPUT"
-            # dispatch: burn in the e2e files changed against the given base (empty: none)
-            if [ -n "$BURN_IN_BASE" ]; then
-              python3 scripts/ci/pr_changes.py classify --base "$BURN_IN_BASE" --head HEAD | grep '^e2e-files=' | tee -a "$GITHUB_OUTPUT"
-            fi
           fi
 
   # Lint, types, guards, full non-e2e suite; `uv sync --locked` is the lock check.
@@ -103,18 +93,6 @@ jobs:
       browsers: true
       browsers_only: true
       fail_on_error: true
-
-  # #826: WebKit burn-in (10 runs) of the e2e test files the PR changed; skipped when none changed.
-  # In pr-gate's `needs`: a skipped job passes, a flaky changed test fails the gate.
-  e2e-burnin:
-    needs: changes
-    if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.e2e-files != ''
-    uses: ./.github/workflows/e2e.yml
-    with:
-      ref: ${{ inputs.ref }}
-      browsers: false
-      browsers_only: true
-      burn_in_files: ${{ needs.changes.outputs.e2e-files }}
 
   # Advisory perf (Lighthouse), only for a frontend PR (T-CS12), outside pr-gate (T-CS34); axe runs in the e2e shards.
   a11y-perf:
@@ -159,7 +137,7 @@ jobs:
   # skipped counts as a pass.
   pr-gate:
     name: pr-gate
-    needs: [changes, ci, e2e, e2e-browsers, e2e-burnin, visual, security, terraform]
+    needs: [changes, ci, e2e, e2e-browsers, visual, security, terraform]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

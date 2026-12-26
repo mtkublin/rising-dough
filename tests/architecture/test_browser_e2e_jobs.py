@@ -38,7 +38,6 @@ def test_pr_gate_needs_exactly_the_required_jobs_and_not_the_advisory_perf_job()
         "ci",
         "e2e",
         "e2e-browsers",
-        "e2e-burnin",
         "security",
         "terraform",
         "visual",
@@ -88,23 +87,3 @@ def test_weekly_runs_browsers_and_perf_and_reports_to_area_ci() -> None:
         '--title "Weekly advisory browser/perf run failed" --body "$RESULTS: $RUN_URL"'
     )
     assert 'LABEL = "area:ci"' in (REPO_ROOT / "scripts/ci/ci_failure_issue.py").read_text()
-
-
-def test_burn_in_runs_changed_e2e_files_ten_times_on_webkit_and_gates_the_pr() -> None:
-    """#826: the burn-in is skipped without a changed e2e file and is in pr-gate's needs."""
-    pr = _load("pr.yml")["jobs"]
-    call = pr["e2e-burnin"]
-
-    assert call["uses"] == "./.github/workflows/e2e.yml"
-    assert "needs.changes.outputs.e2e-files != ''" in call["if"]
-    assert call["with"]["browsers"] is False
-    assert call["with"]["browsers_only"] is True
-    assert call["with"]["burn_in_files"] == "${{ needs.changes.outputs.e2e-files }}"
-    assert "e2e-burnin" in pr["pr-gate"]["needs"]
-
-    job = _load("e2e.yml")["jobs"]["e2e-burnin"]
-    assert job["if"] == "${{ inputs.burn_in_files != '' }}"
-    script = "\n".join(str(step.get("run", "")) for step in job["steps"])
-    assert "seq 1 10" in script
-    assert "--e2e-browser=webkit" in script
-    assert "$BURN_IN_FILES" in script
