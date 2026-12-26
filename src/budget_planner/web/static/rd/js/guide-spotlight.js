@@ -209,6 +209,8 @@ function draw() {
   mark(shown);
   if (!scrolling) place(rects, shown);
   badges(host, shown);
+  const aside = asideOf();
+  if (aside) sizes.observe(aside);
 }
 
 const redraw = () => {
@@ -314,4 +316,7 @@ new MutationObserver((records) => {
 }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('htmx:afterSwap', () => queueMicrotask(sync));
 document.fonts?.ready.then(redraw);
+// a layout change with no scroll (reduced motion) redraws
+const sizes = new ResizeObserver(redraw);
+sizes.observe(document.body);
 sync();

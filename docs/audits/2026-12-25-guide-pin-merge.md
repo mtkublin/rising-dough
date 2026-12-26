@@ -76,6 +76,18 @@ UI review round 5 RETURN fixes (the reviewer's record above is unchanged; no ver
 - Guide JS: guide.js 2743 B + guide-spotlight.js 4647 B = 7390 B gzip. Trimmed to fit: the hole box built with
   `grow`/`union` and rounded once in `lit()`, `grow` shared with the card's asked-for target, shorter comments.
 
+## Round 8
+
+UI review round 6 RETURN fix (no verdict here). With reduced motion the first open of the rules tour at 375 left the
+row ⋮ hole without a badge until a scroll: nothing redrew after the card, the peek or the page reserve settled.
+`guide-spotlight.js` now has one `ResizeObserver` on `body` and on the step card that calls `redraw()`, so holes and
+badges are placed again whenever that layout settles, with or without motion. New
+`test_rules_tour_first_open_with_reduced_motion_badges_every_visible_hole_at_375`: every hole at least half visible
+above the peek has a visible badge. Not yet run locally (agent budget spent); pr.yml is the first run.
+
+Guide JS: guide.js 3034 B + guide-spotlight.js 4715 B = 7749 B gzip, over the 7400 run target and under the 8000 test
+limit. The spotlight grew 68 B for the observer; guide.js grew 291 B from #777 (merged from the main work branch).
+
 ## Design deviations
 
 - Badge spots beyond D3's "top-left, flipping to top-right or bottom-left": `br`, beside the hole (`l`, `r`) and fully

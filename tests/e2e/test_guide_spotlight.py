@@ -385,13 +385,8 @@ def _start_tour(page: Page, base_url: str, skips: int, path: str) -> None:
     page.wait_for_timeout(500)  # the card re-places at scroll end, the badges flip after
 
 
-@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
-def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
-    page: Page, live_server: tuple[str, Path], *, width: int, height: int
-) -> None:
-    """#801: holes 3 and 4 merge when closer than 12 px; badge 2 is off the date."""
-    base_url, db_path = live_server
-    page.set_viewport_size({"width": width, "height": height})
+def _open_rules_tour(base_url: str, db_path: Path, page: Page) -> None:
+    """Seed a rent rule and a pay rule, then open /plan/rules on the rules step."""
     _seed_tours(base_url, db_path, page)
     assert page.request.post(
         f"{base_url}/recurring",
@@ -421,6 +416,16 @@ def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
         if to_playwright(page, ASIDE).get_attribute("data-guide-step") == "rules":
             break
         assert page.request.post(f"{base_url}/guide/skip").ok
+
+
+@pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (375, 800)])
+def test_rules_tour_merges_the_touching_holes_and_clears_the_next_date(
+    page: Page, live_server: tuple[str, Path], *, width: int, height: int
+) -> None:
+    """#801: holes 3 and 4 merge when closer than 12 px; badge 2 is off the date."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": width, "height": height})
+    _open_rules_tour(base_url, db_path, page)
     page.wait_for_function(
         "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
     )
@@ -565,3 +570,37 @@ def test_upcoming_badges_never_touch_the_card_at_1024(
     )
     page.wait_for_timeout(500)  # the card re-places at scroll end, the badges after
     assert _walk_points(page, {"card"}) > 0
+
+
+# every hole at least half visible above the peek (or the viewport's foot) and the badges shown
+_SHOWN_BADGES = """() => {
+  const peek = document.querySelector('[data-guide-card] .rd-guide-card').getBoundingClientRect();
+  const floor = Math.min(peek.top, innerHeight);
+  const out = [];
+  for (const h of document.querySelectorAll('[data-testid^="guide-hole-"]')) {
+    const r = h.getBoundingClientRect();
+    const seen = Math.max(0, Math.min(r.bottom, floor) - Math.max(r.top, 0));
+    const n = h.dataset.testid.split('-').pop();
+    const badge = document.querySelector(`[data-testid="guide-badge-${n}"]`);
+    const shown = !!badge && badge.getClientRects().length > 0;
+    out.push({ n, half: seen * 2 >= r.height, badge: shown });
+  }
+  return out;
+}"""
+
+
+def test_rules_tour_first_open_with_reduced_motion_badges_every_visible_hole_at_375(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#801 r6: with no motion the first draw hid the row-menu badge until a scroll."""
+    base_url, db_path = live_server
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 375, "height": 800})
+    _open_rules_tour(base_url, db_path, page)
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-badge-\"]') !== null"
+    )
+    page.wait_for_timeout(500)  # the card and the page settle; no scroll happens
+    holes = page.evaluate(_SHOWN_BADGES)
+    assert any(h["half"] for h in holes), holes
+    assert [h for h in holes if h["half"] and not h["badge"]] == [], holes
