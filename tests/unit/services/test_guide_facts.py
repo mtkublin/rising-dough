@@ -6,6 +6,8 @@ import datetime as dt
 import sqlite3
 from datetime import UTC, datetime
 
+import pytest
+
 from budget_planner.domain import guide
 from budget_planner.domain.accounts import NewAccount
 from budget_planner.domain.budgets import (
@@ -40,6 +42,7 @@ DAY = dt.date(2026, 11, 10)
 PERIOD = guide.PeriodFact(dt.date(2026, 11, 1), dt.date(2026, 12, 9), 11, 30)  # 1st to payday
 A = 11
 B = 12
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 
 
 def _user(conn: sqlite3.Connection, user_id: int) -> None:

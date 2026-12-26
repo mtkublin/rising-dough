@@ -19,6 +19,7 @@ from tests.ui_map import _html, rd_shell
 
 USER_ID = 1
 PAGES = ["/today", "/ledger", "/ledger?tab=planned", "/plan", "/accounts"]
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 
 
 @pytest.fixture

@@ -36,6 +36,7 @@ from tests.ui_map import (
 from tests.ui_map.locator import by_id, role
 
 USER_ID = 1
+pytestmark = pytest.mark.usefixtures("pinned_default_clock")  # dates are relative to 2026-11-21
 _HTMX = {"HX-Request": "true"}
 _FROM_DIALOG = {"HX-Request": "true", "HX-Target": "modal-root"}
 
