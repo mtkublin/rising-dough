@@ -1,0 +1,7 @@
+{# fragments/guide/live.html: the guide card's one live region (#763). The aside is not live: a swap announces only
+   the step line and the title ("4 of 12 · give it a shape. Make your own categories"). base.html renders it in place;
+   card responses (oob_live) refresh it out of band. Context: card (may be none), oob_live. #}
+<div id="guide-live"
+     class="u-visually-hidden"
+     role="status"
+     {% if oob_live|default(false) %}hx-swap-oob="true"{% endif %}>{% if card %}{{ card.top_line ~ ". " if card.top_line }}{{ card.title }}{% endif %}</div>

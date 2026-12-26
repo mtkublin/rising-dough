@@ -86,7 +86,7 @@ def page_tour(
         card = build_tour_card(request, conn, user_id, page, is_admin=admin)
     if card is None:
         return Response(status_code=HTTPStatus.NOT_FOUND)
-    return render(request, CARD_TEMPLATE, card=card)
+    return render(request, CARD_TEMPLATE, card=card, oob_live=True)
 
 
 @router.post("/guide/tour/seen")

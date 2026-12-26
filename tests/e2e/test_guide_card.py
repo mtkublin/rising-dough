@@ -51,7 +51,7 @@ def test_card_on_today_under_the_prod_csp(page: Page, live_server: tuple[str, Pa
     aside = to_playwright(page, ASIDE)
     expect(aside).to_be_visible()
     expect(aside).to_have_attribute("data-guide-step", FIRST_STEP)
-    expect(aside).to_have_attribute("aria-live", "polite")
+    expect(aside).not_to_have_attribute("aria-live", "polite")  # the card is not live (#763)
     expect(aside).to_contain_text("continue: Accounts")
 
 
