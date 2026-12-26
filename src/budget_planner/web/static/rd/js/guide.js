@@ -236,9 +236,8 @@ document.addEventListener('keydown', (e) => {
 function focusCard() {
   const c = card();
   if (!c || !(sessionStorage.getItem(PENDING) || (c.querySelector('[data-guide-pause]') && document.activeElement === document.body))) return;
-  const title = document.getElementById('guide-card-title');
-  title?.focus();
-  if (document.activeElement !== title) c.querySelector('[data-guide-peek-toggle]')?.focus();
+  // the phone peek closes after this and hides the title: its toggle takes the focus
+  c.querySelector(matchMedia('(width < 48rem)').matches ? '[data-guide-peek-toggle]' : '#guide-card-title')?.focus();
 }
 
 document.addEventListener('htmx:load', (event) => {

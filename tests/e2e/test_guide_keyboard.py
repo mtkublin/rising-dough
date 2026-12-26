@@ -14,7 +14,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e import db_probe
 from tests.ui_map import guide as guide_ui, rd_shell
-from tests.ui_map.locator import by_id, role, to_playwright
+from tests.ui_map.locator import by_id, focus_inside, role, to_playwright
 
 pytestmark = pytest.mark.e2e
 
@@ -76,3 +76,21 @@ def test_card_swaps_refocus_the_title_and_escape_pauses_a_step(
     expect(to_playwright(page, role("button", "pause").inside(CARD))).to_have_count(0)
     status = db_probe.scalar(db_path, "SELECT status FROM guide_state WHERE user_id = 1")
     assert status == "paused"
+
+
+def test_phone_sheet_arrows_reach_the_rows_and_the_tour_takes_focus_inside_the_card(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    base_url, _ = live_server
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(f"{base_url}/accounts")
+    to_playwright(page, rd_shell.help_button).focus()
+    page.keyboard.press("Enter")
+    expect(to_playwright(page, rd_shell.help_sheet)).to_be_visible()
+    page.keyboard.press("ArrowDown")  # the sheet opens on its close button: Down enters the rows
+    rows = role("menuitem").inside(rd_shell.help_sheet)
+    expect(to_playwright(page, rows).first).to_be_focused()
+    to_playwright(page, role("menuitem", "tour this page").inside(rd_shell.help_sheet)).focus()
+    page.keyboard.press("Enter")
+    expect(to_playwright(page, ASIDE)).to_have_attribute("data-guide-step", "accounts_tour")
+    expect(focus_inside(page, ASIDE)).to_have_count(1)  # the peek hides the title: its toggle
