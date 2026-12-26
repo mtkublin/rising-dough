@@ -248,3 +248,14 @@ def test_a_done_step_card_off_its_own_page_carries_no_pins(
     today = BeautifulSoup(client.get("/today").text, "html.parser")
     assert today.select_one("#guide-card .rd-guide-card") is not None
     assert today.select("#guide-card [data-guide-slot]") == []
+
+
+@covers("GET /today")
+def test_the_done_planned_step_card_on_today_carries_no_pins(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    """Step 9 (planned, on the upcoming ledger view) shown on Today rings nothing."""
+    _start_step(db, "planned")
+    today = BeautifulSoup(client.get("/today").text, "html.parser")
+    assert today.select_one("#guide-card .rd-guide-card") is not None
+    assert today.select("#guide-card [data-guide-slot]") == []
