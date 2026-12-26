@@ -112,7 +112,8 @@ def _anchor_rows(db: sqlite3.Connection) -> list[tuple[int, str, str]]:
     return [
         (int(r[0]), r[1], r[2])
         for r in db.execute(
-            "SELECT user_id, key, value FROM user_preferences ORDER BY user_id"
+            "SELECT user_id, key, value FROM user_preferences"
+            " WHERE key = 'income_anchor_category_id' ORDER BY user_id"
         ).fetchall()
     ]
 
@@ -173,7 +174,8 @@ def test_keeping_calendar_months_records_the_anchor_step_and_moves_to_the_bill(
     assert _steps(db, 1, "anchor") == [("anchor", "done", True)]
     state = db.execute("SELECT current_step FROM guide_state WHERE user_id = 1").fetchone()
     assert state[0] == "bill"
-    assert db.execute("SELECT COUNT(*) FROM user_preferences").fetchone()[0] == 0
+    anchor = "SELECT COUNT(*) FROM user_preferences WHERE key = 'income_anchor_category_id'"
+    assert db.execute(anchor).fetchone()[0] == 0
     audited = db.execute(
         "SELECT user_id, operation FROM audit_log WHERE entity_type = 'guide_step' ORDER BY id"
     ).fetchall()

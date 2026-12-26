@@ -16,6 +16,7 @@ from budget_planner.adapters.bcrypt_hasher import BcryptHasher
 from budget_planner.config import Settings
 from budget_planner.db.connection import get_connection
 from budget_planner.domain.ports import MailMessage, MailSendError, PasswordHasher
+from budget_planner.domain.preferences import PREF_TOURS_AUTO
 from budget_planner.repositories import sessions as sessions_repo
 from budget_planner.web.auth_cookies import session_cookie_name
 
@@ -47,6 +48,12 @@ def seed_login_user(
             "INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, ?)",
             (user_id, email.split("@", 1)[0], email, password_hash),
         )
+    # First-visit page tours (#784) are off for the suite's users: a tour card on a first visit
+    # would sit on every page a test loads. The tour tests turn them on. No audit row: a seed.
+    conn.execute(
+        "INSERT OR IGNORE INTO user_preferences (user_id, key, value) VALUES (?, ?, 'false')",
+        (user_id, PREF_TOURS_AUTO),
+    )
     conn.commit()
     return user_id
 

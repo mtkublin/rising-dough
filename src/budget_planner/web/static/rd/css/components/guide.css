@@ -194,6 +194,17 @@ body:has(.rd-guide-card:not(.rd-guide-card--static)) .rd-main {
   text-underline-offset: var(--underline-offset);
 }
 
+/* `don't open tours by themselves` beside `got it` (board tours/plan-year--first): a link-style button */
+.rd-guide-card__nav .rd-btn--link {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+
+/* the nav row wraps on a phone: `got it` stays on the right, the main action */
+.rd-guide-card__nav > a.rd-btn { margin-inline-start: auto; }
+
 /* ── ring: 2 px, 4 px off the control; the filled variant draws a 3 px gap in --gap-c ── */
 .rd-guide-ring {
   outline: var(--border-width-focus) solid var(--ring);

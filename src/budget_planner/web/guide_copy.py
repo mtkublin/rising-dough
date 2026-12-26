@@ -690,6 +690,19 @@ NUMBER_WORDS: Final = (
 NOTICE_PAUSED: Final = "Guide paused at step {number} of {total}: {step}."
 NOTICE_RESUME: Final = "resume"
 NOTICE_STOP: Final = "stop"
+PAGE_TOUR_FIRST_VISIT: Final = (
+    " \N{MIDDLE DOT} first visit"  # the top line of a tour that opened itself
+)
+LABEL_TOURS_OFF: Final = "don\N{RIGHT SINGLE QUOTATION MARK}t open tours by themselves"
+TOURS_OFF_FLASH: Final = (
+    "Tours won\N{RIGHT SINGLE QUOTATION MARK}t open by themselves. Turn them back on in Settings "
+    "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Guide."
+)
+PREFS_TOURS_LABEL: Final = "page tours on first visit"
+PREFS_TOURS_NOTE: Final = "Each page explains itself the first time you open it."
+PREFS_TOURS_SEEN: Final = "tours seen \N{MIDDLE DOT} {seen} of {total}"
+PREFS_TOURS_RESET: Final = "reset tours"
+PREFS_TOURS_RESET_DONE: Final = "Tours reset. Each one opens again on your next visit."
 PREFS_START: Final = "start"  # Settings > preferences, a guide never started
 PREFS_START_OVER: Final = "start over"  # ... once a run exists
 STOP_TITLE: Final = "Stop the guide?"

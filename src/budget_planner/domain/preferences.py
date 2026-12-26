@@ -32,6 +32,7 @@ PREF_SHOW_STARTER: Final[str] = "show_starter"
 PREF_STARTER_NAME: Final[str] = "starter_name"
 PREF_STARTER_WELCOMED: Final[str] = "starter_welcomed"  # welcome dialog acknowledged (S1.6)
 PREF_GUIDE_LATER: Final[str] = "guide_later"  # the guide welcome answered `later` (T-UG15)
+PREF_TOURS_AUTO: Final[str] = "guide_tours_auto"  # `page tours on first visit` switch (#784)
 
 DEFAULT_SHOW_STARTER: Final[bool] = True
 DEFAULT_STARTER_NAME: Final[str] = "Levi"
@@ -54,6 +55,7 @@ __all__ = [
     "PREF_SHOW_STARTER",
     "PREF_STARTER_NAME",
     "PREF_STARTER_WELCOMED",
+    "PREF_TOURS_AUTO",
     "STARTER_NAME_MAX_LENGTH",
     "NewUserPreference",
     "UserPreference",

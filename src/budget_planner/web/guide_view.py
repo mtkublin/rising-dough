@@ -7,9 +7,8 @@ the card; the copy lives in `guide_copy`.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
 from typing import Final
 
 from budget_planner.domain import guide, periods
@@ -40,6 +39,7 @@ from budget_planner.web.guide_menu_view import (
     preferences_view,
     tour_id,
 )
+from budget_planner.web.guide_pin_needs import PIN_NEEDS, pins_ready, tour_pin_copy
 from budget_planner.web.guide_view_finish import finish_card
 from budget_planner.web.guide_view_goal import goal_done, goal_tasks
 from budget_planner.web.view_models import day_month, month_name
@@ -64,9 +64,11 @@ __all__ = [
     "menu_view",
     "overlay_tour_card",
     "page_tour_card",
+    "pins_ready",
     "preferences_view",
     "today_slots",
     "tour_id",
+    "tour_pin_copy",
 ]
 
 _RUNNING: Final = ("in_progress", "chapter_done")
@@ -83,23 +85,6 @@ def _on_path(step: guide.Step, path: str) -> bool:
 
 
 _TWO: Final = 2  # a transfer has two ends; a formula reads another rule
-
-# A pin's `needs` fact (guide_copy.PinCopy.needs): the point shows only while it holds, so no
-# point targets an element the page does not draw (spec guide-rework D12).
-PIN_NEEDS: Final[Mapping[str, Callable[[guide.GuideFacts], bool]]] = MappingProxyType(
-    {
-        "page": lambda _f: True,  # the page always draws it (the budget hero, the forecast)
-        "transfer": lambda f: f.transit_entries >= 1,
-        "anchor_choice": lambda f: f.anchor_choice is not None,
-        "rule": lambda f: f.active_recurring_income + f.recurring_expense_rules >= 1,
-        "pay_rule": lambda f: f.active_recurring_income >= 1,
-        "bill_rule": lambda f: f.recurring_expense_rules >= 1,
-        "two_rules": lambda f: f.active_recurring_income + f.recurring_expense_rules >= _TWO,
-        "goal": lambda f: f.goals >= 1,
-        "set_aside": lambda f: f.goal_allocations > 0,
-        "over_held": lambda f: f.over_allocated_accounts > 0,
-    }
-)
 
 
 def _pin_shown(p: copy.PinCopy, starter: GuideStarter, facts: guide.GuideFacts | None) -> bool:
@@ -716,21 +701,20 @@ def page_tour_card(
     url: str | None = None,
     facts: guide.GuideFacts | None = None,
     currency: str = "",
+    *,
+    first_visit: bool = False,
 ) -> GuideCard | None:
     """The tour card of a page (its step tour's lines, no pause, a `done` link back), or `None`.
 
     `page` is the tour id; `url` is the page itself when its id is a pattern (a goal's detail);
     `facts` and `currency` fill the points that name the user's own values (#811).
+    `first_visit` marks a tour that opened itself (#784): its top line says so and it offers
+    `don't open tours by themselves`.
     """
     tour = copy.PAGE_TOURS.get(page)
     if tour is None:
         return None
-    if tour.pins:
-        pins = tour.pins
-    else:
-        text = copy.STEP_COPY[tour.step]
-        # a point the step shows both while doing and once done is one point of the tour
-        pins = tuple({p.target: p for p in (*text.pins, *text.done_pins)}.values())
+    pins = tour_pin_copy(tour)
     body = tour.body or _step_body(tour.step, starter)
     points = _pins(pins, starter)
     if facts is not None:
@@ -738,12 +722,20 @@ def page_tour_card(
     return GuideCard(
         "tour",
         tour.step,
-        copy.PAGE_TOUR_LINE.format(where=copy.PAGE_TOUR_WHERE[page]),
+        copy.PAGE_TOUR_LINE.format(where=copy.PAGE_TOUR_WHERE[page])
+        + (copy.PAGE_TOUR_FIRST_VISIT if first_visit else ""),
         tour.title,
         body,
         (),
         points,
-        (CardAction(copy.LABEL_GOT_IT, "link", url or page),),
+        (
+            CardAction(copy.LABEL_GOT_IT, "link", url or page, nav=first_visit),
+            *(
+                (CardAction(copy.LABEL_TOURS_OFF, "post", f"{GUIDE_URL}/tours/off", nav=True),)
+                if first_visit
+                else ()
+            ),
+        ),
         None,
         None,
         pausable=False,
