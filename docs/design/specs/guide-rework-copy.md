@@ -318,6 +318,9 @@ Still waiting, with the reason:
 - Save failed reads "Not saved: the app couldn't reach the server. Try again; the step stays open."
 - Step 4's body drops the phone sentence: #805 renders it below 48rem only.
 - Step 11's period point reads "{Month}: {start} – {end}. It takes the name of the month that holds most of its days." under an anchor and "{Month}: {start} – {end}, a calendar month." without one; "payday to payday" is left out because the first window before a first payday starts on the 1st (#811).
+- Step 11's v5 point "{n} categories without a budget" ships on the Year tour (point 4, "No budget yet."); it is dropped, and the points renumber, once every expense category has a budget.
+- Step 12's body ends "Every {month} covers {month} each year." in place of "The narrower one wins." (25-word limit); both are true from facts.
+- Step 9's Due clause belongs to the planned item the ring lights (the first row of this period); with only later-period items the point keeps its general text.
 - Step 1 names the earliest created account (the one step 1 made); the Balance point names an account only while there is exactly one, since the ringed row is the newest.
 - Step 4's "Once you set a budget, it counts as spent." shows only for an expense entry whose category has no budget, so the clause is never false.
 - Step 9's "Due {due_relative}." is folded into the Promote point (the Upcoming row has no other slot to light), and the "✓ Promoted." body is replaced by "It's a happened entry now, in Actual." (the ticked "promote it" task shows the check; #799 UI review).

@@ -299,10 +299,19 @@ def _entry_fact(
 
 
 def _planned_fact(
-    planned: Sequence[PlannedTransaction], live: dict[int, Category], today: date
+    planned: Sequence[PlannedTransaction],
+    live: dict[int, Category],
+    today: date,
+    window: PeriodWindow,
 ) -> PlannedFact | None:
-    """The newest planned item: its note, else its category name, and its due date."""
-    item = max(planned, key=lambda p: p.id, default=None)
+    """The planned item the guide rings: the first of this period (its Upcoming list opens on
+    it, overdue first), else the newest; its note, else its category name, and its due date."""
+    here = [p for p in planned if p.operation_date < window.end]
+    item = (
+        min(here, key=lambda p: (p.operation_date, p.id))
+        if here
+        else max(planned, key=lambda p: p.id, default=None)
+    )
     category = live.get(item.category_id) if item else None
     if item is None or category is None:
         return None
@@ -354,6 +363,10 @@ def _named_facts(
         actual_entries=actual,
         recurring_expenses=_rules_in(rules, live, Direction.EXPENSE),
         budget_total_minor=_budget_total(defaults),
+        focus_account_id=max((a.id for a in accounts), default=0),
+        focus_pay_rule_id=_first_rule(rules, live, Direction.INCOME),
+        focus_bill_rule_id=_first_rule(rules, live, Direction.EXPENSE),
+        focus_budget_category_id=max(defaults, key=lambda d: d.id).category_id if defaults else 0,
         account=_account_fact(accounts),
         pay_rule=_rule_fact(rules, live, Direction.INCOME),
         bill_rule=_rule_fact(rules, live, Direction.EXPENSE),
@@ -373,6 +386,7 @@ def _v2_facts(
     actual: int,
     pairs: int,
     today: date,
+    window: PeriodWindow,
 ) -> GuideFacts:
     """The v2 facts (#771) on an empty `GuideFacts`; `build` overlays the 3.9.0 ones."""
     transit_filter = TransactionFilter(directions=(Direction.TRANSIT,))
@@ -380,7 +394,6 @@ def _v2_facts(
     planned = planned_svc.list_filtered(conn, user_id, PlannedFilter())
     own = [c for c in live.values() if not c.is_system]
     plain_ids = tuple(c.id for c in live.values() if c.direction != Direction.TRANSIT)
-    newest_default = max(defaults, key=lambda d: d.id, default=None)
     entry = _newest(
         conn,
         user_id,
@@ -393,7 +406,7 @@ def _v2_facts(
     return replace(
         named,
         entry=_entry_fact(entry, live, defaults),
-        planned=_planned_fact(planned, live, today),
+        planned=_planned_fact(planned, live, today, window),
         transfer=_transfer_fact(newest_transfer, accounts),
         planned_entries=len(planned),
         own_income_categories=sum(1 for c in own if c.direction == Direction.INCOME),
@@ -404,13 +417,9 @@ def _v2_facts(
         budget_overrides=len(budgets_repo.list_recurring(conn, user_id)) + len(one_offs),
         goal_allocations=pairs,
         over_allocated_accounts=_over_allocated(conn, user_id, accounts, pairs=pairs),
-        focus_account_id=max((a.id for a in accounts), default=0),
         focus_entry_id=_row_id(entry),
         focus_transfer_id=_row_id(newest_transfer),
         focus_planned_id=max((p.id for p in planned), default=0),
-        focus_pay_rule_id=_first_rule(rules, live, Direction.INCOME),
-        focus_bill_rule_id=_first_rule(rules, live, Direction.EXPENSE),
-        focus_budget_category_id=newest_default.category_id if newest_default else 0,
     )
 
 
@@ -439,31 +448,33 @@ class _PeriodFacts:
     unbudgeted: int
     anchor_set: bool
     income_category: str
+    salary: tuple[int, int]  # category and day of the first active income rule
 
 
 def _period_facts(
     conn: sqlite3.Connection,
     user_id: int,
     today: date,
+    window: PeriodWindow,
     *,
     live: dict[int, Category],
     defaults: Sequence[BudgetDefault],
     rules: Sequence[RecurringRule],
-    salary_category: int,
 ) -> _PeriodFacts:
     """The current period, the budget ring and the income category the periods name."""
-    window = pay_periods_svc.current_period(conn, user_id, today)
+    salary = _salary_facts(rules, live)
     ring, unbudgeted = _budget_target(
         conn, user_id, live=live, defaults=defaults, rules=rules, window=window
     )
     anchor_id = preferences_svc.get_income_anchor_category_id(conn, user_id)
-    named = live.get(anchor_id or salary_category)
+    named = live.get(anchor_id or salary[0])
     return _PeriodFacts(
         _period_fact(window, today),
         ring,
         unbudgeted,
         anchor_id is not None,
         named.name if named else "",
+        salary,
     )
 
 
@@ -481,6 +492,7 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
     goals, goal_name, allocated, allocated_account, pairs, target, target_ccy = _goal_facts(
         conn, user_id, accounts
     )
+    window = pay_periods_svc.current_period(conn, user_id, today)
     v2 = _v2_facts(
         conn,
         user_id,
@@ -491,11 +503,9 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         actual=actual,
         pairs=pairs,
         today=today,
+        window=window,
     )
-    salary = _salary_facts(rules, live)
-    period = _period_facts(
-        conn, user_id, today, live=live, defaults=defaults, rules=rules, salary_category=salary[0]
-    )
+    period = _period_facts(conn, user_id, today, window, live=live, defaults=defaults, rules=rules)
     return replace(
         v2,
         income_anchor_set=period.anchor_set,
@@ -503,8 +513,8 @@ def build(conn: sqlite3.Connection, user_id: int, today: date) -> GuideFacts:
         income_category=period.income_category,
         unbudgeted_categories=period.unbudgeted,
         goals=goals,
-        salary_category_id=salary[0],
-        salary_day=salary[1],
+        salary_category_id=period.salary[0],
+        salary_day=period.salary[1],
         budget_category_id=period.ring,
         budget_category_name=live[period.ring].name if period.ring in live else "",
         goal_name=goal_name,

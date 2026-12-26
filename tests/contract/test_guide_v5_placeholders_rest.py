@@ -199,7 +199,7 @@ def test_step_9_names_the_item_and_its_due_date_in_each_variant(db: sqlite3.Conn
             date(2026, 12, 3),
             "Dinner A is due 3 dec, in a later period. Nothing has moved yet: "
             "step ahead in Upcoming to see it.",
-            "Due in 12 days.",
+            "When it really happens",
         ),
     ],
 )
@@ -227,7 +227,7 @@ def test_steps_11_and_12_name_the_period_and_the_scope(db: sqlite3.Connection) -
     body = _card(db, 1, "one_month", "/plan?tab=budget", done=False).body
     assert body == (
         "Open Food A's \N{VERTICAL ELLIPSIS} menu, pick edit budget, then a scope: every month "
-        "(default), every november, or this month only. The narrower one wins."
+        "(default), every november, or this month only. Every november covers november each year."
     )
     assert _tour(db, 1, "/plan?tab=year")["unbudgeted"] == "1 expense category without a budget."
 
@@ -247,3 +247,48 @@ def test_step_15_points_and_the_categories_tour_name_the_period_and_the_anchor(
         "Not set: your periods are calendar months. Choose Pay A here to start them on payday."
     )
     assert "Pay B" not in anchor
+
+
+def test_year_tour_drops_the_count_point_once_every_category_has_a_budget(
+    db: sqlite3.Connection,
+) -> None:
+    _seed(db, 1, tag="A")
+    for category in categories_repo.list_all(db, 1):
+        if category.direction == Direction.EXPENSE:
+            budgets_repo.set_default(db, 1, NewBudgetDefault(category_id=category.id, amount=100))
+    db.commit()
+    facts = guide_facts.build(db, 1, TODAY)
+    card = page_tour_card("/plan?tab=year", LEVI, "/plan?tab=year", facts, "PLN")
+    assert card is not None
+    assert [p.target for p in card.pins] == ["year", "month", "marks"]  # no pager gap
+
+
+def test_the_due_clause_comes_from_the_row_the_ring_lights(db: sqlite3.Connection) -> None:
+    _seed(db, 1, tag="A", due=date(2026, 11, 15))  # overdue, in this period: the lit first row
+    main = accounts_repo.create(
+        db, 1, NewAccount(name="Second", currency="PLN", opening_balance=0)
+    ).id
+    food = next(c for c in categories_repo.list_all(db, 1) if c.name == "Food A")
+    planned_repo.create(  # newer, in a later period
+        db,
+        1,
+        NewPlannedTransaction(
+            operation_date=date(2026, 12, 1),
+            category_id=food.id,
+            account_id=main,
+            amount=500,
+            description="Later",
+        ),
+    )
+    db.commit()
+    card = _card(db, 1, "planned", "/ledger?view=upcoming")
+    assert card.body == (
+        "Dinner A was due 15 nov. Nothing has moved yet: it waits in Upcoming, overdue."
+    )
+    assert card.pins[0].text.startswith("Overdue 6 days. When it really happens")
+
+
+def test_a_later_period_item_alone_gets_no_due_clause(db: sqlite3.Connection) -> None:
+    _seed(db, 1, tag="A", due=date(2026, 12, 3))
+    card = _card(db, 1, "planned", "/ledger?view=upcoming")
+    assert card.pins[0].text.startswith("When it really happens")

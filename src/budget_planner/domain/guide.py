@@ -215,8 +215,8 @@ class EntryFact:
 
 @dataclass(frozen=True)
 class PlannedFact:
-    """The newest planned item as step 9 names it (#811): its note (else category name) and due
-    date."""
+    """The planned item step 9 rings (#811): the first of this period, else the newest; its note
+    (else category name) and due date."""
 
     name: str
     due: date
@@ -282,7 +282,7 @@ class GuideFacts:
     budget_set: BudgetFact | None = None  # newest saved default budget
     month_change: BudgetFact | None = None  # newest one-off change of one period's budget
     # more of the user's own values (#811)
-    account: AccountFact | None = None  # newest account
+    account: AccountFact | None = None  # earliest created account (the one step 1 made)
     entry: EntryFact | None = None  # newest plain entry
     planned: PlannedFact | None = None  # newest planned item
     period: PeriodFact | None = None  # the current period

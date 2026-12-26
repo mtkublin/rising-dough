@@ -187,11 +187,10 @@ BUDGET_SCOPE_POINT: Final = (
 )
 ONE_MONTH_BODY: Final = (
     "Open {expense_category}'s \u22ee menu, pick edit budget, then a scope: every month "
-    "(default), every {month}, or this month only. The narrower one wins."
+    "(default), every {month}, or this month only. Every {month} covers {month} each year."
 )
 YEAR_UNBUDGETED_ONE: Final = "1 expense category without a budget."
 YEAR_UNBUDGETED: Final = "{n} expense categories without a budget."
-YEAR_UNBUDGETED_NONE: Final = "Every expense category has a budget."
 ANCHOR_POINT_SET: Final = (
     "The paydays of {income_category} start your periods. Before the first payday, a period "
     "starts on the 1st."

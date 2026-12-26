@@ -230,10 +230,8 @@ def _today_texts(facts: guide.GuideFacts) -> Mapping[str, str]:
 
 def _year_texts(facts: guide.GuideFacts) -> Mapping[str, str]:
     n = facts.unbudgeted_categories
-    if facts.own_expense_categories == 0:
-        return {}  # no expense category yet: the point keeps its general line
-    if n == 0:
-        return {"unbudgeted": steps_copy.YEAR_UNBUDGETED_NONE}
+    if facts.own_expense_categories == 0 or n == 0:
+        return {}  # nothing to count: the point keeps its general line, or is dropped (tour_pins)
     return {"unbudgeted": _one_or_n(n, steps_copy.YEAR_UNBUDGETED_ONE, steps_copy.YEAR_UNBUDGETED)}
 
 
@@ -265,8 +263,8 @@ def _accounts_texts(facts: guide.GuideFacts, currency: str) -> Mapping[str, str]
 
 
 def _planned_texts(facts: guide.GuideFacts) -> Mapping[str, str]:
-    if facts.planned is None:
-        return {}
+    if facts.planned is None or _later(facts, facts.planned.due):
+        return {}  # a later-period item is not the row the ring lights: no Due clause
     due = _due_text(facts.planned.days_away)
     return {"promote": steps_copy.PLANNED_PROMOTE_POINT.format(due=due)}
 
@@ -318,4 +316,7 @@ def tour_pins(
     key: str, facts: guide.GuideFacts, currency: str, pins: tuple[CardPin, ...]
 ) -> tuple[CardPin, ...]:
     """A page tour's points of step or tour `key`, naming the user's own values."""
-    return retext(pins, point_texts(key, facts, currency))
+    kept = pins
+    if key == "plan_year" and facts.own_expense_categories > 0 and facts.unbudgeted_categories == 0:
+        kept = tuple(p for p in pins if p.target != "unbudgeted")  # every category has a budget
+    return retext(kept, point_texts(key, facts, currency))
