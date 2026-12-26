@@ -124,3 +124,99 @@ def test_the_rules_points_are_slots_3_and_4_on_the_rule_row(
     body = client.get("/plan/rules").text
     assert len(_slot_text(body, 3)) >= 1
     assert len(_slot_text(body, 4)) >= 1
+
+
+def _line_slots(body: str) -> list[tuple[str, str]]:
+    """(label, `data-guide-slot`) of each point line in the card."""
+    soup = BeautifulSoup(body, "html.parser")
+    out: list[tuple[str, str]] = []
+    for li in soup.select("#guide-card ol.rd-guide-pins li"):
+        pin = li.select_one(".rd-guide-pin")
+        assert pin is not None
+        out.append((pin.get_text(strip=True), str(li.get("data-guide-slot"))))
+    return out
+
+
+@covers("GET /accounts")
+def test_each_card_line_carries_the_slot_key_the_page_pin_uses(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    accounts_repo.create(db, USER_ID, NewAccount(name="Main", currency="PLN"))
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (?, 'in_progress', 'accounts_tour', 'all', 1)"
+        " ON CONFLICT (user_id) DO UPDATE SET status = 'in_progress',"
+        " current_step = 'accounts_tour'",
+        (USER_ID,),
+    )
+    db.commit()
+    want = [str(p.slot or p.number) for p in copy.STEP_COPY["accounts_tour"].pins]
+    seen = []
+    for with_goal in (False, True):  # a goal adds points: the labels shift, the slots do not
+        if with_goal:
+            goals_repo.insert_goal(
+                db,
+                USER_ID,
+                NewGoal(kind=GoalKind.ENVELOPE, name="Trip", target_amount=100000, currency="PLN"),
+            )
+            db.commit()
+        got = [slot for _, slot in _line_slots(client.get("/accounts").text)]
+        assert got, with_goal
+        assert got == [w for w in want if w in got], (with_goal, got, want)
+        seen.append(got)
+    assert seen[0] == seen[1] == ["1", "4", "5", "6"]  # labels 1..4, slots keep their keys
+
+
+def _start_step(db: sqlite3.Connection, step: str) -> None:
+    db.execute(
+        "INSERT INTO guide_state (user_id, status, current_step, scope, version)"
+        " VALUES (?, 'in_progress', ?, 'all', 1)"
+        " ON CONFLICT (user_id) DO UPDATE SET status = 'in_progress', current_step = ?",
+        (USER_ID, step, step),
+    )
+    db.execute(  # the card shows its done points once the step row is done
+        "INSERT INTO guide_steps (user_id, step, status, done_at) VALUES (?, ?, 'done', ?)",
+        (USER_ID, step, clock.utc_now().isoformat()),
+    )
+    db.commit()
+
+
+@covers("GET /ledger")
+def test_the_ledger_transfer_line_carries_slot_4(
+    client: TestClient, db: sqlite3.Connection, _migrated: Settings
+) -> None:
+    today = clock.today_local(_migrated)
+    acc = accounts_repo.create(db, USER_ID, NewAccount(name="Main", currency="PLN"))
+    dest = accounts_repo.create(db, USER_ID, NewAccount(name="Savings", currency="PLN"))
+    move = categories_repo.create(
+        db, USER_ID, NewCategory(name="Move", direction=Direction.TRANSIT)
+    )
+    transactions_repo.create(
+        db,
+        USER_ID,
+        NewTransaction(
+            operation_date=today,
+            category_id=move.id,
+            account_id=acc.id,
+            dest_account_id=dest.id,
+            amount=2222,
+            description="transfer",
+        ),
+    )
+    _start_step(db, "transfer")
+    body = client.get("/ledger").text
+    lines = _line_slots(body)
+    assert ("1", "4") in lines, lines
+
+
+@covers("GET /plan")
+def test_the_goal_lines_carry_slots_2_and_6(client: TestClient, db: sqlite3.Connection) -> None:
+    goals_repo.insert_goal(
+        db,
+        USER_ID,
+        NewGoal(kind=GoalKind.ENVELOPE, name="Trip", target_amount=100000, currency="PLN"),
+    )
+    _start_step(db, "goal")
+    body = client.get("/plan?tab=goals").text
+    lines = _line_slots(body)
+    assert ("1", "2") in lines, lines

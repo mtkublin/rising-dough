@@ -74,7 +74,7 @@
       {% if card.pins %}
         <ol class="rd-guide-pins">
           {% for pin in card.pins %}
-            <li>
+            <li data-guide-slot="{{ pin.slot }}">
               <span class="rd-guide-pin">{{ pin.number }}</span>
               <span><b>{{ pin.lead }}</b> {{ pin.text }}</span>
             </li>

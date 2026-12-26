@@ -43,7 +43,7 @@ _FIXTURE = """() => {
     main.append(el);
   };
   add('spot-slot-1', 1, 'slot one');
-  add('spot-slot-2', 2, 'slot two');
+  add('spot-slot-2', 4, 'slot two');
   add('spot-outside', 0, 'outside text');
   window.dispatchEvent(new Event('resize'));
 }"""
@@ -67,7 +67,7 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     expect(overlay).to_have_attribute("aria-hidden", "true")
     expect(overlay).to_have_attribute("data-state", "on")
     # at rest: the fixture's slots touch, so one hole holds both pins, unringed
-    merged = to_playwright(page, by_hole(2))
+    merged = to_playwright(page, by_hole(4))
     expect(merged).to_have_count(1)
     expect(merged).to_have_attribute("data-testid", "guide-hole-1")
     expect(merged).to_have_attribute("data-ring", "off")
@@ -76,8 +76,8 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
     # the focused point rings the hole that holds it; no veil hides a neighbour
     expect(merged).to_have_attribute("data-ring", "on")
     expect(to_playwright(page, by_testid("guide-veil-1"))).to_have_count(0)
-    expect(to_playwright(page, by_testid("guide-veil-2"))).to_have_count(0)
-    expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_have_class(
+    expect(to_playwright(page, by_testid("guide-veil-4"))).to_have_count(0)
+    expect(to_playwright(page, SLOT_2).get_by_text("4", exact=True)).to_have_class(
         "rd-guide-pin rd-guide-pin--on"
     )
     expect(to_playwright(page, SLOT_1).get_by_text("1", exact=True)).to_have_class("rd-guide-pin")
@@ -91,7 +91,7 @@ def test_focus_on_line_two_rings_slot_two_and_a_click_outside_clears_the_fade(
 
     to_playwright(page, OUTSIDE).click()
     expect(overlay).to_be_hidden()
-    expect(to_playwright(page, SLOT_2).get_by_text("2", exact=True)).to_be_visible()
+    expect(to_playwright(page, SLOT_2).get_by_text("4", exact=True)).to_be_visible()
 
 
 def test_hover_on_slot_two_lights_line_two(page: Page, live_server: tuple[str, Path]) -> None:
@@ -604,3 +604,175 @@ def test_rules_tour_first_open_with_reduced_motion_badges_every_visible_hole_at_
     holes = page.evaluate(_SHOWN_BADGES)
     assert any(h["half"] for h in holes), holes
     assert [h for h in holes if h["half"] and not h["badge"]] == [], holes
+
+
+def test_a_dropped_point_still_lights_its_own_slot_on_the_rules_page(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#804: with only a bill (the pay point drops) the line labelled 2 is slot 4, the row menu."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    assert page.request.post(
+        f"{base_url}/recurring",
+        form={
+            "cadence": "monthly",
+            "start_date": server_clock.today().isoformat(),
+            "category_id": str(db_probe.category_id(db_path, "Rent")),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "default_amount": "1800.00",
+            "default_description": "Rent rule",
+        },
+    ).ok
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(14):
+        page.goto(f"{base_url}/plan/rules")
+        if to_playwright(page, ASIDE).get_attribute("data-guide-step") == "rules":
+            break
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    lines = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-card] ol.rd-guide-pins li')]"
+        ".map((li) => [li.querySelector('.rd-guide-pin').textContent, li.dataset.guideSlot])"
+    )
+    assert lines[1] == ["2", "4"], lines  # label 2 is slot 4: the pay point (slot 2) dropped
+    to_playwright(page, LINES).nth(1).focus()
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".some((h) => h.dataset.ring === 'on')"
+    )
+    lit = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns)"
+    )
+    assert any(set(n.split()) >= {"4"} for n in lit), lit
+    lit_slots = page.evaluate(
+        "() => [...document.querySelectorAll('[data-guide-pin-on]')].map((e) => e.dataset.guidePin)"
+    )
+    assert set(lit_slots) >= {"4"}, lit_slots
+    assert not set(lit_slots) & {"2"}, lit_slots
+    assert page.evaluate(_LIT_BADGES) == ["2"]  # the badge carries the line's number, not slot 4
+
+
+def _reach_step(base_url: str, page: Page, step: str, path: str) -> None:
+    """Start the guide and skip until `step` is the card's step on `path`."""
+    assert page.request.post(f"{base_url}/guide/start", form={"scope": "all"}).ok
+    for _ in range(14):
+        page.goto(f"{base_url}{path}")
+        if to_playwright(page, ASIDE).get_attribute("data-guide-step") == step:
+            return
+        assert page.request.post(f"{base_url}/guide/skip").ok
+    raise AssertionError(f"never reached step {step}")
+
+
+_LIT_HOLES = (
+    "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+    ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns)"
+)
+
+
+_LIT_BADGES = (
+    "() => { const ns = new Set([...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+    ".filter((h) => h.dataset.ring === 'on').map((h) => h.dataset.ns));"
+    " return [...document.querySelectorAll('[data-testid^=\"guide-badge-\"]')]"
+    ".filter((b) => ns.has(b.dataset.ns)).map((b) => b.textContent); }"
+)
+
+
+def _line_label(page: Page, text: str) -> str:
+    line = to_playwright(page, LINES).filter(has_text=text)
+    label: str = line.evaluate("(li) => li.querySelector('.rd-guide-pin').textContent")
+    return label
+
+
+def _line_slot(page: Page, text: str) -> str | None:
+    expect(to_playwright(page, LINES).filter(has_text=text)).to_have_count(1)  # the done card
+    slot: str | None = (
+        to_playwright(page, LINES).filter(has_text=text).get_attribute("data-guide-slot")
+    )
+    return slot
+
+
+def _lit_slots_after(page: Page, how: str, text: str, expect_slot: str) -> list[str]:
+    line = to_playwright(page, LINES).filter(has_text=text)
+    if how == "focus":
+        line.focus()
+    else:
+        line.hover()
+    page.wait_for_function(
+        "(s) => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".some((h) => h.dataset.ring === 'on' && h.dataset.ns.split(' ').includes(s))",
+        arg=expect_slot,
+    )
+    return sorted(n for ns in page.evaluate(_LIT_HOLES) for n in ns.split())
+
+
+@pytest.mark.parametrize("how", ["focus", "hover"])
+def test_the_transfer_line_lights_the_transfer_row_amount_on_the_ledger(
+    page: Page, live_server: tuple[str, Path], how: str
+) -> None:
+    """#804: ledger step 5 done, the transfer line (slot 4) lights that amount and no other slot."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "transfer", "/ledger")
+    assert page.request.post(
+        f"{base_url}/transactions",
+        form={
+            "operation_date": server_clock.today().isoformat(),
+            "category_id": str(
+                db_probe.scalar(
+                    db_path,
+                    "SELECT MIN(id) FROM categories"
+                    " WHERE direction = 'transit' AND deleted_at IS NULL",
+                )
+            ),
+            "account_id": str(db_probe.account_id(db_path, "Everyday")),
+            "dest_account_id": str(db_probe.account_id(db_path, "Savings")),
+            "amount": "250.00",
+            "description": "Move to savings",
+        },
+    ).ok
+    page.goto(f"{base_url}/ledger")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    assert _line_slot(page, "Your transfer.") == "4"
+    assert _lit_slots_after(page, how, "Your transfer.", "4") == ["4"]
+    assert page.evaluate(_LIT_BADGES) == [_line_label(page, "Your transfer.")]
+    assert page.evaluate(_LIT_BADGES) == ["1"]
+
+
+@pytest.mark.parametrize("how", ["focus", "hover"])
+def test_set_aside_lights_the_goal_amount_on_the_goals_tab(
+    page: Page, live_server: tuple[str, Path], how: str
+) -> None:
+    """#804: goals step 14 done, "Set aside" (slot 6) lights the goal amount, not the goal name."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "goal", "/plan?tab=goals")
+    _set_aside(base_url, db_path, page)
+    page.goto(f"{base_url}/plan?tab=goals")
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid^=\"guide-hole-\"]') !== null"
+    )
+    assert [_line_slot(page, "Emergency fund."), _line_slot(page, "Set aside.")] == ["2", "6"]
+    assert _lit_slots_after(page, how, "Set aside.", "6") == ["6"]
+    assert page.evaluate(_LIT_BADGES) == [_line_label(page, "Set aside.")] == ["2"]
+
+
+def test_accounts_badges_without_a_goal_number_like_the_card_lines(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#804 r2: slots 1, 4, 5, 6 show 1, 2, 3, 4 (the card renumbers after a drop)."""
+    base_url, db_path = live_server
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "accounts_tour", "/accounts")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-testid^=\"guide-badge-\"]').length === 4"
+    )
+    texts = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-badge-\"]')]"
+        ".map((b) => b.textContent)"
+    )
+    assert sorted(texts) == ["1", "2", "3", "4"], texts

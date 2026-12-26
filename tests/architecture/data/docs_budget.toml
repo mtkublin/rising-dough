@@ -25,6 +25,7 @@ searchable_docs_baseline = 60001
 "#758" = { words = 354, reason = "Meet Levi dismissal visual audit + UI review record (G31, deleted at release)" }
 "#772" = { words = 1165, reason = "starter categories visual audit record (G31, deleted at release)" }
 "#773" = { words = 365, reason = "upcoming-follows-planned visual audit + UI review record (G31, deleted at release)" }
+"#804" = { words = 742, reason = "guide slot-key pairing visual audit + UI review record (G31, deleted at release)" }
 "#762" = { words = 730, reason = "menu accessible-names visual audit record (G31, deleted at release)" }
 "#765" = { words = 920, reason = "guide kind-ring visual audit + UI review record (G31, deleted at release)" }
 "#776" = { words = 1190, reason = "guide card placement visual audit + UI review record (G31, deleted at release)" }
