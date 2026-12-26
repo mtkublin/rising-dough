@@ -175,7 +175,7 @@ for (const name of SAVED) {
 
 document.addEventListener('htmx:afterRequest', (event) => {
   if (event.detail.pathInfo?.requestPath?.startsWith('/guide/tour/seen')) {
-    if (event.detail.xhr?.status < 400) queueMicrotask(dropDialogCards);
+    if (event.detail.xhr?.status > 0 && event.detail.xhr.status < 400) queueMicrotask(dropDialogCards);
     measure();
   }
 });

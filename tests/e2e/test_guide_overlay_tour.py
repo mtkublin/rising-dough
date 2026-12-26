@@ -209,3 +209,9 @@ def test_a_failed_got_it_leaves_the_card_open(page: Page, live_server: tuple[str
     page.wait_for_timeout(300)
     expect(to_playwright(page, ASIDE)).to_have_count(1)
     assert db_probe.rows(db_path, "SELECT tour_id FROM guide_tours_seen") == []
+    page.unroute(re.compile(r"/guide/tour/seen"))
+    page.route(re.compile(r"/guide/tour/seen"), lambda route: route.abort())  # status 0
+    to_playwright(page, GOT_IT).click()
+    page.wait_for_timeout(300)
+    expect(to_playwright(page, ASIDE)).to_have_count(1)
+    assert db_probe.rows(db_path, "SELECT tour_id FROM guide_tours_seen") == []
