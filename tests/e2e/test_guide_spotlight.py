@@ -776,3 +776,33 @@ def test_accounts_badges_without_a_goal_number_like_the_card_lines(
         ".map((b) => b.textContent)"
     )
     assert sorted(texts) == ["1", "2", "3", "4"], texts
+
+
+def test_accounts_tour_at_375_drops_the_hidden_reconcile_line_and_renumbers(
+    page: Page, live_server: tuple[str, Path]
+) -> None:
+    """#812: the reconcile control is not on a phone row, so its line drops (D12): every visible
+    line lights exactly one hole, the labels run 1..3 and the stepper counts the visible lines."""
+    base_url, db_path = live_server
+    page.set_viewport_size({"width": 375, "height": 800})
+    _seed_tours(base_url, db_path, page)
+    _reach_step(base_url, page, "accounts_tour", "/accounts")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-testid^=\"guide-hole-\"]').length === 3"
+    )
+    page.wait_for_timeout(500)  # the card re-places at scroll end
+    lines = page.evaluate(
+        "() => [...document.querySelectorAll("
+        "'[data-guide-card] .rd-guide-pins li[data-guide-slot]')]"
+        ".filter((li) => !li.hidden).map((li) => ({"
+        " label: li.firstElementChild.textContent, slot: li.dataset.guideSlot }))"
+    )
+    assert [line["label"] for line in lines] == ["1", "2", "3"], lines
+    assert [line["slot"] for line in lines] == ["1", "5", "6"], lines
+    holes = page.evaluate(
+        "() => [...document.querySelectorAll('[data-testid^=\"guide-hole-\"]')]"
+        ".map((h) => h.dataset.ns)"
+    )
+    assert sorted(holes) == ["1", "5", "6"], holes
+    count = page.evaluate("() => document.querySelector('[data-guide-point-count]').textContent")
+    assert count.endswith("of 3"), count
