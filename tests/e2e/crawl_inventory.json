@@ -775,7 +775,7 @@
     },
     {
       "kind": "link",
-      "name": "jan \u00b7 {day} \u2013 {day} \u2192",
+      "name": "feb \u00b7 {day} \u2013 {day} \u2192",
       "target": "/ledger?view=upcoming&step={n}"
     },
     {
@@ -816,7 +816,7 @@
     },
     {
       "kind": "popover",
-      "name": "{day} dec \u2013 {day} \u25be",
+      "name": "{day} jan \u2013 {day} \u25be",
       "target": "#rd-up-range-pick"
     },
     {
@@ -881,85 +881,85 @@
       "kind": "link",
       "name": "apr",
       "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "aug",
-      "target": "/ledger?view=upcoming&step=-4",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step=-5",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "clear \u00b7 show all",
       "target": "/ledger?view=upcoming&all={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "dec",
-      "target": "/ledger?view=upcoming",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step=-1",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "feb",
       "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "jan",
-      "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "jul",
-      "target": "/ledger?view=upcoming&step=-5",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step={n}",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "jun",
       "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "mar",
       "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "may",
       "target": "/ledger?view=upcoming&step={n}",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "nov",
-      "target": "/ledger?view=upcoming&step=-1",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step=-2",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "oct",
-      "target": "/ledger?view=upcoming&step=-2",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step=-3",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "link",
       "name": "sep",
-      "target": "/ledger?view=upcoming&step=-3",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "target": "/ledger?view=upcoming&step=-4",
+      "via": "{day} jan \u2013 {day} \u25be"
     },
     {
       "kind": "submit-get",
       "name": "apply range",
       "target": "/ledger",
-      "via": "{day} dec \u2013 {day} \u25be"
+      "via": "{day} jan \u2013 {day} \u25be"
     }
   ],
   "/plan": [
@@ -2491,7 +2491,7 @@
     },
     {
       "kind": "link",
-      "name": "Holiday \u2588\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 12% \u2192 sep 2028",
+      "name": "Holiday \u2588\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 12% \u2192 oct 2028",
       "target": "/goals/{id}"
     },
     {
