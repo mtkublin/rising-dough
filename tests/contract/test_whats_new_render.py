@@ -267,3 +267,11 @@ def test_the_full_page_never_scrolls_its_list_internally(
     assert dialog.select_one(".rd-wn-list--scroll") is not None
     page = BeautifulSoup(client.get("/whats-new").text, "html.parser")
     assert page.select_one(".rd-wn-list--scroll") is None
+
+
+def test_the_flash_region_is_byte_empty_without_a_banner(client: TestClient) -> None:
+    client.post("/whats-new/seen", headers=HX)
+    html = client.get("/today").text
+    region = BeautifulSoup(html, "html.parser").select_one("#flash-region")
+    assert region is not None
+    assert region.decode_contents() == ""  # shell.css hides the region with :empty
