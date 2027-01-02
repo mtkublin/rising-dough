@@ -34,6 +34,7 @@ from budget_planner.logging import get_logger
 from budget_planner.repositories import auth_users as auth_users_repo, users as users_repo
 from budget_planner.repositories._shared import transaction
 from budget_planner.repositories.auth_users import AuthUser
+from budget_planner.services import whats_new as whats_new_service
 
 DEV_ADMIN_EMAIL: Final = "admin@local.test"
 DEV_ADMIN_PASSWORD: Final = "admin"  # noqa: S105 — documented dev default  # pragma: allowlist secret
@@ -456,6 +457,7 @@ def create_user(
     *,
     tokens: TokenSource,
     hasher: PasswordHasher,
+    app_version: str = whats_new_service.DEV_VERSION,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
 ) -> tuple[auth_users_repo.AuthUser, str]:
     """Create a user with a generated password + its system categories.
@@ -468,7 +470,7 @@ def create_user(
 
     def _body() -> auth_users_repo.AuthUser:
         _ensure_email_free(conn, draft.email, own_id=None)
-        return users_repo.create_user(
+        created = users_repo.create_user(
             conn,
             data=users_repo.NewUser(
                 name=draft.name,
@@ -480,6 +482,8 @@ def create_user(
             request_ctx=request_ctx,
             actor_user_id=actor_user_id,
         )
+        whats_new_service.baseline(conn, created.id, app_version)
+        return created
 
     return _atomically(conn, _body), password
 
@@ -490,6 +494,7 @@ def create_invited_user(
     *,
     password: str,
     hasher: PasswordHasher,
+    app_version: str = whats_new_service.DEV_VERSION,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
 ) -> auth_users_repo.AuthUser:
     """Create a user who chose their own password (invite accept, T-UR30); no actor.
@@ -503,7 +508,7 @@ def create_invited_user(
 
     def _body() -> auth_users_repo.AuthUser:
         _ensure_email_free(conn, draft.email, own_id=None)
-        return users_repo.create_user(
+        created = users_repo.create_user(
             conn,
             data=users_repo.NewUser(
                 name=draft.name,
@@ -515,6 +520,8 @@ def create_invited_user(
             request_ctx=request_ctx,
             actor_user_id=None,
         )
+        whats_new_service.baseline(conn, created.id, app_version)
+        return created
 
     return _atomically(conn, _body)
 
