@@ -36,3 +36,16 @@ None blocking. Observations: the dialog at 1440 was captured mid-animation and p
 /today tour card (scratch state), so that one screenshot looked washed out; at 1024 and 375 it is clean. Unstyled wn-* content is expected until #715.
 
 Screenshots (viewed 1440, 375; scratch, not committed): /private/tmp/claude-501/-Users-mikolajkublin-workspace-budget-budget-planner/6c5a584c-9b23-4813-87c6-de1aa618d2e3/scratchpad/fe-audit/{desktop,tablet,mobile}__{page_pending,page_none,dialog_open,dialog_closed,show_me,fail_save}.png
+
+## UI review
+LAYERS design-system=on base-ui=on handoff=docs/design/whats-new (package + spec docs/design/specs/whats-new.md; parity owned by #715 per the orchestrator decision in #385 Status)
+CHECK-UI: PASS (colours, lengths, tokens; HINTs only: new-template whats-new*.html, pages/whats-new/index.html; no new token by #714)
+ROUTES: /whats-new page[pending, none pending], dialog via htmx into #modal-root from /today, /ledger, /settings, failing POST /whats-new/seen (see record above) x 1440/1024/375 x light/dark
+FINDINGS:
+  - (none blocking) Dialog at 1440 re-checked after the animation on /settings: clean shell, slim band, close focus ring, primary "got it"; the washed look in the earlier capture was animation plus the first-visit tour card of the scratch demo user (not a defect). No horizontal scroll, no duplicate ids at any width or theme; both themes legible (dark page and dark 375 dialog checked).
+  - New-design check: the new templates use the existing dialog shell and rd-* components only, and the orchestrator decision (minimal, #715 styles) is recorded; no designer skip.
+SUGGESTIONS:
+  - For #715: wn-* content is unstyled: release heading, NEW tag, entries and "show me" buttons have no spacing rhythm (notes run together, e.g. 3.10.1 heading directly under the previous body); the no-JS page has h1 touching the first release and "got it" tight under the list.
+  - For #715: keep "got it" the only primary when the banner and menu row land.
+  - For #715: with nothing pending the page still lists every release without NEW tags; confirm that is intended per the spec.
+VERDICT: PASS
