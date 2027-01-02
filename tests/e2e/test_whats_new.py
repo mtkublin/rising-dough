@@ -53,7 +53,7 @@ GOT_IT = rd_dialogs.action(DIALOG, "got it")
 SHOW_ME = role("button", "show me", exact=False).inside(DIALOG)
 MENU_BUTTON = role("button", "Menu")
 MENU_ROW = role("menuitem", "what's new").inside(by_id("help-menu"))
-GUIDE_CARD = by_id("guide-card")
+GUIDE_CARD = role("complementary", "Guide").inside(by_id("guide-card"))
 
 
 @pytest.fixture
@@ -171,7 +171,7 @@ def test_show_me_lands_on_the_tour_page_with_the_card(
     to_playwright(page, SHOW_ME).click()
     page.wait_for_url("**/ledger?tour=1*")
     assert "tour=1" in page.url
-    expect(to_playwright(page, GUIDE_CARD)).to_be_visible()
+    expect(to_playwright(page, GUIDE_CARD)).to_have_attribute("data-guide-step", "ledger_tour")
     expect(to_playwright(page, DIALOG)).to_have_count(0)
     expect(to_playwright(page, SEE_LINK)).to_have_count(0)
 
@@ -255,6 +255,5 @@ def test_keyboard_banner_takes_no_focus_and_the_dialog_traps_tab_and_escape_retu
     expect(to_playwright(page, DIALOG)).to_have_count(0)
     ui_actions.quiesce(page)
     assert _seen(db_path) == SEEN_AFTER  # Esc counts as seen
-    # focus returns to the opener (the banner link, or the page once the banner is gone), not to
-    # the closed dialog or nowhere
-    assert page.evaluate("document.activeElement !== document.body")
+    # focus returns to the opener: the banner stays until a reload, so its link holds focus again
+    expect(to_playwright(page, SEE_LINK)).to_be_focused()
