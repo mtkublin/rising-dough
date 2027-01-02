@@ -180,7 +180,8 @@ def test_demo_seed_sets_newest_version_and_is_idempotent(
 
 
 def test_demo_seed_refuses_prod_basename(tmp_path: Path) -> None:
-    db = tmp_path / "budget.sqlite"
+    module = _seed_module()
+    db = tmp_path / module.PROD_BASENAME
     db.write_bytes(b"keep")
-    assert _seed_module().main(["--db", str(db), "--notes", str(_notes(tmp_path))]) == 2
+    assert module.main(["--db", str(db), "--notes", str(_notes(tmp_path))]) == 2
     assert db.read_bytes() == b"keep"
