@@ -83,6 +83,12 @@ jobs:
       - name: Guard ref (ADR-0109)
         run: python3 scripts/ci/ref_guard.py ref --ref "${GITHUB_REF}"
 
+      # ADR-0191 §4: a minor release has notes, and they name every tour changed since the previous tag.
+      - name: Release notes cover the tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: python3 scripts/ci/check_release_notes.py release "${TAG}"
+
   ci:
     needs: guard
     # T-Q255 (Q-068): the called workflow must not inherit packages/id-token/pull-requests write.
