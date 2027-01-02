@@ -21,3 +21,4 @@ searchable_docs_baseline = 72195
 
 [growth]
 "#830" = { words = 3, reason = "CHANGELOG v3.10.1 line (release bookkeeping folds it)" }
+"#714" = { words = 663, reason = "audit record whats-new-routes (G31, deleted at release) + guards.md row" }
