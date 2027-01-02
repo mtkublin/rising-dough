@@ -17,9 +17,6 @@
 # After a merge, if the guard says "over", an entry double-counts: fix the entry of the item
 # whose measured delta changed (the guard prints the measured count).
 claude_md_words = 2131
-searchable_docs_baseline = 72195
+searchable_docs_baseline = 60542
 
 [growth]
-"#830" = { words = 3, reason = "CHANGELOG v3.10.1 line (release bookkeeping folds it)" }
-"#715" = { words = 803, reason = "audit record whats-new (G31, deleted at release); 553 measured + 250 headroom for the UI review section" }
-"#714" = { words = 663, reason = "audit record whats-new-routes (G31, deleted at release) + guards.md row" }

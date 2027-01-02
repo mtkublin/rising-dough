@@ -2,6 +2,7 @@
 
 One line per release tag, newest first (format guarded by `tests/architecture/test_changelog_format.py`).
 
+- 2027-01-02 v3.11.0: What's new (#385, ADR-0191): after each update a banner lists what changed with a `see what's new` dialog (pending releases tagged NEW), `show me` opens a page's tour (one-shot `tour=1`), ⋮ `what's new` row with the running version; release notes in `src/budget_planner/release_notes.toml`; new users start at the running version, existing users at 3.10.1; PR check (G44) and release check keep tours in the notes (#716, #717); migration 0025 (whats_new_state); CI fixes: guide migration test pin, crawl goal-ETA mask, pyarrow 26.0.1 (#887).
 - 2026-12-26 v3.10.1: Guide rework as v3.10.0 (never deployed: shifted-clock CI failed); the planned-entry and guide-facts tests pin the default clock (#830).
 - 2026-12-26 v3.10.0: Guide rework (#768): the 15-step v2 script in six chapters with new wording (#775, #785); one welcome dialog replaces Meet Levi and the guide welcome (#781); first-visit page tours with a Settings switch and reset (#784); phone peek card and phone pin fallbacks; keyboard and screen reader support for the guide card (#763); pin and hole pairing fixes (#801, #804).
 - 2026-12-17 v3.9.0: User guide (#225, ADR-0192): a 12-step setup guide on the real pages with chapters, resume and re-offer, derived step completion, a page tour for every signed-in page, tab and view, and the overlay tours; migration 0024 (guide).
