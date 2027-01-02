@@ -480,3 +480,13 @@ finding = "T-UG07"
 epic = "UG"
 search = ["GUIDE_VERSION", "guide_steps", "reoffer_due", "top_line"]
 banned = ["reoffer_due*", "guide_top_line*"]
+
+[[row]]
+concept = "Release notes and app version comparison (parse the notes file, vX.Y.Z to tuple, pending notes, visible tours)"
+module = "domain/release_notes.py"
+symbol = "pending"
+status = "exists"
+finding = "T-WN05"
+epic = "WN"
+search = ["parse_app_version", "release_notes", "pending_notes", "visible_tours"]
+banned = ["parse_app_version*", "pending_notes*"]
