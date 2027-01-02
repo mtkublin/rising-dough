@@ -29,6 +29,7 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 - `mypy --strict` stays whole-repo: changed-file checking misses errors in callers. Speed comes from the incremental `.mypy_cache`, persisted in `ci.yml` with `actions/cache` (ADR-0108 §3).
 - Testmon data is per worktree (`just worktree-init` copies `.testmondata`; stale entries only add tests). No live data file is shared between concurrent agents (ADR-0108 §3).
 - CI never uses change-based selection: every gate runs the full suite (ADR-0108 §4, amended by ADR-0120).
+- A docs-only item or batch needs only the hooks (ADR-0097 §3).
 - When a pre-commit pytest stall comes from other agents' pytest runs, wait until none runs (`pgrep -fl pytest`) and retry; never `--no-verify` (ADR-0097 §6).
 
 ## Workers and speed
