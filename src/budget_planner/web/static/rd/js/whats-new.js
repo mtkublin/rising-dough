@@ -11,11 +11,11 @@
     if (!(dialog instanceof HTMLDialogElement) || dialog.id !== 'dlg-whats-new') return;
     const form = dialog.querySelector('form');
     if (!form || form.dataset.submitted) return;
-    form.dataset.submitted = '';
+    form.dataset.submitted = '1';
     form.requestSubmit();
   }, true);
   document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (form instanceof HTMLFormElement && form.closest('#dlg-whats-new')) form.dataset.submitted = '';
+    if (form instanceof HTMLFormElement && form.closest('#dlg-whats-new')) form.dataset.submitted = '1';
   }, true);
 })();
