@@ -1,0 +1,34 @@
+{# fragment: dialogs/whats-new-notes (T-WN08 minimal; #715 finishes it, handoff docs/design/whats-new pages/today/dialog.html)
+   The notes list shared by the dialog and the no-JS page. Must sit inside a form: `show me` submits the tour id to /whats-new/tour.
+   Context: page (web.whats_new_view.DialogPage): version, releases (services.whats_new.ReleaseView: label, is_new, entries
+   of title, body, tours), scroll. Pending releases are tagged NEW. No logic beyond loops. #}
+{% if page.releases %}
+  <div id="whats-new-list"
+       class="wn-list{% if page.scroll %} wn-list--scroll{% endif %}">
+    {% for release in page.releases %}
+      <section class="wn-release">
+        <h3 class="wn-release__head rd-caption">
+          {{ release.label }}{% if release.is_new %}<span class="wn-latest"> · NEW</span>{% endif %}
+        </h3>
+        <ul class="wn-notes">
+          {% for entry in release.entries %}
+            <li class="wn-note">
+              <p class="wn-note__title">{{ entry.title }}</p>
+              <p class="wn-note__body rd-body">{{ entry.body }}</p>
+              {% for tour in entry.tours %}
+                <button type="submit"
+                        class="rd-btn wn-note__tour"
+                        name="tour"
+                        value="{{ tour.tour_id }}"
+                        formaction="/whats-new/tour"
+                        hx-post="/whats-new/tour">show me →</button>
+              {% endfor %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="rd-body">Nothing to show for {{ page.version }} yet.</p>
+{% endif %}

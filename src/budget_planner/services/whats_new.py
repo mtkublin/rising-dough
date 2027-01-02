@@ -79,10 +79,12 @@ def baseline(conn: sqlite3.Connection, user_id: int, app_version: str) -> None:
     whats_new_repo.set_seen(conn, user_id, version, clock.utc_now())
 
 
-def _seen_for(conn: sqlite3.Connection, user_id: int, running: Version) -> Version | None:
+def _seen_for(
+    conn: sqlite3.Connection, user_id: int, running: Version, now: datetime
+) -> Version | None:
     row = whats_new_repo.get_seen(conn, user_id)
     if row is None:
-        whats_new_repo.set_seen(conn, user_id, _label(running), clock.utc_now())
+        whats_new_repo.set_seen(conn, user_id, _label(running), now)
         return running
     return _parse_seen(row.seen_version)
 
@@ -140,11 +142,12 @@ def _views(
     *,
     is_admin: bool,
     include_earlier: bool,
+    now: datetime,
 ) -> PendingResult:
     running = parse_app_version(app_version)
     if running is None:
         return _EMPTY
-    seen = _seen_for(conn, user_id, running)
+    seen = _seen_for(conn, user_id, running, now)
     starter_shown = preferences_service.get_show_starter(conn, user_id)
     offers = {offer.tour_id: offer for offer in catalogue}
     with_notes = [r for r in notes if r.entries]
@@ -169,10 +172,20 @@ def pending_for(
     catalogue: tuple[TourOffer, ...],
     *,
     is_admin: bool,
+    now: datetime,
 ) -> PendingResult:
-    """Pending releases (newest first) with their offered tours, plus the banner counts."""
+    """Pending releases (newest first) with their offered tours, plus the banner counts.
+
+    ``now`` stamps the row of a user who has none yet."""
     return _views(
-        conn, user_id, notes, app_version, catalogue, is_admin=is_admin, include_earlier=False
+        conn,
+        user_id,
+        notes,
+        app_version,
+        catalogue,
+        is_admin=is_admin,
+        include_earlier=False,
+        now=now,
     )
 
 
@@ -184,11 +197,19 @@ def recent_for(
     catalogue: tuple[TourOffer, ...],
     *,
     is_admin: bool,
+    now: datetime,
 ) -> PendingResult:
     """The ⋮ dialog list: pending releases flagged new, then earlier ones, five newest in all
     (every pending release when there are more than five; W1.10)."""
     return _views(
-        conn, user_id, notes, app_version, catalogue, is_admin=is_admin, include_earlier=True
+        conn,
+        user_id,
+        notes,
+        app_version,
+        catalogue,
+        is_admin=is_admin,
+        include_earlier=True,
+        now=now,
     )
 
 

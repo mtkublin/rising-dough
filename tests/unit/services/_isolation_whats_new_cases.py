@@ -50,8 +50,12 @@ def _case_pending_for(conn: sqlite3.Connection, world: World) -> None:
     del world
     repo.set_seen(conn, OTHER_ID, "3.10.1", NOW)
     repo.set_seen(conn, OWNER_ID, "3.11.0", NOW)
-    mine = whats_new.pending_for(conn, OWNER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False)
-    theirs = whats_new.pending_for(conn, OTHER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False)
+    mine = whats_new.pending_for(
+        conn, OWNER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False, now=NOW
+    )
+    theirs = whats_new.pending_for(
+        conn, OTHER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False, now=NOW
+    )
     assert (mine.entry_count, theirs.entry_count) == (0, 1)
 
 
@@ -60,8 +64,12 @@ def _case_recent_for(conn: sqlite3.Connection, world: World) -> None:
     del world
     repo.set_seen(conn, OTHER_ID, "3.10.1", NOW)
     repo.set_seen(conn, OWNER_ID, "3.11.0", NOW)
-    mine = whats_new.recent_for(conn, OWNER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False)
-    theirs = whats_new.recent_for(conn, OTHER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False)
+    mine = whats_new.recent_for(
+        conn, OWNER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False, now=NOW
+    )
+    theirs = whats_new.recent_for(
+        conn, OTHER_ID, NOTES, "v3.11.0", CATALOGUE, is_admin=False, now=NOW
+    )
     assert [r.is_new for r in mine.releases] == [False]
     assert [r.is_new for r in theirs.releases] == [True]
 

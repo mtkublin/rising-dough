@@ -1,0 +1,14 @@
+{# fragment: dialogs/whats-new (T-WN08 minimal; #715 finishes it; spec docs/design/specs/whats-new.md, handoff docs/design/whats-new pages/today/dialog.html)
+   Context: page (web.whats_new_view.DialogPage). Shell: dialog.html standard variant, slim band; `got it` posts /whats-new/seen
+   (HTMX: the empty answer clears #modal-root). The notes are dialogs/whats-new-notes.html. #}
+{% from "fragments/dialogs/dialog.html" import dialog %}
+{% call dialog(
+  "dlg-whats-new",
+  "what's new",
+  size="md",
+  action="/whats-new/seen",
+  hx_post="/whats-new/seen",
+  actions=[{"tone": "primary", "label": "got it"}]
+) %}
+  {% include "fragments/dialogs/whats-new-notes.html" %}
+{% endcall %}
