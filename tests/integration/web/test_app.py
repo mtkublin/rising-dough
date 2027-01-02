@@ -149,6 +149,7 @@ _EXPECTED_ROUTER_MODULES = frozenset(
         "starter",
         "today",
         "transactions",
+        "whats_new",
     }
 )
 

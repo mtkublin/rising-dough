@@ -142,10 +142,18 @@
           </span>
         </div>
       </header>
+      {# the what's-new banner (#715): full-page loads only, never an HTMX swap; nothing opens by itself.
+         The region must stay byte-empty without a banner (shell.css hides it with :empty): trimmed tags. #}
       <div id="flash-region"
            class="rd-flash-region"
            role="status"
-           aria-live="polite"></div>
+           aria-live="polite">
+        {%- with wn = whats_new_banner() if whats_new_banner is defined else none -%}
+          {%- if wn -%}
+            {% include "fragments/flash/whats-new-banner.html" %}
+          {%- endif -%}
+        {%- endwith -%}
+      </div>
       <main id="main" class="rd-main" tabindex="-1">
         {% block main %}{% endblock %}
       </main>
@@ -216,6 +224,8 @@
             src="{{ url_for('static', path='rd/js/filters.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/dialog.js') | asset }}"></script>
+    <script type="module"
+            src="{{ url_for('static', path='rd/js/whats-new.js') | asset }}"></script>
     <script type="module"
             src="{{ url_for('static', path='rd/js/row-menu.js') | asset }}"></script>
     <script type="module"

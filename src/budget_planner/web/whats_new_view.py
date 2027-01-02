@@ -7,17 +7,24 @@ per app (``app.state.release_notes``) and kept there.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from fastapi import Request
 
+from budget_planner import clock
 from budget_planner.adapters import release_notes as release_notes_adapter
 from budget_planner.domain.guide import GUIDE_OVERLAYS
 from budget_planner.domain.release_notes import ReleaseNotes, TourOffer, parse_app_version
+from budget_planner.logging import get_logger
+from budget_planner.services import whats_new as whats_new_service
+from budget_planner.services.connections import get_connection
 from budget_planner.services.whats_new import PendingResult, ReleaseView
 from budget_planner.web import guide_copy, guide_page
 from budget_planner.web.auth_cookies import DEFAULT_LANDING, safe_next
+from budget_planner.web.http_headers import HX_REQUEST
+from budget_planner.web.middleware.auth import CurrentUser
 
 SCROLL_AFTER = 3  # releases shown before the list scrolls inside the dialog (handoff dialog--long)
 TOUR_QUERY = f"{guide_page.TOUR_PARAM}=1"
@@ -109,3 +116,40 @@ def back_path(request: Request) -> str:
     if not parts.path or parts.netloc != request.url.netloc:
         return DEFAULT_LANDING
     return safe_next(f"{parts.path}?{parts.query}" if parts.query else parts.path)
+
+
+def menu_version(app_version: str) -> str:
+    """The running version for the menu row's caption; ``""`` for a build that is not a release."""
+    parsed = parse_app_version(app_version)
+    return ".".join(str(p) for p in parsed) if parsed else ""
+
+
+def page_banner(request: Request) -> BannerView | None:
+    """The banner of a full-page render: one read of the pending notes, ``None`` for an HTMX
+    swap, no signed-in user, a build that is not a release or nothing pending."""
+    user = getattr(request.state, "user", None)
+    settings = request.app.state.settings
+    if (
+        not isinstance(user, CurrentUser)
+        or request.headers.get(HX_REQUEST, "").lower() == "true"
+        or not is_release_version(settings.app_version)
+    ):
+        return None
+    conn = get_connection(settings)
+    try:
+        result = whats_new_service.pending_for(
+            conn,
+            user.id,
+            release_notes(request),
+            settings.app_version,
+            catalogue(),
+            is_admin=user.is_admin,
+            now=clock.utc_now(),
+        )
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        # a bad notes file or a failed read must never break the page: no banner, a warning
+        get_logger("budget_planner.whats_new").warning("whats_new_banner_skipped", error=str(exc))
+        return None
+    finally:
+        conn.close()
+    return banner(result)

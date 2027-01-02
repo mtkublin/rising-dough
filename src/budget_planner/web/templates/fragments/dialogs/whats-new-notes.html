@@ -4,20 +4,20 @@
    of title, body, tours), scroll. Pending releases are tagged NEW. No logic beyond loops. #}
 {% if page.releases %}
   <div id="whats-new-list"
-       class="wn-list{% if page.scroll %} wn-list--scroll{% endif %}">
+       class="rd-wn-list{% if page.scroll and not full_page | default(false) %} rd-wn-list--scroll{% endif %}">
     {% for release in page.releases %}
-      <section class="wn-release">
-        <h3 class="wn-release__head rd-caption">
-          {{ release.label }}{% if release.is_new %}<span class="wn-latest"> · NEW</span>{% endif %}
+      <section class="rd-wn-release">
+        <h3 class="rd-wn-release__head rd-caption">
+          {{ release.label }}{% if release.is_new %}<span class="rd-wn-latest"> · NEW</span>{% endif %}
         </h3>
-        <ul class="wn-notes">
+        <ul class="rd-wn-notes">
           {% for entry in release.entries %}
-            <li class="wn-note">
-              <p class="wn-note__title">{{ entry.title }}</p>
-              <p class="wn-note__body rd-body">{{ entry.body }}</p>
+            <li class="rd-wn-note">
+              <p class="rd-wn-note__title">{{ entry.title }}</p>
+              <p class="rd-wn-note__body rd-body">{{ entry.body }}</p>
               {% for tour in entry.tours %}
                 <button type="submit"
-                        class="rd-btn wn-note__tour"
+                        class="rd-btn rd-wn-note__tour"
                         name="tour"
                         value="{{ tour.tour_id }}"
                         formaction="/whats-new/tour"
