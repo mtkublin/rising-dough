@@ -49,7 +49,11 @@ from budget_planner.repositories import (
 from budget_planner.repositories._shared import transaction
 from budget_planner.repositories.auth_users import AuthUser
 from budget_planner.repositories.invites import Invite
-from budget_planner.services import rate_limit, users as users_service
+from budget_planner.services import (
+    rate_limit,
+    users as users_service,
+    whats_new as whats_new_service,
+)
 from budget_planner.services.password_change import MIN_PASSWORD_LENGTH, MSG_TOO_SHORT
 from budget_planner.services.setup import MSG_CONFIRM_MISMATCH
 
@@ -355,6 +359,7 @@ def accept_invite(
     hasher: PasswordHasher,
     now: datetime,
     password_confirm: str | None = None,
+    app_version: str = whats_new_service.DEV_VERSION,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
 ) -> AuthUser:
     """Create the user (invite's email and role), mark the invite used; one transaction.
@@ -373,7 +378,12 @@ def accept_invite(
             _check_new_password(password, password_confirm)
         draft = users_service.build_draft(email=invite.email, name=name, is_admin=invite.is_admin)
         user = users_service.create_invited_user(
-            conn, draft, password=password, hasher=hasher, request_ctx=request_ctx
+            conn,
+            draft,
+            password=password,
+            hasher=hasher,
+            app_version=app_version,
+            request_ctx=request_ctx,
         )
         invites_repo.mark_used(
             conn, invite.id, now=now, actor_user_id=user.id, request_ctx=request_ctx

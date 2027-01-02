@@ -21,6 +21,7 @@ from budget_planner.logging import get_logger
 from budget_planner.repositories import setup as setup_repo, users as users_repo
 from budget_planner.repositories._shared import transaction
 from budget_planner.repositories.auth_users import AuthUser
+from budget_planner.services import whats_new as whats_new_service
 from budget_planner.services.password_change import MIN_PASSWORD_LENGTH, MSG_TOO_SHORT
 from budget_planner.services.users import (
     BootstrapAdminMissingEnv,
@@ -109,6 +110,7 @@ def complete_setup(
     token: str,
     draft: SetupDraft,
     hasher: PasswordHasher,
+    app_version: str = whats_new_service.DEV_VERSION,
     request_ctx: RequestCtx = _EMPTY_REQUEST_CTX,
 ) -> AuthUser:
     """Create the first admin and consume the token in one transaction.
@@ -134,6 +136,7 @@ def complete_setup(
             ),
             request_ctx=request_ctx,
         )
+        whats_new_service.baseline(conn, admin.id, app_version)
         setup_repo.mark_consumed(conn, user_id=admin.id, request_ctx=request_ctx)
     log.info("setup_completed", user_id=admin.id)
     return admin
