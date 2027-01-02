@@ -212,3 +212,48 @@ def test_dialog_labels_equal_the_service_values(client: TestClient) -> None:
     ]
     assert titles == ["Tours on demand", "Team tools", "Plan tour", "Guide"]
     assert _html.exists(r.text, role("button", "got it", exact=True))
+
+
+def test_dialog_entry_bodies_equal_the_service_values(client: TestClient) -> None:
+    r = client.get("/whats-new", headers=HX)
+    bodies = [
+        b.get_text(strip=True)
+        for b in _html.resolve(r.text, by_id("whats-new-list"))[0].select(".rd-wn-note__body")
+    ]
+    assert bodies == [
+        "Open the tour of any page.",
+        "Admins get a roster tour.",
+        "The budget tab has a tour.",
+        "A guided start.",
+    ]
+
+
+def test_dialog_esc_and_close_post_got_it_through_the_module_hook(client: TestClient) -> None:
+    dialog_html = client.get("/whats-new", headers=HX).text
+    form = _html.form_of(dialog_html, role("button", "got it", exact=True))
+    assert form["hx-post"] == "/whats-new/seen"
+    assert form["action"] == "/whats-new/seen"
+    page = client.get("/today").text
+    assert "rd/js/whats-new.js" in page  # the module posts the form when the dialog closes
+
+
+def test_banner_shows_alongside_the_guide_welcome_dialog(
+    client: TestClient, db: sqlite3.Connection
+) -> None:
+    db.execute("DELETE FROM guide_state WHERE user_id = 1")  # the welcome is pending again
+    db.commit()
+    html = client.get("/today").text
+    assert BeautifulSoup(html, "html.parser").select_one("#guide-welcome-loader") is not None
+    assert _html.exists(html, SEE)
+
+
+def test_a_malformed_notes_file_leaves_the_page_without_a_banner(
+    settings: Settings, migrated_db: Path
+) -> None:
+    assert settings.release_notes_path is not None
+    settings.release_notes_path.write_text("[[release]]\nversion = 'nope'\n")
+    with _CSRFAwareTestClient(create_app(settings=settings)) as c:
+        c.cookies.set(*login_cookie(settings))
+        r = c.get("/today")
+    assert r.status_code == 200
+    assert not _html.exists(r.text, SEE)

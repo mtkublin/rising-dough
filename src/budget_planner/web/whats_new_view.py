@@ -7,6 +7,7 @@ per app (``app.state.release_notes``) and kept there.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -16,6 +17,7 @@ from budget_planner import clock
 from budget_planner.adapters import release_notes as release_notes_adapter
 from budget_planner.domain.guide import GUIDE_OVERLAYS
 from budget_planner.domain.release_notes import ReleaseNotes, TourOffer, parse_app_version
+from budget_planner.logging import get_logger
 from budget_planner.services import whats_new as whats_new_service
 from budget_planner.services.connections import get_connection
 from budget_planner.services.whats_new import PendingResult, ReleaseView
@@ -144,6 +146,10 @@ def page_banner(request: Request) -> BannerView | None:
             is_admin=user.is_admin,
             now=clock.utc_now(),
         )
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        # a bad notes file or a failed read must never break the page: no banner, a warning
+        get_logger("budget_planner.whats_new").warning("whats_new_banner_skipped", error=str(exc))
+        return None
     finally:
         conn.close()
     return banner(result)
