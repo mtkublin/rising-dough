@@ -102,6 +102,7 @@ NOT_PAGES: dict[str, str] = {
     "/ledger/table": "fragment",
     "/starter/checkins/control": "fragment (starter check-in control refetch, T-GS15)",
     "/starter/badge": "fragment (header starter badge refetch, T-GS15b)",
+    "/whats-new": "dialog fragment (release notes, #714); full page without HX-Request",
     "/starter": "dialog fragment (drawer, T-GS15b); full page without HX-Request (T-GS18)",
     "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",

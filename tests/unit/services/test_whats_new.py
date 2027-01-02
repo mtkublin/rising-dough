@@ -53,7 +53,9 @@ def _seen(conn: sqlite3.Connection, user_id: int) -> str | None:
 
 
 def _pending(conn: sqlite3.Connection, *, is_admin: bool) -> service.PendingResult:
-    return service.pending_for(conn, USER, _notes(), "v3.11.0", CATALOGUE, is_admin=is_admin)
+    return service.pending_for(
+        conn, USER, _notes(), "v3.11.0", CATALOGUE, is_admin=is_admin, now=NOW
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -89,9 +91,9 @@ def test_pending_for_admin_sees_admin_tour_and_starter_flag_hides_starter(
 
 def test_dev_version_is_empty_and_writes_nothing(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM whats_new_state WHERE user_id = ?", (USER,))
-    result = service.pending_for(conn, USER, _notes(), "dev", CATALOGUE, is_admin=False)
+    result = service.pending_for(conn, USER, _notes(), "dev", CATALOGUE, is_admin=False, now=NOW)
     assert result == service.PendingResult((), 0, 0)
-    recent = service.recent_for(conn, USER, _notes(), "dev", CATALOGUE, is_admin=False)
+    recent = service.recent_for(conn, USER, _notes(), "dev", CATALOGUE, is_admin=False, now=NOW)
     assert recent.releases == ()
     assert repo.get_seen(conn, USER) is None
     service.mark_seen(conn, USER, "dev", NOW)
@@ -106,7 +108,7 @@ def test_missing_row_is_seen_running_and_written_on_first_read(conn: sqlite3.Con
 
 
 def test_recent_for_flags_new_then_earlier(conn: sqlite3.Connection) -> None:
-    result = service.recent_for(conn, USER, _notes(), "v3.11.0", CATALOGUE, is_admin=False)
+    result = service.recent_for(conn, USER, _notes(), "v3.11.0", CATALOGUE, is_admin=False, now=NOW)
     assert [(r.label, r.is_new) for r in result.releases] == [
         ("3.11.0", True),
         ("3.10.1", False),
@@ -121,11 +123,11 @@ def test_recent_for_caps_earlier_at_five_newest_in_all(conn: sqlite3.Connection)
         for minor in range(1, 11)
     )
     repo.set_seen(conn, USER, "3.8.0", NOW)
-    result = service.recent_for(conn, USER, many, "v3.10.0", CATALOGUE, is_admin=False)
+    result = service.recent_for(conn, USER, many, "v3.10.0", CATALOGUE, is_admin=False, now=NOW)
     assert [r.label for r in result.releases] == ["3.10.0", "3.9.0", "3.8.0", "3.7.0", "3.6.0"]
     assert [r.is_new for r in result.releases] == [True, True, False, False, False]
     repo.set_seen(conn, USER, "3.2.0", NOW)
-    every = service.recent_for(conn, USER, many, "v3.10.0", CATALOGUE, is_admin=False)
+    every = service.recent_for(conn, USER, many, "v3.10.0", CATALOGUE, is_admin=False, now=NOW)
     assert [r.label for r in every.releases] == [f"3.{m}.0" for m in range(10, 2, -1)]
     assert all(r.is_new for r in every.releases)
 

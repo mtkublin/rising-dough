@@ -463,6 +463,7 @@ G32 (`test_closing_gate.py`, ADR-0130 closing amendment 2026-11-22) requires eve
 - `src/budget_planner/web/app.py [sql-exec:bootstrap]` (permanent, `sql_sites.toml`: reason in the row)
 - `src/budget_planner/web/app.py [sql-literal:real]` (permanent, `sql_sites.toml`: reason in the row)
 - `src/budget_planner/web/routers/starter.py [module-singleton]` (framework, `functional_first.toml`: FastAPI APIRouter module singleton, T-GS15)
+- `src/budget_planner/web/routers/whats_new.py [module-singleton]` (framework, `functional_first.toml`: FastAPI APIRouter module singleton, #714)
 
 ## Docs and issue rules
 

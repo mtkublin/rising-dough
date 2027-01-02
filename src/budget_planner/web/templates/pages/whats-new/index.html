@@ -1,0 +1,12 @@
+{# What's new, full page: the no-JS target of the banner link (starter drawer pattern). HTMX opens the dialog fragment instead.
+   Context: page (web.whats_new_view.DialogPage), full_page. #}
+{% extends "layouts/base.html" %}
+{% block title %}What's new · Rising Dough{% endblock %}
+{% block main %}
+  <form method="post" action="/whats-new/seen">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <h1 class="rd-title">what's new</h1>
+    {% include "fragments/dialogs/whats-new-notes.html" %}
+    <button type="submit" class="rd-btn rd-btn--lg rd-btn--primary">got it</button>
+  </form>
+{% endblock %}
