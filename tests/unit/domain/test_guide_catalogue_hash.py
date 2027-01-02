@@ -9,11 +9,11 @@ instruction (ADR-0192 decision 3: the re-offer rides on `GUIDE_VERSION`).
 
 from __future__ import annotations
 
-import hashlib
-from collections.abc import Iterable, Mapping
+import importlib.util
+import sys
+from pathlib import Path
 
 from budget_planner.domain import guide
-from budget_planner.web import guide_copy as copy, guide_copy_overlay as overlay_copy
 
 BUMP: str = (
     "The guide catalogue changed (steps, routes, rings, tours or pins). Bump GUIDE_VERSION in "
@@ -22,38 +22,16 @@ BUMP: str = (
 )
 
 
-def _pins(pins: Iterable[copy.PinCopy]) -> str:
-    return ",".join(f"{p.number}:{p.target}:{int(p.starter_only)}" for p in pins)
-
-
-def _tour_lines(kind: str, tours: Mapping[str, copy.PageTourCopy]) -> list[str]:
-    lines: list[str] = []
-    for key in sorted(tours):
-        tour = tours[key]
-        pins = tour.pins or (*copy.STEP_COPY[tour.step].pins, *copy.STEP_COPY[tour.step].done_pins)
-        lines.append(f"{kind}|{key}|{tour.step}|{int(tour.admin_only)}|{_pins(pins)}")
-    return lines
-
-
-def serialise() -> str:
-    """The catalogue as one deterministic text: sorted where order carries no meaning."""
-    lines = [f"chapter|{c.number}|{c.name}" for c in guide.CHAPTERS]
-    lines += [f"step|{s.key}|{s.chapter}|{s.route}|{s.kind}|{s.ring or ''}" for s in guide.STEPS]
-    for step in guide.STEPS:
-        text = copy.STEP_COPY[step.key]
-        lines.append(f"stepcopy|{step.key}|{_pins(text.pins)}|{_pins(text.done_pins)}")
-    lines += _tour_lines("page", copy.PAGE_TOURS)
-    lines += _tour_lines("overlay", overlay_copy.OVERLAY_TOURS)
-    lines += [
-        f"registry|{t.tour_id}|{t.kind}|{int(t.admin_only)}|{int(t.needs_starter)}|"
-        + ",".join(p.target for p in t.pins)
-        for t in guide.GUIDE_OVERLAYS
-    ]
-    return "\n".join(lines)
-
-
-def digest(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+ROOT = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location(
+    "guide_catalogue", ROOT / "scripts/ci/guide_catalogue.py"
+)
+assert _spec is not None and _spec.loader is not None
+_catalogue = importlib.util.module_from_spec(_spec)
+sys.modules["guide_catalogue"] = _catalogue
+_spec.loader.exec_module(_catalogue)
+serialise = _catalogue.serialise
+digest = _catalogue.digest
 
 
 def test_the_catalogue_hash_is_pinned_next_to_the_version() -> None:

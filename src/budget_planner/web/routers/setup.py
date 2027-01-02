@@ -86,9 +86,10 @@ def setup_submit(
     draft = setup_service.SetupDraft(
         email=email, name=name, password=password, password_confirm=password_confirm
     )
+    v = settings.app_version
     try:
         admin = setup_service.complete_setup(
-            conn, settings, token=token, draft=draft, hasher=hasher, request_ctx=ctx
+            conn, settings, token=token, draft=draft, hasher=hasher, app_version=v, request_ctx=ctx
         )
     except setup_service.SetupClosedError as exc:
         raise HTTPException(HTTPStatus.NOT_FOUND) from exc
@@ -154,6 +155,7 @@ def invite_accept(
             password_confirm=password_confirm,
             hasher=hasher,
             now=now,
+            app_version=settings.app_version,
             request_ctx=ctx,
         )
     except (invites_service.InviteConflictError, UserInputError) as exc:

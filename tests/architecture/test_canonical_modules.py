@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib
 import re
 import tomllib
@@ -77,7 +78,35 @@ def status_problems(registry: list[dict[str, Any]], counts: dict[str, list[str]]
     return out
 
 
+def _defines(path: Path, symbol: str) -> bool:
+    """Whether ``path`` defines ``symbol`` at module level (parsed, never executed)."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            if node.name == symbol:
+                return True
+        elif isinstance(node, ast.Assign):
+            if any(isinstance(t, ast.Name) and t.id == symbol for t in node.targets):
+                return True
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == symbol
+        ):
+            return True
+    return False
+
+
+def module_file(row: dict[str, Any]) -> Path:
+    """The file of a row: ``scripts/...`` lives at the repo root, the rest under ``src/budget_planner``."""
+    module = str(row["module"])
+    return REPO_ROOT / module if module.startswith("scripts/") else SRC_ROOT / module
+
+
 def resolve(row: dict[str, Any]) -> bool:
+    if str(row["module"]).startswith("scripts/"):
+        path = module_file(row)
+        return path.is_file() and _defines(path, str(row["symbol"]))
     module = "budget_planner." + str(row["module"]).removesuffix(".py").replace("/", ".")
     return hasattr(importlib.import_module(module), str(row["symbol"]))
 
@@ -97,14 +126,14 @@ def test_resolvable_rows_resolve() -> None:
     )
     for row in load_registry():
         if row["status"] != "target":
-            assert (SRC_ROOT / row["module"]).is_file(), row["concept"]
+            assert module_file(row).is_file(), row["concept"]
 
 
 def test_target_row_that_now_exists_must_flip() -> None:
     stale = [
         r["concept"]
         for r in load_registry()
-        if r["status"] == "target" and (SRC_ROOT / r["module"]).is_file() and resolve(r)
+        if r["status"] == "target" and module_file(r).is_file() and resolve(r)
     ]
     assert not stale, (
         f"rows still `target` although module and symbol exist: {stale}. "
@@ -158,3 +187,10 @@ def test_status_check_catches_premature_exists() -> None:
     assert not status_problems([row], copy_counts([row], []))
     migrating = {"concept": "Periods", "status": "exists-migrating"}
     assert status_problems([migrating], copy_counts([migrating], []))
+
+
+def test_scripts_module_resolves_by_parsing() -> None:
+    ok = {"module": "scripts/ci/guide_catalogue.py", "symbol": "tour_lines"}
+    assert resolve(ok)
+    assert not resolve({**ok, "symbol": "no_such_symbol"})
+    assert not resolve({**ok, "module": "scripts/ci/no_such_file.py"})

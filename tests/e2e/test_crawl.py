@@ -102,6 +102,7 @@ NOT_PAGES: dict[str, str] = {
     "/ledger/table": "fragment",
     "/starter/checkins/control": "fragment (starter check-in control refetch, T-GS15)",
     "/starter/badge": "fragment (header starter badge refetch, T-GS15b)",
+    "/whats-new": "dialog fragment (release notes, #714); full page without HX-Request",
     "/starter": "dialog fragment (drawer, T-GS15b); full page without HX-Request (T-GS18)",
     "/ledger/upcoming/paid-by": "dialog fragment (paid by existing picker, T-LU19)",
     "/planned/table": "fragment",
@@ -307,6 +308,7 @@ def test_normalise_month_label() -> None:
     assert normalise_name("2027 \u25be") == "{year} \u25be"
     assert normalise_name("Paid in 2026") == "Paid in 2026"
     assert normalise_name("Jan") == "Jan"
+    assert normalise_name("Holiday 12% → oct 2028") == "Holiday 12% → {month}"
 
 
 @pytest.mark.parametrize("year", [2026, 2027])

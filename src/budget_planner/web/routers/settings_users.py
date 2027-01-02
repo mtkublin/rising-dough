@@ -107,13 +107,20 @@ def create_user(
     request_ctx: RequestCtx = Depends(get_request_ctx),
     tokens: TokenSource = Depends(get_token_source),
     hasher: PasswordHasher = Depends(get_password_hasher),
+    settings: Settings = Depends(get_settings_dep),
 ) -> HTMLResponse:
     """Create a user; the add dialog answers with the one-time password dialog (shown once)."""
     admin_flag = checkbox(is_admin) or role == "admin"
     try:
         draft = users_service.build_draft(email=email, name=name, is_admin=admin_flag)
         user, password = users_service.create_user(
-            conn, admin.id, draft, tokens=tokens, hasher=hasher, request_ctx=request_ctx
+            conn,
+            admin.id,
+            draft,
+            tokens=tokens,
+            hasher=hasher,
+            app_version=settings.app_version,
+            request_ctx=request_ctx,
         )
     except UserInputError as exc:
         if is_hx_request(request):

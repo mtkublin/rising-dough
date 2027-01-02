@@ -62,6 +62,7 @@ from budget_planner.web.routers import (
     starter,
     today,
     transactions,
+    whats_new,
 )
 from budget_planner.web.templating import build_jinja_env
 
@@ -331,6 +332,7 @@ def _register_routers(app: FastAPI, *, include_dev: bool) -> None:
     app.include_router(plan.router)
     app.include_router(starter.router)
     app.include_router(guide.router)
+    app.include_router(whats_new.router)
     if include_dev:  # ADR-0053, OQ-20: dev surfaces never ship in production
         app.include_router(dev_components.router)
 

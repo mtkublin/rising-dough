@@ -189,6 +189,14 @@ epic = "E07"
 reason = "canonical clock override (ADR-0130 §4)"
 
 [[framework]]
+path = "src/budget_planner/web/routers/whats_new.py"
+rule = "module-singleton"
+count = 1
+finding = "framework"
+epic = "E04"
+reason = "FastAPI APIRouter module singleton (framework idiom, operator decision 2026-11-20; #714)"
+
+[[framework]]
 path = "src/budget_planner/web/middleware/asgi.py"
 rule = "param-mutation:framework"
 count = 1

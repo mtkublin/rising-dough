@@ -1,0 +1,6 @@
+[[release]]
+version = "3.11.0"
+
+[[release.entry]]
+title = "What's new"
+body = "After each update you see what changed, with a tour where there is one."

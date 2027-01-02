@@ -93,6 +93,7 @@ EXCLUDED: Final[Mapping[str, str]] = {
     "/starter/badge": _STARTER_FRAGMENT,
     "/transactions/export": _EXPORT,
     "/upcoming/export": _EXPORT,
+    "/whats-new": "the release notes dialog and its no-JS page; no tour of their own (#714)",
     "/accounts/new": _DIALOG,
     "/accounts/{account_id}/edit": _DIALOG,
     "/accounts/{account_id}/reconcile": _DIALOG,

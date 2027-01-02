@@ -1,0 +1,126 @@
+/* What's new (#385, #715; handoff docs/design/whats-new): banner, notes list, ⋮ menu row. Tokens only. */
+
+/* the notes list (dialog, phone sheet body and the no-JS page) */
+.rd-wn-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.rd-wn-list--scroll {
+  max-height: 32rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.rd-wn-release {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rd-wn-release__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+
+.rd-wn-latest {
+  color: var(--color-now);
+}
+
+.rd-wn-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-wn-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.rd-wn-note__title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-medium);
+}
+
+.rd-wn-note__body {
+  grid-column: 1;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.rd-wn-note__tour {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  white-space: nowrap;
+}
+
+/* the no-JS full page: the list sits between the title and the one primary action with room on both sides */
+.rd-wn-page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.rd-wn-page .rd-wn-list {
+  align-self: stretch;
+}
+
+/* the banner under the header (the app's flash, in #flash-region) */
+.rd-wn-banner {
+  margin-bottom: var(--space-4);
+}
+
+.rd-wn-banner > span {
+  min-width: 0;
+}
+
+.rd-wn-banner__form {
+  display: contents;
+}
+
+.rd-wn-banner__short {
+  display: none;
+}
+
+/* the ⋮ menu row (what's new, with the running version) */
+.rd-wn-menu-row__ver {
+  margin-inline-start: auto;
+  color: var(--color-ink-muted);
+}
+
+@media (width < 48rem) {
+  .rd-wn-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rd-wn-note__tour {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: var(--space-1);
+  }
+
+  .rd-wn-list--scroll {
+    max-height: none;
+  }
+
+  .rd-wn-banner__long {
+    display: none;
+  }
+
+  .rd-wn-banner__short {
+    display: inline;
+  }
+}

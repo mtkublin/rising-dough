@@ -167,7 +167,17 @@ def _wait_until_ready(
 
 
 @pytest.fixture
-def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
+def live_server_env() -> dict[str, str]:
+    """Extra environment for the server child (default none: ``app_version`` stays ``dev``).
+
+    A test file overrides it to run its own server with a release ``BUDGET_APP_VERSION`` and a
+    ``BUDGET_RELEASE_NOTES_PATH`` file (#718), so the shared suite never sees the what's-new row.
+    """
+    return {}
+
+
+@pytest.fixture
+def live_server(tmp_path: Path, live_server_env: dict[str, str]) -> Iterator[tuple[str, Path]]:
     """Spin uvicorn on an ephemeral port with a temp DB. Yields (base_url, db_path)."""
     db_path = tmp_path / "e2e.sqlite"
     db_url = f"sqlite:///{db_path.as_posix()}"
@@ -203,6 +213,7 @@ def live_server(tmp_path: Path) -> Iterator[tuple[str, Path]]:
     env["BUDGET_FEEDBACK_MARKER_KEY"] = FEEDBACK_MARKER_KEY
     # Well-known dev value used only by the e2e subprocess.
     env["BUDGET_COOKIE_SECRET"] = "e2e-dev-cookie-secret-not-a-real-secret"  # noqa: S105  # pragma: allowlist secret
+    env.update(live_server_env)
 
     proc = subprocess.Popen(  # noqa: S603
         [sys.executable, "-c", _SERVER_WITH_SINK, str(sink_file(db_path)), str(port)],

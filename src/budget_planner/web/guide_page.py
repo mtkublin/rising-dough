@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 from fastapi import Request
 
@@ -44,6 +44,7 @@ from budget_planner.web.http_headers import HX_CURRENT_URL
 from budget_planner.web.middleware.auth import CurrentUser
 
 _RUNNING = ("in_progress", "chapter_done")
+TOUR_PARAM = "tour"  # `?tour=1`: a one-shot ask to open the page tour (what's new `show me`)
 GUIDE_FOCUS_HEADER = "X-Guide-Focus"  # sent by the HX-Location of a resume: land on the card
 
 
@@ -244,6 +245,20 @@ def _tour_ready(request: Request, conn: sqlite3.Connection, user_id: int, page: 
     return guide_tours.page_has_data(page, facts) and pins_ready(copy.PAGE_TOURS[page], facts)
 
 
+def _asked_tour(
+    request: Request, conn: sqlite3.Connection, user: CurrentUser, page: str
+) -> GuideCard | None:
+    """The page's tour card for `?tour=1`: no first-visit rule, no Settings switch, no pill check.
+
+    An admin-only tour opens nothing for a member. The card's `done` link returns to the page
+    without the one-shot query.
+    """
+    kept = [(k, v) for k, v in request.query_params.multi_items() if k != TOUR_PARAM]
+    path = f"{request.url.path}?{urlencode(kept)}" if kept else request.url.path
+    opened = build_tour_card(request, conn, user.id, path, is_admin=user.is_admin)
+    return replace(opened, seen_tour=page) if opened is not None else None
+
+
 def page_card(request: Request) -> GuideCard | None:
     """The card of a full-page render, `None` without a signed-in user or a card to show.
 
@@ -266,6 +281,8 @@ def page_card(request: Request) -> GuideCard | None:
             return card
         if card is not None:
             return replace(card, seen_tour=page) if card.pins else card
+        if request.query_params.get(TOUR_PARAM) == "1":  # what's new `show me` (#714)
+            return _asked_tour(request, conn, user, page)
         paused = guide_svc.state_for(conn, user.id).status == "paused"  # its pill owns the page
         if not guide_tours.opens_on_first_visit(
             conn,
