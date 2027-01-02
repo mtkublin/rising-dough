@@ -148,6 +148,8 @@ _CHECKIN_WEEKDAY = re.compile(
     r"(nothing on |Undo |✓ )(monday|tuesday|wednesday|thursday|friday|saturday|sunday)",
 )  # the Today check-in line names yesterday's weekday (T-GS17): a placeholder keeps the inventory stable
 _DAY_MONTH = re.compile(rf"\b\d{{1,2}} {_MONTHS}\b|\b{_MONTHS} \d{{1,2}}\b", re.IGNORECASE)
+# The goal-link ETA ("12% → oct 2028") is today plus the trailing pace, so its month moves with the run date.
+_GOAL_ETA = re.compile(rf"→ {_MONTHS}\.? \d{{4}}", re.IGNORECASE)
 _HANDLE = re.compile(r"/sessions/[0-9a-f]{16}")
 _PATH_ID = re.compile(r"/\d+(?=/|$|\?)")
 _QUERY_NUM = re.compile(r"=\d+(?=&|$)")
@@ -180,6 +182,7 @@ def normalise_name(name: str, *, year: int | None = None) -> str:
             return name
         return "{year}" if offset == 0 else f"{{year{offset:+d}}}"
     out = _DATE.sub("{date}", name)
+    out = _GOAL_ETA.sub("→ {month}", out)
     out = _MONTH_YEAR.sub("{month}", out)
     out = _YEAR_PICKER.sub("{year}", out)
     out = _CHECKIN_WEEKDAY.sub(r"\1{weekday}", out)
