@@ -1,0 +1,28 @@
+{# fragment: flash/whats-new-banner (#715; handoff docs/design/whats-new pages/today/banner.html)
+   The app's flash in #flash-region. Context: wn (web.whats_new_view.BannerView): long (from md), short (below md).
+   The link opens the dialog (hx-get into #modal-root) and is the no-JS full page; the close is a form posting
+   /whats-new/seen (no-JS: 303 back), HTMX removes the banner; a failed save shows the error flash. #}
+<div class="rd-flash rd-wn-banner" role="status">
+  <span><span aria-hidden="true">●</span>
+    <span class="rd-wn-banner__long">{{ wn.long }}</span><span class="rd-wn-banner__short">{{ wn.short }}</span></span>
+  <a class="rd-flash__action"
+     href="/whats-new"
+     hx-get="/whats-new"
+     hx-target="#modal-root"
+     hx-swap="innerHTML"><span class="rd-wn-banner__long">see what's new</span><span class="rd-wn-banner__short">see</span></a>
+  <form class="rd-wn-banner__form"
+        method="post"
+        action="/whats-new/seen"
+        hx-post="/whats-new/seen"
+        hx-target="closest .rd-wn-banner"
+        hx-swap="outerHTML">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <button type="submit"
+            class="rd-btn rd-btn--icon rd-flash__close"
+            aria-label="Dismiss">
+      <svg class="rd-icon" aria-hidden="true" focusable="false">
+        <use href="/static/rd/icons/sprite.svg#icon-close"></use>
+      </svg>
+    </button>
+  </form>
+</div>
