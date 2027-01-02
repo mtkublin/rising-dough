@@ -3,6 +3,15 @@
    own rows (T-UG17). Actions are buttons (help-menu.js and shortcuts.js wire them); "your reports" is a link.
    Each shortcut chip is aria-hidden (the name is the label only, #762); the key is exposed through
    aria-keyshortcuts on its row, which shortcuts.js reads. #}
+{# what's new (#715): first row; the version caption is aria-hidden so the name is the label only; hidden on a non-release build #}
+{% if whats_new_version | default("") %}
+  <a class="rd-menu__item rd-wn-menu-row"
+     role="menuitem"
+     href="/whats-new"
+     hx-get="/whats-new"
+     hx-target="#modal-root"
+     hx-swap="innerHTML"><span>what's new</span><span class="rd-caption rd-wn-menu-row__ver" aria-hidden="true">{{ whats_new_version }}</span></a>
+{% endif %}
 {# the guide rows (T-UG17): "tour this page" only on a page with a tour; "take the guide" resumes or starts the run #}
 {% if guide_menu is defined %}
   {% with gm = guide_menu() %}

@@ -145,7 +145,14 @@
       <div id="flash-region"
            class="rd-flash-region"
            role="status"
-           aria-live="polite"></div>
+           aria-live="polite">
+        {# the what's-new banner (#715): full-page loads only, never an HTMX swap; nothing opens by itself #}
+        {% with wn = whats_new_banner() if whats_new_banner is defined else none %}
+          {% if wn %}
+            {% include "fragments/flash/whats-new-banner.html" %}
+          {% endif %}
+        {% endwith %}
+      </div>
       <main id="main" class="rd-main" tabindex="-1">
         {% block main %}{% endblock %}
       </main>

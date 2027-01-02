@@ -29,6 +29,7 @@
 @import url("components/shelf.css") layer(components);
 @import url("components/starter.css") layer(components);
 @import url("components/upcoming.css") layer(components);
+@import url("components/whats-new.css") layer(components);
 @import url("components/year-grid.css") layer(components);
 @import url("pages/accounts.css") layer(pages);
 @import url("pages/goals.css") layer(pages);
