@@ -490,3 +490,13 @@ finding = "T-WN05"
 epic = "WN"
 search = ["parse_app_version", "release_notes", "pending_notes", "visible_tours"]
 banned = ["parse_app_version*", "pending_notes*"]
+
+[[row]]
+concept = "Guide catalogue serialiser (per-tour G41 lines and the catalogue hash text)"
+module = "scripts/ci/guide_catalogue.py"
+symbol = "tour_lines"
+status = "exists"
+finding = "T-WN10"
+epic = "WN"
+search = ["tour_lines", "serialise", "catalogue_hash"]
+banned = ["serialise_catalogue*", "guide_tour_lines*"]
