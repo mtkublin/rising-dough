@@ -158,6 +158,14 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/ci/check_guide_impact.py --base "$BASE_SHA" --head "$HEAD_SHA"
 
+      # A new or changed guide tour is named in the next release's notes (#716, G44, ADR-0191 section 4).
+      - name: Release notes cover tours
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci/check_release_notes.py pr --base "$BASE_SHA" --head "$HEAD_SHA"
+
       - name: Verdict (success and skipped pass; failure and cancelled fail)
         env:
           NEEDS: ${{ toJSON(needs) }}
