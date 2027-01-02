@@ -60,6 +60,7 @@ def seed_whats_new(conn: sqlite3.Connection, user_id: int, version: str, stamp: 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Mark the newest notes seen for the demo user")
     parser.add_argument("--db", required=True, type=Path)
+    parser.add_argument("--notes", type=Path, default=NOTES_FILE, help="release notes TOML")
     args = parser.parse_args(argv)
     db: Path = args.db
     if db.name == PROD_BASENAME:
@@ -68,10 +69,11 @@ def main(argv: list[str] | None = None) -> int:
     if not db.exists():
         print(f"{db} does not exist", file=sys.stderr)
         return 2
-    if not NOTES_FILE.exists():
-        print(f"{NOTES_FILE} is missing (it lands with #711)", file=sys.stderr)
+    notes: Path = args.notes
+    if not notes.exists():
+        print(f"{notes} is missing (it lands with #711)", file=sys.stderr)
         return 2
-    version = newest_version(NOTES_FILE)
+    version = newest_version(notes)
     settings = Settings(_env_file=None, database_url=f"sqlite:///{db.resolve().as_posix()}")
     conn = get_connection(settings)
     try:

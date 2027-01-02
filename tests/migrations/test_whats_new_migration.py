@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import shutil
 import sqlite3
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -122,3 +124,63 @@ def test_rehearsal_on_demo_copy(tmp_path: Path) -> None:
         assert [tuple(r) for r in rows] == [(u, "3.10.1") for u in users]
     finally:
         conn.close()
+
+
+SEED_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "demo" / "seed_demo_whats_new.py"
+
+
+def _seed_module() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("seed_demo_whats_new", SEED_SCRIPT)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _notes(tmp_path: Path) -> Path:
+    notes = tmp_path / "notes.toml"
+    notes.write_text(
+        "\n".join(f'[[release]]\nversion = "{v}"\n' for v in ("3.9.0", "3.11.0", "3.10.1")),
+        encoding="utf-8",
+    )
+    return notes
+
+
+def _state(db: Path) -> list[tuple[object, ...]]:
+    conn = _open(db)
+    try:
+        rows = conn.execute(
+            "SELECT user_id, seen_version, seen_at, updated_at FROM whats_new_state ORDER BY 1"
+        ).fetchall()
+        return [tuple(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def test_demo_seed_sets_newest_version_and_is_idempotent(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "seeded.sqlite"
+    shutil.copy(DEMO_DB, db)
+    sibling = tmp_path / "sibling.sqlite"
+    shutil.copy(DEMO_DB, sibling)
+    sibling_bytes = sibling.read_bytes()
+    main = _seed_module().main
+    args = ["--db", str(db), "--notes", str(_notes(tmp_path))]
+    assert main(args) == 0
+    first = _state(db)
+    assert first[0][:2] == (1, "3.11.0")
+    assert first[0][2] is not None
+    capsys.readouterr()
+    assert main(args) == 0
+    assert "already at 3.11.0" in capsys.readouterr().out
+    assert _state(db) == first
+    assert sibling.read_bytes() == sibling_bytes
+
+
+def test_demo_seed_refuses_prod_basename(tmp_path: Path) -> None:
+    db = tmp_path / "budget.sqlite"
+    db.write_bytes(b"keep")
+    assert _seed_module().main(["--db", str(db), "--notes", str(_notes(tmp_path))]) == 2
+    assert db.read_bytes() == b"keep"
