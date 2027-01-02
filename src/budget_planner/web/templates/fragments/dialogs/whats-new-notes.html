@@ -4,7 +4,7 @@
    of title, body, tours), scroll. Pending releases are tagged NEW. No logic beyond loops. #}
 {% if page.releases %}
   <div id="whats-new-list"
-       class="rd-wn-list{% if page.scroll %} rd-wn-list--scroll{% endif %}">
+       class="rd-wn-list{% if page.scroll and not full_page | default(false) %} rd-wn-list--scroll{% endif %}">
     {% for release in page.releases %}
       <section class="rd-wn-release">
         <h3 class="rd-wn-release__head rd-caption">

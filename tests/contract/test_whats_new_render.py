@@ -257,3 +257,13 @@ def test_a_malformed_notes_file_leaves_the_page_without_a_banner(
         r = c.get("/today")
     assert r.status_code == 200
     assert not _html.exists(r.text, SEE)
+
+
+def test_the_full_page_never_scrolls_its_list_internally(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("budget_planner.web.whats_new_view.SCROLL_AFTER", 1)  # 3 releases scroll
+    dialog = BeautifulSoup(client.get("/whats-new", headers=HX).text, "html.parser")
+    assert dialog.select_one(".rd-wn-list--scroll") is not None
+    page = BeautifulSoup(client.get("/whats-new").text, "html.parser")
+    assert page.select_one(".rd-wn-list--scroll") is None
