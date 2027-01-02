@@ -29,14 +29,11 @@ Current rules. Why and history: [ADR-0120](../adr/0120-pre-commit-is-the-local-g
 - `mypy --strict` stays whole-repo: changed-file checking misses errors in callers. Speed comes from the incremental `.mypy_cache`, persisted in `ci.yml` with `actions/cache` (ADR-0108 §3).
 - Testmon data is per worktree (`just worktree-init` copies `.testmondata`; stale entries only add tests). No live data file is shared between concurrent agents (ADR-0108 §3).
 - CI never uses change-based selection: every gate runs the full suite (ADR-0108 §4, amended by ADR-0120).
-- A docs-only item or batch needs only the hooks (ADR-0097 §3).
 - When a pre-commit pytest stall comes from other agents' pytest runs, wait until none runs (`pgrep -fl pytest`) and retry; never `--no-verify` (ADR-0097 §6).
 
 ## Workers and speed
 
 - The suite runs parallel under `pytest-xdist`: `just test` and `just ci` use `-n "${PYTEST_WORKERS:-auto}" --dist loadgroup`; `PYTEST_WORKERS=0` runs serially, orchestrated item agents set `2` (ADR-0108 §1).
-- Not adopted (ADR-0108 §1; operator question): `xdist_group` markers or per-worker ports for tests sharing a session resource. No test uses `xdist_group` or `worker_id`; `--dist loadgroup` is set in the justfile but unused.
-- `pytest-random-order` is installed (`pyproject.toml:46`), not run by any recipe or CI step (ADR-0108 §1).
 - Slow tests are fixed at the source before adding workers: profile with `--durations=50`; typical causes are production-cost password hashing in fixtures, migrations per test instead of a copied template DB, real sleeps, a browser per test. A redundant-test candidate (Mutmut, per-test coverage) is a finding; deleting it is remediation, never automatic (ADR-0108 §2).
 - `-n auto` resolves to 2 workers inside a linked git worktree (`pytest_xdist_auto_num_workers`, `tests/conftest.py`); main checkout and CI keep `auto`. `PYTEST_WORKERS` or an explicit `-n` wins (ADR-0120 amendment 2026-11-24; ADR-0150 §6).
 
