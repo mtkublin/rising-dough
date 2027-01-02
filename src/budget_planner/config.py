@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     # Release tag (``v3.4.0``) or ``sha-<short>``, baked in by the image build
     # (env ``BUDGET_APP_VERSION``); ``dev`` outside an image (T-FB17b).
     app_version: str = Field(default="dev", min_length=1, max_length=64)
+    # ADR-0191 §1: unset = the packaged release_notes.toml; the e2e test points it at its own file.
+    release_notes_path: Path | None = Field(default=None)
     # Renamed from ``host`` / ``port`` in T-D03 — v3 config surface. The
     # loopback guard carries over from ADR-0005; v3 binds the container
     # loopback and Caddy terminates TLS in front of it (ADR-0036).
