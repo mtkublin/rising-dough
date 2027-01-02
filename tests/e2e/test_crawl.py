@@ -307,6 +307,7 @@ def test_normalise_month_label() -> None:
     assert normalise_name("2027 \u25be") == "{year} \u25be"
     assert normalise_name("Paid in 2026") == "Paid in 2026"
     assert normalise_name("Jan") == "Jan"
+    assert normalise_name("Holiday 12% → oct 2028") == "Holiday 12% → {month}"
 
 
 @pytest.mark.parametrize("year", [2026, 2027])
